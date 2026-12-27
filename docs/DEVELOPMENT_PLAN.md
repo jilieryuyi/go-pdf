@@ -5198,3 +5198,10 @@ No source implementation is considered integrated merely because it appears in t
   list emission explicitly out of this trace-only stage.
 - Status: trace API, focused ordering/CTM tests, and architecture note committed;
   Go test and race verification pending.
+
+### 315. Fix inline DecodeParms compile regression
+
+- Remove the unused type-switch binding in the no-Filter DecodeParms validation
+  branch; the branch only needs to discriminate the dynamic type.
+- Status: source fix committed; local `go test`, `go test -race`, and
+  `go vet` verification pending.
