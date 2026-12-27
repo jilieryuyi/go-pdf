@@ -496,3 +496,6 @@ Fill orientation and zero-area checks normalize finite coordinates before subtra
 
 
 Point-in-path regression coverage includes self-intersecting contours, horizontal edges, scan rays through vertices, and coincident contours under both PDF fill rules. Boundary and fill-rule semantics are tested independently.
+
+
+Fill raster regression tests verify coverage invariance for repeated contour vertices and ensure degenerate active clipping contours exclude painted coverage.
