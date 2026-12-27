@@ -86,6 +86,7 @@ func TestParseType0FontDictionaryRejectsMalformedAndUnboundedInputs(t *testing.T
 		edit func(syntax.Dictionary)
 	}{
 		{"descendant count", func(d syntax.Dictionary) { d["DescendantFonts"] = syntax.Array{} }},
+		{"multiple descendants", func(d syntax.Dictionary) { d["DescendantFonts"] = append(d["DescendantFonts"].(syntax.Array), d["DescendantFonts"].(syntax.Array)[0]) }},
 		{"subtype", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); x["Subtype"] = syntax.Name("Other") }},
 		{"system info", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); delete(x, "CIDSystemInfo") }},
 		{"descendant type", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); x["Type"] = syntax.Name("Other") }},
@@ -110,5 +111,22 @@ func TestParseType0FontDictionaryRejectsMalformedAndUnboundedInputs(t *testing.T
 	decode := func(stream syntax.Stream, limit int64) ([]byte, error) { return make([]byte, limit+1), nil }
 	if _, err := ParseType0FontDictionary(d, Type0FontDictionaryOptions{DecodeStream: decode, MaxCMapBytes: 4}); err == nil {
 		t.Fatal("expected decoded stream budget enforcement")
+	}
+}
+
+func TestParseType0FontDictionaryRejectsUnresolvedUseCMap(t *testing.T) {
+	d := testType0Dictionary("CIDFontType2")
+	d["Encoding"] = syntax.Stream{Data: []byte(`/Base usecmap
+1 begincodespacerange <0000> <ffff> endcodespacerange
+1 begincidchar <0001> 1 endcidchar`)}
+	decode := func(stream syntax.Stream, limit int64) ([]byte, error) { return stream.Data, nil }
+	if _, err := ParseType0FontDictionary(d, Type0FontDictionaryOptions{DecodeStream: decode}); err == nil || !strings.Contains(err.Error(), "usecmap base") {
+		t.Fatalf("expected unresolved Encoding usecmap rejection, got %v", err)
+	}
+	d = testType0Dictionary("CIDFontType2")
+	d["ToUnicode"] = syntax.Stream{Data: []byte(`/Base usecmap
+1 begincodespacerange <0000> <ffff> endcodespacerange`)}
+	if _, err := ParseType0FontDictionary(d, Type0FontDictionaryOptions{DecodeStream: decode}); err == nil || !strings.Contains(err.Error(), "usecmap base") {
+		t.Fatalf("expected unresolved ToUnicode usecmap rejection, got %v", err)
 	}
 }
