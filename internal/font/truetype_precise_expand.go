@@ -57,6 +57,15 @@ func TrueTypePreciseGlyphPath(glyph *TrueTypePreciseGlyph) (*TrueTypePath, error
 	return path, nil
 }
 
+// trueTypePreciseMidpoint computes a finite midpoint without overflowing
+// same-sign large values or underflowing equal subnormal values.
+func trueTypePreciseMidpoint(a, b float64) float64 {
+	if math.Signbit(a) != math.Signbit(b) {
+		return (a + b) / 2
+	}
+	return a + (b-a)/2
+}
+
 func trueTypePreciseContourPath(points []TrueTypePreciseGlyphPoint) ([]TrueTypePathSegment, error) {
 	if len(points) == 0 {
 		return nil, fmt.Errorf("contour has no points")
@@ -65,7 +74,7 @@ func trueTypePreciseContourPath(points []TrueTypePreciseGlyphPoint) ([]TrueTypeP
 		return TrueTypePathPoint{X:p.X, Y:p.Y}
 	}
 	midpoint := func(a,b TrueTypePreciseGlyphPoint) TrueTypePathPoint {
-		return TrueTypePathPoint{X:a.X/2 + b.X/2, Y:a.Y/2 + b.Y/2}
+		return TrueTypePathPoint{X: trueTypePreciseMidpoint(a.X, b.X), Y: trueTypePreciseMidpoint(a.Y, b.Y)}
 	}
 	first,last := points[0],points[len(points)-1]
 	startPoint := TrueTypePathPoint{}
