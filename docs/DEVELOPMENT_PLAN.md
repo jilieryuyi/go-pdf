@@ -3715,3 +3715,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Ensure a closed two-point contour (represented by one undirected segment) has no synthetic joins and cannot index beyond the segment slice.
 - Preserve seam joins for ordinary closed contours with three or more points.
 - Keep regression coverage for the two-point cap-free contour and the multi-segment closed seam join.
+
+
+## 159. Avoid eager open-join indexing on closed contours
+
+- Select the closed-contour vertex before any open-contour `points[ji+1]` access.
+- Prevent the final closed seam join from evaluating an out-of-range open-path vertex expression.
+- Retain explicit seam-join and degenerate closed-contour regression tests.
