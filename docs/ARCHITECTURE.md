@@ -452,3 +452,8 @@ The resolver parses the n bytes returned by io.ReaderAt before acting on a non-E
 ## Document task admission budget
 
 Each Document-owned Budget also provides a bounded concurrent-task semaphore sized by the normalized MaxConcurrentTasks limit. Modules can call `AcquireTask(ctx)` before scheduling or performing expensive work and defer the returned release function. Waiting is context-cancelable, and release is idempotent. `ActiveTasks` exposes the current number of acquired slots for diagnostics. This is concurrency admission control, not a memory reservation: callers must still reserve decoded bytes, cache bytes, temporary storage, or other applicable resources through the corresponding byte/count budget. The semaphore bounds active work only when participating modules use it; it does not create goroutines or impose scheduling policy.
+
+
+## Scoped resource-budget leases
+
+Budget.ReserveLease(kind, n) atomically reserves a resource and returns an idempotent release function. Callers should acquire the lease before allocating or retaining the corresponding resource and defer the release when its lifetime ends. Each lease releases exactly its own reservation once, so duplicate cleanup paths cannot decrement another operation's accounting. Reserve remains available for cumulative counters and explicit manual accounting. Leases only account for resources whose owners participate in this API; they do not intercept Go allocations or include runtime and allocator overhead.
