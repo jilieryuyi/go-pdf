@@ -914,3 +914,8 @@ The text tracer keeps the text pen origin distinct from the vertical glyph origi
 ### Text state and graphics-state stack
 
 Text-state parameters are part of the PDF graphics state. The tracer therefore snapshots and restores the selected Type 0 font, font size, character/word spacing, horizontal scaling, leading, rise, and rendering mode for \`q\`/\`Q\`. The text and text-line matrices are not part of that saved state and remain at their current positions across \`Q\`. The stack is bounded, and underflow or unbalanced saves are rejected.
+
+
+### CTM and text coordinate spaces
+
+The text tracer tracks the current transformation matrix independently from the text and text-line matrices. The \`cm\` operator concatenates the CTM, while \`q\`/\`Q\` saves and restores it with the other graphics-state text parameters. Each glyph event preserves its text-matrix-derived user-space origin, vertical glyph origin, and advance, and additionally exposes those values after the CTM linear/affine transform. CTM-transformed coordinates are PDF device-space coordinates before any raster backend mapping; they are not pixel positions.
