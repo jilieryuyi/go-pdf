@@ -139,12 +139,12 @@ func TestParseInlineFiltersRejectsDecodeParmsWithoutFilter(t *testing.T) {
 func TestDecodeInlineSamplesFlateAndPNGDecodeParms(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
-	_, _ = writer.Write([]byte{10, 10, 10})
+	_, _ = writer.Write([]byte{10, 10, 10, 10, 10, 10, 10, 10, 10})
 	if err := writer.Close(); err != nil { t.Fatal(err) }
 	dictionary := syntax.Dictionary{
 		"W": syntax.Number(3), "H": syntax.Number(1), "BPC": syntax.Number(8), "CS": syntax.Name("RGB"),
 		"F": syntax.Name("Fl"), "DP": syntax.Dictionary{
-			"Predictor": syntax.Number(11), "Colors": syntax.Number(3), "Columns": syntax.Number(1), "BitsPerComponent": syntax.Number(8),
+			"Predictor": syntax.Number(11), "Colors": syntax.Number(3), "Columns": syntax.Number(3), "BitsPerComponent": syntax.Number(8),
 		},
 	}
 	var reserved int64
@@ -154,7 +154,7 @@ func TestDecodeInlineSamplesFlateAndPNGDecodeParms(t *testing.T) {
 	}})
 	if err != nil { t.Fatal(err) }
 	if reserved != 0 { t.Fatalf("decoded buffer budget leaked %d bytes", reserved) }
-	if spec.SampleBytes != 3 || !bytes.Equal(samples, []byte{10, 20, 30}) {
+	if spec.SampleBytes != 9 || !bytes.Equal(samples, []byte{10, 20, 30, 10, 20, 30, 10, 20, 30}) {
 		t.Fatalf("spec=%+v samples=%v", spec, samples)
 	}
 }
