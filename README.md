@@ -37,7 +37,7 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
   Stream Length handling; classic/XRef Stream parsing; bounded startxref and
   /Prev revision traversal; hybrid /XRefStm merging; compressed /ObjStm objects;
   and bounded, cached, identity-checked indirect object resolution.
-- GitHub Actions: Linux, Windows, and macOS test/vet matrix.
+- GitHub Actions: Linux test/vet matrix on Go 1.22 and 1.23; broader OS coverage remains a follow-up.
 
 ## Quick start (foundation API)
 
