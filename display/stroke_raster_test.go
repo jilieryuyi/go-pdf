@@ -334,6 +334,11 @@ func TestRasterizePathStrokeMaskMeasuresDashesInUserSpaceUnderAffineTransforms(t
 			transform: geometry.Matrix{A: 1, B: 0.5, C: 0, D: 1},
 			tile: Tile{Width: 12, Height: 10},
 		},
+		{
+			name: "rotation non-uniform scale and shear",
+			transform: geometry.Matrix{A: 0, B: 2, C: -1, D: 0.5, E: 12, F: 2},
+			tile: Tile{Width: 16, Height: 12},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
