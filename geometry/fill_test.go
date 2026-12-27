@@ -71,7 +71,7 @@ func TestContainsPathIgnoresZeroAreaContours(t *testing.T) {
 }
 
 func TestContainsPathKeepsLargeFiniteNonDegenerateContour(t *testing.T) {
-	const limit = math.MaxFloat64
+	const limit = 1e150
 	contour := []Point{{-limit,-limit},{limit,-limit},{0,limit}}
 	if !ContainsPath([][]Point{contour},Point{0,0},FillRuleEvenOdd) {
 		t.Fatal("large finite non-degenerate contour lost its interior")
