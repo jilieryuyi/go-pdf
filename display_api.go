@@ -212,6 +212,13 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		}
 		if event.RenderingMode == 3 {
 			appendInvisibleTextCommand(list, event, pageTransform)
+			if event.TextObjectID > 0 && (eventIndex == len(events)-1 || events[eventIndex+1].TextObjectID != event.TextObjectID) {
+				if len(textClipContours) > 0 {
+					appendTextClipCommand(list, textClipContours, textClipBounds, pageTransform)
+				}
+				textClipContours = nil
+				hasTextClipBounds = false
+			}
 			continue
 		}
 		resource := resources[event.FontResource]
