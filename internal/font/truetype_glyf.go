@@ -173,6 +173,10 @@ func ParseTrueTypeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTyp
 		if currentX < -32768 || currentX > 32767 || currentY < -32768 || currentY > 32767 {
 			return nil, fmt.Errorf("TrueType glyph %d coordinate accumulation overflows at point %d", gid, i)
 		}
+		if currentX < int64(glyph.XMin) || currentX > int64(glyph.XMax) ||
+			currentY < int64(glyph.YMin) || currentY > int64(glyph.YMax) {
+			return nil, fmt.Errorf("TrueType glyph %d point %d lies outside its declared bounding box", gid, i)
+		}
 		glyph.Points[i] = TrueTypeGlyphPoint{X: int16(currentX), Y: int16(currentY), OnCurve: flags[i]&0x01 != 0}
 	}
 	return glyph, nil
