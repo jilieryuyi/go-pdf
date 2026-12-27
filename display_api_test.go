@@ -1,7 +1,7 @@
 package pdf
 
 import (
-	"testing"
+	"testing"\n\t"math"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/display"
@@ -45,4 +45,56 @@ func TestDisplayListExpandsBoundsForStrokeAndPreservesStyle(t *testing.T) {
 	cmd:=list.Commands[0]
 	if cmd.Bounds.Min!=(geometry.Point{-6,-6})||cmd.Bounds.Max!=(geometry.Point{16,6}){t.Fatalf("stroke-expanded bounds=%#v",cmd.Bounds)}
 	if cmd.Path.StrokeWidth!=4||cmd.Path.LineCap!=1||cmd.Path.LineJoin!=0||cmd.Path.MiterLimit!=3||len(cmd.Path.DashPattern)!=2||cmd.Path.DashPhase!=1{t.Fatalf("stroke style was not preserved: %#v",cmd.Path)}
+}
+
+
+func TestDisplayListFromPathsAttachesPageTransformWithoutMutatingGeometry(t *testing.T) {
+	path := PathPaint{
+		Fill: true,
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 10, Y: 20}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 30, Y: 20}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 30, Y: 40}}},
+		},
+		ActiveClips: []PathClipRegion{{
+			Segments: []PathSegment{
+				{Kind: PathMove, Points: [3]geometry.Point{{X: 10, Y: 20}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{X: 20, Y: 20}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{X: 20, Y: 30}}},
+			},
+		}},
+	}
+	transform := geometry.Matrix{A: 2, D: -2, E: -20, F: 80}
+	list, err := displayListFromPathsWithTransform([]PathPaint{path}, 0.1, 100, transform)
+	if err != nil {
+		t.Fatal(err)
+	}
+	command := list.Commands[0]
+	if command.Transform != transform {
+		t.Fatalf("command transform = %#v, want %#v", command.Transform, transform)
+	}
+	if command.Bounds.Min != (geometry.Point{X: 10, Y: 20}) || command.Bounds.Max != (geometry.Point{X: 30, Y: 40}) {
+		t.Fatalf("bounds must remain in default user space: %#v", command.Bounds)
+	}
+	if command.Path.Contours[0].Points[0] != (geometry.Point{X: 10, Y: 20}) {
+		t.Fatalf("path coordinates were transformed twice: %#v", command.Path.Contours[0].Points[0])
+	}
+	if command.Path.ActiveClips[0].Contours[0].Points[0] != (geometry.Point{X: 10, Y: 20}) {
+		t.Fatalf("clip coordinates left default user space: %#v", command.Path.ActiveClips[0].Contours[0].Points[0])
+	}
+	got := command.Transform.Transform(command.Path.Contours[0].Points[0])
+	if got != (geometry.Point{X: 0, Y: 40}) {
+		t.Fatalf("display point = %#v, want {0, 40}", got)
+	}
+}
+
+func TestDisplayListFromPathsRejectsNonFiniteCommandTransform(t *testing.T) {
+	path := PathPaint{Segments: []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 1, Y: 1}}},
+	}}
+	transform := geometry.Matrix{A: math.Inf(1), D: 1}
+	if _, err := displayListFromPathsWithTransform([]PathPaint{path}, 0.1, 10, transform); err == nil {
+		t.Fatal("expected non-finite command transform to be rejected")
+	}
 }
