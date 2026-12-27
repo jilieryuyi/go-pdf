@@ -2438,3 +2438,37 @@ DisplayList 节点与 PDF 原始对象之间建立可选映射；中间表示不
 - [ ] 增加架构依赖检查与 fuzz 初始目标。
 
 **阶段结论：** Phase 0 的第一批代码骨架已经进入仓库，但在 CI 首次成功运行、边界测试补齐之前，不宣称 Phase 0 全部验收完成。下一步进入 Phase 0 收尾和 Phase 1 Lexer 最小闭环。
+
+---
+
+## 41. Phase 1 第一批落地：PDF Lexer
+
+### 41.1 已提交实现
+
+新增 `internal/syntax/lexer.go`，提供字节级 `Lexer`、`Token`、`TokenKind` 和 `LexerOptions`。当前 Token 类型覆盖：
+
+- PDF 数字（整数/实数）、Name、Literal String、Hex String。
+- 数组起止符、字典起止符、普通关键字（包括 true/false/null，后续由 Parser 解释）。
+- 原始 Token 字节切片、解码字节、起止偏移。
+
+词法处理覆盖 PDF 空白与注释、Name 的 `#xx` 解码、字面字符串嵌套括号、标准反斜杠转义、最多三位八进制转义、CR/LF 行续接、十六进制字符串空白忽略及奇数半字节补零。单 Token 默认上限为 16 MiB。
+
+新增单元测试和 Fuzz 测试种子，覆盖常见词法结构、转义、非法十六进制、截断字符串和数字语法。
+
+### 41.2 当前边界与未完成项
+
+- Lexer 目前接收内存字节切片，不代表整个 PDF 文件会被一次性读入；ReaderAt 分块/窗口扫描接口仍待实现。
+- 普通关键字尚未解释为 PDF 对象；`n n R` 引用识别尚未实现。
+- Stream 的二进制数据不能简单按普通 Token 扫描，必须由 Parser 根据字典和 Length/边界规则切换到受控原始字节读取。
+- Strict/Compatibility/Repair 的恢复策略、递归深度和数组/字典条目预算将在对象 Parser 中落实。
+- 代码已提交并从 GitHub 回读核对；当前环境未能连接 GitHub 进行本地 clone，因此不宣称本地 `go test` 已通过。必须以 Actions 的实际结果作为 CI 证据。
+
+### 41.3 下一批交付
+
+1. PDF 原生对象模型：Null、Boolean、Number、Name、String、Array、Dictionary、Reference。
+2. 有界递归 Parser：最大深度、数组长度、字典条目数、字符串/Token 长度。
+3. 两整数加 `R` 的间接引用识别，保留字节偏移和错误位置。
+4. 严格模式下拒绝重复字典键/非法对象；兼容模式的宽容行为产生诊断，不静默吞错。
+5. Parser 单元测试、边界测试和 Fuzz 入口。
+
+**阶段状态：** Lexer 第一批代码已进入仓库；在格式检查、单元测试和 CI 矩阵实际通过前，不将该批标记为验收完成。
