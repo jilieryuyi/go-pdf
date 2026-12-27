@@ -10,14 +10,20 @@ import (
 const (
 	DefaultFillSamplesPerAxis = 4
 	DefaultMaxFillSampleEvaluations = 64 << 20
+	// DefaultMaxFillGeometryElements bounds retained contour descriptors and
+	// source points visited by fill and active-clip predicates.
+	DefaultMaxFillGeometryElements = 1 << 18
 )
 
-// FillRasterOptions bounds supersampling work for one tile. SamplesPerAxis
-// selects an N×N regular grid per pixel; non-positive values use 4×4.
-// MaxSampleEvaluations bounds the total point-in-path evaluations.
+// FillRasterOptions bounds supersampling work and path complexity for one tile.
+// SamplesPerAxis selects an N×N regular grid per pixel; non-positive values use 4×4.
+// MaxSampleEvaluations bounds total point-in-path evaluations.
+// MaxGeometryElements bounds contour descriptors and source points traversed;
+// non-positive values use DefaultMaxFillGeometryElements.
 type FillRasterOptions struct {
 	SamplesPerAxis int
 	MaxSampleEvaluations int
+	MaxGeometryElements int
 }
 
 // RasterizePathFillMask writes an 8-bit coverage mask for one filled path.
@@ -77,9 +83,38 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 			return fmt.Errorf("inverse-transformed tile bounds are not finite")
 		}
 	}
-	clear(dst)
-	if path == nil || !path.Fill { return nil }
+	if path == nil || !path.Fill {
+		clear(dst)
+		return nil
+	}
 
+	// Bound the aggregate geometry traversed by point-in-path predicates and
+	// the descriptor slices allocated below. Validate before clearing dst so a
+	// rejected complex path leaves the caller's previous pixels untouched.
+	geometryLimit := options.MaxGeometryElements
+	if geometryLimit <= 0 { geometryLimit = DefaultMaxFillGeometryElements }
+	geometryElements := 0
+	reserveGeometry := func(count int) error {
+		if count < 0 || count > geometryLimit-geometryElements {
+			return fmt.Errorf("fill raster geometry budget exceeded")
+		}
+		geometryElements += count
+		return nil
+	}
+	chargeContours := func(contours []Contour) error {
+		for _, contour := range contours {
+			if err := reserveGeometry(1); err != nil { return err } // descriptor
+			if err := reserveGeometry(len(contour.Points)); err != nil { return err }
+		}
+		return nil
+	}
+	if err := chargeContours(path.Contours); err != nil { return err }
+	if err := reserveGeometry(len(path.ActiveClips)); err != nil { return err }
+	for _, clip := range path.ActiveClips {
+		if err := chargeContours(clip.Contours); err != nil { return err }
+	}
+
+	clear(dst)
 	// Convert the contour descriptors once per tile, not once per sample.
 	fillContours := rasterPolygonContours(path.Contours)
 	clipContours := make([][][]geometry.Point, len(path.ActiveClips))
