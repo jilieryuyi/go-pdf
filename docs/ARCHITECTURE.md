@@ -1197,3 +1197,6 @@ The even-odd rule determines whether a crossing lies to the right of the
 sample from the orientation sign and edge Y direction; it does not construct
 the ray intersection X coordinate. This avoids avoidable determinant and
 intersection overflow/underflow while preserving boundary-inclusive behavior.
+
+
+The fill orientation predicate normalizes all finite input coordinates by their largest magnitude before subtraction, then normalizes the resulting deltas before evaluating the determinant. The zero-area contour predicate uses the same coordinate-first strategy. This avoids overflow for opposite-sign finite extremes and retains scale-relative handling of tiny geometry.
