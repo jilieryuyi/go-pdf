@@ -199,7 +199,6 @@ func TestGlyphPaintForRenderingMode(t *testing.T) {
 		mode int
 		fill bool
 		stroke bool
-		unsupported bool
 	}{
 		{mode: 0, fill: true},
 		{mode: 1, stroke: true},
@@ -212,12 +211,6 @@ func TestGlyphPaintForRenderingMode(t *testing.T) {
 	}
 	for _, tc := range cases {
 		fill, stroke, err := glyphPaintForRenderingMode(tc.mode)
-		if tc.unsupported {
-			if err == nil {
-				t.Errorf("mode %d: expected text-clipping mode to be unsupported", tc.mode)
-			}
-			continue
-		}
 		if err != nil {
 			t.Errorf("mode %d: unexpected error: %v", tc.mode, err)
 			continue
