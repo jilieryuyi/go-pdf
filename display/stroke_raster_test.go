@@ -616,8 +616,8 @@ func TestRasterizePathStrokeMaskClosedDashSeamMatchesExplicitRunsUnderClip(t *te
 		LineJoin: LineJoinRound, MiterLimit: 10,
 		Contours: []Contour{
 			{Points: []geometry.Point{{X: 0, Y: 2}, {X: 0, Y: 0}, {X: 2, Y: 0}}},
-			{Points: []geometry.Point{{X: 4, Y: 1}, {X: 4, Y: 4}, {X: 3, Y: 4}}},
-			{Points: []geometry.Point{{X: 1, Y: 4}, {X: 0, Y: 4}, {X: 0, Y: 3}}},
+			{Points: []geometry.Point{{X: 4, Y: 0}, {X: 4, Y: 3}}},
+			{Points: []geometry.Point{{X: 3, Y: 4}, {X: 0, Y: 4}}},
 		},
 		ActiveClips: clip,
 	}
