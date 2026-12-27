@@ -5049,3 +5049,11 @@ No source implementation is considered integrated merely because it appears in t
 - Verify successful entries match the source stream exactly and the first CID beyond the map is absent.
 - Verify odd-length streams and one-byte-short resource budgets are rejected, and parsing never mutates caller-owned input.
 - Status: fuzz target and architecture/development documentation committed; runtime fuzzing and full-suite verification remain to be run.
+
+
+### 300. Correct affine cancellation regression fixture
+
+- Correct the cancellation test input so its X and Y source coordinates exercise the intended distinct products: X = 1.0000000000000002 and Y = 1.0.
+- Keep the expected result as the fused residual of 1e16 × 1.0000000000000002 − 1e16 for both transformed axes.
+- Preserve the production FMA implementation and strict equality assertion; do not weaken the numerical precision requirement.
+- Status: regression fixture corrected and committed; local Go test execution is unavailable in the GitHub-only editing environment.
