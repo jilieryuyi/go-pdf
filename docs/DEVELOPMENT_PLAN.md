@@ -3823,3 +3823,9 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Verify zero-length path edges do not consume dash distance or shift subsequent on/off intervals.
 - Verify dash phase restarts independently for each PDF subpath.
 - Keep expected segment endpoints explicit so changes to dash-state transitions cannot silently alter geometry.
+
+## 174. Dashed stroke and active clip integration
+
+- Compare raster coverage from a dashed path with the equivalent explicit on-run contours under the same active clip.
+- Assert that dash gaps remain empty and stroke samples outside the clip are rejected.
+- Keep clipping after stroke geometry evaluation so dash segmentation and clip intersection remain independently testable.
