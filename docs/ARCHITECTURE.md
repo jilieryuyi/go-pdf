@@ -678,3 +678,18 @@ The planner checks tile-count multiplication before allocating its result
 slice and rejects plans that exceed either ceiling. The returned descriptors
 are scheduling metadata only: renderers remain responsible for bounding
 worker concurrency and the aggregate memory of buffers held by active workers.
+
+
+## Bounded tile rendering scheduler
+
+display.RenderTiles runs tile callbacks in a fixed worker pool. It computes
+the largest tile buffer size with checked integer arithmetic, then limits the
+worker count to both MaxWorkers and floor(MaxBufferBytes/largestTileBytes).
+This conservative ceiling guarantees that simultaneously active tile-local
+buffers fit the aggregate temporary-buffer budget, even when edge tiles are
+smaller. Buffers are freshly zero-initialized for each callback and are no
+longer retained by the scheduler after the callback returns; callbacks must
+not retain them. The first callback error cancels the derived work context and
+stops further dispatch. External context cancellation has the same dispatch
+behavior, but callbacks must observe their context to stop promptly. The
+scheduler waits for already-running callbacks before returning.
