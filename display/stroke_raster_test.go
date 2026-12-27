@@ -779,3 +779,31 @@ func TestRasterizePathStrokeMaskBudgetIncludesDerivedGeometryCopies(t *testing.T
 		}
 	})
 }
+
+
+func TestPointInTriangleHandlesLargeFiniteCoordinates(t *testing.T) {
+	const scale = 1e155
+	a := geometry.Point{X: 0, Y: 0}
+	b := geometry.Point{X: scale, Y: 0}
+	c := geometry.Point{X: 0, Y: scale}
+
+	if pointInTriangle(geometry.Point{X: scale, Y: scale}, a, b, c) {
+		t.Fatal("accepted a point outside a large finite triangle")
+	}
+	if !pointInTriangle(geometry.Point{X: scale / 4, Y: scale / 4}, a, b, c) {
+		t.Fatal("rejected a point inside a large finite triangle")
+	}
+	if pointInTriangle(geometry.Point{X: scale, Y: scale}, a, c, b) {
+		t.Fatal("orientation result changed when triangle winding was reversed")
+	}
+}
+
+func TestOrientationSignHandlesOppositeExtremeCoordinates(t *testing.T) {
+	const max = 1.7e308
+	a := geometry.Point{X: -max, Y: 0}
+	b := geometry.Point{X: max, Y: 0}
+	c := geometry.Point{X: 0, Y: max}
+	if got := orientationSign(a, b, c); got <= 0 {
+		t.Fatalf("orientation sign = %d, want positive for a counter-clockwise triangle", got)
+	}
+}
