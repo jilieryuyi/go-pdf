@@ -4359,7 +4359,7 @@ No source implementation is considered integrated merely because it appears in t
 
 - Extend the glyph-to-path adapter with an explicit options structure for tolerance, segment budget, line width, cap, join, miter limit, dash pattern, and dash phase.
 - Copy stroke style into the resulting Path so existing path fill/stroke rasterizers can consume the same PDF stroke semantics as ordinary paths.
-- Validate required stroke width, cap/join enums, miter limit, dash phase, and dash-array structure before returning a stroked path.
+- Validate finite non-negative stroke width (zero is a valid PDF hairline), cap/join enums, miter limit, dash phase, and dash-array structure before returning a stroked path.
 - Copy dash storage to prevent caller mutation from changing an emitted display path.
 - Status: implementation and focused regression tests committed; run the complete Go test suite after synchronizing the branch.
 
