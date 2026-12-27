@@ -208,11 +208,16 @@ func decodeTrueTypeCoordinates(data []byte, cursor *int, flags []byte, shortMask
 
 func validateTrueTypeGlyphPadding(data []byte, cursor int, gid uint16) error {
 	remaining := len(data) - cursor
-	if remaining > 1 {
+	// TrueType glyf records may be padded with zero bytes to a 4-byte
+	// boundary. The loca range includes this padding, so up to three bytes
+	// can follow the logical glyph payload.
+	if remaining > 3 {
 		return fmt.Errorf("TrueType glyph %d has %d unexpected trailing bytes", gid, remaining)
 	}
-	if remaining == 1 && data[cursor] != 0 {
-		return fmt.Errorf("TrueType glyph %d has non-zero padding byte", gid)
+	for i := cursor; i < len(data); i++ {
+		if data[i] != 0 {
+			return fmt.Errorf("TrueType glyph %d has non-zero padding byte at offset %d", gid, i-cursor)
+		}
 	}
 	return nil
 }
