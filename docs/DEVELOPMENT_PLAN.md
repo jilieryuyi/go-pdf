@@ -4385,3 +4385,12 @@ No source implementation is considered integrated merely because it appears in t
 - Carry active clip regions onto subsequent glyph/path commands and save/restore them across q/Q; ordinary path clip geometry continues to come from `TracePagePaths`.
 - Add bounded clip-outline segment accounting and focused tests for ET activation, command ordering, clip lifetime, and q/Q restoration.
 - Status: implementation and focused tests committed; full Go suite not run in this editing session.
+
+### 223. Implement device-space PDF hairline strokes
+
+- Treat a finite zero-width PDF stroke as a one-target-unit hairline instead of rejecting it.
+- Transform the centerline and active clip geometry into target space, then reuse the bounded stroke rasterizer with a one-unit stroke.
+- Preserve PDF dash semantics by splitting dash runs in source user space before transforming hairline geometry.
+- Keep negative and non-finite stroke widths invalid, and bound transformed path/clip copies with the existing stroke geometry budget.
+- Add tests for target-space width, transformed clipping, user-space dash lengths, geometry-budget rejection, and invalid widths.
+- Status: implementation and focused tests committed; full Go suite not run in this editing session.
