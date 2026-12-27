@@ -1464,3 +1464,14 @@ separate from MaxTableBytes, which continues to bound individual lazy SFNT
 table reads. Horizontal metrics are read with ReadTableRange for exactly the
 bytes implied by maxp.numGlyphs and hhea.numberOfHMetrics, avoiding an
 unnecessary copy of trailing table padding or opaque suffix bytes.
+
+
+## TrueType glyph and font-wide bounds
+
+When loading an embedded TrueType program, the font loader walks the validated
+loca index and reads only the ten-byte header of each non-empty glyph. Each
+glyph header must have a non-inverted bounding box fully contained by the
+font-wide head bounding box. This also validates composite glyph header
+bounds without expanding their component graphs, while empty glyphs require no
+header read. The scan is bounded by maxp.numGlyphs and uses range-limited
+glyf reads.
