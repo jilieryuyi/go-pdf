@@ -206,3 +206,31 @@ func TestDocumentTracePageTextGraphicsStateStackValidation(t *testing.T) {
 		if traceErr == nil { t.Errorf("TracePageText(%q) succeeded, want stack validation error", content) }
 	}
 }
+
+func TestDocumentTracePageTextCombinesCTMAndTextMatrix(t *testing.T) {
+	data := type0ResourcePDF("2 0 0 3 100 200 cm BT /FType0 12 Tf 1 0 0 1 10 20 Tm <0001> Tj ET")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 1 { t.Fatalf("got %d glyph events, want 1", len(events)) }
+	event := events[0]
+	if event.Origin != (geometry.Point{X:10,Y:20}) { t.Fatalf("user-space origin = %+v", event.Origin) }
+	if event.DeviceOrigin != (geometry.Point{X:120,Y:260}) { t.Fatalf("CTM-transformed origin = %+v, want (120,260)", event.DeviceOrigin) }
+	if math.Abs(event.Advance.X-6) > 1e-9 || math.Abs(event.DeviceAdvance.X-12) > 1e-9 {
+		t.Fatalf("user/device advances = %+v/%+v, want 6/12", event.Advance, event.DeviceAdvance)
+	}
+}
+
+func TestDocumentTracePageTextQRestoresCTM(t *testing.T) {
+	data := type0ResourcePDF("q 2 0 0 2 10 20 cm BT /FType0 12 Tf 1 0 0 1 1 1 Tm <0001> Tj ET Q BT /FType0 12 Tf 1 0 0 1 1 1 Tm <0001> Tj ET")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 2 { t.Fatalf("got %d glyph events, want 2", len(events)) }
+	if events[0].DeviceOrigin != (geometry.Point{X:12,Y:22}) { t.Fatalf("saved CTM origin = %+v", events[0].DeviceOrigin) }
+	if events[1].DeviceOrigin != (geometry.Point{X:1,Y:1}) { t.Fatalf("restored CTM origin = %+v", events[1].DeviceOrigin) }
+}
