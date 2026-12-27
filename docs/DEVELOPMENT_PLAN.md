@@ -2636,3 +2636,28 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 尚未接入顶层 `Document.Open`，也未解引用 Trailer `/Root` 和构建 Catalog/Page Tree。
 
 **下一批交付：** 为 PDF 间接引用建立受控递归解析入口，并实现 Catalog 与 Page Tree 的最小可用遍历；同时处理对象解析预算、循环引用与页面树继承属性。
+
+
+---
+
+## 48. Phase 1 第八批落地：ObjectResolver 聚合缓存预算与 LRU
+
+### 48.1 已提交实现
+
+- `ResolverOptions` 新增 `MaxCachedBytes`，默认 64 MiB；原有 `MaxCachedObjects` 默认 4096 保留。
+- 将对象缓存从“达到对象数量上限后停止缓存”改为 LRU 淘汰，同时受对象数量和估算保留字节数双重约束。
+- 缓存命中会更新最近使用顺序；插入新对象前按需淘汰最久未使用的对象。
+- 单个对象估算大小超过整个字节预算时，不缓存该对象，但仍正常向调用方返回解析结果。
+- 新增 `CachedBytes()` 诊断接口；缓存字节数采用饱和算术估算，包含 Stream.Data 和嵌套对象内容，不宣称等同于 runtime heap 精确值。
+- 新增聚合字节预算与超大单对象不缓存测试。
+
+### 48.2 当前边界与风险
+
+- 当前预算限制的是 Resolver 长期保留的缓存对象，不限制调用方主动保留的返回值，也不代表解析过程的瞬时分配上限。
+- 每次对象解析仍按 `MaxObjectBytes` 分配读取窗口（默认 16 MiB）；后续应实现渐进式窗口读取，减少小对象解析时的瞬时分配。
+- Stream 仍是对象读取窗口中的原始字节切片；大型 Stream 分块读取、间接 `/Length`、Filter 解码预算仍待实现。
+- 缓存估算是可解释的工程预算，不是 Go 堆内存精确计量；后续性能阶段需要配合基准测试与 heap profile 校准。
+
+### 48.3 下一批交付
+
+优先实现 Resolver 的渐进式 ReaderAt 读取窗口：从小窗口开始，在对象边界未完整落入窗口时受控扩容，最终严格受 `MaxObjectBytes` 约束；同时确保 Stream 数据和绝对偏移正确。随后再接入受控间接引用解析、Catalog 与 Page Tree。

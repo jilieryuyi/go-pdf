@@ -85,3 +85,13 @@ make check
 
 See [the development plan](docs/DEVELOPMENT_PLAN.md) and
 [architecture baseline](docs/ARCHITECTURE.md).
+
+
+### Resolver cache budget
+
+The XRef-backed resolver now bounds retained cache entries by both count
+(default 4,096 objects) and estimated bytes (default 64 MiB), with LRU eviction.
+Objects larger than the entire cache budget are returned without being cached.
+The byte count is an accounting estimate rather than an exact Go heap measure;
+per-object read-window allocation is still separately bounded by
+`MaxObjectBytes` (default 16 MiB).

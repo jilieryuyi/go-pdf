@@ -115,3 +115,12 @@ make check
 - 单对象读取默认最多 16 MiB，缓存默认最多 4096 个对象；XRef entry map 在构造时复制，避免调用方随后修改索引影响解析器。
 - 当前缓存对象按只读约定返回；Stream.Data 指向解析器持有的读取窗口。
 - 对象读取尚未连接 `Document.Open`；间接 /Length、超大 Stream 分块读取、对象流和 XRef Stream 仍待实现。
+
+
+## Phase 1：对象解析缓存的聚合内存预算（第八批实现）
+
+- `ObjectResolver` 缓存同时受 `MaxCachedObjects` 和 `MaxCachedBytes` 限制；默认分别为 4096 个对象和 64 MiB。
+- 缓存采用 LRU 淘汰，命中时提升为最近使用；新对象导致任一预算超限时，按最近最少使用顺序淘汰。
+- 单个对象估算保留大小超过整个缓存预算时，仍返回解析结果，但不写入缓存，避免一次大对象清空缓存。
+- `CachedBytes` 暴露当前估算缓存占用。该数值是按对象内容和容器开销估算的预算值，不等同于 Go runtime heap 精确值。
+- 缓存估算覆盖间接对象、字典键、Name/String、数组、嵌套对象和 Stream 原始数据；采用饱和算术避免预算计算溢出。
