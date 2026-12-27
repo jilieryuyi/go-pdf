@@ -414,7 +414,7 @@ The font package can parse the core TrueType `head`, `maxp`, `hhea`, and
 header fields and glyph/metric counts, and resolves each GID's horizontal
 advance and left side bearing, including the shared-advance encoding used by
 the compact `hmtx` format. TrueType `loca` and `glyf` outline decoding is
-still a separate implementation step.
+and bounded composite outline expansion are implemented; renderer integration remains separate.
 
 
 ### TrueType glyph offset indexing
@@ -427,8 +427,7 @@ for subsequent simple and composite glyph outline decoding.
 
 TrueType font support includes bounded random-access reads for individual
 SFNT table ranges and an initial simple-glyph decoder that returns contour
-endpoints, design-unit points, and on-curve flags. Composite glyph expansion
-and conversion to renderable quadratic paths remain in progress.
+endpoints, design-unit points, and on-curve flags. Composite glyphs can be expanded through `ExpandTrueTypeGlyph` into the same point/contour model, then converted to quadratic paths. Direct renderer integration remains in progress.
 
 
 ### TrueType quadratic outline paths
@@ -440,4 +439,4 @@ keeps coordinates in font design units. Composite glyph expansion and direct
 renderer integration remain in progress.
 
 
-TrueType composite glyph component records can now be parsed independently with bounded component and instruction budgets. The parser exposes component references, XY or point-index arguments, and F2Dot14 transforms; recursive outline expansion is the next stage.
+TrueType composite glyph component records are parsed with bounded component and instruction budgets. `ExpandTrueTypeGlyph` recursively resolves components, applies F2Dot14 transforms and XY/point-matching placement, and enforces cycle/depth/point/component limits. Expanded outlines can be passed to `TrueTypeGlyphPath`.
