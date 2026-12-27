@@ -1,0 +1,62 @@
+package syntax
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestParsePrimitiveAndCompositeObjects(t *testing.T) {
+	got, err := ParseObject([]byte("<< /Type /Catalog /Count 2 /Kids [1 0 R 3 2 R] /Flag true /Empty null >>"), ParserOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, ok := got.(Dictionary)
+	if !ok {
+		t.Fatalf("got %T", got)
+	}
+	if string(d["Type"].(Name)) != "Catalog" {
+		t.Fatalf("Type=%v", d["Type"])
+	}
+	if d["Count"] != Number(2) {
+		t.Fatalf("Count=%v", d["Count"])
+	}
+	kids := d["Kids"].(Array)
+	want := []Object{Reference{ObjectNumber: 1, Generation: 0}, Reference{ObjectNumber: 3, Generation: 2}}
+	if !reflect.DeepEqual(kids, want) {
+		t.Fatalf("Kids=%#v", kids)
+	}
+	if d["Flag"] != Boolean(true) {
+		t.Fatalf("Flag=%v", d["Flag"])
+	}
+	if _, ok := d["Empty"].(Null); !ok {
+		t.Fatalf("Empty=%T", d["Empty"])
+	}
+}
+
+func TestParseRejectsTrailingAndDuplicateKeys(t *testing.T) {
+	for _, src := range []string{"1 2", "<< /A 1 /A 2 >>", "[1 2", "<< /A >>", "R"} {
+		if _, err := ParseObject([]byte(src), ParserOptions{}); err == nil {
+			t.Errorf("expected error for %q", src)
+		}
+	}
+}
+
+func TestParseDepthAndCollectionLimits(t *testing.T) {
+	if _, err := ParseObject([]byte("[[[0]]]"), ParserOptions{MaxDepth: 2}); err == nil {
+		t.Fatal("expected depth error")
+	}
+	if _, err := ParseObject([]byte("[1 2]"), ParserOptions{MaxArrayElements: 1}); err == nil {
+		t.Fatal("expected array limit")
+	}
+	if _, err := ParseObject([]byte("<< /A 1 /B 2 >>"), ParserOptions{MaxDictEntries: 1}); err == nil {
+		t.Fatal("expected dictionary limit")
+	}
+}
+
+func TestParseRejectsInvalidReferences(t *testing.T) {
+	for _, src := range []string{"-1 0 R", "1 65536 R", "4294967296 0 R"} {
+		if _, err := ParseObject([]byte(src), ParserOptions{}); err == nil {
+			t.Errorf("expected reference error for %q", src)
+		}
+	}
+}
