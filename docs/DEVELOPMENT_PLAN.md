@@ -4669,3 +4669,11 @@ No source implementation is considered integrated merely because it appears in t
 - Reuse the existing bounded-geometry, duplicate-vertex, and one-effective-period phase-equivalence invariants for both array forms.
 - Add a deterministic odd-length seed containing zero entries.
 - Status: fuzz generator and seed committed; full Go suite and dedicated fuzz execution await verification.
+
+### 256. Interpret quote text-showing operators
+
+- Implement the single-quote (`'`) operator as a text-line advance followed by string showing.
+- Implement the double-quote (`"`) operator by applying word and character spacing, advancing the text line, then showing its string.
+- Validate operand count, operand types, finite spacing values, and resulting line-matrix coordinates before emitting glyph events.
+- Add end-to-end Type 0 PDF regressions for line positioning and character-spacing advances.
+- Status: implementation and focused tests committed; Go suite execution after this batch remains to be verified.
