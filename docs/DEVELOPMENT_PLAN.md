@@ -4121,3 +4121,13 @@ No source implementation is considered integrated merely because it appears in t
 - Bound emitted glyph records and reject malformed operands, invalid state transitions, missing font selection, and undecodable character codes.
 - Add end-to-end PDF tests for a Type 0 glyph, glyph positioning/advance, \`TJ\` adjustment, and glyph-event budget.
 - Status: initial Type 0 extraction/layout path committed. Outline loading, painting semantics, and broad operator conformance remain future work.
+
+
+### 197. Vertical Type 0 glyph placement and text-state metadata
+
+- Extend glyph events with the actual vertical glyph origin, distinct from the text pen origin, using CIDFont \`/W2\` and \`/DW2\` origin metrics.
+- Apply character spacing to vertical displacement in the PDF-defined direction; retain word spacing only for the applicable one-byte space code.
+- Include the active text rendering mode in each glyph event.
+- Compute transformed advances from the text matrix linear component and reject non-finite glyph coordinates before emission.
+- Add real-PDF integration tests for vertical origin/advance, character spacing, horizontal scaling, and rendering-mode propagation.
+- Status: implemented; full rendering/painting integration remains future work.
