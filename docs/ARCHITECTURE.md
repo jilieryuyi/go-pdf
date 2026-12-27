@@ -1,6 +1,11 @@
-# go-pdf 工程架构基线
+# go-pdf 工程架构与实现状态
 
-本文定义 Phase 0 的工程约束。完整能力规划见 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)。
+本文记录当前架构约束及已落地实现。完整能力路线见
+[DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)。
+
+> **状态说明：** 本文中按批次记录的早期 Phase 1 小节是实现历史，部分段落中的
+> “尚未实现”描述仅反映当时状态。判断当前能力时，以文末较新的实现边界说明和
+> README.md 为准；不要将历史里程碑误读为当前状态。
 
 ## 目标分层
 
@@ -18,17 +23,23 @@ Foundation: IO, Limits, Errors, Diagnostics
 
 依赖只能由上层指向下层。Syntax 不得依赖渲染；渲染后端不得直接修改 PDF 对象；编辑通过对象模型和事务提交变更。
 
-## 当前已落地的基础
+## 当前已落地的能力
 
-- 根包 `pdf`：Document 生命周期、ReaderAt 随机访问入口、OpenFile、统一错误类型。
-- Resource Budget：文件大小、对象数、解码字节、缓存、像素和临时磁盘等预算维度。
-- `geometry`：点、矩形、仿射矩阵和逆矩阵。
-- `display`：页级绘制命令中间表示骨架。
-- CI：多操作系统、多 Go 版本的测试和静态检查。
+- 根包 `pdf`：文档生命周期、随机访问、`OpenPDF`/`OpenPDFFile`、Catalog 与 Page Tree 解析、页面继承属性和内容流访问。
+- `internal/syntax`：字节级 Lexer、有界对象 Parser、间接对象与 Stream、传统 XRef/XRef Stream、`/Prev` 修订链、Hybrid XRef、Object Stream、渐进式 ReaderAt 对象解析和有界引用解引用。
+- `internal/content`：有界 Flate/ASCIIHex/ASCII85 过滤器链、Predictor、内容操作符解析及未知操作符保留。
+- 页面语义：图形状态、路径构造与绘制语义、累计裁剪状态、路径几何展平、填充规则和 DisplayList 路径桥接。
+- 资源控制：对象/引用/递归/解码/缓存/页面遍历/路径段等多层预算；超出当前支持边界时明确报错。
+- CI：以 `.github/workflows/ci.yml` 中实际配置为准；不能将尚未配置的操作系统矩阵视为已验证。
 
-## 尚未实现的能力边界
+## 当前能力边界
 
-当前 Open 只建立受资源限制的随机访问文档句柄，尚未解析 PDF Header、XRef、Trailer、对象或页面树；当前 DisplayList 是结构骨架，不代表已有 PDF 内容解释器或渲染器。未实现能力必须返回明确错误，不能伪装成成功。
+`Open`/`OpenFile` 保留仅建立随机访问源句柄的既有语义；`OpenPDF`/`OpenPDFFile`
+才执行 PDF 结构解析。内容操作符解析和部分图形语义追踪已经落地，但这不等于完整
+PDF 内容解释器或可用渲染器。当前 DisplayList 可承载部分路径语义，尚不代表 PNG、
+JPEG、SVG、HTML 输出已经实现。完整字体/图像资源解析、完整过滤器集、透明度与色彩
+管理、栅格/矢量后端、文本提取、创建、编辑和保存仍属于后续阶段。未实现或不支持的
+输入必须返回明确错误，不能静默伪装为成功。
 
 ## 包边界约定
 
@@ -48,13 +59,12 @@ go vet ./...
 make check
 ```
 
-## 进入 Phase 1 的条件
+## Phase 1 基础阶段回顾
 
-1. 错误类型和预算接口通过单元测试。
-2. 随机访问入口不整文件读取。
-3. 包依赖方向明确。
-4. CI 在 Linux、Windows、macOS 运行。
-5. 下一阶段先实现 Lexer、Parser 的最小可测闭环，再接 XRef。
+最初的 Lexer、Parser、间接对象、Stream、XRef 和对象读取里程碑已在本文后续
+历史记录中逐步实现并扩展。当前开发重点已从最小语法闭环转向文档结构、内容语义
+与后续资源/渲染能力。跨平台 CI 覆盖范围应以工作流文件为准，不以早期目标清单
+推断已经完成。
 
 ## Phase 1：Syntax Lexer（第一批实现）
 
