@@ -1,0 +1,189 @@
+package font
+
+import (
+	"fmt"
+	"math"
+)
+
+// TrueTypeGlyphExpansionOptions bounds recursive composite-glyph expansion.
+// Non-positive values select conservative defaults.
+type TrueTypeGlyphExpansionOptions struct {
+	MaxGlyphBytes int
+	MaxPoints int
+	MaxContours int
+	MaxInstructionBytes int
+	MaxComponentsPerGlyph int
+	MaxDepth int
+	MaxTotalComponents int
+	MaxTotalPoints int
+}
+
+const (
+	defaultTrueTypeMaxCompositeDepth = 32
+	defaultTrueTypeMaxTotalComponents = 1 << 16
+)
+
+// ExpandTrueTypeGlyph loads a glyph and recursively expands composite
+// components into one simple-glyph point/contour representation. Component
+// transforms are applied before placement; point-matching arguments align a
+// transformed child point with an already assembled parent point.
+func ExpandTrueTypeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTypeGlyphExpansionOptions) (*TrueTypeGlyph, error) {
+	if sfnt == nil || loca == nil {
+		return nil, fmt.Errorf("TrueType glyph expansion requires SFNT and loca")
+	}
+	if opts.MaxGlyphBytes <= 0 { opts.MaxGlyphBytes = defaultTrueTypeMaxGlyphBytes }
+	if opts.MaxPoints <= 0 { opts.MaxPoints = defaultTrueTypeMaxPoints }
+	if opts.MaxContours <= 0 { opts.MaxContours = defaultTrueTypeMaxContours }
+	if opts.MaxInstructionBytes <= 0 { opts.MaxInstructionBytes = defaultTrueTypeMaxInstructions }
+	if opts.MaxComponentsPerGlyph <= 0 { opts.MaxComponentsPerGlyph = defaultTrueTypeMaxComponents }
+	if opts.MaxDepth <= 0 { opts.MaxDepth = defaultTrueTypeMaxCompositeDepth }
+	if opts.MaxTotalComponents <= 0 { opts.MaxTotalComponents = defaultTrueTypeMaxTotalComponents }
+	if opts.MaxTotalPoints <= 0 { opts.MaxTotalPoints = defaultTrueTypeMaxPoints }
+
+	state := trueTypeExpansionState{
+		sfnt: sfnt,
+		loca: loca,
+		opts: opts,
+		active: make(map[uint16]bool),
+	}
+	return state.expand(gid, 0)
+}
+
+type trueTypeExpansionState struct {
+	sfnt *SFNT
+	loca *TrueTypeLoca
+	opts TrueTypeGlyphExpansionOptions
+	active map[uint16]bool
+	totalComponents int
+	totalPoints int
+}
+
+func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, error) {
+	if depth > s.opts.MaxDepth {
+		return nil, fmt.Errorf("TrueType composite expansion exceeds depth limit %d", s.opts.MaxDepth)
+	}
+	if s.active[gid] {
+		return nil, fmt.Errorf("TrueType composite glyph cycle detected at GID %d", gid)
+	}
+	if _, _, ok := s.loca.GlyphRange(gid); !ok {
+		return nil, fmt.Errorf("TrueType glyph ID %d is out of range", gid)
+	}
+	s.active[gid] = true
+	defer delete(s.active, gid)
+
+	glyph, err := ParseTrueTypeGlyph(s.sfnt, s.loca, gid, TrueTypeGlyphOptions{
+		MaxGlyphBytes: s.opts.MaxGlyphBytes,
+		MaxPoints: s.opts.MaxPoints,
+		MaxContours: s.opts.MaxContours,
+		MaxInstructionBytes: s.opts.MaxInstructionBytes,
+	})
+	if err == nil {
+		if len(glyph.Points) > s.opts.MaxTotalPoints-s.totalPoints {
+			return nil, fmt.Errorf("TrueType expansion exceeds total point limit %d", s.opts.MaxTotalPoints)
+		}
+		s.totalPoints += len(glyph.Points)
+		return glyph, nil
+	}
+	if glyph != nil || !isTrueTypeCompositeUnsupported(err) {
+		return nil, err
+	}
+
+	composite, err := ParseTrueTypeCompositeGlyph(s.sfnt, s.loca, gid, TrueTypeCompositeOptions{
+		MaxGlyphBytes: s.opts.MaxGlyphBytes,
+		MaxComponents: s.opts.MaxComponentsPerGlyph,
+		MaxInstructionBytes: s.opts.MaxInstructionBytes,
+	})
+	if err != nil { return nil, err }
+	result := &TrueTypeGlyph{
+		NumberOfContours: 0,
+		XMin: composite.XMin, YMin: composite.YMin,
+		XMax: composite.XMax, YMax: composite.YMax,
+		Composite: false,
+		Instructions: append([]byte(nil), composite.Instructions...),
+	}
+	for index, component := range composite.Components {
+		if s.totalComponents >= s.opts.MaxTotalComponents {
+			return nil, fmt.Errorf("TrueType expansion exceeds total component limit %d", s.opts.MaxTotalComponents)
+		}
+		s.totalComponents++
+		child, err := s.expand(component.GlyphID, depth+1)
+		if err != nil {
+			return nil, fmt.Errorf("expand component %d (GID %d) of glyph %d: %w", index, component.GlyphID, gid, err)
+		}
+		if len(child.Points) > s.opts.MaxTotalPoints-s.totalPoints {
+			return nil, fmt.Errorf("TrueType expansion exceeds total point limit %d", s.opts.MaxTotalPoints)
+		}
+		placed, err := placeTrueTypeComponent(result.Points, child.Points, component)
+		if err != nil {
+			return nil, fmt.Errorf("place component %d (GID %d) of glyph %d: %w", index, component.GlyphID, gid, err)
+		}
+		if len(placed) > s.opts.MaxTotalPoints-s.totalPoints {
+			return nil, fmt.Errorf("TrueType expansion exceeds total point limit %d", s.opts.MaxTotalPoints)
+		}
+		base := len(result.Points)
+		result.Points = append(result.Points, placed...)
+		s.totalPoints += len(placed)
+		for _, end := range child.ContourEnds {
+			absolute := base + int(end)
+			if absolute > math.MaxUint16 {
+				return nil, fmt.Errorf("TrueType expanded contour endpoint exceeds uint16")
+			}
+			result.ContourEnds = append(result.ContourEnds, uint16(absolute))
+		}
+		if len(result.ContourEnds) > s.opts.MaxContours || len(result.ContourEnds) > math.MaxInt16 {
+			return nil, fmt.Errorf("TrueType expansion exceeds contour limit %d", s.opts.MaxContours)
+		}
+	}
+	result.NumberOfContours = int16(len(result.ContourEnds))
+	if len(result.Points) > s.opts.MaxPoints {
+		return nil, fmt.Errorf("TrueType expanded glyph exceeds point limit %d", s.opts.MaxPoints)
+	}
+	return result, nil
+}
+
+func isTrueTypeCompositeUnsupported(err error) bool {
+	return err != nil && err.Error() == "TrueType composite glyph outlines are not supported"
+}
+
+func placeTrueTypeComponent(parent, child []TrueTypeGlyphPoint, component TrueTypeCompositeComponent) ([]TrueTypeGlyphPoint, error) {
+	placed := make([]TrueTypeGlyphPoint, len(child))
+	transformed := make([][2]float64, len(child))
+	for i, point := range child {
+		x := float64(point.X)*component.XX + float64(point.Y)*component.XY
+		y := float64(point.X)*component.YX + float64(point.Y)*component.YY
+		if !isFiniteTrueType(x) || !isFiniteTrueType(y) {
+			return nil, fmt.Errorf("component transform produced a non-finite coordinate")
+		}
+		transformed[i] = [2]float64{x, y}
+	}
+	dx, dy := 0.0, 0.0
+	if component.ArgsAreXY {
+		dx, dy = float64(component.Arg1), float64(component.Arg2)
+		if component.Flags&trueTypeCompositeScaledOffset != 0 {
+			dx, dy = dx*component.XX+dy*component.XY, dx*component.YX+dy*component.YY
+		}
+		if component.Flags&trueTypeCompositeRoundXY != 0 {
+			dx, dy = math.Round(dx), math.Round(dy)
+		}
+	} else {
+		parentIndex, childIndex := int(component.ParentPoint), int(component.ComponentPoint)
+		if parentIndex >= len(parent) || childIndex >= len(transformed) {
+			return nil, fmt.Errorf("point-matching indices parent=%d child=%d exceed available points %d/%d", parentIndex, childIndex, len(parent), len(transformed))
+		}
+		dx = float64(parent[parentIndex].X) - transformed[childIndex][0]
+		dy = float64(parent[parentIndex].Y) - transformed[childIndex][1]
+	}
+	for i, point := range child {
+		x := math.Round(transformed[i][0] + dx)
+		y := math.Round(transformed[i][1] + dy)
+		if x < math.MinInt16 || x > math.MaxInt16 || y < math.MinInt16 || y > math.MaxInt16 {
+			return nil, fmt.Errorf("transformed point %d exceeds int16 design-unit range", i)
+		}
+		placed[i] = TrueTypeGlyphPoint{X: int16(x), Y: int16(y), OnCurve: point.OnCurve}
+	}
+	return placed, nil
+}
+
+func isFiniteTrueType(value float64) bool {
+	return !math.IsNaN(value) && !math.IsInf(value, 0)
+}
