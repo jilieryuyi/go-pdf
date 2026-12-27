@@ -3832,9 +3832,9 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 
 ## 175. Closed-contour dash seam under clipping
 
-- Compare a closed dashed contour whose on-run crosses the closing seam against explicit equivalent open on-runs.
-- Apply the same active clip to both paths and require identical per-pixel coverage.
-- Exercise seam-run continuity, endpoint caps, join handling, and clip rejection in one integration regression.
+- Assert the exact open-run geometry when a closed-contour on-run crosses the closing seam.
+- Keep seam topology and active-clip raster rejection as separate assertions so the oracle does not conflate dash segmentation with unrelated endpoint-coverage behavior.
+- Verify that clipped raster output rejects samples beyond the active clip boundary.
 
 ## 176. Stroke raster traversal-cost accounting
 
