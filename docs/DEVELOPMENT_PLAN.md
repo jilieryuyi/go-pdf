@@ -4527,3 +4527,10 @@ No source implementation is considered integrated merely because it appears in t
 - Normalize finite coordinates before subtraction in orientation and zero-area contour predicates, avoiding overflow from opposite-sign extremes while preserving subnormal-scale geometry.
 - Extend the large finite triangle regression to cover both fill rules and values at math.MaxFloat64.
 - Status: implementation and regression committed; full Go suite pending user execution.
+
+
+### 239. Self-intersection and scan-ray vertex semantics
+
+- Add deterministic point-in-path regressions for a self-intersecting bow-tie contour, horizontal edges, scan rays aligned with vertices, and coincident contours with equal or opposite winding.
+- Assert the distinct NonZero and EvenOdd outcomes without changing the established boundary-inclusive contract.
+- Status: regression coverage committed; full Go suite pending execution in a Go-enabled checkout.
