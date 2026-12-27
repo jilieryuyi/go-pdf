@@ -6,6 +6,7 @@ import (
 	"encoding/ascii85"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"testing"
 	"sync"
 )
@@ -103,6 +104,93 @@ func TestDecodeRunLengthReservesExactOutputBeforeAllocation(t *testing.T) {
 	if string(got) != "ABCxxx" { t.Fatalf("decoded = %q", got) }
 	if calls != 1 { t.Fatalf("reservation calls = %d, want 1", calls) }
 	if reserved != 0 { t.Fatalf("budget leaked %d bytes", reserved) }
+}
+
+func packPDFLZWCodes(codes []int, earlyChange int) []byte {
+	var output []byte
+	bitOffset := 0
+	width, nextCode := 9, 258
+	previous := false
+	for _, code := range codes {
+		for bit := width - 1; bit >= 0; bit-- {
+			if bitOffset%8 == 0 { output = append(output, 0) }
+			if (code>>bit)&1 != 0 { output[len(output)-1] |= 1 << (7 - uint(bitOffset%8)) }
+			bitOffset++
+		}
+		if code == 256 {
+			width, nextCode, previous = 9, 258, false
+			continue
+		}
+		if code == 257 { break }
+		if previous && nextCode < 4096 {
+			nextCode++
+			if width < 12 && nextCode == (1<<width)-earlyChange { width++ }
+		}
+		previous = true
+	}
+	return output
+}
+
+func TestDecodeLZWHonorsEarlyChange(t *testing.T) {
+	for _, earlyChange := range []int{0, 1} {
+		t.Run(fmt.Sprintf("EarlyChange=%d", earlyChange), func(t *testing.T) {
+			codes := []int{256}
+			want := make([]byte, 700)
+			for i := range want {
+				want[i] = byte(i % 251)
+				codes = append(codes, int(want[i]))
+			}
+			codes = append(codes, 257)
+			value := earlyChange
+			got, err := Decode(packPDFLZWCodes(codes, earlyChange), []Filter{{Name: "LZWDecode", EarlyChange: &value}}, int64(len(want)))
+			if err != nil { t.Fatal(err) }
+			if !bytes.Equal(got, want) { t.Fatalf("decoded %d bytes, want %d", len(got), len(want)) }
+		})
+	}
+}
+
+func TestDecodeLZWDefaultEarlyChangeAndPredictor(t *testing.T) {
+	// PDF defaults EarlyChange to 1. The predictor is applied after LZW output.
+	encoded := packPDFLZWCodes([]int{256, 10, 10, 10, 257}, 1)
+	got, err := Decode(encoded, []Filter{{Name: "LZWDecode", Predictor: 11, Colors: 1, Columns: 3, BitsPerComponent: 8}}, 16)
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(got, []byte{10, 20, 30}) { t.Fatalf("predicted output = %v", got) }
+}
+
+func TestDecodeLZWRejectsInvalidParametersAndStreams(t *testing.T) {
+	invalidEarlyChange := 2
+	tests := []struct {
+		name string
+		input []byte
+		filter Filter
+		limit int64
+	}{
+		{"invalid EarlyChange", packPDFLZWCodes([]int{256, 65, 257}, 1), Filter{Name: "LZWDecode", EarlyChange: &invalidEarlyChange}, 16},
+		{"missing EOD", packPDFLZWCodes([]int{256, 65}, 1), Filter{Name: "LZWDecode"}, 16},
+		{"truncated code", []byte{0xff}, Filter{Name: "LZWDecode"}, 16},
+		{"output budget", packPDFLZWCodes([]int{256, 65, 66, 67, 257}, 1), Filter{Name: "LZWDecode"}, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := Decode(tt.input, []Filter{tt.filter}, tt.limit); err == nil { t.Fatal("expected LZW decoding error") }
+		})
+	}
+}
+
+func TestDecodeLZWReleasesBudgetReservations(t *testing.T) {
+	codes := []int{256}
+	for i := 0; i < 700; i++ { codes = append(codes, i%251) }
+	codes = append(codes, 257)
+	input := packPDFLZWCodes(codes, 1)
+	var used int64
+	reserve := func(size int64) (func(), error) {
+		used += size
+		return func() { used -= size }, nil
+	}
+	got, err := DecodeWithBudget(input, []Filter{{Name: "LZWDecode"}}, 700, reserve)
+	if err != nil { t.Fatal(err) }
+	if len(got) != 700 { t.Fatalf("decoded length = %d, want 700", len(got)) }
+	if used != 0 { t.Fatalf("budget leaked %d bytes", used) }
 }
 
 func TestDecodeRejectsMalformedAndUnsupportedFilters(t *testing.T) {
