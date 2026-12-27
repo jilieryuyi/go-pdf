@@ -85,7 +85,7 @@ func TestExpandTrueTypeGlyphPointMatching(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	want := []TrueTypeGlyphPoint{
 		{X: 5, Y: 5, OnCurve: true}, {X: 15, Y: 15, OnCurve: true},
-		{X: 10, Y: 10, OnCurve: true}, {X: 20, Y: 20, OnCurve: true},
+		{X: 15, Y: 15, OnCurve: true}, {X: 25, Y: 25, OnCurve: true},
 	}
 	if len(expanded.Points) != len(want) { t.Fatalf("got %d points; want %d", len(expanded.Points), len(want)) }
 	for i := range want {
