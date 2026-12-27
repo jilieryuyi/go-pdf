@@ -49,7 +49,7 @@ func TestParseType0FontDictionaryStreamsAndMetrics(t *testing.T) {
 	descendant := dict["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary)
 	descendant["W"] = syntax.Array{syntax.Number(3), syntax.Array{syntax.Number(500)}}
 	descendant["W2"] = syntax.Array{syntax.Number(3), syntax.Array{syntax.Number(-900), syntax.Number(250), syntax.Number(700)}}
-	descendant["CIDToGIDMap"] = syntax.Stream{Data: []byte{0, 4, 0, 0, 0, 0, 0, 5}}
+	descendant["CIDToGIDMap"] = syntax.Name("Identity")
 	dict["DescendantFonts"] = syntax.Array{descendant}
 	dict["Encoding"] = syntax.Stream{Data: []byte("1 begincodespacerange <0000> <ffff> endcodespacerange 1 begincidchar <0003> 3 endcidchar")}
 	dict["ToUnicode"] = syntax.Stream{Data: []byte("1 begincodespacerange <0000> <ffff> endcodespacerange 1 beginbfchar <0003> <0042> endbfchar")}
@@ -61,7 +61,7 @@ func TestParseType0FontDictionaryStreamsAndMetrics(t *testing.T) {
 		t.Fatal(err)
 	}
 	glyph, n, ok := resource.Font.ReadGlyph([]byte{0, 3})
-	if !ok || n != 2 || glyph.CID != 3 || !glyph.HasUnicode || glyph.Unicode != "B" || !glyph.HasGID || glyph.GID != 5 {
+	if !ok || n != 2 || glyph.CID != 3 || !glyph.HasUnicode || glyph.Unicode != "B" || !glyph.HasGID || glyph.GID != 3 {
 		t.Fatalf("unexpected glyph: %+v n=%d ok=%v", glyph, n, ok)
 	}
 	if glyph.Width != 500 || glyph.Vertical != (CIDVerticalMetric{AdvanceY: -900, OriginX: 250, OriginY: 700}) {
@@ -134,7 +134,7 @@ func TestParseType0FontDictionaryRejectsUnresolvedUseCMap(t *testing.T) {
 func TestParseType0FontDictionaryCIDToGIDMapUsesCIDAsIndex(t *testing.T) {
 	dict := testType0Dictionary("CIDFontType2")
 	descendant := dict["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary)
-	descendant["CIDToGIDMap"] = syntax.Stream{Data: []byte{0, 7, 0, 8}}
+	descendant["CIDToGIDMap"] = syntax.Stream{Data: []byte{0, 7, 0, 8, 0, 9, 0, 5}}
 	dict["DescendantFonts"] = syntax.Array{descendant}
 	decode := func(stream syntax.Stream, limit int64) ([]byte, error) {
 		return append([]byte(nil), stream.Data...), nil
@@ -147,7 +147,11 @@ func TestParseType0FontDictionaryCIDToGIDMapUsesCIDAsIndex(t *testing.T) {
 	if !ok || !glyph.HasGID || glyph.GID != 8 {
 		t.Fatalf("CID 1 mapping = %+v, ok=%v; want GID 8", glyph, ok)
 	}
-	glyph, _, ok = resource.Font.ReadGlyph([]byte{0, 2})
+	glyph, _, ok = resource.Font.ReadGlyph([]byte{0, 3})
+	if !ok || !glyph.HasGID || glyph.GID != 5 {
+		t.Fatalf("CID 3 mapping = %+v, ok=%v; want GID 5", glyph, ok)
+	}
+	glyph, _, ok = resource.Font.ReadGlyph([]byte{0, 4})
 	if !ok || glyph.HasGID {
 		t.Fatalf("out-of-range CID must not fabricate a GID: %+v, ok=%v", glyph, ok)
 	}
