@@ -1359,3 +1359,8 @@ finite non-negative metrics. Unspecified character codes use the font
 descriptor's `/MissingWidth`, or zero when absent. The parser deliberately
 does not resolve indirect objects; the document resource layer owns reference
 resolution and subtype-specific required-field policy.
+
+
+### Page-level PDF simple-font resource resolution
+
+`Document.PageSimpleFont` and `PageSimpleFontContext` resolve a named simple font from the page's inherited `/Resources /Font` dictionary. The selected font graph is expanded with explicit depth, object, node, and copied-byte limits, so indirect `/Encoding` and `/FontDescriptor` values are resolved before `ParseSimpleFontDictionary` runs. The default encoding is StandardEncoding for Type1/Type3, WinAnsiEncoding for TrueType, and the Symbol or ZapfDingbats vector for those named BaseFonts; callers may override it through `PageSimpleFontOptions`. Resolution participates in the document task budget and supports context cancellation. This API assembles metadata, encoding, and widths; it does not yet trace simple-font text-showing operators or resolve Type3 charprocs.
