@@ -6,7 +6,11 @@ import (
 	"testing"
 )
 
-func putSignedFixture16(dst []byte, value int16) {\n\tbinary.BigEndian.PutUint16(dst, uint16(value))\n}\n\nfunc makeTrueTypeMetricFixture() []byte {
+func putSignedFixture16(dst []byte, value int16) {
+	binary.BigEndian.PutUint16(dst, uint16(value))
+}
+
+func makeTrueTypeMetricFixture() []byte {
 	tables := []struct {
 		tag string
 		data []byte
