@@ -416,7 +416,7 @@ func TestRasterizePathStrokeMaskAcceptsOddLengthPDFDashPattern(t *testing.T) {
 func TestTransformHairlinePathRepeatsOddLengthPDFDashPattern(t *testing.T) {
 	path := lineStrokePath()
 	path.StrokeWidth = 0
-	path.Contours[0].Points = []geometry.Point{{X: 0, Y: 2}, {X: 8, Y: 2}}
+	path.Contours[0].Points = []geometry.Point{{X: 0, Y: 2}, {X: 9, Y: 2}}
 	path.DashPattern = []float64{2, 1, 3}
 	got, err := transformHairlinePath(path, geometry.Identity(), DefaultMaxStrokeGeometryElements)
 	if err != nil {
