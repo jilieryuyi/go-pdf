@@ -138,7 +138,10 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	for i,points:=range contours {
 		if len(points)<2 { continue }
 		count:=len(points)-1
-		if closedFlags[i] { count++ }
+		// A closed two-point contour traverses the same edge in both directions.
+		// Keep one undirected segment: the reverse duplicate creates a 180-degree
+		// cusp at each endpoint and can incorrectly turn joins into cap-like coverage.
+		if closedFlags[i] && len(points)>2 { count++ }
 		segments[i]=make([]strokeSegment,0,count)
 		for j:=0;j<count;j++ {
 			a,b:=points[j%len(points)],points[(j+1)%len(points)]
