@@ -156,3 +156,51 @@ func TestParseType0FontDictionaryCIDToGIDMapUsesCIDAsIndex(t *testing.T) {
 		t.Fatalf("out-of-range CID must not fabricate a GID: %+v, ok=%v", glyph, ok)
 	}
 }
+
+func TestParseType0FontDictionaryLoadsEmbeddedFontFile2(t *testing.T) {
+	data, _ := makeLocaFixture(0, []byte{0,0, 0,0, 0,0, 0,0}, 0)
+	dict := testType0Dictionary("CIDFontType2")
+	descendant := dict["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary)
+	descendant["FontDescriptor"] = syntax.Dictionary{
+		"FontFile2": syntax.Stream{Data: data},
+	}
+	var decodeCalls int
+	decode := func(stream syntax.Stream, limit int64) ([]byte, error) {
+		decodeCalls++
+		if int64(len(stream.Data)) > limit { t.Fatalf("decoder limit %d below fixture size %d", limit, len(stream.Data)) }
+		return append([]byte(nil), stream.Data...), nil
+	}
+	resource, err := ParseType0FontDictionary(dict, Type0FontDictionaryOptions{DecodeStream: decode})
+	if err != nil { t.Fatal(err) }
+	if resource.TrueType == nil || resource.TrueType.SFNT == nil || resource.TrueType.Loca == nil {
+		t.Fatalf("FontFile2 program was not retained: %+v", resource.TrueType)
+	}
+	if decodeCalls != 1 { t.Fatalf("FontFile2 decoder calls = %d; want 1", decodeCalls) }
+	glyph, consumed, err := resource.ResolveTrueTypeGlyph([]byte{0,0}, 12, TrueTypePathPoint{X:3,Y:4}, TrueTypeGlyphExpansionOptions{})
+	if err != nil { t.Fatal(err) }
+	if consumed != 2 || glyph.Glyph.GID != 0 || glyph.Outline == nil || glyph.Outline.Path == nil {
+		t.Fatalf("resource-level glyph resolution = %+v consumed=%d", glyph, consumed)
+	}
+}
+
+func TestParseType0FontDictionaryFontFile2RequiresDescriptorStreamAndBudget(t *testing.T) {
+	cases := []struct {
+		name string
+		descriptor syntax.Object
+		limit int64
+	}{
+		{"descriptor is not dictionary", syntax.Name("Bad"), 0},
+		{"font file is not stream", syntax.Dictionary{"FontFile2":syntax.Name("Bad")}, 0},
+		{"decoded program exceeds limit", syntax.Dictionary{"FontFile2":syntax.Stream{Data:[]byte{1,2,3}}}, 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dict := testType0Dictionary("CIDFontType2")
+			descendant := dict["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary)
+			descendant["FontDescriptor"] = tc.descriptor
+			decode := func(stream syntax.Stream, limit int64) ([]byte,error) { return stream.Data,nil }
+			_, err := ParseType0FontDictionary(dict, Type0FontDictionaryOptions{DecodeStream:decode,MaxFontProgramBytes:tc.limit})
+			if err == nil { t.Fatal("expected FontFile2 descriptor/stream/budget rejection") }
+		})
+	}
+}
