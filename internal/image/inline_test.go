@@ -136,6 +136,12 @@ func TestParseInlineFiltersRejectsDecodeParmsWithoutFilter(t *testing.T) {
 	}
 }
 
+func TestParseInlineFiltersAllowsNullDecodeParmsWithoutFilter(t *testing.T) {
+	filters, err := ParseInlineFilters(syntax.Dictionary{"DP": syntax.Null{}})
+	if err != nil { t.Fatal(err) }
+	if len(filters) != 0 { t.Fatalf("filters = %#v, want none", filters) }
+}
+
 func TestDecodeInlineSamplesFlateAndPNGDecodeParms(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
