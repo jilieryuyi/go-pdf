@@ -3306,3 +3306,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Ensure canceled waiters do not consume or leak slots, including cancellation racing with an available slot.
 - Add tests for the concurrency ceiling, waiting and release, cancellation, nil contexts, and repeated release.
 - Document this as admission control for document-scoped work; it does not itself estimate or reserve task memory.
+
+
+## 112. Add scoped resource-budget leases
+
+- Add Budget.ReserveLease for temporary or retained resources whose accounting lifetime is tied to an operation.
+- Return an idempotent release function so duplicate cleanup paths cannot release another operation's reservation.
+- Preserve Reserve/Release for cumulative counters and existing callers.
+- Cover independent concurrent leases, repeated release, invalid resource names, negative amounts, and limit rejection.
+- Document that lease accounting coordinates participating modules but does not measure Go runtime overhead or automatically govern allocations.
