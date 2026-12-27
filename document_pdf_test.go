@@ -437,8 +437,8 @@ func TestOpenPDFPreservesPageTreeResourceLimit(t *testing.T) {
 
 func TestOpenPDFStrictPageTreeParentAndCountValidation(t *testing.T) {
 	tests := []struct { name, from, to string }{
-		{name: "missing parent", from: "3 0 obj\\n<< /Type /Page /Parent 2 0 R >>", to: "3 0 obj\\n<< /Type /Page >>"},
-		{name: "wrong parent", from: "3 0 obj\\n<< /Type /Page /Parent 2 0 R >>", to: "3 0 obj\\n<< /Type /Page /Parent 1 0 R >>"},
+		{name: "missing parent", from: "3 0 obj\n<< /Type /Page /Parent 2 0 R >>", to: "3 0 obj\n<< /Type /Page >>"},
+		{name: "wrong parent", from: "3 0 obj\n<< /Type /Page /Parent 2 0 R >>", to: "3 0 obj\n<< /Type /Page /Parent 1 0 R >>"},
 		{name: "count mismatch", from: "/Count 1 /MediaBox", to: "/Count 2 /MediaBox"},
 		{name: "missing count", from: "/Kids [3 0 R] /Count 1 /MediaBox", to: "/Kids [3 0 R] /MediaBox"},
 	}
