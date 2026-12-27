@@ -205,12 +205,7 @@ func TestTracePageTextDoubleQuoteSetsSpacingAndAdvancesLine(t *testing.T) {
 
 
 func TestTracePageTextSupportsSimpleFontTextShowing(t *testing.T) {
-	data := simpleFontPagePDF("Type1", "")
-	// Replace the page's empty content with a simple-font text object.
-	data = bytes.Replace(data, []byte("3 0 obj\n<< /Type /Page /Parent 2 0 R >>"), []byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 7 0 R >>"), 1)
-	data = bytes.Replace(data, []byte("trailer\n<< /Size 7 /Root 1 0 R >>"), []byte("7 0 obj\n<< /Length 52 >>\nstream\nBT /FSimple 10 Tf 1 0 0 1 20 30 Tm (AB) Tj ET\nendstream\nendobj\ntrailer\n<< /Size 8 /Root 1 0 R >>"), 1)
-	// Rebuild xref offsets after inserting the content object.
-	data = rebuildSimpleFontPDFWithText()
+	data := rebuildSimpleFontPDFWithText()
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
 	defer doc.Close()
@@ -235,7 +230,7 @@ func rebuildSimpleFontPDFWithText() []byte {
 		{3, []byte("<< /Type /Page /Parent 2 0 R /Contents 7 0 R >>")},
 		{4, []byte("<< /Type /Font /Subtype /Type1 /BaseFont /ExampleSans /FirstChar 65 /LastChar 66 /Widths [610 620] /FontDescriptor 5 0 R >>")},
 		{5, []byte("<< /Type /FontDescriptor /MissingWidth 500 >>")},
-		{7, []byte("<< /Length 53 >>\nstream\nBT /FSimple 10 Tf 1 0 0 1 20 30 Tm (AB) Tj ET\nendstream")},
+		{7, []byte("<< /Length 45 >>\nstream\nBT /FSimple 10 Tf 1 0 0 1 20 30 Tm (AB) Tj ET\nendstream")},
 	}
 	var out bytes.Buffer
 	out.WriteString("%PDF-1.7\n")
