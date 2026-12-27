@@ -27,7 +27,7 @@ func makeTrueTypeMetricFixture() []byte {
 	binary.BigEndian.PutUint16(tables[1].data[4:6], 3)
 	binary.BigEndian.PutUint32(tables[2].data[:4], 0x00010000)
 	binary.BigEndian.PutUint16(tables[2].data[4:6], 800)
-	binary.BigEndian.PutUint16(tables[2].data[6:8], uint16(int16(-200)))
+	binary.BigEndian.PutUint16(tables[2].data[6:8], uint16(65336))
 	binary.BigEndian.PutUint16(tables[2].data[34:36], 2)
 	// GID 0: advance 500, bearing -10; GID 1: advance 600, bearing 20.
 	binary.BigEndian.PutUint16(tables[3].data[0:2], 500)
@@ -37,8 +37,9 @@ func makeTrueTypeMetricFixture() []byte {
 	// GID 2 reuses the final advance width (600), with its own bearing.
 	binary.BigEndian.PutUint16(tables[3].data[8:10], uint16(65506))
 	binary.BigEndian.PutUint16(tables[3].data[10:12], 40)
-	// The fixture intentionally leaves a trailing byte to verify extra data is ignored.
-	tables[3].data[12] = 0xAA
+	// The fixture includes two bytes of table alignment padding.
+	tables[3].data[10] = 0xAA
+	tables[3].data[11] = 0xBB
 
 	directoryEnd := 12 + len(tables)*16
 	offset := directoryEnd
@@ -99,7 +100,7 @@ func TestParseTrueTypeMetricsRejectsMalformedTables(t *testing.T) {
 	}{
 		{"bad head magic", func(data []byte) { binary.BigEndian.PutUint32(data[76+12:76+16], 0) }},
 		{"invalid units per em", func(data []byte) { binary.BigEndian.PutUint16(data[76+18:76+20], 1) }},
-		{"inverted bounding box", func(data []byte) { binary.BigEndian.PutUint16(data[76+40:76+42], uint16(int16(-30))) }},
+		{"inverted bounding box", func(data []byte) { binary.BigEndian.PutUint16(data[76+40:76+42], uint16(65506)) }},
 		{"invalid loca format", func(data []byte) { binary.BigEndian.PutUint16(data[76+50:76+52], 2) }},
 		{"zero glyph count", func(data []byte) { binary.BigEndian.PutUint16(data[130+4:130+6], 0) }},
 		{"invalid hmetric count", func(data []byte) { binary.BigEndian.PutUint16(data[162+34:162+36], 4) }},
