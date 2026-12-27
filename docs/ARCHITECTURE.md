@@ -773,3 +773,14 @@ with the existing straight-alpha source-over RGBA compositor. Callers own the
 mask and destination buffers, and exact sizes are validated before rasterizing.
 The current solid-stroke subset supports all three PDF cap styles and join
 styles; dashed strokes and zero-width hairlines remain explicitly unsupported.
+
+
+## Stroke raster numeric safety
+
+The bounded solid-stroke rasterizer validates derived geometry as well as
+caller-supplied finite coordinates. Segment deltas and lengths must remain
+finite, and the maximum cap/join expansion is checked against every source
+point before the destination mask is cleared. This prevents extreme but finite
+PDF coordinates or miter settings from silently producing non-finite segment
+directions or overflowing stroke outlines. Dashed strokes and hairline
+semantics remain explicitly unsupported.
