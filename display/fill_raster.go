@@ -166,17 +166,6 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 }
 
 
-// rasterPolygonContours prepares the immutable polygon views used by the
-// geometry predicates. Contours with fewer than three vertices enclose no area.
-func rasterPolygonContours(contours []Contour) [][]geometry.Point {
-	polygons := make([][]geometry.Point, 0, len(contours))
-	for _, contour := range contours {
-		if len(contour.Points) >= 3 { polygons = append(polygons, contour.Points) }
-	}
-	return polygons
-}
-
-
 // rasterTransformContours converts source contours to target-space polygon
 // views. The caller validates source geometry budgets and finiteness first;
 // this helper rejects overflow introduced by the affine transform.
