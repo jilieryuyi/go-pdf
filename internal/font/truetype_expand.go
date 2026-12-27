@@ -161,13 +161,7 @@ func placeTrueTypeComponent(parent, child []TrueTypeGlyphPoint, component TrueTy
 	}
 	dx, dy := 0.0, 0.0
 	if component.ArgsAreXY {
-		dx, dy = float64(component.Arg1), float64(component.Arg2)
-		if component.Flags&trueTypeCompositeScaledOffset != 0 {
-			dx, dy = dx*component.XX+dy*component.XY, dx*component.YX+dy*component.YY
-		}
-		if component.Flags&trueTypeCompositeRoundXY != 0 {
-			dx, dy = math.Round(dx), math.Round(dy)
-		}
+		dx, dy = trueTypeComponentXYOffset(component)
 	} else {
 		parentIndex, childIndex := int(component.ParentPoint), int(component.ComponentPoint)
 		if parentIndex >= len(parent) || childIndex >= len(transformed) {
@@ -185,6 +179,19 @@ func placeTrueTypeComponent(parent, child []TrueTypeGlyphPoint, component TrueTy
 		placed[i] = TrueTypeGlyphPoint{X: int16(x), Y: int16(y), OnCurve: point.OnCurve}
 	}
 	return placed, nil
+}
+
+// trueTypeComponentXYOffset applies component offset flags consistently for
+// integer and precise outline expansion. The caller must check ArgsAreXY.
+func trueTypeComponentXYOffset(component TrueTypeCompositeComponent) (float64, float64) {
+	dx, dy := float64(component.Arg1), float64(component.Arg2)
+	if component.Flags&trueTypeCompositeScaledOffset != 0 {
+		dx, dy = dx*component.XX+dy*component.XY, dx*component.YX+dy*component.YY
+	}
+	if component.Flags&trueTypeCompositeRoundXY != 0 {
+		dx, dy = math.Round(dx), math.Round(dy)
+	}
+	return dx, dy
 }
 
 func isFiniteTrueType(value float64) bool {

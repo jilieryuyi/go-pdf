@@ -552,3 +552,10 @@ func TestPlaceTrueTypeComponentScaledAndUnscaledOffsets(t *testing.T) {
 		})
 	}
 }
+
+func TestPlaceTrueTypeComponentScaledOffsetUsesFullMatrix(t *testing.T) {
+	component := TrueTypeCompositeComponent{ArgsAreXY: true, Arg1: 4, Arg2: 5, Flags: trueTypeCompositeScaledOffset, XX: 2, XY: 0.5, YX: -0.25, YY: 3}
+	placed, err := placeTrueTypeComponent(nil, []TrueTypeGlyphPoint{{X: 10, Y: 20, OnCurve: true}}, component)
+	if err != nil { t.Fatal(err) }
+	if len(placed) != 1 || placed[0].X != 41 || placed[0].Y != 72 { t.Fatalf("full-matrix scaled offset = %+v; want (41,72)", placed) }
+}

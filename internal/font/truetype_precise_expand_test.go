@@ -403,3 +403,10 @@ func TestPlaceTrueTypePreciseComponentRoundXYToGrid(t *testing.T) {
 		t.Fatalf("ROUND_XY_TO_GRID result = %+v, want (3,4.5)", placed)
 	}
 }
+
+func TestPlaceTrueTypePreciseComponentScaledOffsetUsesFullMatrix(t *testing.T) {
+	component := TrueTypeCompositeComponent{ArgsAreXY: true, Arg1: 4, Arg2: 5, Flags: trueTypeCompositeScaledOffset, XX: 2, XY: 0.5, YX: -0.25, YY: 3}
+	placed, err := placeTrueTypePreciseComponent(nil, []TrueTypePreciseGlyphPoint{{X: 10, Y: 20, OnCurve: true}}, component)
+	if err != nil { t.Fatal(err) }
+	if len(placed) != 1 || math.Abs(placed[0].X-40.5) > 1e-9 || math.Abs(placed[0].Y-71.5) > 1e-9 { t.Fatalf("full-matrix scaled offset = %+v; want (40.5,71.5)", placed) }
+}

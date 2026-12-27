@@ -195,9 +195,7 @@ func placeTrueTypePreciseComponent(parent,child []TrueTypePreciseGlyphPoint,comp
 	}
 	dx,dy:=0.0,0.0
 	if component.ArgsAreXY {
-		dx,dy=float64(component.Arg1),float64(component.Arg2)
-		if component.Flags&trueTypeCompositeScaledOffset!=0 { dx,dy=dx*component.XX+dy*component.XY,dx*component.YX+dy*component.YY }
-		if component.Flags&trueTypeCompositeRoundXY!=0 { dx,dy=math.Round(dx),math.Round(dy) }
+		dx,dy=trueTypeComponentXYOffset(component)
 	} else {
 		pi,ci:=int(component.ParentPoint),int(component.ComponentPoint)
 		if pi>=len(parent)||ci>=len(transformed) { return nil,fmt.Errorf("point-matching indices parent=%d child=%d exceed available points %d/%d",pi,ci,len(parent),len(transformed)) }
