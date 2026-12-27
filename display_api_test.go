@@ -303,7 +303,7 @@ func TestAppendTextClipCommandCreatesDeferredClipPath(t *testing.T) {
 		t.Fatalf("command count = %d, want 1", list.Len())
 	}
 	command := list.Commands[0]
-	if command.Kind != display.KindPath || command.Path == nil || !command.Path.Clip {
+	if command.Kind != display.KindPath || command.Path == nil || !command.Path.Clip || !command.Path.TextClip {
 		t.Fatalf("text clip command = %#v", command)
 	}
 	if command.Path.ClipEvenOdd || len(command.Path.Contours) != 2 {
@@ -344,7 +344,7 @@ func TestApplyCombinedClipStateTracksETAndGraphicsRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(commands[0].Glyph.ActiveClips) != 0 || len(commands[1].Path.ActiveClips) != 0 {
-		t.Fatal("clip affected commands before ET")
+		t.Fatal("a clip affected its own path command or an earlier glyph")
 	}
 	if len(commands[2].Glyph.ActiveClips) != 1 {
 		t.Fatalf("first post-ET glyph clip count = %d, want 1", len(commands[2].Glyph.ActiveClips))
