@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"context"
 	"fmt"
 	"sync"
 )
@@ -42,13 +43,50 @@ func (l Limits) normalized() Limits {
 
 // Budget tracks cumulative and currently-held resources safely across goroutines.
 type Budget struct {
-	limits Limits
-	mu sync.Mutex
-	used map[string]int64
+	limits    Limits
+	mu        sync.Mutex
+	used      map[string]int64
+	taskSlots chan struct{}
 }
 
 func NewBudget(limits Limits) *Budget {
-	return &Budget{limits: limits.normalized(), used: make(map[string]int64)}
+	normalized := limits.normalized()
+	return &Budget{
+		limits:    normalized,
+		used:      make(map[string]int64),
+		taskSlots: make(chan struct{}, normalized.MaxConcurrentTasks),
+	}
+}
+
+ 
+// AcquireTask acquires one document-scoped concurrent-work slot.
+// The returned release function is safe to call more than once. Waiting honors
+// ctx cancellation; callers should defer the release function after success.
+func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "budget", "AcquireTask", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	select {
+	case b.taskSlots <- struct{}{}:
+		if err := ctx.Err(); err != nil {
+			<-b.taskSlots
+			return nil, err
+		}
+		var once sync.Once
+		return func() {
+			once.Do(func() { <-b.taskSlots })
+		}, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// ActiveTasks reports the number of currently acquired document task slots.
+func (b *Budget) ActiveTasks() int {
+	return len(b.taskSlots)
 }
 
 func (b *Budget) limit(kind string) int64 {
