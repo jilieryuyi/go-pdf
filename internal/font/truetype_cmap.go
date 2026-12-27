@@ -9,6 +9,8 @@ import (
 
 // TrueTypeCMap is a validated Unicode-to-glyph index from an embedded
 // TrueType cmap table. Format 4 and 12 subtables are supported.
+const maxTrueTypeCMap12Groups = 1 << 20
+
 type TrueTypeCMap struct {
 	format4 []trueTypeCMap4Segment
 	format12 []trueTypeCMap12Group
@@ -32,13 +34,14 @@ func ParseTrueTypeCMap(sfnt *SFNT) (*TrueTypeCMap, error) {
 	if len(data) < 4 || binary.BigEndian.Uint16(data[:2]) != 0 { return nil, fmt.Errorf("TrueType cmap header is invalid") }
 	count := int(binary.BigEndian.Uint16(data[2:4]))
 	if count == 0 || count > (len(data)-4)/8 { return nil, fmt.Errorf("TrueType cmap encoding records are truncated") }
+	recordsEnd := 4 + count*8
 	type candidate struct { offset uint32; score int }
 	var candidates []candidate
 	for i:=0;i<count;i++ {
 		record:=data[4+i*8:12+i*8]
 		platform, encoding := binary.BigEndian.Uint16(record[:2]), binary.BigEndian.Uint16(record[2:4])
 		offset:=binary.BigEndian.Uint32(record[4:8])
-		if uint64(offset)+2>uint64(len(data)) { continue }
+		if uint64(offset)<uint64(recordsEnd) || uint64(offset)+2>uint64(len(data)) { continue }
 		format:=binary.BigEndian.Uint16(data[offset:offset+2])
 		score:=0
 		if format==12 { score=1 } else if format==4 { score=1 } else { continue }
@@ -81,6 +84,7 @@ func parseTrueTypeCMap4(data []byte) (*TrueTypeCMap,error) {
 		delta:=int16(binary.BigEndian.Uint16(data[deltaStart+2*i:]))
 		ro:=binary.BigEndian.Uint16(data[rangeStart+2*i:])
 		if start>end || (i>0 && start<=previous) {return nil,fmt.Errorf("cmap format 4 segments are invalid")}
+		if ro&1 != 0 { return nil, fmt.Errorf("cmap format 4 idRangeOffset is not word-aligned") }
 		result.format4[i]=trueTypeCMap4Segment{start:start,end:end,delta:delta,rangeOffset:ro,rangeWordOffset:rangeStart+2*i}
 		if ro!=0 {
 			first:=result.format4[i].rangeWordOffset+int(ro)
@@ -91,7 +95,8 @@ func parseTrueTypeCMap4(data []byte) (*TrueTypeCMap,error) {
 		}
 		previous=end
 	}
-	if result.format4[n-1].end!=0xffff {return nil,fmt.Errorf("cmap format 4 sentinel segment is missing")}
+	sentinel := result.format4[n-1]
+	if sentinel.start != 0xffff || sentinel.end != 0xffff || sentinel.delta != 1 || sentinel.rangeOffset != 0 {return nil,fmt.Errorf("cmap format 4 sentinel segment is invalid")}
 	return result,nil
 }
 
@@ -99,13 +104,14 @@ func parseTrueTypeCMap12(data []byte) (*TrueTypeCMap,error) {
 	if len(data)<16 || binary.BigEndian.Uint16(data[:2])!=12 {return nil,fmt.Errorf("cmap format 12 header is truncated")}
 	length:=uint64(binary.BigEndian.Uint32(data[4:8]))
 	count:=uint64(binary.BigEndian.Uint32(data[12:16]))
-	if length<16 || length>uint64(len(data)) || count>(length-16)/12 {return nil,fmt.Errorf("cmap format 12 length or group count is invalid")}
+	if length<16 || length>uint64(len(data)) || count!=(length-16)/12 || count>maxTrueTypeCMap12Groups {return nil,fmt.Errorf("cmap format 12 length or group count is invalid")}
+	if binary.BigEndian.Uint16(data[2:4]) != 0 { return nil, fmt.Errorf("cmap format 12 reserved field is non-zero") }
 	result:=&TrueTypeCMap{format12:make([]trueTypeCMap12Group,int(count))}
 	var previous uint32
 	for i:=range result.format12 {
 		offset:=16+i*12
 		group:=trueTypeCMap12Group{start:binary.BigEndian.Uint32(data[offset:]),end:binary.BigEndian.Uint32(data[offset+4:]),startGlyph:binary.BigEndian.Uint32(data[offset+8:])}
-		if group.start>group.end || group.end>0x10ffff || (i>0 && group.start<=previous) || uint64(group.startGlyph)+uint64(group.end-group.start)>0xffffffff {return nil,fmt.Errorf("cmap format 12 group %d is invalid",i)}
+		if group.start>group.end || group.end>0x10ffff || (group.start<=0xdfff && group.end>=0xd800) || (i>0 && group.start<=previous) || uint64(group.startGlyph)+uint64(group.end-group.start)>0xffffffff {return nil,fmt.Errorf("cmap format 12 group %d is invalid",i)}
 		result.format12[i]=group
 		previous=group.end
 	}
