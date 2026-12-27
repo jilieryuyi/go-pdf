@@ -8,7 +8,7 @@ import (
 // EncodingDifference replaces consecutive glyph names beginning at FirstCode.
 // It models one integer followed by one or more names in a PDF Differences array.
 type EncodingDifference struct {
-	FirstCode byte
+	FirstCode  byte
 	GlyphNames []string
 }
 
