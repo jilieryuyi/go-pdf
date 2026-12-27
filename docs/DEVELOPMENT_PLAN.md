@@ -3789,3 +3789,9 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 
 - Correct the seam test's expected first point to match the phase-consistent traversal around the full closed contour.
 - Preserve the algorithm and the independently verified seam merge ordering; this is a test expectation correction, not a rasterization behavior change.
+
+## 169. Verify dash lengths in user space under affine transforms
+
+- Compare dashed raster output with explicit user-space on-runs under non-uniform scaling and shear transforms.
+- Ensure dash interval lengths are not recomputed from transformed device-space segment lengths.
+- Keep stroke width and cap geometry subject to the same current transformation matrix as the undashed reference geometry.
