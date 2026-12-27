@@ -3205,3 +3205,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Add tests for incompatible configuration, cancellation while waiting, and prevention of concurrent overcommit.
 - Document that the budget covers decoded payload buffers, not all header/member bookkeeping allocations.
 - Run the full test suite and race detector.
+
+
+## 100. Coalesce concurrent object-stream decompression
+
+- Key in-flight decoded payloads by the containing object-stream reference.
+- Concurrent compressed-member resolutions share one decompression result and one aggregate memory reservation.
+- Use reference-counted leases; release decoded bytes and budget only after the final member parse exits.
+- Ensure cancellation and decompression errors wake all waiters and release reservations.
+- Add tests proving decoded payload identity is shared and budget remains reserved until the final release.
+- Run full tests and race detector.

@@ -296,3 +296,6 @@ at least the per-stream limit. This intentionally conservative accounting
 prevents concurrent decompressions from multiplying the configured per-stream
 ceiling; header and member-index bookkeeping remain separately bounded by
 MaxObjectStreamObjects.
+
+
+Concurrent resolution of different compressed members from the same /ObjStm shares one in-flight decompression result. Its aggregate decoded-memory reservation remains held until every waiting member has completed parsing, after which the shared payload is released.

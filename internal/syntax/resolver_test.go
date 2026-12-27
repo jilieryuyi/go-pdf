@@ -712,3 +712,50 @@ func TestDecodedObjectStreamBudgetRejectsConcurrentOvercommit(t *testing.T) {
 	}
 	budget.release(6)
 }
+
+
+func TestParseObjectStreamDecodedUsesSharedPayload(t *testing.T) {
+	decoded := []byte("7 0 8 4 null true")
+	stream := Stream{Dictionary: Dictionary{
+		"Type": Name("ObjStm"), "N": Number(2), "First": Number(8),
+	}}
+	first, err := parseObjectStreamDecoded(stream, decoded, 7, 0, ObjectStreamOptions{MaxDecodedBytes: 64})
+	if err != nil { t.Fatal(err) }
+	second, err := parseObjectStreamDecoded(stream, decoded, 8, 1, ObjectStreamOptions{MaxDecodedBytes: 64})
+	if err != nil { t.Fatal(err) }
+	if _, ok := first.(Null); !ok { t.Fatalf("first member = %#v", first) }
+	if second != Boolean(true) {
+		t.Fatalf("decoded members = %#v, %#v", first, second)
+	}
+}
+
+func TestDecodedObjectStreamConcurrentUsersShareReservation(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+	})
+	if err != nil { t.Fatal(err) }
+	key := Reference{ObjectNumber: 9}
+	stream := Stream{Data: []byte("plain")}
+	first, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil { t.Fatal(err) }
+	second, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil { t.Fatal(err) }
+	if len(first) != len(second) || &first[0] != &second[0] {
+		t.Fatal("concurrent users did not share decoded payload")
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 8 { t.Fatalf("reserved bytes = %d, want one reservation of 8", used) }
+	releaseFirst()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 8 { t.Fatalf("reservation released while second user active: %d", used) }
+	releaseSecond()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 { t.Fatalf("reservation after last user = %d", used) }
+}

@@ -48,6 +48,14 @@ type resolveCall struct {
 	err error
 }
 
+type decodedObjectStreamCall struct {
+	done chan struct{}
+	data []byte
+	err error
+	refs int
+	reserved bool
+}
+
 // ObjectResolver resolves indirect references using a previously parsed XRef.
 type ObjectResolver struct {
 	mu         sync.Mutex
@@ -62,6 +70,7 @@ type ObjectResolver struct {
 	readSlots  chan struct{}
 	readBudget *sourceReadBudget
 	decodedObjectStreamBudget *sourceReadBudget
+	decodedObjectStreams map[Reference]*decodedObjectStreamCall
 }
 
 // NewObjectResolver creates a bounded random-access resolver. The source must
@@ -128,6 +137,7 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 		readSlots: make(chan struct{}, opts.MaxConcurrentReads),
 		readBudget: newSourceReadBudget(opts.MaxConcurrentReadBytes),
 		decodedObjectStreamBudget: newSourceReadBudgetWithLabel(opts.MaxConcurrentDecodedObjectStreamBytes, "decoded object-stream allocation"),
+		decodedObjectStreams: make(map[Reference]*decodedObjectStreamCall),
 	}, nil
 }
 
@@ -564,6 +574,60 @@ func saturatedMul(a, b int64) int64 {
 }
 
 // readCompressedObject resolves an object stored inside an /ObjStm.
+func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Reference, stream Stream) ([]byte, func(), error) {
+	r.mu.Lock()
+	if call := r.decodedObjectStreams[key]; call != nil {
+		call.refs++
+		r.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			r.releaseDecodedObjectStream(key, call)
+			return nil, func(){}, ctx.Err()
+		case <-call.done:
+			if call.err != nil {
+				r.releaseDecodedObjectStream(key, call)
+				return nil, func(){}, call.err
+			}
+			return call.data, func(){ r.releaseDecodedObjectStream(key, call) }, nil
+		}
+	}
+	call := &decodedObjectStreamCall{done: make(chan struct{}), refs: 1}
+	r.decodedObjectStreams[key] = call
+	r.mu.Unlock()
+
+	reservation := r.opts.MaxDecodedObjectStreamBytes
+	if err := r.decodedObjectStreamBudget.acquire(ctx, reservation); err != nil {
+		call.err = err
+	} else {
+		call.reserved = true
+		call.data, call.err = decodeObjectStreamData(stream, r.opts.MaxDecodedObjectStreamBytes)
+	}
+	r.mu.Lock()
+	close(call.done)
+	if call.err != nil {
+		delete(r.decodedObjectStreams, key)
+	}
+	r.mu.Unlock()
+	if call.err != nil {
+		if call.reserved { r.decodedObjectStreamBudget.release(reservation); call.reserved = false }
+		r.releaseDecodedObjectStream(key, call)
+		return nil, func(){}, call.err
+	}
+	return call.data, func(){ r.releaseDecodedObjectStream(key, call) }, nil
+}
+
+func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decodedObjectStreamCall) {
+	r.mu.Lock()
+	call.refs--
+	last := call.refs == 0
+	if last && r.decodedObjectStreams[key] == call { delete(r.decodedObjectStreams, key) }
+	r.mu.Unlock()
+	if last && call.reserved {
+		call.reserved = false
+		r.decodedObjectStreamBudget.release(r.opts.MaxDecodedObjectStreamBytes)
+	}
+}
+
 func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference, entry XRefEntry) (IndirectObject, error) {
 	streamEntry, ok := r.xref.Entries[entry.ObjectStream]
 	if !ok || streamEntry.Kind != XRefInUse {
@@ -577,16 +641,12 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	if !ok {
 		return IndirectObject{}, fmt.Errorf("object stream %d is not a stream", entry.ObjectStream)
 	}
-	// Reserve the configured per-stream decode ceiling before decompression.
-	// Compressed input size is not a safe proxy for decoded allocation size.
-	decodeReservation := r.opts.MaxDecodedObjectStreamBytes
-	if err := r.decodedObjectStreamBudget.acquire(ctx, decodeReservation); err != nil {
-		return IndirectObject{}, fmt.Errorf("reserve decoded object-stream memory: %w", err)
-	}
-	defer r.decodedObjectStreamBudget.release(decodeReservation)
-	value, err := parseObjectStream(stream, ref.ObjectNumber, entry.ObjectStreamIndex, ObjectStreamOptions{
-		Parser:          r.opts.Parser,
-		MaxObjects:      r.opts.MaxObjectStreamObjects,
+	decoded, release, err := r.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, stream)
+	if err != nil { return IndirectObject{}, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err) }
+	defer release()
+	value, err := parseObjectStreamDecoded(stream, decoded, ref.ObjectNumber, entry.ObjectStreamIndex, ObjectStreamOptions{
+		Parser: r.opts.Parser,
+		MaxObjects: r.opts.MaxObjectStreamObjects,
 		MaxDecodedBytes: r.opts.MaxDecodedObjectStreamBytes,
 	})
 	if err != nil {

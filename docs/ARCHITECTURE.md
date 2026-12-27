@@ -396,3 +396,8 @@ all return paths. The aggregate limit must be at least the per-stream limit;
 this conservative reservation avoids trusting compressed input size as a
 predictor of decoded memory. It bounds decoded payload buffers, not all
 header/member bookkeeping allocations.
+
+
+### Shared in-flight object-stream decompression
+
+Concurrent resolutions of compressed members belonging to the same /ObjStm share one decoded payload and one aggregate-memory reservation. Each user holds a reference until its member parse finishes; the decoded payload and reservation are released after the last user exits. This coalesces concurrent decompression without retaining a long-lived decoded-stream cache.
