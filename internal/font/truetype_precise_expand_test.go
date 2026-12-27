@@ -90,6 +90,23 @@ func TestExpandTrueTypeGlyphPrecisePointMatchingRetainsFractions(t *testing.T) {
 }
 
 
+func TestExpandTrueTypeGlyphPreciseCountsEmptyComponentsInTotalBudget(t *testing.T) {
+	child := simpleGlyphFixture()
+	first := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 0, []byte{0, 0, 0, 0}, nil)
+	empty := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 1, []byte{0, 0, 0, 0}, nil)
+	last := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)
+	parent := append(first, empty[10:]...)
+	parent = append(parent, last[10:]...)
+	sfnt, loca := makeExpansionFixture(t, child, nil, parent)
+
+	if _, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{MaxTotalComponents: 2}); err == nil {
+		t.Fatal("expected empty component to consume total component budget")
+	}
+	if _, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{MaxTotalComponents: 3}); err != nil {
+		t.Fatalf("three-component budget rejected valid expansion: %v", err)
+	}
+}
+
 func TestExpandTrueTypeGlyphPreciseEmptyComponentPreservesPointAttachmentIndices(t *testing.T) {
 	child := simpleGlyphFixture()
 	first := compositeRecord(

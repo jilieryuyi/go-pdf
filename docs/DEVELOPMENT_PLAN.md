@@ -4963,3 +4963,10 @@ No source implementation is considered integrated merely because it appears in t
 - Verify that the empty component contributes neither outline points nor contour endpoints, so subsequent parent-point indices remain stable.
 - Include a non-zero XY placement on the empty component to prove that placement does not fabricate outline geometry or shift subsequent indexing.
 - Status: integer and precise empty-component regressions and development-plan entry committed; runtime verification reported separately.
+
+### 290. Count empty references against composite expansion budgets
+
+- Add integer and precise regressions with a three-component parent containing a zero-length empty glyph between populated references.
+- Verify every component record consumes the global MaxTotalComponents budget, even when expanding that component contributes no points or contours.
+- Verify the exact budget boundary succeeds and one fewer component slot fails consistently across both expansion APIs.
+- Status: integer and precise component-budget regressions and plan entry committed; runtime verification reported separately.
