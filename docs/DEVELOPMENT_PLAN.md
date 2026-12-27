@@ -2977,3 +2977,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 贝塞尔扁平化的平坦度判断改为控制点到有限线段的距离，避免共线但存在回退的曲线被错误折叠成单一直线。
 - 细分预算检查采用无乘法溢出的剩余预算比较；包围盒纳入贝塞尔控制点凸包，避免仅按离散折线端点低估曲线范围。
 - 最新 CI 仍未提供可读取的 Job 日志，工作目录反馈仍需真实 Runner 执行结果确认。
+
+
+## 74. Polygon fill semantics and CI queue reduction
+
+- geometry 新增 `FillRuleNonZero`、`FillRuleEvenOdd` 与 `ContainsPath`，对多个隐式闭合轮廓计算非零环绕或奇偶填充。
+- 边界点按 inside 处理；拒绝非有限坐标和未知规则。
+- `display.Path` 新增 `ContainsFillPoint` 与 `ContainsClipPoint`，便于后续渲染器进行像素/采样点覆盖测试。注意这里只评估单个路径，不代表已经完成多个裁剪区域的交集。
+- 新增 geometry 与 display 测试，覆盖同向/反向内环、洞、边界、隐式闭合和无效坐标。
+- CI Go 版本矩阵缩减为单一 Go 1.23 验证，减少当前 Runner 排队负载；不再通过每次 push 触发两个并行 Go 版本任务。
+- 最新可见 Actions 状态表明 Runner 队列中积压大量 queued 运行，当前运行没有 job 日志；因此路径错误仍不能归因于 Go 测试阶段。

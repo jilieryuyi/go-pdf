@@ -251,3 +251,12 @@ a total per-path segment budget. `BuildPageDisplayList` emits backend-neutral
 path commands containing page-space contours, paint semantics, fill rule,
 clip request, and conservative centerline bounds derived from Bézier control hulls. Stroke expansion, clip boolean operations,
 and raster/vector backend execution remain future work.
+
+
+## Polygon fill-rule evaluation
+
+Flattened contours can be evaluated using `geometry.ContainsPath`, which
+implements PDF nonzero-winding and even-odd rules with implicit contour closure.
+Boundary points are classified as inside. The display path exposes separate
+fill and pending-clip containment helpers. This evaluates a single path only;
+intersecting successive clip regions remains a renderer/state-stack operation.

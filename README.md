@@ -218,3 +218,13 @@ and closure are retained; PDF fill and clipping implicitly close open contours.
 `display.KindPath` commands with flattened contours, paint/fill-rule/clipping
 flags, and conservative centerline bounds. Stroke expansion and execution of
 clip intersections are still backend responsibilities and are not yet present.
+
+
+### Polygon fill-rule evaluation
+
+The geometry package exposes `geometry.ContainsPath` for flattened polygon
+contours. It supports both PDF nonzero-winding and even-odd fill rules,
+implicitly closes contours, and treats points on edges as inside.
+The backend-neutral `display.Path` exposes `ContainsFillPoint` and
+`ContainsClipPoint` helpers for evaluating one path's fill or pending clip.
+Clip intersection with the previously active clip stack is not performed here.
