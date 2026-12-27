@@ -874,3 +874,8 @@ work; it does not itself calculate vertical advances or glyph origins.
 ## CID range destination semantics
 
 For a `begincidrange` record, the final numeric operand is the CID assigned to the first source code in the inclusive source interval. Subsequent source codes map to that CID plus their zero-based offset from the first source code. The parser stores the operand unchanged as the range start; it must not add one. For example, `<8101> <8103> 41` maps to CIDs 41, 42, and 43. Keep test fixtures' destination operand aligned with their asserted first CID.
+
+
+## CIDFont horizontal width model
+
+`internal/font.ParseCIDFontWidths` parses CIDFont `/W` and `/DW` values after PDF object references have been resolved. It supports both array-form and constant-range `/W` records, retains constant ranges compactly, and applies the PDF default `/DW = 1000` when absent. Explicit ranges are sorted and overlap is rejected to avoid order-dependent lookup. CID bounds and width values are validated, and `MaxEntries` bounds the total number of explicitly described CIDs. The resulting read-only model provides logarithmic range lookup. This layer does not yet resolve font dictionaries, decode streams, or calculate vertical metrics.
