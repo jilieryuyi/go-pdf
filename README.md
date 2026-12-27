@@ -5,11 +5,13 @@
 go-pdf aims to provide PDF parsing, creation, rendering, extraction, validation,
 editing, and incremental/full rewrite in a resource-bounded architecture.
 
-> **Development status:** the repository is currently in Phase 0 (engineering
-> foundation). The current code provides the initial public package, random
-> access source lifecycle, resource accounting, geometry primitives, a
-> backend-neutral DisplayList skeleton, and CI. It does **not yet parse PDF
-> syntax, resolve cross references, expose pages, or render PDF content**.
+> **Development status:** Phase 0 foundation is in place and Phase 1 syntax
+> work is underway. The repository now includes a byte-oriented PDF Lexer,
+> primitive/composite object model, bounded object Parser, indirect-reference
+> recognition, and non-Stream indirect-object wrapper parsing. The public
+> Document.Open path is **not yet connected** to these syntax components;
+> XRef/trailer resolution, Catalog/Page Tree, Stream decoding, and rendering
+> remain unimplemented.
 
 ## Design priorities
 
@@ -30,6 +32,8 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 - `Error` / `Diagnostic`: machine-readable failures and observations.
 - `geometry`: points, rectangles, affine transforms, and inverse transforms.
 - `display`: page-scoped backend-neutral command representation.
+- `internal/syntax`: byte-oriented Lexer, PDF primitive/composite objects,
+  bounded Parser, references, and non-Stream indirect object parsing.
 - GitHub Actions: Linux, Windows, and macOS test/vet matrix.
 
 ## Quick start (foundation API)
@@ -58,7 +62,10 @@ func main() {
 ```
 
 The current `Open` call establishes a bounded random-access source handle only;
-PDF header, XRef, trailer, object, and page parsing are not implemented yet.
+the syntax package is not yet wired into `Document.Open`. PDF header validation,
+XRef/trailer resolution, Stream parsing, Catalog/Page Tree, and page access are
+still pending. Stream-bearing indirect objects are explicitly rejected by the
+current syntax wrapper parser rather than mis-tokenized.
 
 ## Development
 
