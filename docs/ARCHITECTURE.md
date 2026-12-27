@@ -1543,3 +1543,14 @@ check simple glyph points and fully assembled composite points after component
 transforms and placement. Precise coordinates are checked before conversion or
 rounding, and inverted header boxes are rejected. This is a point-containment
 check, not a curve-extrema calculation.
+
+
+## TrueType composite transform numeric behavior
+
+Composite transforms decode signed F2Dot14 coefficients into a 2×2 matrix.
+The expansion paths apply the complete matrix to each point, including
+negative scale and mixed-axis terms; precise expansion retains fractional
+results while integer expansion rounds the final placed point. Precise
+placement rejects non-finite or excessive intermediate and final coordinates.
+A fuzz target exercises the signed F2Dot14 coefficient and design-unit input
+ranges, requiring every successful result to remain finite and bounded.
