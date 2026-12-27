@@ -4825,3 +4825,11 @@ No source implementation is considered integrated merely because it appears in t
 - Convert the computed test glyph byte length to the `uint32` size expected by the shared loca/SFNT fixture builder.
 - Preserve the explicit long-loca fixture so odd logical glyph lengths can be tested without short-loca alignment masking the case.
 - Status: compile-time fixture mismatch corrected; Go test execution remains pending.
+
+
+### 274. Guard SFNT table allocations against platform int overflow
+
+- Validate the final table and subrange allocation length against the current platform's maximum `int` after applying the configured byte budget and before converting to an allocation size.
+- Keep `MaxTableBytes` configurable without allowing a caller-supplied large limit to turn a 32-bit length conversion into a wrapped or negative slice allocation.
+- Add focused tests for valid lengths, negative lengths, and simulated 32-bit address-space overflow.
+- Status: implementation, regression tests, and architecture documentation committed; full-suite execution was not available in the editing environment.
