@@ -44,7 +44,7 @@ func ConvertInlineSamples(spec InlineSpec, dictionary syntax.Dictionary, samples
 	if opts.MaxPixelBytes <= 0 {
 		opts.MaxPixelBytes = 512 << 20
 	}
-	maxInt64 := int64(^uint64(0) >> 1)
+
 	if int64(spec.Width) > maxInt64/int64(spec.Height) { return nil, fmt.Errorf("inline image pixel count overflows") }
 	pixelCount := int64(spec.Width) * int64(spec.Height)
 	maxInt := int64(int(^uint(0) >> 1))
