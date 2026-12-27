@@ -114,7 +114,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 		"4 0 obj\n<< /Length 7 /Filter /ASCIIHexDecode >>\nstream\n712051>\nendstream\nendobj\n",
 		"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
 		"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << >> /Length 0 >>\nstream\n\nendstream\nendobj\n",
-		"7 0 obj\n<< /Length 169 /Filter /ASCIIHexDecode >>\nstream\n71203220772031204A2032206A2035204D205B3320325D20312064202F52656C6174697665436F6C6F72696D657472696320726920323520692074727565205341203120302030203120313020323020636D2051>\nendstream\nendobj\n",
+		"7 0 obj\n<< /Length 173 /Filter /ASCIIHexDecode >>\nstream\n71203220772031204A2032206A2035204D205B33203220315D20312064202F52656C6174697665436F6C6F72696D657472696320726920323520692074727565205341203120302030203120313020323020636D2051>\nendstream\nendobj\n",
 	}
 	var data bytes.Buffer
 	data.WriteString("%PDF-1.7\n")
@@ -177,7 +177,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	// deliberately an aggregate page budget, not a per-stream budget.
 	allDecoded, err := doc.DecodePageContents(0, 256)
 	if err != nil { t.Fatal(err) }
-	if string(allDecoded) != "q Q\nq 2 w 1 J 2 j 5 M [3 2] 1 d /RelativeColorimetric ri 25 i true SA 1 0 0 1 10 20 cm Q" { t.Fatalf("decoded page contents = %q", allDecoded) }
+	if string(allDecoded) != "q Q\nq 2 w 1 J 2 j 5 M [3 2 1] 1 d /RelativeColorimetric ri 25 i true SA 1 0 0 1 10 20 cm Q" { t.Fatalf("decoded page contents = %q", allDecoded) }
 	if _, err := doc.DecodePageContents(0, 3); err == nil { t.Fatal("expected page decoded-byte budget error") }
 	operations, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 256})
 	if err != nil { t.Fatal(err) }
@@ -207,7 +207,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	if state.LineWidth != 2 || state.LineCap != 1 || state.LineJoin != 2 || state.MiterLimit != 5 {
 		t.Fatalf("line state was not interpreted: %#v", state)
 	}
-	if len(state.DashPattern) != 2 || state.DashPattern[0] != 3 || state.DashPattern[1] != 2 || state.DashPhase != 1 {
+	if len(state.DashPattern) != 3 || state.DashPattern[0] != 3 || state.DashPattern[1] != 2 || state.DashPattern[2] != 1 || state.DashPhase != 1 {
 		t.Fatalf("dash pattern was not interpreted: %#v", state)
 	}
 	if state.RenderingIntent != "RelativeColorimetric" || state.Flatness != 25 || !state.StrokeAdjustment {
