@@ -1098,7 +1098,7 @@ func TestDecodedObjectStreamUsesSharedParentBudgetLease(t *testing.T) {
 
 
 func TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose(t *testing.T) {
-	data := []byte("1 0 obj null endobj\\n2 0 obj null endobj")
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
 	offset1 := strings.Index(string(data), "1 0 obj")
 	offset2 := strings.Index(string(data), "2 0 obj")
 	active := int64(0)
