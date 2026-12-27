@@ -462,3 +462,14 @@ into excessive CPU work. Geometry is
 validated before per-tile polygon descriptor allocation and before the
 destination mask is cleared; a budget rejection therefore preserves existing
 destination bytes.
+
+
+
+### Fill-raster geometry validation and fuzzing
+
+Before allocating polygon views or clearing the destination mask,
+`RasterizePathFillMask` rejects NaN and infinite coordinates in both fill
+contours and active-clip contours. Rejected geometry leaves the destination
+unchanged. The display package also includes a bounded fuzz target that
+exercises finite contour inputs, optional active clips, and deterministic
+repeat rasterization.
