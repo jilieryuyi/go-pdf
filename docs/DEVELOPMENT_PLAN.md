@@ -3603,3 +3603,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve zero-coverage and zero-source-alpha destination pixels exactly.
 - Keep color-space conversion, blend modes, overprint, soft masks, and image sampling outside this primitive.
 - Test opaque and fractional coverage, translucent destinations, no-op pixels, and invalid buffer lengths.
+
+
+## 145. Connect path fill rasterization to RGBA tile output
+
+- Add a caller-buffer-based API that runs bounded fill-mask rasterization followed by RGBA source-over compositing.
+- Validate tile pixel arithmetic and exact mask/RGBA buffer lengths before modifying either buffer.
+- Preserve the RGBA destination when fill rasterization fails.
+- Avoid allocating a second full-tile scratch buffer; callers own and budget mask storage.
+- Test successful pixel output, invalid buffers, and failure atomicity.
