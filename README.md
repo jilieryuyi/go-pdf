@@ -193,7 +193,7 @@ preserve the current graphics state. Soft-mask dictionaries and non-identity
 transfer functions are rejected explicitly; no renderer consumes these attributes
 yet.
 
-Odd-length PDF dash arrays are repeated once before alternating dash/gap entries, as required by PDF semantics. Ordinary strokes and zero-width hairline conversion share the same effective-period validation and phase handling. Path construction, painting semantics, and clipping requests are traced by `TracePagePaths`; actual path rasterization and clip-region boolean evaluation remain unimplemented.
+Odd-length PDF dash arrays are repeated once before alternating dash/gap entries, as required by PDF semantics. Zero-length dash/gap entries are also handled without advancing path distance; adjacent on intervals are joined, including across closed-subpath seams. Ordinary strokes and zero-width hairline conversion share the same effective-period validation and phase handling. Path construction, painting semantics, and clipping requests are traced by `TracePagePaths`; actual path rasterization and clip-region boolean evaluation remain unimplemented.
 
 
 ### Path construction and painting trace
