@@ -4793,3 +4793,10 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve explicit per-call CMap override behavior and glyph-name fallback for unmapped source bytes.
 - Add regression coverage for a retained non-ASCII mapping and explicit override precedence.
 - Status: implementation, regression coverage, and architecture documentation committed; execution of the Go test suite remains pending.
+
+### 269. Reject ambiguous individual and range CMap mappings
+
+- Validate `bfchar` sources against `bfrange` intervals and `cidchar` sources against `cidrange` intervals after compact ranges are sorted.
+- Preserve compact range storage and use ordered interval lookup; do not expand potentially large ranges.
+- Add positive and negative regression coverage for overlapping and adjacent non-overlapping mappings.
+- Status: implementation, regression coverage, and architecture documentation committed; Go test execution remains pending.
