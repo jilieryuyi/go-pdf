@@ -74,6 +74,28 @@ func TestRasterizePathStrokeMaskJoinStyles(t *testing.T) {
 	if miter[3] <= round[3] { t.Fatalf("miter coverage=%d, round=%d",miter[3],round[3]) }
 }
 
+func TestRasterizePathStrokeMaskClosedTwoPointContourHasNoCaps(t *testing.T) {
+	for _, cap := range []struct{name string; style int} {
+		{name: "butt", style: LineCapButt},
+		{name: "round", style: LineCapRound},
+		{name: "square", style: LineCapSquare},
+	} {
+		t.Run(cap.name, func(t *testing.T) {
+			p := lineStrokePath()
+			p.LineCap = cap.style
+			p.Contours[0].Closed = true
+			dst := make([]byte, 5*4)
+			if err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 5, Height: 4},
+				StrokeRasterOptions{SamplesPerAxis: 4}, dst); err != nil {
+				t.Fatal(err)
+			}
+			if got := dst[1*5]; got != 0 {
+				t.Fatalf("closed two-point contour endpoint coverage=%d, want 0 (no caps)", got)
+			}
+		})
+	}
+}
+
 func TestPointInStrokeRoundJoinFillsOnlyOuterSector(t *testing.T) {
 	for _, tc := range []struct {
 		name string
