@@ -91,6 +91,28 @@ func TestObjectResolverDoesNotCacheCanceledRead(t *testing.T) {
 	}
 }
 
+func TestObjectResolverCanceledContextDoesNotReturnCachedObject(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 7}
+	if _, err := resolver.Resolve(ref); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := resolver.ResolveContext(ctx, ref); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cached lookup error = %v, want context.Canceled", err)
+	}
+	if resolver.CachedObjects() != 1 {
+		t.Fatalf("cached objects = %d, want existing entry retained", resolver.CachedObjects())
+	}
+}
+
 func TestObjectResolverReadsAndCachesObject(t *testing.T) {
 	data := []byte("7 2 obj\n<< /Type /Example /Value 42 >>\nendobj\n")
 	xref := XRefTable{Entries: map[uint32]XRefEntry{
