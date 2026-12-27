@@ -3516,3 +3516,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Verify a third clip is rejected without mutation.
 - Restore the saved state and verify the discarded inner clip's geometry budget is reusable.
 - Keep the test's accounting explicit: each four-point contour costs five units including its descriptor.
+
+
+## 136. Add bounded DisplayList spatial queries
+
+- Build an immutable, page-scoped bounding-volume hierarchy over command bounds.
+- Bound node allocation with a configurable ceiling and reject invalid/non-finite bounds before building.
+- Query intersecting command indices in deterministic original-list order, including edge-touching bounds.
+- Keep command geometry and transforms unchanged; document query coordinate space and rebuild requirements after list mutation.
+- Add brute-force comparison, empty-list, invalid-input, edge-intersection, and node-budget tests.
