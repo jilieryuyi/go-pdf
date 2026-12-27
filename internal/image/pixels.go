@@ -28,8 +28,10 @@ func ConvertInlineSamples(spec InlineSpec, dictionary syntax.Dictionary, samples
 	if opts.MaxPixelBytes <= 0 {
 		opts.MaxPixelBytes = 512 << 20
 	}
+	maxInt64 := int64(^uint64(0) >> 1)
+	if int64(spec.Width) > maxInt64/int64(spec.Height) { return nil, fmt.Errorf("inline image pixel count overflows") }
 	pixelCount := int64(spec.Width) * int64(spec.Height)
-	if pixelCount > math.MaxInt64/4 || pixelCount*4 > opts.MaxPixelBytes {
+	if pixelCount > maxInt64/4 || pixelCount*4 > opts.MaxPixelBytes {
 		return nil, fmt.Errorf("inline image RGBA output exceeds byte limit %d", opts.MaxPixelBytes)
 	}
 	decode, err := inlineDecodeArray(dictionary, spec)
@@ -108,6 +110,13 @@ func inlineDecodeArray(dictionary syntax.Dictionary, spec InlineSpec) ([]float64
 	if spec.ColorSpace == "Indexed" {
 		defaultMax = float64((uint32(1) << uint(spec.BitsPerComponent)) - 1)
 		if spec.BitsPerComponent == 16 { defaultMax = 65535 }
+		for key, raw := range dictionary {
+			canonical, _ := inlineKey(key)
+			if canonical != "ColorSpace" { continue }
+			if colorArray, ok := raw.(syntax.Array); ok && len(colorArray) == 4 {
+				if hival, ok := colorArray[2].(syntax.Number); ok { defaultMax = float64(hival) }
+			}
+		}
 	}
 	if value == nil {
 		result := make([]float64, components*2)
