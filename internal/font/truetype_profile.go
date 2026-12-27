@@ -95,6 +95,10 @@ func ValidateTrueTypeGlyphProfile(sfnt *SFNT, metrics *TrueTypeMetrics, loca *Tr
 
 const maxTrueTypeCompositeExpansionDepth = 64
 
+// maxTrueTypeCompositeComponentReferences bounds aggregate graph-edge work
+// across the font, independently of the per-glyph maxp component limit.
+const maxTrueTypeCompositeComponentReferences = 1 << 20
+
 type trueTypeExpandedGlyphCounts struct {
 	points int
 	contours int
@@ -102,7 +106,15 @@ type trueTypeExpandedGlyphCounts struct {
 }
 
 func validateTrueTypeCompositeExpansion(sfnt *SFNT, metrics *TrueTypeMetrics, loca *TrueTypeLoca) error {
+	return validateTrueTypeCompositeExpansionWithBudget(sfnt, metrics, loca, maxTrueTypeCompositeComponentReferences)
+}
+
+func validateTrueTypeCompositeExpansionWithBudget(sfnt *SFNT, metrics *TrueTypeMetrics, loca *TrueTypeLoca, maxComponentReferences int) error {
+	if maxComponentReferences < 0 {
+		return fmt.Errorf("TrueType composite component-reference budget must not be negative")
+	}
 	maxp := metrics.Maxp
+	componentReferences := 0
 	memo := make(map[uint16]trueTypeExpandedGlyphCounts, maxp.NumGlyphs)
 	visiting := make(map[uint16]bool, maxp.NumGlyphs)
 	var expand func(uint16, int) (trueTypeExpandedGlyphCounts, error)
@@ -154,6 +166,10 @@ func validateTrueTypeCompositeExpansion(sfnt *SFNT, metrics *TrueTypeMetrics, lo
 		}
 		total := trueTypeExpandedGlyphCounts{}
 		for _, component := range composite.Components {
+			if componentReferences >= maxComponentReferences {
+				return trueTypeExpandedGlyphCounts{}, fmt.Errorf("TrueType composite graph exceeds aggregate component-reference budget %d", maxComponentReferences)
+			}
+			componentReferences++
 			child, err := expand(component.GlyphID, depth+1)
 			if err != nil {
 				return trueTypeExpandedGlyphCounts{}, fmt.Errorf("expand component GID %d of composite GID %d: %w", component.GlyphID, gid, err)
