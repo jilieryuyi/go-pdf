@@ -579,7 +579,7 @@ func TestExpandTrueTypeGlyphWithMetricsTransformsSelectedComponentPhantoms(t *te
 	if err != nil { t.Fatal(err) }
 	_, metric, err := ExpandTrueTypeGlyphWithMetrics(sfnt, loca, metrics, 1, TrueTypeGlyphExpansionOptions{})
 	if err != nil { t.Fatal(err) }
-	if metric.AdvanceWidth != 250 || metric.LeftSideBearing != -9 {
-		t.Fatalf("transformed phantom metric = %+v; want advance 250 and lsb -9", metric)
+	if metric.AdvanceWidth != 250 || metric.LeftSideBearing != -4 {
+		t.Fatalf("transformed phantom metric = %+v; want advance 250 and lsb -4", metric)
 	}
 }

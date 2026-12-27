@@ -121,7 +121,7 @@ func TestTrueTypeFontProgramGlyphToPDFRejectsMissingIndexesAndInvalidGID(t *test
 	sfnt, loca := makeExpansionFixture(t, simpleGlyphFixture(), nil, nil)
 	program := &TrueTypeFontProgram{
 		SFNT: sfnt, Loca: loca,
-		Metrics: &TrueTypeMetrics{Head: TrueTypeHead{UnitsPerEm: 1000}, Maxp: TrueTypeMaxp{NumGlyphs: 1}, long: []TrueTypeGlyphMetric{{AdvanceWidth: 500}}},
+		Metrics: &TrueTypeMetrics{Head: TrueTypeHead{UnitsPerEm: 1000}, Maxp: TrueTypeMaxp{NumGlyphs: 3}, long: []TrueTypeGlyphMetric{{AdvanceWidth: 500}}},
 	}
 	if _, err := program.GlyphToPDF(9, 12, TrueTypePathPoint{}, TrueTypeGlyphExpansionOptions{}); err == nil {
 		t.Fatal("expected out-of-range GID rejection")
