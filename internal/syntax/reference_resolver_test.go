@@ -15,6 +15,9 @@ func resolverForObjects(t *testing.T, objects ...string) *ObjectResolver {
 		number := uint32(i + 1)
 		offset := len(data)
 		data = append(data, source...)
+		// PDF tokens must remain delimited when independently-authored object
+		// fixtures are concatenated into one ReaderAt source.
+		data = append(data, '\\n')
 		entries[number] = XRefEntry{Kind: XRefInUse, Offset: uint64(offset)}
 	}
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: entries}, ResolverOptions{})
