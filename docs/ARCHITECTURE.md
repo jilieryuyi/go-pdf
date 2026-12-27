@@ -943,3 +943,14 @@ The `hmtx` payload is bounded from those counts, and glyph lookup implements
 the format's shared final advance width for glyphs after `numberOfHMetrics`.
 This is metric metadata only; `loca` offsets and `glyf` outlines are not yet
 decoded.
+
+
+## TrueType loca offset index
+
+`internal/font.ParseTrueTypeLoca` decodes both short (2-byte units) and long
+(4-byte) `loca` formats using the validated `head.indexToLocFormat` and
+`maxp.numGlyphs` metadata. It requires the companion `glyf` table, reads
+exactly the required bounded offset array, and rejects truncated, descending,
+or out-of-range offsets. `GlyphRange` returns half-open byte ranges into
+`glyf`; equal offsets represent an empty glyph. Actual `glyf` outline
+decoding and composite component resolution remain subsequent work.
