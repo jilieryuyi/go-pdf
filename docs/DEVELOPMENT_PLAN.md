@@ -4635,3 +4635,11 @@ No source implementation is considered integrated merely because it appears in t
 - Reuse the validated initial state by value for each subpath, retaining independent phase restart semantics.
 - Add table-driven tests for empty/all-zero patterns, negative/non-finite entries, non-finite phases, and even/odd effective-period overflow; verify both empty and non-empty contour inputs fail atomically.
 - Status: implementation, regression tests, and architecture/development documentation committed; Go test execution remains to be verified after this batch.
+
+
+### 252. Harden dash transitions at closed seams and zero-length entries
+
+- Add deterministic coverage for zero-length dash entries, zero-length gaps, and transitions where adjacent on-intervals must remain one run.
+- Verify closed-subpath seam joining when a dash crosses the closure point, and preserve closed topology when one dash covers the complete perimeter.
+- Extend dash-segmentation fuzz inputs to include zero-valued entries while maintaining a positive effective period; retain phase-periodicity and zero-length-edge metamorphic checks.
+- Status: regression cases, fuzz-input expansion, and documentation committed; Go test execution remains to be verified after this batch.
