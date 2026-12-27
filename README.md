@@ -182,9 +182,14 @@ configurable graphics-state stack limit. Other graphics and text operators are p
 not yet interpreted.
 
 
-### Graphics-state attributes
+### Graphics-state attributes and ExtGState
 
-The graphics-state trace also interprets line width/cap/join, miter limit, dash pattern,
+The graphics-state trace interprets line width/cap/join, miter limit, dash pattern,
 rendering intent, flatness, and stroke adjustment (`w`, `J`, `j`, `M`, `d`, `ri`,
-`i`, and `SA`). ExtGState resource application (`gs`) and path/text operators remain
-separate follow-up work.
+`i`, and `SA`). Page-scoped `/ExtGState` resources can be resolved through
+`PageExtGState` and applied by the `gs` operator. The implemented subset includes
+line attributes, stroke/fill alpha constants, blend-mode names, overprint flags,
+alpha-is-shape, text knockout, and rendering attributes. Missing dictionary keys
+preserve the current graphics state. Soft-mask dictionaries and non-identity
+transfer functions are rejected explicitly; no renderer consumes these attributes
+yet. Path construction, clipping, and text operators remain unimplemented.
