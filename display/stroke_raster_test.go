@@ -101,7 +101,7 @@ func TestRasterizePathStrokeMaskRejectsOverflowingMiterExpansionAtomically(t *te
 	max := math.MaxFloat64
 	p := &Path{
 		Stroke: true, StrokeWidth: 2e150, LineCap: LineCapButt,
-		LineJoin: LineJoinMiter, MiterLimit: 1e150,
+		LineJoin: LineJoinMiter, MiterLimit: 1e158,
 		Contours: []Contour{{Points: []geometry.Point{{X: max, Y: 0}, {X: max, Y: 1}}}},
 	}
 	dst := []byte{0x6b}
