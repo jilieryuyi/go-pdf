@@ -858,3 +858,12 @@ phase modulo the pattern period, and splits each subpath into on-runs. Dash
 state continues across segment vertices; closed paths merge on-runs across the
 closing seam so only actual dash boundaries receive line caps. Original path
 vertices within an on-run retain the configured line-join behavior.
+
+
+### Dash-derived geometry and precision limits
+
+Dash segmentation charges every generated on-run point, output contour descriptor,
+and closed-seam merge copy against the configured stroke geometry budget. It
+rejects intervals that cannot advance the path parameter or produce distinct
+finite coordinates at the source coordinate precision. This prevents tiny
+patterns on very large paths from causing unbounded work or allocation.
