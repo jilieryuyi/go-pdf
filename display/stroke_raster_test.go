@@ -502,19 +502,19 @@ func TestStrokeDashContoursHandlesZeroLengthDashAndGapEntries(t *testing.T) {
 	tests := []struct {
 		name    string
 		pattern []float64
-		want    [][2]float64
+		wantX   [][]float64
 	}{
 		{
 			name:    "zero length dash",
 			pattern: []float64{0, 2, 3, 1},
-			want:    [][2]float64{{2, 5}, {8, 10}},
+			wantX:   [][]float64{{2, 5}, {8, 10}},
 		},
 		{
 			name:    "zero length gap joins adjacent dashes",
 			pattern: []float64{2, 0, 3, 1},
-			// The zero gap joins the 2- and 3-unit on intervals; the
-			// next positive gap begins only after their combined 5 units.
-			want: [][2]float64{{0, 5}, {6, 10}},
+			// The zero gap joins the 2- and 3-unit on intervals. The
+			// original contour vertex at x=2 remains in the merged run.
+			wantX: [][]float64{{0, 2, 5}, {6, 10}},
 		},
 	}
 	for _, tc := range tests {
@@ -523,16 +523,17 @@ func TestStrokeDashContoursHandlesZeroLengthDashAndGapEntries(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(runs) != len(tc.want) || len(closed) != len(tc.want) {
-				t.Fatalf("got %d runs and %d closed flags, want %d", len(runs), len(closed), len(tc.want))
+			if len(runs) != len(tc.wantX) || len(closed) != len(tc.wantX) {
+				t.Fatalf("got %d runs and %d closed flags, want %d", len(runs), len(closed), len(tc.wantX))
 			}
-			for i, want := range tc.want {
-				if closed[i] || len(runs[i]) != 2 {
-					t.Fatalf("run %d = %#v closed=%v, want an open two-point run", i, runs[i], closed[i])
+			for i, want := range tc.wantX {
+				if closed[i] || len(runs[i]) != len(want) {
+					t.Fatalf("run %d = %#v closed=%v, want an open run with %d points", i, runs[i], closed[i], len(want))
 				}
-				if runs[i][0] != (geometry.Point{X: want[0], Y: 0}) ||
-					runs[i][1] != (geometry.Point{X: want[1], Y: 0}) {
-					t.Fatalf("run %d = %#v, want x=[%v,%v]", i, runs[i], want[0], want[1])
+				for j, x := range want {
+					if runs[i][j] != (geometry.Point{X: x, Y: 0}) {
+						t.Fatalf("run %d point %d = %#v, want x=%v", i, j, runs[i][j], x)
+					}
 				}
 			}
 		})
