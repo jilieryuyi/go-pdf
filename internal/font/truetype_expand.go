@@ -79,6 +79,9 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 		MaxInstructionBytes: s.opts.MaxInstructionBytes,
 	})
 	if err == nil {
+		if err := validateTrueTypeGlyphBounds(glyph); err != nil {
+			return nil, fmt.Errorf("validate TrueType glyph %d outline bounds: %w", gid, err)
+		}
 		if len(glyph.Points) > s.opts.MaxTotalPoints-s.totalPoints {
 			return nil, fmt.Errorf("TrueType expansion exceeds total point limit %d", s.opts.MaxTotalPoints)
 		}
@@ -132,6 +135,9 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 		}
 	}
 	result.NumberOfContours = int16(len(result.ContourEnds))
+	if err := validateTrueTypeGlyphBounds(result); err != nil {
+		return nil, fmt.Errorf("validate TrueType composite glyph %d outline bounds: %w", gid, err)
+	}
 	if len(result.Points) > s.opts.MaxPoints {
 		return nil, fmt.Errorf("TrueType expanded glyph exceeds point limit %d", s.opts.MaxPoints)
 	}
@@ -183,4 +189,33 @@ func placeTrueTypeComponent(parent, child []TrueTypeGlyphPoint, component TrueTy
 
 func isFiniteTrueType(value float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0)
+}
+
+
+// validateTrueTypeGlyphBounds checks integer-coordinate expansion against the
+// glyph-local header box. Precise expansion uses the same point-level predicate.
+func validateTrueTypeGlyphBounds(glyph *TrueTypeGlyph) error {
+	if glyph == nil {
+		return fmt.Errorf("TrueType glyph is nil")
+	}
+	for index, point := range glyph.Points {
+		if err := validateTrueTypePointBounds(float64(point.X), float64(point.Y), glyph.XMin, glyph.YMin, glyph.XMax, glyph.YMax); err != nil {
+			return fmt.Errorf("point %d: %w", index, err)
+		}
+	}
+	return nil
+}
+
+// validateTrueTypePointBounds is shared by integer and precise glyph expansion.
+func validateTrueTypePointBounds(x, y float64, xMin, yMin, xMax, yMax int16) error {
+	if !isFiniteTrueType(x) || !isFiniteTrueType(y) {
+		return fmt.Errorf("outline point has a non-finite coordinate")
+	}
+	if xMin > xMax || yMin > yMax {
+		return fmt.Errorf("invalid glyph bounds [%d,%d,%d,%d]", xMin, yMin, xMax, yMax)
+	}
+	if x < float64(xMin) || x > float64(xMax) || y < float64(yMin) || y > float64(yMax) {
+		return fmt.Errorf("point at (%g,%g) lies outside glyph bounds [%d,%d,%d,%d]", x, y, xMin, yMin, xMax, yMax)
+	}
+	return nil
 }
