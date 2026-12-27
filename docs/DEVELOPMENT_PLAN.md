@@ -3259,6 +3259,6 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 ## 106. Account for retained backing allocations in the object cache
 
 - Change cache size estimation for byte-backed PDF names and strings, arrays, and stream payloads to include slice capacity rather than logical length.
-- Add regression tests where short values retain deliberately oversized backing arrays.
+- Add regression tests where short values retain deliberately oversized backing arrays, including rejection of an entry whose retained capacity exceeds the entire cache budget.
 - Keep cache accounting explicitly documented as an estimate: Go map bucket and runtime object overhead cannot be measured exactly through the current object model.
 - Recheck LRU byte-budget behavior with the revised larger estimates and run the complete suite/race detector in CI.
