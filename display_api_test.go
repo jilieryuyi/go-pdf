@@ -192,3 +192,40 @@ func TestPageGlyphOutlineTransformAppliesHorizontalScaleInVerticalWriting(t *tes
 		t.Fatalf("vertical glyph horizontal scale = %#v", got)
 	}
 }
+
+func TestGlyphPaintForRenderingMode(t *testing.T) {
+	cases := []struct {
+		mode int
+		fill bool
+		stroke bool
+		unsupported bool
+	}{
+		{mode: 0, fill: true},
+		{mode: 1, stroke: true},
+		{mode: 2, fill: true, stroke: true},
+		{mode: 3},
+		{mode: 4, unsupported: true},
+		{mode: 5, unsupported: true},
+		{mode: 6, unsupported: true},
+		{mode: 7, unsupported: true},
+	}
+	for _, tc := range cases {
+		fill, stroke, err := glyphPaintForRenderingMode(tc.mode)
+		if tc.unsupported {
+			if err == nil {
+				t.Errorf("mode %d: expected text-clipping mode to be unsupported", tc.mode)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("mode %d: unexpected error: %v", tc.mode, err)
+			continue
+		}
+		if fill != tc.fill || stroke != tc.stroke {
+			t.Errorf("mode %d: fill/stroke = %t/%t, want %t/%t", tc.mode, fill, stroke, tc.fill, tc.stroke)
+		}
+	}
+	if _, _, err := glyphPaintForRenderingMode(8); err == nil {
+		t.Fatal("invalid rendering mode was accepted")
+	}
+}
