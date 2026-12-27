@@ -148,6 +148,6 @@ objects through bounded ReaderAt windows. XRef type-2 entries can resolve
 members from unfiltered or single-FlateDecode /ObjStm containers. Object
 stream parsing validates /N, /First, member offsets, object identities and
 xref indices, and caps decoded bytes. This is not yet a complete PDF document
-open path: hybrid-reference /XRefStm integration, additional stream filters,
+open path: additional stream filters,
 predictors, Catalog/Page Tree construction and page inheritance remain
 separate implementation tasks.
