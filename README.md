@@ -445,3 +445,17 @@ renderer integration remain in progress.
 
 
 TrueType composite glyph component records are parsed with bounded component and instruction budgets. `ExpandTrueTypeGlyph` recursively resolves components, applies F2Dot14 transforms and XY/point-matching placement, and enforces cycle/depth/point/component limits. Expanded outlines can be passed to `TrueTypeGlyphPath`.
+
+
+
+### Bounded fill-raster geometry
+
+`RasterizePathFillMask` independently bounds aggregate fill and active-clip
+geometry with `FillRasterOptions.MaxGeometryElements` (default 262,144
+elements). The budget accounts for contour descriptors, active-clip
+descriptors, and source points traversed by point-in-path predicates. It is
+separate from the sample-evaluation budget, preventing a small tile with
+extremely complex contours from causing unbounded traversal. Geometry is
+validated before per-tile polygon descriptor allocation and before the
+destination mask is cleared; a budget rejection therefore preserves existing
+destination bytes.
