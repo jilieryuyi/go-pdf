@@ -131,6 +131,31 @@ func ParseSFNT(source io.ReaderAt, size int64, opts SFNTOptions) (*SFNT, error) 
 		font.byTag[tag] = len(font.tables)
 		font.tables = append(font.tables, table)
 	}
+	// Validate physical table ranges independently of the tag-sorted lookup
+	// order. Non-empty tables must not overlap; otherwise two logical tables
+	// could alias attacker-controlled bytes and produce inconsistent parsing.
+	physical := append([]SFNTTable(nil), font.tables...)
+	sort.Slice(physical, func(i, j int) bool {
+		if physical[i].Offset == physical[j].Offset {
+			return physical[i].Length < physical[j].Length
+		}
+		return physical[i].Offset < physical[j].Offset
+	})
+	var previousEnd uint64
+	var previousTag string
+	for i, table := range physical {
+		if table.Length == 0 {
+			continue
+		}
+		start := uint64(table.Offset)
+		end := start + uint64(table.Length)
+		if i > 0 && start < previousEnd {
+			return nil, fmt.Errorf("SFNT table %q overlaps table %q", table.Tag, previousTag)
+		}
+		previousEnd = end
+		previousTag = table.Tag
+	}
+
 	sort.Slice(font.tables, func(i, j int) bool {
 		return font.tables[i].Tag < font.tables[j].Tag
 	})
