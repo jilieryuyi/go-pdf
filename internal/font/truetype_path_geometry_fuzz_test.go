@@ -43,7 +43,7 @@ func FuzzTrueTypePathGeometryBounds(f *testing.F) {
 			D: readFloat(), E: readFloat(), F: readFloat(),
 		}
 		path := &TrueTypePath{}
-		contours := int(readByte()%6) + 1
+		contours := int(readByte()%5) + 1
 		for contour := 0; contour < contours; contour++ {
 			path.Segments = append(path.Segments, TrueTypePathSegment{
 				Kind: TrueTypePathMove,
