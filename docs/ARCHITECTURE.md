@@ -854,3 +854,8 @@ open joins are limited to interior vertices with an existing successor segment.
 This prevents topology-specific indexing from leaking across the two cases.
 
 
+
+
+## Predefined Type 0 identity CMaps
+
+`internal/font.ParsePredefinedCMap` currently resolves `Identity-H` and `Identity-V` without external resources. Both use a two-byte codespace and a compact CID range (source code equals CID); the descriptor exposes vertical mode independently. Unknown predefined names fail explicitly. This is a mapping primitive only: it does not implement vertical metrics, font dictionary assembly, or text positioning.
