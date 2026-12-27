@@ -181,9 +181,11 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, maxSegments)
 	if err != nil { return nil, err }
+	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{})
+	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	merged := mergePageDisplayLists(paths, text)
+	merged := mergePageDisplayLists(paths, text, images)
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
@@ -195,9 +197,11 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, maxSegments)
 	if err != nil { return nil, err }
+	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{})
+	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	merged := mergePageDisplayLists(paths, text)
+	merged := mergePageDisplayLists(paths, text, images)
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
@@ -247,6 +251,8 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 					})
 				}
 			}
+		case display.KindImage:
+			command.ActiveClips = cloneDisplayClipRegions(active)
 		}
 	}
 	return nil
