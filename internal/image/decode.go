@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+
+	"github.com/jilieryuyi/go-pdf/internal/content"
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
 // DecodeOptions bounds compressed input and decoded image samples.
