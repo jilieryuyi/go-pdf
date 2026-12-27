@@ -696,3 +696,18 @@ timing. Callbacks must not retain the worker-owned buffer after returning. The f
 stops further dispatch. External context cancellation has the same dispatch
 behavior, but callbacks must observe their context to stop promptly. The
 scheduler waits for already-running callbacks before returning.
+
+
+## Target-space DisplayList queries for raster tiles
+
+`display.NewTargetSpatialIndex` snapshots each command's conservative source
+bounds after applying that command's own affine transform, then builds the
+same bounded immutable BVH used by ordinary page-space queries. This avoids
+assuming that every DisplayList command shares one transform. The resulting
+index is queried by `CommandIndicesForTile` using a tile's target-space pixel
+rectangle and a strict candidate limit; returned indices retain original
+DisplayList order. The index is a snapshot and must be rebuilt after changing
+command bounds, transforms, or list membership. Candidate selection is
+conservative: exact path geometry, stroke coverage, and active clipping still
+belong to the backend. The helper selects commands only; it does not rasterize
+or allocate pixel buffers.
