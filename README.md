@@ -380,3 +380,8 @@ The font package can assemble a Type 0 runtime resource from a fully resolved PD
 ### Page Type 0 font resources
 
 Use `Document.PageType0Font(pageIndex, resourceName, opts)` to resolve a named Type 0 font from inherited page resources. The document resolves indirect objects and decodes font streams using its bounded PDF filter pipeline and shared resource budget.
+
+
+### Type 0 text tracing
+
+\`Document.TracePageText(pageIndex, PageTextOptions{})\` interprets common PDF text operators for Type 0 page fonts and returns glyph records with Unicode (when available), CID/GID, user-space positions, and text advances. This is a text extraction/layout primitive, not a complete glyph renderer.
