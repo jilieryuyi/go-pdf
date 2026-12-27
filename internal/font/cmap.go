@@ -39,9 +39,11 @@ type cidRange struct {
 // CMap stores source-code mappings without expanding range mappings.
 // Its exported methods are read-only; parsed byte slices are owned by the CMap.
 type CMap struct {
-	name       string
-	baseName   string
-	codeSpaces []CMapCodeSpace
+	name            string
+	baseName        string
+	writingMode     int
+	writingModeSet  bool
+	codeSpaces      []CMapCodeSpace
 	unicode    map[string]string
 	uRanges    []unicodeRange
 	cids       map[string]uint32
@@ -59,6 +61,20 @@ func (c *CMap) Name() string {
 func (c *CMap) BaseName() string {
 	if c == nil { return "" }
 	return c.baseName
+}
+
+// WritingMode returns the CMap writing mode: 0 for horizontal or 1 for vertical.
+// CMaps without an explicit /WMode entry use the PDF default of horizontal.
+func (c *CMap) WritingMode() int {
+	if c == nil {
+		return 0
+	}
+	return c.writingMode
+}
+
+// IsVertical reports whether this CMap uses vertical writing mode.
+func (c *CMap) IsVertical() bool {
+	return c.WritingMode() == 1
 }
 
 // CodeSpaces returns a defensive copy of the source-code ranges.
@@ -197,6 +213,29 @@ func ParseCMap(data []byte, opts CMapOptions) (*CMap, error) {
 				if c.baseName != "" { return nil, fmt.Errorf("multiple usecmap bases are unsupported") }
 				c.baseName = string(previous.Bytes)
 			}
+		} else if tok.Kind == syntax.TokenName && bytes.Equal(tok.Bytes, []byte("WMode")) {
+			value, err := lexer.Next()
+			if err != nil {
+				return nil, fmt.Errorf("CMap WMode value: %w", err)
+			}
+			mode, ok := tokenInteger(value)
+			if !ok || mode > 1 {
+				return nil, fmt.Errorf("CMap WMode must be 0 or 1")
+			}
+			operator, err := lexer.Next()
+			if err != nil {
+				return nil, fmt.Errorf("CMap WMode operator: %w", err)
+			}
+			if operator.Kind != syntax.TokenKeyword || string(operator.Raw) != "def" {
+				return nil, fmt.Errorf("CMap WMode must be defined with def")
+			}
+			if c.writingModeSet {
+				return nil, fmt.Errorf("duplicate CMap WMode")
+			}
+			c.writingMode = mode
+			c.writingModeSet = true
+			previous = operator
+			continue
 		} else if tok.Kind == syntax.TokenName && bytes.Equal(tok.Bytes, []byte("CMapName")) {
 			value, err := lexer.Next()
 			if err != nil { return nil, err }
