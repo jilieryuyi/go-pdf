@@ -4578,3 +4578,11 @@ No source implementation is considered integrated merely because it appears in t
 - Compare complete coverage masks across repeated rasterizations of identical inputs.
 - Bound input length, tile dimensions, and supersampling; skip singular transforms.
 - Status: fuzz target and architecture documentation committed; full Go suite and dedicated fuzz execution remain pending.
+
+
+### 245. Restore stroke clipping polygon conversion helper
+
+- Restore the contour-to-polygon view helper required by stroke active-clip rasterization after its former location in the fill rasterizer was removed as obsolete.
+- Keep the helper owned by the stroke rasterizer so fill implementation cleanup cannot silently break stroke compilation.
+- Existing active-clip coverage and non-finite-clip failure-atomic regressions exercise the call path.
+- Status: compile regression fixed and source re-read; full Go suite awaits execution in a Go-enabled checkout.
