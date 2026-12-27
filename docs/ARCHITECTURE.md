@@ -1030,3 +1030,8 @@ Composite `glyf` records accept at most one trailing alignment byte, and that by
 ## TrueType precise expansion with inherited metrics
 
 `ExpandTrueTypeGlyphPreciseWithMetrics` combines the float-coordinate composite outline path with the existing bounded `USE_MY_METRICS` resolver. It returns the high-precision expanded outline and the selected horizontal metric together, including nested metric inheritance. The integer and precise APIs therefore share one metric-selection implementation and retain the same multiple-marker and cycle rejection rules. Composite point concatenation does not double-charge the total-point budget: decoded leaf points are charged once, matching the legacy expansion budget semantics.
+
+
+## TrueType precise glyphs in PDF user space
+
+`TrueTypePreciseGlyphToPDF` is the coordinate-space boundary for a decoded precise outline and its resolved horizontal metric. It applies one shared scale factor, `fontSize / unitsPerEm`, to outline coordinates, advance width, and left side bearing, then translates the outline to the supplied PDF baseline origin. No Y-axis inversion is applied because TrueType design coordinates and default PDF user space are both y-up. Negative font sizes intentionally mirror the glyph; zero font size yields a zero-sized outline and metrics. Units-per-em, finite scale, baseline, and outline coordinates are validated before returning an independent path copy.
