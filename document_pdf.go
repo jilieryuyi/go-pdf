@@ -140,6 +140,9 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		pageResources: &state.pageResources,
 	}
 	if err := walker.walk(pagesRoot, inheritedPageAttrs{}, &state.pages, 0); err != nil {
+		if IsCode(err, ErrResourceLimit) {
+			return fail(err)
+		}
 		return fail(wrapError(ErrMalformedPDF, "pages", "OpenPDF", err))
 	}
 	doc.pdfState = state
@@ -224,18 +227,26 @@ type pageTreeWalker struct {
 	pageResources *[]syntax.Dictionary
 }
 
+func pageTreeResourceLimitError(kind string, limit int) error {
+	return &Error{
+		Code: ErrResourceLimit, Stage: "pages", Op: "walkPageTree",
+		Offset: -1, Object: -1, Page: -1,
+		Err: fmt.Errorf("page tree %s limit exceeded: limit %d", kind, limit),
+	}
+}
+
 func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs, pages *[]PageInfo, depth int) error {
 	if err := w.ctx.Err(); err != nil {
 		return err
 	}
 	if depth > w.maxDepth {
-		return fmt.Errorf("page tree depth exceeds limit %d", w.maxDepth)
+		return pageTreeResourceLimitError("depth", w.maxDepth)
 	}
 	if len(*pages) >= w.maxNodes {
-		return fmt.Errorf("page count exceeds object budget %d", w.maxNodes)
+		return pageTreeResourceLimitError("pages", w.maxNodes)
 	}
 	if w.nodes >= w.maxNodes {
-		return fmt.Errorf("page tree node count exceeds object budget %d", w.maxNodes)
+		return pageTreeResourceLimitError("nodes", w.maxNodes)
 	}
 	w.nodes++
 	if ref, ok := value.(syntax.Reference); ok {
