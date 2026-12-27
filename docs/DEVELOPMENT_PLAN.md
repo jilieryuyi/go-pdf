@@ -3970,7 +3970,7 @@ No source implementation is considered integrated merely because it appears in t
 - 数据来源为 penpilot-source `pdf/NameToUnicodeTable.go` 的文本与 Zapf Dingbats 两张映射表；完整许可证及 NOTICE 归属沿用阶段 182 建立的 Apache-2.0 文件。
 - 当前数据源按 Unicode 码点反向列出字形名，转换后按 glyph name 排序；数据中名称唯一、码点均为有效 Unicode scalar。此表不声称覆盖 Adobe Glyph List For New Fonts 的全部多码点别名；多码点序列由 `uni` 与下划线算法表达。
 - 验收：标准名称、Zapf 名称、后缀、复合名称、BMP/补充平面算法名称、代理项异常和资源边界测试；完整测试与 CI 验证后标记完成。
-- 状态：实现已提交；等待完整测试和 CI 验证。
+- 状态：实现已提交；用户已确认 `go test ./... -json -timeout=300s` 全部通过；跨平台 CI 仍待完成。
 
 
 ## 184. CMap 基础解析与紧凑映射模型
