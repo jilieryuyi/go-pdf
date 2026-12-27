@@ -3847,3 +3847,46 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Reserve normalized path copies, stroke-segment descriptors, and converted active-clip polygon copies against the geometry budget before allocating them.
 - Use conservative upper bounds based on source contour descriptors and points so degenerate clip contours cannot bypass the allocation limit.
 - Verify geometry-budget rejection preserves the destination mask for both path-derived and clip-derived allocations.
+
+
+## 178. Reuse audit: penpilot-source PDF implementation
+
+Reference implementation: [jilieryuyi/penpilot-source/pdf](https://github.com/jilieryuyi/penpilot-source/tree/master/pdf) (Apache-2.0). This audit is additive: it does not change the package layout, dependency direction, public API, or current implementation sequence of go-pdf.
+
+### Reuse policy
+
+- Keep go-pdf as the authoritative implementation and preserve its current layered architecture: public root package, `internal/syntax`, `internal/content`, `geometry`, and `display`.
+- Reuse algorithms, tables, fixtures, and behavioral knowledge selectively. Do not import the penpilot `pdf` package or its module: its package is tightly coupled to a much larger application and its dependency graph; this would compromise the pure-Go, bounded, independently testable foundation.
+- Do not wholesale transplant legacy parser/reader/writer code. The current go-pdf ReaderAt, explicit limits, immutable syntax objects, bounded decoding, and error contracts remain authoritative.
+- Every copied or adapted source file must retain the applicable Apache-2.0 notices and attribution, and the repository must include the Apache-2.0 license text/notice required for redistribution. Before copying, verify file-level copyright notices and preserve provenance in the adapted file header.
+- Port one capability at a time behind the existing package boundary. Add focused positive, malformed-input, resource-limit, and regression tests before marking a capability implemented.
+
+### Reuse candidates and integration boundaries
+
+| Existing source area | Reuse value | go-pdf integration boundary |
+| --- | --- | --- |
+| `CMapParser.go`, `cmap.go`, `UnicodeMap.go`, `UnicodeMapTables.go`, `cid_to_unicode.go` | CMap syntax/lookup behavior, predefined character maps, CID-to-Unicode mapping | Adapt into a future text/font resource layer; do not couple syntax parsing to font semantics. |
+| `NameToUnicodeTable.go`, `FontEncodingTables.go`, `Encoding-*.go` | Glyph-name Unicode mapping and standard PDF font encoding vectors | Reuse static data and mapping rules in the future text/font layer, with provenance and table-driven tests. |
+| `filter_LZWDecoder.go`, `filter_RunLengthDecoder.go`, `filter_CCITTFaxDecoder.go`, `filter_JBIG2Decoder.go`, `filter_JPXDecoder.go`, `filter_DCTDecoder.go`, `filter_decodeparms.go`, `predictor.go` | Additional stream filters and DecodeParms behavior not yet covered by the current bounded decoder | Port incrementally into `internal/content`; each decoder must enforce output budgets, cancellation where applicable, and bounded intermediate allocations. Preserve existing Flate/ASCIIHex/ASCII85/Predictor implementations unless differential tests prove a defect. |
+| `ContentStreamParser.go`, `inline_image.go`, `content_processor.go`, `content_unknown_ops.go` | Inline-image boundary handling, operator semantics, unknown-operator compatibility behavior | Use as a behavioral reference for extending `internal/content`; retain the current syntax lexer/object model and operation budget. |
+| `GraphicsState.go`, `content_colors.go`, `extgstate.go`, `mesh_shading.go`, `pattern_shading.go`, `cie_colors.go`, `icc.go` | PDF graphics state, color spaces, patterns, shadings, ICC behavior | Port semantic algorithms into future resource/graphics layers; bridge to the existing geometry and DisplayList rather than replacing them. |
+| `Font.go`, `Font_type*.go`, `font_face.go`, `render_font.go`, `render_sfnt.go`, `render_cff.go`, `render_type1.go`, `embed_font_subset.go` | Font program parsing, glyph metrics, font fallback/subsetting and rendering behavior | Future font/text subsystem only; isolate external font dependencies behind internal interfaces and preserve deterministic behavior. |
+| `image_decode_mask.go`, `image_samples.go`, `page_images.go`, `filter_*.go` | Image masks, sample unpacking, image decode and filter edge cases | Future image resource layer; decoded buffers must be charged to the shared resource budget. |
+| `writer.go`, `writer_incremental.go`, `writer_stream.go`, `document_catalog_write.go`, `document_meta_write.go` | Full rewrite and incremental-update edge cases | Use as a requirements/test oracle when the object mutation and revision model is ready; do not introduce a second object model or bypass current resolver invariants. |
+| `reader.go`, `trailer.go`, `PdfBlock.go`, `PdfDictionary.go`, `Xref.go` | Real-world malformed-file compatibility cases and historical parser behavior | Reference and regression-fixture source only where behavior conflicts with the stricter ReaderAt/budgeted syntax implementation. Do not transplant their unbounded or permissive parsing paths. |
+| `acroform_*.go`, `annot_*.go`, `signature_*.go`, `structure_*.go`, `optional_content*.go`, `outline_*.go` | Mature feature semantics and compatibility cases for later document services | Defer until the corresponding object/resource APIs exist; reuse tests and rules incrementally, not the monolithic package structure. |
+
+### Current overlap: do not duplicate
+
+- go-pdf already owns the lexer, native object parser, indirect object/stream parser, classic XRef and revision-chain parser, XRef streams, object streams, ReaderAt resolver/cache, bounded Flate/ASCIIHex/ASCII85 decoding, Predictor, content operator parser, graphics-state/path semantics, geometry, DisplayList, and path rasterization.
+- The source repository's corresponding implementations are useful for differential behavior and regression discovery, but are not replacements for these already-established modules.
+- In particular, the source reader's stream scanning and legacy object/trailer parsing are not suitable substitutes for go-pdf's declared-length and bounded ReaderAt design.
+
+### Next reuse work, in the existing sequence
+
+1. While extending content filters, compare the source LZW and RunLength decoders and port only missing algorithms with go-pdf budget/error conventions.
+2. Before text extraction, port the glyph-name and standard encoding tables, then CMap parsing/lookup as separate, testable increments.
+3. Use source inline-image and content-processor cases when implementing the next content-stream capability; keep the existing operation representation.
+4. Revisit font, image, color/shading, editing, and incremental writer candidates only when their current go-pdf layer is ready.
+
+No source implementation is considered integrated merely because it appears in this inventory; implementation status changes only with code, tests, and verified results.
