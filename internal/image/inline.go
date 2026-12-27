@@ -141,8 +141,10 @@ func inlineColorSpace(value syntax.Object) (string, int, error) {
 	}
 	base, ok := array[1].(syntax.Name)
 	if !ok { return "", 0, fmt.Errorf("Indexed color space base must be a name") }
-	hival, err := positiveInteger(array[2], "Indexed hival")
-	if err != nil || hival > 255 { return "", 0, fmt.Errorf("Indexed hival must be an integer from 0 through 255") }
+	hivalNumber, ok := array[2].(syntax.Number)
+	if !ok || math.IsNaN(float64(hivalNumber)) || math.IsInf(float64(hivalNumber), 0) || float64(hivalNumber) < 0 || float64(hivalNumber) > 255 || math.Trunc(float64(hivalNumber)) != float64(hivalNumber) {
+		return "", 0, fmt.Errorf("Indexed hival must be an integer from 0 through 255")
+	}
 	if _, ok := array[3].(syntax.String); !ok { return "", 0, fmt.Errorf("Indexed lookup must be a string") }
 	if _, _, err := deviceColorSpace(string(base)); err != nil {
 		return "", 0, fmt.Errorf("Indexed base: %w", err)
