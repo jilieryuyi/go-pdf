@@ -43,6 +43,7 @@ type pdfState struct {
 	catalog       syntax.Dictionary
 	pages         []PageInfo
 	pageContents  [][]syntax.Reference
+	pageResources []syntax.Dictionary
 }
 
 // OpenPDF opens and parses a PDF document using bounded random-access reads.
@@ -121,6 +122,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		maxDepth: opts.Limits.normalized().MaxRecursionDepth,
 		seen: make(map[syntax.Reference]bool),
 		pageContents: &state.pageContents,
+		pageResources: &state.pageResources,
 	}
 	if err := walker.walk(pagesRoot, inheritedPageAttrs{}, &state.pages, 0); err != nil {
 		return fail(wrapError(ErrMalformedPDF, "pages", "OpenPDF", err))
@@ -204,6 +206,7 @@ type pageTreeWalker struct {
 	nodes        int
 	seen         map[syntax.Reference]bool
 	pageContents *[][]syntax.Reference
+	pageResources *[]syntax.Dictionary
 }
 
 func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs, pages *[]PageInfo, depth int) error {
@@ -254,10 +257,16 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		if err != nil { return fmt.Errorf("page %d Rotate: %w", len(*pages), err) }
 		resources, err := pageResourceNames(w.objects, inherited.resources)
 		if err != nil { return fmt.Errorf("page %d Resources: %w", len(*pages), err) }
+		resourceObject, err := resolvePDFValue(w.objects, inherited.resources)
+		if err != nil { return fmt.Errorf("page %d Resources: %w", len(*pages), err) }
+		resourceDict, ok := resourceObject.(syntax.Dictionary)
+		if !ok && resourceObject != nil { return fmt.Errorf("page %d Resources is %T, not a dictionary", len(*pages), resourceObject) }
 		contents, err := pageContentReferences(w.objects, dict["Contents"])
 		if err != nil { return fmt.Errorf("page %d Contents: %w", len(*pages), err) }
 		*pages = append(*pages, PageInfo{Index: len(*pages), MediaBox: media, CropBox: crop, Rotate: rotate, ResourceNames: resources, ContentStreamCount: len(contents)})
 		*w.pageContents = append(*w.pageContents, contents)
+		if resourceDict == nil { resourceDict = make(syntax.Dictionary) }
+		*w.pageResources = append(*w.pageResources, resourceDict)
 		return nil
 	case "Pages":
 		kidsValue, exists := dict["Kids"]
