@@ -313,6 +313,9 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		if inherited.cropBox != nil {
 			crop, err = pageBox(w.objects, inherited.cropBox)
 			if err != nil { return fmt.Errorf("page %d CropBox: %w", len(*pages), err) }
+			var intersects bool
+			crop, intersects = intersectPageBoxes(media, crop)
+			if !intersects { return fmt.Errorf("page %d CropBox does not intersect MediaBox", len(*pages)) }
 		}
 		rotate, err := pageRotation(w.objects, inherited.rotate)
 		if err != nil { return fmt.Errorf("page %d Rotate: %w", len(*pages), err) }
@@ -713,6 +716,18 @@ func pageBox(objects *syntax.ObjectResolver, value syntax.Object) ([4]float64, e
 		return box, fmt.Errorf("box has non-positive dimensions")
 	}
 	return box, nil
+}
+
+// intersectPageBoxes returns the visible intersection of a page's CropBox
+// and MediaBox. PDF viewers must not expose content outside the media bounds.
+func intersectPageBoxes(media, crop [4]float64) ([4]float64, bool) {
+	result := [4]float64{
+		math.Max(media[0], crop[0]),
+		math.Max(media[1], crop[1]),
+		math.Min(media[2], crop[2]),
+		math.Min(media[3], crop[3]),
+	}
+	return result, result[2] > result[0] && result[3] > result[1]
 }
 
 func pageRotation(objects *syntax.ObjectResolver, value syntax.Object) (int, error) {
