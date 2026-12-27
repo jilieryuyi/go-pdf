@@ -32,8 +32,23 @@ type PathPaint struct {
 	EvenOdd bool
 	Clip bool
 	ClipEvenOdd bool
+	ActiveClips []PathClipRegion
 	Operator string
 	Offset int
+}
+
+// PathClipRegion is one member of the cumulative clipping intersection.
+type PathClipRegion struct {
+	Segments []PathSegment
+	EvenOdd bool
+}
+
+func cloneClipRegions(regions []PathClipRegion) []PathClipRegion {
+	out := make([]PathClipRegion, len(regions))
+	for i, region := range regions {
+		out[i] = PathClipRegion{Segments: append([]PathSegment(nil), region.Segments...), EvenOdd: region.EvenOdd}
+	}
+	return out
 }
 
 // TracePagePaths interprets PDF path construction, painting, and clipping
@@ -49,8 +64,12 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 	if maxDepth == 0 { maxDepth = 256 }
 	if maxDepth < 0 { return nil, wrapError(ErrInvalidInput, "path", "TracePagePaths", fmt.Errorf("graphics-state depth cannot be negative")) }
 	ctm := geometry.Identity()
-	type savedState struct { ctm geometry.Matrix }
+	type savedState struct {
+		ctm geometry.Matrix
+		clips []PathClipRegion
+	}
 	stack := make([]savedState, 0)
+	activeClips := make([]PathClipRegion, 0)
 	segments := make([]PathSegment, 0)
 	var current, subpath geometry.Point
 	hasCurrent, hasSubpath := false, false
@@ -65,11 +84,11 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 		case "q":
 			if len(nums)!=0 { return nil,pathError(op,"q must not have operands") }
 			if len(stack)>=maxDepth{return nil,pathError(op,fmt.Sprintf("graphics-state stack exceeds limit %d",maxDepth))}
-			stack=append(stack,savedState{ctm:ctm})
+			stack=append(stack,savedState{ctm:ctm, clips:cloneClipRegions(activeClips)})
 		case "Q":
 			if len(nums)!=0 { return nil,pathError(op,"Q must not have operands") }
 			if len(stack)==0 { return nil,pathError(op,"graphics-state stack underflow") }
-			ctm=stack[len(stack)-1].ctm;stack=stack[:len(stack)-1]
+			saved:=stack[len(stack)-1]; ctm=saved.ctm; activeClips=cloneClipRegions(saved.clips); stack=stack[:len(stack)-1]
 		case "cm":
 			if err:=requireNumbers(op,nums,6);err!=nil{return nil,err}
 			next:=ctm.Mul(geometry.Matrix{A:nums[0],B:nums[1],C:nums[2],D:nums[3],E:nums[4],F:nums[5]})
@@ -121,8 +140,15 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 			stroke:=op.Name=="S"||op.Name=="s"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			fill:=op.Name=="f"||op.Name=="F"||op.Name=="f*"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			evenOdd:=op.Name=="f*"||op.Name=="B*"||op.Name=="b*"
+			if pendingClip {
+				activeClips = append(activeClips, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
+			}
 			if len(segments)>0||pendingClip {
-				paints=append(paints,PathPaint{Segments:append([]PathSegment(nil),segments...),Stroke:stroke,Fill:fill,EvenOdd:evenOdd,Clip:pendingClip,ClipEvenOdd:pendingEvenOdd,Operator:op.Name,Offset:op.Offset})
+				paints=append(paints,PathPaint{
+					Segments:append([]PathSegment(nil),segments...), Stroke:stroke, Fill:fill,
+					EvenOdd:evenOdd, Clip:pendingClip, ClipEvenOdd:pendingEvenOdd,
+					ActiveClips:cloneClipRegions(activeClips), Operator:op.Name, Offset:op.Offset,
+				})
 			}
 			segments=segments[:0];hasCurrent,hasSubpath=false,false;pendingClip,pendingEvenOdd=false,false
 		}
