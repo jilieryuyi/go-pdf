@@ -106,3 +106,19 @@ func TestClipStackRejectsGeometryBudgetOverflowWithoutMutation(t *testing.T) {
 	if err := stack.Push(clip); !errors.Is(err, ErrClipResourceLimit) { t.Fatalf("push error = %v", err) }
 	if stack.Len() != 0 { t.Fatalf("rejected push changed stack: %d", stack.Len()) }
 }
+
+
+func TestClipStackSnapshotDropsUnrelatedPathStorage(t *testing.T) {
+	source := &Path{
+		Clip: true,
+		Contours: []Contour{{Points: []geometry.Point{{0, 0}, {2, 0}, {2, 2}}}},
+		DashPattern: []float64{1, 2, 3},
+		ActiveClips: []ClipRegion{{Contours: []Contour{{Points: []geometry.Point{{0, 0}, {1, 0}, {1, 1}}}}}},
+	}
+	stack := NewClipStack(2)
+	if err := stack.Push(source); err != nil { t.Fatal(err) }
+	got := stack.paths[0]
+	if got.DashPattern != nil || got.ActiveClips != nil || !got.Clip {
+		t.Fatalf("snapshot retained unrelated path state: %#v", got)
+	}
+}

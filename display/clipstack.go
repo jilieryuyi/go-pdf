@@ -64,7 +64,9 @@ func (s *ClipStack) Push(path *Path) error {
 	if !ok || cost > s.maxPoints-s.usedPoints {
 		return fmt.Errorf("%w: clip geometry exceeds remaining point budget %d", ErrClipResourceLimit, s.maxPoints-s.usedPoints)
 	}
-	snapshot:=*path
+	// Retain only fields used by clip evaluation. A shallow copy of Path
+	// would otherwise keep unrelated dash and nested-clip buffers alive.
+	snapshot:=Path{Clip:true,ClipEvenOdd:path.ClipEvenOdd}
 	snapshot.Contours=make([]Contour,len(path.Contours))
 	for i,contour:=range path.Contours {
 		snapshot.Contours[i]=Contour{Closed:true,Points:append([]geometry.Point(nil),contour.Points...)}
