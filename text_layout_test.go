@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
