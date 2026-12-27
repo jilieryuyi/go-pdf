@@ -25,9 +25,6 @@ jobs:
         run: |
           printf 'Initial PWD=%s\n' "$PWD"
           printf 'GITHUB_WORKSPACE=%s\n' "$GITHUB_WORKSPACE"
-          test -n "$GITHUB_WORKSPACE"
-          test -d "$GITHUB_WORKSPACE"
-          cd "$GITHUB_WORKSPACE"
           test -f go.mod
           printf 'Repository root: '
           git rev-parse --show-toplevel
@@ -40,7 +37,6 @@ jobs:
       - name: Format check
         shell: bash
         run: |
-          cd "$GITHUB_WORKSPACE"
           files="$(while IFS= read -r -d '' file; do gofmt -l "$file"; done < <(git ls-files -z -- '*.go'))"
           if [ -n "$files" ]; then
             printf '%s\n' "$files"
@@ -49,10 +45,8 @@ jobs:
       - name: Go tests
         shell: bash
         run: |
-          cd "$GITHUB_WORKSPACE"
           go test ./...
       - name: Go vet
         shell: bash
         run: |
-          cd "$GITHUB_WORKSPACE"
           go vet ./...
