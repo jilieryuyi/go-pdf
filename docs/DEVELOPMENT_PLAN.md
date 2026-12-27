@@ -3083,3 +3083,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Corrected `TestParsePrimitiveAndCompositeObjects` to compare the parsed `Kids` value against the public internal syntax type `Array`, rather than the distinct unnamed slice type `[]Object`.
 - The parser already returned the expected two `Reference` values; `reflect.DeepEqual` correctly treated `syntax.Array` and `[]syntax.Object` as different types. This was a test expectation defect, not a reference-tokenization or object-decoding defect.
 - No production parser behavior or public API was changed. Full test execution is still required to verify the branch after the correction.
+
+
+## 87. Make indirect-reference parser regression diagnostics explicit
+
+- Replaced the aggregate `reflect.DeepEqual` assertion for the page-tree `Kids` array with explicit length, dynamic-type, object-number, and generation checks.
+- This makes a mismatch identify the exact array index and field instead of printing only the actual array. It also avoids treating an opaque aggregate comparison as evidence that the parser's reference values are wrong.
+- The expected values and parser behavior remain unchanged. The targeted test and full suite must still be run in CI; no pass is claimed until the run completes.
