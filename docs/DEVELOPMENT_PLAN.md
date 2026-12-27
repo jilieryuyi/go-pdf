@@ -3795,3 +3795,8 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Compare dashed raster output with explicit user-space on-runs under non-uniform scaling and shear transforms.
 - Ensure dash interval lengths are not recomputed from transformed device-space segment lengths.
 - Keep stroke width and cap geometry subject to the same current transformation matrix as the undashed reference geometry.
+
+## 170. Cover combined affine transforms for dashed strokes
+
+- Extend user-space dash equivalence coverage to a combined rotation, non-uniform scale, shear, and translation matrix.
+- Compare rasterized dashed paths against explicit user-space on-runs so dash phase and stroke geometry share the same affine mapping.
