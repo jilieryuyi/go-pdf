@@ -178,12 +178,8 @@ func validateTrueTypePreciseGlyphBounds(glyph *TrueTypePreciseGlyph) error {
 		return fmt.Errorf("TrueType precise glyph is nil")
 	}
 	for index, point := range glyph.Points {
-		if !isFiniteTrueType(point.X) || !isFiniteTrueType(point.Y) {
-			return fmt.Errorf("point %d has a non-finite coordinate", index)
-		}
-		if point.X < float64(glyph.XMin) || point.X > float64(glyph.XMax) ||
-			point.Y < float64(glyph.YMin) || point.Y > float64(glyph.YMax) {
-			return fmt.Errorf("point %d at (%g,%g) lies outside glyph bounds [%d,%d,%d,%d]", index, point.X, point.Y, glyph.XMin, glyph.YMin, glyph.XMax, glyph.YMax)
+		if err := validateTrueTypePointBounds(point.X, point.Y, glyph.XMin, glyph.YMin, glyph.XMax, glyph.YMax); err != nil {
+			return fmt.Errorf("point %d: %w", index, err)
 		}
 	}
 	return nil
