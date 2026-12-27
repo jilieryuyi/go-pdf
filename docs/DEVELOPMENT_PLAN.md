@@ -3453,3 +3453,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Require normalized page rotations (0, 90, 180, 270) at the public validation boundary.
 - Keep the legacy no-error transform method for source compatibility and document the safer alternative.
 - Add round-trip and invalid-rotation regression tests.
+
+
+## 128. Connect page transforms to DisplayList commands
+
+- Preserve path contours, active clipping regions, and command bounds in PDF default user space after applying the content-stream CTM at path construction time.
+- Add a page-aware DisplayList builder that attaches the checked CropBox/UserUnit/rotation transform to each command without rewriting its geometry.
+- Keep the existing builder source-compatible and identity-transformed.
+- Reject non-finite command transforms and add tests that prove geometry and clipping coordinates are not transformed twice.
+- Document the backend contract: apply Command.Transform exactly once.
