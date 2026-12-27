@@ -511,6 +511,47 @@ func TestStrokeDashContoursRejectsUnrepresentableProgress(t *testing.T) {
 	}
 }
 
+func TestStrokeDashContoursRejectsInvalidDashStateWithoutPanicking(t *testing.T) {
+	tests := []struct {
+		name    string
+		pattern []float64
+		phase   float64
+	}{
+		{name: "empty pattern"},
+		{name: "all zero entries", pattern: []float64{0, 0}},
+		{name: "negative entry", pattern: []float64{1, -1}},
+		{name: "NaN entry", pattern: []float64{1, math.NaN()}},
+		{name: "infinite entry", pattern: []float64{1, math.Inf(1)}},
+		{name: "NaN phase", pattern: []float64{1, 1}, phase: math.NaN()},
+		{name: "infinite phase", pattern: []float64{1, 1}, phase: math.Inf(1)},
+		{name: "even period overflow", pattern: []float64{math.MaxFloat64, math.MaxFloat64}},
+		{name: "odd repeated period overflow", pattern: []float64{math.MaxFloat64}},
+	}
+	contours := [][]geometry.Point{{{X: 0, Y: 0}, {X: 4, Y: 0}}}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			for _, input := range []struct {
+				name     string
+				contours [][]geometry.Point
+				closed   []bool
+			}{
+				{name: "non-empty", contours: contours, closed: []bool{false}},
+				{name: "empty", contours: nil, closed: nil},
+			} {
+				t.Run(input.name, func(t *testing.T) {
+					runs, closed, err := strokeDashContours(input.contours, input.closed, test.pattern, test.phase, 64)
+					if err == nil {
+						t.Fatalf("accepted invalid dash state: pattern=%v phase=%v", test.pattern, test.phase)
+					}
+					if runs != nil || closed != nil {
+						t.Fatalf("invalid dash state returned partial output: runs=%v closed=%v", runs, closed)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestRasterizePathStrokeMaskRejectsInvalidDashParametersAtomically(t *testing.T) {
 	cases := []struct {
 		name string
