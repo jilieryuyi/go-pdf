@@ -4660,3 +4660,12 @@ No source implementation is considered integrated merely because it appears in t
 - Require adding one complete effective dash period to the phase to preserve all generated runs exactly, using binary-fraction inputs to avoid unrelated decimal-rounding differences.
 - Retain bounded geometry accounting and treat explicit precision/budget rejections of the original input as valid defensive outcomes.
 - Status: fuzz target and deterministic zero-entry seed committed; full Go suite and dedicated dash fuzz execution await verification.
+
+
+### 255. Fuzz odd-length PDF dash-array repetition
+
+- Extend the dash segmentation fuzz generator to produce both even- and odd-length arrays, including zero-valued entries.
+- Exercise the PDF rule that an odd-length dash array is logically repeated once so dash/gap parity continues across the repetition boundary.
+- Reuse the existing bounded-geometry, duplicate-vertex, and one-effective-period phase-equivalence invariants for both array forms.
+- Add a deterministic odd-length seed containing zero entries.
+- Status: fuzz generator and seed committed; full Go suite and dedicated fuzz execution await verification.
