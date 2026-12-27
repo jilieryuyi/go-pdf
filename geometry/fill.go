@@ -94,12 +94,13 @@ func pointOnSegment(p, a, b Point) bool {
 	dx1, dy1 = dx1/deltaScale, dy1/deltaScale
 	dx2, dy2 = dx2/deltaScale, dy2/deltaScale
 	determinant := math.FMA(dx1, dy2, -dy1*dx2)
-	errorBound := 8 * (math.Nextafter(1, 2) - 1) *
-		(math.Abs(dx1*dy2) + math.Abs(dy1*dx2))
+	epsilon := math.Nextafter(1, 2) - 1
+	errorBound := 8 * epsilon *
+		(math.Abs(dx1) + math.Abs(dy1) + math.Abs(dx2) + math.Abs(dy2))
 	if math.Abs(determinant) > errorBound {
 		return false
 	}
-	const tolerance = 8 * (math.Nextafter(1, 2) - 1)
+	tolerance := 8 * epsilon
 	return p.X/scale >= math.Min(a.X/scale, b.X/scale)-tolerance &&
 		p.X/scale <= math.Max(a.X/scale, b.X/scale)+tolerance &&
 		p.Y/scale >= math.Min(a.Y/scale, b.Y/scale)-tolerance &&
