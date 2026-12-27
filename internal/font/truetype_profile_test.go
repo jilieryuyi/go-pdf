@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func makeGlyphProfileFixture(t *testing.T, glyph []byte, maxpOffset int, maxpValue uint16) (*SFNT, *TrueTypeMetrics, *TrueTypeLoca) {
+func makeGlyphProfileFixture(t *testing.T, glyph []byte, maxpOffset int, maxpValue uint16) ([]byte, *SFNT, *TrueTypeMetrics, *TrueTypeLoca) {
 	t.Helper()
 	if len(glyph)%2 != 0 {
 		glyph = append(append([]byte(nil), glyph...), 0)
@@ -23,6 +23,12 @@ func makeGlyphProfileFixture(t *testing.T, glyph []byte, maxpOffset int, maxpVal
 	if !ok {
 		t.Fatal("maxp table missing")
 	}
+	headTable, ok := sfnt.Table("head")
+	if !ok {
+		t.Fatal("head table missing")
+	}
+	binary.BigEndian.PutUint16(data[int(headTable.Offset)+40:int(headTable.Offset)+42], 10)
+	binary.BigEndian.PutUint16(data[int(headTable.Offset)+42:int(headTable.Offset)+44], 10)
 	binary.BigEndian.PutUint16(data[int(maxpTable.Offset)+maxpOffset:int(maxpTable.Offset)+maxpOffset+2], maxpValue)
 	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil {
@@ -36,7 +42,7 @@ func makeGlyphProfileFixture(t *testing.T, glyph []byte, maxpOffset int, maxpVal
 	if err != nil {
 		t.Fatal(err)
 	}
-	return sfnt, metrics, loca
+	return data, sfnt, metrics, loca
 }
 
 func TestValidateTrueTypeGlyphProfileRejectsSimpleGlyphMaxima(t *testing.T) {
@@ -49,7 +55,7 @@ func TestValidateTrueTypeGlyphProfileRejectsSimpleGlyphMaxima(t *testing.T) {
 		{name: "maxContours", offset: 8, value: 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			sfnt, metrics, loca := makeGlyphProfileFixture(t, simpleGlyphFixture(), tc.offset, tc.value)
+			_, sfnt, metrics, loca := makeGlyphProfileFixture(t, simpleGlyphFixture(), tc.offset, tc.value)
 			if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
 				t.Fatalf("expected actual simple-glyph %s to exceed maxp value %d", tc.name, tc.value)
 			}
@@ -84,7 +90,7 @@ func TestValidateTrueTypeGlyphProfileRejectsInstructionMaximum(t *testing.T) {
 		nil,
 		[]byte{0xAA, 0xBB},
 	)
-	sfnt, metrics, loca = makeGlyphProfileFixture(t, composite, 26, 1)
+	_, sfnt, metrics, loca = makeGlyphProfileFixture(t, composite, 26, 1)
 	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
 		t.Fatal("expected composite glyph instruction bytes to exceed maxp maxSizeOfInstructions")
 	}
@@ -94,5 +100,13 @@ func TestValidateTrueTypeGlyphProfileAcceptsDeclaredMaxima(t *testing.T) {
 	sfnt, metrics, loca := makeGlyphProfileFixture(t, simpleGlyphFixture(), 6, 2)
 	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err != nil {
 		t.Fatalf("glyph data within maxp maxima rejected: %v", err)
+	}
+}
+
+
+func TestParseTrueTypeFontProgramRejectsUnderstatedGlyphProfile(t *testing.T) {
+	data, _, _, _ := makeGlyphProfileFixture(t, simpleGlyphFixture(), 6, 1)
+	if _, err := ParseTrueTypeFontProgram(data, SFNTOptions{}); err == nil {
+		t.Fatal("expected embedded font with understated maxp maxPoints to be rejected")
 	}
 }
