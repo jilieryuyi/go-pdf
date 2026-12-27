@@ -64,3 +64,12 @@ make check
 - 单个 Token 默认限制为 16 MiB，可通过 LexerOptions 调整。
 - 当前 Lexer 输入是调用方提供的字节切片；尚未接入 Document.ReaderAt 的分块扫描，也尚未完成 Parser、间接对象、Stream 边界和 XRef。
 - 词法错误包含字节偏移；严格/兼容模式的差异策略将在 Parser 层统一实现。
+
+## Phase 1：PDF 原生对象与有界 Parser（第二批实现）
+
+- `internal/syntax` 增加 PDF 原生对象类型：Null、Boolean、Number、Name、String、Array、Dictionary、Reference。
+- `ParseObject` 解析单个对象，并拒绝尾随非注释内容。
+- 递归深度、数组元素数、字典条目数和单 Token 大小均可配置；默认深度 128、集合元素/条目各 1,048,576、Token 16 MiB。
+- 识别整数对象号、整数 generation 与关键字 `R` 组成的间接引用；对象号与 generation 越界时报错。
+- 字典键必须是 Name，重复键当前明确报错；Name/String 保留字节语义，不假设 UTF-8。
+- 当前仍不解析间接对象外层的 `obj/endobj`、Stream 原始数据、XRef、Trailer 或对象流；引用只建立值对象，不做解析/解引用。
