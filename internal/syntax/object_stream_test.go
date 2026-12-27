@@ -187,6 +187,42 @@ func TestObjectStreamRejectsImpossibleMemberCountBeforeHeaderScan(t *testing.T) 
 	}
 }
 
+func TestObjectStreamParsedMemberOwnsByteValues(t *testing.T) {
+	decoded := []byte("5 0 [(hello) /Name]")
+	stream := Stream{Dictionary: Dictionary{
+		"Type": Name("ObjStm"),
+		"N": Number(1),
+		"First": Number(4),
+	}, Data: decoded}
+	value, err := parseObjectStreamDecoded(stream, decoded, 5, 0, ObjectStreamOptions{MaxDecodedBytes: 64})
+	if err != nil {
+		t.Fatal(err)
+	}
+	array, ok := value.(Array)
+	if !ok || len(array) != 2 {
+		t.Fatalf("compressed member = %#v, want two-element Array", value)
+	}
+	gotString, ok := array[0].(String)
+	if !ok || !bytes.Equal(gotString, []byte("hello")) {
+		t.Fatalf("first member value = %#v, want String(hello)", array[0])
+	}
+	gotName, ok := array[1].(Name)
+	if !ok || !bytes.Equal(gotName, []byte("Name")) {
+		t.Fatalf("second member value = %#v, want Name(Name)", array[1])
+	}
+
+	stringOffset := bytes.Index(decoded, []byte("hello"))
+	nameOffset := bytes.Index(decoded, []byte("/Name")) + 1
+	copy(decoded[stringOffset:stringOffset+5], []byte("xxxxx"))
+	copy(decoded[nameOffset:nameOffset+4], []byte("xxxx"))
+	if !bytes.Equal(gotString, []byte("hello")) {
+		t.Fatalf("compressed String aliases decoded object-stream data: %q", gotString)
+	}
+	if !bytes.Equal(gotName, []byte("Name")) {
+		t.Fatalf("compressed Name aliases decoded object-stream data: %q", gotName)
+	}
+}
+
 func TestObjectStreamHeaderScanKeepsRequestedMemberWithoutIndexArrays(t *testing.T) {
 	stream := Stream{Dictionary: Dictionary{
 		"Type": Name("ObjStm"),
