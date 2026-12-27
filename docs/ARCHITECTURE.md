@@ -830,3 +830,9 @@ Closed-contour join traversal is bounded by the generated segment count. This
 matters for degenerate two-point closed contours, represented by one undirected
 segment: they have no corner joins. Non-degenerate closed contours still visit
 every vertex, including the last-to-first seam.
+
+
+Join traversal selects its vertex according to contour topology before indexing:
+closed contours use `points[ji]` for each segment-aligned join, while open
+contours use the interior vertex `points[ji+1]`. The open-path index is never
+evaluated for the final closed seam join.
