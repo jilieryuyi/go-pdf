@@ -3297,3 +3297,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Keep cancellation checks, read-budget lease release, object identity validation, and progressive reads unchanged.
 - Add regression coverage for ordinary objects and streams whose indirect /Length object are complete in partial ReaderAt results.
 - Validate with the full test suite, race detector, and vet.
+
+
+## 111. Enforce the document concurrent-task budget
+
+- Make Budget own a bounded task-slot semaphore sized from normalized Limits.MaxConcurrentTasks.
+- Add context-aware AcquireTask with an idempotent release function and active-task diagnostics.
+- Ensure canceled waiters do not consume or leak slots, including cancellation racing with an available slot.
+- Add tests for the concurrency ceiling, waiting and release, cancellation, nil contexts, and repeated release.
+- Document this as admission control for document-scoped work; it does not itself estimate or reserve task memory.
