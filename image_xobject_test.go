@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/display"
+	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
 func imageXObjectPDFForTest(dictionary string, payload []byte) []byte {
@@ -190,5 +192,52 @@ func TestDecodePageImageXObjectRejectsLimitsAndWrongSubtype(t *testing.T) {
 	defer formDoc.Close()
 	if _, err := formDoc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrUnsupported) {
 		t.Fatalf("form XObject error = %v, want ErrUnsupported", err)
+	}
+}
+
+
+func TestBuildPageImageDisplayListMapsImageAndContentOrder(t *testing.T) {
+	data := imageInvocationPDFForTest("/Im1 Do q 2 0 0 3 4 5 cm /Im1 Do Q /Im1 Do")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageImageDisplayList(0, ContentParseOptions{}, ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 3 { t.Fatalf("image command count = %d, want 3", list.Len()) }
+	wantTransforms := []geometry.Matrix{
+		{A: 1, D: -1, F: 1},
+		{A: 2, D: -3, E: 4, F: 8},
+		{A: 1, D: -1, F: 1},
+	}
+	for i, command := range list.Commands {
+		if command.Kind != display.KindImage || command.Image == nil {
+			t.Fatalf("command %d is not an image: %+v", i, command)
+		}
+		if command.Transform != wantTransforms[i] {
+			t.Errorf("command %d image transform = %+v, want %+v", i, command.Transform, wantTransforms[i])
+		}
+		if command.Image.Width() != 1 || command.Image.Height() != 1 {
+			t.Errorf("command %d image dimensions = %dx%d", i, command.Image.Width(), command.Image.Height())
+		}
+		if i > 0 && list.Commands[i-1].ContentOffset >= command.ContentOffset {
+			t.Errorf("image commands are not in content order: %d then %d", list.Commands[i-1].ContentOffset, command.ContentOffset)
+		}
+	}
+	if list.Commands[1].Bounds.Min != (geometry.Point{X: 4, Y: 5}) || list.Commands[1].Bounds.Max != (geometry.Point{X: 6, Y: 8}) {
+		t.Fatalf("transformed image bounds = %+v", list.Commands[1].Bounds)
+	}
+}
+
+func TestBuildPageCombinedDisplayListIncludesImageXObjects(t *testing.T) {
+	data := imageInvocationPDFForTest("/Im1 Do")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 100)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 1 || list.Commands[0].Kind != display.KindImage {
+		t.Fatalf("combined display list = %+v, want one image command", list.Commands)
 	}
 }
