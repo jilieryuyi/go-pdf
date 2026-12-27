@@ -4626,3 +4626,12 @@ No source implementation is considered integrated merely because it appears in t
 - Apply odd-length semantics consistently in the `d` graphics-state operator, `/D` ExtGState parser, ordinary stroke rasterization, and zero-width hairline conversion; reject effective-period overflow.
 - Add graphics-state, ExtGState, geometry, raster, and hairline regressions for odd-length arrays; preserve rejection of negative, non-finite, zero-period, and overflowing patterns.
 - Status: implementation and regression tests committed; execution of the Go test suite remains to be verified in the current environment.
+
+
+### 251. Make dash segmentation reject malformed internal inputs safely
+
+- Make dash-state construction return validation errors rather than discarding them.
+- Validate at the segmentation boundary, including when the input has no contours, so malformed patterns cannot reach modulo-by-zero, invalid indexing, or a non-progressing all-zero state loop.
+- Reuse the validated initial state by value for each subpath, retaining independent phase restart semantics.
+- Add table-driven tests for empty/all-zero patterns, negative/non-finite entries, non-finite phases, and even/odd effective-period overflow; verify both empty and non-empty contour inputs fail atomically.
+- Status: implementation, regression tests, and architecture/development documentation committed; Go test execution remains to be verified after this batch.
