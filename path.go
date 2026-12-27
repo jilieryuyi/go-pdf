@@ -1,0 +1,131 @@
+package pdf
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+// PathSegmentKind identifies a PDF path construction command.
+type PathSegmentKind uint8
+
+const (
+	PathMove PathSegmentKind = iota + 1
+	PathLine
+	PathCurve
+	PathClose
+)
+
+// PathSegment stores coordinates after applying the CTM active when the
+// corresponding PDF path operator was encountered.
+type PathSegment struct {
+	Kind PathSegmentKind
+	Points [3]geometry.Point
+}
+
+// PathPaint records one completed path and its painting/clipping semantics.
+type PathPaint struct {
+	Segments []PathSegment
+	Stroke bool
+	Fill bool
+	EvenOdd bool
+	Clip bool
+	ClipEvenOdd bool
+	Operator string
+	Offset int
+}
+
+// TracePagePaths interprets PDF path construction, painting, and clipping
+// operators. Coordinates are transformed into default user space at creation
+// time. This is a semantic trace, not a rasterizer or clipping boolean engine.
+func (d *Document) TracePagePaths(pageIndex int, opts ContentParseOptions) ([]PathPaint, error) {
+	operations, err := d.ParsePageContents(pageIndex, opts)
+	if err != nil { return nil, err }
+	ctm := geometry.Identity()
+	type savedState struct { ctm geometry.Matrix }
+	stack := make([]savedState, 0)
+	segments := make([]PathSegment, 0)
+	var current, subpath geometry.Point
+	hasCurrent, hasSubpath := false, false
+	pendingClip, pendingEvenOdd := false, false
+	paints := make([]PathPaint, 0)
+	for _, op := range operations {
+		nums := make([]float64, len(op.Operands))
+		for i, operand := range op.Operands {
+			if operand.Kind != ContentNumber || !finite(operand.Number) { nums[i] = math.NaN() } else { nums[i] = operand.Number }
+		}
+		switch op.Name {
+		case "q":
+			if len(nums)!=0 { return nil,pathError(op,"q must not have operands") }
+			stack=append(stack,savedState{ctm:ctm})
+		case "Q":
+			if len(nums)!=0 { return nil,pathError(op,"Q must not have operands") }
+			if len(stack)==0 { return nil,pathError(op,"graphics-state stack underflow") }
+			ctm=stack[len(stack)-1].ctm;stack=stack[:len(stack)-1]
+		case "cm":
+			if err:=requireNumbers(op,nums,6);err!=nil{return nil,err}
+			next:=ctm.Mul(geometry.Matrix{A:nums[0],B:nums[1],C:nums[2],D:nums[3],E:nums[4],F:nums[5]})
+			if !finiteMatrix(next){return nil,pathError(op,"CTM overflow")}
+			ctm=next
+		case "m":
+			if err:=requireNumbers(op,nums,2);err!=nil{return nil,err}
+			p:=ctm.Transform(geometry.Point{X:nums[0],Y:nums[1]})
+			if !finitePoint(p){return nil,pathError(op,"transformed point is not finite")}
+			segments=append(segments,PathSegment{Kind:PathMove,Points:[3]geometry.Point{p}})
+			current,subpath=p,p;hasCurrent,hasSubpath=true,true
+		case "l":
+			if err:=requireNumbers(op,nums,2);err!=nil{return nil,err}
+			if !hasCurrent{return nil,pathError(op,"l requires a current point")}
+			p:=ctm.Transform(geometry.Point{X:nums[0],Y:nums[1]});if !finitePoint(p){return nil,pathError(op,"transformed point is not finite")}
+			segments=append(segments,PathSegment{Kind:PathLine,Points:[3]geometry.Point{p}});current=p
+		case "c","v","y":
+			count:=6;if op.Name!="c"{count=4}
+			if err:=requireNumbers(op,nums,count);err!=nil{return nil,err}
+			if !hasCurrent{return nil,pathError(op,op.Name+" requires a current point")}
+			var p1,p2,p3 geometry.Point
+			switch op.Name {
+			case "c":
+				p1=ctm.Transform(geometry.Point{X:nums[0],Y:nums[1]});p2=ctm.Transform(geometry.Point{X:nums[2],Y:nums[3]});p3=ctm.Transform(geometry.Point{X:nums[4],Y:nums[5]})
+			case "v":
+				p1=current;p2=ctm.Transform(geometry.Point{X:nums[0],Y:nums[1]});p3=ctm.Transform(geometry.Point{X:nums[2],Y:nums[3]})
+			default:
+				p1=ctm.Transform(geometry.Point{X:nums[0],Y:nums[1]});p3=ctm.Transform(geometry.Point{X:nums[2],Y:nums[3]});p2=p3
+			}
+			if !finitePoint(p1)||!finitePoint(p2)||!finitePoint(p3){return nil,pathError(op,"transformed curve point is not finite")}
+			segments=append(segments,PathSegment{Kind:PathCurve,Points:[3]geometry.Point{p1,p2,p3}});current=p3
+		case "h":
+			if len(nums)!=0{return nil,pathError(op,"h must not have operands")}
+			if !hasSubpath{return nil,pathError(op,"h requires an open subpath")}
+			segments=append(segments,PathSegment{Kind:PathClose});current=subpath;hasCurrent=true
+		case "re":
+			if err:=requireNumbers(op,nums,4);err!=nil{return nil,err}
+			x,y,w,h:=nums[0],nums[1],nums[2],nums[3]
+			p0:=ctm.Transform(geometry.Point{X:x,Y:y});p1:=ctm.Transform(geometry.Point{X:x+w,Y:y});p2:=ctm.Transform(geometry.Point{X:x+w,Y:y+h});p3:=ctm.Transform(geometry.Point{X:x,Y:y+h})
+			if !finitePoint(p0)||!finitePoint(p1)||!finitePoint(p2)||!finitePoint(p3){return nil,pathError(op,"transformed rectangle is not finite")}
+			segments=append(segments,PathSegment{Kind:PathMove,Points:[3]geometry.Point{p0}},PathSegment{Kind:PathLine,Points:[3]geometry.Point{p1}},PathSegment{Kind:PathLine,Points:[3]geometry.Point{p2}},PathSegment{Kind:PathLine,Points:[3]geometry.Point{p3}},PathSegment{Kind:PathClose})
+			current,subpath=p0,p0;hasCurrent,hasSubpath=true,true
+		case "W","W*":
+			if len(nums)!=0{return nil,pathError(op,op.Name+" must not have operands")}
+			pendingClip=true;pendingEvenOdd=op.Name=="W*"
+		case "S","s","f","F","f*","B","B*","b","b*","n":
+			if len(nums)!=0{return nil,pathError(op,op.Name+" must not have operands")}
+			if op.Name=="s"||op.Name=="b"||op.Name=="b*"{if !hasSubpath{return nil,pathError(op,"close-paint operator requires a subpath")};segments=append(segments,PathSegment{Kind:PathClose});current=subpath}
+			stroke:=op.Name=="S"||op.Name=="s"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
+			fill:=op.Name=="f"||op.Name=="F"||op.Name=="f*"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
+			evenOdd:=op.Name=="f*"||op.Name=="B*"||op.Name=="b*"
+			if len(segments)>0||pendingClip {
+				paints=append(paints,PathPaint{Segments:append([]PathSegment(nil),segments...),Stroke:stroke,Fill:fill,EvenOdd:evenOdd,Clip:pendingClip,ClipEvenOdd:pendingEvenOdd,Operator:op.Name,Offset:op.Offset})
+			}
+			segments=segments[:0];hasCurrent,hasSubpath=false,false;pendingClip,pendingEvenOdd=false,false
+		}
+	}
+	if len(stack)!=0{return nil,wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("content ends with %d unbalanced graphics-state saves",len(stack)))}
+	if len(segments)!=0||pendingClip{return nil,wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("content ends with an unpainted path"))}
+	return paints,nil
+}
+
+func pathError(op ContentOperation,message string) error {
+	return wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("%s at byte %d",message,op.Offset))
+}
+func finitePoint(p geometry.Point)bool{return finite(p.X)&&finite(p.Y)}
