@@ -115,6 +115,9 @@ func ParseTrueTypeCompositeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opt
 		if flags&0xE010 != 0 {
 			return nil, fmt.Errorf("TrueType composite glyph %d has reserved component flags %#x", gid, flags)
 		}
+		if _, _, validGID := loca.GlyphRange(componentGID); !validGID {
+			return nil, fmt.Errorf("TrueType composite glyph %d references out-of-range component GID %d", gid, componentGID)
+		}
 		transformFlags := flags & (trueTypeCompositeHaveScale | trueTypeCompositeHaveXYScale | trueTypeCompositeHaveMatrix)
 		if transformFlags != 0 && transformFlags&(transformFlags-1) != 0 {
 			return nil, fmt.Errorf("TrueType composite glyph %d component has conflicting transform flags", gid)
@@ -175,8 +178,8 @@ func ParseTrueTypeCompositeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opt
 			}
 		case trueTypeCompositeHaveMatrix:
 			component.XX, err = readF2Dot14()
-			if err == nil { component.YX, err = readF2Dot14() }
 			if err == nil { component.XY, err = readF2Dot14() }
+			if err == nil { component.YX, err = readF2Dot14() }
 			if err == nil { component.YY, err = readF2Dot14() }
 		}
 		if err != nil {
