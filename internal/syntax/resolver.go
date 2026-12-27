@@ -363,12 +363,11 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			releaseRead()
 			return IndirectObject{}, err
 		}
-		if readErr != nil && readErr != io.EOF {
-			releaseRead()
-			return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
-		}
 		if n == 0 {
 			releaseRead()
+			if readErr != nil {
+				return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
+			}
 			return IndirectObject{}, io.ErrUnexpectedEOF
 		}
 		data = data[:n]
@@ -386,6 +385,9 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		}
 		releaseRead()
 		if parseErr == nil {
+			// ReaderAt may legally return all bytes needed by this object together
+			// with a non-EOF error when the requested window extends farther.
+			// A complete object is usable; the unused tail is irrelevant.
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
 				return IndirectObject{}, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
 			}
@@ -407,6 +409,10 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			object.Offset += base
 			object.End += base
 			return object, nil
+		}
+
+		if readErr != nil && readErr != io.EOF {
+			return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
 		}
 
 		// A short ReaderAt read accompanied by EOF means the backing source
@@ -461,15 +467,25 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			releaseRead()
 			return 0, err
 		}
-		if readErr != nil && readErr != io.EOF { releaseRead(); return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr) }
-		if n == 0 { releaseRead(); return 0, io.ErrUnexpectedEOF }
+		if n == 0 {
+			releaseRead()
+			if readErr != nil {
+				return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr)
+			}
+			return 0, io.ErrUnexpectedEOF
+		}
 		object, parseErr := ParseIndirectObjectPrefix(data[:n], r.opts.Parser)
 		releaseRead()
 		if parseErr == nil {
+			// A complete scalar object is valid even if ReaderAt also reports an
+			// error for the unused remainder of the requested window.
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation { return 0, fmt.Errorf("stream length object identity mismatch") }
 			number, ok := object.Value.(Number)
 			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || float64(number) > float64(r.opts.MaxObjectBytes) { return 0, fmt.Errorf("stream length reference must resolve to an integer within %d bytes", r.opts.MaxObjectBytes) }
 			return number, nil
+		}
+		if readErr != nil && readErr != io.EOF {
+			return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr)
 		}
 		if n < int(window) && readErr == io.EOF { return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr) }
 		if window >= r.opts.MaxObjectBytes || window >= remaining { return 0, fmt.Errorf("parse stream length object %d within %d-byte limit: %w", ref.ObjectNumber, window, parseErr) }
