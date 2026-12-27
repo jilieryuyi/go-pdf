@@ -178,8 +178,9 @@ ColorSpace, ExtGState, Shading, Pattern, and Properties. `/Contents` may be a
 single indirect stream or an array of indirect stream references; an indirectly
 referenced array is also accepted. `PageContentStreamInfo` exposes encoded
 length and filter names, while `PageContentStream` returns a defensive copy of
-one stream's encoded bytes. Filter decoding, content-stream concatenation, and
-operator interpretation remain separate future stages.
+one stream's encoded bytes. Bounded Flate, ASCIIHex, and ASCII85 decoding is
+available through `DecodePageContentStream` and `DecodePageContents`; operator
+interpretation remains a separate future stage.
 
 
 ## Content operator parsing boundary
