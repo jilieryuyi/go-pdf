@@ -91,3 +91,10 @@ make check
 - 数据后允许一个语法 EOL，再验证独立的 `endstream` token 和 `endobj`。
 - 默认 Stream 长度上限 512 MiB，可通过 `ParserOptions.MaxStreamBytes` 调整。
 - 间接 `/Length`、Filter 解码、解密、ReaderAt 零拷贝窗口、Spool 和增量流式消费仍未实现。
+
+## Phase 1：传统 XRef 表（第五批实现）
+
+- `ParseXRefTable` 解析传统 `xref` 关键字、一个或多个 subsection、free/in-use entries 和 `trailer` 字典。
+- XRef entry 保留对象号、类型、字节偏移和 generation；对象号区间、generation、重复条目和总 entry 数受检查/预算限制。
+- Trailer 使用同一套 PDF 对象 Parser，因此 `/Root` 等间接引用按 Reference 保存。
+- 当前只解析传入切片中起始的传统 XRef section；尚未从文件尾部定位 `startxref`、处理 `/Prev` 修订链、合并多版本条目或解析 XRef Stream。
