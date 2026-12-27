@@ -100,7 +100,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
 		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /F1 5 0 R >> /XObject << /Im1 6 0 R >> >> >>\nendobj\n",
 		"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n",
-		"4 0 obj\n<< /Length 3 >>\nstream\nq Q\nendstream\nendobj\n",
+		"4 0 obj\n<< /Length 7 /Filter /ASCIIHexDecode >>\nstream\n712051>\nendstream\nendobj\n",
 		"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
 		"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << >> /Length 0 >>\nstream\n\nendstream\nendobj\n",
 	}
@@ -140,14 +140,17 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 
 	info, err := doc.PageContentStreamInfo(0, 0)
 	if err != nil { t.Fatal(err) }
-	if info.Length != 3 || len(info.Filters) != 0 {
+	if info.Length != 7 || len(info.Filters) != 1 || info.Filters[0] != "ASCIIHexDecode" {
 		t.Fatalf("content stream info = %#v", info)
 	}
 	raw, err := doc.PageContentStream(0, 0)
 	if err != nil { t.Fatal(err) }
-	if string(raw) != "q Q" { t.Fatalf("encoded content = %q, want %q", raw, "q Q") }
+	if string(raw) != "712051>" { t.Fatalf("encoded content = %q, want %q", raw, "712051>") }
 	raw[0] = 'x'
 	againRaw, err := doc.PageContentStream(0, 0)
 	if err != nil { t.Fatal(err) }
-	if string(againRaw) != "q Q" { t.Fatal("PageContentStream returned aliased stream storage") }
+	if string(againRaw) != "712051>" { t.Fatal("PageContentStream returned aliased stream storage") }
+	decoded, err := doc.DecodePageContentStream(0, 0, 64)
+	if err != nil { t.Fatal(err) }
+	if string(decoded) != "q Q" { t.Fatalf("decoded content = %q, want %q", decoded, "q Q") }
 }
