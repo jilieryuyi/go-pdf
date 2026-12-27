@@ -4511,3 +4511,12 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve boundary-inclusive behavior for non-degenerate contours and both PDF fill rules.
 - Add geometry-level tests for collinear/repeated contours and large finite non-degenerate input, plus a display raster regression.
 - Status: implementation, tests, and documentation committed. The user's full-suite pass report predates this batch; Go execution remains pending.
+
+
+### 237. Stabilize point-in-path orientation and ray crossings
+
+- Replace raw determinant arithmetic with a scaled orientation-sign predicate shared by winding, even-odd crossing, and boundary tests.
+- Determine even-odd ray crossings from edge orientation and Y direction instead of constructing a potentially overflowing intersection coordinate.
+- Preserve boundary-inclusive behavior for both fill rules.
+- Add large- and small-finite-coordinate regressions for interior and edge samples, plus an outside-point ray-crossing regression.
+- Status: implementation, regression tests, and documentation committed. The user's full-suite pass report predates this batch; Go execution remains pending.
