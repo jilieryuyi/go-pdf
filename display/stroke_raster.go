@@ -56,7 +56,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	if samples > 8 { return fmt.Errorf("stroke samples per axis %d exceeds maximum 8",samples) }
 	budget := options.MaxSampleEvaluations
 	if budget <= 0 { budget = DefaultMaxStrokeSampleEvaluations }
-	if samples > maxInt/samples || pixels > budget/(samples*samples) {
+	if samples > maxInt/samples {
 		return fmt.Errorf("stroke raster sample evaluation budget exceeded")
 	}
 	inverse, ok := transform.Inverse()
@@ -66,8 +66,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		p:=inverse.Transform(corner)
 		if !finitePoint(p) { return fmt.Errorf("inverse-transformed stroke bounds are not finite") }
 	}
-	clear(dst)
-	if path==nil || !path.Stroke { return nil }
+	if path==nil || !path.Stroke { clear(dst); return nil }
 	if !finitePositive(path.StrokeWidth) { return fmt.Errorf("stroke width must be finite and positive") }
 	if len(path.DashPattern)>0 { return fmt.Errorf("dashed strokes are not supported by this rasterizer") }
 	if path.LineCap<LineCapButt || path.LineCap>LineCapSquare { return fmt.Errorf("invalid stroke line cap %d",path.LineCap) }
@@ -75,6 +74,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	if path.MiterLimit<0 || math.IsNaN(path.MiterLimit) || math.IsInf(path.MiterLimit,0) { return fmt.Errorf("invalid stroke miter limit") }
 	radius:=path.StrokeWidth/2
 	contours:=make([][]geometry.Point,0,len(path.Contours))
+	closedFlags:=make([]bool,0,len(path.Contours))
 	for _, contour:=range path.Contours {
 		points:=make([]geometry.Point,0,len(contour.Points))
 		for _,p:=range contour.Points {
@@ -82,13 +82,13 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 			if len(points)==0 || !samePoint(points[len(points)-1],p) { points=append(points,p) }
 		}
 		if len(points)>1 && contour.Closed && samePoint(points[0],points[len(points)-1]) { points=points[:len(points)-1] }
-		if len(points)>0 { contours=append(contours,points) }
+		if len(points)>0 { contours=append(contours,points); closedFlags=append(closedFlags,contour.Closed && len(points)>2) }
 	}
 	segments:=make([][]strokeSegment,len(contours))
 	for i,points:=range contours {
 		if len(points)<2 { continue }
 		count:=len(points)-1
-		if path.Contours[i].Closed && len(points)>2 { count++ }
+		if closedFlags[i] { count++ }
 		segments[i]=make([]strokeSegment,0,count)
 		for j:=0;j<count;j++ {
 			a,b:=points[j%len(points)],points[(j+1)%len(points)]
@@ -98,9 +98,20 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 			segments[i]=append(segments[i],strokeSegment{a:a,b:b,length:length,dx:dx/length,dy:dy/length})
 		}
 	}
-	// Reject pathological geometry before modifying output; each sample is
-	// bounded by the caller's predicate budget, while segment work scales with
-	// the already-materialized path segment count.
+	// Charge each sample for segment, join, and clip predicates rather than
+	// merely counting samples; this bounds work for paths with many vertices.
+	operationsPerSample:=len(path.ActiveClips)
+	for i,points:=range contours {
+		if len(points)>1 { operationsPerSample+=len(segments[i]) }
+		if len(points)>2 {
+			if closedFlags[i] { operationsPerSample+=len(points) } else { operationsPerSample+=len(points)-2 }
+		}
+	}
+	if operationsPerSample<1 { operationsPerSample=1 }
+	if samples*samples>maxInt/operationsPerSample || pixels>budget/(samples*samples*operationsPerSample) {
+		return fmt.Errorf("stroke raster sample evaluation budget exceeded")
+	}
+	clear(dst)
 	sampleCount:=samples*samples
 	for y:=0;y<tile.Height;y++ {
 		for x:=0;x<tile.Width;x++ {
@@ -116,7 +127,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 						if path.LineCap==LineCapRound && distanceSquared(user,points[0])<=radius*radius { inside=true; break }
 						continue
 					}
-					closed:=path.Contours[ci].Closed && len(points)>2
+					closed:=closedFlags[ci]
 					for si,seg:=range segs {
 						startCap,endCap:=!closed&&si==0,!closed&&si==len(segs)-1
 						if pointOnStrokeSegment(user,seg,radius,path.LineCap,startCap,endCap) { inside=true; break }
@@ -125,10 +136,15 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 					joinCount:=len(points)-2
 					if closed { joinCount=len(points) }
 					for ji:=0;ji<joinCount;ji++ {
-						prev:=segs[(ji+len(segs)-1)%len(segs)]
-						next:=segs[ji%len(segs)]
-						vertex:=points[ji]
-						if !closed { vertex=points[ji+1] }
+						prevIndex,nextIndex:=ji,ji+1
+						vertex:=points[ji+1]
+						if closed {
+							prevIndex=(ji+len(segs)-1)%len(segs)
+							nextIndex=ji
+							vertex=points[ji]
+						}
+						prev:=segs[prevIndex]
+						next:=segs[nextIndex]
 						if pointInStrokeJoin(user,vertex,prev,next,radius,path.LineJoin,path.MiterLimit) { inside=true; break }
 					}
 					if inside { break }
