@@ -1763,3 +1763,13 @@ Form XObjects are intentionally not expanded by this image pass. Nested Form
 content, image masks, soft masks, and unsupported image color/filter features
 remain explicit limitations rather than silently being treated as raster
 images.
+
+### Form XObject parsing foundation
+
+`ParsePageFormXObject` resolves a named page Form XObject, validates its
+required BBox and optional Matrix, decodes and parses its content stream under
+the content parser's limits, and reports resource names from its own
+`/Resources` dictionary. If that dictionary is absent, page resources are
+inherited. This is a parsing primitive only: nested `Do` execution, Form
+matrix/CTM composition, BBox clipping, recursion/cycle handling, and merging
+Form-generated commands into the page DisplayList remain separate work.
