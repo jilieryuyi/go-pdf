@@ -70,15 +70,9 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 type parser struct {
 	lexer *syntax.Lexer
 	opts Options
-	pending *syntax.Token
 }
 
 func (p *parser) next() (syntax.Token, error) {
-	if p.pending != nil {
-		token := *p.pending
-		p.pending = nil
-		return token, nil
-	}
 	return p.lexer.Next()
 }
 
@@ -91,6 +85,13 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 		return syntax.Name(append([]byte(nil), token.Bytes...)), nil
 	case syntax.TokenLiteralString, syntax.TokenHexString:
 		return syntax.String(append([]byte(nil), token.Bytes...)), nil
+	case syntax.TokenKeyword:
+		switch string(token.Raw) {
+		case "true": return syntax.Boolean(true), nil
+		case "false": return syntax.Boolean(false), nil
+		case "null": return syntax.Null{}, nil
+		default: return nil, fmt.Errorf("unexpected keyword %q in content object at byte %d", token.Raw, token.Offset)
+		}
 	case syntax.TokenArrayStart:
 		values := make(syntax.Array, 0)
 		for {
