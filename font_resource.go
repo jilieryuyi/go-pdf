@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jilieryuyi/go-pdf/internal/content"
@@ -66,6 +67,7 @@ func (d *Document) PageType0FontContext(ctx context.Context, pageIndex int, reso
 	}
 	fontsObject, err := resolvePDFValue(d.pdfState.objects, rawFonts)
 	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
 		return nil, classifyOpenPDFParseError("font-resources", "PageType0Font", err)
 	}
 	fonts, ok := fontsObject.(syntax.Dictionary)
@@ -94,6 +96,7 @@ func (d *Document) PageType0FontContext(ctx context.Context, pageIndex int, reso
 	}
 	resolvedFont, err := resolver.ResolveObjectContext(ctx, rawFont)
 	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
 		return nil, classifyOpenPDFParseError("font-object", "PageType0Font", err)
 	}
 	dict, ok := resolvedFont.(syntax.Dictionary)
@@ -116,6 +119,7 @@ func (d *Document) PageType0FontContext(ctx context.Context, pageIndex int, reso
 		DecodeStream: decode,
 	})
 	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
 		return nil, classifyOpenPDFParseError("font-dictionary", "PageType0Font", err)
 	}
 	return resource, nil
