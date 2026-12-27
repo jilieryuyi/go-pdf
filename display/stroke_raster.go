@@ -382,7 +382,47 @@ func transformHairlinePath(source *Path, transform geometry.Matrix, maxElements 
 		}
 		return out, nil
 	}
-	contours, err := transformContours(source.Contours)
+	sourceContours := source.Contours
+	clearDash := len(source.DashPattern) != 0
+	if clearDash {
+		if len(source.DashPattern)%2 != 0 || math.IsNaN(source.DashPhase) || math.IsInf(source.DashPhase, 0) {
+			return nil, fmt.Errorf("invalid hairline dash pattern or phase")
+		}
+		var period float64
+		for _, length := range source.DashPattern {
+			if length < 0 || math.IsNaN(length) || math.IsInf(length, 0) {
+				return nil, fmt.Errorf("invalid hairline dash length")
+			}
+			period += length
+			if math.IsInf(period, 0) { return nil, fmt.Errorf("hairline dash period overflows") }
+		}
+		if period <= 0 { return nil, fmt.Errorf("hairline dash pattern must contain a positive length") }
+		if err := charge(len(sourceContours)); err != nil { return nil, err }
+		normalized := make([][]geometry.Point, 0, len(sourceContours))
+		closed := make([]bool, 0, len(sourceContours))
+		for _, contour := range sourceContours {
+			if err := charge(len(contour.Points)); err != nil { return nil, err }
+			points := make([]geometry.Point, 0, len(contour.Points))
+			for _, point := range contour.Points {
+				if !finitePoint(point) { return nil, fmt.Errorf("hairline path contains non-finite point") }
+				if len(points) == 0 || !samePoint(points[len(points)-1], point) { points = append(points, point) }
+			}
+			if len(points) > 1 && contour.Closed && samePoint(points[0], points[len(points)-1]) { points = points[:len(points)-1] }
+			if len(points) > 0 {
+				normalized = append(normalized, points)
+				closed = append(closed, contour.Closed && len(points) > 1)
+			}
+		}
+		dashed, dashedClosed, err := strokeDashContours(normalized, closed, source.DashPattern, source.DashPhase, maxElements-used)
+		if err != nil { return nil, err }
+		if err := charge(len(dashed)); err != nil { return nil, err }
+		sourceContours = make([]Contour, len(dashed))
+		for i, points := range dashed {
+			if err := charge(len(points)); err != nil { return nil, err }
+			sourceContours[i] = Contour{Points: points, Closed: dashedClosed[i]}
+		}
+	}
+	contours, err := transformContours(sourceContours)
 	if err != nil { return nil, err }
 	if err := charge(len(source.ActiveClips)); err != nil { return nil, err }
 	clips := make([]ClipRegion, len(source.ActiveClips))
@@ -394,6 +434,10 @@ func transformHairlinePath(source *Path, transform geometry.Matrix, maxElements 
 	result := *source
 	result.Contours = contours
 	result.ActiveClips = clips
+	if clearDash {
+		result.DashPattern = nil
+		result.DashPhase = 0
+	}
 	result.StrokeWidth = 1
 	return &result, nil
 }
