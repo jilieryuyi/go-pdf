@@ -3324,3 +3324,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Wire OpenPDF resolver allocations into the owning Document Budget; keep temporary read bytes and decoded payload bytes as distinct resource classes.
 - Hold shared decoded-payload leases until the final concurrent consumer releases the single-flight payload.
 - Cover parent-budget rejection, read-window cleanup, shared decoded-payload lifetime, and document-level enforcement.
+
+
+## 114. Account resolver cache entries in the document budget
+
+- Add a parent-budget reservation callback for retained parsed-object cache entries.
+- Skip optional cache admission when the parent cache budget rejects an entry; object resolution itself must remain successful.
+- Release the exact cache lease on LRU eviction and release all remaining leases when the resolver/document closes.
+- Keep resolver-local count/byte cache bounds as an additional limit.
+- Cover eviction, parent-budget rejection, idempotent resolver close, and Document.Close cleanup.
