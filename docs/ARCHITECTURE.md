@@ -799,3 +799,9 @@ Full-coverage stroke tests use a stroke width that contains the complete
 supersampling footprint of the asserted pixel. Edge coverage remains tested
 separately with a one-unit stroke centered on a pixel boundary, where a 2x2
 sample grid intentionally produces 50% coverage in each adjacent row.
+
+
+Round stroke joins fill the outer circular sector between adjacent segment offset
+normals. They must not use a full disk around the vertex: the adjacent segment
+bodies already cover the inner side, and a full disk introduces coverage outside
+the actual stroked outline.
