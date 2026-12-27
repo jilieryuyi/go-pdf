@@ -69,6 +69,8 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 		return XRefTable{}, fmt.Errorf("invalid xref source offset")
 	}
 	if opts.MaxSectionBytes <= 0 { opts.MaxSectionBytes = 16 << 20 }
+	if opts.MaxSectionBytes > int64(^uint(0)>>1) { opts.MaxSectionBytes = int64(^uint(0)>>1) }
+	if offset > uint64(^uint(0)>>1) { return XRefTable{}, fmt.Errorf("xref offset exceeds platform integer range") }
 	remaining := size - int64(offset)
 	readSize := opts.MaxSectionBytes
 	if remaining < readSize { readSize = remaining }
@@ -87,7 +89,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 // Newer entries and trailer keys take precedence over older revisions.
 func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFileOptions) (XRefTable, error) {
 	if opts.MaxRevisions <= 0 { opts.MaxRevisions = 64 }
-	merged := XRefTable{Entries: make(map[uint32]XRefEntry)}
+	merged := XRefTable{Entries: make(map[uint32]XRefEntry), Trailer: make(Dictionary)}
 	seen := make(map[uint64]bool)
 	var current uint64 = startOffset
 	for revision := 0; ; revision++ {
