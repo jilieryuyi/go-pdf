@@ -101,7 +101,7 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 		}
 		entryCount += index[i+1]
 		if entryCount > uint64(opts.MaxEntries) {
-			return XRefTable{}, fmt.Errorf("xref stream entry budget exceeds %d", opts.MaxEntries)
+			return XRefTable{}, fmt.Errorf("%w: xref stream entry budget exceeds %d", ErrResourceLimit, opts.MaxEntries)
 		}
 	}
 	decoded, err := decodeXRefStreamData(stream, opts)
@@ -174,7 +174,7 @@ func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
 	filter, exists := stream.Dictionary["Filter"]
 	if !exists {
 		if int64(len(stream.Data)) >= limit {
-			return nil, fmt.Errorf("xref stream exceeds decoded data budget")
+			return nil, fmt.Errorf("%w: xref stream exceeds decoded data budget %d", ErrResourceLimit, limit)
 		}
 		return append([]byte(nil), stream.Data...), nil
 	}
@@ -204,7 +204,7 @@ func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
 		return nil, fmt.Errorf("decode xref stream: %w", err)
 	}
 	if int64(len(decoded)) >= limit {
-		return nil, fmt.Errorf("decoded xref stream exceeds budget")
+		return nil, fmt.Errorf("%w: decoded xref stream exceeds budget %d", ErrResourceLimit, limit)
 	}
 	return decoded, nil
 }
@@ -259,7 +259,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			return XRefTable{}, fmt.Errorf("xref subsection object range overflows uint32 at byte %d", tok.Offset)
 		}
 		if uint64(len(result.Entries))+count > uint64(opts.MaxEntries) {
-			return XRefTable{}, fmt.Errorf("xref entry budget exceeds %d", opts.MaxEntries)
+			return XRefTable{}, fmt.Errorf("%w: xref entry budget exceeds %d", ErrResourceLimit, opts.MaxEntries)
 		}
 		for i := uint64(0); i < count; i++ {
 			offsetToken, e := lexer.Next()
