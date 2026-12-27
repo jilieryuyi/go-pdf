@@ -94,6 +94,50 @@ func (s *SpatialIndex) build(indices []int, bounds []geometry.Rect, start, end i
 	return nodeIndex
 }
 
+// QueryTransformed maps a target-space viewport back into the command
+// bounds space using the supplied forward transform, then performs a
+// conservative axis-aligned query. The transform must map command space to
+// target space (the same direction as Command.Transform). For rotation or
+// shear, the inverse-transformed viewport is enclosed by its axis-aligned
+// bounding box, so this may return extra candidates but cannot omit a
+// geometrically intersecting command due to the transform's orientation.
+func (s *SpatialIndex) QueryTransformed(viewport geometry.Rect, commandToTarget geometry.Matrix) ([]int, error) {
+	if !finiteSpatialRect(viewport) {
+		return nil, fmt.Errorf("target viewport rectangle is invalid")
+	}
+	inverse, ok := commandToTarget.Inverse()
+	if !ok {
+		return nil, fmt.Errorf("command-to-target transform is not invertible")
+	}
+	corners := [...]geometry.Point{
+		viewport.Min,
+		{X: viewport.Max.X, Y: viewport.Min.Y},
+		viewport.Max,
+		{X: viewport.Min.X, Y: viewport.Max.Y},
+	}
+	first := inverse.Transform(corners[0])
+	if !finiteSpatialPoint(first) {
+		return nil, fmt.Errorf("inverse-transformed viewport is not finite")
+	}
+	query := geometry.Rect{Min: first, Max: first}
+	for _, corner := range corners[1:] {
+		point := inverse.Transform(corner)
+		if !finiteSpatialPoint(point) {
+			return nil, fmt.Errorf("inverse-transformed viewport is not finite")
+		}
+		if point.X < query.Min.X { query.Min.X = point.X }
+		if point.Y < query.Min.Y { query.Min.Y = point.Y }
+		if point.X > query.Max.X { query.Max.X = point.X }
+		if point.Y > query.Max.Y { query.Max.Y = point.Y }
+	}
+	return s.Query(query)
+}
+
+func finiteSpatialPoint(p geometry.Point) bool {
+	return !math.IsNaN(p.X) && !math.IsNaN(p.Y) &&
+		!math.IsInf(p.X, 0) && !math.IsInf(p.Y, 0)
+}
+
 // Query returns command indices whose bounds intersect rect, sorted in
 // original List order. Rectangles touching at an edge intersect.
 func (s *SpatialIndex) Query(rect geometry.Rect) ([]int,error) {
