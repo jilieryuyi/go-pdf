@@ -82,3 +82,12 @@ make check
 - 遇到 `stream` 会显式返回“需要原始 Stream Parser”，不会错误地把二进制数据当普通 Token。
 - 尚未接入 XRef，也不从文件偏移随机读取对象。
 - Parser 额外限制整棵对象树的总节点数，默认 2,000,000，避免嵌套集合分别达到局部上限后造成总量失控。
+
+## Phase 1：有界 PDF Stream 读取（第四批实现）
+
+- `Stream` 对象保留字典、原始编码数据切片和数据起始偏移；数据切片引用输入缓冲区，调用方必须只读。
+- 间接对象解析器在字典后识别 `stream`，要求其后紧跟 CR、LF 或 CRLF。
+- 当前仅接受直接、非负整数 `/Length`，按声明长度精确取得 Stream 数据；Stream 内出现 `endstream` 字样不会截断数据。
+- 数据后允许一个语法 EOL，再验证独立的 `endstream` token 和 `endobj`。
+- 默认 Stream 长度上限 512 MiB，可通过 `ParserOptions.MaxStreamBytes` 调整。
+- 间接 `/Length`、Filter 解码、解密、ReaderAt 零拷贝窗口、Spool 和增量流式消费仍未实现。
