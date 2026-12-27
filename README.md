@@ -552,6 +552,7 @@ a limited set of device/Indexed color spaces. It computes packed row/sample
 sizes with pixel and sample-byte ceilings before downstream allocation.
 The package also connects supported PDF stream filters (Flate, LZW, RunLength,
 ASCIIHex, and ASCII85) to the existing bounded content decoder, applies
-DecodeParms predictors, and checks exact packed sample length. JPEG-family and
+DecodeParms predictors, exposes a reservation hook for temporary decoded
+buffers, and checks exact packed sample length. JPEG-family and
 JBIG2 image codecs, indirect/named color-space resolution, color conversion,
 and pixel rendering remain unsupported.
