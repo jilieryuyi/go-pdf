@@ -1,0 +1,110 @@
+package pdf
+
+import (
+	"fmt"
+
+	"github.com/jilieryuyi/go-pdf/internal/content"
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
+
+// ContentParseOptions bounds page content decoding and operator parsing.
+type ContentParseOptions struct {
+	MaxDecodedBytes int64
+	MaxTokenBytes int
+	MaxDepth int
+	MaxOperands int
+	MaxOperations int
+	MaxObjects int
+}
+
+// ContentValueKind identifies a parsed PDF content operand value.
+type ContentValueKind string
+
+const (
+	ContentNumber ContentValueKind = "number"
+	ContentName ContentValueKind = "name"
+	ContentString ContentValueKind = "string"
+	ContentBoolean ContentValueKind = "boolean"
+	ContentNull ContentValueKind = "null"
+	ContentArray ContentValueKind = "array"
+	ContentDictionary ContentValueKind = "dictionary"
+)
+
+// ContentValue is a public, recursively typed content-stream operand.
+// Name and String bytes are preserved without assuming UTF-8.
+type ContentValue struct {
+	Kind ContentValueKind
+	Number float64
+	Bytes []byte
+	Boolean bool
+	Array []ContentValue
+	Dictionary map[string]ContentValue
+}
+
+// ContentOperation contains an operator and its preceding operands.
+type ContentOperation struct {
+	Name string
+	Operands []ContentValue
+	Offset int
+}
+
+// ParsePageContents decodes and parses a page's complete Contents sequence.
+// Inline images are rejected until a binary-aware inline-image parser exists.
+func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([]ContentOperation, error) {
+	maxDecoded := opts.MaxDecodedBytes
+	if maxDecoded <= 0 { maxDecoded = 64 << 20 }
+	decoded, err := d.DecodePageContents(pageIndex, maxDecoded)
+	if err != nil { return nil, err }
+	operations, err := content.Parse(decoded, content.Options{
+		MaxTokenBytes: opts.MaxTokenBytes,
+		MaxDepth: opts.MaxDepth,
+		MaxOperands: opts.MaxOperands,
+		MaxOperations: opts.MaxOperations,
+		MaxObjects: opts.MaxObjects,
+	})
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
+	out := make([]ContentOperation, 0, len(operations))
+	for _, operation := range operations {
+		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, Operands: make([]ContentValue, 0, len(operation.Operands))}
+		for _, operand := range operation.Operands {
+			value, err := publicContentValue(operand)
+			if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
+			converted.Operands = append(converted.Operands, value)
+		}
+		out = append(out, converted)
+	}
+	return out, nil
+}
+
+func publicContentValue(object syntax.Object) (ContentValue, error) {
+	switch value := object.(type) {
+	case syntax.Number:
+		return ContentValue{Kind: ContentNumber, Number: float64(value)}, nil
+	case syntax.Name:
+		return ContentValue{Kind: ContentName, Bytes: append([]byte(nil), value...)}, nil
+	case syntax.String:
+		return ContentValue{Kind: ContentString, Bytes: append([]byte(nil), value...)}, nil
+	case syntax.Boolean:
+		return ContentValue{Kind: ContentBoolean, Boolean: bool(value)}, nil
+	case syntax.Null:
+		return ContentValue{Kind: ContentNull}, nil
+	case syntax.Array:
+		out := ContentValue{Kind: ContentArray, Array: make([]ContentValue, 0, len(value))}
+		for _, item := range value {
+			converted, err := publicContentValue(item)
+			if err != nil { return ContentValue{}, err }
+			out.Array = append(out.Array, converted)
+		}
+		return out, nil
+	case syntax.Dictionary:
+		out := ContentValue{Kind: ContentDictionary, Dictionary: make(map[string]ContentValue, len(value))}
+		for key, item := range value {
+			converted, err := publicContentValue(item)
+			if err != nil { return ContentValue{}, fmt.Errorf("dictionary key %q: %w", key, err) }
+			out.Dictionary[key] = converted
+		}
+		return out, nil
+	default:
+		return ContentValue{}, fmt.Errorf("unsupported content operand type %T", object)
+	}
+}
