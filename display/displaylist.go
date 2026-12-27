@@ -41,6 +41,9 @@ type Glyph struct {
 	RenderingMode int
 	Fill bool
 	Stroke bool
+	// Clip indicates that this glyph contributes its outline to the text
+	// clipping path, which becomes active at the end of its BT/ET text object.
+	Clip bool
 	// StrokeStyle is captured from the PDF graphics state at the text-show
 	// operator and expressed in the glyph's page-user-space coordinates.
 	StrokeWidth float64
