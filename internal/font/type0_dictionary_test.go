@@ -130,3 +130,25 @@ func TestParseType0FontDictionaryRejectsUnresolvedUseCMap(t *testing.T) {
 		t.Fatalf("expected unresolved ToUnicode usecmap rejection, got %v", err)
 	}
 }
+
+func TestParseType0FontDictionaryCIDToGIDMapUsesCIDAsIndex(t *testing.T) {
+	dict := testType0Dictionary("CIDFontType2")
+	descendant := dict["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary)
+	descendant["CIDToGIDMap"] = syntax.Stream{Data: []byte{0, 7, 0, 8}}
+	dict["DescendantFonts"] = syntax.Array{descendant}
+	decode := func(stream syntax.Stream, limit int64) ([]byte, error) {
+		return append([]byte(nil), stream.Data...), nil
+	}
+	resource, err := ParseType0FontDictionary(dict, Type0FontDictionaryOptions{DecodeStream: decode})
+	if err != nil { t.Fatal(err) }
+
+	// CID 1 is the second big-endian entry; CID 2 is outside this two-entry table.
+	glyph, _, ok := resource.Font.ReadGlyph([]byte{0, 1})
+	if !ok || !glyph.HasGID || glyph.GID != 8 {
+		t.Fatalf("CID 1 mapping = %+v, ok=%v; want GID 8", glyph, ok)
+	}
+	glyph, _, ok = resource.Font.ReadGlyph([]byte{0, 2})
+	if !ok || glyph.HasGID {
+		t.Fatalf("out-of-range CID must not fabricate a GID: %+v, ok=%v", glyph, ok)
+	}
+}
