@@ -405,3 +405,13 @@ directory at open time; table data remains lazy and is fetched with
 TrueType, legacy Apple True, legacy Type 1, and OpenType/CFF. TTC collections
 and table-specific parsing (including TrueType glyph outlines) are not yet
 supported.
+
+
+### TrueType horizontal metrics
+
+The font package can parse the core TrueType `head`, `maxp`, `hhea`, and
+`hmtx` tables through `ParseTrueTypeMetrics`. It validates table versions,
+header fields and glyph/metric counts, and resolves each GID's horizontal
+advance and left side bearing, including the shared-advance encoding used by
+the compact `hmtx` format. TrueType `loca` and `glyf` outline decoding is
+still a separate implementation step.
