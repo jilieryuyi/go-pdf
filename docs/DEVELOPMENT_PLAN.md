@@ -3443,3 +3443,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Reject scaled page dimensions and DPI-composed device matrices that overflow floating-point values.
 - Preserve the existing DisplaySize signature; document validation requirements for caller-constructed PageInfo values.
 - Add invalid geometry and transform-overflow regression tests.
+
+
+## 127. Close checked page-coordinate transform boundaries
+
+- Add a checked user-to-display transform API that validates caller-constructed page metadata and every resulting affine coefficient.
+- Make the inverse display-to-user API reject invalid geometry instead of attempting to invert an unchecked matrix.
+- Route DPI/device composition through the checked transform.
+- Require normalized page rotations (0, 90, 180, 270) at the public validation boundary.
+- Keep the legacy no-error transform method for source compatibility and document the safer alternative.
+- Add round-trip and invalid-rotation regression tests.
