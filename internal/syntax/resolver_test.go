@@ -1095,3 +1095,52 @@ func TestDecodedObjectStreamUsesSharedParentBudgetLease(t *testing.T) {
 	releaseSecond()
 	if active != 0 { t.Fatalf("parent lease after final consumer = %d, want 0", active) }
 }
+
+
+func TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose(t *testing.T) {
+	data := []byte("1 0 obj null endobj\\n2 0 obj null endobj")
+	offset1 := strings.Index(string(data), "1 0 obj")
+	offset2 := strings.Index(string(data), "2 0 obj")
+	active := int64(0)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(offset1)},
+		2: {Kind: XRefInUse, Offset: uint64(offset2)},
+	}}, ResolverOptions{
+		MaxCachedBytes: 64,
+		ReserveCachedBytes: func(n int64) (func(), error) {
+			active += n
+			var once sync.Once
+			return func() { once.Do(func() { active -= n }) }, nil
+		},
+	})
+	if err != nil { t.Fatal(err) }
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil { t.Fatal(err) }
+	if active != resolver.CachedBytes() || active == 0 {
+		t.Fatalf("parent cache bytes=%d resolver cache bytes=%d", active, resolver.CachedBytes())
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil { t.Fatal(err) }
+	if active != resolver.CachedBytes() || resolver.CachedObjects() != 1 {
+		t.Fatalf("after eviction parent=%d resolver=%d objects=%d", active, resolver.CachedBytes(), resolver.CachedObjects())
+	}
+	if err := resolver.Close(); err != nil { t.Fatal(err) }
+	if active != 0 || resolver.CachedBytes() != 0 || resolver.CachedObjects() != 0 {
+		t.Fatalf("after close parent=%d resolver=%d objects=%d", active, resolver.CachedBytes(), resolver.CachedObjects())
+	}
+	if err := resolver.Close(); err != nil { t.Fatalf("repeated close: %v", err) }
+}
+
+func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) { return nil, fmt.Errorf("parent cache budget exhausted") },
+	})
+	if err != nil { t.Fatal(err) }
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("cache admission failure must not fail object resolution: %v", err)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("object cached despite parent budget rejection: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+}
