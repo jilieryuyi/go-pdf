@@ -2887,7 +2887,7 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 新增 Document.DecodePageContents，按页面 Contents 顺序逐条解码内容流，并在流之间插入换行分隔符，避免操作符边界意外粘连。
 - 总输出受调用方 maxDecodedBytes 限制；逐流解码，不将所有编码流预先合并为一个大型中间缓冲区。
 - 增加整页内容解码和字节预算测试。
-- 尚未完成内容操作符解析与页面渲染的公共 API 集成；测试尚待 CI Runner 执行。
+- 公共 `ParsePageContents` 已在后续阶段完成集成；图形状态解释与页面渲染仍待实现，测试尚待 CI Runner 执行。
 
 ---
 
