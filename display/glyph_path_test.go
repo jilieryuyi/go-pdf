@@ -134,7 +134,6 @@ func TestGlyphFlattenWithOptionsRejectsInvalidStrokeState(t *testing.T) {
 		name string
 		mutate func(*GlyphPathOptions)
 	}{
-		{"zero width", func(o *GlyphPathOptions) { o.StrokeWidth = 0 }},
 		{"negative width", func(o *GlyphPathOptions) { o.StrokeWidth = -1 }},
 		{"invalid cap", func(o *GlyphPathOptions) { o.LineCap = 99 }},
 		{"invalid join", func(o *GlyphPathOptions) { o.LineJoin = 99 }},
@@ -153,6 +152,24 @@ func TestGlyphFlattenWithOptionsRejectsInvalidStrokeState(t *testing.T) {
 				t.Fatal("expected invalid stroke state to be rejected")
 			}
 		})
+	}
+}
+
+func TestGlyphFlattenWithOptionsAcceptsZeroWidthHairline(t *testing.T) {
+	glyph := &Glyph{Stroke: true, Segments: []GlyphSegment{
+		{Kind: GlyphMove, End: geometry.Point{X: 0, Y: 0}},
+		{Kind: GlyphLine, End: geometry.Point{X: 1, Y: 0}},
+		{Kind: GlyphClose},
+	}}
+	path, err := glyph.FlattenWithOptions(GlyphPathOptions{
+		Tolerance: 0.1, MaxSegments: 8, StrokeWidth: 0,
+		LineCap: LineCapButt, LineJoin: LineJoinMiter, MiterLimit: 10,
+	})
+	if err != nil {
+		t.Fatalf("zero-width PDF hairline rejected: %v", err)
+	}
+	if !path.Stroke || path.StrokeWidth != 0 {
+		t.Fatalf("hairline path state = %#v", path)
 	}
 }
 
