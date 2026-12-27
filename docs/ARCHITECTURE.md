@@ -190,7 +190,9 @@ operator records with parsed operands and source offsets. It uses the syntax
 lexer and enforces token, nesting, per-operation operand, and operation-count
 limits. Unknown operators are retained. Inline image sections are rejected
 explicitly rather than allowing arbitrary binary payload to be mis-tokenized.
-Stream filter decoding and semantic operator interpretation remain separate.
+The public `Document.ParsePageContents` API composes filter decoding,
+Contents-array concatenation, and operator parsing; semantic operator
+interpretation remains a separate stage.
 
 ## Stream filter decoding
 
