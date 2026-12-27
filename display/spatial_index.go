@@ -43,6 +43,19 @@ func NewSpatialIndex(list *List, maxNodes int) (*SpatialIndex, error) {
 		if !finiteSpatialRect(command.Bounds) { return nil, fmt.Errorf("display command %d has invalid bounds", i) }
 		indices[i], bounds[i] = i, command.Bounds
 	}
+	// Sort once along the widest global axis. Recursive median splits remain
+	// balanced without repeatedly sorting every subtree.
+	allBounds := bounds[0]
+	for i := 1; i < len(bounds); i++ { allBounds = unionSpatialRect(allBounds, bounds[i]) }
+	sortX := allBounds.Max.X/2-allBounds.Min.X/2 >= allBounds.Max.Y/2-allBounds.Min.Y/2
+	sort.Slice(indices, func(i,j int) bool {
+		a,b := indices[i],indices[j]
+		var ca,cb float64
+		if sortX { ca,cb=spatialCenter(bounds[a].Min.X,bounds[a].Max.X),spatialCenter(bounds[b].Min.X,bounds[b].Max.X) } else {
+			ca,cb=spatialCenter(bounds[a].Min.Y,bounds[a].Max.Y),spatialCenter(bounds[b].Min.Y,bounds[b].Max.Y)
+		}
+		if ca==cb { return a<b }; return ca<cb
+	})
 	index.nodes = make([]spatialNode, 0, 2*len(indices)-1)
 	index.root = index.build(indices, bounds, 0, len(indices))
 	return index, nil
@@ -74,15 +87,6 @@ func (s *SpatialIndex) build(indices []int, bounds []geometry.Rect, start, end i
 		s.nodes[nodeIndex].command = indices[start]
 		return nodeIndex
 	}
-	xSpan, ySpan := nodeBounds.Max.X/2-nodeBounds.Min.X/2, nodeBounds.Max.Y/2-nodeBounds.Min.Y/2
-	sort.Slice(indices[start:end], func(i,j int) bool {
-		a,b := indices[start+i],indices[start+j]
-		var ca,cb float64
-		if xSpan >= ySpan { ca,cb=spatialCenter(bounds[a].Min.X,bounds[a].Max.X),spatialCenter(bounds[b].Min.X,bounds[b].Max.X) } else {
-			ca,cb=spatialCenter(bounds[a].Min.Y,bounds[a].Max.Y),spatialCenter(bounds[b].Min.Y,bounds[b].Max.Y)
-		}
-		if ca==cb { return a<b }; return ca<cb
-	})
 	middle:=start+(end-start)/2
 	left:=s.build(indices,bounds,start,middle)
 	right:=s.build(indices,bounds,middle,end)
