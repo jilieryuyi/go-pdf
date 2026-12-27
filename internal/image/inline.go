@@ -5,6 +5,7 @@ package image
 import (
 	"fmt"
 	"math"
+	"strconv"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
@@ -105,7 +106,7 @@ func positiveInteger(value syntax.Object, field string) (int, error) {
 	number, ok := value.(syntax.Number)
 	if !ok { return 0, fmt.Errorf("inline image %s must be a number", field) }
 	f := float64(number)
-	if math.IsNaN(f) || math.IsInf(f, 0) || f < 1 || math.Trunc(f) != f || f > float64(int(^uint(0)>>1)) {
+	if math.IsNaN(f) || math.IsInf(f, 0) || f < 1 || math.Trunc(f) != f || f >= math.Ldexp(1, strconv.IntSize-1) {
 		return 0, fmt.Errorf("inline image %s must be a positive platform-sized integer", field)
 	}
 	return int(f), nil
@@ -130,7 +131,7 @@ func inlineColorSpace(value syntax.Object) (string, int, error) {
 		return deviceColorSpace(string(name))
 	}
 	array, ok := value.(syntax.Array)
-	if !ok || len(array) < 2 {
+	if !ok || len(array) != 4 {
 		return "", 0, fmt.Errorf("unsupported inline image ColorSpace type %T", value)
 	}
 	family, ok := array[0].(syntax.Name)
@@ -140,6 +141,9 @@ func inlineColorSpace(value syntax.Object) (string, int, error) {
 	}
 	base, ok := array[1].(syntax.Name)
 	if !ok { return "", 0, fmt.Errorf("Indexed color space base must be a name") }
+	hival, err := positiveInteger(array[2], "Indexed hival")
+	if err != nil || hival > 255 { return "", 0, fmt.Errorf("Indexed hival must be an integer from 0 through 255") }
+	if _, ok := array[3].(syntax.String); !ok { return "", 0, fmt.Errorf("Indexed lookup must be a string") }
 	if _, _, err := deviceColorSpace(string(base)); err != nil {
 		return "", 0, fmt.Errorf("Indexed base: %w", err)
 	} else {
