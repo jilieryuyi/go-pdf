@@ -1739,3 +1739,12 @@ fixed row filter and therefore have no per-row selector byte; predictor 15
 carries a selector byte on each row. Sub-filter test fixtures encode byte
 deltas from the prior pixel (using `Colors × BitsPerComponent` to determine
 bytes per pixel), not already reconstructed sample bytes.
+
+### Image XObject invocation tracing
+
+`TracePageImageXObjectInvocations` records each page-content `Do` operator in
+source order together with the active CTM. Its deliberately narrow interpreter
+handles `q`, `Q`, and `cm`, validates their operands and stack discipline,
+and leaves resource lookup, image decoding, Form XObject recursion, clipping,
+and display-list emission to later stages. A trace entry is therefore a
+placement candidate, not proof that the named resource is an image.
