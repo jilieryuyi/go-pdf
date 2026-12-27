@@ -4354,3 +4354,11 @@ No source implementation is considered integrated merely because it appears in t
 - Flatten quadratic segments with a caller-selected geometric tolerance, finite-coordinate validation, a subdivision-depth ceiling, and an aggregate output-edge budget.
 - Reject malformed contour sequencing, non-finite geometry, unsupported segment kinds, and exhausted budgets instead of returning partial geometry.
 - Status: implementation and focused regression tests committed; full Go suite and race/vet checks have not been run in this GitHub-only editing session.
+
+### 220. Carry PDF stroke graphics state through glyph path conversion
+
+- Extend the glyph-to-path adapter with an explicit options structure for tolerance, segment budget, line width, cap, join, miter limit, dash pattern, and dash phase.
+- Copy stroke style into the resulting Path so existing path fill/stroke rasterizers can consume the same PDF stroke semantics as ordinary paths.
+- Validate required stroke width, cap/join enums, miter limit, dash phase, and dash-array structure before returning a stroked path.
+- Copy dash storage to prevent caller mutation from changing an emitted display path.
+- Status: implementation and focused regression tests committed; run the complete Go test suite after synchronizing the branch.
