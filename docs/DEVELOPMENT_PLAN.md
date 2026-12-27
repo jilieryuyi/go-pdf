@@ -2578,3 +2578,29 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 5. Catalog 与 Page Tree 遍历，形成第一个真实 PDF 页面数量读取闭环。
 
 **阶段状态：** 传统 XRef section parser 已提交；未通过实际测试和文件级集成前不标记验收完成。
+
+---
+
+## 46. Phase 1 第六批落地：startxref、文件级 XRef 与 /Prev 修订链
+
+### 46.1 已提交实现
+
+新增 `internal/syntax/xref_file.go`：
+- `LocateStartXRef`：从文件尾部有界读取窗口寻找最后的 `startxref`，解析十进制偏移，验证 `%%EOF` 与文件范围。
+- `ParseXRefAt`：基于 `io.ReaderAt` 从绝对偏移读取传统 XRef section，默认最大读取 16 MiB。
+- `ParseXRefChain`：按 Trailer `/Prev` 从新到旧遍历修订链，检测循环和 revision 数量上限；新条目覆盖旧条目，旧 Trailer 的缺失 key 向新 Trailer 补充。
+- 默认尾部窗口 1 MiB，最多 64 个 revision。
+- 明确拒绝尚未支持的混合引用 `/XRefStm`。
+
+新增测试覆盖 startxref 定位、文件级读取、增量修订覆盖与继承、/Prev 循环、偏移越界和格式错误。
+
+### 46.2 当前边界
+
+- 当前 `ParseXRefAt` 只支持传统 XRef table，不支持 XRef Stream。
+- XRef section 最大读取窗口默认 16 MiB；更大的表可显式调高，但仍然受配置限制。
+- 尚未校验 XRef entry 指向的数据是否真的对应相同对象号/generation。
+- 尚未实现从 XRef entry 读取间接对象、对象缓存、间接 Length 解引用。
+- 尚未把文件级 XRef 连接到 `Document.Open`，也未解析 Catalog/Page Tree。
+- 当前 Number 使用 float64 表示，极大整数偏移的精确性仍需在对象模型升级为十进制整数/原始数字 token 时处理。
+
+**下一批交付：** 实现 XRef 对象定位器（ReaderAt + entry identity check），然后接入间接对象解析与对象缓存；之后解析 Trailer Root 指向的 Catalog 和 Page Tree。
