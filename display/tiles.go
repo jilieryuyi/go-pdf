@@ -3,6 +3,8 @@ package display
 import (
 	"errors"
 	"fmt"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
 // DefaultTileWidth and DefaultTileHeight bound the dimensions of a planned
