@@ -573,6 +573,7 @@ func TestIntersectPageBoxesClipsCropToMedia(t *testing.T) {
 
 func TestPageCoordinateTransforms(t *testing.T) {
 	page := PageInfo{
+		MediaBox: [4]float64{0, 0, 620, 830},
 		CropBox: [4]float64{10, 20, 610, 820},
 		UserUnit: 2,
 	}
