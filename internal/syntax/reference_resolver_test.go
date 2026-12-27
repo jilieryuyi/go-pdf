@@ -1,0 +1,105 @@
+package syntax
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"testing"
+)
+
+func resolverForObjects(t *testing.T, objects ...string) *ObjectResolver {
+	t.Helper()
+	var data []byte
+	entries := make(map[uint32]XRefEntry, len(objects))
+	for i, source := range objects {
+		number := uint32(i + 1)
+		offset := len(data)
+		data = append(data, source...)
+		entries[number] = XRefEntry{Kind: XRefInUse, Offset: uint64(offset)}
+	}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: entries}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resolver
+}
+
+func TestReferenceResolverExpandsNestedAndRepeatedReferences(t *testing.T) {
+	objects := resolverForObjects(t,
+		"1 0 obj [2 0 R 2 0 R] endobj",
+		"2 0 obj << /Value (ok) >> endobj",
+	)
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	array, ok := got.(Array)
+	if !ok || len(array) != 2 {
+		t.Fatalf("resolved root = %#v", got)
+	}
+	for i, item := range array {
+		dict, ok := item.(Dictionary)
+		if !ok || string(dict["Value"].(String)) != "ok" {
+			t.Fatalf("array item %d = %#v", i, item)
+		}
+	}
+	if objects.CachedObjects() != 2 {
+		t.Fatalf("cached objects = %d, want 2", objects.CachedObjects())
+	}
+}
+
+func TestReferenceResolverDetectsCycles(t *testing.T) {
+	objects := resolverForObjects(t,
+		"1 0 obj 2 0 R endobj",
+		"2 0 obj 1 0 R endobj",
+	)
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err == nil || !strings.Contains(err.Error(), "cyclic indirect reference") {
+		t.Fatalf("cycle error = %v", err)
+	}
+}
+
+func TestReferenceResolverEnforcesDepthAndObjectBudgets(t *testing.T) {
+	objects := resolverForObjects(t,
+		"1 0 obj 2 0 R endobj",
+		"2 0 obj 3 0 R endobj",
+		"3 0 obj (done) endobj",
+	)
+	depthLimited, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxDepth: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := depthLimited.ResolveObject(Reference{ObjectNumber: 1}); err == nil || !strings.Contains(err.Error(), "depth exceeds limit") {
+		t.Fatalf("depth error = %v", err)
+	}
+	objectLimited, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxObjects: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := objectLimited.ResolveObject(Reference{ObjectNumber: 1}); err == nil || !strings.Contains(err.Error(), "reference count exceeds limit") {
+		t.Fatalf("object budget error = %v", err)
+	}
+}
+
+func TestReferenceResolverRejectsNilResolverAndNilObject(t *testing.T) {
+	if _, err := NewReferenceResolver(nil, ReferenceResolverOptions{}); err == nil {
+		t.Fatal("expected nil resolver error")
+	}
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.ResolveObject(nil); err == nil {
+		t.Fatal("expected nil object error")
+	}
+	_ = fmt.Sprint(objects)
+}

@@ -2737,3 +2737,16 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 成功后只执行一次缓存插入；失败时所有等待者收到同一解析错误，flight 状态随即清理，后续调用可重新尝试。
 - 新增 12 个并发调用同一引用的测试，检查 ReaderAt 物理读取次数为 1、缓存对象数为 1。
 - 需要在 CI 与 race detector 中验证并发同步；目前 GitHub Actions 长期 queued，尚无测试通过证据。
+
+
+---
+
+## 54. 受控递归间接引用解析
+
+- 新增 `ReferenceResolver`，在现有随机访问 `ObjectResolver` 之上递归展开 PDF 间接引用。
+- 遍历 Array、Dictionary 与 Stream 字典；返回新的复合对象，不修改 ObjectResolver 缓存中的对象图。Stream 原始数据切片保持只读共享，避免对大型二进制流进行额外复制。
+- 通过当前递归路径集合检测循环引用；同一引用出现在不同分支时允许重复引用并复用底层对象缓存。
+- 每次展开调用设置最大引用深度（默认 128）和引用访问次数（默认 100000），避免恶意 PDF 造成无限递归或资源耗尽。
+- 新增嵌套/重复引用、循环引用、深度上限、对象访问预算与 nil 输入测试。
+- 当前仍不等于完整 Document/Catalog 解析；Stream `/Length` 的间接引用尚未打通，因为解析 Stream 原始边界本身必须先解决长度解引用问题。
+- CI 任务持续 queued，尚未获得 go test、race 或 vet 的实际通过结果。

@@ -1,0 +1,110 @@
+package syntax
+
+import "fmt"
+
+// ReferenceResolverOptions bounds recursive indirect-reference traversal.
+type ReferenceResolverOptions struct {
+	// MaxDepth is the maximum number of nested indirect references.
+	// Values <= 0 use the default of 128.
+	MaxDepth int
+	// MaxObjects is the maximum number of references visited in one call.
+	// Values <= 0 use the default of 100000.
+	MaxObjects int
+}
+
+// ReferenceResolver expands indirect references in parsed PDF object graphs.
+// It does not mutate objects held by ObjectResolver's cache.
+type ReferenceResolver struct {
+	objects *ObjectResolver
+	opts    ReferenceResolverOptions
+}
+
+// NewReferenceResolver creates a bounded reference traversal layer.
+func NewReferenceResolver(objects *ObjectResolver, opts ReferenceResolverOptions) (*ReferenceResolver, error) {
+	if objects == nil {
+		return nil, fmt.Errorf("nil object resolver")
+	}
+	if opts.MaxDepth <= 0 {
+		opts.MaxDepth = 128
+	}
+	if opts.MaxObjects <= 0 {
+		opts.MaxObjects = 100000
+	}
+	return &ReferenceResolver{objects: objects, opts: opts}, nil
+}
+
+// ResolveObject returns a recursively expanded copy of obj. Repeated references
+// in separate branches are allowed; a reference encountered again on the
+// current traversal path is reported as a cycle.
+func (r *ReferenceResolver) ResolveObject(obj Object) (Object, error) {
+	state := referenceWalkState{
+		active: make(map[Reference]struct{}),
+	}
+	return r.walk(obj, 0, &state)
+}
+
+type referenceWalkState struct {
+	active  map[Reference]struct{}
+	visited int
+}
+
+func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkState) (Object, error) {
+	switch value := obj.(type) {
+	case Reference:
+		if depth >= r.opts.MaxDepth {
+			return nil, fmt.Errorf("indirect reference depth exceeds limit %d at object %d", r.opts.MaxDepth, value.ObjectNumber)
+		}
+		if _, exists := state.active[value]; exists {
+			return nil, fmt.Errorf("cyclic indirect reference at object %d generation %d", value.ObjectNumber, value.Generation)
+		}
+		state.visited++
+		if state.visited > r.opts.MaxObjects {
+			return nil, fmt.Errorf("indirect reference count exceeds limit %d", r.opts.MaxObjects)
+		}
+		state.active[value] = struct{}{}
+		resolved, err := r.objects.Resolve(value)
+		if err != nil {
+			delete(state.active, value)
+			return nil, fmt.Errorf("resolve object %d generation %d: %w", value.ObjectNumber, value.Generation, err)
+		}
+		result, err := r.walk(resolved.Value, depth+1, state)
+		delete(state.active, value)
+		return result, err
+	case Array:
+		result := make(Array, len(value))
+		for i, item := range value {
+			resolved, err := r.walk(item, depth, state)
+			if err != nil {
+				return nil, fmt.Errorf("resolve array element %d: %w", i, err)
+			}
+			result[i] = resolved
+		}
+		return result, nil
+	case Dictionary:
+		result := make(Dictionary, len(value))
+		for key, item := range value {
+			resolved, err := r.walk(item, depth, state)
+			if err != nil {
+				return nil, fmt.Errorf("resolve dictionary key %q: %w", key, err)
+			}
+			result[key] = resolved
+		}
+		return result, nil
+	case Stream:
+		dictionary, err := r.walk(value.Dictionary, depth, state)
+		if err != nil {
+			return nil, err
+		}
+		return Stream{Dictionary: dictionary.(Dictionary), Data: value.Data, DataOffset: value.DataOffset}, nil
+	case Name:
+		return Name(append([]byte(nil), value...)), nil
+	case String:
+		return String(append([]byte(nil), value...)), nil
+	case Null, Boolean, Number:
+		return value, nil
+	case nil:
+		return nil, fmt.Errorf("nil PDF object")
+	default:
+		return nil, fmt.Errorf("unsupported PDF object type %T", obj)
+	}
+}
