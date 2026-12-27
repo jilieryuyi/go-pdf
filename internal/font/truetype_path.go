@@ -33,8 +33,9 @@ type TrueTypePath struct {
 	Segments []TrueTypePathSegment
 }
 
-// TrueTypeGlyphPath converts a decoded simple glyph into closed quadratic
-// contours. TrueType's implied on-curve midpoints between consecutive
+// TrueTypeGlyphPath converts a decoded simple glyph or an expanded
+// composite glyph into closed quadratic contours. TrueType's implied on-curve
+// midpoints between consecutive
 // off-curve points are inserted as required by the outline specification.
 func TrueTypeGlyphPath(glyph *TrueTypeGlyph) (*TrueTypePath, error) {
 	if glyph == nil {
