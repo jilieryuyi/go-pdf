@@ -3909,5 +3909,5 @@ No source implementation is considered integrated merely because it appears in t
 - Store dictionary entries as prefix/suffix pairs and reconstruct only the active phrase in fixed scratch storage, avoiding one allocation per dictionary entry.
 - Stream decoded phrases through the existing readBoundedWithBudget path so output growth is reserved before allocation and bounded by the document budget.
 - Apply existing Predictor processing after LZW output, as required by PDF DecodeParms.
-- Cover both EarlyChange thresholds, standard-library interoperability for EarlyChange=0, malformed/truncated streams, EOD enforcement, predictor integration, output limits, and reservation cleanup.
+- Cover both EarlyChange thresholds through 12-bit dictionary saturation, standard-library interoperability for EarlyChange=0, the KwKwK case, clear-code reset, malformed/truncated streams, EOD enforcement, predictor integration, output limits, and reservation cleanup.
 - Validation status: implementation and focused tests committed; wait for the push-triggered Linux/Windows CI run before marking verified.
