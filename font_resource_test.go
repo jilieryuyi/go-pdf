@@ -1,12 +1,12 @@
 package pdf
 
 import (
-	"bytes"
 	"context"
 	"encoding/hex"
 	"fmt"
 	"math"
 	"testing"
+	"bytes"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
@@ -130,5 +130,48 @@ func TestDocumentTracePageTextEnforcesGlyphLimit(t *testing.T) {
 	defer doc.Close()
 	if _, err := doc.TracePageText(0, PageTextOptions{MaxGlyphs:1}); err == nil {
 		t.Fatal("expected glyph event limit error")
+	}
+}
+
+func verticalType0ResourcePDF(content string) []byte {
+	data := type0ResourcePDF(content)
+	data = bytes.ReplaceAll(data, []byte("/Identity-H"), []byte("/Identity-V"))
+	data = bytes.ReplaceAll(data, []byte("/W [1 [500]]"), []byte("/W [1 [500]] /W2 [1 [-900 250 700]]"))
+	return data
+}
+
+func TestDocumentTracePageTextVerticalOriginAdvanceAndSpacing(t *testing.T) {
+	data := verticalType0ResourcePDF("BT /FType0 12 Tf 1 0 0 1 10 20 Tm 1 Tc 2 Tw 2 Tr <0001> Tj ET")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 1 { t.Fatalf("got %d glyph events, want 1", len(events)) }
+	event := events[0]
+	if event.WritingMode != 1 || event.RenderingMode != 2 {
+		t.Fatalf("writing/rendering modes = %d/%d, want 1/2", event.WritingMode, event.RenderingMode)
+	}
+	if math.Abs(event.Origin.X-10) > 1e-9 || math.Abs(event.Origin.Y-20) > 1e-9 {
+		t.Fatalf("text origin = %+v, want (10,20)", event.Origin)
+	}
+	if math.Abs(event.GlyphOrigin.X-13) > 1e-9 || math.Abs(event.GlyphOrigin.Y-28.4) > 1e-9 {
+		t.Fatalf("vertical glyph origin = %+v, want (13,28.4)", event.GlyphOrigin)
+	}
+	if math.Abs(event.Advance.X) > 1e-9 || math.Abs(event.Advance.Y+7.8) > 1e-9 {
+		t.Fatalf("vertical advance = %+v, want (0,-7.8)", event.Advance)
+	}
+}
+
+func TestDocumentTracePageTextHorizontalSpacingAndRenderingMode(t *testing.T) {
+	data := type0ResourcePDF("BT /FType0 12 Tf 1 Tc 80 Tz 2 Tr 1 0 0 1 0 0 Tm <0001> Tj ET")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 1 { t.Fatalf("got %d glyph events, want 1", len(events)) }
+	if math.Abs(events[0].Advance.X-5.6) > 1e-9 || events[0].RenderingMode != 2 {
+		t.Fatalf("advance/rendering mode = %+v/%d, want x=5.6/mode=2", events[0].Advance, events[0].RenderingMode)
 	}
 }
