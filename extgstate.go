@@ -92,7 +92,7 @@ func parseExtGState(dict syntax.Dictionary, objects *syntax.ObjectResolver) (Ext
 		a.Present["D"]=true
 		v,err:=resolve(raw);if err!=nil{return a,err};pair,ok:=v.(syntax.Array);if !ok||len(pair)!=2{return a,fmt.Errorf("/D must be a two-element array")}
 		patternValue,err:=resolve(pair[0]);if err!=nil{return a,err};pattern,ok:=patternValue.(syntax.Array);if !ok{return a,fmt.Errorf("/D dash pattern must be an array")}
-		for _,item:=range pattern {n,ok:=item.(syntax.Number);if !ok||!finite(float64(n))||n<0{return a,fmt.Errorf("/D dash entries must be finite non-negative numbers")};a.DashPattern=append(a.DashPattern,float64(n))}
+		for _,item:=range pattern {resolved,err:=resolve(item);if err!=nil{return a,err};n,ok:=resolved.(syntax.Number);if !ok||!finite(float64(n))||n<0{return a,fmt.Errorf("/D dash entries must be finite non-negative numbers")};a.DashPattern=append(a.DashPattern,float64(n))}
 		if len(a.DashPattern)%2!=0{return a,fmt.Errorf("/D dash pattern must have an even number of entries")}
 		if len(a.DashPattern)>0 {allZero:=true;for _,n:=range a.DashPattern{if n!=0{allZero=false}};if allZero{return a,fmt.Errorf("/D dash pattern cannot be all zero")}}
 		phase,ok:=pair[1].(syntax.Number);if !ok||!finite(float64(phase))||phase<0{return a,fmt.Errorf("/D phase must be finite and non-negative")};a.DashPhase=float64(phase)
@@ -100,7 +100,7 @@ func parseExtGState(dict syntax.Dictionary, objects *syntax.ObjectResolver) (Ext
 	if raw,ok:=dict["BM"];ok {
 		a.Present["BM"]=true
 		v,err:=resolve(raw);if err!=nil{return a,err}
-		switch x:=v.(type){case syntax.Name:a.BlendModes=[]string{string(x)};case syntax.Array:a.BlendModes=nil;for _,item:=range x{n,ok:=item.(syntax.Name);if !ok{return a,fmt.Errorf("/BM array entries must be names")};a.BlendModes=append(a.BlendModes,string(n))};if len(a.BlendModes)==0{return a,fmt.Errorf("/BM array cannot be empty")};default:return a,fmt.Errorf("/BM must be a name or array of names")}
+		switch x:=v.(type){case syntax.Name:a.BlendModes=[]string{string(x)};case syntax.Array:a.BlendModes=nil;for _,item:=range x{resolved,err:=resolve(item);if err!=nil{return a,err};n,ok:=resolved.(syntax.Name);if !ok{return a,fmt.Errorf("/BM array entries must be names")};a.BlendModes=append(a.BlendModes,string(n))};if len(a.BlendModes)==0{return a,fmt.Errorf("/BM array cannot be empty")};default:return a,fmt.Errorf("/BM must be a name or array of names")}
 		for _,mode:=range a.BlendModes{switch mode{case "Normal","Multiply","Screen","Overlay","Darken","Lighten","ColorDodge","ColorBurn","HardLight","SoftLight","Difference","Exclusion","Hue","Saturation","Color","Luminosity":default:return a,fmt.Errorf("unsupported blend mode /%s",mode)}}
 	}
 	if raw,ok:=dict["SMask"];ok {v,err:=resolve(raw);if err!=nil{return a,err};n,ok:=v.(syntax.Name);if !ok||string(n)!="None"{return a,fmt.Errorf("soft-mask dictionaries are not yet supported")}}
