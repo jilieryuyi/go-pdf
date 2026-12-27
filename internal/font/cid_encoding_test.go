@@ -91,3 +91,44 @@ func TestNewCIDFontCMapRejectsMissingCIDMapping(t *testing.T) {
 		t.Fatal("expected missing encoding error")
 	}
 }
+
+func TestCIDFontCMapUsesCIDAndToUnicodeRanges(t *testing.T) {
+	encoding, err := ParseCMap([]byte(`1 begincodespacerange <8100> <81ff> endcodespacerange
+1 begincidrange <8101> <8103> 40 endcidrange`), CMapOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	toUnicode, err := ParseCMap([]byte(`1 begincodespacerange <8100> <81ff> endcodespacerange
+1 beginbfrange <8101> <8103> <0061> endbfrange`), CMapOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mapping, err := NewCIDFontCMap(encoding, toUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	glyphs, consumed := mapping.Decode([]byte{0x81, 0x01, 0x81, 0x02, 0x81, 0x03}, 8)
+	if consumed != 6 || len(glyphs) != 3 {
+		t.Fatalf("Decode = %d bytes, %d glyphs; want 6 bytes, 3 glyphs", consumed, len(glyphs))
+	}
+	for i, glyph := range glyphs {
+		if glyph.CID != uint32(41+i) || glyph.Unicode != string(rune('a'+i)) || !glyph.HasUnicode {
+			t.Errorf("glyph %d = %#v; want CID %d and Unicode %q", i, glyph, 41+i, string(rune('a'+i)))
+		}
+	}
+}
+
+func TestCIDFontCMapRejectsIncompleteSourceCode(t *testing.T) {
+	encoding, err := ParseCMap([]byte(`1 begincodespacerange <8100> <81ff> endcodespacerange
+1 begincidchar <8101> 5 endcidchar`), CMapOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mapping, err := NewCIDFontCMap(encoding, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if glyph, consumed, ok := mapping.ReadGlyph([]byte{0x81}); ok || consumed != 0 || glyph.CID != 0 {
+		t.Fatalf("incomplete ReadGlyph = %#v, %d, %v", glyph, consumed, ok)
+	}
+}
