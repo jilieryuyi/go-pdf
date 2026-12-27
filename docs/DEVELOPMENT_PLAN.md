@@ -4047,3 +4047,11 @@ No source implementation is considered integrated merely because it appears in t
 - Reject all other predefined names rather than silently substituting identity behavior. Custom CMap streams and other Adobe predefined CMaps remain separate work.
 - Tests cover endpoints, representative CIDs, code length rejection, writing-mode distinction, unsupported names, and composition with the existing Type 0 CID/GID decoder.
 - Status: source and regression tests committed. Tests have not been executed in this GitHub-only editing session.
+
+
+## CID range off-by-one regression clarification
+
+- Keep the CMap parser's standards-compliant rule: the numeric operand after a `begincidrange` interval is the CID for the first source code, not a one-based offset.
+- Align the Type 0 range regression fixture with its asserted first CID (41), then assert 41/42/43 for the three consecutive source codes.
+- Do not add one in `LookupCID` or while parsing the range; that would shift every valid CID range and break compatibility.
+- Status: regression fixture and architecture note committed; execution remains pending local Go test access.
