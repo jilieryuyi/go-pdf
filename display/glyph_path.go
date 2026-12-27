@@ -82,8 +82,8 @@ func (g *Glyph) flattenWithOptions(options GlyphPathOptions, requireStrokeStyle 
 		maxSegments = DefaultMaxGlyphPathSegments
 	}
 	if g.Stroke && requireStrokeStyle {
-		if !finiteGlyphPathValue(options.StrokeWidth) || options.StrokeWidth <= 0 {
-			return nil, fmt.Errorf("glyph stroke width must be finite and positive")
+		if !finiteGlyphPathValue(options.StrokeWidth) || options.StrokeWidth < 0 {
+			return nil, fmt.Errorf("glyph stroke width must be finite and non-negative")
 		}
 		if options.LineCap < LineCapButt || options.LineCap > LineCapSquare {
 			return nil, fmt.Errorf("invalid glyph stroke line cap %d", options.LineCap)
