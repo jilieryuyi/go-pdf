@@ -3,6 +3,7 @@ package font
 import (
 	"fmt"
 	"math"
+	"math/big"
 )
 
 // TrueTypePathBounds is an axis-aligned rectangle in font design units.
@@ -57,14 +58,40 @@ func (p *TrueTypePath) Transform(m TrueTypePathTransform) (*TrueTypePath, error)
 }
 
 func transformTrueTypePathPoint(point TrueTypePathPoint, m TrueTypePathTransform) (TrueTypePathPoint, error) {
+	if !isFiniteTrueType(point.X) || !isFiniteTrueType(point.Y) {
+		return TrueTypePathPoint{}, fmt.Errorf("source point contains a non-finite coordinate")
+	}
 	result := TrueTypePathPoint{
 		X: m.A*point.X + m.C*point.Y + m.E,
 		Y: m.B*point.X + m.D*point.Y + m.F,
+	}
+	// The ordinary expression is fast for normal font coordinates. If an
+	// intermediate product overflows, recompute that coordinate at higher
+	// precision so cancellation can still produce a finite final result.
+	if !isFiniteTrueType(result.X) {
+		result.X = transformTrueTypeCoordinate(m.A, point.X, m.C, point.Y, m.E)
+	}
+	if !isFiniteTrueType(result.Y) {
+		result.Y = transformTrueTypeCoordinate(m.B, point.X, m.D, point.Y, m.F)
 	}
 	if !isFiniteTrueType(result.X) || !isFiniteTrueType(result.Y) {
 		return TrueTypePathPoint{}, fmt.Errorf("transform produced a non-finite coordinate")
 	}
 	return result, nil
+}
+
+func transformTrueTypeCoordinate(a, x, c, y, offset float64) float64 {
+	const precision = 256
+	var ax, cy, sum, translation big.Float
+	ax.SetPrec(precision).SetFloat64(a)
+	ax.Mul(&ax, new(big.Float).SetPrec(precision).SetFloat64(x))
+	cy.SetPrec(precision).SetFloat64(c)
+	cy.Mul(&cy, new(big.Float).SetPrec(precision).SetFloat64(y))
+	sum.SetPrec(precision).Add(&ax, &cy)
+	translation.SetPrec(precision).SetFloat64(offset)
+	sum.Add(&sum, &translation)
+	result, _ := sum.Float64()
+	return result
 }
 
 // Bounds computes the exact axis-aligned bounds of line and quadratic
