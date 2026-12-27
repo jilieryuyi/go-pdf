@@ -1,7 +1,8 @@
 package pdf
 
 import (
-	"testing"\n\t"math"
+	"testing"
+	"math"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/display"
