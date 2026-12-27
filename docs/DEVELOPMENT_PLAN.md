@@ -3808,3 +3808,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Require successful outputs to contain only finite coordinates and to remain within the configured derived-geometry budget.
 - Treat explicit bounded rejection as valid for inputs that cannot be represented safely; retain deterministic seed coverage in ordinary `go test ./...`.
 - Run sustained fuzz campaigns separately from the default test suite and preserve any discovered regression as a named test.
+
+
+## 172. Expand stroke dash fuzz topology coverage
+
+- Generate multiple independent polylines with varied point counts, repeated vertices, open/closed topology, and signed coordinates.
+- Exercise phase normalization and dash transitions across arbitrary vertex layouts while keeping pattern entries and geometry budgets bounded.
+- Assert returned runs have valid topology, finite coordinates, no adjacent duplicate points, and no redundant repeated seam point for closed runs.
+- Keep deterministic seed cases in the standard test suite; run sustained fuzzing in CI or dedicated validation.
