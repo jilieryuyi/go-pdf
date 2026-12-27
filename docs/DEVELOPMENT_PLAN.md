@@ -4651,3 +4651,12 @@ No source implementation is considered integrated merely because it appears in t
 - Include the pattern in both ordinary stroke and hairline aggregate accounting, while preserving exact-budget behavior for empty paths.
 - Add direct segmentation, rasterizer failure-atomicity, and hairline exact/over-limit regressions.
 - Status: implementation, regression tests, and documentation committed; Go test execution remains to be verified after this batch.
+
+
+### 254. Fuzz zero-length dash transitions and path-equivalence invariants
+
+- Generate valid even-length PDF dash patterns containing zero-valued dash or gap entries while ensuring the effective period remains positive.
+- Require insertion of duplicate consecutive vertices to preserve successful run geometry and closed flags exactly.
+- Require adding one complete effective dash period to the phase to preserve all generated runs exactly, using binary-fraction inputs to avoid unrelated decimal-rounding differences.
+- Retain bounded geometry accounting and treat explicit precision/budget rejections of the original input as valid defensive outcomes.
+- Status: fuzz target and deterministic zero-entry seed committed; full Go suite and dedicated dash fuzz execution await verification.
