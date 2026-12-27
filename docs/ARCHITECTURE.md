@@ -434,3 +434,11 @@ The resolver's cache budget estimates retained Go slice allocations using slice 
 ## Hidden references in retained array capacity
 
 Resolver cache estimates traverse PDF Array backing storage through `cap`, not only the visible `len`. A shortened slice can retain interface values in its backing-array tail; those values may themselves retain large Name/String buffers or nested objects. The estimator includes these tail references conservatively so cache admission does not ignore allocations kept alive by the retained array.
+
+
+### Compressed object member ownership
+
+- Object-stream member parsing creates independent Array/Dictionary containers and copies PDF Name/String token bytes into owned slices; returned compressed members therefore do not retain the shared decoded /ObjStm payload through byte-value aliases.
+- The shared decoded payload reservation remains held while concurrent member parses use it, and is released when the final in-flight consumer exits.
+- This ownership property is covered by a regression test that mutates the decoded source bytes after parsing and verifies returned Name/String values remain unchanged.
+- This does not bound the total memory of all parsed members retained in the object cache; those values are accounted separately by the cache estimate.
