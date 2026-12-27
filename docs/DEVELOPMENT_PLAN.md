@@ -4284,3 +4284,12 @@ No source implementation is considered integrated merely because it appears in t
 - Keep CIDFontType0, missing FontFile2, CFF/FontFile3, and TTC collection support as explicit separate boundaries; do not block text decoding when outlines are unavailable.
 - Test valid embedded program indexing, ownership isolation, malformed SFNT, and SFNT directory budget enforcement.
 - Status: implementation and focused tests committed; execution awaits the repository test run.
+
+
+### 212. Type 0 writing-mode-specific PDF text displacement
+
+- Apply horizontal /W and /DW metrics only in horizontal writing mode, producing displacement (w0, 0).
+- Apply vertical /W2 and /DW2 metrics only in vertical writing mode, producing displacement (0, w1y) and the configured vertical origin.
+- Keep both metric tables available on the decoded glyph model for inspection, but do not apply inactive writing-mode metrics to text positioning.
+- Add regression assertions for zero cross-axis displacement in both writing modes.
+- Status: implementation, regression tests, and architecture note committed; Go test execution is environment-dependent and must be reported separately.
