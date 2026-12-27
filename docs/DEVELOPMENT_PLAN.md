@@ -5120,3 +5120,14 @@ No source implementation is considered integrated merely because it appears in t
 - Return caller-owned pixel storage and expose both budget groups through options.
 - Add an end-to-end regression covering dimensions, pixel values, and output-budget rejection.
 - Status: API and regression test committed; runtime Go verification remains pending.
+
+
+### 308. Add immutable display images and bounded tile rasterization
+
+- Add a defensive-copy RGBA image object with private pixel storage and explicit dimensions.
+- Allow `KindImage` display commands to carry the immutable image snapshot.
+- Rasterize image pixels into caller-owned tiles using affine inverse mapping and nearest-neighbor sampling.
+- Composite straight-alpha source pixels over the destination; leave pixels outside the transformed image unchanged.
+- Validate dimensions, integer arithmetic, tile buffers, transform invertibility, and finite transformed coordinates before writes.
+- Add ownership, transform, tile-offset, alpha, command dispatch, and fuzz regressions.
+- Status: display primitive, command payload, tests, and documentation committed; PDF content-stream/resource integration and runtime Go verification remain pending.
