@@ -6,7 +6,10 @@ import (
 	"testing"
 )
 
-func putSignedFixture16(dst []byte, value int16) {
+func putSignedFixture16(
+	dst []byte,
+	value int16,
+) {
 	binary.BigEndian.PutUint16(dst, uint16(value))
 }
 
