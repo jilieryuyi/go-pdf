@@ -1288,3 +1288,15 @@ The stroke dash fuzz target duplicates every generated input vertex and
 requires the resulting segmentation to remain exactly unchanged. Inserting
 zero-length edges must neither consume dash phase nor alter run topology or
 coordinates; it must also not turn a successful segmentation into an error.
+
+
+### Odd-length PDF stroke dash arrays
+
+The stroke pipeline accepts finite non-negative dash arrays of either parity. When
+the array has an odd number of entries, its logical sequence repeats the source
+array once so dash/gap parity continues alternating across the repetition
+boundary, as required by PDF stroke semantics. The effective repeated period
+is checked for floating-point overflow. Ordinary stroke rasterization and
+hairline pre-splitting share the same validator and phase-state implementation;
+the logical repetition is represented by an index/count pair, avoiding an
+expanded duplicate array allocation.
