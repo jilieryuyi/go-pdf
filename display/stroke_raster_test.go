@@ -328,3 +328,34 @@ func TestStrokeDashContoursRejectsUnrepresentableProgress(t *testing.T) {
 		t.Fatal("expected dash segmentation without representable progress to fail")
 	}
 }
+
+func TestRasterizePathStrokeMaskRejectsInvalidDashParametersAtomically(t *testing.T) {
+	cases := []struct {
+		name string
+		pattern []float64
+		phase float64
+	}{
+		{name: "odd pattern", pattern: []float64{1}},
+		{name: "negative entry", pattern: []float64{1, -1}},
+		{name: "zero period", pattern: []float64{0, 0}},
+		{name: "NaN entry", pattern: []float64{math.NaN(), 1}},
+		{name: "infinite entry", pattern: []float64{math.Inf(1), 1}},
+		{name: "period overflow", pattern: []float64{math.MaxFloat64, math.MaxFloat64}},
+		{name: "NaN phase", pattern: []float64{1, 1}, phase: math.NaN()},
+		{name: "infinite phase", pattern: []float64{1, 1}, phase: math.Inf(1)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := lineStrokePath()
+			path.DashPattern = tc.pattern
+			path.DashPhase = tc.phase
+			dst := []byte{0x5a}
+			if err := RasterizePathStrokeMask(path, geometry.Identity(), Tile{Width: 1, Height: 1}, StrokeRasterOptions{}, dst); err == nil {
+				t.Fatal("accepted invalid dash parameters")
+			}
+			if dst[0] != 0x5a {
+				t.Fatalf("modified destination on invalid dash parameters: got %d, want %d", dst[0], 0x5a)
+			}
+		})
+	}
+}
