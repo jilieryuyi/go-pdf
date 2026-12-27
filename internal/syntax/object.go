@@ -43,10 +43,10 @@ type IndirectObject struct {
 }
 
 // Stream stores the decoded PDF stream dictionary and its original encoded
-// bytes. Data aliases the ParseIndirectObject input; callers must treat it as
-// read-only for the lifetime of the source buffer. DataOffset is relative to
-// that input when parsed directly, and is an absolute file offset when returned
-// by ObjectResolver.
+// bytes. Data may alias the ParseIndirectObject input; callers must treat it as
+// read-only for the lifetime of the source buffer. ReferenceResolver returns an
+// independent copy of stream data. DataOffset is relative to that input when
+// parsed directly, and is an absolute file offset when returned by ObjectResolver.
 type Stream struct {
 	Dictionary Dictionary
 	Data       []byte
