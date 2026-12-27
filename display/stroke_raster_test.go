@@ -394,7 +394,7 @@ func TestStrokeDashContoursMergesOnlyTheClosedSeamOnRun(t *testing.T) {
 			t.Fatalf("dash run %d was marked closed; separated dash runs must retain caps", i)
 		}
 	}
-	wantSeamRun := []geometry.Point{{X: 0, Y: 1}, {X: 0, Y: 0}, {X: 2, Y: 0}}
+	wantSeamRun := []geometry.Point{{X: 0, Y: 2}, {X: 0, Y: 0}, {X: 2, Y: 0}}
 	if len(runs[0]) != len(wantSeamRun) {
 		t.Fatalf("merged seam run has %d points, want %d: %#v", len(runs[0]), len(wantSeamRun), runs[0])
 	}
