@@ -103,6 +103,10 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 		return IndirectObject{}, err
 	}
 	r.mu.Lock()
+	if err := ctx.Err(); err != nil {
+		r.mu.Unlock()
+		return IndirectObject{}, err
+	}
 	if element, ok := r.cache[ref]; ok {
 		r.lru.MoveToFront(element)
 		object := element.Value.(cachedObject).object
@@ -147,11 +151,13 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 		object, resolveErr = r.readObject(ctx, ref, entry.Offset)
 	}
 
-	if ctx.Err() != nil {
-		object = IndirectObject{}
-		resolveErr = ctx.Err()
-	}
 	r.mu.Lock()
+	// Recheck while holding the cache lock so cancellation cannot race with
+	// publishing a newly resolved object into the shared cache.
+	if err := ctx.Err(); err != nil {
+		object = IndirectObject{}
+		resolveErr = err
+	}
 	if resolveErr == nil {
 		if element, ok := r.cache[ref]; ok {
 			r.lru.MoveToFront(element)
