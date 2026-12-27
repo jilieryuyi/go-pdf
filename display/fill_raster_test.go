@@ -336,3 +336,17 @@ func TestRasterizePathFillMaskAffineTransformKeepsFillAndClipAligned(t *testing.
 		})
 	}
 }
+
+
+func TestRasterizePathFillMaskRejectsNonFiniteTransformedGeometryBeforeMutation(t *testing.T) {
+	path := squarePath(0, 0, 2, 2)
+	dst := []byte{31}
+	transform := geometry.Matrix{A: 1e308, D: 1e308}
+	if err := RasterizePathFillMask(path, transform, Tile{Width: 1, Height: 1},
+		FillRasterOptions{SamplesPerAxis: 1}, dst); err == nil {
+		t.Fatal("accepted geometry whose affine transform overflows")
+	}
+	if dst[0] != 31 {
+		t.Fatalf("rejected transformed geometry modified destination: %v", dst)
+	}
+}
