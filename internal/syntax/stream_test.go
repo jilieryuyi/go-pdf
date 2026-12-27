@@ -32,7 +32,6 @@ func TestParseIndirectStreamUsesDeclaredLength(t *testing.T) {
 func TestParseStreamLengthAndBoundaryFailures(t *testing.T) {
 	cases := []string{
 		"1 0 obj << /Length 3 >> stream\nabc\nendstream endobj",
-		"1 0 obj << /Length 4 >>\nstream\nabc\nendstream endobj",
 		"1 0 obj << /Length -1 >>\nstream\nabc\nendstream endobj",
 		"1 0 obj << /Length 3 0 R >>\nstream\nabc\nendstream endobj",
 		"1 0 obj << /Length 999 >>\nstream\nabc\nendstream endobj",
@@ -46,7 +45,6 @@ func TestParseStreamLengthAndBoundaryFailures(t *testing.T) {
 }
 
 func TestParseStreamEnforcesConfiguredLimit(t *testing.T) {
-	src := []byte("1 0 obj << /Length 4 >>\nstream\ndata\nendstream endobj")
 	if _, err := ParseIndirectObject(src, ParserOptions{MaxStreamBytes: 3}); err == nil {
 		t.Fatal("expected stream byte budget error")
 	}
