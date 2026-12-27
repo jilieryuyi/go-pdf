@@ -240,3 +240,14 @@ requests are preserved. This layer does not flatten curves, expand strokes,
 compute clip intersections, or rasterize paths. Those operations belong to the
 future graphics/display backend and must consume the semantic trace without
 reinterpreting PDF content bytes.
+
+
+## Adaptive path geometry and display-list bridge
+
+The geometry package provides bounded adaptive cubic Bézier flattening using
+De Casteljau subdivision. The root path layer preserves contour boundaries and
+closure, applies PDF's implicit closure for fill/clip operations, and enforces
+a total per-path segment budget. `BuildPageDisplayList` emits backend-neutral
+path commands containing page-space contours, paint semantics, fill rule,
+clip request, and centerline bounds. Stroke expansion, clip boolean operations,
+and raster/vector backend execution remain future work.
