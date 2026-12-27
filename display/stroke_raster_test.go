@@ -315,6 +315,61 @@ func TestRasterizePathStrokeMaskRendersDashGaps(t *testing.T) {
 	if !covered(1) || covered(3) || !covered(5) || covered(7) { t.Fatalf("unexpected dash coverage: x1=%v x3=%v x5=%v x7=%v",covered(1),covered(3),covered(5),covered(7)) }
 }
 
+func TestRasterizePathStrokeMaskMeasuresDashesInUserSpaceUnderAffineTransforms(t *testing.T) {
+	// The dashed path and its explicit on-runs must rasterize identically under
+	// every CTM. This catches implementations that measure dash lengths after
+	// applying non-uniform scale or shear instead of along the user-space path.
+	cases := []struct {
+		name string
+		transform geometry.Matrix
+		tile Tile
+	}{
+		{
+			name: "non-uniform scale",
+			transform: geometry.Matrix{A: 2, D: 1},
+			tile: Tile{Width: 22, Height: 6},
+		},
+		{
+			name: "shear",
+			transform: geometry.Matrix{A: 1, B: 0.5, C: 0, D: 1},
+			tile: Tile{Width: 12, Height: 10},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dashed := &Path{
+				Stroke: true, StrokeWidth: 1, LineCap: LineCapButt,
+				LineJoin: LineJoinMiter, MiterLimit: 10,
+				DashPattern: []float64{2, 2},
+				Contours: []Contour{{Points: []geometry.Point{{X: 1, Y: 2}, {X: 9, Y: 2}}}},
+			}
+			explicitRuns := &Path{
+				Stroke: true, StrokeWidth: 1, LineCap: LineCapButt,
+				LineJoin: LineJoinMiter, MiterLimit: 10,
+				Contours: []Contour{
+					{Points: []geometry.Point{{X: 1, Y: 2}, {X: 3, Y: 2}}},
+					{Points: []geometry.Point{{X: 5, Y: 2}, {X: 7, Y: 2}}},
+				},
+			}
+			got := make([]byte, tc.tile.Width*tc.tile.Height)
+			want := make([]byte, len(got))
+			options := StrokeRasterOptions{SamplesPerAxis: 4}
+			if err := RasterizePathStrokeMask(dashed, tc.transform, tc.tile, options, got); err != nil {
+				t.Fatal(err)
+			}
+			if err := RasterizePathStrokeMask(explicitRuns, tc.transform, tc.tile, options, want); err != nil {
+				t.Fatal(err)
+			}
+			for i := range want {
+				if got[i] != want[i] {
+					t.Fatalf("transformed dashed mask differs from explicit user-space runs at pixel (%d,%d): got %d, want %d",
+						i%tc.tile.Width, i/tc.tile.Width, got[i], want[i])
+				}
+			}
+		})
+	}
+}
+
 func TestStrokeDashContoursEnforcesDerivedGeometryBudget(t *testing.T) {
 	contours:=[][]geometry.Point{{{X:0,Y:0},{X:100,Y:0}}}
 	if _,_,err:=strokeDashContours(contours,[]bool{false},[]float64{0.01,0.01},0,32);err==nil {
