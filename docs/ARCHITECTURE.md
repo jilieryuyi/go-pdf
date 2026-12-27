@@ -180,3 +180,13 @@ referenced array is also accepted. `PageContentStreamInfo` exposes encoded
 length and filter names, while `PageContentStream` returns a defensive copy of
 one stream's encoded bytes. Filter decoding, content-stream concatenation, and
 operator interpretation remain separate future stages.
+
+
+## Content operator parsing boundary
+
+The `internal/content` package converts decoded content bytes into ordered
+operator records with parsed operands and source offsets. It uses the syntax
+lexer and enforces token, nesting, per-operation operand, and operation-count
+limits. Unknown operators are retained. Inline image sections are rejected
+explicitly rather than allowing arbitrary binary payload to be mis-tokenized.
+Stream filter decoding and semantic operator interpretation remain separate.
