@@ -3183,5 +3183,6 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Copy parsed Stream.Data into an exact-length owned slice before releasing the read-window lease, preventing a small cached stream from pinning the entire progressive buffer.
 - Ensure every success, parse-error, read-error, and cancellation path releases its lease exactly once.
 - Add regression coverage proving the budget is zero after a completed stream-object resolution.
+- Make nested indirect /Length reads fail fast when their additional window cannot fit alongside the parent lease, avoiding self-deadlock.
 - Audit Stream.Data ownership: parsed stream payloads may alias the read window, so the cache's retained-byte estimate must not be mistaken for the temporary read-window budget.
 - Run the full suite and race detector before treating this batch as validated.

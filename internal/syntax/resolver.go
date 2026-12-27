@@ -206,7 +206,7 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 }
 
 // readAtWindowContext reserves aggregate read memory before allocating the buffer.
-func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, offset int64) ([]byte, int, error, func()) {
+func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, offset int64, waitForBudget bool) ([]byte, int, error, func()) {
 	if size <= 0 || size > int64(^uint(0)>>1) {
 		return nil, 0, fmt.Errorf("invalid source read window %d", size), func() {}
 	}
@@ -216,8 +216,14 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		return nil, 0, ctx.Err(), func() {}
 	}
 	defer func() { <-r.readSlots }()
-	if err := r.readBudget.acquire(ctx, size); err != nil {
-		return nil, 0, err, func() {}
+	var budgetErr error
+	if waitForBudget {
+		budgetErr = r.readBudget.acquire(ctx, size)
+	} else {
+		budgetErr = r.readBudget.tryAcquire(ctx, size)
+	}
+	if budgetErr != nil {
+		return nil, 0, budgetErr, func() {}
 	}
 	released := false
 	release := func() {
@@ -247,6 +253,20 @@ type sourceReadBudget struct {
 
 func newSourceReadBudget(limit int64) *sourceReadBudget {
 	return &sourceReadBudget{limit: limit, changed: make(chan struct{})}
+}
+
+func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
+	if err := ctx.Err(); err != nil { return err }
+	if size <= 0 || size > b.limit {
+		return fmt.Errorf("source read window %d exceeds aggregate byte budget %d", size, b.limit)
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.used > b.limit-size {
+		return fmt.Errorf("source read window %d cannot fit remaining aggregate byte budget %d (used %d of %d)", size, b.limit-b.used, b.used, b.limit)
+	}
+	b.used += size
+	return nil
 }
 
 func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
@@ -285,7 +305,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		if err := ctx.Err(); err != nil {
 			return IndirectObject{}, err
 		}
-		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(offset))
+		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(offset), true)
 		if err := ctx.Err(); err != nil {
 			releaseRead()
 			return IndirectObject{}, err
@@ -383,7 +403,7 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		if err := ctx.Err(); err != nil {
 			return 0, err
 		}
-		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(entry.Offset))
+		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(entry.Offset), false)
 		if err := ctx.Err(); err != nil {
 			releaseRead()
 			return 0, err

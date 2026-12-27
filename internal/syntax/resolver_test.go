@@ -621,3 +621,19 @@ func TestObjectResolverReleasesReadBudgetAfterParsing(t *testing.T) {
 	resolver.readBudget.mu.Unlock()
 	if used != 0 { t.Fatalf("read budget retained %d bytes after parse", used) }
 }
+
+
+func TestObjectResolverIndirectLengthDoesNotDeadlockReadBudget(t *testing.T) {
+	data := []byte("7 0 obj << /Length 8 0 R >> stream\nDATA\nendstream endobj\n8 0 obj 4 endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		8: {Kind: XRefInUse, Offset: uint64(bytes.Index(data, []byte("8 0 obj"))), Generation: 0},
+	}}, ResolverOptions{InitialReadBytes: int64(len(data)), MaxObjectBytes: int64(len(data)), MaxConcurrentReadBytes: int64(len(data))})
+	if err != nil { t.Fatal(err) }
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	_, err = resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
+	if err == nil || !strings.Contains(err.Error(), "cannot fit remaining aggregate byte budget") {
+		t.Fatalf("resolve error = %v, want explicit nested-read budget error", err)
+	}
+}

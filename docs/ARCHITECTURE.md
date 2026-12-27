@@ -370,3 +370,9 @@ Parsed stream payloads are copied into an exact-length owned slice before the
 temporary read-window lease is released. This prevents a small cached stream
 from pinning the entire progressive read-window backing array and keeps cache
 byte accounting aligned with the retained payload length.
+
+
+Indirect stream-length lookups occur while the containing object's read-window
+lease is held. These nested reads use a non-blocking budget reservation: if the
+combined parent and nested windows cannot fit, resolution returns a clear
+budget error instead of waiting forever for memory held by its own parent parse.
