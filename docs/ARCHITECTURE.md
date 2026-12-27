@@ -73,3 +73,11 @@ make check
 - 识别整数对象号、整数 generation 与关键字 `R` 组成的间接引用；对象号与 generation 越界时报错。
 - 字典键必须是 Name，重复键当前明确报错；Name/String 保留字节语义，不假设 UTF-8。
 - 当前仍不解析间接对象外层的 `obj/endobj`、Stream 原始数据、XRef、Trailer 或对象流；引用只建立值对象，不做解析/解引用。
+
+### Phase 1：间接对象封装（第三批实现）
+
+- `ParseIndirectObject` 识别对象号、generation、`obj`、一个原生对象体和 `endobj`。
+- 返回 `IndirectObject`，包含对象身份与原始输入切片中的起止偏移。
+- 对象号必须大于零；generation 必须位于 uint16 范围。
+- 遇到 `stream` 会显式返回“需要原始 Stream Parser”，不会错误地把二进制数据当普通 Token。
+- 尚未接入 XRef，也不从文件偏移随机读取对象。
