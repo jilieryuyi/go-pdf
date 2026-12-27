@@ -1,6 +1,7 @@
 package display
 
 import (
+	"math"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
