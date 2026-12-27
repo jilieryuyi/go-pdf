@@ -15,8 +15,9 @@ func FuzzStrokeDashContoursProducesFiniteBoundedRuns(f *testing.F) {
 	f.Add([]byte{0, 0, 0, 8, 8, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11})
 	f.Add([]byte{1, 1, 3, 0, 4, 0, 4, 255, 2, 7, 1, 8, 3, 9, 4, 10})
 	f.Add([]byte{2, 127, 2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13})
-	// Includes zero-valued entries while retaining a positive effective period.
+	// Exercise both zero-length on and off entries with a positive period.
 	f.Add([]byte{0, 0, 1, 0, 4, 0, 8, 0, 2, 0, 6, 0, 3, 0, 9, 0})
+	f.Add([]byte{0, 0, 1, 8, 0, 0, 8, 0, 2, 0, 6, 0, 3, 0, 9, 0})
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		if len(data) < 4 {
