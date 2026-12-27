@@ -235,6 +235,7 @@ func TestContentFiltersParsesDecodeParameters(t *testing.T) {
 			"Colors": syntax.Number(3),
 			"Columns": syntax.Number(64),
 			"BitsPerComponent": syntax.Number(8),
+			"EarlyChange": syntax.Number(0),
 		}},
 	)
 	if err != nil { t.Fatal(err) }
@@ -242,6 +243,9 @@ func TestContentFiltersParsesDecodeParameters(t *testing.T) {
 	if filters[0].Name != "ASCII85Decode" { t.Fatalf("first filter = %#v", filters[0]) }
 	if filters[1].Name != "FlateDecode" || filters[1].Predictor != 15 || filters[1].Colors != 3 || filters[1].Columns != 64 || filters[1].BitsPerComponent != 8 {
 		t.Fatalf("second filter = %#v", filters[1])
+	}
+	if filters[1].EarlyChange == nil || *filters[1].EarlyChange != 0 {
+		t.Fatalf("LZW EarlyChange parameter = %#v, want 0", filters[1].EarlyChange)
 	}
 }
 
