@@ -11,45 +11,71 @@ import (
 // source-only handle; OpenPDF additionally initializes the PDF object model
 // and page geometry.
 type Document struct {
-	mu sync.RWMutex
-	source io.ReaderAt
-	size int64
-	closer io.Closer
-	closed bool
-	budget *Budget
-	mode ParseMode
+	mu       sync.RWMutex
+	source   io.ReaderAt
+	size     int64
+	closer   io.Closer
+	closed   bool
+	budget   *Budget
+	mode     ParseMode
 	pdfState *pdfState
 }
 
 // Open opens a random-access PDF source without reading the entire file.
 // The source must remain valid until Document.Close.
 func Open(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
-	if r == nil { return nil, wrapError(ErrInvalidInput, "open", "Open", fmt.Errorf("nil ReaderAt")) }
-	if size < 0 { return nil, wrapError(ErrInvalidInput, "open", "Open", fmt.Errorf("negative source size")) }
+	if r == nil {
+		return nil, wrapError(ErrInvalidInput, "open", "Open", fmt.Errorf("nil ReaderAt"))
+	}
+	if size < 0 {
+		return nil, wrapError(ErrInvalidInput, "open", "Open", fmt.Errorf("negative source size"))
+	}
 	limits := opts.Limits.normalized()
 	if size > limits.MaxFileBytes {
-		return nil, &Error{Code: ErrResourceLimit, Stage: "open", Op: "Open", Offset: -1, Object: -1, Page: -1, Err: fmt.Errorf("file size %d exceeds limit %d", size, limits.MaxFileBytes)}
+		return nil, &Error{
+			Code: ErrResourceLimit, Stage: "open", Op: "Open",
+			Offset: -1, Object: -1, Page: -1,
+			Err: fmt.Errorf("file size %d exceeds limit %d", size, limits.MaxFileBytes),
+		}
 	}
 	if opts.Context != nil {
-		select { case <-opts.Context.Done(): return nil, opts.Context.Err(); default: }
+		select {
+		case <-opts.Context.Done():
+			return nil, opts.Context.Err()
+		default:
+		}
 	}
-	return &Document{source:r, size:size, budget:NewBudget(limits), mode:opts.Mode}, nil
+	return &Document{
+		source: r, size: size, budget: NewBudget(limits), mode: opts.Mode,
+	}, nil
 }
 
 // OpenFile opens a file using random access. The returned Document owns the file.
 func OpenFile(path string, opts OpenOptions) (*Document, error) {
 	f, err := os.Open(path)
-	if err != nil { return nil, wrapError(ErrIO, "open", "OpenFile", err) }
+	if err != nil {
+		return nil, wrapError(ErrIO, "open", "OpenFile", err)
+	}
 	st, err := f.Stat()
-	if err != nil { _ = f.Close(); return nil, wrapError(ErrIO, "stat", "OpenFile", err) }
+	if err != nil {
+		_ = f.Close()
+		return nil, wrapError(ErrIO, "stat", "OpenFile", err)
+	}
 	doc, err := Open(f, st.Size(), opts)
-	if err != nil { _ = f.Close(); return nil, err }
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
 	doc.closer = f
 	return doc, nil
 }
 
 // Size returns the source size in bytes.
-func (d *Document) Size() int64 { d.mu.RLock(); defer d.mu.RUnlock(); return d.size }
+func (d *Document) Size() int64 {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	return d.size
+}
 
 // Budget exposes the document's resource accounting for diagnostics and extensions.
 func (d *Document) Budget() *Budget { return d.budget }
@@ -58,9 +84,15 @@ func (d *Document) Budget() *Budget { return d.budget }
 func (d *Document) Close() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.closed { return nil }
+	if d.closed {
+		return nil
+	}
 	d.closed = true
-	if d.closer != nil { if err := d.closer.Close(); err != nil { return wrapError(ErrIO, "close", "Document.Close", err) } }
+	if d.closer != nil {
+		if err := d.closer.Close(); err != nil {
+			return wrapError(ErrIO, "close", "Document.Close", err)
+		}
+	}
 	return nil
 }
 
@@ -68,15 +100,31 @@ func (d *Document) Close() error {
 func (d *Document) ReadAt(p []byte, off int64) (int, error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
-	if d.closed { return 0, &Error{Code:ErrClosed, Stage:"io", Op:"ReadAt", Offset:off, Object:-1, Page:-1} }
-	if off < 0 || off > d.size { return 0, wrapError(ErrInvalidInput, "io", "ReadAt", fmt.Errorf("offset out of range")) }
+	if d.closed {
+		return 0, &Error{
+			Code: ErrClosed, Stage: "io", Op: "ReadAt",
+			Offset: off, Object: -1, Page: -1,
+		}
+	}
+	if off < 0 || off > d.size {
+		return 0, wrapError(ErrInvalidInput, "io", "ReadAt", fmt.Errorf("offset out of range"))
+	}
+
 	requested := len(p)
 	available := d.size - off
 	shortAtEOF := int64(requested) > available
-	if shortAtEOF { p = p[:available] }
+	if shortAtEOF {
+		p = p[:available]
+	}
 	n, err := d.source.ReadAt(p, off)
-	if err != nil && err != io.EOF { return n, wrapError(ErrIO, "io", "ReadAt", err) }
-	if shortAtEOF && n == len(p) { return n, io.EOF }
-	if n < len(p) && err == nil { return n, io.EOF }
+	if err != nil && err != io.EOF {
+		return n, wrapError(ErrIO, "io", "ReadAt", err)
+	}
+	if shortAtEOF && n == len(p) {
+		return n, io.EOF
+	}
+	if n < len(p) && err == nil {
+		return n, io.EOF
+	}
 	return n, err
 }
