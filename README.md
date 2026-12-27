@@ -375,3 +375,8 @@ The font package provides a unified Type 0 runtime model that combines Encoding/
 ### Type 0 PDF font dictionaries
 
 The font package can assemble a Type 0 runtime resource from a fully resolved PDF font dictionary, including descendant CIDFont metadata, CMaps, CID metrics, and optional CID-to-GID mapping. Filtered streams are decoded through an explicit bounded callback.
+
+ 
+### Page Type 0 font resources
+
+Use `Document.PageType0Font(pageIndex, resourceName, opts)` to resolve a named Type 0 font from inherited page resources. The document resolves indirect objects and decodes font streams using its bounded PDF filter pipeline and shared resource budget.
