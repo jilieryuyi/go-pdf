@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func makeTrueTypeMetricFixture() []byte {
+func putSignedFixture16(dst []byte, value int16) {\n\tbinary.BigEndian.PutUint16(dst, uint16(value))\n}\n\nfunc makeTrueTypeMetricFixture() []byte {
 	tables := []struct {
 		tag string
 		data []byte
@@ -18,8 +18,8 @@ func makeTrueTypeMetricFixture() []byte {
 	}
 	binary.BigEndian.PutUint32(tables[0].data[12:16], 0x5F0F3CF5)
 	binary.BigEndian.PutUint16(tables[0].data[18:20], 1000)
-	binary.BigEndian.PutUint16(tables[0].data[36:38], uint16(65516))
-	binary.BigEndian.PutUint16(tables[0].data[38:40], uint16(65336))
+	putSignedFixture16(tables[0].data[36:38], -20)
+	putSignedFixture16(tables[0].data[38:40], -200)
 	binary.BigEndian.PutUint16(tables[0].data[40:42], 900)
 	binary.BigEndian.PutUint16(tables[0].data[42:44], 800)
 	binary.BigEndian.PutUint16(tables[0].data[50:52], 0)
@@ -27,15 +27,15 @@ func makeTrueTypeMetricFixture() []byte {
 	binary.BigEndian.PutUint16(tables[1].data[4:6], 3)
 	binary.BigEndian.PutUint32(tables[2].data[:4], 0x00010000)
 	binary.BigEndian.PutUint16(tables[2].data[4:6], 800)
-	binary.BigEndian.PutUint16(tables[2].data[6:8], uint16(65336))
+	putSignedFixture16(tables[2].data[6:8], -200)
 	binary.BigEndian.PutUint16(tables[2].data[34:36], 2)
 	// GID 0: advance 500, bearing -10; GID 1: advance 600, bearing 20.
 	binary.BigEndian.PutUint16(tables[3].data[0:2], 500)
-	binary.BigEndian.PutUint16(tables[3].data[2:4], uint16(65526))
+	putSignedFixture16(tables[3].data[2:4], -10)
 	binary.BigEndian.PutUint16(tables[3].data[4:6], 600)
 	binary.BigEndian.PutUint16(tables[3].data[6:8], 20)
 	// GID 2 reuses the final advance width (600), with its own bearing.
-	binary.BigEndian.PutUint16(tables[3].data[8:10], uint16(65506))
+	putSignedFixture16(tables[3].data[8:10], -30)
 	binary.BigEndian.PutUint16(tables[3].data[10:12], 40)
 	// The fixture includes two bytes of table alignment padding.
 	tables[3].data[10] = 0xAA
@@ -100,7 +100,7 @@ func TestParseTrueTypeMetricsRejectsMalformedTables(t *testing.T) {
 	}{
 		{"bad head magic", func(data []byte) { binary.BigEndian.PutUint32(data[76+12:76+16], 0) }},
 		{"invalid units per em", func(data []byte) { binary.BigEndian.PutUint16(data[76+18:76+20], 1) }},
-		{"inverted bounding box", func(data []byte) { binary.BigEndian.PutUint16(data[76+40:76+42], uint16(65506)) }},
+		{"inverted bounding box", func(data []byte) { putSignedFixture16(data[76+40:76+42], -30) }},
 		{"invalid loca format", func(data []byte) { binary.BigEndian.PutUint16(data[76+50:76+52], 2) }},
 		{"zero glyph count", func(data []byte) { binary.BigEndian.PutUint16(data[130+4:130+6], 0) }},
 		{"invalid hmetric count", func(data []byte) { binary.BigEndian.PutUint16(data[162+34:162+36], 4) }},
