@@ -104,6 +104,17 @@ type ClipRegion struct {
 	EvenOdd bool
 }
 
+func cloneClipRegions(regions []ClipRegion) []ClipRegion {
+	out := make([]ClipRegion, len(regions))
+	for i, region := range regions {
+		out[i] = ClipRegion{Contours: make([]Contour, len(region.Contours)), EvenOdd: region.EvenOdd}
+		for j, contour := range region.Contours {
+			out[i].Contours[j] = Contour{Points: append([]geometry.Point(nil), contour.Points...), Closed: contour.Closed}
+		}
+	}
+	return out
+}
+
 // Contour is an ordered polyline. Closed indicates an explicit or implicit
 // closure (the latter occurs for PDF fill and clipping operations).
 type Contour struct {
