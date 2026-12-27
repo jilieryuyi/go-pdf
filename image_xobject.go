@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	pdfimage "github.com/jilieryuyi/go-pdf/internal/image"
 	"github.com/jilieryuyi/go-pdf/internal/content"
+	pdfimage "github.com/jilieryuyi/go-pdf/internal/image"
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
@@ -17,6 +17,7 @@ type ImageXObjectOptions struct {
 	MaxObjectNodes int
 	MaxMetadataBytes int64
 	MaxEncodedBytes int64
+	MaxPixels int64
 	MaxSampleBytes int64
 	MaxPixelBytes int64
 }
@@ -79,6 +80,18 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 	if subtype, ok := stream.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return nil, wrapError(ErrUnsupported, "image-object", "DecodePageImageXObject", fmt.Errorf("XObject /%s is not a /Subtype /Image", resourceName))
 	}
+	if rawMask, exists := stream.Dictionary["Mask"]; exists {
+		if _, isNull := rawMask.(syntax.Null); !isNull {
+			return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("image /Mask color-key or explicit masks are not yet supported"))
+		}
+	}
+	if rawMask, exists := stream.Dictionary["SMask"]; exists {
+		if name, isNone := rawMask.(syntax.Name); !isNone || string(name) != "None" {
+			if _, isNull := rawMask.(syntax.Null); !isNull {
+				return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("image /SMask soft masks are not yet supported"))
+			}
+		}
+	}
 	if opts.MaxEncodedBytes <= 0 { opts.MaxEncodedBytes = 64 << 20 }
 	if int64(len(stream.Data)) > opts.MaxEncodedBytes {
 		return nil, &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Offset: int64(stream.DataOffset), Object: int64(ref.ObjectNumber), Page: pageIndex, Err: fmt.Errorf("encoded image bytes %d exceed limit %d", len(stream.Data), opts.MaxEncodedBytes)}
@@ -119,7 +132,9 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 	filters, err := contentFilters(nil, filterValue, paramsValue)
 	if err != nil { return nil, wrapError(ErrUnsupported, "image-filter", "DecodePageImageXObject", err) }
 
-	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{MaxSampleBytes: opts.MaxSampleBytes})
+	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
+		MaxPixels: opts.MaxPixels, MaxSampleBytes: opts.MaxSampleBytes,
+	})
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-dictionary", "DecodePageImageXObject", err) }
 	if spec.ImageMask {
 		return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("image masks require graphics-state paint color"))
@@ -133,6 +148,10 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 	}
 	pixelLimit := opts.MaxPixelBytes
 	if pixelLimit <= 0 { pixelLimit = 512 << 20 }
+	pixelCount := int64(spec.Width) * int64(spec.Height)
+	if pixelCount > pixelLimit/4 {
+		return nil, &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Offset: int64(stream.DataOffset), Object: int64(ref.ObjectNumber), Page: pageIndex, Err: fmt.Errorf("RGBA image needs %d bytes, budget is %d", pixelCount*4, pixelLimit)}
+	}
 	pixels, err := pdfimage.ConvertInlineSamples(spec, dictionary, samples, pdfimage.PixelOptions{MaxPixelBytes: pixelLimit})
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-pixels", "DecodePageImageXObject", err) }
 	if err := ctx.Err(); err != nil { return nil, err }
