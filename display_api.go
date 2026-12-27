@@ -184,7 +184,7 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, text)
-	if err := applyTextClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
+	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
 
@@ -202,10 +202,10 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	return merged, nil
 }
 
-// applyTextClipState carries deferred text clipping through the merged
-// operator stream. q/Q save and restore only text clips here; ordinary path
-// clipping snapshots are already captured by TracePagePaths.
-func applyTextClipState(commands []display.Command, operations []ContentOperation, maxDepth int) error {
+// applyCombinedClipState replays q/Q and all emitted clip commands over the
+// merged operator stream. This gives text glyphs the same active path clips
+// as ordinary paths and preserves text-clip lifetime across graphics restores.
+func applyCombinedClipState(commands []display.Command, operations []ContentOperation, maxDepth int) error {
 	if maxDepth == 0 { maxDepth = 256 }
 	if maxDepth < 0 {
 		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state depth cannot be negative"))
@@ -239,8 +239,8 @@ func applyTextClipState(commands []display.Command, operations []ContentOperatio
 			}
 		case display.KindPath:
 			if command.Path != nil {
-				command.Path.ActiveClips = append(command.Path.ActiveClips, cloneDisplayClipRegions(active)...)
-				if command.Path.TextClip {
+				command.Path.ActiveClips = cloneDisplayClipRegions(active)
+				if command.Path.Clip {
 					active = append(active, display.ClipRegion{
 						Contours: cloneDisplayContours(command.Path.Contours),
 						EvenOdd: command.Path.ClipEvenOdd,
