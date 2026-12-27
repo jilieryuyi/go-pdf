@@ -26,13 +26,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Workspace preflight
-        working-directory: ${{ github.workspace }}
+        working-directory: ${{ runner.temp }}
         shell: bash
         run: |
           printf 'Initial PWD=%s\n' "$PWD"
           printf 'GITHUB_WORKSPACE=%s\n' "$GITHUB_WORKSPACE"
-          test -d "$GITHUB_WORKSPACE"
-          test -f "$GITHUB_WORKSPACE/go.mod"
+          if [[ ! -d "$GITHUB_WORKSPACE" ]]; then
+            printf 'ERROR: GITHUB_WORKSPACE is not a directory: %s\\n' "$GITHUB_WORKSPACE"
+            exit 1
+          fi
+          if [[ ! -f "$GITHUB_WORKSPACE/go.mod" ]]; then
+            printf 'ERROR: go.mod is missing under GITHUB_WORKSPACE: %s\\n' "$GITHUB_WORKSPACE"
+            ls -la "$GITHUB_WORKSPACE"
+            exit 1
+          fi
           printf 'Repository root: '
           git -C "$GITHUB_WORKSPACE" rev-parse --show-toplevel
           printf 'Tracked Go files: '
