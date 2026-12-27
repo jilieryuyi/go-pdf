@@ -5101,3 +5101,13 @@ No source implementation is considered integrated merely because it appears in t
 - Validate DecodeParms integer values and reject unknown keys, malformed arrays, and unsupported filters.
 - Bound encoded input and decoded sample bytes, expose a caller reservation callback for aggregate temporary filter/predictor memory, then require the decoded result to match the dimension-derived packed sample length exactly.
 - Status: filter parsing, Flate/PNG-predictor integration, output-length checks, regression tests, and a filter-parser fuzz target committed. JPEG-family/JBIG2 image codecs, color conversion, resource resolution, and runtime test execution remain pending.
+
+
+### 306. Convert decoded inline-image samples to RGBA pixels
+
+- Expand packed 1/2/4/8/16-bit samples row-by-row, respecting byte padding at each row boundary.
+- Apply the image Decode array and convert DeviceGray, DeviceRGB, DeviceCMYK, and Indexed palette samples to RGBA8.
+- Validate sample/spec consistency and bound the output allocation before creating the pixel buffer.
+- Keep image-mask painting outside this layer because the mask's paint color comes from graphics state; reject it explicitly rather than inventing a color.
+- Add regressions for Decode inversion, sub-byte packing, Indexed palettes, malformed arrays, sample lengths, and output budgets.
+- Status: conversion API and regression tests committed; runtime Go verification remains pending.
