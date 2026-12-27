@@ -3021,3 +3021,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 描边图形状态随 `q/Q` 保存恢复，虚线数组深拷贝；线宽、虚线长度和相位在绘制时按当前 CTM 的最大奇异值转换为页面空间。
 - DisplayList 保留描边样式，并按半线宽及斜接限制保守扩张包围盒。
 - 当前交付的是描边状态与保守 bounds，不是完整描边轮廓三角化或栅格化。
+
+
+## 79. Compile regression cleanup: Document import and Object Stream fixture
+
+- Remove the unused `context` import from `document.go`; cancellation remains handled through `OpenOptions.Context` in the existing implementation, without requiring a package-level import in this file.
+- Pass the conditional `/Filter /FlateDecode` fragment to the Object Stream test fixture's `fmt.Sprintf` call. This fixes the unused local and ensures compressed fixtures actually declare their Flate filter.
+- Regression reported by the full-package compiler; repository CI must confirm the complete suite after these fixes.
