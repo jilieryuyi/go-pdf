@@ -41,8 +41,9 @@ type strokeSegment struct {
 }
 
 // RasterizePathStrokeMask rasterizes a flattened stroked path into an 8-bit
-// coverage mask. StrokeWidth and contours are in default user space;
-// transform maps them to target space. The current implementation supports
+// coverage mask. Positive StrokeWidth and contours are in default user space;
+// transform maps them to target space. A zero StrokeWidth uses the PDF hairline
+// rule (one target-space unit). The current implementation supports
 // solid strokes and PDF Butt/Round/ProjectingSquare caps plus Miter/Round/Bevel
 // joins. Dash patterns are segmented into bounded on-runs before stroke
 // geometry is evaluated.
@@ -357,6 +358,11 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 
 func transformHairlinePath(source *Path, transform geometry.Matrix, maxElements int) (*Path, error) {
 	if source == nil { return nil, fmt.Errorf("nil hairline path") }
+	for _, value := range [...]float64{transform.A, transform.B, transform.C, transform.D, transform.E, transform.F} {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return nil, fmt.Errorf("hairline transform contains non-finite coefficients")
+		}
+	}
 	if maxElements <= 0 { maxElements = DefaultMaxStrokeGeometryElements }
 	used := 0
 	charge := func(count int) error {
