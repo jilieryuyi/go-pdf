@@ -3435,3 +3435,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Retain a relative conditioning threshold and reject inverse or translated-offset overflow.
 - Add tests for uniformly small/large transforms, singular and ill-conditioned matrices, NaN/Inf coefficients, and overflow.
 - Document that the check is a conservative floating-point validity guard, not arbitrary-precision arithmetic.
+
+
+## 126. Validate page geometry and device transforms
+
+- Add an explicit PageInfo validation boundary for finite and non-degenerate page boxes, CropBox containment, rotation, and the PDF UserUnit range.
+- Reject scaled page dimensions and DPI-composed device matrices that overflow floating-point values.
+- Preserve the existing DisplaySize signature; document validation requirements for caller-constructed PageInfo values.
+- Add invalid geometry and transform-overflow regression tests.
