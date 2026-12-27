@@ -52,9 +52,14 @@ func TrueTypePreciseGlyphToPDF(
 	if err != nil {
 		return nil, fmt.Errorf("transform TrueType outline to PDF user space: %w", err)
 	}
+	advanceWidth := float64(metric.AdvanceWidth) * scale
+	leftSideBearing := float64(metric.LeftSideBearing) * scale
+	if !isFiniteTrueType(advanceWidth) || !isFiniteTrueType(leftSideBearing) {
+		return nil, fmt.Errorf("TrueType PDF horizontal metric conversion produced a non-finite value")
+	}
 	return &TrueTypePDFGlyph{
 		Path: path,
-		AdvanceWidth: float64(metric.AdvanceWidth) * scale,
-		LeftSideBearing: float64(metric.LeftSideBearing) * scale,
+		AdvanceWidth: advanceWidth,
+		LeftSideBearing: leftSideBearing,
 	}, nil
 }
