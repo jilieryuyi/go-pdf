@@ -1,0 +1,48 @@
+package display
+
+import (
+	"errors"
+	"math"
+	"reflect"
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+func spatialCommand(x0,y0,x1,y1 float64) Command {
+	return Command{Bounds:geometry.Rect{Min:geometry.Point{X:x0,Y:y0},Max:geometry.Point{X:x1,Y:y1}}}
+}
+
+func TestSpatialIndexQueryMatchesBruteForce(t *testing.T) {
+	list:=&List{Commands:[]Command{spatialCommand(0,0,10,10),spatialCommand(20,20,30,30),spatialCommand(10,2,15,8),spatialCommand(-5,-5,-1,-1),spatialCommand(8,8,12,12)}}
+	index,err:=NewSpatialIndex(list,0); if err!=nil { t.Fatal(err) }
+	query:=geometry.Rect{Min:geometry.Point{X:10,Y:5},Max:geometry.Point{X:11,Y:9}}
+	got,err:=index.Query(query); if err!=nil { t.Fatal(err) }
+	want:=[]int{0,2,4}; if !reflect.DeepEqual(got,want) { t.Fatalf("Query()=%v, want %v",got,want) }
+}
+
+func TestSpatialIndexEmptyAndEdgeIntersection(t *testing.T) {
+	empty,err:=NewSpatialIndex(nil,1); if err!=nil { t.Fatal(err) }
+	got,err:=empty.Query(geometry.Rect{}); if err!=nil || len(got)!=0 { t.Fatalf("empty query=%v, err=%v",got,err) }
+	index,err:=NewSpatialIndex(&List{Commands:[]Command{spatialCommand(0,0,1,1)}},1); if err!=nil { t.Fatal(err) }
+	got,err=index.Query(geometry.Rect{Min:geometry.Point{X:1,Y:1},Max:geometry.Point{X:2,Y:2}})
+	if err!=nil || !reflect.DeepEqual(got,[]int{0}) { t.Fatalf("edge query=%v, err=%v",got,err) }
+}
+
+func TestSpatialIndexRejectsInvalidBoundsAndQueries(t *testing.T) {
+	for _,bounds:=range []geometry.Rect{
+		{Min:geometry.Point{X:math.NaN()},Max:geometry.Point{X:1,Y:1}},
+		{Min:geometry.Point{X:2,Y:0},Max:geometry.Point{X:1,Y:1}},
+		{Min:geometry.Point{X:0,Y:0},Max:geometry.Point{X:math.Inf(1),Y:1}},
+	} {
+		if _,err:=NewSpatialIndex(&List{Commands:[]Command{{Bounds:bounds}}},0); err==nil { t.Fatalf("accepted invalid bounds: %#v",bounds) }
+	}
+	index,err:=NewSpatialIndex(&List{Commands:[]Command{spatialCommand(0,0,1,1)}},0); if err!=nil { t.Fatal(err) }
+	if _,err=index.Query(geometry.Rect{Min:geometry.Point{X:math.NaN()},Max:geometry.Point{X:1,Y:1}}); err==nil { t.Fatal("accepted non-finite query") }
+}
+
+func TestSpatialIndexEnforcesNodeBudget(t *testing.T) {
+	list:=&List{Commands:[]Command{spatialCommand(0,0,1,1),spatialCommand(2,2,3,3)}}
+	if _,err:=NewSpatialIndex(list,2); !errors.Is(err,ErrSpatialIndexResourceLimit) { t.Fatalf("node budget error=%v",err) }
+	if _,err:=NewSpatialIndex(list,3); err!=nil { t.Fatalf("exact node budget rejected: %v",err) }
+}
