@@ -96,6 +96,9 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		ReserveDecodedBytes: func(n int64) (func(), error) {
 			return doc.budget.ReserveLease("decoded_bytes", n)
 		},
+		ReserveCachedBytes: func(n int64) (func(), error) {
+			return doc.budget.ReserveLease("cache_bytes", n)
+		},
 	})
 	if err != nil {
 		return fail(wrapError(ErrMalformedPDF, "objects", "OpenPDF", err))
