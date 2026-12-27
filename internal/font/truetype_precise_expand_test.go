@@ -575,3 +575,24 @@ func TestTrueTypePreciseGlyphPathMidpointAvoidsFiniteCoordinateOverflow(t *testi
 	}
 }
 
+func TestTrueTypePreciseGlyphPathMidpointPreservesSubnormalValues(t *testing.T) {
+	minSubnormal := math.SmallestNonzeroFloat64
+	for _, value := range []float64{minSubnormal, -minSubnormal} {
+		glyph := &TrueTypePreciseGlyph{
+			NumberOfContours: 1,
+			Points: []TrueTypePreciseGlyphPoint{
+				{X: value, Y: value, OnCurve: false},
+				{X: value, Y: value, OnCurve: false},
+			},
+			ContourEnds: []uint16{1},
+		}
+		path, err := TrueTypePreciseGlyphPath(glyph)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := path.Segments[0].End; got != (TrueTypePathPoint{X: value, Y: value}) {
+			t.Fatalf("midpoint of equal subnormal coordinates = %+v; want (%g,%g)", got, value, value)
+		}
+	}
+}
+
