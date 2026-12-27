@@ -130,3 +130,47 @@ func TestParseTrueTypeCompositeGlyphRejectsMalformedRecords(t *testing.T) {
 		})
 	}
 }
+
+
+func parseCompositeFixtureWithLongLoca(t *testing.T, glyphData []byte) (*TrueTypeCompositeGlyph, error) {
+	t.Helper()
+	if uint64(len(glyphData)) > uint64(^uint32(0)) {
+		t.Fatal("composite fixture exceeds uint32")
+	}
+	locaData := make([]byte, 16)
+	for i := 1; i < 4; i++ {
+		binary.BigEndian.PutUint32(locaData[i*4:i*4+4], uint32(len(glyphData)))
+	}
+	data, metrics := makeLocaFixture(1, locaData, uint32(len(glyphData)))
+	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
+	copy(data[glyfOffset:glyfOffset+uint32(len(glyphData))], glyphData)
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	loca, err := ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ParseTrueTypeCompositeGlyph(sfnt, loca, 0, TrueTypeCompositeOptions{})
+}
+
+func TestParseTrueTypeCompositeGlyphPaddingByte(t *testing.T) {
+	base := compositeGlyphFixture(0, 1, []byte{0, 0}, nil, nil)
+	for _, tc := range []struct {
+		name string
+		padding byte
+		wantErr bool
+	}{
+		{name: "zero alignment padding", padding: 0},
+		{name: "non-zero alignment padding", padding: 0x7F, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			glyphData := append(append([]byte(nil), base...), tc.padding)
+			_, err := parseCompositeFixtureWithLongLoca(t, glyphData)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("ParseTrueTypeCompositeGlyph error = %v, wantErr %v", err, tc.wantErr)
+			}
+		})
+	}
+}
