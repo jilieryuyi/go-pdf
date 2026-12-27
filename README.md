@@ -507,3 +507,11 @@ Affine fill-raster regression tests compare fill and active-clip coverage under 
 
 
 Stroke dash-array entries also consume the aggregate stroke geometry budget. This bounds the cost of scanning large patterns and skipping zero-length dash/gap entries, including on empty paths.
+
+### Type 0 text-showing operator coverage
+
+The bounded `TracePageText` path handles `Tj`, `TJ`, and the PDF single-quote
+and double-quote text-showing operators. Quote operators apply line leading
+and, for the double-quote form, update word/character spacing before emitting
+glyph events. This is still a Type 0 text-tracing subset, not a complete
+content interpreter or a general simple-font text extractor.
