@@ -99,9 +99,7 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 		case "ET":
 			if len(op.Operands) != 0 { return nil, pageTextError(op, "ET must not have operands") }
 			if !inText { return nil, pageTextError(op, "ET without BT") }
-			for i := textObjectStartEvent; i < len(events); i++ {
-				events[i].TextObjectEndOffset = op.Offset
-			}
+			markTextObjectEnd(events, textObjectStartEvent, op.Offset)
 			inText = false
 		case "Tf":
 			if !inText { return nil, pageTextError(op, "Tf outside a text object") }
@@ -259,6 +257,14 @@ func (state *pageTextState) restoreGraphicsSnapshot(saved pageTextGraphicsState)
 	state.horizontalScale, state.leading = saved.horizontalScale, saved.leading
 	state.rise, state.renderingMode = saved.rise, saved.renderingMode
 	state.ctm = saved.ctm
+}
+
+func markTextObjectEnd(events []TextGlyphEvent, startEvent, endOffset int) {
+	if startEvent < 0 { startEvent = 0 }
+	if startEvent > len(events) { return }
+	for i := startEvent; i < len(events); i++ {
+		events[i].TextObjectEndOffset = endOffset
+	}
 }
 
 func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op ContentOperation, data []byte, max int) error {
