@@ -106,9 +106,14 @@ func TestCommandIndicesForTileValidatesSnapshotTileAndLimit(t *testing.T) {
 	if _, err := CommandIndicesForTile(list, index, Tile{X: int(^uint(0)>>1), Width: 1, Height: 1}, 1); err == nil {
 		t.Fatal("accepted overflowing tile rectangle")
 	}
-	list.Commands = append(list.Commands, spatialCommand(2, 2, 3, 3))
-	if _, err := CommandIndicesForTile(list, index, Tile{Width: 1, Height: 1}, 1); err == nil {
-		t.Fatal("accepted index built for a different list length")
+	otherList := &List{Commands: []Command{spatialCommand(0, 0, 1, 1)}}
+	if _, err := CommandIndicesForTile(otherList, index, Tile{Width: 1, Height: 1}, 1); err == nil {
+		t.Fatal("accepted index built for a different list snapshot")
+	}
+	plainIndex, err := NewSpatialIndex(list, 0)
+	if err != nil { t.Fatal(err) }
+	if _, err := CommandIndicesForTile(list, plainIndex, Tile{Width: 1, Height: 1}, 1); err == nil {
+		t.Fatal("accepted source-space index for target-space tile query")
 	}
 }
 
