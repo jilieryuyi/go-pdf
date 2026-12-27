@@ -926,3 +926,43 @@ func TestPointOnStrokeSegmentPreservesOrdinaryCapBoundaries(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPointOnStrokeSegmentRejectsNonFiniteAndDegenerateInputs(t *testing.T) {
+	valid := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{X: 1},
+		length: 1, dx: 1, dy: 0,
+	}
+	cases := []struct {
+		name string
+		point geometry.Point
+		segment strokeSegment
+		radius float64
+	}{
+		{"nan_sample", geometry.Point{X: math.NaN(), Y: 0}, valid, 1},
+		{"infinite_sample", geometry.Point{X: math.Inf(1), Y: 0}, valid, 1},
+		{"nan_radius", geometry.Point{}, valid, math.NaN()},
+		{"infinite_radius", geometry.Point{}, valid, math.Inf(1)},
+		{"negative_radius", geometry.Point{}, valid, -1},
+		{"zero_length_segment", geometry.Point{}, strokeSegment{a: geometry.Point{}, b: geometry.Point{}, dx: 1, dy: 0}, 1},
+		{"nan_direction", geometry.Point{}, strokeSegment{a: geometry.Point{}, b: geometry.Point{X: 1}, length: 1, dx: math.NaN(), dy: 0}, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if pointOnStrokeSegment(tc.point, tc.segment, tc.radius, LineCapRound, true, true) {
+				t.Fatal("accepted non-finite or degenerate stroke segment input")
+			}
+		})
+	}
+}
+
+func TestPointOnStrokeSegmentHandlesSmallestRepresentableLength(t *testing.T) {
+	tiny := math.SmallestNonzeroFloat64
+	segment := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{X: tiny},
+		length: tiny, dx: 1, dy: 0,
+	}
+	if !pointOnStrokeSegment(geometry.Point{X: tiny}, segment, 0, LineCapButt, false, false) {
+		t.Fatal("rejected endpoint of the smallest representable non-zero segment")
+	}
+}
