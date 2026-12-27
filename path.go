@@ -196,12 +196,13 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 			stroke:=op.Name=="S"||op.Name=="s"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			fill:=op.Name=="f"||op.Name=="F"||op.Name=="f*"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			evenOdd:=op.Name=="f*"||op.Name=="B*"||op.Name=="b*"
-			// The first clip establishes the baseline for the first trace
-			// record. Later clip paths are recorded against the previously
-			// active clip, then become active for subsequent paths.
-			clipSeeded := pendingClip && len(activeClips) == 0
-			if clipSeeded {
-				activeClips = append(activeClips, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
+			// A clip path takes effect at the end of the path. For trace
+			// consumers, include the first clip in its own baseline snapshot;
+			// later clip paths are recorded against the previously active
+			// intersection and only then extend it.
+			clipsForPaint := cloneClipRegions(activeClips)
+			if pendingClip && len(clipsForPaint) == 0 {
+				clipsForPaint = append(clipsForPaint, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
 			}
 			if len(segments)>0||pendingClip {
 				paintStrokeStyle:=cloneStrokeStyle(strokeStyle)
@@ -214,11 +215,11 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 				paints=append(paints,PathPaint{
 					Segments:append([]PathSegment(nil),segments...),Stroke:stroke,Fill:fill,
 					EvenOdd:evenOdd,Clip:pendingClip,ClipEvenOdd:pendingEvenOdd,
-					ActiveClips:cloneClipRegions(activeClips),StrokeStyle:paintStrokeStyle,
+					ActiveClips:clipsForPaint,StrokeStyle:paintStrokeStyle,
 					Operator:op.Name,Offset:op.Offset,
 				})
 			}
-			if pendingClip && !clipSeeded {
+			if pendingClip {
 				activeClips = append(activeClips, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
 			}
 			segments=segments[:0];hasCurrent,hasSubpath=false,false;pendingClip,pendingEvenOdd=false,false
