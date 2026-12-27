@@ -1425,3 +1425,11 @@ intervals. A source code cannot be declared both as an individual mapping and
 as part of a range in the same mapping domain. The check uses ordered interval
 search rather than expanding ranges, preserving bounded memory use for large
 CMaps.
+
+## TrueType glyf record padding
+
+The `loca` range for a glyph may include up to three zero-valued alignment
+bytes after its logical simple-glyph payload. The parser accepts this bounded
+padding for both empty-point and coordinate-bearing simple glyphs, while
+rejecting non-zero trailing data and suffixes longer than three bytes. This
+keeps strict payload validation compatible with padded `glyf` records.
