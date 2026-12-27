@@ -3754,6 +3754,7 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Split subpaths into on-runs while preserving continuity across vertices and merging runs across closed seams.
 - Route dash-run endpoints through the configured line-cap behavior and retain joins at original vertices.
 - Add focused tests for phase, zero entries, closed seams, and invalid patterns.
+- The bounded segmentation helper is an internal groundwork only; the public stroke rasterizer continues to reject dashed paths until end-to-end raster output and dedicated conformance tests are integrated.
 
 
 ## 164. Bound derived dash geometry and floating-point progress
