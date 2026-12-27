@@ -67,13 +67,13 @@ func readBounded(reader io.Reader, limit int64) ([]byte, error) {
 }
 
 func decodeASCIIHex(data []byte, limit int64) ([]byte, error) {
-	capacity := len(data)/2
+	capacity := len(data) / 2
 	if int64(capacity) > limit { capacity = int(limit) }
 	out := make([]byte, 0, capacity)
 	high := -1
-	ended := false
-	for _, b := range data {
-		if b == '>' { ended = true; break }
+	terminator := -1
+	for index, b := range data {
+		if b == '>' { terminator = index; break }
 		if b == 0 || b == 9 || b == 10 || b == 12 || b == 13 || b == 32 { continue }
 		v, ok := hexNibble(b)
 		if !ok { return nil, fmt.Errorf("invalid ASCIIHex byte 0x%02x", b) }
@@ -82,7 +82,12 @@ func decodeASCIIHex(data []byte, limit int64) ([]byte, error) {
 		high = -1
 		if int64(len(out)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
 	}
-	if !ended { return nil, fmt.Errorf("ASCIIHex stream is missing > terminator") }
+	if terminator < 0 { return nil, fmt.Errorf("ASCIIHex stream is missing > terminator") }
+	for _, b := range data[terminator+1:] {
+		if b != 0 && b != 9 && b != 10 && b != 12 && b != 13 && b != 32 {
+			return nil, fmt.Errorf("non-whitespace data after ASCIIHex terminator")
+		}
+	}
 	if high >= 0 { out = append(out, byte(high<<4)) }
 	if int64(len(out)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
 	return out, nil
