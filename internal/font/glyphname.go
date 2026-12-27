@@ -4473,6 +4473,11 @@ func GlyphNameToUnicode(name string) (string, bool) {
 	if name == "" || len(name) > 127 {
 		return "", false
 	}
+	// Resolve literal punctuation names (notably "." and "_") before
+	// interpreting dot suffixes or underscore composites.
+	if value, ok := glyphNameComponent(name); ok {
+		return value, true
+	}
 	if dot := strings.IndexByte(name, '.'); dot >= 0 {
 		name = name[:dot]
 	}
