@@ -26,7 +26,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Workspace preflight
-        working-directory: ${{ runner.temp }}
         shell: bash
         run: |
           printf 'Initial PWD=%s\n' "$PWD"
@@ -49,7 +48,6 @@ jobs:
           go-version: ${{ matrix.go }}
           cache: false
       - name: Format Go sources before validation
-        working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           while IFS= read -r -d '' file; do
