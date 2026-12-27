@@ -3762,3 +3762,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Charge generated dash points, run descriptors, and closed-seam merge copies against the stroke geometry budget.
 - Reject dash intervals that cannot advance either path distance or representable coordinates.
 - Verify dense patterns fail deterministically before unbounded allocation or iteration.
+
+
+## 165. Verify dashed-stroke rejection through RGBA output
+
+- Exercise the public stroke-to-RGBA pipeline with a non-empty dash pattern.
+- Require explicit rejection to propagate from mask rasterization.
+- Verify both caller-owned RGBA destination and mask scratch buffers remain unchanged on failure.
