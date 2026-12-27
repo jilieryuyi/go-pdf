@@ -172,3 +172,29 @@ func TestReadObjectStreamBoundedAllowsEmptyPayload(t *testing.T) {
 		t.Fatalf("empty decoded payload len/cap = %d/%d, want 0/0", len(got), cap(got))
 	}
 }
+
+func TestObjectStreamRejectsImpossibleMemberCountBeforeHeaderScan(t *testing.T) {
+	stream := Stream{Dictionary: Dictionary{
+		"Type": Name("ObjStm"),
+		"N": Number(100000),
+		"First": Number(3),
+	}, Data: []byte("5 0 42")}
+	if _, err := parseObjectStreamDecoded(stream, stream.Data, 5, 0, ObjectStreamOptions{}); err == nil || !strings.Contains(err.Error(), "cannot fit in /First") {
+		t.Fatalf("parse impossible object stream header error = %v, want /N and /First consistency error", err)
+	}
+}
+
+func TestObjectStreamHeaderScanKeepsRequestedMemberWithoutIndexArrays(t *testing.T) {
+	stream := Stream{Dictionary: Dictionary{
+		"Type": Name("ObjStm"),
+		"N": Number(2),
+		"First": Number(8),
+	}, Data: []byte("7 0 8 4 null true")}
+	value, err := parseObjectStreamDecoded(stream, stream.Data, 8, 1, ObjectStreamOptions{MaxDecodedBytes: 64})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value != Boolean(true) {
+		t.Fatalf("second member = %#v, want true", value)
+	}
+}
