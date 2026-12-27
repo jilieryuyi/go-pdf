@@ -11,6 +11,7 @@ type ParserOptions struct {
 	MaxArrayElements int
 	MaxDictEntries   int
 	MaxObjects       int
+	MaxStreamBytes   int
 }
 
 type Parser struct {
@@ -25,6 +26,7 @@ func NewParser(data []byte, opts ParserOptions) *Parser {
 	if opts.MaxArrayElements <= 0 { opts.MaxArrayElements = 1 << 20 }
 	if opts.MaxDictEntries <= 0 { opts.MaxDictEntries = 1 << 20 }
 	if opts.MaxObjects <= 0 { opts.MaxObjects = 2_000_000 }
+	if opts.MaxStreamBytes <= 0 { opts.MaxStreamBytes = 512 << 20 }
 	return &Parser{lexer:NewLexer(data,opts.Lexer),opts:opts}
 }
 
@@ -119,8 +121,8 @@ func (p *Parser) next() (Token,error) {
 	return p.lexer.Next()
 }
 
-// ParseIndirectObject parses a numbered object wrapper. Stream bodies are
-// deliberately rejected until the dedicated bounded raw-stream reader lands.
+// ParseIndirectObject parses a numbered object wrapper. Stream data is read
+// by its declared direct /Length and is never passed through the token lexer.
 func ParseIndirectObject(data []byte, opts ParserOptions) (IndirectObject, error) {
 	p := NewParser(data, opts)
 	objectNumber, err := p.next()
@@ -153,7 +155,49 @@ func ParseIndirectObject(data []byte, opts ParserOptions) (IndirectObject, error
 		return IndirectObject{}, err
 	}
 	if next.Kind == TokenKeyword && string(next.Raw) == "stream" {
-		return IndirectObject{}, fmt.Errorf("stream object at byte %d requires raw stream parser", next.Offset)
+		dict, ok := value.(Dictionary)
+		if !ok { return IndirectObject{}, fmt.Errorf("stream marker must follow a dictionary at byte %d", next.Offset) }
+		lengthValue, exists := dict["Length"]
+		if !exists { return IndirectObject{}, fmt.Errorf("stream dictionary has no /Length at byte %d", next.Offset) }
+		lengthNumber, ok := lengthValue.(Number)
+		if !ok || lengthNumber < 0 || math.Trunc(float64(lengthNumber)) != float64(lengthNumber) {
+			return IndirectObject{}, fmt.Errorf("stream /Length must be a non-negative direct integer at byte %d", next.Offset)
+		}
+		if float64(lengthNumber) > float64(p.opts.MaxStreamBytes) {
+			return IndirectObject{}, fmt.Errorf("stream length exceeds limit %d at byte %d", p.opts.MaxStreamBytes, next.Offset)
+		}
+		// Consume the stream keyword, then require the EOL that introduces data.
+		_, _ = p.next()
+		dataStart := next.End
+		if dataStart >= len(data) { return IndirectObject{}, fmt.Errorf("missing EOL after stream at byte %d", next.Offset) }
+		switch data[dataStart] {
+		case '\r':
+			dataStart++
+			if dataStart < len(data) && data[dataStart] == '\n' { dataStart++ }
+		case '\n':
+			dataStart++
+		default:
+			return IndirectObject{}, fmt.Errorf("stream keyword must be followed by EOL at byte %d", next.End)
+		}
+		length := int(lengthNumber)
+		if length > len(data)-dataStart { return IndirectObject{}, fmt.Errorf("stream data truncated at byte %d", dataStart) }
+		dataEnd := dataStart + length
+		markerStart := dataEnd
+		// The EOL immediately before endstream is syntax, not stream data.
+		if markerStart < len(data) && data[markerStart] == '\r' {
+			markerStart++
+			if markerStart < len(data) && data[markerStart] == '\n' { markerStart++ }
+		} else if markerStart < len(data) && data[markerStart] == '\n' {
+			markerStart++
+		}
+		if !hasKeywordAt(data, markerStart, "endstream") {
+			return IndirectObject{}, fmt.Errorf("expected endstream at byte %d (declared stream length %d)", markerStart, length)
+		}
+		streamEnd := markerStart + len("endstream")
+		value = Stream{Dictionary:dict, Data:data[dataStart:dataEnd], DataOffset:dataStart}
+		// Resume tokenization after the raw binary region.
+		p.lexer.pos = streamEnd
+		p.buf = nil
 	}
 	endobj, err := p.next()
 	if err != nil {
@@ -176,4 +220,13 @@ func ParseIndirectObject(data []byte, opts ParserOptions) (IndirectObject, error
 		Offset: objectNumber.Offset,
 		End: endobj.End,
 	}, nil
+}
+
+
+// hasKeywordAt verifies an exact keyword and its PDF token boundary.
+func hasKeywordAt(data []byte, offset int, keyword string) bool {
+	if offset < 0 || offset+len(keyword) > len(data) { return false }
+	if string(data[offset:offset+len(keyword)]) != keyword { return false }
+	end := offset + len(keyword)
+	return end == len(data) || isDelimiterOrSpace(data[end])
 }
