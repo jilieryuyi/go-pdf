@@ -202,6 +202,10 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 	resources := make(map[string]*font.Type0FontResource)
 	usedSegments := 0
 	for eventIndex, event := range events {
+		fill, stroke, paintErr := glyphPaintForRenderingMode(event.RenderingMode)
+		if paintErr != nil {
+			return nil, wrapError(ErrUnsupported, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d: %w", eventIndex, paintErr))
+		}
 		resource := resources[event.FontResource]
 		if resource == nil {
 			resource, err = d.PageType0Font(pageIndex, event.FontResource, opts.Font)
@@ -220,10 +224,6 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		bounds, ok := transformed.Bounds()
 		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
 		if !ok { bounds = font.TrueTypePathBounds{MinX:event.DeviceGlyphOrigin.X, MinY:event.DeviceGlyphOrigin.Y, MaxX:event.DeviceGlyphOrigin.X, MaxY:event.DeviceGlyphOrigin.Y} }
-		fill, stroke, paintErr := glyphPaintForRenderingMode(event.RenderingMode)
-		if paintErr != nil {
-			return nil, wrapError(ErrUnsupported, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d: %w", eventIndex, paintErr))
-		}
 		glyph := &display.Glyph{
 			FontResource: event.FontResource, Code: append([]byte(nil), event.Glyph.Code...),
 			CID: event.Glyph.CID, GID: event.Glyph.GID, Unicode: event.Glyph.Unicode, HasUnicode: event.Glyph.HasUnicode,
