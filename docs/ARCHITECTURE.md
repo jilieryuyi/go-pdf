@@ -426,3 +426,7 @@ Object-stream member lookup scans the `/N` header pairs while retaining only the
 ## Cancellation-aware object-stream decompression
 
 Resolver-driven Flate `/ObjStm` decoding now checks its request context before decoding and between bounded 32 KiB output reads. Cancellation is returned as the decode error, allowing the existing single-flight cleanup path to release the aggregate decoded-stream reservation when the decode owner exits. A synchronous read already in progress cannot be interrupted; cancellation is observed immediately after that read returns. Standalone parsing retains its context-free API through a background-context wrapper.
+
+## Resolver cache backing-allocation accounting
+
+The resolver's cache budget estimates retained Go slice allocations using slice capacity rather than only logical length for PDF names, strings, arrays, and stream payloads. This better accounts for backing arrays kept alive when a short parsed value references a larger allocation. Map and object overhead remain estimates; `CachedBytes` is not an exact heap measurement.
