@@ -558,3 +558,59 @@ func TestIntersectPageBoxesClipsCropToMedia(t *testing.T) {
 		t.Fatal("expected non-overlapping boxes to be rejected")
 	}
 }
+
+
+func TestPageCoordinateTransforms(t *testing.T) {
+	page := PageInfo{
+		CropBox: [4]float64{10, 20, 610, 820},
+		UserUnit: 2,
+	}
+	corners := []struct {
+		rotation int
+		input geometry.Point
+		want geometry.Point
+	}{
+		{0, geometry.Point{X: 10, Y: 820}, geometry.Point{X: 0, Y: 0}},
+		{0, geometry.Point{X: 610, Y: 20}, geometry.Point{X: 1200, Y: 1600}},
+		{90, geometry.Point{X: 10, Y: 20}, geometry.Point{X: 0, Y: 0}},
+		{90, geometry.Point{X: 610, Y: 820}, geometry.Point{X: 1600, Y: 1200}},
+		{180, geometry.Point{X: 610, Y: 820}, geometry.Point{X: 0, Y: 0}},
+		{180, geometry.Point{X: 10, Y: 20}, geometry.Point{X: 1200, Y: 1600}},
+		{270, geometry.Point{X: 610, Y: 820}, geometry.Point{X: 0, Y: 0}},
+		{270, geometry.Point{X: 10, Y: 20}, geometry.Point{X: 1600, Y: 1200}},
+	}
+	for _, tt := range corners {
+		t.Run(fmt.Sprintf("rotation_%d", tt.rotation), func(t *testing.T) {
+			page.Rotate = tt.rotation
+			got := page.UserToDisplayMatrix().Transform(tt.input)
+			if math.Abs(got.X-tt.want.X) > 1e-9 || math.Abs(got.Y-tt.want.Y) > 1e-9 {
+				t.Fatalf("transform(%+v) = %+v, want %+v", tt.input, got, tt.want)
+			}
+			inverse, ok := page.DisplayToUserMatrix()
+			if !ok {
+				t.Fatal("expected invertible page transform")
+			}
+			back := inverse.Transform(got)
+			if math.Abs(back.X-tt.input.X) > 1e-9 || math.Abs(back.Y-tt.input.Y) > 1e-9 {
+				t.Fatalf("inverse transform = %+v, want %+v", back, tt.input)
+			}
+		})
+	}
+}
+
+func TestPageUserToDeviceMatrix(t *testing.T) {
+	page := PageInfo{CropBox: [4]float64{0, 0, 612, 792}, UserUnit: 1, Rotate: 0}
+	matrix, err := page.UserToDeviceMatrix(144)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := matrix.Transform(geometry.Point{X: 72, Y: 720})
+	if got != (geometry.Point{X: 144, Y: 144}) {
+		t.Fatalf("device point = %+v, want {144 144}", got)
+	}
+	for _, dpi := range []float64{0, -1, math.NaN(), math.Inf(1)} {
+		if _, err := page.UserToDeviceMatrix(dpi); err == nil {
+			t.Errorf("UserToDeviceMatrix(%v) expected error", dpi)
+		}
+	}
+}
