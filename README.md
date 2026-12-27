@@ -11,7 +11,7 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 > merging, indirect Stream Length resolution, compressed object streams, and
 > an XRef-backed random-access ObjectResolver. The explicit OpenPDF /
 > OpenPDFFile APIs now connect these components to the Catalog and Page Tree
-> and expose page count and inherited page geometry. General content-stream
+> and expose page count, inherited page geometry/resources, and bounded access to encoded page content streams. General content-stream
 > interpretation, rendering, editing, and saving remain under development.
 
 ## Design priorities
@@ -121,6 +121,19 @@ Classic XRef tables with a trailer `/XRefStm` pointer merge entries from the sup
 the trailer `/Root`, validate the Catalog and traverse the Pages tree with
 cycle, depth, node-count, and context-cancellation guards. Page geometry
 inherits `/MediaBox`, `/CropBox`, and `/Rotate` from ancestor Pages nodes.
-`PageCount` returns the leaf-page count and `Page(index)` returns immutable
-geometry in PDF user-space coordinates. This does not yet interpret page
-content streams or resolve rendering resources.
+`PageCount` returns the leaf-page count and `Page(index)` returns page geometry
+and inherited resource-name inventories. `PageContentStreamInfo` and
+`PageContentStream` expose one encoded content stream at a time; filter decoding
+and content-operator interpretation are not yet implemented.
+
+
+### Page resources and content stream access
+
+Page-tree inheritance now includes the Resources dictionary. The public
+`PageResourceNames` inventory reports names in Font, XObject, ColorSpace,
+ExtGState, Shading, Pattern, and Properties categories. Page content may be a
+single stream reference or an array (including an indirectly referenced array).
+Use `PageContentStreamInfo` to inspect encoded length and filter names, then
+`PageContentStream` to obtain a defensive copy of one encoded stream. The API
+does not silently decode filters or concatenate streams; this keeps memory use
+bounded to one stream per call and preserves the original encoded bytes.
