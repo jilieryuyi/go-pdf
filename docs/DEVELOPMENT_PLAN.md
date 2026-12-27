@@ -3468,3 +3468,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Keep `DisplayToUserMatrix` as the legacy direct inverse operation.
 - Provide `DisplayToUserMatrixChecked` for validated untrusted page geometry.
 - Cover checked forward/inverse round trips at all four normalized page rotations.
+
+
+## 130. Harden DisplayList stroke bounds
+
+- Expand path bounds conservatively for stroke width and miter joins.
+- Reject overflow or invalid rectangles created by stroke expansion.
+- Add regression coverage using finite input coordinates and widths whose combined bounds overflow floating-point range.
