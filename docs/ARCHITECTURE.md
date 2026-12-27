@@ -422,3 +422,7 @@ Flate-decoded /ObjStm payloads are accumulated in bounded chunks. The output sli
 ## Object-stream header metadata budgeting
 
 Object-stream member lookup scans the `/N` header pairs while retaining only the requested member identity and its next offset; it no longer allocates full-length number and offset arrays. Duplicate object numbers are still rejected, using a set that grows only as validated header entries are encountered. Before scanning, `/N` is checked against the minimum encoded header size implied by `/First`, preventing tiny headers from triggering large metadata allocations based solely on a forged member count.
+
+## Cancellation-aware object-stream decompression
+
+Resolver-driven Flate `/ObjStm` decoding now checks its request context before decoding and between bounded 32 KiB output reads. Cancellation is returned as the decode error, allowing the existing single-flight cleanup path to release the aggregate decoded-stream reservation when the decode owner exits. A synchronous read already in progress cannot be interrupted; cancellation is observed immediately after that read returns. Standalone parsing retains its context-free API through a background-context wrapper.
