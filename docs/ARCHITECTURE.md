@@ -655,3 +655,14 @@ to the viewport orientation. Singular transforms, non-finite transforms, and
 invalid viewports are rejected. For pages whose commands use different
 transforms, query each transform group independently or transform bounds into
 a shared index space before indexing.
+
+
+### Bounded spatial query results
+
+Use SpatialIndex.QueryWithLimit or QueryTransformedWithLimit when a caller needs
+a hard cap on candidate command indices. The limit is checked before appending
+the first result beyond the cap; overflow returns ErrSpatialQueryLimit and no
+partial slice. The bounded methods require a positive result limit. Existing
+Query and QueryTransformed remain available for compatibility and do not
+impose a result-count ceiling. Callers rendering untrusted or very dense pages
+should prefer the bounded variants and process smaller viewports when capped.
