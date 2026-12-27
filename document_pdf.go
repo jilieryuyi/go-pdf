@@ -19,8 +19,20 @@ type PageInfo struct {
 	MediaBox           [4]float64
 	CropBox            [4]float64
 	Rotate             int
+	UserUnit           float64
 	ResourceNames      PageResourceNames
 	ContentStreamCount int
+}
+
+// DisplaySize returns the visible page dimensions in points after applying
+// CropBox, UserUnit, and the page rotation.
+func (p PageInfo) DisplaySize() (width, height float64) {
+	width = (p.CropBox[2] - p.CropBox[0]) * p.UserUnit
+	height = (p.CropBox[3] - p.CropBox[1]) * p.UserUnit
+	if p.Rotate == 90 || p.Rotate == 270 {
+		width, height = height, width
+	}
+	return width, height
 }
 
 // PageResourceNames lists resource names available to a page after inheritance.
@@ -304,6 +316,8 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		}
 		rotate, err := pageRotation(w.objects, inherited.rotate)
 		if err != nil { return fmt.Errorf("page %d Rotate: %w", len(*pages), err) }
+		userUnit, err := pageUserUnit(w.objects, dict["UserUnit"])
+		if err != nil { return fmt.Errorf("page %d UserUnit: %w", len(*pages), err) }
 		resources, err := pageResourceNames(w.objects, inherited.resources)
 		if err != nil { return fmt.Errorf("page %d Resources: %w", len(*pages), err) }
 		resourceObject, err := resolvePDFValue(w.objects, inherited.resources)
@@ -312,7 +326,7 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		if !ok && resourceObject != nil { return fmt.Errorf("page %d Resources is %T, not a dictionary", len(*pages), resourceObject) }
 		contents, err := pageContentReferences(w.objects, dict["Contents"])
 		if err != nil { return fmt.Errorf("page %d Contents: %w", len(*pages), err) }
-		*pages = append(*pages, PageInfo{Index: len(*pages), MediaBox: media, CropBox: crop, Rotate: rotate, ResourceNames: resources, ContentStreamCount: len(contents)})
+		*pages = append(*pages, PageInfo{Index: len(*pages), MediaBox: media, CropBox: crop, Rotate: rotate, UserUnit: userUnit, ResourceNames: resources, ContentStreamCount: len(contents)})
 		*w.pageContents = append(*w.pageContents, contents)
 		if resourceDict == nil { resourceDict = make(syntax.Dictionary) }
 		*w.pageResources = append(*w.pageResources, resourceDict)
@@ -713,6 +727,23 @@ func pageRotation(objects *syntax.ObjectResolver, value syntax.Object) (int, err
 	if rotation < 0 { rotation += 360 }
 	if rotation%90 != 0 { return 0, fmt.Errorf("/Rotate must be a multiple of 90 degrees") }
 	return rotation, nil
+}
+
+// pageUserUnit reads the page-local /UserUnit value. Unlike page boxes and
+// /Rotate, /UserUnit is not inherited through the page tree.
+func pageUserUnit(objects *syntax.ObjectResolver, value syntax.Object) (float64, error) {
+	if value == nil {
+		return 1, nil
+	}
+	resolved, err := resolvePDFValue(objects, value)
+	if err != nil {
+		return 0, err
+	}
+	number, ok := resolved.(syntax.Number)
+	if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) || number <= 0 || number > 75000 {
+		return 0, fmt.Errorf("/UserUnit must be a finite number greater than 0 and no greater than 75000")
+	}
+	return float64(number), nil
 }
 
 func minInt64(a, b int64) int64 {
