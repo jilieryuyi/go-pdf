@@ -33,6 +33,8 @@ func ConvertInlineSamples(spec InlineSpec, dictionary syntax.Dictionary, samples
 	if spec.Components != expectedComponents {
 		return nil, fmt.Errorf("inline image component count %d does not match %s", spec.Components, spec.ColorSpace)
 	}
+	maxInt64 := int64(^uint64(0) >> 1)
+	if int64(spec.Width) > maxInt64/int64(expectedComponents)/int64(spec.BitsPerComponent) { return nil, fmt.Errorf("inline image row size overflows") }
 	rowBits := int64(spec.Width) * int64(expectedComponents) * int64(spec.BitsPerComponent)
 	expectedRowBytes := rowBits / 8
 	if rowBits%8 != 0 { expectedRowBytes++ }
