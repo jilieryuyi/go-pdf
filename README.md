@@ -145,9 +145,7 @@ bounded to one stream per call and preserves the original encoded bytes.
 The internal `content` package now tokenizes decoded content streams into ordered
 operator records with their operand objects and source offsets. It accepts
 primitive, array, and dictionary operands, preserves unknown operators, and
-bounds token size, nesting, operands, and operation count. Inline images
-(`BI`/`ID`/`EI`) are explicitly rejected until a binary-aware inline-image
-scanner is implemented. The public `Document.ParsePageContents` API composes stream-filter decoding,
+bounds token size, nesting, operands, operation count, and inline-image bytes. Inline images (`BI`/`ID`/`EI`) are retained as opaque binary payloads with their inline dictionaries; a bounded whitespace/delimiter heuristic locates `EI` and resumes parsing subsequent operators. The public `Document.ParsePageContents` API composes stream-filter decoding,
 Contents-array concatenation, and operator parsing. It also exposes bounded graphics-state and path semantic traces; see the sections below.
 
 ### Bounded stream filter decoding
@@ -170,7 +168,7 @@ Document.ParsePageContents provides the first public bridge from a parsed page
 to decoded content operators. It returns operator names, operand values, and
 source offsets using public recursive ContentValue types. Decode, token,
 nesting, operand, object, and operation budgets can be configured through
-ContentParseOptions. Inline images remain explicitly unsupported.
+ContentParseOptions, including a per-inline-image byte budget. Inline image payloads are exposed as opaque bytes and are not yet decoded into image samples or rendered.
 
 
 ### Graphics-state tracing
