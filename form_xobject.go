@@ -102,6 +102,10 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 	}
 	box := [4]float64{}
 	for i, item := range bboxArray {
+		item, err = resolvePDFValue(d.pdfState.objects, item)
+		if err != nil {
+			return nil, classifyOpenPDFParseError("form-object", "ParsePageFormXObject", err)
+		}
 		number, ok := item.(syntax.Number)
 		if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) {
 			return nil, wrapError(ErrMalformedPDF, "form-object", "ParsePageFormXObject", fmt.Errorf("Form /BBox[%d] must be a finite number", i))
@@ -124,6 +128,10 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 		}
 		values := [6]float64{}
 		for i, item := range matrixArray {
+			item, err = resolvePDFValue(d.pdfState.objects, item)
+			if err != nil {
+				return nil, classifyOpenPDFParseError("form-object", "ParsePageFormXObject", err)
+			}
 			number, ok := item.(syntax.Number)
 			if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) {
 				return nil, wrapError(ErrMalformedPDF, "form-object", "ParsePageFormXObject", fmt.Errorf("Form /Matrix[%d] must be a finite number", i))
