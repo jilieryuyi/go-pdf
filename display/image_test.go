@@ -65,3 +65,28 @@ func TestDisplayCommandCarriesImage(t *testing.T) {
 		t.Fatal("image command was not retained")
 	}
 }
+
+func TestRasterizeImageCommandRGBA(t *testing.T) {
+	image, err := NewRGBAImage(1, 1, []byte{20,40,60,255})
+	if err != nil { t.Fatal(err) }
+	command := Command{Kind:KindImage, Image:image, Transform:geometry.Identity()}
+	dst := make([]byte, 4)
+	if err := RasterizeImageCommandRGBA(dst, command, Tile{Width:1, Height:1}); err != nil { t.Fatal(err) }
+	if !bytes.Equal(dst, []byte{20,40,60,255}) { t.Fatalf("command pixels=%v", dst) }
+	if err := RasterizeImageCommandRGBA(dst, Command{Kind:KindPath}, Tile{Width:1, Height:1}); err == nil { t.Fatal("non-image command accepted") }
+}
+
+func FuzzRasterizeImageRGBA(f *testing.F) {
+	f.Add(uint8(1), uint8(1), []byte{10,20,30,255})
+	f.Add(uint8(2), uint8(1), []byte{255,0,0,255,0,255,0,128})
+	f.Fuzz(func(t *testing.T, width, height uint8, pixels []byte) {
+		if width == 0 || width > 16 || height == 0 || height > 16 || len(pixels) > 1024 { t.Skip() }
+		want := int(width)*int(height)*4
+		if len(pixels) != want { t.Skip() }
+		image, err := NewRGBAImage(int(width), int(height), pixels)
+		if err != nil { t.Fatal(err) }
+		dst := make([]byte, want)
+		if err := RasterizeImageRGBA(dst, image, geometry.Identity(), Tile{Width:int(width), Height:int(height)}); err != nil { t.Fatal(err) }
+		if !bytes.Equal(dst, pixels) { t.Fatalf("identity raster changed pixels: got %v want %v", dst, pixels) }
+	})
+}
