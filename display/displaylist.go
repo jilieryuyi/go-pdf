@@ -15,6 +15,9 @@ const (
 	KindForm
 )
 
+// Command geometry (Path contours, active clips, and Bounds) is expressed in
+// PDF default user space. Transform maps that geometry to the backend's target
+// space and must be applied exactly once by the consumer.
 type Command struct {
 	Kind Kind
 	Bounds geometry.Rect
@@ -23,7 +26,7 @@ type Command struct {
 	Path *Path
 }
 
-// Path stores flattened page-space contours and their PDF paint semantics.
+// Path stores flattened default-user-space contours and their PDF paint semantics.
 type Path struct {
 	Contours []Contour
 	Stroke bool
