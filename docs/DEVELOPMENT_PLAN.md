@@ -3878,13 +3878,13 @@ Reference implementation: [jilieryuyi/penpilot-source/pdf](https://github.com/ji
 
 ### Current overlap: do not duplicate
 
-- go-pdf already owns the lexer, native object parser, indirect object/stream parser, classic XRef and revision-chain parser, XRef streams, object streams, ReaderAt resolver/cache, bounded Flate/ASCIIHex/ASCII85/RunLength decoding, Predictor, content operator parser, graphics-state/path semantics, geometry, DisplayList, and path rasterization.
+- go-pdf already owns the lexer, native object parser, indirect object/stream parser, classic XRef and revision-chain parser, XRef streams, object streams, ReaderAt resolver/cache, bounded Flate/ASCIIHex/ASCII85/RunLength/LZW decoding, Predictor, content operator parser, graphics-state/path semantics, geometry, DisplayList, and path rasterization.
 - The source repository's corresponding implementations are useful for differential behavior and regression discovery, but are not replacements for these already-established modules.
 - In particular, the source reader's stream scanning and legacy object/trailer parsing are not suitable substitutes for go-pdf's declared-length and bounded ReaderAt design.
 
 ### Next reuse work, in the existing sequence
 
-1. While extending content filters, compare the source LZW and RunLength decoders and port only missing algorithms with go-pdf budget/error conventions.
+1. LZWDecode and RunLengthDecode are now integrated in the existing content filter chain; retain the source decoders as behavioral references and differential-test edge cases rather than duplicating them.
 2. Before text extraction, port the glyph-name and standard encoding tables, then CMap parsing/lookup as separate, testable increments.
 3. Use source inline-image and content-processor cases when implementing the next content-stream capability; keep the existing operation representation.
 4. Revisit font, image, color/shading, editing, and incremental writer candidates only when their current go-pdf layer is ready.
@@ -3898,5 +3898,16 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve the existing shared intermediate-buffer reservation lifecycle so chained filters release prior-stage reservations only after the next stage has been safely materialized.
 - Cover literal packets, repeat packets, aliases, malformed streams, exact output limits, and reservation release with focused tests.
 - Treat the reference decoder as a behavior guide, not code to copy: its append-per-byte growth and lack of an output budget are intentionally not retained.
-- Next: implement LZW with explicit EarlyChange semantics and bounded output; do not use unbounded io.ReadAll / bytes.Buffer.ReadFrom from the reference implementation.
-- Validation status: source and tests committed; full Go test suite has not yet been executed in this environment.
+- LZWDecode is integrated with explicit EarlyChange=0/1 handling, a fixed-size prefix/suffix dictionary, phrase scratch storage, and the existing bounded output-buffer reservation path.
+- The reference implementation's unbounded bytes.Buffer.ReadFrom and additional x/image dependency were intentionally avoided; PDF LZW is implemented in the existing internal/content layer.
+- Validation status: focused tests and full CI are pending for the latest commit.
+
+## 180. Bounded PDF LZWDecode support
+
+- Add LZWDecode / LZW to the existing internal/content filter chain without introducing an external decoder dependency or changing the package layout.
+- Implement MSB-first 9-to-12-bit codes, clear/EOD handling, dictionary saturation, the KwKwK case, and PDF EarlyChange=0/1 semantics; default EarlyChange to 1 and reject other values.
+- Store dictionary entries as prefix/suffix pairs and reconstruct only the active phrase in fixed scratch storage, avoiding one allocation per dictionary entry.
+- Stream decoded phrases through the existing readBoundedWithBudget path so output growth is reserved before allocation and bounded by the document budget.
+- Apply existing Predictor processing after LZW output, as required by PDF DecodeParms.
+- Cover both EarlyChange thresholds, standard-library interoperability for EarlyChange=0, malformed/truncated streams, EOD enforcement, predictor integration, output limits, and reservation cleanup.
+- Validation status: implementation and focused tests committed; wait for the push-triggered Linux/Windows CI run before marking verified.
