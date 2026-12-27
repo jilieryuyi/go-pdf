@@ -25,6 +25,10 @@ type TextGlyphEvent struct {
 	Origin geometry.Point
 	GlyphOrigin geometry.Point
 	Advance geometry.Point
+	CTM geometry.Matrix
+	DeviceOrigin geometry.Point
+	DeviceGlyphOrigin geometry.Point
+	DeviceAdvance geometry.Point
 	TextMatrix geometry.Matrix
 	WritingMode int
 	RenderingMode int
@@ -44,7 +48,7 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 	if err != nil { return nil, err }
 
 	var events []TextGlyphEvent
-	state := pageTextState{horizontalScale: 1, textMatrix: geometry.Identity(), lineMatrix: geometry.Identity()}
+	state := pageTextState{horizontalScale: 1, ctm: geometry.Identity(), textMatrix: geometry.Identity(), lineMatrix: geometry.Identity()}
 	maxStack := opts.Content.MaxGraphicsStateDepth
 	if maxStack < 0 { return nil, wrapError(ErrInvalidInput, "text", "TracePageText", fmt.Errorf("graphics-state depth cannot be negative")) }
 	if maxStack == 0 { maxStack = 256 }
@@ -61,6 +65,12 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			if len(stack) == 0 { return nil, pageTextError(op, "graphics-state stack underflow") }
 			state.restoreGraphicsSnapshot(stack[len(stack)-1])
 			stack = stack[:len(stack)-1]
+		case "cm":
+			values, err := textNumbers(op, 6)
+			if err != nil { return nil, err }
+			matrix := geometry.Matrix{A:values[0], B:values[1], C:values[2], D:values[3], E:values[4], F:values[5]}
+			state.ctm = state.ctm.Mul(matrix)
+			if !finiteMatrix(state.ctm) { return nil, pageTextError(op, "current transformation matrix overflows") }
 		case "BT":
 			if len(op.Operands) != 0 { return nil, pageTextError(op, "BT must not have operands") }
 			if inText { return nil, pageTextError(op, "nested BT text object") }
@@ -158,6 +168,7 @@ type pageTextGraphicsState struct {
 	leading float64
 	rise float64
 	renderingMode int
+	ctm geometry.Matrix
 }
 
 type pageTextState struct {
@@ -180,7 +191,7 @@ func (state *pageTextState) graphicsSnapshot() pageTextGraphicsState {
 		fontName: state.fontName, font: state.font, fontSize: state.fontSize,
 		charSpace: state.charSpace, wordSpace: state.wordSpace,
 		horizontalScale: state.horizontalScale, leading: state.leading,
-		rise: state.rise, renderingMode: state.renderingMode,
+		rise: state.rise, renderingMode: state.renderingMode, ctm: state.ctm,
 	}
 }
 
@@ -189,6 +200,7 @@ func (state *pageTextState) restoreGraphicsSnapshot(saved pageTextGraphicsState)
 	state.charSpace, state.wordSpace = saved.charSpace, saved.wordSpace
 	state.horizontalScale, state.leading = saved.horizontalScale, saved.leading
 	state.rise, state.renderingMode = saved.rise, saved.renderingMode
+	state.ctm = saved.ctm
 }
 
 func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op ContentOperation, data []byte, max int) error {
@@ -217,12 +229,16 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 			X: state.textMatrix.A*dx + state.textMatrix.C*dy,
 			Y: state.textMatrix.B*dx + state.textMatrix.D*dy,
 		}
-		if !finitePoint(origin) || !finitePoint(glyphOrigin) || !finitePoint(advance) || !finitePoint(next) {
+		deviceOrigin := state.ctm.Transform(origin)
+		deviceGlyphOrigin := state.ctm.Transform(glyphOrigin)
+		deviceAdvance := geometry.Point{X:state.ctm.A*advance.X + state.ctm.C*advance.Y, Y:state.ctm.B*advance.X + state.ctm.D*advance.Y}
+		if !finitePoint(origin) || !finitePoint(glyphOrigin) || !finitePoint(advance) || !finitePoint(next) || !finitePoint(deviceOrigin) || !finitePoint(deviceGlyphOrigin) || !finitePoint(deviceAdvance) {
 			return pageTextError(op, "glyph position or advance is not finite")
 		}
 		*events = append(*events, TextGlyphEvent{
 			FontResource:state.fontName, FontSize:state.fontSize, Glyph:glyph,
-			Origin:origin, GlyphOrigin:glyphOrigin, Advance:advance, TextMatrix:state.textMatrix,
+			Origin:origin, GlyphOrigin:glyphOrigin, Advance:advance, CTM:state.ctm,
+			DeviceOrigin:deviceOrigin, DeviceGlyphOrigin:deviceGlyphOrigin, DeviceAdvance:deviceAdvance, TextMatrix:state.textMatrix,
 			WritingMode:state.font.WritingMode(), RenderingMode:state.renderingMode, Offset:op.Offset,
 		})
 		state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:dx, F:dy})
