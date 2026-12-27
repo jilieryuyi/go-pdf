@@ -5219,3 +5219,14 @@ No source implementation is considered integrated merely because it appears in t
 - Status: image display-list builder, combined-list integration, clip-aware
   rasterization, and focused tests committed; Go test/vet/race verification
   pending.
+
+### 317. Parse Form XObject content streams
+
+- Resolve named page Form XObjects and validate the required /BBox and
+  optional six-number /Matrix (identity when omitted).
+- Decode and parse Form streams using the bounded content filter/parser path.
+- Resolve a Form's own /Resources dictionary; inherit invoking page resources
+  when /Resources is absent.
+- Keep nested Do execution, Form CTM composition, BBox clipping, recursion and
+  cycle limits, and DisplayList emission for the next integration increment.
+- Status: parsing API and focused tests committed; local Go verification pending.
