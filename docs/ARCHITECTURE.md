@@ -641,3 +641,17 @@ same coordinate space as Command.Bounds (PDF default user space); consumers
 must account for Command.Transform when mapping a viewport into that space.
 Rebuild the index after mutating the list or command bounds. Edge-touching
 rectangles count as intersections. The index does not retain command geometry.
+
+
+### Target-space viewport queries
+
+SpatialIndex.QueryTransformed accepts a viewport in the backend target space
+and the forward command-to-target affine transform (normally Command.Transform).
+It inverse-transforms all four viewport corners and queries their enclosing
+axis-aligned rectangle in command-bounds space. This is conservative for
+rotated and sheared viewports: it may return additional candidates, which the
+renderer must still clip precisely, but it will not omit candidates solely due
+to the viewport orientation. Singular transforms, non-finite transforms, and
+invalid viewports are rejected. For pages whose commands use different
+transforms, query each transform group independently or transform bounds into
+a shared index space before indexing.
