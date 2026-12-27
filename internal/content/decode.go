@@ -62,8 +62,9 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 		if err != nil { return nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err) }
 		stageRelease, err := reserveDecodedBuffer(reserve, int64(len(decoded)))
 		if err != nil { return nil, fmt.Errorf("filter %d %s intermediate buffer: %w", index, filter.Name, err) }
-		if currentRelease != nil { currentRelease() }
+		previousRelease := currentRelease
 		current, currentRelease = decoded, stageRelease
+		if previousRelease != nil { previousRelease() }
 		if filter.Predictor > 1 {
 			if filter.Name != "FlateDecode" && filter.Name != "Fl" {
 				return nil, fmt.Errorf("predictor is only supported with FlateDecode, got %q", filter.Name)
@@ -81,8 +82,9 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 				if predictorRelease != nil { predictorRelease() }
 				return nil, fmt.Errorf("predicted data exceeds decoded-byte budget %d", maxOutputBytes)
 			}
-			if currentRelease != nil { currentRelease() }
+			previousRelease := currentRelease
 			current, currentRelease = predicted, predictorRelease
+			if previousRelease != nil { previousRelease() }
 		}
 	}
 	if int64(len(current)) > maxOutputBytes { return nil, fmt.Errorf("decoded data exceeds byte budget %d", maxOutputBytes) }
