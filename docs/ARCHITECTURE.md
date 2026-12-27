@@ -1020,3 +1020,8 @@ Composite `glyf` records accept at most one trailing alignment byte, and that by
 ## TrueType USE_MY_METRICS resolution
 
 `ExpandTrueTypeGlyphWithMetrics` preserves the existing outline-only expansion API and adds an explicit metric-aware entry point. The returned horizontal metric follows the unique composite component marked `USE_MY_METRICS`, recursively through nested composites. A composite without the flag retains its own `hmtx` metric. Ambiguous multiple flagged components are rejected rather than resolved by component order. The metric resolver traverses only the selected inheritance chain and applies a depth bound; outline expansion retains its independent point, component, glyph-byte, and recursion budgets.
+
+
+## TrueType fractional composite outlines
+
+`ExpandTrueTypeGlyphPrecise` returns a separate float64 point representation and retains fractional coordinates through nested F2Dot14 transforms, scaled offsets, and point matching. Grid rounding is applied only to component XY offsets when the glyph requests `ROUND_XY_TO_GRID`; transformed outline points are not rounded at each nesting level. `TrueTypePreciseGlyphPath` converts this representation directly into the shared quadratic `TrueTypePath`. The legacy int16 `ExpandTrueTypeGlyph` and `TrueTypeGlyphPath` APIs remain unchanged for compatibility. Precise coordinates are checked for finiteness and bounded to ±2^30 design units; existing expansion depth, point, contour, component, glyph-byte, and instruction budgets are retained.
