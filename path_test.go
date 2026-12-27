@@ -6,19 +6,11 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
-func pathOp(name string, values ...ContentValue) ContentOperation {
-	return ContentOperation{Name:name,Operands:values}
-}
+func pathOp(name string, values ...ContentValue) ContentOperation { return ContentOperation{Name:name,Operands:values} }
 func pathNum(n float64) ContentValue { return ContentValue{Kind:ContentNumber,Number:n} }
 
 func TestTracePathOperationsBuildsAndPaintsCurves(t *testing.T) {
-	ops:=[]ContentOperation{
-		pathOp("m",pathNum(1),pathNum(2)),
-		pathOp("c",pathNum(3),pathNum(4),pathNum(5),pathNum(6),pathNum(7),pathNum(8)),
-		pathOp("v",pathNum(9),pathNum(10),pathNum(11),pathNum(12)),
-		pathOp("y",pathNum(13),pathNum(14),pathNum(15),pathNum(16)),
-		pathOp("S"),
-	}
+	ops:=[]ContentOperation{pathOp("m",pathNum(1),pathNum(2)),pathOp("c",pathNum(3),pathNum(4),pathNum(5),pathNum(6),pathNum(7),pathNum(8)),pathOp("v",pathNum(9),pathNum(10),pathNum(11),pathNum(12)),pathOp("y",pathNum(13),pathNum(14),pathNum(15),pathNum(16)),pathOp("S")}
 	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
 	if len(got)!=1||!got[0].Stroke||got[0].Fill||len(got[0].Segments)!=4{t.Fatalf("unexpected path result: %#v",got)}
 	curve:=got[0].Segments[2]
@@ -28,11 +20,7 @@ func TestTracePathOperationsBuildsAndPaintsCurves(t *testing.T) {
 }
 
 func TestTracePathOperationsRectangleFillAndClip(t *testing.T) {
-	ops:=[]ContentOperation{
-		pathOp("re",pathNum(2),pathNum(3),pathNum(10),pathNum(20)),
-		pathOp("W*"),
-		pathOp("B*"),
-	}
+	ops:=[]ContentOperation{pathOp("re",pathNum(2),pathNum(3),pathNum(10),pathNum(20)),pathOp("W*"),pathOp("B*")}
 	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
 	if len(got)!=1{t.Fatalf("paint count = %d",len(got))}
 	p:=got[0]
@@ -41,12 +29,7 @@ func TestTracePathOperationsRectangleFillAndClip(t *testing.T) {
 }
 
 func TestTracePathOperationsAppliesCTMAtConstructionTime(t *testing.T) {
-	ops:=[]ContentOperation{
-		pathOp("cm",pathNum(2),pathNum(0),pathNum(0),pathNum(3),pathNum(5),pathNum(7)),
-		pathOp("m",pathNum(1),pathNum(2)),
-		pathOp("l",pathNum(3),pathNum(4)),
-		pathOp("f"),
-	}
+	ops:=[]ContentOperation{pathOp("cm",pathNum(2),pathNum(0),pathNum(0),pathNum(3),pathNum(5),pathNum(7)),pathOp("m",pathNum(1),pathNum(2)),pathOp("l",pathNum(3),pathNum(4)),pathOp("f")}
 	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
 	if got[0].Segments[0].Points[0]!=(geometry.Point{X:7,Y:13})||got[0].Segments[1].Points[0]!=(geometry.Point{X:11,Y:19}){t.Fatalf("transformed path: %#v",got[0].Segments)}
 }
@@ -70,19 +53,41 @@ func TestTracePathOperationsCloseAndNonzeroFill(t *testing.T) {
 }
 
 func TestTracePathOperationsClipStateFollowsGraphicsSaveRestore(t *testing.T) {
-	ops := []ContentOperation{
-		pathOp("re", pathNum(0), pathNum(0), pathNum(100), pathNum(100)), pathOp("W"), pathOp("n"),
-		pathOp("q"),
-		pathOp("re", pathNum(10), pathNum(10), pathNum(20), pathNum(20)), pathOp("W*"), pathOp("n"),
-		pathOp("re", pathNum(12), pathNum(12), pathNum(2), pathNum(2)), pathOp("f"),
-		pathOp("Q"),
-		pathOp("re", pathNum(40), pathNum(40), pathNum(2), pathNum(2)), pathOp("f"),
+	ops:=[]ContentOperation{pathOp("re",pathNum(0),pathNum(0),pathNum(100),pathNum(100)),pathOp("W"),pathOp("n"),pathOp("q"),pathOp("re",pathNum(10),pathNum(10),pathNum(20),pathNum(20)),pathOp("W*"),pathOp("n"),pathOp("re",pathNum(12),pathNum(12),pathNum(2),pathNum(2)),pathOp("f"),pathOp("Q"),pathOp("re",pathNum(40),pathNum(40),pathNum(2),pathNum(2)),pathOp("f")}
+	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
+	if len(got)!=4{t.Fatalf("paint count=%d, want 4",len(got))}
+	if len(got[0].ActiveClips)!=1||len(got[1].ActiveClips)!=1{t.Fatal("outer clip was not retained")}
+	if len(got[2].ActiveClips)!=2{t.Fatalf("nested clip depth=%d, want 2",len(got[2].ActiveClips))}
+	if len(got[3].ActiveClips)!=1{t.Fatalf("Q did not restore outer clip: %d",len(got[3].ActiveClips))}
+	if !got[2].ActiveClips[1].EvenOdd{t.Fatal("W* even-odd rule was not retained")}
+}
+
+func TestTracePathOperationsStrokeStateAndSaveRestore(t *testing.T) {
+	ops:=[]ContentOperation{
+		pathOp("w",pathNum(4)),pathOp("J",pathNum(1)),pathOp("j",pathNum(2)),pathOp("M",pathNum(5)),
+		{Name:"d",Operands:[]ContentValue{{Kind:ContentArray,Array:[]ContentValue{pathNum(2),pathNum(3)}},pathNum(1)}},
+		pathOp("q"),pathOp("w",pathNum(8)),pathOp("J",pathNum(2)),
+		pathOp("m",pathNum(0),pathNum(0)),pathOp("l",pathNum(10),pathNum(0)),pathOp("S"),
+		pathOp("Q"),pathOp("m",pathNum(0),pathNum(1)),pathOp("l",pathNum(10),pathNum(1)),pathOp("S"),
 	}
-	got, err := tracePathOperations(ops, 0)
-	if err != nil { t.Fatal(err) }
-	if len(got) != 4 { t.Fatalf("paint count=%d, want 4", len(got)) }
-	if len(got[0].ActiveClips) != 1 || len(got[1].ActiveClips) != 1 { t.Fatal("outer clip was not retained") }
-	if len(got[2].ActiveClips) != 2 { t.Fatalf("nested clip depth=%d, want 2", len(got[2].ActiveClips)) }
-	if len(got[3].ActiveClips) != 1 { t.Fatalf("Q did not restore outer clip: %d", len(got[3].ActiveClips)) }
-	if !got[2].ActiveClips[1].EvenOdd { t.Fatal("W* even-odd rule was not retained") }
+	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
+	if len(got)!=2{t.Fatalf("paint count=%d",len(got))}
+	if got[0].StrokeStyle.Width!=8||got[0].StrokeStyle.Cap!=2{t.Fatalf("inner style=%#v",got[0].StrokeStyle)}
+	if got[1].StrokeStyle.Width!=4||got[1].StrokeStyle.Cap!=1||got[1].StrokeStyle.Join!=2||got[1].StrokeStyle.MiterLimit!=5{t.Fatalf("restored style=%#v",got[1].StrokeStyle)}
+	if len(got[1].StrokeStyle.Dash)!=2||got[1].StrokeStyle.Dash[0]!=2||got[1].StrokeStyle.DashPhase!=1{t.Fatalf("restored dash=%#v",got[1].StrokeStyle)}
+}
+
+func TestTracePathOperationsRejectsInvalidStrokeState(t *testing.T) {
+	tests:=[][]ContentOperation{
+		{pathOp("w",pathNum(-1))},{pathOp("J",pathNum(3))},{pathOp("j",pathNum(1.5))},{pathOp("M",pathNum(0.9))},
+		{{Name:"d",Operands:[]ContentValue{{Kind:ContentArray,Array:[]ContentValue{pathNum(1)}},pathNum(0)}}},
+		{{Name:"d",Operands:[]ContentValue{{Kind:ContentArray,Array:[]ContentValue{pathNum(0),pathNum(0)}},pathNum(0)}}},
+	}
+	for i,ops:=range tests{if _,err:=tracePathOperations(ops,0);err==nil{t.Fatalf("case %d: expected invalid stroke state error",i)}}
+}
+
+func TestTracePathOperationsScalesStrokeWidthByCTM(t *testing.T) {
+	ops:=[]ContentOperation{pathOp("cm",pathNum(2),pathNum(0),pathNum(0),pathNum(3),pathNum(0),pathNum(0)),pathOp("w",pathNum(2)),pathOp("m",pathNum(0),pathNum(0)),pathOp("l",pathNum(1),pathNum(1)),pathOp("S")}
+	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
+	if got[0].StrokeStyle.Width!=6{t.Fatalf("page-space line width=%g, want 6",got[0].StrokeStyle.Width)}
 }

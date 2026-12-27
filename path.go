@@ -24,6 +24,21 @@ type PathSegment struct {
 	Points [3]geometry.Point
 }
 
+// StrokeStyle is the page-space line state applied when a path is painted.
+type StrokeStyle struct {
+	Width float64
+	Cap int
+	Join int
+	MiterLimit float64
+	Dash []float64
+	DashPhase float64
+}
+
+func cloneStrokeStyle(style StrokeStyle) StrokeStyle {
+	style.Dash = append([]float64(nil), style.Dash...)
+	return style
+}
+
 // PathPaint records one completed path and its painting/clipping semantics.
 type PathPaint struct {
 	Segments []PathSegment
@@ -33,6 +48,7 @@ type PathPaint struct {
 	Clip bool
 	ClipEvenOdd bool
 	ActiveClips []PathClipRegion
+	StrokeStyle StrokeStyle
 	Operator string
 	Offset int
 }
@@ -67,9 +83,11 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 	type savedState struct {
 		ctm geometry.Matrix
 		clips []PathClipRegion
+		stroke StrokeStyle
 	}
 	stack := make([]savedState, 0)
 	activeClips := make([]PathClipRegion, 0)
+	strokeStyle := StrokeStyle{Width: 1, MiterLimit: 10}
 	segments := make([]PathSegment, 0)
 	var current, subpath geometry.Point
 	hasCurrent, hasSubpath := false, false
@@ -84,11 +102,50 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 		case "q":
 			if len(nums)!=0 { return nil,pathError(op,"q must not have operands") }
 			if len(stack)>=maxDepth{return nil,pathError(op,fmt.Sprintf("graphics-state stack exceeds limit %d",maxDepth))}
-			stack=append(stack,savedState{ctm:ctm, clips:cloneClipRegions(activeClips)})
+			stack=append(stack,savedState{ctm:ctm, clips:cloneClipRegions(activeClips), stroke:cloneStrokeStyle(strokeStyle)})
 		case "Q":
 			if len(nums)!=0 { return nil,pathError(op,"Q must not have operands") }
 			if len(stack)==0 { return nil,pathError(op,"graphics-state stack underflow") }
-			saved:=stack[len(stack)-1]; ctm=saved.ctm; activeClips=cloneClipRegions(saved.clips); stack=stack[:len(stack)-1]
+			saved:=stack[len(stack)-1]
+			ctm=saved.ctm
+			activeClips=cloneClipRegions(saved.clips)
+			strokeStyle=cloneStrokeStyle(saved.stroke)
+			stack=stack[:len(stack)-1]
+		case "w":
+			if err:=requireNumbers(op,nums,1);err!=nil{return nil,err}
+			if nums[0]<0{return nil,pathError(op,"line width cannot be negative")}
+			strokeStyle.Width=nums[0]*matrixMaxScale(ctm)
+			if !finite(strokeStyle.Width){return nil,pathError(op,"transformed line width is not finite")}
+		case "J":
+			if err:=requireNumbers(op,nums,1);err!=nil{return nil,err}
+			if math.Trunc(nums[0])!=nums[0]||nums[0]<0||nums[0]>2{return nil,pathError(op,"line cap must be 0, 1, or 2")}
+			strokeStyle.Cap=int(nums[0])
+		case "j":
+			if err:=requireNumbers(op,nums,1);err!=nil{return nil,err}
+			if math.Trunc(nums[0])!=nums[0]||nums[0]<0||nums[0]>2{return nil,pathError(op,"line join must be 0, 1, or 2")}
+			strokeStyle.Join=int(nums[0])
+		case "M":
+			if err:=requireNumbers(op,nums,1);err!=nil{return nil,err}
+			if nums[0]<1{return nil,pathError(op,"miter limit must be at least 1")}
+			strokeStyle.MiterLimit=nums[0]
+		case "d":
+			if len(op.Operands)!=2||op.Operands[0].Kind!=ContentArray||op.Operands[1].Kind!=ContentNumber{return nil,pathError(op,"dash operator requires an array and phase")}
+			pattern:=make([]float64,0,len(op.Operands[0].Array))
+			for _,value:=range op.Operands[0].Array {
+				if value.Kind!=ContentNumber||!finite(value.Number)||value.Number<0{return nil,pathError(op,"dash entries must be finite non-negative numbers")}
+				pattern=append(pattern,value.Number*matrixMaxScale(ctm))
+			}
+			phase:=op.Operands[1].Number
+			if !finite(phase)||phase<0{return nil,pathError(op,"dash phase must be finite and non-negative")}
+			if len(pattern)%2!=0{return nil,pathError(op,"dash pattern must contain an even number of entries")}
+			if len(pattern)>0 {
+				allZero:=true
+				for _,value:=range pattern{if value!=0{allZero=false}}
+				if allZero{return nil,pathError(op,"dash pattern cannot contain only zeros")}
+			}
+			strokeStyle.Dash=pattern
+			strokeStyle.DashPhase=phase*matrixMaxScale(ctm)
+			if !finite(strokeStyle.DashPhase){return nil,pathError(op,"transformed dash phase is not finite")}
 		case "cm":
 			if err:=requireNumbers(op,nums,6);err!=nil{return nil,err}
 			next:=ctm.Mul(geometry.Matrix{A:nums[0],B:nums[1],C:nums[2],D:nums[3],E:nums[4],F:nums[5]})
@@ -140,14 +197,13 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 			stroke:=op.Name=="S"||op.Name=="s"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			fill:=op.Name=="f"||op.Name=="F"||op.Name=="f*"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			evenOdd:=op.Name=="f*"||op.Name=="B*"||op.Name=="b*"
-			if pendingClip {
-				activeClips = append(activeClips, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
-			}
+			if pendingClip { activeClips=append(activeClips,PathClipRegion{Segments:append([]PathSegment(nil),segments...),EvenOdd:pendingEvenOdd}) }
 			if len(segments)>0||pendingClip {
 				paints=append(paints,PathPaint{
-					Segments:append([]PathSegment(nil),segments...), Stroke:stroke, Fill:fill,
-					EvenOdd:evenOdd, Clip:pendingClip, ClipEvenOdd:pendingEvenOdd,
-					ActiveClips:cloneClipRegions(activeClips), Operator:op.Name, Offset:op.Offset,
+					Segments:append([]PathSegment(nil),segments...),Stroke:stroke,Fill:fill,
+					EvenOdd:evenOdd,Clip:pendingClip,ClipEvenOdd:pendingEvenOdd,
+					ActiveClips:cloneClipRegions(activeClips),StrokeStyle:cloneStrokeStyle(strokeStyle),
+					Operator:op.Name,Offset:op.Offset,
 				})
 			}
 			segments=segments[:0];hasCurrent,hasSubpath=false,false;pendingClip,pendingEvenOdd=false,false
@@ -162,3 +218,12 @@ func pathError(op ContentOperation,message string) error {
 	return wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("%s at byte %d",message,op.Offset))
 }
 func finitePoint(p geometry.Point)bool{return finite(p.X)&&finite(p.Y)}
+
+func matrixMaxScale(m geometry.Matrix) float64 {
+	a:=m.A*m.A+m.B*m.B
+	b:=m.C*m.C+m.D*m.D
+	c:=m.A*m.C+m.B*m.D
+	trace:=a+b
+	discriminant:=math.Sqrt(math.Max(0,(a-b)*(a-b)+4*c*c))
+	return math.Sqrt(math.Max(0,(trace+discriminant)/2))
+}

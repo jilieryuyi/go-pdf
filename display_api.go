@@ -8,8 +8,6 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
-// BuildPageDisplayList creates a backend-neutral list of flattened vector path
-// commands for a page. maxSegmentsPerPath bounds each command independently.
 func (d *Document) BuildPageDisplayList(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
 	paths,err:=d.TracePagePaths(pageIndex,opts)
 	if err!=nil{return nil,err}
@@ -35,15 +33,11 @@ func displayListFromPaths(paths []PathPaint,tolerance float64,maxSegmentsPerPath
 				hasPoint=true
 			}
 		}
-		// Bézier control points bound the complete curve's convex hull;
-		// include them so bounds do not under-estimate between flattened points.
 		for _,segment:=range path.Segments {
-			points:=[]geometry.Point(nil)
+			var points []geometry.Point
 			switch segment.Kind {
-			case PathMove,PathLine:
-				points=[]geometry.Point{segment.Points[0]}
-			case PathCurve:
-				points=segment.Points[:]
+			case PathMove,PathLine: points=[]geometry.Point{segment.Points[0]}
+			case PathCurve: points=segment.Points[:]
 			}
 			for _,point:=range points {
 				if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d contains a non-finite control point",i))}
@@ -53,19 +47,26 @@ func displayListFromPaths(paths []PathPaint,tolerance float64,maxSegmentsPerPath
 			}
 		}
 		if !hasPoint {continue}
-		activeClips := make([]display.ClipRegion, 0, len(path.ActiveClips))
-		for clipIndex, region := range path.ActiveClips {
-			flatClip, clipErr := (PathPaint{Segments: region.Segments, Fill: true}).Flatten(tolerance, maxSegmentsPerPath)
-			if clipErr != nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("path %d active clip %d: %w", i, clipIndex, clipErr)) }
-			clipContours := make([]display.Contour, 0, len(flatClip.Contours))
-			for _, contour := range flatClip.Contours {
-				points := append([]geometry.Point(nil), contour.Points...)
-				for _, point := range points { if !finitePoint(point) { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d active clip %d contains a non-finite point", i, clipIndex)) } }
-				clipContours = append(clipContours, display.Contour{Points: points, Closed: true})
+		activeClips:=make([]display.ClipRegion,0,len(path.ActiveClips))
+		for clipIndex,region:=range path.ActiveClips {
+			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).Flatten(tolerance,maxSegmentsPerPath)
+			if clipErr!=nil{return nil,wrapError(ErrInvalidInput,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d: %w",i,clipIndex,clipErr))}
+			clipContours:=make([]display.Contour,0,len(flatClip.Contours))
+			for _,contour:=range flatClip.Contours {
+				points:=append([]geometry.Point(nil),contour.Points...)
+				for _,point:=range points{if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d contains a non-finite point",i,clipIndex))}}
+				clipContours=append(clipContours,display.Contour{Points:points,Closed:true})
 			}
-			activeClips = append(activeClips, display.ClipRegion{Contours: clipContours, EvenOdd: region.EvenOdd})
+			activeClips=append(activeClips,display.ClipRegion{Contours:clipContours,EvenOdd:region.EvenOdd})
 		}
-		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips}
+		expansion:=0.0
+		if path.Stroke {
+			expansion=path.StrokeStyle.Width/2
+			if path.StrokeStyle.Join==0 && path.StrokeStyle.MiterLimit>1 { expansion*=path.StrokeStyle.MiterLimit }
+			if !finite(expansion)||expansion<0{return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d has invalid stroke expansion",i))}
+			bounds.Min.X-=expansion;bounds.Min.Y-=expansion;bounds.Max.X+=expansion;bounds.Max.Y+=expansion
+		}
+		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips,StrokeWidth:path.StrokeStyle.Width,LineCap:path.StrokeStyle.Cap,LineJoin:path.StrokeStyle.Join,MiterLimit:path.StrokeStyle.MiterLimit,DashPattern:append([]float64(nil),path.StrokeStyle.Dash...),DashPhase:path.StrokeStyle.DashPhase}
 		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:geometry.Identity(),Path:pathCopy})
 	}
 	return list,nil
