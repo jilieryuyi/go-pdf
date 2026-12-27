@@ -1345,8 +1345,11 @@ runs, where integer entries reset the next character code and following names
 replace consecutive glyph slots. The caller supplies the subtype-specific
 default when `/Encoding` is absent and resolves indirect references before
 parsing. Unicode lookup continues to prefer a font's ToUnicode CMap over
-glyph-name fallback. This parser is a reusable primitive; document-level
-Simple Font resource assembly and text-layout integration remain separate work.
+glyph-name fallback. ParseSimpleFontDictionary now composes this encoding with
+validated simple-font metadata and the /Widths plus /MissingWidth table.
+The caller must first resolve all indirect references and supply the correct
+subtype-specific default encoding. This remains a document-independent
+resource model; page-resource lookup and simple-font text tracing are separate work.
 
 ### PDF simple-font width metrics
 
