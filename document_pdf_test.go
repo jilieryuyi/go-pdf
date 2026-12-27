@@ -281,3 +281,17 @@ func TestOpenPDFEnforcesDocumentWideReadWindowBudget(t *testing.T) {
 		t.Fatalf("OpenPDF error = %v, want document read budget ErrResourceLimit", err)
 	}
 }
+
+
+func TestDocumentCloseReleasesResolverCacheBudget(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	if used := doc.Budget().Used("cache_bytes"); used <= 0 {
+		t.Fatalf("cache budget before close = %d, want retained resolver cache", used)
+	}
+	if err := doc.Close(); err != nil { t.Fatal(err) }
+	if used := doc.Budget().Used("cache_bytes"); used != 0 {
+		t.Fatalf("cache budget after close = %d, want 0", used)
+	}
+}
