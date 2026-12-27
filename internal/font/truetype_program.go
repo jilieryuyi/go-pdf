@@ -41,6 +41,9 @@ func ParseTrueTypeFontProgram(data []byte, opts SFNTOptions) (*TrueTypeFontProgr
 	if err != nil { return nil, fmt.Errorf("parse embedded TrueType metrics: %w", err) }
 	loca, err := ParseTrueTypeLoca(sfnt, metrics)
 	if err != nil { return nil, fmt.Errorf("parse embedded TrueType loca: %w", err) }
+	if err := ValidateTrueTypeGlyphBounds(sfnt, metrics, loca); err != nil {
+		return nil, fmt.Errorf("validate embedded TrueType glyph bounds: %w", err)
+	}
 	var cmap *TrueTypeCMap
 	if _, hasCMap := sfnt.Table("cmap"); hasCMap {
 		cmap, err = ParseTrueTypeCMap(sfnt)
