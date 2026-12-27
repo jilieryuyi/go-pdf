@@ -497,6 +497,92 @@ func TestRasterizePathStrokeMaskMeasuresDashesInUserSpaceUnderAffineTransforms(t
 	}
 }
 
+func TestStrokeDashContoursHandlesZeroLengthDashAndGapEntries(t *testing.T) {
+	contours := [][]geometry.Point{{{X: 0, Y: 0}, {X: 10, Y: 0}}}
+	tests := []struct {
+		name    string
+		pattern []float64
+		want    [][2]float64
+	}{
+		{
+			name:    "zero length dash",
+			pattern: []float64{0, 2, 3, 1},
+			want:    [][2]float64{{2, 5}, {8, 10}},
+		},
+		{
+			name:    "zero length gap joins adjacent dashes",
+			pattern: []float64{2, 0, 3, 1},
+			want:    [][2]float64{{0, 5}, {6, 8}, {9, 10}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			runs, closed, err := strokeDashContours(contours, []bool{false}, tc.pattern, 0, 128)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(runs) != len(tc.want) || len(closed) != len(tc.want) {
+				t.Fatalf("got %d runs and %d closed flags, want %d", len(runs), len(closed), len(tc.want))
+			}
+			for i, want := range tc.want {
+				if closed[i] || len(runs[i]) != 2 {
+					t.Fatalf("run %d = %#v closed=%v, want an open two-point run", i, runs[i], closed[i])
+				}
+				if runs[i][0] != (geometry.Point{X: want[0], Y: 0}) ||
+					runs[i][1] != (geometry.Point{X: want[1], Y: 0}) {
+					t.Fatalf("run %d = %#v, want x=[%v,%v]", i, runs[i], want[0], want[1])
+				}
+			}
+		})
+	}
+}
+
+func TestStrokeDashContoursMergesClosedPathRunAcrossSeam(t *testing.T) {
+	contours := [][]geometry.Point{{
+		{X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 4}, {X: 0, Y: 4},
+	}}
+	runs, closed, err := strokeDashContours(contours, []bool{true}, []float64{10, 2}, 0, 128)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []geometry.Point{
+		{X: 2, Y: 4}, {X: 0, Y: 4}, {X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 2},
+	}
+	if len(runs) != 1 || len(closed) != 1 || closed[0] {
+		t.Fatalf("got %d runs and closed flags %v, want one open seam-joined run", len(runs), closed)
+	}
+	if len(runs[0]) != len(want) {
+		t.Fatalf("seam-joined run has %d points, want %d: %#v", len(runs[0]), len(want), runs[0])
+	}
+	for i := range want {
+		if !samePoint(runs[0][i], want[i]) {
+			t.Fatalf("seam-joined point %d = %#v, want %#v", i, runs[0][i], want[i])
+		}
+	}
+}
+
+func TestStrokeDashContoursPreservesFullyDashedClosedPath(t *testing.T) {
+	contours := [][]geometry.Point{{
+		{X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 4}, {X: 0, Y: 4},
+	}}
+	runs, closed, err := strokeDashContours(contours, []bool{true}, []float64{100, 1}, 0, 128)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []geometry.Point{{X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 4}, {X: 0, Y: 4}}
+	if len(runs) != 1 || len(closed) != 1 || !closed[0] {
+		t.Fatalf("got %d runs and closed flags %v, want one closed run", len(runs), closed)
+	}
+	if len(runs[0]) != len(want) {
+		t.Fatalf("closed run has %d points, want %d: %#v", len(runs[0]), len(want), runs[0])
+	}
+	for i := range want {
+		if !samePoint(runs[0][i], want[i]) {
+			t.Fatalf("closed run point %d = %#v, want %#v", i, runs[0][i], want[i])
+		}
+	}
+}
+
 func TestStrokeDashContoursEnforcesDerivedGeometryBudget(t *testing.T) {
 	contours:=[][]geometry.Point{{{X:0,Y:0},{X:100,Y:0}}}
 	if _,_,err:=strokeDashContours(contours,[]bool{false},[]float64{0.01,0.01},0,32);err==nil {
