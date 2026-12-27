@@ -48,11 +48,35 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 	}
 	maxEvaluations := options.MaxSampleEvaluations
 	if maxEvaluations <= 0 { maxEvaluations = DefaultMaxFillSampleEvaluations }
-	if samples > maxInt/samples || pixels > maxEvaluations/(samples*samples) {
+	if samples > maxInt/samples {
+		return fmt.Errorf("fill raster sample evaluation budget exceeded")
+	}
+	predicatesPerSample := 1
+	if path != nil && path.Fill {
+		if len(path.ActiveClips) == maxInt { return fmt.Errorf("fill raster sample evaluation budget exceeded") }
+		predicatesPerSample += len(path.ActiveClips)
+	}
+	if samples*samples > maxInt/predicatesPerSample ||
+		pixels > maxEvaluations/(samples*samples*predicatesPerSample) {
 		return fmt.Errorf("fill raster sample evaluation budget exceeded")
 	}
 	inverse, ok := transform.Inverse()
 	if !ok { return fmt.Errorf("path-to-target transform is not invertible") }
+	// Validate the inverse-mapped viewport corners before touching dst. An
+	// affine map is bounded over the rectangle by its corner extrema.
+	maxX, maxY := tile.X+tile.Width, tile.Y+tile.Height
+	corners := [...]geometry.Point{
+		{X:float64(tile.X),Y:float64(tile.Y)},
+		{X:float64(maxX),Y:float64(tile.Y)},
+		{X:float64(maxX),Y:float64(maxY)},
+		{X:float64(tile.X),Y:float64(maxY)},
+	}
+	for _, corner := range corners {
+		point := inverse.Transform(corner)
+		if math.IsNaN(point.X) || math.IsNaN(point.Y) || math.IsInf(point.X, 0) || math.IsInf(point.Y, 0) {
+			return fmt.Errorf("inverse-transformed tile bounds are not finite")
+		}
+	}
 	clear(dst)
 	if path == nil || !path.Fill { return nil }
 
