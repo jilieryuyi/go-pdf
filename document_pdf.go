@@ -711,6 +711,7 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 				if err := setContentFilterParam(&filter, dict, "Colors"); err != nil { return nil, err }
 				if err := setContentFilterParam(&filter, dict, "Columns"); err != nil { return nil, err }
 				if err := setContentFilterParam(&filter, dict, "BitsPerComponent"); err != nil { return nil, err }
+				if err := setContentFilterParam(&filter, dict, "EarlyChange"); err != nil { return nil, err }
 			}
 		}
 		filters = append(filters, filter)
