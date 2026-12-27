@@ -168,3 +168,15 @@ context cancellation, maximum depth, and node/page budgets, and rejects
 repeated or cyclic indirect page-tree references. `/MediaBox`, `/CropBox`, and
 `/Rotate` are inherited from ancestor Pages nodes. `PageInfo` currently exposes
 only page index, boxes, and rotation; Resources and Contents are subsequent work.
+
+
+## Page resources and encoded content streams
+
+Page-tree traversal now carries the nearest inherited `/Resources` dictionary
+and reports deterministic resource-name inventories for Font, XObject,
+ColorSpace, ExtGState, Shading, Pattern, and Properties. `/Contents` may be a
+single indirect stream or an array of indirect stream references; an indirectly
+referenced array is also accepted. `PageContentStreamInfo` exposes encoded
+length and filter names, while `PageContentStream` returns a defensive copy of
+one stream's encoded bytes. Filter decoding, content-stream concatenation, and
+operator interpretation remain separate future stages.
