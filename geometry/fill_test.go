@@ -71,10 +71,22 @@ func TestContainsPathIgnoresZeroAreaContours(t *testing.T) {
 }
 
 func TestContainsPathKeepsLargeFiniteNonDegenerateContour(t *testing.T) {
-	const limit = 1e150
-	contour := []Point{{-limit,-limit},{limit,-limit},{0,limit}}
-	if !ContainsPath([][]Point{contour},Point{0,0},FillRuleEvenOdd) {
-		t.Fatal("large finite non-degenerate contour lost its interior")
+	cases := []struct {
+		name string
+		limit float64
+	}{
+		{name:"large", limit:1e150},
+		{name:"near_float_limit", limit:math.MaxFloat64},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name,func(t *testing.T) {
+			contour := []Point{{-tc.limit,-tc.limit},{tc.limit,-tc.limit},{0,tc.limit}}
+			for _, rule := range []FillRule{FillRuleNonZero,FillRuleEvenOdd} {
+				if !ContainsPath([][]Point{contour},Point{0,0},rule) {
+					t.Fatalf("large finite non-degenerate contour lost its interior under rule %d",rule)
+				}
+			}
+		})
 	}
 }
 
