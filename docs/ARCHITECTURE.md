@@ -909,3 +909,8 @@ The public document API now exposes `Document.PageType0Font` and its context-awa
 ### Vertical Type 0 glyph placement
 
 The text tracer keeps the text pen origin distinct from the vertical glyph origin derived from the CIDFont \`/W2\` or \`/DW2\` metrics. It applies vertical displacement and character spacing in the vertical direction, preserves the current text rendering mode on each glyph event, and checks transformed glyph coordinates for non-finite overflow. Horizontal spacing and horizontal scaling remain applied in horizontal writing mode.
+
+
+### Text state and graphics-state stack
+
+Text-state parameters are part of the PDF graphics state. The tracer therefore snapshots and restores the selected Type 0 font, font size, character/word spacing, horizontal scaling, leading, rise, and rendering mode for \`q\`/\`Q\`. The text and text-line matrices are not part of that saved state and remain at their current positions across \`Q\`. The stack is bounded, and underflow or unbalanced saves are rejected.
