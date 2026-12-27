@@ -33,6 +33,12 @@ type TextGlyphEvent struct {
 	WritingMode int
 	HorizontalScale float64
 	RenderingMode int
+	StrokeWidth float64
+	LineCap int
+	LineJoin int
+	MiterLimit float64
+	DashPattern []float64
+	DashPhase float64
 	Offset int
 }
 
@@ -165,7 +171,35 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 	}
 	if inText { return nil, wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("content ends before ET")) }
 	if len(stack) != 0 { return nil, wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack))) }
+	graphicsEvents, err := d.TracePageGraphicsState(pageIndex, opts.Content)
+	if err != nil { return nil, err }
+	attachTextGlyphGraphicsState(events, graphicsEvents)
 	return events, nil
+}
+
+// attachTextGlyphGraphicsState associates each shown glyph with the most
+// recent graphics-state snapshot preceding its text-show operator. The
+// graphics-state trace already resolves q/Q and ExtGState inheritance.
+func attachTextGlyphGraphicsState(events []TextGlyphEvent, states []GraphicsStateEvent) {
+	lineWidth, lineCap, lineJoin, miterLimit := 1.0, 0, 0, 10.0
+	var dash []float64
+	var dashPhase float64
+	stateIndex := 0
+	for i := range events {
+		for stateIndex < len(states) && states[stateIndex].Offset <= events[i].Offset {
+			state := states[stateIndex]
+			lineWidth, lineCap, lineJoin, miterLimit = state.LineWidth, state.LineCap, state.LineJoin, state.MiterLimit
+			dash = state.DashPattern
+			dashPhase = state.DashPhase
+			stateIndex++
+		}
+		events[i].StrokeWidth = lineWidth
+		events[i].LineCap = lineCap
+		events[i].LineJoin = lineJoin
+		events[i].MiterLimit = miterLimit
+		events[i].DashPattern = append([]float64(nil), dash...)
+		events[i].DashPhase = dashPhase
+	}
 }
 
 type pageTextGraphicsState struct {
