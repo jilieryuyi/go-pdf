@@ -438,3 +438,6 @@ backend-neutral move, line, quadratic Bézier, and close segments. The converter
 implements implied on-curve midpoint rules for adjacent off-curve points and
 keeps coordinates in font design units. Composite glyph expansion and direct
 renderer integration remain in progress.
+
+
+TrueType composite glyph component records can now be parsed independently with bounded component and instruction budgets. The parser exposes component references, XY or point-index arguments, and F2Dot14 transforms; recursive outline expansion is the next stage.
