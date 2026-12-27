@@ -4807,3 +4807,9 @@ No source implementation is considered integrated merely because it appears in t
 - Continue rejecting non-zero trailing bytes and suffixes longer than three bytes.
 - Add regression cases for one-, two-, and three-byte padding and malformed suffixes.
 - Status: implementation, regression coverage, and architecture documentation committed; Go test execution remains pending.
+
+### 271. Unify simple and composite glyf padding validation
+
+- Route composite-glyph trailing bytes through the same bounded zero-padding validator as simple glyphs.
+- Cover one-, two-, and three-byte zero suffixes and reject non-zero or overlong suffixes.
+- Status: implementation, regression coverage, and architecture documentation committed; Go test execution remains pending.
