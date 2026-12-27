@@ -3391,3 +3391,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Wrap nesting, object-count, array, dictionary, and stream-byte budget errors with the sentinel.
 - Map the sentinel to the public PDF `ErrResourceLimit` code at OpenPDF stage boundaries.
 - Add syntax parser classification tests and retain the page-tree depth regression test.
+
+
+## 121. Preserve object-stream resource-limit classification
+
+- Report `/ObjStm` member-count and decoded-byte budget exhaustion with the syntax-layer `ErrResourceLimit` sentinel.
+- Preserve the sentinel through bounded object-stream decompression and compressed-member parsing.
+- Keep malformed `/N`, `/First`, member offsets, and unsupported filters classified as syntax errors rather than resource exhaustion.
+- Add regression tests for member-count and decoded-byte budget exhaustion.
