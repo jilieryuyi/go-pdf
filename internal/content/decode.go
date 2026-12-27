@@ -1,0 +1,196 @@
+package content
+
+import (
+	"bytes"
+	"compress/zlib"
+	"encoding/ascii85"
+	"fmt"
+	"io"
+)
+
+// Filter describes one PDF stream filter and its optional predictor parameters.
+type Filter struct {
+	Name string
+	Predictor int
+	Colors int
+	Columns int
+	BitsPerComponent int
+}
+
+// Decode applies a supported PDF filter chain with a strict decoded-byte budget.
+// Supported filters are FlateDecode, ASCIIHexDecode, and ASCII85Decode.
+func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error) {
+	if maxOutputBytes <= 0 { return nil, fmt.Errorf("decoded-byte budget must be positive") }
+	current := append([]byte(nil), data...)
+	for index, filter := range filters {
+		var decoded []byte
+		var err error
+		switch filter.Name {
+		case "FlateDecode", "Fl":
+			reader, openErr := zlib.NewReader(bytes.NewReader(current))
+			if openErr != nil { return nil, fmt.Errorf("filter %d FlateDecode: %w", index, openErr) }
+			decoded, err = readBounded(reader, maxOutputBytes)
+			closeErr := reader.Close()
+			if err == nil { err = closeErr }
+		case "ASCIIHexDecode", "AHx":
+			decoded, err = decodeASCIIHex(current, maxOutputBytes)
+		case "ASCII85Decode", "A85":
+			decoded, err = decodeASCII85(current, maxOutputBytes)
+		default:
+			return nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
+		}
+		if err != nil { return nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err) }
+		current = decoded
+		if filter.Predictor > 1 {
+			if filter.Name != "FlateDecode" && filter.Name != "Fl" {
+				return nil, fmt.Errorf("predictor is only supported with FlateDecode, got %q", filter.Name)
+			}
+			current, err = applyPredictor(current, filter)
+			if err != nil { return nil, fmt.Errorf("filter %d predictor: %w", index, err) }
+			if int64(len(current)) > maxOutputBytes { return nil, fmt.Errorf("predicted data exceeds decoded-byte budget %d", maxOutputBytes) }
+		}
+	}
+	if int64(len(current)) > maxOutputBytes { return nil, fmt.Errorf("decoded data exceeds byte budget %d", maxOutputBytes) }
+	return current, nil
+}
+
+func readBounded(reader io.Reader, limit int64) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(reader, limit+1))
+	if err != nil { return nil, err }
+	if int64(len(data)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
+	return data, nil
+}
+
+func decodeASCIIHex(data []byte, limit int64) ([]byte, error) {
+	out := make([]byte, 0, len(data)/2)
+	high := -1
+	ended := false
+	for _, b := range data {
+		if b == '>' { ended = true; break }
+		if b == 0 || b == 9 || b == 10 || b == 12 || b == 13 || b == 32 { continue }
+		v, ok := hexNibble(b)
+		if !ok { return nil, fmt.Errorf("invalid ASCIIHex byte 0x%02x", b) }
+		if high < 0 { high = int(v); continue }
+		out = append(out, byte(high<<4|int(v)))
+		high = -1
+		if int64(len(out)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
+	}
+	if !ended { return nil, fmt.Errorf("ASCIIHex stream is missing > terminator") }
+	if high >= 0 { out = append(out, byte(high<<4)) }
+	if int64(len(out)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
+	return out, nil
+}
+
+func hexNibble(b byte) (byte, bool) {
+	switch {
+	case b >= '0' && b <= '9': return b-'0', true
+	case b >= 'a' && b <= 'f': return b-'a'+10, true
+	case b >= 'A' && b <= 'F': return b-'A'+10, true
+	default: return 0, false
+	}
+}
+
+func decodeASCII85(data []byte, limit int64) ([]byte, error) {
+	capacity := len(data)
+	if int64(capacity) > limit { capacity = int(limit) }
+	out := make([]byte, capacity)
+	n, written, err := ascii85.Decode(out, data, true)
+	if err != nil { return nil, err }
+	_ = n
+	if int64(written) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
+	return out[:written], nil
+}
+
+func applyPredictor(data []byte, filter Filter) ([]byte, error) {
+	predictor := filter.Predictor
+	colors, columns, bits := filter.Colors, filter.Columns, filter.BitsPerComponent
+	if colors == 0 { colors = 1 }
+	if columns == 0 { columns = 1 }
+	if bits == 0 { bits = 8 }
+	if colors < 1 || columns < 1 { return nil, fmt.Errorf("Colors and Columns must be positive") }
+	if bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16 { return nil, fmt.Errorf("unsupported BitsPerComponent %d", bits) }
+	if predictor == 2 { return decodeTIFFPredictor(data, colors, columns, bits) }
+	if predictor < 10 || predictor > 15 { return nil, fmt.Errorf("unsupported Predictor %d", predictor) }
+	rowBytes64 := (int64(colors)*int64(columns)*int64(bits)+7)/8
+	if rowBytes64 <= 0 || rowBytes64 > int64(len(data))+1 { return nil, fmt.Errorf("invalid PNG predictor row size %d", rowBytes64) }
+	rowBytes := int(rowBytes64)
+	bytesPerPixel := (colors*bits+7)/8
+	if bytesPerPixel < 1 { bytesPerPixel = 1 }
+	prefix := 0
+	if predictor == 15 { prefix = 1 }
+	if (rowBytes+prefix) == 0 || len(data)%(rowBytes+prefix) != 0 { return nil, fmt.Errorf("PNG predictor data length is not a whole number of rows") }
+	rows := len(data)/(rowBytes+prefix)
+	out := make([]byte, rows*rowBytes)
+	for row := 0; row < rows; row++ {
+		source := data[row*(rowBytes+prefix):(row+1)*(rowBytes+prefix)]
+		target := out[row*rowBytes:(row+1)*rowBytes]
+		kind := predictor-10
+		if predictor == 15 {
+			kind = int(source[0])
+			source = source[1:]
+			if kind < 0 || kind > 4 { return nil, fmt.Errorf("invalid PNG row filter %d", kind) }
+		}
+		for i, value := range source {
+			var left, up, upperLeft byte
+			if i >= bytesPerPixel { left = target[i-bytesPerPixel] }
+			if row > 0 { up = out[(row-1)*rowBytes+i]; if i >= bytesPerPixel { upperLeft = out[(row-1)*rowBytes+i-bytesPerPixel] } }
+			switch kind {
+			case 0: target[i] = value
+			case 1: target[i] = value + left
+			case 2: target[i] = value + up
+			case 3: target[i] = value + byte((int(left)+int(up))/2)
+			case 4: target[i] = value + paeth(left, up, upperLeft)
+			default: return nil, fmt.Errorf("unsupported PNG row filter %d", kind)
+			}
+		}
+	}
+	return out, nil
+}
+
+func paeth(a, b, c byte) byte {
+	p := int(a)+int(b)-int(c)
+	pa, pb, pc := absInt(p-int(a)), absInt(p-int(b)), absInt(p-int(c))
+	if pa <= pb && pa <= pc { return a }
+	if pb <= pc { return b }
+	return c
+}
+
+func absInt(value int) int { if value < 0 { return -value }; return value }
+
+func decodeTIFFPredictor(data []byte, colors, columns, bits int) ([]byte, error) {
+	rowBits := int64(colors)*int64(columns)*int64(bits)
+	rowBytes64 := (rowBits+7)/8
+	if rowBytes64 <= 0 || rowBytes64 > int64(len(data)) { return nil, fmt.Errorf("invalid TIFF predictor row size") }
+	rowBytes := int(rowBytes64)
+	if len(data)%rowBytes != 0 { return nil, fmt.Errorf("TIFF predictor data length is not a whole number of rows") }
+	out := append([]byte(nil), data...)
+	mask := (1<<bits)-1
+	samplesPerRow := colors*columns
+	for rowStart := 0; rowStart < len(out); rowStart += rowBytes {
+		for sample := colors; sample < samplesPerRow; sample++ {
+			current := readPackedSample(out[rowStart:rowStart+rowBytes], sample, bits)
+			left := readPackedSample(out[rowStart:rowStart+rowBytes], sample-colors, bits)
+			writePackedSample(out[rowStart:rowStart+rowBytes], sample, bits, (current+left)&mask)
+		}
+	}
+	return out, nil
+}
+
+func readPackedSample(row []byte, sample, bits int) int {
+	bitOffset := sample*bits
+	value := 0
+	for bit := 0; bit < bits; bit++ {
+		position := bitOffset+bit
+		value = value<<1 | int((row[position/8]>>(7-position%8))&1)
+	}
+	return value
+}
+
+func writePackedSample(row []byte, sample, bits, value int) {
+	bitOffset := sample*bits
+	for bit := 0; bit < bits; bit++ {
+		position := bitOffset+bit
+		mask := byte(1 << (7-position%8))
+		if (value>>(bits-1-bit))&1 != 0 { row[position/8] |= mask } else { row[position/8] &^= mask }
+	}
+}
