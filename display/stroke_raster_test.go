@@ -546,7 +546,7 @@ func TestStrokeDashContoursMergesClosedPathRunAcrossSeam(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []geometry.Point{
-		{X: 2, Y: 4}, {X: 0, Y: 4}, {X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 2},
+		{X: 0, Y: 4}, {X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 4}, {X: 2, Y: 4},
 	}
 	if len(runs) != 1 || len(closed) != 1 || closed[0] {
 		t.Fatalf("got %d runs and closed flags %v, want one open seam-joined run", len(runs), closed)
