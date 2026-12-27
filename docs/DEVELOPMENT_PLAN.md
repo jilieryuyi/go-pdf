@@ -4439,3 +4439,12 @@ No source implementation is considered integrated merely because it appears in t
 - Avoid the `Inf <= Inf` false-positive that can admit points outside a cap when both squared values overflow.
 - Add extreme finite-coordinate regressions for start-cap rejection, end-cap rejection, and large finite interior acceptance.
 - Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
+
+
+### 229. Stabilize stroke-segment projection at extreme coordinates
+
+- Normalize point-to-segment deltas before computing longitudinal projection and perpendicular distance, keeping dot/cross products bounded.
+- When direct subtraction overflows for opposite-sign finite coordinates, scale coordinates before subtracting.
+- Compare cap extensions and segment bounds in the same normalized coordinate scale.
+- Add regressions for overflowing finite-coordinate projection and ordinary Butt/Square/Round cap boundaries.
+- Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
