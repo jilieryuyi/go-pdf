@@ -1250,6 +1250,31 @@ func FuzzStrokeDashContoursOutputInvariants(f *testing.F) {
 		if shiftedErr != nil {
 			t.Fatalf("adding two dash periods changed a successful segmentation into an error: %v", shiftedErr)
 		}
+
+		// Inserting zero-length edges must not affect dash phase or geometry.
+		duplicated := make([]geometry.Point, 0, len(points)*2)
+		for _, point := range points {
+			duplicated = append(duplicated, point, point)
+		}
+		duplicateRuns, duplicateClosed, duplicateErr := strokeDashContours(
+			[][]geometry.Point{duplicated}, []bool{closed}, pattern, phase, maxElements,
+		)
+		if duplicateErr != nil {
+			t.Fatalf("inserting duplicate vertices changed successful segmentation into an error: %v", duplicateErr)
+		}
+		if len(runs) != len(duplicateRuns) || len(runClosed) != len(duplicateClosed) {
+			t.Fatalf("zero-length edge insertion changed run counts: (%d,%d) vs (%d,%d)", len(runs), len(runClosed), len(duplicateRuns), len(duplicateClosed))
+		}
+		for i := range runClosed {
+			if runClosed[i] != duplicateClosed[i] || len(runs[i]) != len(duplicateRuns[i]) {
+				t.Fatalf("zero-length edge insertion changed run %d topology", i)
+			}
+			for j := range runs[i] {
+				if runs[i][j] != duplicateRuns[i][j] {
+					t.Fatalf("zero-length edge insertion changed run %d point %d: %#v vs %#v", i, j, runs[i][j], duplicateRuns[i][j])
+				}
+			}
+		}
 		if len(runs) != len(shiftedRuns) || len(runClosed) != len(shiftedClosed) {
 			t.Fatalf("dash phase periodicity changed run counts: (%d,%d) vs (%d,%d)", len(runs), len(runClosed), len(shiftedRuns), len(shiftedClosed))
 		}
