@@ -13,34 +13,34 @@ import (
 // PageInfo contains the page geometry needed by layout and rendering layers.
 // Boxes use PDF user-space coordinates in [llx, lly, urx, ury] order.
 type PageInfo struct {
-	Index    int
-	MediaBox [4]float64
-	CropBox  [4]float64
-	Rotate   int
-	ResourceNames PageResourceNames
+	Index              int
+	MediaBox           [4]float64
+	CropBox            [4]float64
+	Rotate             int
+	ResourceNames      PageResourceNames
 	ContentStreamCount int
 }
 
 // PageResourceNames lists resource names available to a page after inheritance.
 // Names are returned as decoded PDF Name strings, sorted for deterministic output.
 type PageResourceNames struct {
-	Fonts []string
-	XObjects []string
+	Fonts       []string
+	XObjects    []string
 	ColorSpaces []string
-	ExtGStates []string
-	Shadings []string
-	Patterns []string
-	Properties []string
+	ExtGStates  []string
+	Shadings    []string
+	Patterns    []string
+	Properties  []string
 }
 
 // pdfState is built only by OpenPDF after the trailer, Catalog, and page tree
 // have been validated. It is immutable after publication.
 type pdfState struct {
-	xref    syntax.XRefTable
-	objects *syntax.ObjectResolver
-	catalog syntax.Dictionary
-	pages   []PageInfo
-	pageContents [][]syntax.Reference
+	xref          syntax.XRefTable
+	objects       *syntax.ObjectResolver
+	catalog       syntax.Dictionary
+	pages         []PageInfo
+	pageContents  [][]syntax.Reference
 }
 
 // OpenPDF opens and parses a PDF document using bounded random-access reads.
@@ -188,19 +188,19 @@ func resolvePDFValue(objects *syntax.ObjectResolver, value syntax.Object) (synta
 }
 
 type inheritedPageAttrs struct {
-	mediaBox syntax.Object
-	cropBox syntax.Object
-	rotate syntax.Object
+	mediaBox  syntax.Object
+	cropBox   syntax.Object
+	rotate    syntax.Object
 	resources syntax.Object
 }
 
 type pageTreeWalker struct {
-	ctx context.Context
-	objects *syntax.ObjectResolver
-	maxNodes int
-	maxDepth int
-	nodes int
-	seen map[syntax.Reference]bool
+	ctx          context.Context
+	objects      *syntax.ObjectResolver
+	maxNodes     int
+	maxDepth     int
+	nodes        int
+	seen         map[syntax.Reference]bool
 	pageContents *[][]syntax.Reference
 }
 
@@ -279,8 +279,8 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 // The stream is not filter-decoded; PageContentStreamInfo reports its filter
 // names so callers can select an appropriate decoder.
 type PageContentStreamInfo struct {
-	Index int
-	Length int
+	Index   int
+	Length  int
 	Filters []string
 }
 
