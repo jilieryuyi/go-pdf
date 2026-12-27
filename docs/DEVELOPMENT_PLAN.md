@@ -2922,12 +2922,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 
 ---
 
-## 69. CI 工作目录路径错误修正
+## 69. CI 工作目录路径问题调查
 
-- 根据用户反馈的 `path 不存在或不是目录`，复核 GitHub Actions 工作流。发现 Workspace preflight 显式依赖 `runner.temp`，测试与 vet 又分别覆盖 `working-directory`；这类显式路径覆盖没有必要，并增加了 Runner 工作目录初始化不一致时的失败面。
-- 移除所有 `working-directory` 覆盖，让 checkout、preflight、gofmt、go test 和 go vet 使用 GitHub Actions 为作业提供的默认工作区。
-- 保留 preflight 对 `GITHUB_WORKSPACE`、`go.mod` 和 Git 仓库根目录的检查；若路径仍异常，日志将直接给出真实 workspace 路径，而不再依赖临时目录。
-- 本次变更已触发新的 push CI；必须以新运行的 job 日志为准确认修复效果。GitHub API 可读取仓库和文件不代表 Runner 测试已通过。
+- 工作流使用 `actions/checkout@v4` 默认 checkout 位置，不设置 job 或 step 级 `working-directory`，避免额外路径覆盖。
+- Workspace preflight 改为检查 Runner 当前目录（`.`）、根目录 `go.mod` 和 Git 仓库根路径，同时打印 `PWD` 与 `GITHUB_WORKSPACE` 供诊断。
+- 目前 GitHub Actions 最近一次有效运行仍在 queued/pending 阶段，尚未生成 job 或步骤日志；因此用户反馈的 `path 不存在或不是目录` 仍未定位到根因，不能标记为已修复。
+- GitHub concurrency 每个 group 同时只保留一个 pending run；后续 push 可替换较早的 pending run，即使 `cancel-in-progress: false`。这不是 Go 测试失败证据。
+
 
 
 ## 70. ExtGState resource resolution and application
@@ -2968,3 +2969,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - display.Command 新增 Path 负载；`Document.BuildPageDisplayList` 将页面路径转换为带有轮廓、填充规则、描边/填充/裁剪语义及中心线包围盒的后端中立命令。
 - 测试覆盖曲线细分顺序、线段预算、无效输入、轮廓边界、隐式闭合、显示列表语义和包围盒。
 - 边界：包围盒尚未包含描边扩展；裁剪仅保留语义，不计算区域求交；尚未生成 SVG path data 或 PNG 像素。
+
+
+## 73. CI workspace preflight refinement and geometry hardening
+
+- Workspace preflight 不再将 `GITHUB_WORKSPACE` 作为文件操作的唯一路径输入，改为验证 Runner 当前目录及根目录 `go.mod`，同时保留环境变量供日志对照。
+- 贝塞尔扁平化的平坦度判断改为控制点到有限线段的距离，避免共线但存在回退的曲线被错误折叠成单一直线。
+- 细分预算检查采用无乘法溢出的剩余预算比较；包围盒纳入贝塞尔控制点凸包，避免仅按离散折线端点低估曲线范围。
+- 最新 CI 仍未提供可读取的 Job 日志，工作目录反馈仍需真实 Runner 执行结果确认。
