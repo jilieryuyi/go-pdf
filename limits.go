@@ -1,0 +1,94 @@
+package pdf
+
+import (
+	"fmt"
+	"sync"
+)
+
+// Limits bounds work and memory-related resources for untrusted documents.
+// Zero values are replaced by conservative defaults by DefaultLimits.
+type Limits struct {
+	MaxFileBytes       int64
+	MaxObjects         int64
+	MaxDecodedBytes    int64
+	MaxCachedBytes     int64
+	MaxImagePixels     int64
+	MaxRecursionDepth  int
+	MaxTempBytes       int64
+	MaxConcurrentTasks int
+}
+
+func DefaultLimits() Limits {
+	return Limits{
+		MaxFileBytes: 1 << 30, MaxObjects: 2_000_000,
+		MaxDecodedBytes: 512 << 20, MaxCachedBytes: 128 << 20,
+		MaxImagePixels: 100_000_000, MaxRecursionDepth: 128,
+		MaxTempBytes: 4 << 30, MaxConcurrentTasks: 4,
+	}
+}
+
+func (l Limits) normalized() Limits {
+	d := DefaultLimits()
+	if l.MaxFileBytes <= 0 { l.MaxFileBytes = d.MaxFileBytes }
+	if l.MaxObjects <= 0 { l.MaxObjects = d.MaxObjects }
+	if l.MaxDecodedBytes <= 0 { l.MaxDecodedBytes = d.MaxDecodedBytes }
+	if l.MaxCachedBytes <= 0 { l.MaxCachedBytes = d.MaxCachedBytes }
+	if l.MaxImagePixels <= 0 { l.MaxImagePixels = d.MaxImagePixels }
+	if l.MaxRecursionDepth <= 0 { l.MaxRecursionDepth = d.MaxRecursionDepth }
+	if l.MaxTempBytes <= 0 { l.MaxTempBytes = d.MaxTempBytes }
+	if l.MaxConcurrentTasks <= 0 { l.MaxConcurrentTasks = d.MaxConcurrentTasks }
+	return l
+}
+
+// Budget tracks cumulative and currently-held resources safely across goroutines.
+type Budget struct {
+	limits Limits
+	mu sync.Mutex
+	used map[string]int64
+}
+
+func NewBudget(limits Limits) *Budget {
+	return &Budget{limits: limits.normalized(), used: make(map[string]int64)}
+}
+
+func (b *Budget) limit(kind string) int64 {
+	switch kind {
+	case "file_bytes": return b.limits.MaxFileBytes
+	case "objects": return b.limits.MaxObjects
+	case "decoded_bytes": return b.limits.MaxDecodedBytes
+	case "cache_bytes": return b.limits.MaxCachedBytes
+	case "image_pixels": return b.limits.MaxImagePixels
+	case "temp_bytes": return b.limits.MaxTempBytes
+	default: return 0
+	}
+}
+
+// Reserve atomically accounts for n units. Call Release when a held resource is freed.
+// Cumulative counters (for example objects and decoded_bytes) should not be released.
+func (b *Budget) Reserve(kind string, n int64) error {
+	if n < 0 { return wrapError(ErrInvalidInput, "budget", "reserve", fmt.Errorf("negative reservation")) }
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	limit := b.limit(kind)
+	if limit == 0 { return wrapError(ErrInvalidInput, "budget", "reserve", fmt.Errorf("unknown resource %q", kind)) }
+	if n > limit-b.used[kind] {
+		return &Error{Code: ErrResourceLimit, Stage: "budget", Op: "reserve", Offset: -1, Object: -1, Page: -1, Err: fmt.Errorf("%s budget exceeded: requested %d, used %d, limit %d", kind, n, b.used[kind], limit)}
+	}
+	b.used[kind] += n
+	return nil
+}
+
+func (b *Budget) Release(kind string, n int64) {
+	if n <= 0 { return }
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if n >= b.used[kind] { b.used[kind] = 0 } else { b.used[kind] -= n }
+}
+
+func (b *Budget) Used(kind string) int64 {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.used[kind]
+}
+
+func (b *Budget) Limits() Limits { return b.limits }
