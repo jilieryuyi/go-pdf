@@ -112,6 +112,12 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 			if err := reserveGeometry(1); err != nil { return err } // descriptor
 			if err := reserveGeometry(len(contour.Points)); err != nil { return err }
 			pointElements += len(contour.Points) // bounded by geometryLimit above
+			for _, point := range contour.Points {
+				if math.IsNaN(point.X) || math.IsNaN(point.Y) ||
+					math.IsInf(point.X, 0) || math.IsInf(point.Y, 0) {
+					return fmt.Errorf("fill raster geometry contains a non-finite point")
+				}
+			}
 		}
 		return nil
 	}
