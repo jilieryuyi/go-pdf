@@ -2526,3 +2526,27 @@ endobj
 ### 43.1 Parser 资源预算补充
 
 Parser 增加整棵对象树的 `MaxObjects` 节点预算，默认 2,000,000；每进入一个对象解析节点即计数，超过预算立即失败。该限制与最大递归深度、单数组元素数、单字典条目数和单 Token 字节数共同生效。新增精确预算边界测试。
+
+---
+
+## 44. Phase 1 第四批落地：有界 Stream 原始字节读取
+
+### 44.1 已提交实现
+
+新增 `Stream` 对象，包含原始字典、数据切片和源数据偏移。扩展 `ParserOptions.MaxStreamBytes`，默认 512 MiB。间接对象解析器识别字典后的 `stream` 关键字，要求关键字后紧跟 CR、LF 或 CRLF，然后严格按直接整数 `/Length` 读取数据。
+
+Stream 二进制区域完全绕过普通 Lexer。数据后允许一个 CR/LF/CRLF 语法换行，再校验独立的 `endstream` token，之后继续解析 `endobj`。因此即使 Stream 数据本身包含字面文本 `endstream`，也不会被错误截断。
+
+新增测试覆盖二进制 NUL、内嵌 endstream 字样、CRLF、声明长度错误、间接 Length 暂不支持、越界长度和关键字边界。
+
+### 44.2 明确限制
+
+- 当前只支持直接非负整数 `/Length`；间接 Length 引用需要对象解析器/XRef 解引用能力。
+- Stream.Data 是输入缓冲区的只读别名，生命周期不得超过源缓冲区；尚未实现 ReaderAt 窗口读取、Spool 或真正的分块消费。
+- 尚未应用 Flate/LZW/ASCIIHex/ASCII85/RunLength/CCITT/DCT 等 Filter，也未实现加密解码。
+- Stream 长度默认上限 512 MiB；后续应与 Document Limits/Budget 统一，不应形成两套互不关联的预算。
+- 尚未在本地运行仓库完整 Go 测试；需以 CI 实际结果验收。
+
+**当前 Phase 1 已具备：** 字节级 Lexer、原生对象 Parser、间接引用值、非 Stream/Stream 间接对象封装、对象节点和 Stream 字节上限。
+
+**下一批交付：** 修复 PDF Number/Name/字符串边界细节，完善错误位置；设计 ReaderAt 视图和对象解析器接口；随后实现传统 XRef 表及 Trailer，建立从文件偏移读取间接对象的链路。
