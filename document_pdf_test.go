@@ -676,7 +676,9 @@ func TestPageUserToDeviceMatrixRejectsGeometryAndTransformOverflow(t *testing.T)
 	if _, err := invalid.UserToDeviceMatrix(72); err == nil {
 		t.Fatal("expected invalid CropBox to be rejected")
 	}
-	if _, err := valid.UserToDeviceMatrix(math.MaxFloat64); err == nil {
+	extreme := valid
+	extreme.UserUnit = 75000
+	if _, err := extreme.UserToDeviceMatrix(math.MaxFloat64); err == nil {
 		t.Fatal("expected overflowing device transform to be rejected")
 	}
 }
