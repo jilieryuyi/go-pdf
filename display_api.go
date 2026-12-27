@@ -13,6 +13,10 @@ import (
 func (d *Document) BuildPageDisplayList(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
 	paths,err:=d.TracePagePaths(pageIndex,opts)
 	if err!=nil{return nil,err}
+	return displayListFromPaths(paths,tolerance,maxSegmentsPerPath)
+}
+
+func displayListFromPaths(paths []PathPaint,tolerance float64,maxSegmentsPerPath int)(*display.List,error){
 	list:=&display.List{Commands:make([]display.Command,0,len(paths))}
 	for i,path:=range paths {
 		flattened,err:=path.Flatten(tolerance,maxSegmentsPerPath)
