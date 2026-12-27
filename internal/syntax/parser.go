@@ -1,9 +1,13 @@
 package syntax
 
 import (
+	"errors"
 	"fmt"
 	"math"
 )
+
+// ErrResourceLimit identifies parser budget exhaustion independently of malformed syntax.
+var ErrResourceLimit = errors.New("PDF parser resource limit exceeded")
 
 type ParserOptions struct {
 	Lexer            LexerOptions
@@ -43,8 +47,8 @@ func ParseObject(data []byte, opts ParserOptions) (Object,error) {
 
 func (p *Parser) parse(depth int) (Object,error) {
 	p.objects++
-	if p.objects > p.opts.MaxObjects { return nil, fmt.Errorf("PDF object count exceeds limit %d", p.opts.MaxObjects) }
-	if depth>p.opts.MaxDepth{return nil,fmt.Errorf("PDF object nesting exceeds limit %d",p.opts.MaxDepth)}
+	if p.objects > p.opts.MaxObjects { return nil, fmt.Errorf("%w: PDF object count exceeds limit %d", ErrResourceLimit, p.opts.MaxObjects) }
+	if depth>p.opts.MaxDepth{return nil,fmt.Errorf("%w: PDF object nesting exceeds limit %d",ErrResourceLimit,p.opts.MaxDepth)}
 	tok,err:=p.next()
 	if err!=nil{return nil,err}
 	switch tok.Kind {
@@ -71,7 +75,7 @@ func (p *Parser) parse(depth int) (Object,error) {
 			next,e:=p.peek(0); if e!=nil{return nil,e}
 			if next.Kind==TokenArrayEnd { _,_=p.next(); return out,nil }
 			if next.Kind==TokenEOF{return nil,fmt.Errorf("unterminated array at byte %d",tok.Offset)}
-			if len(out)>=p.opts.MaxArrayElements{return nil,fmt.Errorf("array element limit exceeded at byte %d",tok.Offset)}
+			if len(out)>=p.opts.MaxArrayElements{return nil,fmt.Errorf("%w: array element limit exceeded at byte %d",ErrResourceLimit,tok.Offset)}
 			v,e:=p.parse(depth+1); if e!=nil{return nil,e}; out=append(out,v)
 		}
 	case TokenDictStart:
@@ -81,7 +85,7 @@ func (p *Parser) parse(depth int) (Object,error) {
 			if key.Kind==TokenDictEnd { _,_=p.next(); return out,nil }
 			if key.Kind==TokenEOF{return nil,fmt.Errorf("unterminated dictionary at byte %d",tok.Offset)}
 			if key.Kind!=TokenName{return nil,fmt.Errorf("dictionary key must be a Name at byte %d",key.Offset)}
-			if len(out)>=p.opts.MaxDictEntries{return nil,fmt.Errorf("dictionary entry limit exceeded at byte %d",tok.Offset)}
+			if len(out)>=p.opts.MaxDictEntries{return nil,fmt.Errorf("%w: dictionary entry limit exceeded at byte %d",ErrResourceLimit,tok.Offset)}
 			_,_=p.next()
 			name:=string(key.Bytes)
 			if _,exists:=out[name]; exists{return nil,fmt.Errorf("duplicate dictionary key %q at byte %d",name,key.Offset)}
