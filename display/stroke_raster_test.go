@@ -1,6 +1,7 @@
 package display
 
 import (
+	"math"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -75,5 +76,40 @@ func TestRasterizePathStrokeMaskBudgetIncludesPathComplexity(t *testing.T) {
 	p.Contours[0].Points=[]geometry.Point{{X:0,Y:0},{X:1,Y:0},{X:1,Y:1},{X:2,Y:1}}
 	if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:1,Height:1},StrokeRasterOptions{SamplesPerAxis:1,MaxSampleEvaluations:1},make([]byte,1));err==nil {
 		t.Fatal("accepted sample budget that ignores segment and join work")
+	}
+}
+
+
+func TestRasterizePathStrokeMaskRejectsOverflowingSegmentDeltaAtomically(t *testing.T) {
+	max := math.MaxFloat64
+	p := &Path{
+		Stroke: true, StrokeWidth: 1, LineCap: LineCapButt,
+		LineJoin: LineJoinBevel,
+		Contours: []Contour{{Points: []geometry.Point{{X: -max, Y: 0}, {X: max, Y: 0}}}},
+	}
+	dst := []byte{0x5a}
+	err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 1, Height: 1}, StrokeRasterOptions{}, dst)
+	if err == nil {
+		t.Fatal("accepted a segment whose coordinate delta overflows")
+	}
+	if dst[0] != 0x5a {
+		t.Fatalf("destination changed before geometry validation completed: %x", dst[0])
+	}
+}
+
+func TestRasterizePathStrokeMaskRejectsOverflowingMiterExpansionAtomically(t *testing.T) {
+	max := math.MaxFloat64
+	p := &Path{
+		Stroke: true, StrokeWidth: 2e150, LineCap: LineCapButt,
+		LineJoin: LineJoinMiter, MiterLimit: 1e150,
+		Contours: []Contour{{Points: []geometry.Point{{X: max, Y: 0}, {X: max, Y: 1}}}},
+	}
+	dst := []byte{0x6b}
+	err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 1, Height: 1}, StrokeRasterOptions{}, dst)
+	if err == nil {
+		t.Fatal("accepted a miter expansion that overflows coordinates")
+	}
+	if dst[0] != 0x6b {
+		t.Fatalf("destination changed before expansion validation completed: %x", dst[0])
 	}
 }
