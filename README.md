@@ -148,8 +148,7 @@ primitive, array, and dictionary operands, preserves unknown operators, and
 bounds token size, nesting, operands, and operation count. Inline images
 (`BI`/`ID`/`EI`) are explicitly rejected until a binary-aware inline-image
 scanner is implemented. The public `Document.ParsePageContents` API composes stream-filter decoding,
-Contents-array concatenation, and operator parsing. It does not yet interpret
-graphics/text state.
+Contents-array concatenation, and operator parsing. It also exposes bounded graphics-state and path semantic traces; see the sections below.
 
 ### Bounded stream filter decoding
 
@@ -192,4 +191,17 @@ line attributes, stroke/fill alpha constants, blend-mode names, overprint flags,
 alpha-is-shape, text knockout, and rendering attributes. Missing dictionary keys
 preserve the current graphics state. Soft-mask dictionaries and non-identity
 transfer functions are rejected explicitly; no renderer consumes these attributes
-yet. Path construction, clipping, and text operators remain unimplemented.
+yet. Path construction, painting semantics, and clipping requests are traced by `TracePagePaths`; actual path rasterization and clip-region boolean evaluation remain unimplemented.
+
+
+### Path construction and painting trace
+
+`Document.TracePagePaths` interprets PDF path construction operators
+(`m`, `l`, `c`, `v`, `y`, `h`, `re`), path painting operators
+(`S`, `s`, `f`, `F`, `f*`, `B`, `B*`, `b`, `b*`, `n`),
+and clipping requests (`W`, `W*`). Path coordinates are transformed using
+the CTM active when each segment is constructed. The trace records stroke,
+fill, fill rule, and pending clip semantics in page-scoped `PathPaint` values.
+Graphics-state nesting remains bounded. This is an intermediate semantic
+representation only: curve flattening, stroke expansion, clip-region
+intersection, and actual PNG/SVG rendering are not implemented yet.
