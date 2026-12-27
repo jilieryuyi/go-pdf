@@ -1522,3 +1522,14 @@ Each outgoing edge is charged once when its composite glyph is expanded;
 memoized glyphs do not incur repeated edge charges. Cycle detection, the hard
 nesting ceiling, and the declared expanded point/contour/depth checks remain
 in force.
+
+
+## TrueType expanded outline versus glyph header bounds
+
+Precise glyph expansion validates decoded outline points against each glyph's
+own `glyf` header bounding box. For composite glyphs this check runs only after
+nested component transforms, scaled/unscaled XY placement, and point-attachment
+alignment have been applied, so a declared box cannot conceal transformed
+points outside its bounds. Simple glyphs receive the same point-containment
+check. This validates point extents; it does not substitute curve-extrema
+bounds for the TrueType header's point-based glyph bounds.
