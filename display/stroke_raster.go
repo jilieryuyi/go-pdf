@@ -21,7 +21,7 @@ const (
 const (
 	DefaultStrokeSamplesPerAxis = 4
 	DefaultMaxStrokeSampleEvaluations = 64 << 20
-	// DefaultMaxStrokeGeometryElements bounds copied contour descriptors and points.
+	// DefaultMaxStrokeGeometryElements bounds source and derived stroke geometry.
 	DefaultMaxStrokeGeometryElements = 1 << 18
 )
 
@@ -29,7 +29,7 @@ const (
 type StrokeRasterOptions struct {
 	SamplesPerAxis int
 	MaxSampleEvaluations int
-	// MaxGeometryElements bounds aggregate path/clip contour descriptors and points.
+	// MaxGeometryElements bounds source geometry and conservative derived-allocation reservations.
 	// Non-positive values use DefaultMaxStrokeGeometryElements.
 	MaxGeometryElements int
 }
