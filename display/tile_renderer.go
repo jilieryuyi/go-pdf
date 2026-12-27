@@ -37,6 +37,8 @@ type TileRenderFunc func(context.Context, Tile, []byte) error
 // and reuses it, clearing the active slice before every callback. The largest
 // tile determines a conservative worker ceiling, ensuring the total scratch
 // allocations fit MaxBufferBytes without relying on garbage-collector timing.
+// Worker count is also capped by the number of tiles, avoiding idle goroutines
+// and scratch buffers when callers configure more workers than available work.
 // On the first callback error or context cancellation, no new work is
 // dispatched; already-running callbacks receive the canceled context.
 func RenderTiles(ctx context.Context, tiles []Tile, options TileRenderOptions, render TileRenderFunc) error {
@@ -75,7 +77,7 @@ func RenderTiles(ctx context.Context, tiles []Tile, options TileRenderOptions, r
 		return fmt.Errorf("%w: largest tile needs %d bytes, budget is %d",
 			ErrTileRenderResourceLimit, maxTileBytes, maxBufferBytes)
 	}
-	workers := min(maxWorkers, maxBufferBytes/maxTileBytes)
+	workers := min(maxWorkers, len(tiles), maxBufferBytes/maxTileBytes)
 	if workers < 1 {
 		return fmt.Errorf("%w: no worker fits the buffer budget", ErrTileRenderResourceLimit)
 	}

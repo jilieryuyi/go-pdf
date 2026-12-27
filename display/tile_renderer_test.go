@@ -134,3 +134,42 @@ func TestRenderTilesCancelsRunningCallbacks(t *testing.T) {
 		t.Fatal("RenderTiles did not return after callback observed cancellation")
 	}
 }
+
+
+func TestRenderTilesCapsWorkersToAvailableTiles(t *testing.T) {
+	tiles := []Tile{
+		{Index: 0, Width: 1, Height: 1},
+		{Index: 1, Width: 1, Height: 1},
+	}
+	started := make(chan struct{}, len(tiles))
+	release := make(chan struct{})
+	done := make(chan error, 1)
+
+	go func() {
+		done <- RenderTiles(context.Background(), tiles, TileRenderOptions{
+			MaxWorkers: 1 << 20, MaxBufferBytes: 8, BytesPerPixel: 4,
+		}, func(context.Context, Tile, []byte) error {
+			started <- struct{}{}
+			<-release
+			return nil
+		})
+	}()
+
+	for range tiles {
+		select {
+		case <-started:
+		case <-time.After(time.Second):
+			close(release)
+			t.Fatal("renderer did not start one callback per available tile")
+		}
+	}
+	close(release)
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("RenderTiles did not finish after callbacks were released")
+	}
+}

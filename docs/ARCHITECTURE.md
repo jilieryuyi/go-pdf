@@ -34,6 +34,13 @@ Foundation: IO, Limits, Errors, Diagnostics
 
 ## 当前能力边界
 
+### Tile worker admission
+
+`display.RenderTiles` bounds worker-local pixel scratch buffers by the
+aggregate byte budget and additionally caps worker creation at the number of
+available tiles. A caller-supplied worker ceiling therefore cannot create
+idle goroutines and unused scratch allocations when the tile batch is smaller.
+
 ### Stroke join geometry predicates
 
 `display.pointInStrokeJoin` evaluates joins from the two finite, non-zero segment direction vectors and the join vertex. Cached segment endpoints and lengths are not prerequisites for this geometric predicate; this keeps direction-only queries valid while rasterized segments still obtain normalized directions from the segment constructor. Round joins test the bounded outer circular sector, and miter joins retain the bounded bevel fallback when the miter limit is exceeded.
