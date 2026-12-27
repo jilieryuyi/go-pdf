@@ -3053,3 +3053,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Improved the nested clip test's failure diagnostics to identify whether the initial clip snapshot or nested clip snapshot lost the outer clip.
 - Confirmed the multi-stream page-content regression test uses an aggregate 256-byte budget. The 64-byte single-stream decode remains a separate test and is intentionally not reused for the full two-stream page.
 - The latest CI run is queued; no full-suite success is claimed until the runner executes.
+
+
+## 83. Correct malformed-stream and xref-stream regression fixtures
+
+- Corrected the XRef stream test's first 7-byte record for `/W [1 4 2]`: type 0, next-free-object field 0, generation 65535. The previous byte sequence shifted the final byte of the first record into the next field, so the test was testing a malformed fixture rather than a parser defect.
+- Corrected the stream-boundary negative fixture. A stream with declared `/Length 3`, payload `abc`, and the required EOL before `endstream` is valid PDF syntax; the old test incorrectly expected rejection. The replacement fixture uses a non-EOL byte immediately after the declared payload, which must be rejected.
+- Re-verified that `Document.ReadAt` on the current main branch already returns `(0, nil)` for an empty buffer at EOF after validating document state and offset. The reported EOF result therefore came from a test run against a revision without that fix; verify the tested commit SHA against the current branch before attributing it to current source.
