@@ -9,31 +9,48 @@ import (
 func TestOpenUsesRandomAccessSource(t *testing.T) {
 	src := bytes.NewReader([]byte("%PDF-1.7 sample"))
 	doc, err := Open(src, int64(src.Len()), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
+
 	buf := make([]byte, 5)
 	n, err := doc.ReadAt(buf, 0)
-	if err != nil && err != io.EOF { t.Fatal(err) }
-	if n != 5 || string(buf) != "%PDF-" { t.Fatalf("unexpected read: n=%d data=%q", n, buf) }
+	if err != nil && err != io.EOF {
+		t.Fatal(err)
+	}
+	if n != 5 || string(buf) != "%PDF-" {
+		t.Fatalf("unexpected read: n=%d data=%q", n, buf)
+	}
 }
 
 func TestDocumentClose(t *testing.T) {
 	src := bytes.NewReader([]byte("data"))
 	doc, err := Open(src, 4, OpenOptions{})
-	if err != nil { t.Fatal(err) }
-	if err := doc.Close(); err != nil { t.Fatal(err) }
-	if _, err := doc.ReadAt(make([]byte, 1), 0); !IsCode(err, ErrClosed) { t.Fatalf("expected closed error, got %v", err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := doc.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := doc.ReadAt(make([]byte, 1), 0); !IsCode(err, ErrClosed) {
+		t.Fatalf("expected closed error, got %v", err)
+	}
 }
 
 func TestReadAtPastEOFReturnsEOF(t *testing.T) {
 	doc, err := Open(bytes.NewReader([]byte("abc")), 3, OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
+
 	buf := make([]byte, 5)
 	n, err := doc.ReadAt(buf, 0)
-	if n != 3 || err != io.EOF { t.Fatalf("expected partial read with EOF, got n=%d err=%v", n, err) }
+	if n != 3 || err != io.EOF {
+		t.Fatalf("expected partial read with EOF, got n=%d err=%v", n, err)
+	}
 }
-
 
 func TestDocumentReadAtValidatesOffsetsAndEmptyReads(t *testing.T) {
 	doc, err := Open(bytes.NewReader([]byte("abc")), 3, OpenOptions{})
