@@ -4312,3 +4312,11 @@ No source implementation is considered integrated merely because it appears in t
 - Retain glyph identity, Unicode, resource, and rendering-mode metadata.
 - Enforce an aggregate per-page outline segment budget and add explicit display-space builder.
 - Status: implementation and API committed; local Go execution unavailable in the GitHub-only session.
+
+
+### 215. DisplayList glyph command contract regression coverage
+
+- Add direct package tests for appending a text glyph command and preserving font resource, source code, CID/GID, optional Unicode, font size, writing mode, rendering mode, and fill/stroke flags.
+- Verify quadratic outline control and endpoint coordinates survive the backend-neutral display model without flattening.
+- Pin the segment-kind ordering to the normalized TrueType path command sequence so future enum edits cannot silently reinterpret outlines.
+- Status: focused regression tests and architecture note committed; full-suite execution remains unverified in this GitHub-only editing session.
