@@ -551,3 +551,45 @@ func TestStrokeDashContoursPreservesPhaseAcrossZeroLengthEdges(t *testing.T) {
 		}
 	}
 }
+
+func TestRasterizePathStrokeMaskIntersectsDashRunsWithActiveClip(t *testing.T) {
+	clip := []ClipRegion{{
+		Contours: []Contour{{Points: []geometry.Point{
+			{X: 0, Y: 0}, {X: 6, Y: 0}, {X: 6, Y: 4}, {X: 0, Y: 4},
+		}}},
+	}}
+	dashed := lineStrokePath()
+	dashed.Contours[0].Points = []geometry.Point{{X: 1, Y: 2}, {X: 9, Y: 2}}
+	dashed.DashPattern = []float64{2, 2}
+	dashed.ActiveClips = clip
+
+	explicitRuns := lineStrokePath()
+	explicitRuns.Contours = []Contour{
+		{Points: []geometry.Point{{X: 1, Y: 2}, {X: 3, Y: 2}}},
+		{Points: []geometry.Point{{X: 5, Y: 2}, {X: 7, Y: 2}}},
+	}
+	explicitRuns.ActiveClips = clip
+
+	const width, height = 10, 5
+	got := make([]byte, width*height)
+	want := make([]byte, len(got))
+	options := StrokeRasterOptions{SamplesPerAxis: 4}
+	if err := RasterizePathStrokeMask(dashed, geometry.Identity(), Tile{Width: width, Height: height}, options, got); err != nil {
+		t.Fatal(err)
+	}
+	if err := RasterizePathStrokeMask(explicitRuns, geometry.Identity(), Tile{Width: width, Height: height}, options, want); err != nil {
+		t.Fatal(err)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("dash/clip mask differs from explicitly segmented clipped path at (%d,%d): got %d, want %d",
+				i%width, i/width, got[i], want[i])
+		}
+	}
+	if got[2*width+3] != 0 {
+		t.Fatalf("dash gap received clipped coverage: %d", got[2*width+3])
+	}
+	if got[2*width+6] != 0 {
+		t.Fatalf("stroke outside active clip received coverage: %d", got[2*width+6])
+	}
+}
