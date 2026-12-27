@@ -2504,3 +2504,21 @@ Parser 支持数组、字典、基本类型和 `object-number generation-number 
 5. 再进入传统 XRef 表、Trailer 和 Catalog 读取闭环。
 
 **阶段状态：** 原生对象模型与递归 Parser 已提交；未通过实际 Go 测试与 CI 前不宣称该批验收完成。
+
+---
+
+## 43. Phase 1 第三批落地：间接对象封装
+
+新增 `IndirectObject` 元数据结构和 `ParseIndirectObject`，解析如下结构：
+
+```text
+object-number generation obj
+  one PDF object
+endobj
+```
+
+返回对象号、generation、对象体和源切片中的起止偏移。对象号 0（保留的 free object）和超范围 generation 会被拒绝；Stream 对象暂时明确报错并等待专用原始字节路径，避免将二进制流误交给 Lexer。新增间接对象正向和异常封装测试。
+
+**当前 Phase 1 已具备：** Lexer、基础原生对象模型、受限递归 Parser、间接引用值识别、非 Stream 间接对象封装解析。
+
+**当前仍缺少：** Stream 原始数据边界、XRef table/XRef stream、Trailer/Prev 修订链、Object Stream、对象解析器与 Document.ReaderAt 集成，以及真实 PDF 的 Catalog/Page Tree 读取。
