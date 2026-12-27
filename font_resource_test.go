@@ -141,7 +141,7 @@ func verticalType0ResourcePDF(content string) []byte {
 }
 
 func TestDocumentTracePageTextVerticalOriginAdvanceAndSpacing(t *testing.T) {
-	data := verticalType0ResourcePDF("BT /FType0 12 Tf 1 0 0 1 10 20 Tm 1 Tc 2 Tw 2 Tr <0001> Tj ET")
+	data := verticalType0ResourcePDF("BT /FType0 12 Tf 0 1 -1 0 10 20 Tm 1 Tc 2 Tw 2 Tr <0001> Tj ET")
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
 	defer doc.Close()
@@ -155,11 +155,11 @@ func TestDocumentTracePageTextVerticalOriginAdvanceAndSpacing(t *testing.T) {
 	if math.Abs(event.Origin.X-10) > 1e-9 || math.Abs(event.Origin.Y-20) > 1e-9 {
 		t.Fatalf("text origin = %+v, want (10,20)", event.Origin)
 	}
-	if math.Abs(event.GlyphOrigin.X-13) > 1e-9 || math.Abs(event.GlyphOrigin.Y-28.4) > 1e-9 {
-		t.Fatalf("vertical glyph origin = %+v, want (13,28.4)", event.GlyphOrigin)
+	if math.Abs(event.GlyphOrigin.X-1.6) > 1e-9 || math.Abs(event.GlyphOrigin.Y-23) > 1e-9 {
+		t.Fatalf("vertical glyph origin = %+v, want (1.6,23)", event.GlyphOrigin)
 	}
-	if math.Abs(event.Advance.X) > 1e-9 || math.Abs(event.Advance.Y+9.8) > 1e-9 {
-		t.Fatalf("vertical advance = %+v, want (0,-9.8)", event.Advance)
+	if math.Abs(event.Advance.X-9.8) > 1e-9 || math.Abs(event.Advance.Y) > 1e-9 {
+		t.Fatalf("vertical advance = %+v, want (9.8,0)", event.Advance)
 	}
 }
 
