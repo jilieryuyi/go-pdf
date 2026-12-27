@@ -29,6 +29,7 @@ type Command struct {
 	ContentOffset int
 	Path *Path
 	Glyph *Glyph
+	Image *RGBAImage
 }
 
 // Glyph stores one resolved outline in page user space. Quadratic segments are
