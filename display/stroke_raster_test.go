@@ -1235,6 +1235,34 @@ func FuzzStrokeDashContoursOutputInvariants(f *testing.F) {
 			// adversarial dash intervals; successful output must be well formed.
 			return
 		}
+		period := 0.0
+		for _, length := range pattern {
+			period += length
+		}
+		shiftedRuns, shiftedClosed, shiftedErr := strokeDashContours(
+			[][]geometry.Point{points}, []bool{closed}, pattern, phase+2*period, maxElements,
+		)
+		if err != nil {
+			// Precision and geometry-budget rejection are valid outcomes for
+			// adversarial dash intervals; successful output must be well formed.
+			return
+		}
+		if shiftedErr != nil {
+			t.Fatalf("adding two dash periods changed a successful segmentation into an error: %v", shiftedErr)
+		}
+		if len(runs) != len(shiftedRuns) || len(runClosed) != len(shiftedClosed) {
+			t.Fatalf("dash phase periodicity changed run counts: (%d,%d) vs (%d,%d)", len(runs), len(runClosed), len(shiftedRuns), len(shiftedClosed))
+		}
+		for i := range runClosed {
+			if runClosed[i] != shiftedClosed[i] || len(runs[i]) != len(shiftedRuns[i]) {
+				t.Fatalf("dash phase periodicity changed run %d topology", i)
+			}
+			for j := range runs[i] {
+				if runs[i][j] != shiftedRuns[i][j] {
+					t.Fatalf("dash phase periodicity changed run %d point %d: %#v vs %#v", i, j, runs[i][j], shiftedRuns[i][j])
+				}
+			}
+		}
 		if len(runs) != len(runClosed) {
 			t.Fatalf("run topology mismatch: %d runs, %d closed flags", len(runs), len(runClosed))
 		}
