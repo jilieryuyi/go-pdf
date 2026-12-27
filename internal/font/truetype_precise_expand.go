@@ -153,8 +153,8 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 		}
 		if len(result.ContourEnds)>s.opts.MaxContours || len(result.ContourEnds)>math.MaxInt16 { return nil,fmt.Errorf("TrueType precise expansion exceeds contour limit %d",s.opts.MaxContours) }
 	}
-	if len(result.Points)>s.opts.MaxTotalPoints-s.totalPoints { return nil,fmt.Errorf("TrueType precise expansion exceeds total point limit %d",s.opts.MaxTotalPoints) }
-	s.totalPoints+=len(result.Points)
+	// Match the legacy expansion budget semantics: leaf outline points are
+	// charged when decoded; composite concatenation does not charge them again.
 	result.NumberOfContours=int16(len(result.ContourEnds))
 	return result,nil
 }
@@ -184,4 +184,36 @@ func placeTrueTypePreciseComponent(parent,child []TrueTypePreciseGlyphPoint,comp
 		placed[i]=TrueTypePreciseGlyphPoint{X:x,Y:y,OnCurve:p.OnCurve}
 	}
 	return placed,nil
+}
+
+
+// ExpandTrueTypeGlyphPreciseWithMetrics combines fractional outline expansion
+// with USE_MY_METRICS inheritance. The returned metric follows the same
+// component-selection rules as ExpandTrueTypeGlyphWithMetrics.
+func ExpandTrueTypeGlyphPreciseWithMetrics(
+	sfnt *SFNT,
+	loca *TrueTypeLoca,
+	metrics *TrueTypeMetrics,
+	gid uint16,
+	opts TrueTypeGlyphExpansionOptions,
+) (*TrueTypePreciseGlyph, TrueTypeGlyphMetric, error) {
+	if sfnt == nil || loca == nil || metrics == nil {
+		return nil, TrueTypeGlyphMetric{}, fmt.Errorf("TrueType precise metric-aware expansion requires SFNT, loca, and metrics")
+	}
+	if _, ok := metrics.GlyphMetric(gid); !ok {
+		return nil, TrueTypeGlyphMetric{}, fmt.Errorf("TrueType glyph ID %d has no horizontal metric", gid)
+	}
+	glyph, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, gid, opts)
+	if err != nil {
+		return nil, TrueTypeGlyphMetric{}, err
+	}
+	maxDepth := opts.MaxDepth
+	if maxDepth <= 0 { maxDepth = defaultTrueTypeMaxCompositeDepth }
+	maxGlyphBytes := opts.MaxGlyphBytes
+	if maxGlyphBytes <= 0 { maxGlyphBytes = defaultTrueTypeMaxGlyphBytes }
+	maxComponents := opts.MaxComponentsPerGlyph
+	if maxComponents <= 0 { maxComponents = defaultTrueTypeMaxComponents }
+	metric, err := resolveTrueTypeGlyphMetric(sfnt, loca, metrics, gid, 0, maxDepth, maxGlyphBytes, maxComponents, make(map[uint16]bool))
+	if err != nil { return nil, TrueTypeGlyphMetric{}, err }
+	return glyph, metric, nil
 }
