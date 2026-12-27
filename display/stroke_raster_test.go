@@ -593,3 +593,49 @@ func TestRasterizePathStrokeMaskIntersectsDashRunsWithActiveClip(t *testing.T) {
 		t.Fatalf("stroke outside active clip received coverage: %d", got[2*width+6])
 	}
 }
+
+func TestRasterizePathStrokeMaskClosedDashSeamMatchesExplicitRunsUnderClip(t *testing.T) {
+	clip := []ClipRegion{{
+		Contours: []Contour{{Points: []geometry.Point{
+			{X: -1, Y: -1}, {X: 3, Y: -1}, {X: 3, Y: 5}, {X: -1, Y: 5},
+		}}},
+	}}
+	dashed := &Path{
+		Stroke: true, StrokeWidth: 1, LineCap: LineCapButt,
+		LineJoin: LineJoinRound, MiterLimit: 10,
+		DashPattern: []float64{3, 2}, DashPhase: 1,
+		Contours: []Contour{{Closed: true, Points: []geometry.Point{
+			{X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 4}, {X: 0, Y: 4},
+		}}},
+		ActiveClips: clip,
+	}
+	// These are the exact on-runs produced by the closed-contour dash phase:
+	// the first run crosses the contour seam and must remain a single open run.
+	explicit := &Path{
+		Stroke: true, StrokeWidth: 1, LineCap: LineCapButt,
+		LineJoin: LineJoinRound, MiterLimit: 10,
+		Contours: []Contour{
+			{Points: []geometry.Point{{X: 0, Y: 2}, {X: 0, Y: 0}, {X: 2, Y: 0}}},
+			{Points: []geometry.Point{{X: 4, Y: 1}, {X: 4, Y: 4}, {X: 3, Y: 4}}},
+			{Points: []geometry.Point{{X: 1, Y: 4}, {X: 0, Y: 4}, {X: 0, Y: 3}}},
+		},
+		ActiveClips: clip,
+	}
+	const width, height = 6, 6
+	got := make([]byte, width*height)
+	want := make([]byte, len(got))
+	options := StrokeRasterOptions{SamplesPerAxis: 4}
+	tile := Tile{Width: width, Height: height}
+	if err := RasterizePathStrokeMask(dashed, geometry.Identity(), tile, options, got); err != nil {
+		t.Fatal(err)
+	}
+	if err := RasterizePathStrokeMask(explicit, geometry.Identity(), tile, options, want); err != nil {
+		t.Fatal(err)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("closed dashed seam/clip mask differs from explicit on-runs at (%d,%d): got %d, want %d",
+				i%width, i/width, got[i], want[i])
+		}
+	}
+}
