@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/display"
+	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
