@@ -52,16 +52,17 @@ func ParseSimpleFontDictionary(dict syntax.Dictionary, defaultEncoding Encoding)
 	encoding := (*SimpleEncoding)(nil)
 	rawEncoding, hasEncoding := dict["Encoding"]
 	if hasEncoding {
-		encoding, err := ParseSimpleEncoding(rawEncoding, defaultEncoding)
+		parsed, err := ParseSimpleEncoding(rawEncoding, defaultEncoding)
 		if err != nil {
 			return nil, fmt.Errorf("simple font /Encoding: %w", err)
 		}
+		encoding = parsed
 	} else {
-		var err error
-		encoding, err = NewSimpleEncoding(defaultEncoding, nil)
+		parsed, err := NewSimpleEncoding(defaultEncoding, nil)
 		if err != nil {
 			return nil, fmt.Errorf("simple font default encoding: %w", err)
 		}
+		encoding = parsed
 	}
 
 	var missingWidth syntax.Object
