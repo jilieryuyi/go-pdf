@@ -447,3 +447,8 @@ Resolver cache estimates traverse PDF Array backing storage through `cap`, not o
 ## ReaderAt partial-result semantics
 
 The resolver parses the n bytes returned by io.ReaderAt before acting on a non-EOF error. The ReaderAt contract permits useful data to accompany an error when the requested window extends beyond the available range. If the returned prefix contains a complete indirect object (including an indirect stream-length scalar), the object is accepted; the unread tail is irrelevant. If parsing is incomplete, the non-EOF source error is propagated rather than repeatedly enlarging the window. Read-window leases are released on both paths.
+
+
+## Document task admission budget
+
+Each Document-owned Budget also provides a bounded concurrent-task semaphore sized by the normalized MaxConcurrentTasks limit. Modules can call `AcquireTask(ctx)` before scheduling or performing expensive work and defer the returned release function. Waiting is context-cancelable, and release is idempotent. `ActiveTasks` exposes the current number of acquired slots for diagnostics. This is concurrency admission control, not a memory reservation: callers must still reserve decoded bytes, cache bytes, temporary storage, or other applicable resources through the corresponding byte/count budget. The semaphore bounds active work only when participating modules use it; it does not create goroutines or impose scheduling policy.
