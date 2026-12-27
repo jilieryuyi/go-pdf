@@ -1250,3 +1250,9 @@ transforms. It rasterizes each generated case twice and compares the complete
 coverage masks. This exercises the interaction among user-space stroke
 geometry, target-space sampling, dash segmentation, and clipping without
 allowing unbounded fuzz inputs or singular transforms into the comparison.
+
+
+Stroke active clipping converts validated contour slices into polygon views
+through a stroke-owned helper. This keeps the stroke rasterizer independent
+from fill-raster implementation details and prevents fill-only cleanup from
+removing a helper still required by stroke clipping.
