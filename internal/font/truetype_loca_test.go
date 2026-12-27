@@ -47,8 +47,34 @@ func makeLocaFixture(format int16, locaData []byte, glyfLength uint32) ([]byte, 
 		binary.BigEndian.PutUint32(data[pos+12:pos+16], record.Length)
 		copy(data[record.Offset:], tables[i].data)
 	}
-	sfnt, _ := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
-	metrics, _ = ParseTrueTypeMetrics(sfnt)
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil {
+		panic("invalid generated loca fixture: " + err.Error())
+	}
+	// Write format and loca bytes through the parsed table directory. This
+	// keeps fixture construction independent of the table layout and catches
+	// accidental offset drift when tables are added or reordered.
+	headTable, ok := sfnt.Table("head")
+	if !ok {
+		panic("generated loca fixture has no head table")
+	}
+	locaTable, ok := sfnt.Table("loca")
+	if !ok {
+		panic("generated loca fixture has no loca table")
+	}
+	binary.BigEndian.PutUint16(data[headTable.Offset+50:headTable.Offset+52], uint16(format))
+	copy(data[locaTable.Offset:locaTable.Offset+locaTable.Length], locaData)
+	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil {
+		panic("invalid finalized loca fixture: " + err.Error())
+	}
+	metrics, err = ParseTrueTypeMetrics(sfnt)
+	if err != nil {
+		panic("invalid metrics in loca fixture: " + err.Error())
+	}
+	if metrics.Head.IndexToLocFormat != format {
+		panic("generated loca fixture has incorrect indexToLocFormat")
+	}
 	return data, metrics
 }
 
