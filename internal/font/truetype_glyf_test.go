@@ -89,6 +89,43 @@ func TestParseTrueTypeGlyphShortVectorsAndRepeatedFlags(t *testing.T) {
 	}
 }
 
+
+func TestParseTrueTypeGlyphPaddingByte(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		padding byte
+		wantErr bool
+	}{
+		{name: "zero alignment padding", padding: 0},
+		{name: "non-zero alignment padding", padding: 0x7F, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			locaBytes := []byte{
+				0, 0, 0, 0,
+				0, 0, 0, 21,
+				0, 0, 0, 21,
+				0, 0, 0, 21,
+			}
+			data, metrics := makeLocaFixture(1, locaBytes, 22)
+			glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + len(locaBytes))
+			copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
+			data[glyfOffset+20] = tc.padding
+			sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			loca, err := ParseTrueTypeLoca(sfnt, metrics)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{})
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("ParseTrueTypeGlyph error = %v, wantErr %v", err, tc.wantErr)
+			}
+		})
+	}
+}
+
 func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 	tests := []struct { name string; edit func([]byte) }{
 		{"inverted bounds", func(b []byte) { binary.BigEndian.PutUint16(b[6:8], 0xFFFF) }},
