@@ -1267,10 +1267,7 @@ func FuzzStrokeDashContoursOutputInvariants(f *testing.F) {
 			0.0625 + float64(at(12))/32,
 		}
 		if at(13)&1 != 0 {
-			pattern = append(pattern,
-				0.0625+float64(at(14))/32,
-				0.0625+float64(at(15))/32,
-			)
+			pattern = append(pattern, 0.0625+float64(at(14))/32)
 		}
 		phase := float64(int8(at(16))) / 8
 		closed := at(17)&1 != 0
@@ -1286,6 +1283,9 @@ func FuzzStrokeDashContoursOutputInvariants(f *testing.F) {
 		period := 0.0
 		for _, length := range pattern {
 			period += length
+		}
+		if len(pattern)%2 != 0 {
+			period *= 2
 		}
 		shiftedRuns, shiftedClosed, shiftedErr := strokeDashContours(
 			[][]geometry.Point{points}, []bool{closed}, pattern, phase+2*period, maxElements,
