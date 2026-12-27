@@ -3612,3 +3612,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve the RGBA destination when fill rasterization fails.
 - Avoid allocating a second full-tile scratch buffer; callers own and budget mask storage.
 - Test successful pixel output, invalid buffers, and failure atomicity.
+
+
+## 146. Add bounded solid path-stroke rasterization
+
+- Rasterize flattened stroked paths into 8-bit coverage masks using inverse affine mapping and bounded supersampling.
+- Support Butt, Round, and ProjectingSquare caps; Miter, Round, and Bevel joins; miter limits; and active clipping intersections.
+- Account for segment, join, and clip predicate work in the sample budget.
+- Reject dashed strokes and unsupported hairline semantics explicitly rather than silently rendering them incorrectly.
+- Test caps, joins, clipping, invalid geometry, transform/buffer validation, and adversarial path-work budgets.
