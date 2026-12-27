@@ -237,7 +237,23 @@ func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,sta
 func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join int,miterLimit float64) bool {
 	cross:=prev.dx*next.dy-prev.dy*next.dx
 	if math.Abs(cross)<1e-12 { return false }
-	if join==LineJoinRound { return distanceSquared(p,v)<=r*r }
+	if join==LineJoinRound {
+		// A round join fills only the outer sector between the two offset
+		// segment normals. The segment rectangles already cover the inner side;
+		// using a full disk here incorrectly fattens the inside of the bend.
+		q := geometry.Point{X: p.X - v.X, Y: p.Y - v.Y}
+		if q.X*q.X+q.Y*q.Y > r*r {
+			return false
+		}
+		n1 := geometry.Point{X: sign * -prev.dy, Y: sign * prev.dx}
+		n2 := geometry.Point{X: sign * -next.dy, Y: sign * next.dx}
+		c1 := n1.X*q.Y - n1.Y*q.X
+		c2 := q.X*n2.Y - q.Y*n2.X
+		if cross > 0 {
+			return c1 >= 0 && c2 >= 0
+		}
+		return c1 <= 0 && c2 <= 0
+	}
 	sign:=1.0
 	if cross>0 { sign=-1 }
 	p1:=geometry.Point{X:v.X+sign*(-prev.dy)*r,Y:v.Y+sign*prev.dx*r}
