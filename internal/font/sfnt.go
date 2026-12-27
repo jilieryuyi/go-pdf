@@ -207,3 +207,33 @@ func readAtFull(source io.ReaderAt, dst []byte, offset int64) error {
 	}
 	return err
 }
+
+// ReadTableRange reads a bounded subrange of one table without allocating the
+// complete table. The returned bytes are owned by the caller.
+func (f *SFNT) ReadTableRange(tag string, offset, length, maxBytes int64) ([]byte, error) {
+	if f == nil {
+		return nil, fmt.Errorf("SFNT is nil")
+	}
+	table, ok := f.Table(tag)
+	if !ok {
+		return nil, fmt.Errorf("SFNT table %q not found", tag)
+	}
+	if offset < 0 || length < 0 || offset > int64(table.Length) || length > int64(table.Length)-offset {
+		return nil, fmt.Errorf("SFNT table %q range [%d,%d) is outside table length %d", tag, offset, offset+length, table.Length)
+	}
+	limit := f.maxTableSize
+	if maxBytes > 0 && maxBytes < limit {
+		limit = maxBytes
+	}
+	if length > limit {
+		return nil, fmt.Errorf("SFNT table %q range length %d exceeds read limit %d", tag, length, limit)
+	}
+	data := make([]byte, int(length))
+	if len(data) == 0 {
+		return data, nil
+	}
+	if err := readAtFull(f.source, data, int64(table.Offset)+offset); err != nil {
+		return nil, fmt.Errorf("read SFNT table %q range: %w", tag, err)
+	}
+	return data, nil
+}
