@@ -1,0 +1,127 @@
+package content
+
+import (
+	"fmt"
+
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
+
+// Options bounds content-stream tokenization and operation construction.
+type Options struct {
+	MaxTokenBytes int
+	MaxDepth int
+	MaxOperands int
+	MaxOperations int
+}
+
+// Operation is one content-stream operator and its preceding operands.
+// Offset is the byte offset of the operator token in the supplied stream.
+type Operation struct {
+	Name string
+	Operands []syntax.Object
+	Offset int
+}
+
+// Parse converts a decoded PDF content stream into operator records.
+// Inline images (BI/ID/EI) are rejected explicitly until their binary-aware
+// parser is implemented. Unknown operators are retained for forward
+// compatibility and can be handled by a later interpreter.
+func Parse(data []byte, opts Options) ([]Operation, error) {
+	if opts.MaxTokenBytes <= 0 { opts.MaxTokenBytes = 16 << 20 }
+	if opts.MaxDepth <= 0 { opts.MaxDepth = 64 }
+	if opts.MaxOperands <= 0 { opts.MaxOperands = 4096 }
+	if opts.MaxOperations <= 0 { opts.MaxOperations = 1 << 20 }
+	p := parser{lexer: syntax.NewLexer(data, syntax.LexerOptions{MaxTokenBytes: opts.MaxTokenBytes}), opts: opts}
+	operations := make([]Operation, 0)
+	operands := make([]syntax.Object, 0)
+	for {
+		token, err := p.next()
+		if err != nil { return nil, err }
+		switch token.Kind {
+		case syntax.TokenEOF:
+			if len(operands) != 0 { return nil, fmt.Errorf("content stream ends with %d unconsumed operands at byte %d", len(operands), token.Offset) }
+			return operations, nil
+		case syntax.TokenKeyword:
+			word := string(token.Raw)
+			switch word {
+			case "true":
+				operands = append(operands, syntax.Boolean(true))
+			case "false":
+				operands = append(operands, syntax.Boolean(false))
+			case "null":
+				operands = append(operands, syntax.Null{})
+			case "BI":
+				return nil, fmt.Errorf("inline image at byte %d is not supported by the content parser", token.Offset)
+			default:
+				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d", opts.MaxOperations) }
+				copyOperands := append([]syntax.Object(nil), operands...)
+				operations = append(operations, Operation{Name: word, Operands: copyOperands, Offset: token.Offset})
+				operands = operands[:0]
+			}
+		default:
+			value, err := p.value(token, 0)
+			if err != nil { return nil, err }
+			if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d before byte %d", opts.MaxOperands, token.Offset) }
+			operands = append(operands, value)
+		}
+	}
+}
+
+type parser struct {
+	lexer *syntax.Lexer
+	opts Options
+	pending *syntax.Token
+}
+
+func (p *parser) next() (syntax.Token, error) {
+	if p.pending != nil {
+		token := *p.pending
+		p.pending = nil
+		return token, nil
+	}
+	return p.lexer.Next()
+}
+
+func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
+	if depth > p.opts.MaxDepth { return nil, fmt.Errorf("content object nesting exceeds limit %d at byte %d", p.opts.MaxDepth, token.Offset) }
+	switch token.Kind {
+	case syntax.TokenNumber:
+		return syntax.Number(token.Number), nil
+	case syntax.TokenName:
+		return syntax.Name(append([]byte(nil), token.Bytes...)), nil
+	case syntax.TokenLiteralString, syntax.TokenHexString:
+		return syntax.String(append([]byte(nil), token.Bytes...)), nil
+	case syntax.TokenArrayStart:
+		values := make(syntax.Array, 0)
+		for {
+			next, err := p.next()
+			if err != nil { return nil, err }
+			if next.Kind == syntax.TokenArrayEnd { return values, nil }
+			if next.Kind == syntax.TokenEOF { return nil, fmt.Errorf("unterminated content array at byte %d", token.Offset) }
+			value, err := p.value(next, depth+1)
+			if err != nil { return nil, err }
+			if len(values) >= p.opts.MaxOperands { return nil, fmt.Errorf("content array element limit exceeds %d at byte %d", p.opts.MaxOperands, token.Offset) }
+			values = append(values, value)
+		}
+	case syntax.TokenDictStart:
+		values := make(syntax.Dictionary)
+		for {
+			key, err := p.next()
+			if err != nil { return nil, err }
+			if key.Kind == syntax.TokenDictEnd { return values, nil }
+			if key.Kind == syntax.TokenEOF { return nil, fmt.Errorf("unterminated content dictionary at byte %d", token.Offset) }
+			if key.Kind != syntax.TokenName { return nil, fmt.Errorf("content dictionary key must be a name at byte %d", key.Offset) }
+			if len(values) >= p.opts.MaxOperands { return nil, fmt.Errorf("content dictionary entry limit exceeds %d at byte %d", p.opts.MaxOperands, token.Offset) }
+			name := string(key.Bytes)
+			if _, exists := values[name]; exists { return nil, fmt.Errorf("duplicate content dictionary key %q at byte %d", name, key.Offset) }
+			raw, err := p.next()
+			if err != nil { return nil, err }
+			if raw.Kind == syntax.TokenEOF || raw.Kind == syntax.TokenDictEnd { return nil, fmt.Errorf("missing value for content dictionary key %q at byte %d", name, key.Offset) }
+			value, err := p.value(raw, depth+1)
+			if err != nil { return nil, err }
+			values[name] = value
+		}
+	default:
+		return nil, fmt.Errorf("unexpected content operand token at byte %d", token.Offset)
+	}
+}
