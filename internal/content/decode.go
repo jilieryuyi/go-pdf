@@ -21,7 +21,11 @@ type Filter struct {
 // Supported filters are FlateDecode, ASCIIHexDecode, and ASCII85Decode.
 func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error) {
 	if maxOutputBytes <= 0 { return nil, fmt.Errorf("decoded-byte budget must be positive") }
-	current := append([]byte(nil), data...)
+	if len(filters) == 0 {
+		if int64(len(data)) > maxOutputBytes { return nil, fmt.Errorf("input exceeds decoded-byte budget %d", maxOutputBytes) }
+		return append([]byte(nil), data...), nil
+	}
+	current := data
 	for index, filter := range filters {
 		var decoded []byte
 		var err error
@@ -55,6 +59,7 @@ func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error)
 }
 
 func readBounded(reader io.Reader, limit int64) ([]byte, error) {
+	if limit == int64(^uint64(0)>>1) { return nil, fmt.Errorf("decoded-byte budget is too large") }
 	data, err := io.ReadAll(io.LimitReader(reader, limit+1))
 	if err != nil { return nil, err }
 	if int64(len(data)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
@@ -62,7 +67,9 @@ func readBounded(reader io.Reader, limit int64) ([]byte, error) {
 }
 
 func decodeASCIIHex(data []byte, limit int64) ([]byte, error) {
-	out := make([]byte, 0, len(data)/2)
+	capacity := len(data)/2
+	if int64(capacity) > limit { capacity = int(limit) }
+	out := make([]byte, 0, capacity)
 	high := -1
 	ended := false
 	for _, b := range data {
@@ -109,6 +116,8 @@ func applyPredictor(data []byte, filter Filter) ([]byte, error) {
 	if bits == 0 { bits = 8 }
 	if colors < 1 || columns < 1 { return nil, fmt.Errorf("Colors and Columns must be positive") }
 	if bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16 { return nil, fmt.Errorf("unsupported BitsPerComponent %d", bits) }
+	maxInt64 := int64(^uint64(0) >> 1)
+	if int64(colors) > maxInt64/int64(columns) || int64(colors)*int64(columns) > maxInt64/int64(bits) { return nil, fmt.Errorf("predictor row dimensions overflow") }
 	if predictor == 2 { return decodeTIFFPredictor(data, colors, columns, bits) }
 	if predictor < 10 || predictor > 15 { return nil, fmt.Errorf("unsupported Predictor %d", predictor) }
 	rowBytes64 := (int64(colors)*int64(columns)*int64(bits)+7)/8
