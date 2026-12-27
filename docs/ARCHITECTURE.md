@@ -1130,3 +1130,6 @@ Miter joins are constructed from the normalized sum of the adjacent unit segment
 
 
 Round-cap endpoint membership uses `math.Hypot` rather than comparing squared distances. This avoids false-positive cap coverage when both the point distance squared and radius squared overflow to infinity, while retaining the same Euclidean-radius boundary.
+
+
+Stroke-segment hit testing normalizes the point-to-start delta before longitudinal projection and perpendicular-distance evaluation. If subtracting opposite-sign finite coordinates overflows, it scales the coordinates before subtraction. Segment bounds and square-cap extensions are compared in that normalized scale, preventing unbounded intermediate dot/cross products while preserving Euclidean cap checks.
