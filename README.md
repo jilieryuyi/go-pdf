@@ -147,8 +147,9 @@ operator records with their operand objects and source offsets. It accepts
 primitive, array, and dictionary operands, preserves unknown operators, and
 bounds token size, nesting, operands, and operation count. Inline images
 (`BI`/`ID`/`EI`) are explicitly rejected until a binary-aware inline-image
-scanner is implemented. The parser consumes decoded bytes; it does not yet
-apply stream filters or interpret graphics/text state.
+scanner is implemented. The public `Document.ParsePageContents` API composes stream-filter decoding,
+Contents-array concatenation, and operator parsing. It does not yet interpret
+graphics/text state.
 
 ### Bounded stream filter decoding
 
