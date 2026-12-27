@@ -414,3 +414,7 @@ result buffer explicitly rather than relying on bytes.Buffer's geometric
 growth, which may reserve capacity beyond the configured output ceiling. This
 bounds the retained concatenation buffer; per-filter temporary decode buffers
 remain separate allocations governed by the filter decoder's per-stage limit.
+
+## Bounded object-stream decode capacity
+
+Flate-decoded /ObjStm payloads are accumulated in bounded chunks. The output slice grows geometrically only up to the configured decoded-byte ceiling; unlike io.ReadAll over a limited reader, it cannot retain a backing array whose capacity exceeds that ceiling. The decoder rejects the first chunk that would cross the limit and preserves empty-stream behavior. This bounds the decoded payload buffer itself; zlib's internal state and the separately budgeted member-header bookkeeping are not included in that slice-capacity guarantee.
