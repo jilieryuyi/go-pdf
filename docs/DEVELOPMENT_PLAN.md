@@ -5153,3 +5153,19 @@ No source implementation is considered integrated merely because it appears in t
 - Add regression coverage for both `DecodeParms` and `DP` spellings.
 - Status: implementation, regression tests, and architecture documentation
   committed; runtime Go verification remains pending.
+
+### 311. Decode supported page Image XObject resources
+
+- Resolve a named page `/XObject` resource and validate the indirect stream
+  and `/Subtype /Image` boundary.
+- Resolve only consumed metadata fields under bounded reference/node/copy
+  limits; do not recursively expand unrelated soft-mask graphs.
+- Reuse the existing stream filter chain and packed-sample-to-RGBA converter.
+- Bound encoded bytes, decoded sample bytes, pixel count, and final RGBA bytes.
+- Reject image masks, `/Mask`, `/SMask`, and unsupported codecs/color spaces
+  explicitly until their graphics-state and color semantics are implemented.
+- Add raw RGB, Flate, output-budget, subtype, mask, and caller-ownership tests.
+- Status: decoding API, regression tests, LZW EarlyChange support, and
+  architecture documentation committed; runtime Go verification remains pending.
+- Remaining integration: interpret `Do` placement/CTM and emit operator-ordered
+  `KindImage` commands in the page DisplayList.
