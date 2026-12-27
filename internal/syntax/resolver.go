@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"container/list"
+	"context"
 	"fmt"
 	"io"
 	"math"
@@ -88,6 +89,19 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 // are cached by object number and generation using count- and byte-bounded LRU.
 // Returned values (including Stream.Data) must be treated as read-only.
 func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
+	return r.ResolveContext(context.Background(), ref)
+}
+
+// ResolveContext resolves one indirect object and observes cancellation while
+// waiting for concurrent work and between bounded read/parse attempts. A
+// synchronous ReaderAt call already in progress cannot be interrupted.
+func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (IndirectObject, error) {
+	if ctx == nil {
+		return IndirectObject{}, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return IndirectObject{}, err
+	}
 	r.mu.Lock()
 	if element, ok := r.cache[ref]; ok {
 		r.lru.MoveToFront(element)
@@ -97,8 +111,15 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	}
 	if call, ok := r.inflight[ref]; ok {
 		r.mu.Unlock()
-		<-call.done
-		return call.object, call.err
+		select {
+		case <-ctx.Done():
+			return IndirectObject{}, ctx.Err()
+		case <-call.done:
+			if err := ctx.Err(); err != nil {
+				return IndirectObject{}, err
+			}
+			return call.object, call.err
+		}
 	}
 	call := &resolveCall{done: make(chan struct{})}
 	r.inflight[ref] = call
@@ -114,7 +135,7 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 		if ref.Generation != 0 {
 			resolveErr = fmt.Errorf("compressed object %d must have generation zero", ref.ObjectNumber)
 		} else {
-			object, resolveErr = r.readCompressedObject(ref, entry)
+			object, resolveErr = r.readCompressedObject(ctx, ref, entry)
 		}
 	case entry.Kind != XRefInUse:
 		resolveErr = fmt.Errorf("object %d is free in xref", ref.ObjectNumber)
@@ -123,9 +144,13 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	case entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 || entry.Offset > uint64(^uint(0)>>1):
 		resolveErr = fmt.Errorf("object %d offset %d is outside file", ref.ObjectNumber, entry.Offset)
 	default:
-		object, resolveErr = r.readObject(ref, entry.Offset)
+		object, resolveErr = r.readObject(ctx, ref, entry.Offset)
 	}
 
+	if ctx.Err() != nil {
+		object = IndirectObject{}
+		resolveErr = ctx.Err()
+	}
 	r.mu.Lock()
 	if resolveErr == nil {
 		if element, ok := r.cache[ref]; ok {
@@ -143,11 +168,17 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	return object, resolveErr
 }
 
-func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObject, error) {
+func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset uint64) (IndirectObject, error) {
 	window := r.opts.InitialReadBytes
 	for {
+		if err := ctx.Err(); err != nil {
+			return IndirectObject{}, err
+		}
 		data := make([]byte, int(window))
 		n, readErr := r.source.ReadAt(data, int64(offset))
+		if err := ctx.Err(); err != nil {
+			return IndirectObject{}, err
+		}
 		if readErr != nil && readErr != io.EOF {
 			return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
 		}
@@ -156,7 +187,9 @@ func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObjec
 		}
 		data = data[:n]
 
-		object, parseErr := ParseIndirectObjectPrefixWithLengthResolver(data, r.opts.Parser, r.resolveStreamLength)
+		object, parseErr := ParseIndirectObjectPrefixWithLengthResolver(data, r.opts.Parser, func(ref Reference) (Number, error) {
+				return r.resolveStreamLengthContext(ctx, ref)
+			})
 		if parseErr == nil {
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
 				return IndirectObject{}, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
@@ -206,6 +239,16 @@ func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObjec
 // stream length. The target must be a numeric scalar; this avoids cyclic
 // length dependencies deadlocking the per-reference in-flight resolver.
 func (r *ObjectResolver) resolveStreamLength(ref Reference) (Number, error) {
+	return r.resolveStreamLengthContext(context.Background(), ref)
+}
+
+func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Reference) (Number, error) {
+	if ctx == nil {
+		return 0, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
 	entry, ok := r.xref.Entries[ref.ObjectNumber]
 	if !ok || entry.Kind != XRefInUse { return 0, fmt.Errorf("stream length object %d is not in use", ref.ObjectNumber) }
 	if entry.Generation != ref.Generation { return 0, fmt.Errorf("stream length object %d generation mismatch", ref.ObjectNumber) }
@@ -215,8 +258,14 @@ func (r *ObjectResolver) resolveStreamLength(ref Reference) (Number, error) {
 	if window > r.opts.MaxObjectBytes { window = r.opts.MaxObjectBytes }
 	if window > remaining { window = remaining }
 	for {
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
 		data := make([]byte, int(window))
 		n, readErr := r.source.ReadAt(data, int64(entry.Offset))
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
 		if readErr != nil && readErr != io.EOF { return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr) }
 		if n == 0 { return 0, io.ErrUnexpectedEOF }
 		object, parseErr := ParseIndirectObjectPrefix(data[:n], r.opts.Parser)
@@ -335,12 +384,12 @@ func saturatedMul(a, b int64) int64 {
 }
 
 // readCompressedObject resolves an object stored inside an /ObjStm.
-func (r *ObjectResolver) readCompressedObject(ref Reference, entry XRefEntry) (IndirectObject, error) {
+func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference, entry XRefEntry) (IndirectObject, error) {
 	streamEntry, ok := r.xref.Entries[entry.ObjectStream]
 	if !ok || streamEntry.Kind != XRefInUse {
 		return IndirectObject{}, fmt.Errorf("object stream %d is not a normal in-use object", entry.ObjectStream)
 	}
-	streamObject, err := r.Resolve(Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation})
+	streamObject, err := r.ResolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation})
 	if err != nil {
 		return IndirectObject{}, fmt.Errorf("resolve object stream %d: %w", entry.ObjectStream, err)
 	}
