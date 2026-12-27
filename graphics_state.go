@@ -116,11 +116,8 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 				if item.Kind != ContentNumber || !finite(item.Number) || item.Number < 0 { return nil, graphicsError(operation, "dash array entries must be finite non-negative numbers") }
 				pattern[i] = item.Number
 			}
-			if len(pattern)%2 != 0 { return nil, graphicsError(operation, "dash array must contain an even number of entries") }
-			if len(pattern) != 0 {
-				allZero := true
-				for _, value := range pattern { if value != 0 { allZero = false; break } }
-				if allZero { return nil, graphicsError(operation, "non-empty dash array must contain a positive value") }
+			if err := validatePDFDashArray(pattern); err != nil {
+				return nil, graphicsError(operation, err.Error())
 			}
 			phase := operation.Operands[1].Number
 			if phase < 0 { return nil, graphicsError(operation, "dash phase must be non-negative") }
