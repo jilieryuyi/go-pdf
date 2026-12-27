@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"errors"
 	"math"
 	"testing"
 
@@ -120,9 +121,27 @@ func TestDisplayListUsesAggregateSegmentBudgetForActiveClips(t *testing.T) {
 	// independently, but their combined four edges must not.
 	if _, err := displayListFromPaths([]PathPaint{path}, 0.1, 3); err == nil {
 		t.Fatal("expected aggregate path and active-clip segment budget to be enforced")
+	} else if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("aggregate budget error = %v, want resource-limit classification", err)
 	}
 	if _, err := displayListFromPaths([]PathPaint{path}, 0.1, 4); err != nil {
 		t.Fatalf("exact aggregate segment budget should be accepted: %v", err)
+	}
+}
+
+
+func TestDisplayListAllowsEmptyClipAtExactSegmentBudget(t *testing.T) {
+	path := PathPaint{
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 1, Y: 0}}},
+		},
+		ActiveClips: []PathClipRegion{{
+			Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}}},
+		}},
+	}
+	if _, err := displayListFromPaths([]PathPaint{path}, 0.1, 1); err != nil {
+		t.Fatalf("empty clip should not consume the remaining segment budget: %v", err)
 	}
 }
 
