@@ -78,10 +78,10 @@ func TestPointInStrokeRoundJoinFillsOnlyOuterSector(t *testing.T) {
 	prev := strokeSegment{dx: 1, dy: 0}
 	next := strokeSegment{dx: 0, dy: 1}
 	vertex := geometry.Point{}
-	if !pointInStrokeJoin(geometry.Point{X: -0.5, Y: 0.5}, vertex, prev, next, 1, LineJoinRound, 10) {
+	if !pointInStrokeJoin(geometry.Point{X: 0.5, Y: -0.5}, vertex, prev, next, 1, LineJoinRound, 10) {
 		t.Fatal("round join omitted a point in the outer turn sector")
 	}
-	if pointInStrokeJoin(geometry.Point{X: -0.5, Y: -0.5}, vertex, prev, next, 1, LineJoinRound, 10) {
+	if pointInStrokeJoin(geometry.Point{X: -0.5, Y: 0.5}, vertex, prev, next, 1, LineJoinRound, 10) {
 		t.Fatal("round join incorrectly filled the opposite, non-stroke sector")
 	}
 }
