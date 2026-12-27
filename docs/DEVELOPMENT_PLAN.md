@@ -4492,3 +4492,13 @@ No source implementation is considered integrated merely because it appears in t
 - Keep independent budgets for sample predicates, worst-case point visits, and retained geometry; all three costs must be bounded.
 - Add exact-limit, over-limit, active-clip aggregation, point-traversal, and destination failure-atomicity regressions.
 - Status: implementation, focused tests, and documentation committed. The user reported the full Go test suite passed before this batch; this batch has not been executed in a Go-enabled environment.
+
+
+
+### 235. Reject non-finite fill geometry before rasterization
+
+- Validate every fill and active-clip contour point for finite X/Y coordinates during the existing aggregate geometry preflight.
+- Reject NaN and positive/negative infinity before clearing the destination mask or constructing polygon views.
+- Add fill-contour and active-clip regressions that verify destination failure atomicity.
+- Add a bounded fuzz target for finite contour geometry, optional active clips, and deterministic repeat rasterization.
+- Status: implementation, regression tests, fuzz target, and documentation committed. Go execution remains pending in a Go-enabled checkout.
