@@ -1433,3 +1433,13 @@ bytes after its logical payload. Both simple- and composite-glyph parsers share
 the same bounded padding validator, accepting this suffix while rejecting
 non-zero trailing data and suffixes longer than three bytes. This keeps strict
 payload validation compatible with padded `glyf` records.
+
+
+## SFNT table allocation portability
+
+`SFNT.ReadTable` and `SFNT.ReadTableRange` validate both the configured byte
+budget and the current platform's maximum `int` before converting lengths for
+slice allocation. A caller may raise `MaxTableBytes`, but that cannot make an
+allocation length representable on a 32-bit target when it is not. This guard
+prevents integer-wrap panics while retaining the existing lazy `ReaderAt`
+table access model.
