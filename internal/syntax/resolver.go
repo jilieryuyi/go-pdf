@@ -523,7 +523,7 @@ func estimateIndirectObjectSize(object IndirectObject) int64 {
 	switch value := object.Value.(type) {
 	case Stream:
 		size = addSaturated(size, estimateDictionarySize(value.Dictionary))
-		size = addSaturated(size, int64(len(value.Data)))
+		size = addSaturated(size, int64(cap(value.Data)))
 	default:
 		size = addSaturated(size, estimateObjectSize(object.Value))
 	}
@@ -535,11 +535,13 @@ func estimateObjectSize(object Object) int64 {
 	case nil, Null, Boolean, Number, Reference:
 		return 16
 	case Name:
-		return addSaturated(24, int64(len(value)))
+		return addSaturated(24, int64(cap(value)))
 	case String:
-		return addSaturated(24, int64(len(value)))
+		return addSaturated(24, int64(cap(value)))
 	case Array:
-		size := addSaturated(24, saturatedMul(int64(len(value)), 16))
+		// Account for the full backing array: retaining a short slice can keep
+		// a much larger parser allocation alive.
+		size := addSaturated(24, saturatedMul(int64(cap(value)), 16))
 		for _, item := range value {
 			size = addSaturated(size, estimateObjectSize(item))
 		}
