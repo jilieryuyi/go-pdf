@@ -249,5 +249,5 @@ De Casteljau subdivision. The root path layer preserves contour boundaries and
 closure, applies PDF's implicit closure for fill/clip operations, and enforces
 a total per-path segment budget. `BuildPageDisplayList` emits backend-neutral
 path commands containing page-space contours, paint semantics, fill rule,
-clip request, and centerline bounds. Stroke expansion, clip boolean operations,
+clip request, and conservative centerline bounds derived from Bézier control hulls. Stroke expansion, clip boolean operations,
 and raster/vector backend execution remain future work.
