@@ -175,11 +175,17 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		if _, err := validateStrokeDashPattern(path.DashPattern, path.DashPhase); err != nil {
 			return err
 		}
+		if err := reserveGeometry(len(path.DashPattern)); err != nil {
+			return err
+		}
 		remaining := geometryLimit - geometryElements
 		if remaining <= 0 {
 			return fmt.Errorf("stroke raster geometry budget exceeded")
 		}
-		dashedContours, dashedClosed, err := strokeDashContours(contours, closedFlags, path.DashPattern, path.DashPhase, remaining)
+		// The segmentation-local budget includes dash metadata as well as
+		// temporary and returned runs; metadata has already been reserved in
+		// the aggregate raster budget above.
+		dashedContours, dashedClosed, err := strokeDashContours(contours, closedFlags, path.DashPattern, path.DashPhase, remaining+len(path.DashPattern))
 		if err != nil {
 			return err
 		}
@@ -384,6 +390,7 @@ func transformHairlinePath(source *Path, transform geometry.Matrix, maxElements 
 		if _, err := validateStrokeDashPattern(source.DashPattern, source.DashPhase); err != nil {
 			return nil, fmt.Errorf("invalid hairline dash pattern: %w", err)
 		}
+		if err := charge(len(source.DashPattern)); err != nil { return nil, err }
 		if err := charge(len(sourceContours)); err != nil { return nil, err }
 		normalized := make([][]geometry.Point, 0, len(sourceContours))
 		closed := make([]bool, 0, len(sourceContours))
@@ -400,7 +407,8 @@ func transformHairlinePath(source *Path, transform geometry.Matrix, maxElements 
 				closed = append(closed, contour.Closed && len(points) > 1)
 			}
 		}
-		dashed, dashedClosed, err := strokeDashContours(normalized, closed, source.DashPattern, source.DashPhase, maxElements-used)
+		dashBudget := maxElements - used + len(source.DashPattern)
+		dashed, dashedClosed, err := strokeDashContours(normalized, closed, source.DashPattern, source.DashPhase, dashBudget)
 		if err != nil { return nil, err }
 		if err := charge(len(dashed)); err != nil { return nil, err }
 		sourceContours = make([]Contour, len(dashed))
@@ -524,13 +532,16 @@ func appendStrokeDashPoint(points []geometry.Point,p geometry.Point) []geometry.
 func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []float64,phase float64,maxElements int)([][]geometry.Point,[]bool,error) {
 	if len(contours)!=len(closed) { return nil,nil,fmt.Errorf("dash contour topology mismatch") }
 	if maxElements<=0 { return nil,nil,fmt.Errorf("dash geometry budget must be positive") }
+	if len(pattern) > maxElements {
+		return nil, nil, fmt.Errorf("stroke dash pattern exceeds geometry budget")
+	}
 	initialState, err := newStrokeDashState(pattern, phase)
 	if err != nil {
 		return nil, nil, err
 	}
 	out:=make([][]geometry.Point,0)
 	outClosed:=make([]bool,0)
-	used:=0
+	used:=len(pattern) // dash metadata also consumes bounded segmentation work
 	appendRun:=func(points []geometry.Point,isClosed bool) error {
 		if len(points)<2 { return nil }
 		if used>=maxElements { return fmt.Errorf("stroke dash geometry budget exceeded") }
