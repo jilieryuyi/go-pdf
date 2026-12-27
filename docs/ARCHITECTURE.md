@@ -557,3 +557,17 @@ same validation and reports invalid geometry as a non-invertible transform.
 The original `UserToDisplayMatrix` remains for source compatibility; callers
 that need an error boundary should use the checked method. Device-matrix
 composition uses the checked transform.
+
+
+## DisplayList coordinate-space contract
+
+Path construction operators are interpreted using the CTM active at the time
+each point is created. The resulting path contours and captured clipping
+regions are stored in PDF default user space; they are not pre-transformed by
+the page CropBox, /Rotate, or /UserUnit. DisplayList command bounds use that
+same source space. `Command.Transform` is the single subsequent mapping from
+default user space to a backend target space. The compatibility
+`BuildPageDisplayList` API leaves this transform as identity, while
+`BuildPageDisplayListForDisplay` attaches the checked page transform. A
+backend must apply the command transform once, not rewrite the stored geometry
+and then apply it again.
