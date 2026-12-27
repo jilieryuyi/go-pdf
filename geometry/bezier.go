@@ -56,12 +56,17 @@ func cubicFlatEnough(p0,p1,p2,p3 Point,tolerance float64) bool {
 }
 func pointSegmentDistance(p,a,b Point) float64 {
 	dx,dy:=b.X-a.X,b.Y-a.Y
-	lengthSquared:=dx*dx+dy*dy
-	if lengthSquared==0 { return math.Hypot(p.X-a.X,p.Y-a.Y) }
-	t:=((p.X-a.X)*dx+(p.Y-a.Y)*dy)/lengthSquared
-	if t<0 { t=0 } else if t>1 { t=1 }
-	closest:=Point{X:a.X+t*dx,Y:a.Y+t*dy}
-	return math.Hypot(p.X-closest.X,p.Y-closest.Y)
+	length:=math.Hypot(dx,dy)
+	if !finite(length) { return math.Inf(1) }
+	if length==0 { return math.Hypot(p.X-a.X,p.Y-a.Y) }
+	ux,uy:=dx/length,dy/length
+	vx,vy:=p.X-a.X,p.Y-a.Y
+	if !finite(vx)||!finite(vy) { return math.Inf(1) }
+	projection:=vx*ux+vy*uy
+	if !finite(projection) { return math.Inf(1) }
+	if projection<0 { return math.Hypot(vx,vy) }
+	if projection>length { return math.Hypot(p.X-b.X,p.Y-b.Y) }
+	return math.Abs(vx*uy-vy*ux)
 }
 func midpoint(a,b Point) Point { return Point{X:a.X/2+b.X/2,Y:a.Y/2+b.Y/2} }
 func finite(v float64) bool { return !math.IsNaN(v)&&!math.IsInf(v,0) }
