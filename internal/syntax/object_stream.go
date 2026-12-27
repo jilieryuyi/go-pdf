@@ -32,7 +32,7 @@ func parseObjectStream(stream Stream, expectedNumber uint32, expectedIndex uint3
 		return nil, fmt.Errorf("invalid object stream /N or object budget exceeded")
 	}
 	first, ok := objectStreamInteger(stream.Dictionary, "First")
-	if !ok || first > uint64(len(stream.Data)) {
+	if !ok {
 		return nil, fmt.Errorf("invalid object stream /First")
 	}
 	decoded, err := decodeObjectStreamData(stream, opts.MaxDecodedBytes)
