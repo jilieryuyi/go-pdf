@@ -4705,3 +4705,13 @@ No source implementation is considered integrated merely because it appears in t
 - Reject unsupported simple-font subtypes, malformed metadata, invalid descriptor shapes, and incomplete width ranges.
 - Add focused tests for encoding/width composition, caller-supplied defaults, implicit widths, and malformed dictionaries.
 - Status: parser and focused tests committed; Go test execution remains to be verified.
+
+
+### 260. Resolve simple-font resources from pages
+
+- Add Document.PageSimpleFont and cancellable PageSimpleFontContext APIs for named page Font resources, including inherited page resources.
+- Resolve the selected font dictionary and nested Encoding and FontDescriptor references through the bounded reference resolver.
+- Select StandardEncoding for Type1/Type3 and WinAnsiEncoding for TrueType by default, with Symbol and ZapfDingbats BaseFont exceptions; permit an explicit caller override.
+- Preserve document task accounting, context cancellation, page-index/resource validation, and structured parse-error classification.
+- Add end-to-end PDF tests for inherited resources, nested references, subtype defaults, explicit overrides, missing resources, and cancellation.
+- Status: implementation and focused tests committed; Go test execution remains to be verified.
