@@ -73,7 +73,7 @@ func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
 	out := make([]ContentOperation, 0, len(operations))
 	for _, operation := range operations {
-		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, Operands: make([]ContentValue, 0, len(operation.Operands)), InlineImageData: append([]byte(nil), operation.InlineImageData...)}
+		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, Operands: make([]ContentValue, 0, len(operation.Operands)), InlineImageData: operation.InlineImageData}
 		if operation.InlineImageDictionary != nil {
 			converted.InlineImageDictionary = make(map[string]ContentValue, len(operation.InlineImageDictionary))
 			for key, item := range operation.InlineImageDictionary {
