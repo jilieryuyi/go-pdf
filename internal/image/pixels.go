@@ -31,7 +31,8 @@ func ConvertInlineSamples(spec InlineSpec, dictionary syntax.Dictionary, samples
 	maxInt64 := int64(^uint64(0) >> 1)
 	if int64(spec.Width) > maxInt64/int64(spec.Height) { return nil, fmt.Errorf("inline image pixel count overflows") }
 	pixelCount := int64(spec.Width) * int64(spec.Height)
-	if pixelCount > maxInt64/4 || pixelCount*4 > opts.MaxPixelBytes {
+	maxInt := int64(int(^uint(0) >> 1))
+	if pixelCount > maxInt64/4 || pixelCount*4 > maxInt || pixelCount*4 > opts.MaxPixelBytes {
 		return nil, fmt.Errorf("inline image RGBA output exceeds byte limit %d", opts.MaxPixelBytes)
 	}
 	decode, err := inlineDecodeArray(dictionary, spec)
