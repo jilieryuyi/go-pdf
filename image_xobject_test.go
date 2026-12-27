@@ -5,6 +5,8 @@ import (
 	"compress/zlib"
 	"fmt"
 	"testing"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
 func imageXObjectPDFForTest(dictionary string, payload []byte) []byte {
@@ -34,6 +36,89 @@ func imageXObjectPDFForTest(dictionary string, payload []byte) []byte {
 	}
 	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), xrefOffset)
 	return data.Bytes()
+}
+
+
+func imageInvocationPDFForTest(content string) []byte {
+	image := []byte{1, 2, 3}
+	contentBytes := []byte(content)
+	objects := [][]byte{
+		[]byte("1 0 obj\\n<< /Type /Catalog /Pages 2 0 R >>\\nendobj\\n"),
+		[]byte("2 0 obj\\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 10 10] /Resources << /XObject << /Im1 4 0 R >> >> >>\\nendobj\\n"),
+		[]byte("3 0 obj\\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>\\nendobj\\n"),
+	}
+	imageStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(imageStream, "4 0 obj\\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\\nstream\\n", len(image))
+	imageStream.Write(image)
+	imageStream.WriteString("\\nendstream\\nendobj\\n")
+	contentStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(contentStream, "5 0 obj\\n<< /Length %d >>\\nstream\\n", len(contentBytes))
+	contentStream.Write(contentBytes)
+	contentStream.WriteString("\\nendstream\\nendobj\\n")
+	objects = append(objects, imageStream.Bytes(), contentStream.Bytes())
+
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.Write(object)
+	}
+	xrefOffset := data.Len()
+	fmt.Fprintf(&data, "xref\\n0 %d\\n", len(offsets))
+	data.WriteString("0000000000 65535 f \\n")
+	for i := 1; i < len(offsets); i++ {
+		fmt.Fprintf(&data, "%010d 00000 n \\n", offsets[i])
+	}
+	fmt.Fprintf(&data, "trailer\\n<< /Size %d /Root 1 0 R >>\\nstartxref\\n%d\\n%%%%EOF\\n", len(offsets), xrefOffset)
+	return data.Bytes()
+}
+
+func TestTracePageImageXObjectInvocationsTracksCTMAndOrder(t *testing.T) {
+	data := imageInvocationPDFForTest("/Im1 Do q 2 0 0 3 4 5 cm /Im1 Do Q /Im1 Do")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	invocations, err := doc.TracePageImageXObjectInvocations(0, ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(invocations) != 3 { t.Fatalf("got %d invocations, want 3", len(invocations)) }
+	if invocations[0].ResourceName != "Im1" || invocations[1].ResourceName != "Im1" || invocations[2].ResourceName != "Im1" {
+		t.Fatalf("resource names = %#v", invocations)
+	}
+	if !(invocations[0].Offset < invocations[1].Offset && invocations[1].Offset < invocations[2].Offset) {
+		t.Fatalf("invocation offsets are not ordered: %#v", invocations)
+	}
+	want := []geometry.Matrix{
+		geometry.Identity(),
+		{A: 2, D: 3, E: 4, F: 5},
+		geometry.Identity(),
+	}
+	for i := range want {
+		if invocations[i].CTM != want[i] {
+			t.Errorf("invocation %d CTM = %+v, want %+v", i, invocations[i].CTM, want[i])
+		}
+	}
+}
+
+func TestTracePageImageXObjectInvocationsRejectsMalformedStateAndDo(t *testing.T) {
+	for _, content := range []string{
+		"q",
+		"Q",
+		"1 Do",
+		"/Im1 /Im2 Do",
+		"1 0 0 1 0 cm",
+	} {
+		t.Run(content, func(t *testing.T) {
+			data := imageInvocationPDFForTest(content)
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+			if err != nil { t.Fatal(err) }
+			defer doc.Close()
+			if _, err := doc.TracePageImageXObjectInvocations(0, ContentParseOptions{}); err == nil {
+				t.Fatalf("malformed content %q was accepted", content)
+			}
+		})
+	}
 }
 
 func TestDecodePageImageXObjectRGB(t *testing.T) {
