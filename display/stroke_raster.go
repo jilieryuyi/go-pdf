@@ -358,6 +358,7 @@ func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []floa
 				if endPosition>length { endPosition=length }
 				endPoint:=geometry.Point{X:a.X+dx*(endPosition/length),Y:a.Y+dy*(endPosition/length)}
 				if !finitePoint(startPoint)||!finitePoint(endPoint) { return nil,nil,fmt.Errorf("dash interpolation produced non-finite coordinates") }
+				if samePoint(startPoint,endPoint) { return nil,nil,fmt.Errorf("dash interval is below coordinate precision") }
 				if state.on {
 					if err:=appendPoint(startPoint);err!=nil{return nil,nil,err}
 					if err:=appendPoint(endPoint);err!=nil{return nil,nil,err}
