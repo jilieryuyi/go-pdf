@@ -4037,3 +4037,13 @@ No source implementation is considered integrated merely because it appears in t
 - This stage reports writing mode only; vertical displacement metrics (`DW2`/`W2`), vertical origins, glyph positioning, and predefined CMap/UseCMap inheritance remain separate work.
 - Tests cover default, explicit horizontal/vertical, malformed values/operators, duplicate declarations, and nil receiver behavior.
 - Status: implementation and regression tests committed; local execution is unavailable in this GitHub-only editing session.
+
+
+## 190. Predefined Type 0 identity Encoding CMaps
+
+- Add explicit support for the built-in `Identity-H` and `Identity-V` Encoding CMaps without loading an external CMap stream.
+- Both maps accept exactly two-byte big-endian character codes and map each code to the numerically identical CID using one compact range, not a 65,536-entry expansion.
+- Return writing direction as separate metadata; Identity-V does not change CID values and is not a complete vertical text-layout implementation.
+- Reject all other predefined names rather than silently substituting identity behavior. Custom CMap streams and other Adobe predefined CMaps remain separate work.
+- Tests cover endpoints, representative CIDs, code length rejection, writing-mode distinction, unsupported names, and composition with the existing Type 0 CID/GID decoder.
+- Status: source and regression tests committed. Tests have not been executed in this GitHub-only editing session.
