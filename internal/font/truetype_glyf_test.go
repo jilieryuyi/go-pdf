@@ -139,10 +139,10 @@ func TestParseTrueTypeGlyphPaddingBytes(t *testing.T) {
 				glyphLength++
 			}
 			locaBytes := []byte{
-				0, 0, 0, byte(glyphLength / 2),
-				0, 0, 0, byte(glyphLength / 2),
-				0, 0, 0, byte(glyphLength / 2),
-				0, 0, 0, byte(glyphLength / 2),
+				0, 0, 0, 0,
+				0, 0, 0, byte(glyphLength),
+				0, 0, 0, byte(glyphLength),
+				0, 0, 0, byte(glyphLength),
 			}
 			data, metrics := makeLocaFixture(1, locaBytes, glyphLength)
 			glyphWithPadding := append(simpleGlyphFixture(), tc.padding...)
