@@ -71,3 +71,37 @@ func TestSpatialIndexRandomizedQueriesMatchBruteForce(t *testing.T) {
 		if !reflect.DeepEqual(got,want) { t.Fatalf("query %d: got %v, want %v",q,got,want) }
 	}
 }
+
+func TestSpatialIndexQueryTransformedViewport(t *testing.T) {
+	list:=&List{Commands:[]Command{
+		spatialCommand(0,0,10,10),
+		spatialCommand(20,20,30,30),
+		spatialCommand(-5,2,-1,8),
+	}}
+	index,err:=NewSpatialIndex(list,0)
+	if err!=nil { t.Fatal(err) }
+
+	// A 90-degree rotation followed by translation maps the target viewport
+	// back to a conservative user-space rectangle.
+	transform:=geometry.Matrix{A:0,B:1,C:-1,D:0,E:100,F:0}
+	viewport:=geometry.Rect{
+		Min:geometry.Point{X:89,Y:1},
+		Max:geometry.Point{X:98,Y:8},
+	}
+	got,err:=index.QueryTransformed(viewport,transform)
+	if err!=nil { t.Fatal(err) }
+	want:=[]int{0}
+	if !reflect.DeepEqual(got,want) { t.Fatalf("transformed query=%v, want %v",got,want) }
+}
+
+func TestSpatialIndexQueryTransformedRejectsInvalidTransform(t *testing.T) {
+	index,err:=NewSpatialIndex(&List{Commands:[]Command{spatialCommand(0,0,1,1)}},0)
+	if err!=nil { t.Fatal(err) }
+	viewport:=geometry.Rect{Min:geometry.Point{},Max:geometry.Point{X:1,Y:1}}
+	if _,err:=index.QueryTransformed(viewport,geometry.Matrix{});err==nil {
+		t.Fatal("accepted singular transform")
+	}
+	if _,err:=index.QueryTransformed(geometry.Rect{Min:geometry.Point{X:math.NaN()},Max:geometry.Point{X:1,Y:1}},geometry.Identity());err==nil {
+		t.Fatal("accepted invalid viewport")
+	}
+}
