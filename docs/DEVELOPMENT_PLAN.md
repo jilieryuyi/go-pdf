@@ -4992,3 +4992,10 @@ No source implementation is considered integrated merely because it appears in t
 - Reuse one malformed-input matrix so both APIs are held to the same rejection contract.
 - Keep parser failures surfaced as errors rather than allowing partial or silently accepted composite geometry.
 - Status: shared malformed-record regression matrix and plan entry committed; runtime verification reported separately.
+
+### 294. Validate composite instructions, padding, and flag combinations through expansion
+
+- Extend the shared integer/precise malformed-record matrix with truncated instruction lengths, instruction-byte budget overflow, non-zero trailing padding, reserved component flags, conflicting transform flags, and conflicting scaled/unscaled offset flags.
+- Verify both public expansion paths consistently propagate composite parser rejection for these malformed encodings.
+- Preserve parser-level focused coverage while ensuring the recursive expansion entry points cannot bypass validation.
+- Status: shared expansion regression matrix and plan entry committed; runtime verification reported separately.

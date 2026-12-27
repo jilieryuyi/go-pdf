@@ -180,6 +180,12 @@ func assertMalformedCompositeExpansionRejected(t *testing.T, expand func(*SFNT, 
 		{name: "truncated transform", glyph: compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveScale, 0, []byte{0, 0, 0, 0}, nil)},
 		{name: "out of range component GID", glyph: compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 9, []byte{0, 0, 0, 0}, nil)},
 		{name: "per-glyph component overflow", glyph: twoComponents, opts: TrueTypeGlyphExpansionOptions{MaxComponentsPerGlyph: 1}},
+		{name: "truncated instruction length", glyph: compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveInstructions, 0, []byte{0, 0, 0, 0}, nil)},
+		{name: "instruction byte limit", glyph: append(compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveInstructions, 0, []byte{0, 0, 0, 0}, nil), 0, 2, 0xAA, 0xBB), opts: TrueTypeGlyphExpansionOptions{MaxInstructionBytes: 1}},
+		{name: "non-zero trailing padding", glyph: append(compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil), 0, 0x7F)},
+		{name: "reserved component flags", glyph: compositeRecord(0x4000|trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)},
+		{name: "conflicting transform flags", glyph: compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveScale|trueTypeCompositeHaveMatrix, 0, []byte{0, 0, 0, 0}, nil)},
+		{name: "conflicting offset flags", glyph: compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeScaledOffset|trueTypeCompositeUnscaledOffset, 0, []byte{0, 0, 0, 0}, nil)},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
