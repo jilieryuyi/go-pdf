@@ -3771,3 +3771,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve original vertices within runs for configured joins and merge closed-seam runs.
 - Charge generated dash geometry against the aggregate stroke geometry budget.
 - Verify both mask and RGBA tile output, invalid patterns, and dense-pattern resource rejection.
+
+## 166. Verify dash continuity at polyline vertices and closed seams
+
+- Assert that an on-run crossing an original polyline vertex retains that vertex so configured joins are constructed instead of replaced by artificial caps.
+- Assert that a closed contour whose dash is on at both sides of its seam produces one merged open run with the expected traversal order.
+- Assert that other dash runs remain open and retain cap semantics rather than being incorrectly marked as closed.
+- Keep seam and vertex behavior covered at the segmentation boundary independently of pixel sampling.
