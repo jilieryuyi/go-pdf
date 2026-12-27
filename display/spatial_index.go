@@ -15,6 +15,9 @@ const DefaultMaxSpatialIndexNodes = 1 << 20
 // ErrSpatialIndexResourceLimit reports that a spatial-index node budget was exceeded.
 var ErrSpatialIndexResourceLimit = errors.New("display spatial index resource limit exceeded")
 
+// ErrSpatialQueryLimit reports that a query would return too many commands.
+var ErrSpatialQueryLimit = errors.New("display spatial query result limit exceeded")
+
 type spatialNode struct {
 	bounds geometry.Rect
 	left, right int
@@ -156,6 +159,60 @@ func (s *SpatialIndex) Query(rect geometry.Rect) ([]int,error) {
 	}
 	sort.Ints(matches)
 	return matches,nil
+}
+
+// QueryWithLimit returns intersecting command indices in original List order.
+// maxResults must be positive. On overflow it returns no partial result.
+func (s *SpatialIndex) QueryWithLimit(rect geometry.Rect, maxResults int) ([]int, error) {
+	if maxResults <= 0 { return nil, fmt.Errorf("spatial query result limit must be positive") }
+	if !finiteSpatialRect(rect) { return nil, fmt.Errorf("spatial query rectangle is invalid") }
+	if s == nil || s.root < 0 { return []int{}, nil }
+	stack := []int{s.root}
+	matches := make([]int, 0, min(maxResults, 64))
+	for len(stack) > 0 {
+		last := len(stack)-1
+		nodeIndex := stack[last]
+		stack = stack[:last]
+		node := s.nodes[nodeIndex]
+		if !spatialRectsIntersect(node.bounds, rect) { continue }
+		if node.command >= 0 {
+			if len(matches) == maxResults {
+				return nil, fmt.Errorf("%w: more than %d commands intersect", ErrSpatialQueryLimit, maxResults)
+			}
+			matches = append(matches, node.command)
+			continue
+		}
+		stack = append(stack, node.right, node.left)
+	}
+	sort.Ints(matches)
+	return matches, nil
+}
+
+// QueryTransformedWithLimit maps the target viewport back to command space
+// and applies a strict candidate-result limit.
+func (s *SpatialIndex) QueryTransformedWithLimit(viewport geometry.Rect, commandToTarget geometry.Matrix, maxResults int) ([]int, error) {
+	if maxResults <= 0 { return nil, fmt.Errorf("spatial query result limit must be positive") }
+	if !finiteSpatialRect(viewport) { return nil, fmt.Errorf("target viewport rectangle is invalid") }
+	inverse, ok := commandToTarget.Inverse()
+	if !ok { return nil, fmt.Errorf("command-to-target transform is not invertible") }
+	corners := [...]geometry.Point{
+		viewport.Min,
+		{X: viewport.Max.X, Y: viewport.Min.Y},
+		viewport.Max,
+		{X: viewport.Min.X, Y: viewport.Max.Y},
+	}
+	first := inverse.Transform(corners[0])
+	if !finiteSpatialPoint(first) { return nil, fmt.Errorf("inverse-transformed viewport is not finite") }
+	query := geometry.Rect{Min:first, Max:first}
+	for _, corner := range corners[1:] {
+		point := inverse.Transform(corner)
+		if !finiteSpatialPoint(point) { return nil, fmt.Errorf("inverse-transformed viewport is not finite") }
+		if point.X < query.Min.X { query.Min.X = point.X }
+		if point.Y < query.Min.Y { query.Min.Y = point.Y }
+		if point.X > query.Max.X { query.Max.X = point.X }
+		if point.Y > query.Max.Y { query.Max.Y = point.Y }
+	}
+	return s.QueryWithLimit(query, maxResults)
 }
 
 func spatialRectsIntersect(a,b geometry.Rect) bool {
