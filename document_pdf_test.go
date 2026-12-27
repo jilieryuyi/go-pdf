@@ -522,14 +522,21 @@ func TestOpenPDFReadsPageLocalUserUnit(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer doc.Close()
-	pages := doc.Pages()
-	if len(pages) != 1 {
-		t.Fatalf("page count = %d, want 1", len(pages))
+	count, err := doc.PageCount()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if pages[0].UserUnit != 2 {
-		t.Fatalf("UserUnit = %v, want 2", pages[0].UserUnit)
+	if count != 1 {
+		t.Fatalf("page count = %d, want 1", count)
 	}
-	width, height := pages[0].DisplaySize()
+	page, err := doc.Page(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.UserUnit != 2 {
+		t.Fatalf("UserUnit = %v, want 2", page.UserUnit)
+	}
+	width, height := page.DisplaySize()
 	if width != 1500 || height != 1180 {
 		t.Fatalf("DisplaySize() = (%v, %v), want (1500, 1180)", width, height)
 	}
