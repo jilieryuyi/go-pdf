@@ -273,3 +273,27 @@ func TestAppendInvisibleTextCommandPreservesMetadataWithoutOutline(t *testing.T)
 		t.Fatalf("page transform = %#v, want %#v", command.Transform, transform)
 	}
 }
+
+func TestPageGlyphStrokeStyleTransformsLineMetricsByCTM(t *testing.T) {
+	event := TextGlyphEvent{
+		CTM: geometry.Matrix{A: 2, D: 3},
+		StrokeWidth: 2, LineCap: 1, LineJoin: 2, MiterLimit: 5,
+		DashPattern: []float64{4, 2}, DashPhase: 1,
+	}
+	width, dash, phase, err := pageGlyphStrokeStyle(event)
+	if err != nil { t.Fatal(err) }
+	if width != 6 || phase != 3 || len(dash) != 2 || dash[0] != 12 || dash[1] != 6 {
+		t.Fatalf("transformed stroke metrics = width %g dash %v phase %g", width, dash, phase)
+	}
+}
+
+func TestPageGlyphStrokeStyleRejectsOverflow(t *testing.T) {
+	event := TextGlyphEvent{
+		CTM: geometry.Matrix{A: 1e308, D: 1},
+		StrokeWidth: 10,
+	}
+	if _, _, _, err := pageGlyphStrokeStyle(event); err == nil {
+		t.Fatal("expected transformed stroke width overflow to be rejected")
+	}
+}
+
