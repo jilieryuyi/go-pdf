@@ -95,7 +95,7 @@ func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkStat
 		if err != nil {
 			return nil, err
 		}
-		return Stream{Dictionary: dictionary.(Dictionary), Data: value.Data, DataOffset: value.DataOffset}, nil
+		return Stream{Dictionary: dictionary.(Dictionary), Data: append([]byte(nil), value.Data...), DataOffset: value.DataOffset}, nil
 	case Name:
 		return Name(append([]byte(nil), value...)), nil
 	case String:
