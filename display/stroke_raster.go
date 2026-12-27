@@ -599,8 +599,12 @@ func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,sta
 	}
 	if along>=0&&along<=s.length { return true }
 	if cap==LineCapRound {
-		if start&&along<0 { return distanceSquared(p,s.a)<=r*r }
-		if end&&along>s.length { return distanceSquared(p,s.b)<=r*r }
+		if start&&along<0 {
+			return math.Hypot(p.X-s.a.X,p.Y-s.a.Y)<=r
+		}
+		if end&&along>s.length {
+			return math.Hypot(p.X-s.b.X,p.Y-s.b.Y)<=r
+		}
 	}
 	return false
 }
