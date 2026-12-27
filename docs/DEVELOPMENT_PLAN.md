@@ -4897,3 +4897,13 @@ No source implementation is considered integrated merely because it appears in t
 - Keep the existing cycle detection, expansion-depth ceiling, and maxp point/contour/depth checks unchanged.
 - Add exact-budget, over-budget, and invalid-budget regressions.
 - Status: implementation and regression tests committed; runtime verification was not available in the editing environment.
+
+
+### 282. Cross-check expanded TrueType outlines against glyph header bounds
+
+- Validate simple glyph decoded points against their declared glyf header bounding box.
+- Validate composite glyph points only after nested transforms and both XY and point-attachment placement have been applied.
+- Reject non-finite or out-of-box points with glyph-local diagnostic context.
+- Add regressions for all four bbox edges and exact-boundary acceptance.
+- Keep this point-bound check distinct from curve-extrema path geometry and font-wide head-table containment.
+- Status: implementation, regression tests, and documentation committed; runtime verification was not available in the editing environment.
