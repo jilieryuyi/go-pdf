@@ -805,3 +805,15 @@ Round stroke joins fill the outer circular sector between adjacent segment offse
 normals. They must not use a full disk around the vertex: the adjacent segment
 bodies already cover the inner side, and a full disk introduces coverage outside
 the actual stroked outline.
+
+
+## Aggregate stroke-raster geometry budget
+
+`StrokeRasterOptions.MaxGeometryElements` bounds the aggregate number of path and
+active-clip contour descriptors plus their source points before the stroke
+rasterizer copies or derives geometry. The default is 262,144 elements; callers
+may raise or lower it explicitly. Empty contours and empty clip descriptors
+are charged as well, preventing descriptor-only inputs from bypassing the
+budget. Budget rejection occurs before the caller's destination mask is
+cleared. This budget is independent of `MaxSampleEvaluations`, which bounds
+per-sample geometric predicate work.
