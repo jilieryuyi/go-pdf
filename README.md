@@ -137,3 +137,14 @@ Use `PageContentStreamInfo` to inspect encoded length and filter names, then
 `PageContentStream` to obtain a defensive copy of one encoded stream. The API
 does not silently decode filters or concatenate streams; this keeps memory use
 bounded to one stream per call and preserves the original encoded bytes.
+
+
+### Content-stream operator parser
+
+The internal `content` package now tokenizes decoded content streams into ordered
+operator records with their operand objects and source offsets. It accepts
+primitive, array, and dictionary operands, preserves unknown operators, and
+bounds token size, nesting, operands, and operation count. Inline images
+(`BI`/`ID`/`EI`) are explicitly rejected until a binary-aware inline-image
+scanner is implemented. The parser consumes decoded bytes; it does not yet
+apply stream filters or interpret graphics/text state.
