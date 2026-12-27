@@ -11,11 +11,13 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
-func type0ResourcePDF() []byte {
+func type0ResourcePDF(contentStreams ...string) []byte {
 	toUnicode := []byte(`1 begincodespacerange <0000> <ffff> endcodespacerange
 1 beginbfchar <0001> <0041> endbfchar`)
 	encodedToUnicode := []byte(hex.EncodeToString(toUnicode) + ">")
 	gids := []byte{0, 0, 0, 5}
+	content := "BT /FType0 12 Tf 1 0 0 1 10 20 Tm <0001> Tj ET"
+	if len(contentStreams) > 0 { content = contentStreams[0] }
 	objects := []struct{ number int; body []byte }{
 		{1, []byte("<< /Type /Catalog /Pages 2 0 R >>")},
 		{2, []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /FType0 4 0 R >> >> >>")},
@@ -105,5 +107,28 @@ func TestDocumentTracePageTextType0GlyphPositionAndAdvance(t *testing.T) {
 	}
 	if math.Abs(event.Advance.X-6) > 1e-9 || math.Abs(event.Advance.Y) > 1e-9 {
 		t.Fatalf("glyph advance = %+v, want (6,0)", event.Advance)
+	}
+}
+
+func TestDocumentTracePageTextTJAdjustsTextMatrix(t *testing.T) {
+	data := type0ResourcePDF("BT /FType0 12 Tf 1 0 0 1 10 20 Tm [<0001> -100 <0001>] TJ ET")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 2 { t.Fatalf("got %d glyph events, want 2", len(events)) }
+	if math.Abs(events[0].Origin.X-10) > 1e-9 || math.Abs(events[1].Origin.X-17.2) > 1e-9 {
+		t.Fatalf("TJ glyph origins = %+v, %+v; want x=10 and x=17.2", events[0].Origin, events[1].Origin)
+	}
+}
+
+func TestDocumentTracePageTextEnforcesGlyphLimit(t *testing.T) {
+	data := type0ResourcePDF("BT /FType0 12 Tf <00010001> Tj ET")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.TracePageText(0, PageTextOptions{MaxGlyphs:1}); err == nil {
+		t.Fatal("expected glyph event limit error")
 	}
 }
