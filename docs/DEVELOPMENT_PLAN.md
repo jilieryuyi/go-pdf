@@ -3044,3 +3044,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Increased the page graphics-state trace test's aggregate decoded-byte allowance to cover both content streams. The production decoder's strict budget enforcement remains unchanged.
 - Adjusted cumulative clip trace snapshots: the first clip establishes the baseline; each later clip path is recorded against the prior active clip and becomes active for subsequent paths. The clip stack remains saved/restored by `q`/`Q`.
 - The reported failures are addressed in source/tests, but the complete 9-failure report must be rerun; no local full-suite execution is claimed.
+
+
+## 82. Follow-up fixes from the expanded regression report
+
+- `Document.ReadAt` now returns `(0, nil)` for a zero-length buffer after validating the offset and document lifecycle, without delegating to the underlying reader. This matches the `io.ReaderAt` zero-length contract at EOF.
+- Refactored path trace snapshots so the first clip is included in its own baseline snapshot, subsequent clip paths are captured against the prior active intersection, and the new clip is appended only after the current path record is emitted.
+- Improved the nested clip test's failure diagnostics to identify whether the initial clip snapshot or nested clip snapshot lost the outer clip.
+- Confirmed the multi-stream page-content regression test uses an aggregate 256-byte budget. The 64-byte single-stream decode remains a separate test and is intentionally not reused for the full two-stream page.
+- The latest CI run is queued; no full-suite success is claimed until the runner executes.
