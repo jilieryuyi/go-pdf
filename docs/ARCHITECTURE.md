@@ -1150,3 +1150,16 @@ Stroke join construction validates its finite source geometry before deriving of
 
 
 Miter geometry is derived by `strokeMiterGeometry`, which computes the ratio from the hypot of the sum of adjacent unit directions and returns the normalized outward bisector. An exactly reversing pair has no defined bisector and is rejected; near-reversing pairs retain a finite large ratio so the configured miter limit can select bevel fallback without unstable determinant division.
+
+
+
+### Fill-raster geometry budget
+
+The fill rasterizer accounts for aggregate contour and active-clip complexity
+before constructing per-tile polygon descriptor slices. Its independent
+`MaxGeometryElements` limit charges each contour descriptor, each active-clip
+descriptor, and every source point that point-in-path evaluation may traverse.
+This budget complements, rather than replaces, the sample-evaluation budget:
+the former bounds geometry traversal and descriptor allocation, while the
+latter bounds the number of sample predicates. Budget validation precedes
+destination clearing, preserving failure atomicity for rejected geometry.
