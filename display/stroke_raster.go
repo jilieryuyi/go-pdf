@@ -689,27 +689,35 @@ func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join
 		// normalized sum-direction bisector and its distance from the vertex
 		// is r * 2/|prev+next|. This avoids dividing two nearly cancelling
 		// line-intersection determinants for almost-reversing segments.
-		sumX, sumY := prev.dx+next.dx, prev.dy+next.dy
-		sumLength := math.Hypot(sumX, sumY)
-		if sumLength > 0 && !math.IsInf(sumLength, 0) && !math.IsNaN(sumLength) {
-			miterRatio := 2 / sumLength
-			if finitePositive(miterRatio) && miterRatio <= limit && r <= math.MaxFloat64/miterRatio {
-				miterDistance := r * miterRatio
-				miterDirection := geometry.Point{
-					X: outerSign * -sumY / sumLength,
-					Y: outerSign * sumX / sumLength,
-				}
-				miter := geometry.Point{
-					X: v.X + miterDirection.X*miterDistance,
-					Y: v.Y + miterDirection.Y*miterDistance,
-				}
-				if finitePoint(miter) {
-					return pointInTriangle(p,v,p1,miter)||pointInTriangle(p,v,miter,p2)
-				}
+		miterRatio, bisectorX, bisectorY, ok := strokeMiterGeometry(prev, next)
+		if ok && miterRatio <= limit && r <= math.MaxFloat64/miterRatio {
+			miterDistance := r * miterRatio
+			miter := geometry.Point{
+				X: v.X + outerSign*bisectorX*miterDistance,
+				Y: v.Y + outerSign*bisectorY*miterDistance,
+			}
+			if finitePoint(miter) {
+				return pointInTriangle(p,v,p1,miter)||pointInTriangle(p,v,miter,p2)
 			}
 		}
 	}
 	return pointInTriangle(p,v,p1,p2)
+}
+
+// strokeMiterGeometry returns the miter ratio and its outward unit bisector.
+// The sum of unit directions approaches zero for a reversing corner; use
+// Hypot so the ratio remains stable without squaring a tiny sum.
+func strokeMiterGeometry(prev, next strokeSegment) (ratio, bisectorX, bisectorY float64, ok bool) {
+	sumX, sumY := prev.dx+next.dx, prev.dy+next.dy
+	sumLength := math.Hypot(sumX, sumY)
+	if !finitePositive(sumLength) {
+		return 0, 0, 0, false
+	}
+	ratio = 2 / sumLength
+	if !finitePositive(ratio) {
+		return 0, 0, 0, false
+	}
+	return ratio, -sumY / sumLength, sumX / sumLength, true
 }
 
 func pointInTriangle(p, a, b, c geometry.Point) bool {
