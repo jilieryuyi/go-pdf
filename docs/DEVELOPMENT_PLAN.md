@@ -3699,3 +3699,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Validate the complete aggregate before copying geometry or clearing the destination mask.
 - Keep geometry-memory accounting independent from per-sample predicate-work accounting.
 - Add regression tests for aggregate path/clip overflow, empty-contour floods, destination atomicity, and caller-raised limits.
+
+
+## 157. Fix closed two-point stroke contour reversal
+
+- Avoid emitting a duplicate reverse segment for a closed contour with exactly two distinct points.
+- Treat the degenerate closed contour as one undirected stroked edge with no endpoint caps and no artificial 180-degree joins.
+- Preserve cap-style independence for Butt, Round, and ProjectingSquare.
+- Keep the raster-level regression that exercises all three cap styles and verify the complete test suite.
