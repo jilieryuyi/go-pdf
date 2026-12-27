@@ -515,3 +515,13 @@ and double-quote text-showing operators. Quote operators apply line leading
 and, for the double-quote form, update word/character spacing before emitting
 glyph events. This is still a Type 0 text-tracing subset, not a complete
 content interpreter or a general simple-font text extractor.
+
+### PDF simple-font Encoding parser
+
+The internal font package parses resolved simple-font `/Encoding` names and
+dictionary objects. It supports predefined 8-bit encoding vectors, optional
+`/BaseEncoding`, and `/Differences` arrays with validated code resets and
+glyph-name runs. Missing-encoding defaults remain explicit at the call site
+because PDF font subtypes select different defaults. ToUnicode mappings take
+precedence over glyph-name Unicode fallback. Page-level Simple Font resource
+assembly and text-trace integration are not yet implied by this primitive.
