@@ -120,14 +120,14 @@ func ParseSimpleEncoding(value syntax.Object, defaultBase Encoding) (*SimpleEnco
 			if !ok { return nil, fmt.Errorf("simple font /Differences must be an array, got %T", rawDifferences) }
 			code := -1
 			expectGlyphName := false
-			for index, item := range array {
-				switch item := item.(type) {
+			for index, entry := range array {
+				switch typed := entry.(type) {
 				case syntax.Number:
 					if expectGlyphName { return nil, fmt.Errorf("simple font /Differences item %d resets a code before the previous code has a glyph name", index) }
-					if math.Trunc(float64(item)) != float64(item) || item < 0 || item > 255 {
-						return nil, fmt.Errorf("simple font /Differences item %d has invalid character code %v", index, item)
+					if math.Trunc(float64(typed)) != float64(typed) || typed < 0 || typed > 255 {
+						return nil, fmt.Errorf("simple font /Differences item %d has invalid character code %v", index, typed)
 					}
-					code = int(item)
+					code = int(typed)
 					expectGlyphName = true
 				case syntax.Name:
 					if code < 0 { return nil, fmt.Errorf("simple font /Differences item %d has a glyph name before a character code", index) }
@@ -135,11 +135,11 @@ func ParseSimpleEncoding(value syntax.Object, defaultBase Encoding) (*SimpleEnco
 					if len(differences) == 0 || int(differences[len(differences)-1].FirstCode)+len(differences[len(differences)-1].GlyphNames) != code {
 						differences = append(differences, EncodingDifference{FirstCode: byte(code)})
 					}
-					differences[len(differences)-1].GlyphNames = append(differences[len(differences)-1].GlyphNames, string(item))
+					differences[len(differences)-1].GlyphNames = append(differences[len(differences)-1].GlyphNames, string(typed))
 					code++
 					expectGlyphName = false
 				default:
-					return nil, fmt.Errorf("simple font /Differences item %d must be a number or name, got %T", index, item)
+					return nil, fmt.Errorf("simple font /Differences item %d must be a number or name, got %T", index, typed)
 				}
 			}
 			if expectGlyphName { return nil, fmt.Errorf("simple font /Differences ends with a character code that has no glyph name") }
