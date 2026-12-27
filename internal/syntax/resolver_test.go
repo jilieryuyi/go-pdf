@@ -358,7 +358,6 @@ func (r *windowCaptureReaderAt) ReadAt(p []byte, off int64) (int, error) {
 func TestObjectResolverStreamDataOwnsExactPayload(t *testing.T) {
 	payload := []byte("original")
 	data := []byte("1 0 obj\n<< /Length 8 >>\nstream\noriginal\nendstream\nendobj")
-	payloadOffset := bytes.Index(data, payload)
 	source := &windowCaptureReaderAt{data: data}
 	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		1: {Kind: XRefInUse, Offset: 0},
