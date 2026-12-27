@@ -73,6 +73,8 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	if path.LineJoin<LineJoinMiter || path.LineJoin>LineJoinBevel { return fmt.Errorf("invalid stroke line join %d",path.LineJoin) }
 	if path.MiterLimit<0 || math.IsNaN(path.MiterLimit) || math.IsInf(path.MiterLimit,0) { return fmt.Errorf("invalid stroke miter limit") }
 	radius:=path.StrokeWidth/2
+	if !finitePositive(radius) || math.IsInf(radius*radius,0) { return fmt.Errorf("stroke radius is outside the supported numeric range") }
+	if path.MiterLimit>0 && math.IsInf(path.MiterLimit*radius,0) { return fmt.Errorf("stroke miter extent overflows") }
 	contours:=make([][]geometry.Point,0,len(path.Contours))
 	closedFlags:=make([]bool,0,len(path.Contours))
 	for _, contour:=range path.Contours {
@@ -98,6 +100,8 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 			segments[i]=append(segments[i],strokeSegment{a:a,b:b,length:length,dx:dx/length,dy:dy/length})
 		}
 	}
+	clipPolygons:=make([][][]geometry.Point,len(path.ActiveClips))
+	for i,clip:=range path.ActiveClips { clipPolygons[i]=rasterPolygonContours(clip.Contours) }
 	// Charge each sample for segment, join, and clip predicates rather than
 	// merely counting samples; this bounds work for paths with many vertices.
 	operationsPerSample:=len(path.ActiveClips)
@@ -150,8 +154,8 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 					if inside { break }
 				}
 				if inside {
-					for _,clip:=range path.ActiveClips {
-						if !geometry.ContainsPath(rasterPolygonContours(clip.Contours),user,pathFillRule(clip.EvenOdd)) { inside=false; break }
+					for i,clip:=range path.ActiveClips {
+						if !geometry.ContainsPath(clipPolygons[i],user,pathFillRule(clip.EvenOdd)) { inside=false; break }
 					}
 				}
 				if inside { covered++ }
