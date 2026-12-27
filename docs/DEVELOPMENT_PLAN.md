@@ -2844,3 +2844,15 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 实现 `/MediaBox`、`/CropBox`、`/Rotate` 的祖先继承；CropBox 缺省时回退到 MediaBox；校验页面框坐标、正尺寸及旋转角度。
 - 新增 `PageCount`、`Page(index)` 和 `PageInfo` 公共 API；增加最小 PDF 集成样本、文件所有权关闭及未解析文档拒绝访问测试。
 - 当前页面模型尚未暴露/解析 Resources、Contents、Annotations、结构树与内容流操作；该阶段也尚未通过本地 Go 测试或 GitHub Actions 验证。
+
+
+---
+
+## 62. Page resource inheritance and bounded encoded content access
+
+- 页面树遍历增加 `/Resources` 最近祖先继承，并提取 Font、XObject、ColorSpace、ExtGState、Shading、Pattern、Properties 资源名称；资源名称稳定排序。
+- `PageInfo` 增加资源名称清单和内容流数量。`Page` 返回资源切片的防御性副本，避免调用方修改内部状态。
+- 页面 `/Contents` 支持单个间接 Stream、Stream 引用数组、间接引用的数组对象，以及 Null/缺省内容。
+- 新增 `PageContentStreamInfo` 和 `PageContentStream`，逐个暴露编码后原始内容流的长度、Filter 名称和字节副本；不在该 API 中隐式解码或拼接内容流，避免一次性加载整页内容。
+- 新增测试覆盖资源继承、内容流读取和返回值防御性复制。
+- 尚未运行 gofmt、go test、race、vet；GitHub Actions 目前仍需等待 Runner 启动。
