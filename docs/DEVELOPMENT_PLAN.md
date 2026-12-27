@@ -4261,3 +4261,15 @@ No source implementation is considered integrated merely because it appears in t
 - Support signed font sizes for mirroring and zero font size for degenerate output; reject invalid units-per-em and non-finite inputs/results.
 - Add regression coverage for fractional outlines, shared metric scaling, baseline translation, mirroring, zero-size output, and invalid values.
 - Status: implementation and focused regression tests committed; this GitHub-only editing session has not executed Go tests.
+
+
+### 210. Type 0 character to PDF TrueType glyph resolution
+
+- Join the existing Type 0 source-code decoder, Encoding CMap, CID, and CIDToGIDMap with precise TrueType composite outline expansion.
+- Convert the precise outline using the embedded font's units-per-em and the caller's PDF baseline origin.
+- Preserve the PDF CIDFont /W or /DW width as the authoritative horizontal text displacement; do not substitute the embedded TrueType hmtx advance width.
+- Retain the resolved TrueType left side bearing and USE_MY_METRICS component inheritance for outline-side metrics.
+- Convert /W2 and /DW2 vertical advance and origin values from PDF text-space units using fontSize / 1000.
+- Return the consumed source-code length when outline resolution fails after successful character decoding.
+- Add tests for horizontal PDF widths differing from hmtx, vertical metrics, missing GID mappings, invalid sizes, and nil inputs.
+- Status: implementation and focused tests committed; full-suite execution has not been performed in this GitHub-only editing session.
