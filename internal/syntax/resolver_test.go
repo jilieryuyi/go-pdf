@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestObjectResolverReadsAndCachesObject(t *testing.T) {
@@ -273,5 +275,74 @@ func TestObjectResolverStreamWindowPreservesAbsoluteOffsets(t *testing.T) {
 	}
 	if got.Offset != len(prefix) {
 		t.Fatalf("object offset = %d, want %d", got.Offset, len(prefix))
+	}
+}
+
+
+// concurrentReaderAt measures overlapping reads while remaining safe for
+// concurrent callers, as required by the io.ReaderAt contract.
+type concurrentReaderAt struct {
+	reader *bytes.Reader
+	mu sync.Mutex
+	active int
+	maxActive int
+}
+
+func (r *concurrentReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	r.mu.Lock()
+	r.active++
+	if r.active > r.maxActive {
+		r.maxActive = r.active
+	}
+	r.mu.Unlock()
+
+	time.Sleep(20 * time.Millisecond)
+	n, err := r.reader.ReadAt(p, off)
+
+	r.mu.Lock()
+	r.active--
+	r.mu.Unlock()
+	return n, err
+}
+
+func TestObjectResolverReadsIndependentObjectsConcurrently(t *testing.T) {
+	data := []byte("1 0 obj (first) endobj\n2 0 obj (second) endobj")
+	offset1 := strings.Index(string(data), "1 0 obj")
+	offset2 := strings.Index(string(data), "2 0 obj")
+	source := &concurrentReaderAt{reader: bytes.NewReader(data)}
+	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(offset1)},
+		2: {Kind: XRefInUse, Offset: uint64(offset2)},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	for _, number := range []uint32{1, 2} {
+		wg.Add(1)
+		go func(number uint32) {
+			defer wg.Done()
+			_, resolveErr := resolver.Resolve(Reference{ObjectNumber: number})
+			errs <- resolveErr
+		}(number)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	source.mu.Lock()
+	maxActive := source.maxActive
+	source.mu.Unlock()
+	if maxActive < 2 {
+		t.Fatalf("maximum concurrent ReaderAt calls = %d, want at least 2", maxActive)
+	}
+	if resolver.CachedObjects() != 2 {
+		t.Fatalf("cached objects = %d, want 2", resolver.CachedObjects())
 	}
 }

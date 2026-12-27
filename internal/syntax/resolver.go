@@ -78,13 +78,17 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 // are cached by object number and generation using count- and byte-bounded LRU.
 // Returned values (including Stream.Data) must be treated as read-only.
 func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
+	// Keep the critical section short: ReaderAt I/O and parsing can be expensive,
+	// and independent object resolutions should proceed concurrently.
 	r.mu.Lock()
-	defer r.mu.Unlock()
-
 	if element, ok := r.cache[ref]; ok {
 		r.lru.MoveToFront(element)
-		return element.Value.(cachedObject).object, nil
+		object := element.Value.(cachedObject).object
+		r.mu.Unlock()
+		return object, nil
 	}
+	r.mu.Unlock()
+
 	entry, ok := r.xref.Entries[ref.ObjectNumber]
 	if !ok {
 		return IndirectObject{}, fmt.Errorf("object %d is absent from xref", ref.ObjectNumber)
@@ -102,6 +106,15 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	object, err := r.readObject(ref, entry.Offset)
 	if err != nil {
 		return IndirectObject{}, err
+	}
+
+	// Another goroutine may have resolved and cached this reference while this
+	// goroutine was reading. Prefer the canonical cached value in that case.
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if element, ok := r.cache[ref]; ok {
+		r.lru.MoveToFront(element)
+		return element.Value.(cachedObject).object, nil
 	}
 	r.cacheObject(ref, object)
 	return object, nil
