@@ -105,3 +105,17 @@ func TestConvertInlineSamplesCMYKAndSixteenBit(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if !bytes.Equal(pixels, []byte{0x12,0x12,0x12,255, 255,255,255,255}) { t.Fatalf("16-bit gray pixels = %v", pixels) }
 }
+
+func TestDecodeInlineRGBAEndToEnd(t *testing.T) {
+	dictionary := syntax.Dictionary{
+		"W": syntax.Number(2), "H": syntax.Number(1), "BPC": syntax.Number(8),
+		"CS": syntax.Name("G"),
+	}
+	spec, pixels, err := DecodeInlineRGBA(dictionary, []byte{0, 200}, RGBAOptions{})
+	if err != nil { t.Fatal(err) }
+	if spec.Width != 2 || spec.Height != 1 { t.Fatalf("spec dimensions = %dx%d", spec.Width, spec.Height) }
+	if !bytes.Equal(pixels, []byte{0,0,0,255, 200,200,200,255}) { t.Fatalf("RGBA pixels = %v", pixels) }
+	if _, _, err := DecodeInlineRGBA(dictionary, []byte{0, 200}, RGBAOptions{Pixels: PixelOptions{MaxPixelBytes: 7}}); err == nil {
+		t.Fatal("expected RGBA output budget error")
+	}
+}
