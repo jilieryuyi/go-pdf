@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"encoding/hex"
 	"fmt"
 	"testing"
 )
@@ -9,6 +10,7 @@ import (
 func type0ResourcePDF() []byte {
 	toUnicode := []byte(`1 begincodespacerange <0000> <ffff> endcodespacerange
 1 beginbfchar <0001> <0041> endbfchar`)
+	encodedToUnicode := []byte(hex.EncodeToString(toUnicode) + ">")
 	gids := []byte{0, 0, 0, 5}
 	objects := []struct{ number int; body []byte }{
 		{1, []byte("<< /Type /Catalog /Pages 2 0 R >>")},
