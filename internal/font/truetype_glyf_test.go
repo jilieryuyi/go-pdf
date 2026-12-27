@@ -21,6 +21,16 @@ func simpleGlyphFixture() []byte {
 	return data
 }
 
+func writeGlyphTableFixture(t *testing.T, data, glyph []byte) {
+	t.Helper()
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	table, ok := sfnt.Table("glyf")
+	if !ok { t.Fatal("glyf table missing from fixture") }
+	if uint64(len(glyph)) > uint64(table.Length) { t.Fatalf("glyph fixture has %d bytes; glyf table has %d", len(glyph), table.Length) }
+	copy(data[table.Offset:table.Offset+uint32(len(glyph))], glyph)
+}
+
 func parseSimpleGlyphFixture(t *testing.T, glyph []byte, opts TrueTypeGlyphOptions) (*TrueTypeGlyph, *SFNT, *TrueTypeLoca) {
 	t.Helper()
 	locaBytes := []byte{0, 0, 0, 10, 0, 10, 0, 10} // GID 0 spans 20 bytes; GID 1 and 2 are empty.
@@ -70,8 +80,7 @@ func TestParseTrueTypeGlyphShortVectorsAndRepeatedFlags(t *testing.T) {
 	glyphData[25] = 4 // positive short Y delta
 
 	data, metrics := makeLocaFixture(0, []byte{0,0,0,13,0,13,0,13}, 26)
-	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
-	copy(data[glyfOffset:glyfOffset+26], glyphData)
+	writeGlyphTableFixture(t, data, glyphData)
 	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil { t.Fatal(err) }
 	loca, err := ParseTrueTypeLoca(sfnt, metrics)
@@ -95,8 +104,7 @@ func TestParseTrueTypeGlyphRejectsPointsOutsideDeclaredBounds(t *testing.T) {
 	glyphData := simpleGlyphFixture()
 	binary.BigEndian.PutUint16(glyphData[6:8], 9) // decoded point reaches X=10
 	data, metrics := makeLocaFixture(0, []byte{0, 0, 0, 10, 0, 10, 0, 10}, 20)
-	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
-	copy(data[glyfOffset:glyfOffset+20], glyphData)
+	writeGlyphTableFixture(t, data, glyphData)
 	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -127,9 +135,8 @@ func TestParseTrueTypeGlyphPaddingByte(t *testing.T) {
 				0, 0, 0, 21,
 			}
 			data, metrics := makeLocaFixture(1, locaBytes, 22)
-			glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + len(locaBytes))
-			copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
-			data[glyfOffset+20] = tc.padding
+			glyphWithPadding := append(simpleGlyphFixture(), tc.padding)
+			writeGlyphTableFixture(t, data, glyphWithPadding)
 			sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 			if err != nil {
 				t.Fatal(err)
@@ -156,9 +163,9 @@ func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			data, metrics := makeLocaFixture(0, []byte{0,0,0,10,0,10,0,10}, 20)
-			glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
-			copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
-			test.edit(data[glyfOffset:glyfOffset+20])
+			glyphData := simpleGlyphFixture()
+			test.edit(glyphData)
+			writeGlyphTableFixture(t, data, glyphData)
 			sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 			if err != nil { t.Fatal(err) }
 			loca, err := ParseTrueTypeLoca(sfnt, metrics)
