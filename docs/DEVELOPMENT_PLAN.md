@@ -2393,3 +2393,48 @@ DisplayList 节点与 PDF 原始对象之间建立可选映射；中间表示不
 10. **可持续维护**：跨平台 CI、fuzz、差分测试、性能基线、许可证治理、SBOM 和 API 兼容检查进入日常开发。
 
 **总体目标定义：** go-pdf 不只是 PDF Reader、Writer 或 Renderer，而是以纯 Go 核心、统一对象模型和绘制中间表示为基础，具备可控资源消耗、真实世界兼容性、可编辑写回、多后端输出、可插拔扩展和持续验证体系的 PDF 文档处理引擎。
+
+
+---
+
+## 40. Phase 0 工程骨架落地记录
+
+本节记录仓库中的真实实现状态；状态以代码和自动化测试为准，不因规划章节存在而视为功能已实现。
+
+### 40.1 已提交的工程基础
+
+- Go Module：`github.com/jilieryuyi/go-pdf`，最低 Go 版本声明为 1.22。
+- 根包 `pdf`：初始 Document 生命周期、ReaderAt 随机访问源、Open/OpenFile/ReadAt/Close。
+- 统一错误：ErrorCode、结构化 Error、错误链和 IsCode。
+- 资源预算：Limits 默认值、Budget 并发安全 Reserve/Release/Used。
+- 诊断接口：Severity、Diagnostic、DiagnosticSink/DiagnosticFunc。
+- 页面几何：Point、Rect、Matrix、正逆变换。
+- DisplayList：页级绘制命令骨架和源对象映射字段。
+- 自动化：Linux/Windows/macOS 与 Go 1.22/1.23 的测试、格式检查和 go vet 工作流。
+- 开发入口：Makefile、README、架构基线和 ADR-0001。
+
+### 40.2 当前明确未实现
+
+- PDF Header、Lexer、Parser、XRef、Trailer、Object Stream 和间接对象解析。
+- Catalog、Page Tree、页面读取和资源解析。
+- Stream Filter、解密、字体、图像和内容流解释。
+- PNG/JPEG/SVG/HTML 实际渲染。
+- PDF 创建、对象修改、编辑事务、增量保存和完整重写。
+- OCR、搜索、修复、签名和标准验证。
+
+当前 Open/OpenFile 只建立有文件大小上限的随机访问源句柄，不代表 PDF 已完成解析。后续实现解析后，必须调整 Open 的成功条件，使非法或不支持的 PDF 返回结构化错误。
+
+### 40.3 Phase 0 验收清单
+
+- [x] 初始化 Go Module 和根公共包。
+- [x] 建立结构化错误与诊断接口。
+- [x] 建立基础资源预算接口。
+- [x] 建立随机访问源生命周期。
+- [x] 建立页面几何和 DisplayList 骨架。
+- [x] 建立跨平台 CI、测试和静态检查入口。
+- [x] 建立 README、架构说明和首个 ADR。
+- [ ] 在 CI 实际运行并确认全矩阵通过。
+- [ ] 补充资源预算并发、边界和溢出测试。
+- [ ] 增加架构依赖检查与 fuzz 初始目标。
+
+**阶段结论：** Phase 0 的第一批代码骨架已经进入仓库，但在 CI 首次成功运行、边界测试补齐之前，不宣称 Phase 0 全部验收完成。下一步进入 Phase 0 收尾和 Phase 1 Lexer 最小闭环。
