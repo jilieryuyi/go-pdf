@@ -5033,3 +5033,11 @@ No source implementation is considered integrated merely because it appears in t
 - Pass MaxGlyphBytes, MaxPoints, MaxContours, MaxInstructionBytes, MaxComponentsPerGlyph, MaxDepth, MaxTotalComponents, and MaxTotalPoints through recursive metric and point-attachment expansion.
 - Prevent the metric pass from silently replacing caller-supplied aggregate limits with global defaults when it reconstructs preceding components to calculate point-attachment offsets.
 - Status: shared option normalization and complete metric-path budget propagation implemented; runtime verification pending.
+
+
+### 298. Fuzz TrueType path transforms and quadratic bounds
+
+- Generate bounded, structurally valid path contours from arbitrary IEEE-754 bit patterns, including NaNs, infinities, subnormals, and extreme finite magnitudes.
+- Assert successful affine transforms preserve segment count, keep all output coordinates finite, and do not mutate the source path.
+- Assert every successful bounds result is finite and ordered; keep each generated fuzz case capped at 30 segments.
+- Status: fuzz target and architecture documentation committed; runtime fuzzing and full-suite verification remain to be run.

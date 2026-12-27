@@ -1583,3 +1583,13 @@ Metric-aware integer and precise glyph expansion require the loca glyph count to
 ## TrueType horizontal phantom-point inheritance
 
 Metric-aware expansion carries the selected component's left and right horizontal phantom points through its component matrix and XY placement. The composite advance width is derived from the transformed phantom-point distance, and its left side bearing is derived from the composite xMin and transformed left phantom point. Point-attached USE_MY_METRICS placement is rejected until the resolver can obtain the required assembled parent-point translation.
+
+
+## TrueType path geometry fuzz coverage
+
+The TrueType path geometry fuzz target generates structurally closed paths with
+arbitrary IEEE-754 coordinates and affine coefficients. It checks that a
+successful transform preserves segment count, emits only finite coordinates,
+and never mutates its input. Successful bounds results must be finite and
+ordered. Generated paths are capped at 30 segments per fuzz case so malformed
+or adversarial input cannot turn the test itself into an unbounded allocation.
