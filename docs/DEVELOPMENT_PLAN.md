@@ -4100,3 +4100,13 @@ No source implementation is considered integrated merely because it appears in t
 - Reject unresolved references and unresolved Encoding usecmap bases; stream decoding and reference expansion remain explicit document-layer responsibilities.
 - Tests cover valid dictionary assembly, stream-backed CMaps and metrics, both descendant subtypes, malformed dictionaries, decoder requirements, and output budgets.
 - Status: parser and tests committed; local execution of the new Go tests is pending.
+
+ 
+## 195. Page Font resource to Type 0 runtime integration
+
+- Add `Document.PageType0Font` and cancellable `PageType0FontContext` to resolve named page Font resources, including inherited resources.
+- Expand indirect references throughout the selected font dictionary and descendant graph using bounded reference traversal.
+- Reuse the document's existing Filter/DecodeParms parser and PDF stream decoder for Encoding, ToUnicode, and CIDToGIDMap streams.
+- Charge decoded font stream buffers to the shared document decoded-byte budget and preserve resource-limit error classification.
+- Add end-to-end PDF fixture coverage for indirect font/descendant/stream references, ToUnicode extraction, CIDToGIDMap lookup, and CID width.
+- Status: page-resource assembly API and integration tests committed. Text-showing operator interpretation and glyph positioning remain subsequent work.
