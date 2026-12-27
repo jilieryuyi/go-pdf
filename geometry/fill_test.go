@@ -77,3 +77,48 @@ func TestContainsPathKeepsLargeFiniteNonDegenerateContour(t *testing.T) {
 		t.Fatal("large finite non-degenerate contour lost its interior")
 	}
 }
+
+
+func TestContainsPathStableForExtremeFiniteScales(t *testing.T) {
+	cases := []struct {
+		name string
+		contour []Point
+		inside Point
+		edge Point
+	}{
+		{
+			name:"large",
+			contour:[]Point{{-1e200,-1e200},{1e200,-1e200},{1e200,1e200},{-1e200,1e200}},
+			inside:Point{0,0},
+			edge:Point{0,-1e200},
+		},
+		{
+			name:"small",
+			contour:[]Point{{-1e-200,-1e-200},{1e-200,-1e-200},{1e-200,1e-200},{-1e-200,1e-200}},
+			inside:Point{0,0},
+			edge:Point{0,-1e-200},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name,func(t *testing.T) {
+			for _, rule := range []FillRule{FillRuleNonZero,FillRuleEvenOdd} {
+				if !ContainsPath([][]Point{tc.contour},tc.inside,rule) {
+					t.Fatalf("interior point lost at extreme scale for rule %d",rule)
+				}
+				if !ContainsPath([][]Point{tc.contour},tc.edge,rule) {
+					t.Fatalf("boundary point lost at extreme scale for rule %d",rule)
+				}
+			}
+		})
+	}
+}
+
+func TestContainsPathEvenOddAvoidsOverflowingRayIntersection(t *testing.T) {
+	contour := []Point{{-1e200,-1e200},{1e200,-1e200},{1e200,1e200},{-1e200,1e200}}
+	if !ContainsPath([][]Point{contour},Point{0,0},FillRuleEvenOdd) {
+		t.Fatal("even-odd ray crossing failed for large finite coordinates")
+	}
+	if ContainsPath([][]Point{contour},Point{2e200,0},FillRuleEvenOdd) {
+		t.Fatal("even-odd ray crossing included an outside point")
+	}
+}
