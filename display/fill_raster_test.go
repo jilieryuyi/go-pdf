@@ -97,3 +97,39 @@ func TestRasterizePathFillMaskBudgetIncludesActiveClipPredicates(t *testing.T) {
 		t.Fatalf("exact fill-plus-clip predicate budget rejected: %v",err)
 	}
 }
+
+
+
+func TestRasterizePathFillMaskBoundsAggregateGeometryBeforeMutation(t *testing.T) {
+	path := squarePath(0, 0, 1, 1)
+	dst := []byte{7}
+	if err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:1, Height:1},
+		FillRasterOptions{SamplesPerAxis:1, MaxGeometryElements:4}, dst); err == nil {
+		t.Fatal("accepted path geometry larger than its budget")
+	}
+	if dst[0] != 7 { t.Fatalf("rejected path modified destination: %v", dst) }
+
+	if err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:1, Height:1},
+		FillRasterOptions{SamplesPerAxis:1, MaxGeometryElements:5}, dst); err != nil {
+		t.Fatalf("exact path geometry budget rejected: %v", err)
+	}
+	if dst[0] != 255 { t.Fatalf("exact-budget fill coverage=%d, want 255", dst[0]) }
+}
+
+func TestRasterizePathFillMaskGeometryBudgetIncludesActiveClips(t *testing.T) {
+	path := squarePath(0, 0, 1, 1)
+	path.ActiveClips = []ClipRegion{{Contours: []Contour{{Points: []geometry.Point{
+		{X:0,Y:0}, {X:1,Y:0}, {X:1,Y:1}, {X:0,Y:1},
+	}}}}}
+	dst := []byte{9}
+	if err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:1, Height:1},
+		FillRasterOptions{SamplesPerAxis:1, MaxGeometryElements:10}, dst); err == nil {
+		t.Fatal("accepted active-clip geometry larger than its aggregate budget")
+	}
+	if dst[0] != 9 { t.Fatalf("rejected clip geometry modified destination: %v", dst) }
+	if err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:1, Height:1},
+		FillRasterOptions{SamplesPerAxis:1, MaxGeometryElements:11}, dst); err != nil {
+		t.Fatalf("exact fill-plus-clip geometry budget rejected: %v", err)
+	}
+	if dst[0] != 255 { t.Fatalf("clipped fill coverage=%d, want 255", dst[0]) }
+}
