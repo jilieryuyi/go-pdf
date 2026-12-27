@@ -23,9 +23,11 @@ type TextGlyphEvent struct {
 	FontSize float64
 	Glyph font.Type0Glyph
 	Origin geometry.Point
+	GlyphOrigin geometry.Point
 	Advance geometry.Point
 	TextMatrix geometry.Matrix
 	WritingMode int
+	RenderingMode int
 	Offset int
 }
 
@@ -153,10 +155,15 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 		glyph, consumed, ok := state.font.ReadGlyph(data[offset:])
 		if !ok || consumed <= 0 { return pageTextError(op, fmt.Sprintf("cannot decode character code at string byte %d", offset)) }
 		origin := state.textMatrix.Transform(geometry.Point{Y:state.rise})
+		glyphOrigin := origin
 		var dx, dy float64
 		if state.font.IsVertical() {
-			dy = glyph.Vertical.AdvanceY / 1000 * state.fontSize - state.charSpace
-			if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dy -= state.wordSpace }
+			dy = glyph.Vertical.AdvanceY/1000*state.fontSize + state.charSpace
+			if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dy += state.wordSpace }
+			glyphOrigin = state.textMatrix.Transform(geometry.Point{
+				X: glyph.Vertical.OriginX/1000*state.fontSize*state.horizontalScale,
+				Y: glyph.Vertical.OriginY/1000*state.fontSize + state.rise,
+			})
 		} else {
 			dx = (glyph.Width/1000*state.fontSize + state.charSpace) * state.horizontalScale
 			if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dx += state.wordSpace * state.horizontalScale }
@@ -166,8 +173,8 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 		advance := geometry.Point{X:next.X-state.textMatrix.Transform(geometry.Point{}).X, Y:next.Y-state.textMatrix.Transform(geometry.Point{}).Y}
 		*events = append(*events, TextGlyphEvent{
 			FontResource:state.fontName, FontSize:state.fontSize, Glyph:glyph,
-			Origin:origin, Advance:advance, TextMatrix:state.textMatrix,
-			WritingMode:state.font.WritingMode(), Offset:op.Offset,
+			Origin:origin, GlyphOrigin:glyphOrigin, Advance:advance, TextMatrix:state.textMatrix,
+			WritingMode:state.font.WritingMode(), RenderingMode:state.renderingMode, Offset:op.Offset,
 		})
 		state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:dx, F:dy})
 		if !finiteMatrix(state.textMatrix) { return pageTextError(op, "glyph advance overflows text matrix") }
