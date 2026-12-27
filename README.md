@@ -537,3 +537,8 @@ width ranges are checked for exact cardinality; other character codes use the
 descriptor default or zero. This metric parser is also used by ParseSimpleFontDictionary to produce a
 single document-independent simple-font resource model. Page-level resource
 lookup and text extraction are still separate capabilities.
+
+
+### Page simple-font resources
+
+Use `Document.PageSimpleFont(pageIndex, resourceName, PageSimpleFontOptions{})` to resolve a named simple font from inherited page resources. The API resolves indirect font, Encoding, and FontDescriptor objects under explicit traversal and copy budgets, then returns the parsed BaseFont metadata, effective 8-bit encoding, and width table. Defaults are selected by subtype, with Symbol and ZapfDingbats BaseFont exceptions; callers can set `DefaultEncoding` to override the default. `PageSimpleFontContext` provides cancellation. Simple-font text tracing and Type3 charproc rendering are not implied.
