@@ -3269,3 +3269,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Add a regression test with a large Name value stored beyond the shortened Array length.
 - Keep the accounting conservative and document that it estimates retained allocations rather than exact runtime heap usage.
 - Continue auditing temporary parse buffers and stream payload copies against aggregate memory budgets.
+
+
+## 108. Verify detached Stream payload ownership and peak-memory boundaries
+
+- Add a resolver regression test proving returned Stream.Data has exact payload capacity and remains unchanged after the source buffer is mutated.
+- Keep the read-window lease active through parsing and Stream.Data detachment; release it only after the resolver no longer retains the temporary window.
+- Document that the source-read window budget and retained-object/cache budget are separate accounting domains; the owned payload and parse window briefly coexist during detachment.
+- Do not describe these independent budgets as a strict process-wide heap ceiling. A future document/global operation budget must account for their combined peak plus parser/runtime overhead.
+- Preserve the distinction between detached raw Stream storage and future chunked Stream consumption; this batch does not claim zero-copy or bounded-memory streaming for an individual large Stream.
