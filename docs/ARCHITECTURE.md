@@ -1748,3 +1748,18 @@ handles `q`, `Q`, and `cm`, validates their operands and stack discipline,
 and leaves resource lookup, image decoding, Form XObject recursion, clipping,
 and display-list emission to later stages. A trace entry is therefore a
 placement candidate, not proof that the named resource is an image.
+
+### Image XObject display-list integration
+
+`BuildPageImageDisplayList` traces page `Do` operators, resolves XObject
+subtypes, decodes Image XObjects, and emits `display.KindImage` commands at
+the original content offsets. The image transform maps top-to-bottom RGBA
+sample coordinates through the PDF image unit square and the active CTM;
+the display-space variant additionally applies the checked page transform.
+Image commands inherit active path clips in combined page display lists, and
+the RGBA command rasterizer evaluates those clips in PDF user space.
+
+Form XObjects are intentionally not expanded by this image pass. Nested Form
+content, image masks, soft masks, and unsupported image color/filter features
+remain explicit limitations rather than silently being treated as raster
+images.
