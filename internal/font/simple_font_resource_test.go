@@ -42,6 +42,7 @@ func TestParseSimpleFontDictionaryCombinesEncodingAndWidths(t *testing.T) {
 
 func TestParseSimpleFontDictionaryUsesCallerDefaultEncoding(t *testing.T) {
 	resource, err := ParseSimpleFontDictionary(syntax.Dictionary{
+		"Type": syntax.Name("Font"),
 		"Subtype": syntax.Name("TrueType"),
 		"BaseFont": syntax.Name("Example"),
 	}, WinAnsi)
@@ -63,6 +64,7 @@ func TestParseSimpleFontDictionaryRejectsMalformedMetadata(t *testing.T) {
 	}{
 		{"nil", nil},
 		{"wrong type", syntax.Dictionary{"Type": syntax.Name("Page"), "Subtype": syntax.Name("Type1"), "BaseFont": syntax.Name("A")}},
+		{"missing type", syntax.Dictionary{"Subtype": syntax.Name("Type1"), "BaseFont": syntax.Name("A")}},
 		{"missing subtype", syntax.Dictionary{"BaseFont": syntax.Name("A")}},
 		{"non-name subtype", syntax.Dictionary{"Subtype": syntax.String("Type1"), "BaseFont": syntax.Name("A")}},
 		{"unsupported subtype", syntax.Dictionary{"Subtype": syntax.Name("Type0"), "BaseFont": syntax.Name("A")}},
