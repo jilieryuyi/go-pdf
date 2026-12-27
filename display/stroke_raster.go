@@ -215,17 +215,8 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 					joinCount:=len(points)-2
 					if closed { joinCount=len(segs) }
 					for ji:=0;ji<joinCount;ji++ {
-						prevIndex,nextIndex:=ji,ji+1
-						var vertex geometry.Point
-						if closed {
-							prevIndex=(ji+len(segs)-1)%len(segs)
-							nextIndex=ji
-							vertex=points[ji]
-						} else {
-							vertex=points[ji+1]
-						}
-						prev:=segs[prevIndex]
-						next:=segs[nextIndex]
+						vertex,prev,next,valid:=strokeJoinGeometry(points,segs,closed,ji)
+						if !valid { return fmt.Errorf("invalid stroke join geometry at contour %d join %d",ci,ji) }
 						if pointInStrokeJoin(user,vertex,prev,next,radius,path.LineJoin,path.MiterLimit) { inside=true; break }
 					}
 					if inside { break }
@@ -310,3 +301,19 @@ func distanceSquared(a,b geometry.Point) float64 { dx,dy:=a.X-b.X,a.Y-b.Y; retur
 func samePoint(a,b geometry.Point) bool { return a.X==b.X&&a.Y==b.Y }
 func finitePoint(p geometry.Point) bool { return !math.IsNaN(p.X)&&!math.IsNaN(p.Y)&&!math.IsInf(p.X,0)&&!math.IsInf(p.Y,0) }
 func finitePositive(v float64) bool { return v>0&&!math.IsNaN(v)&&!math.IsInf(v,0) }
+
+ // strokeJoinGeometry resolves one join without evaluating indices belonging
+ // to the other contour topology. It also guards derived-geometry invariants.
+func strokeJoinGeometry(points []geometry.Point, segs []strokeSegment, closed bool, index int) (geometry.Point, strokeSegment, strokeSegment, bool) {
+	if closed {
+		if index < 0 || index >= len(segs) || len(points) != len(segs) || len(segs) == 0 {
+			return geometry.Point{}, strokeSegment{}, strokeSegment{}, false
+		}
+		previous := (index + len(segs) - 1) % len(segs)
+		return points[index], segs[previous], segs[index], true
+	}
+	if index < 0 || index+1 >= len(points) || index+1 >= len(segs) {
+		return geometry.Point{}, strokeSegment{}, strokeSegment{}, false
+	}
+	return points[index+1], segs[index], segs[index+1], true
+}
