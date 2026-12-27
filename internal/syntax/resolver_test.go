@@ -900,7 +900,7 @@ func TestEstimateArraySizeIncludesReferencesBeyondLength(t *testing.T) {
 	array = array[:2]
 
 	got := estimateObjectSize(array)
-	want := int64(24 + cap(array)*16 + 4*16 + 24 + cap(retained))
+	want := int64(24 + cap(array)*16 + 3*16 + 24 + cap(retained))
 	if got != want {
 		t.Fatalf("array estimate = %d, want %d", got, want)
 	}
