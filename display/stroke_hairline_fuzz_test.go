@@ -95,5 +95,10 @@ func FuzzTransformHairlinePath(f *testing.F) {
 		if path.StrokeWidth != 0 || len(path.Contours) != 1 || len(path.Contours[0].Points) != pointCount {
 			t.Fatal("hairline conversion mutated source path")
 		}
+		for i, point := range points {
+			if path.Contours[0].Points[i] != point {
+				t.Fatalf("hairline conversion mutated source point %d", i)
+			}
+		}
 	})
 }
