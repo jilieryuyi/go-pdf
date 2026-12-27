@@ -109,27 +109,19 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 	})
 	if err != nil { return nil, wrapError(ErrInvalidInput, "image", "DecodePageImageXObject", err) }
 
-	// Resolve only fields consumed by this decoder. In particular, do not
-	// recursively expand /SMask or unrelated XObject graphs into memory.
-	dictionary := make(syntax.Dictionary, 8)
-	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode"} {
-		value, exists := stream.Dictionary[key]
-		if !exists { continue }
-		resolved, resolveErr := resolver.ResolveObjectContext(ctx, value)
-		if resolveErr != nil { return nil, classifyOpenPDFParseError("image-dictionary", "DecodePageImageXObject", fmt.Errorf("/%s: %w", key, resolveErr)) }
-		dictionary[key] = resolved
+	// Resolve only fields consumed by this decoder in one bounded traversal.
+	// In particular, do not expand /SMask or unrelated XObject graphs.
+	rawMetadata := make(syntax.Dictionary, 8)
+	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms"} {
+		if value, exists := stream.Dictionary[key]; exists { rawMetadata[key] = value }
 	}
-	filterValue := stream.Dictionary["Filter"]
-	paramsValue := stream.Dictionary["DecodeParms"]
-	if filterValue != nil {
-		filterValue, err = resolver.ResolveObjectContext(ctx, filterValue)
-		if err != nil { return nil, classifyOpenPDFParseError("image-filter", "DecodePageImageXObject", err) }
+	resolvedMetadata, err := resolver.ResolveObjectContext(ctx, rawMetadata)
+	if err != nil {
+		return nil, classifyOpenPDFParseError("image-dictionary", "DecodePageImageXObject", err)
 	}
-	if paramsValue != nil {
-		paramsValue, err = resolver.ResolveObjectContext(ctx, paramsValue)
-		if err != nil { return nil, classifyOpenPDFParseError("image-filter", "DecodePageImageXObject", err) }
-	}
-	filters, err := contentFilters(nil, filterValue, paramsValue)
+	dictionary, ok := resolvedMetadata.(syntax.Dictionary)
+	if !ok { return nil, wrapError(ErrMalformedPDF, "image-dictionary", "DecodePageImageXObject", fmt.Errorf("resolved image metadata is %T, not a dictionary", resolvedMetadata)) }
+	filters, err := contentFilters(nil, dictionary["Filter"], dictionary["DecodeParms"])
 	if err != nil { return nil, wrapError(ErrUnsupported, "image-filter", "DecodePageImageXObject", err) }
 
 	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
