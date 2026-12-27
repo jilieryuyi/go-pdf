@@ -1,7 +1,11 @@
 // Package display contains the backend-neutral, page-scoped display representation.
 package display
 
-import "github.com/jilieryuyi/go-pdf/geometry"
+import (
+	"math"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
 
 type Kind uint8
 const (
@@ -27,6 +31,13 @@ type Path struct {
 	EvenOdd bool
 	Clip bool
 	ClipEvenOdd bool
+	ActiveClips []ClipRegion
+}
+
+// ClipRegion is a flattened member of the active clipping intersection.
+type ClipRegion struct {
+	Contours []Contour
+	EvenOdd bool
 }
 
 // Contour is an ordered polyline. Closed indicates an explicit or implicit
@@ -56,6 +67,20 @@ func (p *Path) ContainsFillPoint(point geometry.Point) bool {
 func (p *Path) ContainsClipPoint(point geometry.Point) bool {
 	if p == nil || !p.Clip { return false }
 	return geometry.ContainsPath(polygonContours(p.Contours), point, pathFillRule(p.ClipEvenOdd))
+}
+
+// WithinActiveClip reports whether point lies inside every captured clip region.
+func (p *Path) WithinActiveClip(point geometry.Point) bool {
+	if p == nil || math.IsNaN(point.X) || math.IsNaN(point.Y) || math.IsInf(point.X, 0) || math.IsInf(point.Y, 0) { return false }
+	for _, region := range p.ActiveClips {
+		if !geometry.ContainsPath(polygonContours(region.Contours), point, pathFillRule(region.EvenOdd)) { return false }
+	}
+	return true
+}
+
+// ContainsVisibleFillPoint combines the path fill test with its active clip.
+func (p *Path) ContainsVisibleFillPoint(point geometry.Point) bool {
+	return p != nil && p.ContainsFillPoint(point) && p.WithinActiveClip(point)
 }
 
 func polygonContours(contours []Contour) [][]geometry.Point {

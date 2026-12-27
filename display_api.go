@@ -53,7 +53,19 @@ func displayListFromPaths(paths []PathPaint,tolerance float64,maxSegmentsPerPath
 			}
 		}
 		if !hasPoint {continue}
-		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd}
+		activeClips := make([]display.ClipRegion, 0, len(path.ActiveClips))
+		for clipIndex, region := range path.ActiveClips {
+			flatClip, clipErr := (PathPaint{Segments: region.Segments, Fill: true}).Flatten(tolerance, maxSegmentsPerPath)
+			if clipErr != nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("path %d active clip %d: %w", i, clipIndex, clipErr)) }
+			clipContours := make([]display.Contour, 0, len(flatClip.Contours))
+			for _, contour := range flatClip.Contours {
+				points := append([]geometry.Point(nil), contour.Points...)
+				for _, point := range points { if !finitePoint(point) { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d active clip %d contains a non-finite point", i, clipIndex)) } }
+				clipContours = append(clipContours, display.Contour{Points: points, Closed: true})
+			}
+			activeClips = append(activeClips, display.ClipRegion{Contours: clipContours, EvenOdd: region.EvenOdd})
+		}
+		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips}
 		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:geometry.Identity(),Path:pathCopy})
 	}
 	return list,nil
