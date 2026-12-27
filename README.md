@@ -308,3 +308,5 @@ DecodePageContents also caps the backing capacity of its concatenated output
 buffer at the caller-supplied decoded-byte budget, not merely its logical length.
 This does not include temporary allocations used internally by individual
 filter stages.
+
+Object-stream Flate decoding accumulates output in bounded chunks and caps the decoded payload slice capacity at the configured decoded-byte budget. This avoids possible backing-array over-allocation by io.ReadAll over a limited reader. The limit applies to the retained decoded payload; decoder internals and member-header bookkeeping are separate allocations.
