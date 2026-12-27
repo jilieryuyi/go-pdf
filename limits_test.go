@@ -112,3 +112,47 @@ func TestBudgetAcquireTaskRejectsNilContext(t *testing.T) {
 		t.Fatalf("nil context error = %v, want ErrInvalidInput", err)
 	}
 }
+
+func TestBudgetReserveLeaseReleasesOnlyItsOwnReservationOnce(t *testing.T) {
+	budget := NewBudget(Limits{MaxCachedBytes: 10})
+	releaseFirst, err := budget.ReserveLease("cache_bytes", 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	releaseSecond, err := budget.ReserveLease("cache_bytes", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := budget.Used("cache_bytes"); got != 7 {
+		t.Fatalf("reserved cache bytes = %d, want 7", got)
+	}
+
+	releaseFirst()
+	releaseFirst()
+	if got := budget.Used("cache_bytes"); got != 3 {
+		t.Fatalf("cache bytes after repeated first release = %d, want 3", got)
+	}
+	if err := budget.Reserve("cache_bytes", 7); err != nil {
+		t.Fatalf("reservation after releasing first lease: %v", err)
+	}
+	releaseSecond()
+	if got := budget.Used("cache_bytes"); got != 7 {
+		t.Fatalf("cache bytes after second release = %d, want 7", got)
+	}
+}
+
+func TestBudgetReserveLeaseRejectsInvalidAndOverBudgetReservations(t *testing.T) {
+	budget := NewBudget(Limits{MaxTempBytes: 5})
+	if _, err := budget.ReserveLease("temp_bytes", -1); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative lease error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := budget.ReserveLease("unknown", 1); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("unknown resource lease error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := budget.ReserveLease("temp_bytes", 6); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("over-budget lease error = %v, want ErrResourceLimit", err)
+	}
+	if got := budget.Used("temp_bytes"); got != 0 {
+		t.Fatalf("temporary bytes after rejected leases = %d, want 0", got)
+	}
+}
