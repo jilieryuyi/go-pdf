@@ -1104,3 +1104,8 @@ Each `TextGlyphEvent` now carries the stroke parameters active at its text-show 
 
 Legacy `Glyph.Flatten` remains paintable for stroked glyphs by supplying the PDF default line state (width 1, butt cap, miter join, miter limit 10). Callers that have the actual page graphics state should use `FlattenCapturedStroke` or `FlattenWithOptions`; those entry points retain strict validation and do not silently substitute defaults for missing captured state.
 
+### Text clipping and combined page display lists
+
+PDF text rendering modes 4–7 paint glyphs with the same fill/stroke combinations as modes 0–3 and additionally add their glyph outlines to a pending text clipping path. The path becomes active only at the closing ET operator. `TextGlyphEvent` therefore records its BT/ET object identity and ET byte offset. The text display-list builder emits one deferred `display.Path` clip command at that offset, after the glyph commands in the text object.
+
+`BuildPageCombinedDisplayList` and `BuildPageCombinedDisplayListForDisplay` merge path and text commands by their source content-stream offsets. This is necessary because path painting between a text-show operator and ET must occur before the new text clip takes effect. The combined builder then carries text clip regions onto later glyph and path commands, and saves/restores the text-clip stack across q/Q. Ordinary path clipping snapshots continue to come from `TracePagePaths`; text clip regions are marked separately so they are not duplicated or confused with W/W* path clips. Glyph flattening preserves active clip regions for downstream consumers.
