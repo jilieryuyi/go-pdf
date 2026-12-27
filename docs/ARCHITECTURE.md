@@ -1,0 +1,57 @@
+# go-pdf 工程架构基线
+
+本文定义 Phase 0 的工程约束。完整能力规划见 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)。
+
+## 目标分层
+
+```
+Public API (package pdf)
+        |
+Operations / Document Services
+        |
+Document Model ---- Geometry ---- DisplayList
+        |                            |
+Syntax / Object Model          Render Backends
+        |
+Foundation: IO, Limits, Errors, Diagnostics
+```
+
+依赖只能由上层指向下层。Syntax 不得依赖渲染；渲染后端不得直接修改 PDF 对象；编辑通过对象模型和事务提交变更。
+
+## 当前已落地的基础
+
+- 根包 `pdf`：Document 生命周期、ReaderAt 随机访问入口、OpenFile、统一错误类型。
+- Resource Budget：文件大小、对象数、解码字节、缓存、像素和临时磁盘等预算维度。
+- `geometry`：点、矩形、仿射矩阵和逆矩阵。
+- `display`：页级绘制命令中间表示骨架。
+- CI：多操作系统、多 Go 版本的测试和静态检查。
+
+## 尚未实现的能力边界
+
+当前 Open 只建立受资源限制的随机访问文档句柄，尚未解析 PDF Header、XRef、Trailer、对象或页面树；当前 DisplayList 是结构骨架，不代表已有 PDF 内容解释器或渲染器。未实现能力必须返回明确错误，不能伪装成成功。
+
+## 包边界约定
+
+- 根包只暴露稳定生命周期和配置入口。
+- 语法解析、对象模型、XRef、Filter 等实现放入 internal 子包。
+- Geometry 与 DisplayList 不依赖具体输出格式。
+- 可选 OCR、HTML、GPU、格式转换和密钥能力通过 Provider 接口接入。
+- 所有递归、解码、缓存、并发和临时存储遵守统一 Limits/Budget。
+- 所有长操作接收 context.Context；错误保留底层原因和阶段信息。
+
+## 开发命令
+
+```sh
+go test ./...
+go test -race ./...
+go vet ./...
+make check
+```
+
+## 进入 Phase 1 的条件
+
+1. 错误类型和预算接口通过单元测试。
+2. 随机访问入口不整文件读取。
+3. 包依赖方向明确。
+4. CI 在 Linux、Windows、macOS 运行。
+5. 下一阶段先实现 Lexer、Parser 的最小可测闭环，再接 XRef。
