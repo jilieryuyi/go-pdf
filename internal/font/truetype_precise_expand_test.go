@@ -548,3 +548,30 @@ func FuzzTrueTypePreciseContourPathMaintainsClosedFiniteSegments(f *testing.F) {
 		}
 	})
 }
+
+func TestTrueTypePreciseGlyphPathMidpointAvoidsFiniteCoordinateOverflow(t *testing.T) {
+	max := math.MaxFloat64
+	glyph := &TrueTypePreciseGlyph{
+		NumberOfContours: 1,
+		Points: []TrueTypePreciseGlyphPoint{
+			{X: max, Y: max, OnCurve: false},
+			{X: max, Y: max, OnCurve: false},
+		},
+		ContourEnds: []uint16{1},
+	}
+	path, err := TrueTypePreciseGlyphPath(glyph)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for index, segment := range path.Segments {
+		for _, point := range []TrueTypePathPoint{segment.Control, segment.End} {
+			if !isFiniteTrueType(point.X) || !isFiniteTrueType(point.Y) {
+				t.Fatalf("segment %d contains non-finite midpoint coordinates: %+v", index, segment)
+			}
+		}
+	}
+	if got := path.Segments[0].End; got != (TrueTypePathPoint{X: max, Y: max}) {
+		t.Fatalf("implied start midpoint = %+v; want finite maximum coordinates", got)
+	}
+}
+
