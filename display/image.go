@@ -1,0 +1,101 @@
+package display
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+// RGBAImage is an immutable, tightly packed, straight-alpha RGBA8 image.
+// Its pixel storage is private and is copied by NewRGBAImage.
+type RGBAImage struct {
+	width int
+	height int
+	pixels []byte
+}
+
+// NewRGBAImage validates and takes a defensive copy of tightly packed RGBA8 pixels.
+func NewRGBAImage(width, height int, pixels []byte) (*RGBAImage, error) {
+	if width <= 0 || height <= 0 {
+		return nil, fmt.Errorf("image dimensions must be positive")
+	}
+	maxInt := int(^uint(0) >> 1)
+	if width > maxInt/height || width*height > maxInt/4 {
+		return nil, fmt.Errorf("image RGBA size overflows int")
+	}
+	want := width * height * 4
+	if len(pixels) != want {
+		return nil, fmt.Errorf("RGBA image length %d does not match %dx%d (%d bytes)", len(pixels), width, height, want)
+	}
+	return &RGBAImage{width: width, height: height, pixels: append([]byte(nil), pixels...)}, nil
+}
+
+func (i *RGBAImage) Width() int {
+	if i == nil { return 0 }
+	return i.width
+}
+
+func (i *RGBAImage) Height() int {
+	if i == nil { return 0 }
+	return i.height
+}
+
+// RasterizeImageRGBA draws an image into a tile. transform maps image-edge
+// coordinates [0,width]x[0,height] into target pixel coordinates. Sampling is
+// nearest-neighbor at target pixel centers; pixels outside the transformed
+// image are left unchanged. The destination is straight-alpha RGBA8.
+func RasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix, tile Tile) error {
+	if image == nil || image.width <= 0 || image.height <= 0 || len(image.pixels) != image.width*image.height*4 {
+		return fmt.Errorf("invalid RGBA image")
+	}
+	if tile.X < 0 || tile.Y < 0 || tile.Width <= 0 || tile.Height <= 0 {
+		return fmt.Errorf("tile has invalid target rectangle")
+	}
+	maxInt := int(^uint(0) >> 1)
+	if tile.X > maxInt-tile.Width || tile.Y > maxInt-tile.Height || tile.Width > maxInt/tile.Height || tile.Width*tile.Height > maxInt/4 {
+		return fmt.Errorf("tile dimensions overflow")
+	}
+	pixelCount := tile.Width * tile.Height
+	if len(dst) != pixelCount*4 {
+		return fmt.Errorf("RGBA destination length %d does not match tile (%d bytes)", len(dst), pixelCount*4)
+	}
+	inverse, ok := transform.Inverse()
+	if !ok {
+		return fmt.Errorf("image-to-target transform is not invertible")
+	}
+	for y := 0; y < tile.Height; y++ {
+		for x := 0; x < tile.Width; x++ {
+			target := geometry.Point{X: float64(tile.X+x)+0.5, Y: float64(tile.Y+y)+0.5}
+			source := inverse.Transform(target)
+			if math.IsNaN(source.X) || math.IsNaN(source.Y) || math.IsInf(source.X, 0) || math.IsInf(source.Y, 0) {
+				return fmt.Errorf("inverse image transform produced non-finite coordinate")
+			}
+			if source.X < 0 || source.Y < 0 || source.X >= float64(image.width) || source.Y >= float64(image.height) {
+				continue
+			}
+			sx, sy := int(math.Floor(source.X)), int(math.Floor(source.Y))
+			sourceOffset := (sy*image.width+sx)*4
+			targetOffset := (y*tile.Width+x)*4
+			compositePixelOver(dst[targetOffset:targetOffset+4], image.pixels[sourceOffset:sourceOffset+4])
+		}
+	}
+	return nil
+}
+
+func compositePixelOver(dst, source []byte) {
+	sa := uint32(source[3])
+	if sa == 0 { return }
+	if sa == 255 {
+		copy(dst, source)
+		return
+	}
+	da := uint32(dst[3])
+	inverse := uint32(255)-sa
+	alphaNumerator := sa*255+da*inverse
+	for channel := 0; channel < 3; channel++ {
+		numerator := uint32(source[channel])*sa*255+uint32(dst[channel])*da*inverse
+		dst[channel] = uint8((numerator+alphaNumerator/2)/alphaNumerator)
+	}
+	dst[3] = uint8((alphaNumerator+127)/255)
+}
