@@ -241,3 +241,28 @@ func TestBuildPageCombinedDisplayListIncludesImageXObjects(t *testing.T) {
 		t.Fatalf("combined display list = %+v, want one image command", list.Commands)
 	}
 }
+
+
+func TestBuildPageCombinedDisplayListCarriesPathClipIntoImage(t *testing.T) {
+	data := imageInvocationPDFForTest("0 0 5 5 re W n /Im1 Do")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 100)
+	if err != nil { t.Fatal(err) }
+	var imageCommand *display.Command
+	for i := range list.Commands {
+		if list.Commands[i].Kind == display.KindImage {
+			imageCommand = &list.Commands[i]
+			break
+		}
+	}
+	if imageCommand == nil { t.Fatalf("combined list has no image command: %+v", list.Commands) }
+	if len(imageCommand.ActiveClips) != 1 {
+		t.Fatalf("image active clip count = %d, want 1", len(imageCommand.ActiveClips))
+	}
+	if imageCommand.ClipTransform != geometry.Identity() {
+		t.Fatalf("image clip transform = %+v, want identity", imageCommand.ClipTransform)
+	}
+}
