@@ -29,6 +29,55 @@ type DecodedImage struct {
 	Pixels []byte
 }
 
+
+func (d *Document) pageXObjectSubtype(pageIndex int, resourceName string) (string, error) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.closed {
+		return "", &Error{Code: ErrClosed, Stage: "image", Op: "pageXObjectSubtype", Offset: -1, Object: -1, Page: pageIndex}
+	}
+	if d.pdfState == nil {
+		return "", wrapError(ErrInvalidInput, "image", "pageXObjectSubtype", fmt.Errorf("document was opened without OpenPDF"))
+	}
+	if pageIndex < 0 || pageIndex >= len(d.pdfState.pageResources) {
+		return "", wrapError(ErrInvalidInput, "image", "pageXObjectSubtype", fmt.Errorf("page index %d out of range", pageIndex))
+	}
+	resources := d.pdfState.pageResources[pageIndex]
+	rawCategory, ok := resources["XObject"]
+	if !ok {
+		return "", wrapError(ErrInvalidInput, "image", "pageXObjectSubtype", fmt.Errorf("page has no /XObject resources"))
+	}
+	categoryValue, err := resolvePDFValue(d.pdfState.objects, rawCategory)
+	if err != nil {
+		return "", classifyOpenPDFParseError("image-resources", "pageXObjectSubtype", err)
+	}
+	category, ok := categoryValue.(syntax.Dictionary)
+	if !ok {
+		return "", wrapError(ErrMalformedPDF, "image-resources", "pageXObjectSubtype", fmt.Errorf("/XObject resource category is %T, not a dictionary", categoryValue))
+	}
+	raw, ok := category[resourceName]
+	if !ok {
+		return "", wrapError(ErrInvalidInput, "image", "pageXObjectSubtype", fmt.Errorf("XObject resource /%s does not exist", resourceName))
+	}
+	ref, ok := raw.(syntax.Reference)
+	if !ok {
+		return "", wrapError(ErrMalformedPDF, "image-resources", "pageXObjectSubtype", fmt.Errorf("XObject /%s must be an indirect stream reference", resourceName))
+	}
+	indirect, err := d.pdfState.objects.Resolve(ref)
+	if err != nil {
+		return "", classifyOpenPDFParseError("image-object", "pageXObjectSubtype", err)
+	}
+	stream, ok := indirect.Value.(syntax.Stream)
+	if !ok {
+		return "", wrapError(ErrMalformedPDF, "image-object", "pageXObjectSubtype", fmt.Errorf("XObject /%s resolves to %T, not a stream", resourceName, indirect.Value))
+	}
+	subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
+	if !ok {
+		return "", wrapError(ErrMalformedPDF, "image-object", "pageXObjectSubtype", fmt.Errorf("XObject /%s has no valid /Subtype", resourceName))
+	}
+	return string(subtype), nil
+}
+
 // DecodePageImageXObject resolves and decodes a named /Subtype /Image XObject.
 // It supports the currently implemented device and Indexed color spaces and
 // content filters. Image masks and unsupported codecs/color spaces fail
