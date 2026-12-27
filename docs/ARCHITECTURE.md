@@ -479,3 +479,8 @@ The final `[]byte` returned by `DecodePageContentStream` or `DecodePageContents`
 ## Pre-allocation reservations for content filters
 
 Document-wide content decoding reservations are acquired before allocating each filter's output buffer. Flate decoding grows its output incrementally in bounded chunks. Before each backing-array allocation, the decoder reserves the new capacity while retaining the old capacity lease during the copy; the old lease is released only after the replacement buffer is ready. This accounts for transient growth overlap without reserving the entire per-call ceiling for small streams. ASCIIHex and ASCII85 reserve bounded capacities derived from encoded input. Predictor output is separately reserved before its allocation.
+
+
+## Document task admission for page-content decoding
+
+DecodePageContentStream and DecodePageContents acquire a document-scoped task slot governed by MaxConcurrentTasks. The slot is acquired before the Document read lock, so operations waiting for admission do not block Document.Close; once admitted, the read lock protects the resolver and source lifecycle until decoding finishes. The legacy methods use a background context for compatibility. Their Context variants allow callers to cancel while waiting for a slot and check cancellation before document access. Because decoding is synchronous and the underlying filter readers are not context-aware, cancellation does not interrupt a decode after admission; the slot is released when the operation returns.
