@@ -674,3 +674,34 @@ func TestRasterizePathStrokeMaskBudgetIncludesContourTraversal(t *testing.T) {
 		}
 	})
 }
+
+func TestRasterizePathStrokeMaskBudgetIncludesDerivedGeometryCopies(t *testing.T) {
+	t.Run("normalized contours and segments", func(t *testing.T) {
+		p := lineStrokePath()
+		dst := []byte{0xa5}
+		err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 1, Height: 1},
+			StrokeRasterOptions{SamplesPerAxis: 1, MaxGeometryElements: 8}, dst)
+		if err == nil {
+			t.Fatal("accepted derived normalized and segment geometry beyond the budget")
+		}
+		if dst[0] != 0xa5 {
+			t.Fatalf("budget rejection modified destination: got %#x", dst[0])
+		}
+	})
+
+	t.Run("converted active clip polygons", func(t *testing.T) {
+		p := lineStrokePath()
+		p.ActiveClips = []ClipRegion{{Contours: []Contour{{Points: []geometry.Point{
+			{X: -1, Y: -1}, {X: 2, Y: -1}, {X: 2, Y: 2}, {X: -1, Y: 2},
+		}}}}}
+		dst := []byte{0x5a}
+		err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 1, Height: 1},
+			StrokeRasterOptions{SamplesPerAxis: 1, MaxGeometryElements: 20}, dst)
+		if err == nil {
+			t.Fatal("accepted converted active-clip geometry beyond the budget")
+		}
+		if dst[0] != 0x5a {
+			t.Fatalf("budget rejection modified destination: got %#x", dst[0])
+		}
+	})
+}
