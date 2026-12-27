@@ -9,7 +9,7 @@ import (
 
 func lineStrokePath() *Path {
 	return &Path{Stroke:true,StrokeWidth:1,LineCap:LineCapButt,LineJoin:LineJoinMiter,MiterLimit:10,
-		Contours:[]Contour{{Points:[]geometry.Point{{X:1,Y:2},{X:4,Y:2}}}}}
+		Contours:[]Contour{{Points:[]geometry.Point{{X:1,Y:1.5},{X:4,Y:1.5}}}}}
 }
 
 func TestRasterizePathStrokeMaskProducesSolidCoverage(t *testing.T) {
@@ -111,5 +111,24 @@ func TestRasterizePathStrokeMaskRejectsOverflowingMiterExpansionAtomically(t *te
 	}
 	if dst[0] != 0x6b {
 		t.Fatalf("destination changed before expansion validation completed: %x", dst[0])
+	}
+}
+
+
+// A stroke centered on a pixel boundary covers only half of the adjacent
+// pixel row. Keep this separate from the full-coverage center-pixel fixture.
+func TestRasterizePathStrokeMaskComputesFractionalBoundaryCoverage(t *testing.T) {
+	path := lineStrokePath()
+	path.Contours[0].Points = []geometry.Point{{X: 1, Y: 2}, {X: 4, Y: 2}}
+	dst := make([]byte, 5*4)
+	if err := RasterizePathStrokeMask(path, geometry.Identity(), Tile{Width: 5, Height: 4},
+		StrokeRasterOptions{SamplesPerAxis: 2}, dst); err != nil {
+		t.Fatal(err)
+	}
+	if got := dst[1*5+2]; got != 128 {
+		t.Fatalf("boundary coverage=%d, want 128", got)
+	}
+	if got := dst[2*5+2]; got != 128 {
+		t.Fatalf("opposite boundary coverage=%d, want 128", got)
 	}
 }
