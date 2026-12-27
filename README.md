@@ -481,3 +481,12 @@ Point-in-path evaluation ignores zero-area contours, including collinear
 contours with three or more vertices and contours containing only repeated
 vertices. Boundary-inclusive coverage remains in effect for non-degenerate
 contours under both nonzero and even-odd fill rules.
+
+
+### Numerically stable fill predicates
+
+Point-in-path winding, even-odd ray crossings, and boundary inclusion share a
+scaled orientation-sign predicate. Even-odd evaluation compares edge
+orientation and vertical direction instead of constructing an intersection
+coordinate, avoiding avoidable overflow for large finite coordinates and
+underflow for very small finite geometry.
