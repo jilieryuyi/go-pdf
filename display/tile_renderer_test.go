@@ -3,7 +3,6 @@ package display
 import (
 	"context"
 	"errors"
-	"reflect"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -72,7 +71,7 @@ func TestRenderTilesRejectsOverflowAndInvalidTiles(t *testing.T) {
 	}
 	for _, tiles := range cases {
 		err := RenderTiles(context.Background(), tiles, TileRenderOptions{}, func(context.Context, Tile, []byte) error { return nil })
-		if !errors.Is(err, ErrTileRenderResourceLimit) && err == nil { t.Fatalf("invalid tiles %v accepted", tiles) }
+		if err == nil { t.Fatalf("invalid tiles %v accepted", tiles) }
 	}
 }
 
@@ -83,16 +82,20 @@ func TestRenderTilesEmptyAndRejectsNilCallback(t *testing.T) {
 	if called { t.Fatal("callback invoked for empty tile list") }
 }
 
-func TestRenderTilesUsesTileLocalZeroedBuffers(t *testing.T) {
-	tiles := []Tile{{Index:0, Width:2, Height:1}, {Index:1, Width:2, Height:1}}
-	var mu sync.Mutex
-	buffers := make([][]byte, 0, 2)
-	err := RenderTiles(context.Background(), tiles, TileRenderOptions{MaxWorkers:1, MaxBufferBytes:16, BytesPerPixel:4},
-		func(_ context.Context, _ Tile, buffer []byte) error {
-			for i, b := range buffer { if b != 0 { t.Errorf("buffer[%d]=%d, want zero", i, b) } }
-			mu.Lock(); buffers=append(buffers, buffer); mu.Unlock()
+func TestRenderTilesUsesFreshZeroedBuffers(t *testing.T) {
+	tiles := []Tile{{Index: 0, Width: 2, Height: 1}, {Index: 1, Width: 2, Height: 1}}
+	err := RenderTiles(context.Background(), tiles, TileRenderOptions{MaxWorkers: 1, MaxBufferBytes: 16, BytesPerPixel: 4},
+		func(_ context.Context, tile Tile, buffer []byte) error {
+			for i, b := range buffer {
+				if b != 0 {
+					return errors.New("tile buffer was not zero initialized")
+				}
+				_ = i
+			}
+			if tile.Index == 0 {
+				for i := range buffer { buffer[i] = 0xff }
+			}
 			return nil
 		})
 	if err != nil { t.Fatal(err) }
-	if len(buffers)!=2 || !reflect.DeepEqual(buffers[0], buffers[1]) { t.Fatal("unexpected buffer contents") }
 }
