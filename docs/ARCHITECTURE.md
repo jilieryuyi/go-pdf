@@ -1649,7 +1649,8 @@ The image package now translates inline-image /Filter and /DecodeParms entries
 into the existing bounded content filter chain. It supports the filter names
 already implemented by that layer (Flate, LZW, RunLength, ASCIIHex, and
 ASCII85), applies aligned predictor parameters, caps encoded input and decoded
-sample bytes, and verifies that the final packed sample length matches the
-validated dimensions. This does not decode DCT/JPEG, JPX/JPEG2000, or JBIG2
+sample bytes, exposes a caller reservation hook for temporary filter/predictor
+buffers, and verifies that the final packed sample length matches the validated
+dimensions. This does not decode DCT/JPEG, JPX/JPEG2000, or JBIG2
 image codecs, resolve indirect/named color spaces, convert samples to pixels,
 or perform image rendering.
