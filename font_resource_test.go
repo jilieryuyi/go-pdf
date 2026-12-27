@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"context"
 	"encoding/hex"
 	"fmt"
 	"testing"
@@ -68,5 +69,17 @@ func TestDocumentPageType0FontRejectsMissingAndNonType0Resources(t *testing.T) {
 	}
 	if _, err := doc.PageType0Font(1, "FType0", PageType0FontOptions{}); err == nil {
 		t.Fatal("expected page index error")
+	}
+}
+
+func TestDocumentPageType0FontContextCancellation(t *testing.T) {
+	data := type0ResourcePDF()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := doc.PageType0FontContext(ctx, 0, "FType0", PageType0FontOptions{}); err != context.Canceled {
+		t.Fatalf("PageType0FontContext error = %v, want context.Canceled", err)
 	}
 }
