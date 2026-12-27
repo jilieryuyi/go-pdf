@@ -3816,3 +3816,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Exercise phase normalization and dash transitions across arbitrary vertex layouts while keeping pattern entries and geometry budgets bounded.
 - Assert returned runs have valid topology, finite coordinates, no adjacent duplicate points, and no redundant repeated seam point for closed runs.
 - Keep deterministic seed cases in the standard test suite; run a bounded 10-second fuzz campaign on Linux CI for every push and pull request.
+
+
+## 173. Stroke dash phase regression coverage
+
+- Verify zero-length path edges do not consume dash distance or shift subsequent on/off intervals.
+- Verify dash phase restarts independently for each PDF subpath.
+- Keep expected segment endpoints explicit so changes to dash-state transitions cannot silently alter geometry.
