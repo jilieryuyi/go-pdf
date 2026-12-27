@@ -363,6 +363,14 @@
 
 ### 5.2 字符编码与映射
 
+当前实现进展（2026-12-28）：TrueType Unicode cmap 已提供 Format 4 与
+Format 12 的基础解析和 Unicode→GID 查询。解析器对 encoding-record 子表偏移、
+Format 4 的对齐字形数组偏移及终止哨兵、Format 12 的保留字段/精确分组长度/
+分组数量预算/Unicode 标量范围进行校验；对应正负向测试和独立 fuzz targets
+已纳入。该状态仍属于字体映射子集，不代表 Encoding CMap、ToUnicode、
+CIDToGIDMap 或全部 PDF 字体编码链路已经完整支持。
+
+
 - StandardEncoding。
 - WinAnsiEncoding。
 - MacRomanEncoding。
