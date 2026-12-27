@@ -1475,3 +1475,14 @@ font-wide head bounding box. This also validates composite glyph header
 bounds without expanding their component graphs, while empty glyphs require no
 header read. The scan is bounded by maxp.numGlyphs and uses range-limited
 glyf reads.
+
+
+## TrueType maxp 1.0 profile
+
+The 32-byte version 1.0 maxp table is decoded into all fourteen profile
+limits in addition to numGlyphs. The parser validates maxZones (which must be
+one or two) and retains the point, contour, instruction, stack, storage,
+function, and composite-component ceilings for downstream glyph and
+hinting validation. These fields are not inferred from glyph payloads; later
+outline validation must compare actual decoded maxima against the declared
+profile.
