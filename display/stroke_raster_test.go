@@ -1242,11 +1242,6 @@ func FuzzStrokeDashContoursOutputInvariants(f *testing.F) {
 		shiftedRuns, shiftedClosed, shiftedErr := strokeDashContours(
 			[][]geometry.Point{points}, []bool{closed}, pattern, phase+2*period, maxElements,
 		)
-		if err != nil {
-			// Precision and geometry-budget rejection are valid outcomes for
-			// adversarial dash intervals; successful output must be well formed.
-			return
-		}
 		if shiftedErr != nil {
 			t.Fatalf("adding two dash periods changed a successful segmentation into an error: %v", shiftedErr)
 		}
