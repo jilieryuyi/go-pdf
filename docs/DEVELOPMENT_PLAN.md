@@ -5111,3 +5111,12 @@ No source implementation is considered integrated merely because it appears in t
 - Keep image-mask painting outside this layer because the mask's paint color comes from graphics state; reject it explicitly rather than inventing a color.
 - Add regressions for Decode inversion, sub-byte packing, Indexed palettes, malformed arrays, sample lengths, and output budgets.
 - Status: conversion API, regression tests, and bounded sample-conversion fuzz target committed; runtime Go verification remains pending.
+
+
+### 307. Provide an end-to-end bounded Inline Image RGBA entry point
+
+- Compose supported filter decoding, exact packed-sample validation, and RGBA8 conversion behind `DecodeInlineRGBA`.
+- Keep encoded/filter scratch budgets independent from the final pixel-output budget.
+- Return caller-owned pixel storage and expose both budget groups through options.
+- Add an end-to-end regression covering dimensions, pixel values, and output-budget rejection.
+- Status: API and regression test committed; runtime Go verification remains pending.
