@@ -4240,3 +4240,13 @@ No source implementation is considered integrated merely because it appears in t
 - Retain recursion, component, point, contour, glyph-byte, and instruction budgets; reject non-finite and excessive coordinates.
 - Tests cover nested half-scale transforms, legacy integer API compatibility, fractional path controls, and budget/input failures.
 - Status: implementation and regression tests committed; this GitHub-only editing session has not executed Go tests.
+
+
+### 208. Integrate precise TrueType outlines with USE_MY_METRICS
+
+- Add `ExpandTrueTypeGlyphPreciseWithMetrics` so precise composite outlines and inherited horizontal metrics are resolved through one call.
+- Reuse the existing bounded metric resolver rather than duplicating component-selection logic.
+- Preserve nested metric inheritance, multiple-marker rejection, missing-metric rejection, and cycle/depth limits.
+- Align precise expansion total-point accounting with the established integer expansion semantics: charge decoded leaf points once and do not double-charge composite concatenation.
+- Add regression coverage for nested precise outline + metric inheritance and fractional point-matching alignment.
+- Status: implementation and focused regression tests committed; full-suite execution was reported passing by the user for the immediately preceding revision, not yet rerun for this change.
