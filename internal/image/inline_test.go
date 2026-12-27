@@ -112,6 +112,9 @@ func TestParseInlineFiltersRejectsMismatchedAndInvalidParameters(t *testing.T) {
 		{"F": syntax.Name("DCTDecode")},
 		{"F": syntax.Name("Fl"), "DP": syntax.Dictionary{"EarlyChange": syntax.Number(2)}},
 		{"F": syntax.Name("Fl"), "DP": syntax.Dictionary{"Unknown": syntax.Number(1)}},
+		{"F": syntax.Name("Fl"), "DP": syntax.Dictionary{"Predictor": syntax.Number(3)}},
+		{"F": syntax.Name("Fl"), "DP": syntax.Dictionary{"Colors": syntax.Number(0)}},
+		{"F": syntax.Name("AHx"), "DP": syntax.Dictionary{"Columns": syntax.Number(1)}},
 		{"F": syntax.Array{syntax.Name("Fl"), syntax.Number(3)}},
 	}
 	for i, dictionary := range tests {
