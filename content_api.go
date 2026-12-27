@@ -10,6 +10,7 @@ import (
 // ContentParseOptions bounds page content decoding and operator parsing.
 type ContentParseOptions struct {
 	MaxDecodedBytes int64
+	MaxInlineImageBytes int
 	MaxTokenBytes int
 	MaxDepth int
 	MaxOperands int
@@ -47,10 +48,11 @@ type ContentOperation struct {
 	Name string
 	Operands []ContentValue
 	Offset int
+	InlineImageDictionary map[string]ContentValue
+	InlineImageData []byte
 }
 
 // ParsePageContents decodes and parses a page's complete Contents sequence.
-// Inline images are rejected until a binary-aware inline-image parser exists.
 func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([]ContentOperation, error) {
 	maxDecoded := opts.MaxDecodedBytes
 	if maxDecoded < 0 { return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("decoded-byte budget cannot be negative")) }
@@ -66,11 +68,20 @@ func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([
 		MaxOperands: opts.MaxOperands,
 		MaxOperations: opts.MaxOperations,
 		MaxObjects: opts.MaxObjects,
+		MaxInlineImageBytes: opts.MaxInlineImageBytes,
 	})
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
 	out := make([]ContentOperation, 0, len(operations))
 	for _, operation := range operations {
-		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, Operands: make([]ContentValue, 0, len(operation.Operands))}
+		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, Operands: make([]ContentValue, 0, len(operation.Operands)), InlineImageData: append([]byte(nil), operation.InlineImageData...)}
+		if operation.InlineImageDictionary != nil {
+			converted.InlineImageDictionary = make(map[string]ContentValue, len(operation.InlineImageDictionary))
+			for key, item := range operation.InlineImageDictionary {
+				value, err := publicContentValue(item)
+				if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", fmt.Errorf("inline image dictionary key %q: %w", key, err)) }
+				converted.InlineImageDictionary[key] = value
+			}
+		}
 		for _, operand := range operation.Operands {
 			value, err := publicContentValue(operand)
 			if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
