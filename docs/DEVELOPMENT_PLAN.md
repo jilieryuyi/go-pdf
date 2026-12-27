@@ -3560,6 +3560,16 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Execute tile callbacks through a fixed-size worker pool.
 - Compute per-tile buffer sizes with checked integer arithmetic.
 - Derive a conservative worker ceiling from the aggregate temporary-buffer budget.
-- Allocate fresh zeroed tile-local buffers and release scheduler references after callbacks.
+- Bound worker count from the largest tile and aggregate scratch-buffer budget; see follow-up task 141 for fixed per-worker buffer reuse.
 - Stop dispatch on caller cancellation or first callback error; propagate the first callback error.
 - Test concurrency ceilings, buffer sizing, cancellation, error propagation, and invalid dimensions.
+
+
+## 141. Reuse fixed per-worker tile buffers
+
+- Allocate one largest-tile scratch buffer per worker after validating the aggregate budget.
+- Reuse the worker-owned storage for subsequent tiles and clear each active slice before invoking the callback.
+- Restrict each callback slice capacity to its exact length so a smaller edge tile cannot expose the unused scratch tail.
+- Make the configured aggregate buffer budget bound actual scheduler-owned backing allocations, independent of garbage-collector timing.
+- Document that callbacks must not retain worker-owned buffers.
+- Test zeroing between callbacks and exact slice capacity while preserving cancellation and error behavior.
