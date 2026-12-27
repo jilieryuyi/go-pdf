@@ -19,13 +19,29 @@ type Filter struct {
 
 // Decode applies a supported PDF filter chain with a strict decoded-byte budget.
 // Supported filters are FlateDecode, ASCIIHexDecode, and ASCII85Decode.
+// Decode applies a supported PDF filter chain with a strict decoded-byte budget.
+ // Supported filters are FlateDecode, ASCIIHexDecode, and ASCII85Decode.
 func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error) {
+	return DecodeWithBudget(data, filters, maxOutputBytes, nil)
+}
+
+// DecodeWithBudget additionally accounts decoded intermediate buffers through
+// reserve. The lease for each stage is held while that buffer is live in the
+// filter chain and released when the next stage replaces it. The final result
+// is caller-owned, so its lease is released before this function returns.
+func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reserve func(int64) (func(), error)) ([]byte, error) {
 	if maxOutputBytes <= 0 { return nil, fmt.Errorf("decoded-byte budget must be positive") }
 	if len(filters) == 0 {
 		if int64(len(data)) > maxOutputBytes { return nil, fmt.Errorf("input exceeds decoded-byte budget %d", maxOutputBytes) }
-		return append([]byte(nil), data...), nil
+		out := append([]byte(nil), data...)
+		release, err := reserveDecodedBuffer(reserve, int64(len(out)))
+		if err != nil { return nil, err }
+		if release != nil { release() }
+		return out, nil
 	}
 	current := data
+	var currentRelease func()
+	defer func() { if currentRelease != nil { currentRelease() } }()
 	for index, filter := range filters {
 		var decoded []byte
 		var err error
@@ -44,18 +60,43 @@ func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error)
 			return nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
 		}
 		if err != nil { return nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err) }
-		current = decoded
+		stageRelease, err := reserveDecodedBuffer(reserve, int64(len(decoded)))
+		if err != nil { return nil, fmt.Errorf("filter %d %s intermediate buffer: %w", index, filter.Name, err) }
+		if currentRelease != nil { currentRelease() }
+		current, currentRelease = decoded, stageRelease
 		if filter.Predictor > 1 {
 			if filter.Name != "FlateDecode" && filter.Name != "Fl" {
 				return nil, fmt.Errorf("predictor is only supported with FlateDecode, got %q", filter.Name)
 			}
-			current, err = applyPredictor(current, filter)
-			if err != nil { return nil, fmt.Errorf("filter %d predictor: %w", index, err) }
-			if int64(len(current)) > maxOutputBytes { return nil, fmt.Errorf("predicted data exceeds decoded-byte budget %d", maxOutputBytes) }
+			// PNG and TIFF predictor output cannot exceed the input byte count.
+			// Reserve before allocating the second, simultaneously-live buffer.
+			predictorRelease, reserveErr := reserveDecodedBuffer(reserve, int64(len(current)))
+			if reserveErr != nil { return nil, fmt.Errorf("filter %d predictor buffer: %w", index, reserveErr) }
+			predicted, predictorErr := applyPredictor(current, filter)
+			if predictorErr != nil {
+				if predictorRelease != nil { predictorRelease() }
+				return nil, fmt.Errorf("filter %d predictor: %w", index, predictorErr)
+			}
+			if int64(len(predicted)) > maxOutputBytes {
+				if predictorRelease != nil { predictorRelease() }
+				return nil, fmt.Errorf("predicted data exceeds decoded-byte budget %d", maxOutputBytes)
+			}
+			if currentRelease != nil { currentRelease() }
+			current, currentRelease = predicted, predictorRelease
 		}
 	}
 	if int64(len(current)) > maxOutputBytes { return nil, fmt.Errorf("decoded data exceeds byte budget %d", maxOutputBytes) }
-	return current, nil
+	result := current
+	if currentRelease != nil { currentRelease(); currentRelease = nil }
+	return result, nil
+}
+
+func reserveDecodedBuffer(reserve func(int64) (func(), error), size int64) (func(), error) {
+	if reserve == nil || size == 0 { return nil, nil }
+	release, err := reserve(size)
+	if err != nil { return nil, err }
+	if release == nil { return nil, fmt.Errorf("decoded buffer reservation returned nil release function") }
+	return release, nil
 }
 
 func readBounded(reader io.Reader, limit int64) ([]byte, error) {
