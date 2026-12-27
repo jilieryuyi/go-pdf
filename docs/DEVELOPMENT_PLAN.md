@@ -4160,3 +4160,13 @@ No source implementation is considered integrated merely because it appears in t
 - Keep table payloads lazy and return caller-owned buffers from bounded reads.
 - Add malformed-directory, duplicate-tag, short-read, and table-budget tests.
 - Status: implemented as the SFNT directory/access foundation; table-specific parsing, checksums, TTC, and glyph outlines remain future work.
+
+
+### 201. TrueType core horizontal metric tables
+
+- Parse and validate the 54-byte `head` table, including magic, units-per-em, bounding box, and `indexToLocFormat`.
+- Parse version 1.0 `maxp` glyph count and `hhea` horizontal metrics header.
+- Cross-check `numberOfHMetrics` against `numGlyphs` and bound `hmtx` reads from the validated counts.
+- Resolve per-GID advance widths and left side bearings, including the shared final advance width rule.
+- Test malformed headers, invalid counts, truncated metric arrays, and out-of-range GIDs.
+- Status: implemented; `loca` and `glyf` outline parsing remain future work.
