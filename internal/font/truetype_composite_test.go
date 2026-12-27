@@ -184,3 +184,31 @@ func TestParseTrueTypeCompositeGlyphPaddingBytes(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParseTrueTypeCompositeGlyphOffsetFlags(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		flags uint16
+		want uint16
+		wantErr bool
+	}{
+		{name: "scaled", flags: trueTypeCompositeScaledOffset, want: trueTypeCompositeScaledOffset},
+		{name: "unscaled", flags: trueTypeCompositeUnscaledOffset, want: trueTypeCompositeUnscaledOffset},
+		{name: "neither uses default", flags: 0, want: 0},
+		{name: "both are invalid", flags: trueTypeCompositeScaledOffset | trueTypeCompositeUnscaledOffset, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			glyph := compositeGlyphFixture(tc.flags|trueTypeCompositeArgsXY, 1, []byte{4, 5}, nil, nil)
+			parsed, err := parseCompositeFixture(t, glyph, TrueTypeCompositeOptions{})
+			if tc.wantErr {
+				if err == nil { t.Fatal("expected conflicting offset flags to be rejected") }
+				return
+			}
+			if err != nil { t.Fatal(err) }
+			if got := parsed.Components[0].Flags & (trueTypeCompositeScaledOffset | trueTypeCompositeUnscaledOffset); got != tc.want {
+				t.Fatalf("offset flags = %#x, want %#x", got, tc.want)
+			}
+		})
+	}
+}
