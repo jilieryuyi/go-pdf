@@ -76,3 +76,45 @@ func TestParseXRefChainEnforcesAggregateEntryBudget(t *testing.T) {
 		t.Fatal("expected aggregate xref entry budget error")
 	}
 }
+
+
+func TestParseHybridXRefAddsCompressedEntries(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	classicOffset := len(prefix)
+	classic := []byte("xref\n0 2\n0000000000 65535 f\n0000000009 00000 n\n")
+	data := append(prefix, classic...)
+	streamOffset := len(data)
+	// Two seven-byte records: object 2 is compressed in object stream 10;
+	// object 3 is the xref stream object itself.
+	records := []byte{2, 0, 0, 0, 10, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(streamObject)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	trailer := fmt.Sprintf("trailer\n<< /Size 4 /Root 1 0 R /XRefStm %d >>\n", streamOffset)
+	data = append(data, []byte(trailer)...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", classicOffset))...)
+
+	got, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	compressed, ok := got.Entries[2]
+	if !ok || compressed.Kind != XRefCompressed || compressed.ObjectStream != 10 || compressed.ObjectStreamIndex != 0 {
+		t.Fatalf("hybrid compressed entry = %#v, present=%v", compressed, ok)
+	}
+	xrefStream, ok := got.Entries[3]
+	if !ok || xrefStream.Kind != XRefInUse || xrefStream.Offset != uint64(streamOffset) {
+		t.Fatalf("hybrid xref stream entry = %#v, present=%v", xrefStream, ok)
+	}
+	if _, ok := got.Trailer["Root"].(Reference); !ok {
+		t.Fatalf("classic trailer Root missing: %#v", got.Trailer["Root"])
+	}
+}
+
+func TestParseHybridXRefRejectsInvalidOffset(t *testing.T) {
+	data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm 999 >>\n")
+	if _, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{}); err == nil {
+		t.Fatal("expected invalid /XRefStm offset error")
+	}
+}
