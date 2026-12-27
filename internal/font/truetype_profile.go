@@ -72,10 +72,6 @@ func ValidateTrueTypeGlyphProfile(sfnt *SFNT, metrics *TrueTypeMetrics, loca *Tr
 }
 
 func readTrueTypeGlyphHeader(sfnt *SFNT, offset uint32, dst []byte) error {
-	_, err := sfnt.ReadTableRange("glyf", int64(offset), int64(len(dst)), int64(len(dst)))
-	if err != nil {
-		return err
-	}
 	data, err := sfnt.ReadTableRange("glyf", int64(offset), int64(len(dst)), int64(len(dst)))
 	if err != nil {
 		return err
