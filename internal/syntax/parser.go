@@ -113,3 +113,62 @@ func (p *Parser) next() (Token,error) {
 	if len(p.buf)>0 { t:=p.buf[0]; p.buf=p.buf[1:]; return t,nil }
 	return p.lexer.Next()
 }
+
+// ParseIndirectObject parses a numbered object wrapper. Stream bodies are
+// deliberately rejected until the dedicated bounded raw-stream reader lands.
+func ParseIndirectObject(data []byte, opts ParserOptions) (IndirectObject, error) {
+	p := NewParser(data, opts)
+	objectNumber, err := p.next()
+	if err != nil {
+		return IndirectObject{}, err
+	}
+	generation, err := p.next()
+	if err != nil {
+		return IndirectObject{}, err
+	}
+	objKeyword, err := p.next()
+	if err != nil {
+		return IndirectObject{}, err
+	}
+	if !isIntegerToken(objectNumber) || objectNumber.Number <= 0 || objectNumber.Number > math.MaxUint32 {
+		return IndirectObject{}, fmt.Errorf("invalid indirect object number at byte %d", objectNumber.Offset)
+	}
+	if !isIntegerToken(generation) || generation.Number < 0 || generation.Number > math.MaxUint16 {
+		return IndirectObject{}, fmt.Errorf("invalid indirect object generation at byte %d", generation.Offset)
+	}
+	if objKeyword.Kind != TokenKeyword || string(objKeyword.Raw) != "obj" {
+		return IndirectObject{}, fmt.Errorf("expected obj keyword at byte %d", objKeyword.Offset)
+	}
+	value, err := p.parse(0)
+	if err != nil {
+		return IndirectObject{}, err
+	}
+	next, err := p.peek(0)
+	if err != nil {
+		return IndirectObject{}, err
+	}
+	if next.Kind == TokenKeyword && string(next.Raw) == "stream" {
+		return IndirectObject{}, fmt.Errorf("stream object at byte %d requires raw stream parser", next.Offset)
+	}
+	endobj, err := p.next()
+	if err != nil {
+		return IndirectObject{}, err
+	}
+	if endobj.Kind != TokenKeyword || string(endobj.Raw) != "endobj" {
+		return IndirectObject{}, fmt.Errorf("expected endobj at byte %d", endobj.Offset)
+	}
+	eof, err := p.next()
+	if err != nil {
+		return IndirectObject{}, err
+	}
+	if eof.Kind != TokenEOF {
+		return IndirectObject{}, fmt.Errorf("unexpected trailing token at byte %d", eof.Offset)
+	}
+	return IndirectObject{
+		ObjectNumber: uint32(objectNumber.Number),
+		Generation: uint16(generation.Number),
+		Value: value,
+		Offset: objectNumber.Offset,
+		End: endobj.End,
+	}, nil
+}
