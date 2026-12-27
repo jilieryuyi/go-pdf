@@ -360,3 +360,8 @@ positioning are not yet implemented.
 ### CIDFont horizontal widths
 
 The font layer includes a bounded parser for resolved CIDFont `/W` and `/DW` values. It supports both standard horizontal width forms, uses the PDF default width of 1000 when `/DW` is absent, and rejects malformed or overlapping ranges and excessive explicit entries. This is a font-metric primitive; PDF font dictionary/reference assembly and vertical metrics are not yet included.
+
+
+### CIDFont vertical metrics
+
+The font layer also parses bounded CIDFont `/W2` and `/DW2` vertical metrics, including both standard range forms, signed vertical displacements and origins, and the PDF default vertical metrics.
