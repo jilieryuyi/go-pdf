@@ -107,14 +107,18 @@ func filterOutputReservation(filter Filter, input []byte, limit int64) int64 {
 		if limit == int64(^uint64(0)>>1) { return limit }
 		return limit + 1
 	case "ASCIIHexDecode", "AHx":
+		// An odd final nibble can append one byte after the paired-byte loop.
 		capacity := int64(len(input)/2 + 1)
-		if capacity > limit { capacity = limit }
+		if capacity > limit+1 { capacity = limit+1 }
 		return capacity
 	case "ASCII85Decode", "A85":
 		payloadLen := len(input)
 		if terminator := bytes.Index(input, []byte("~>")); terminator >= 0 { payloadLen = terminator }
 		capacity := int64(payloadLen)
-		if capacity > limit { capacity = limit }
+		if capacity > limit {
+			maxInt := int64(int(^uint(0) >> 1))
+			if limit <= maxInt-4 { capacity = limit+4 } else { capacity = limit }
+		}
 		return capacity
 	default:
 		return 0
