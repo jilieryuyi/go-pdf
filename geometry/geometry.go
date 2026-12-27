@@ -22,13 +22,41 @@ func (m Matrix) Mul(n Matrix) Matrix {
 	}
 }
 
+// Inverse returns the affine inverse when the linear part is sufficiently
+// well-conditioned and every input and output coefficient is finite.
+// Singularity is tested relative to the largest linear coefficient, so a
+// uniformly small but well-conditioned scale remains invertible.
 func (m Matrix) Inverse() (Matrix, bool) {
-	det := m.A*m.D - m.B*m.C
-	if math.Abs(det) < 1e-15 { return Matrix{}, false }
-	inv := 1/det
-	r := Matrix{A:m.D*inv, B:-m.B*inv, C:-m.C*inv, D:m.A*inv}
+	values := [...]float64{m.A, m.B, m.C, m.D, m.E, m.F}
+	for _, value := range values {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return Matrix{}, false
+		}
+	}
+
+	scale := math.Max(math.Max(math.Abs(m.A), math.Abs(m.B)), math.Max(math.Abs(m.C), math.Abs(m.D)))
+	if scale == 0 {
+		return Matrix{}, false
+	}
+
+	a, b := m.A/scale, m.B/scale
+	c, d := m.C/scale, m.D/scale
+	det := a*d - b*c
+	if math.IsNaN(det) || math.IsInf(det, 0) || math.Abs(det) <= 1e-15 {
+		return Matrix{}, false
+	}
+
+	factor := 1 / (det * scale)
+	r := Matrix{A:d * factor, B:-b * factor, C:-c * factor, D:a * factor}
 	r.E = -(r.A*m.E + r.C*m.F)
 	r.F = -(r.B*m.E + r.D*m.F)
+
+	inverseValues := [...]float64{r.A, r.B, r.C, r.D, r.E, r.F}
+	for _, value := range inverseValues {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return Matrix{}, false
+		}
+	}
 	return r, true
 }
 
