@@ -102,6 +102,7 @@ func ParseTrueTypeCompositeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opt
 	cursor := 10
 	more := true
 	hasInstructions := false
+	hasMyMetrics := false
 	for more {
 		if len(result.Components) >= opts.MaxComponents {
 			return nil, fmt.Errorf("TrueType composite glyph %d exceeds component limit %d", gid, opts.MaxComponents)
@@ -184,6 +185,12 @@ func ParseTrueTypeCompositeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opt
 		}
 		if err != nil {
 			return nil, fmt.Errorf("TrueType composite glyph %d component transform: %w", gid, err)
+		}
+		if flags&trueTypeCompositeUseMyMetrics != 0 {
+			if hasMyMetrics {
+				return nil, fmt.Errorf("TrueType composite glyph %d has multiple USE_MY_METRICS components", gid)
+			}
+			hasMyMetrics = true
 		}
 		result.Components = append(result.Components, component)
 		more = flags&trueTypeCompositeMore != 0

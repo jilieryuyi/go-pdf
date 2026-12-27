@@ -34,6 +34,10 @@ Foundation: IO, Limits, Errors, Diagnostics
 
 ## 当前能力边界
 
+### TrueType composite metric selector validation
+
+The composite-glyph parser rejects a second `USE_MY_METRICS` component immediately. This is a glyph-structure invariant and is enforced for every consumer, not only the metric-aware expansion path.
+
 ### Tile worker admission
 
 `display.RenderTiles` bounds worker-local pixel scratch buffers by the

@@ -227,3 +227,12 @@ func TestParseTrueTypeCompositeGlyphRejectsInstructionsBeforeFinalComponent(t *t
 		t.Fatal("expected WE_HAVE_INSTRUCTIONS on a non-final component to be rejected")
 	}
 }
+
+func TestParseTrueTypeCompositeGlyphRejectsMultipleUseMyMetricsComponents(t *testing.T) {
+	first := compositeGlyphFixture(trueTypeCompositeArgsXY|trueTypeCompositeMore|trueTypeCompositeUseMyMetrics, 1, []byte{0, 0}, nil, nil)
+	second := compositeGlyphFixture(trueTypeCompositeArgsXY|trueTypeCompositeUseMyMetrics, 2, []byte{0, 0}, nil, nil)
+	glyph := append(first, second[10:]...)
+	if _, err := parseCompositeFixture(t, glyph, TrueTypeCompositeOptions{}); err == nil {
+		t.Fatal("expected multiple USE_MY_METRICS components to be rejected by the composite parser")
+	}
+}
