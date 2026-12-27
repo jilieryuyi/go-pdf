@@ -405,26 +405,26 @@ func TestDocumentCloseDoesNotWaitForQueuedPageDecode(t *testing.T) {
 
 func TestOpenPDFPreservesPageTreeResourceLimit(t *testing.T) {
 	objects := []string{
-		"1 0 obj\\n<< /Type /Catalog /Pages 2 0 R >>\\nendobj\\n",
-		"2 0 obj\\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\\nendobj\\n",
-		"3 0 obj\\n<< /Type /Pages /Parent 2 0 R /Kids [4 0 R] /Count 1 >>\\nendobj\\n",
-		"4 0 obj\\n<< /Type /Page /Parent 3 0 R >>\\nendobj\\n",
+		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\nendobj\n",
+		"3 0 obj\n<< /Type /Pages /Parent 2 0 R /Kids [4 0 R] /Count 1 >>\nendobj\n",
+		"4 0 obj\n<< /Type /Page /Parent 3 0 R >>\nendobj\n",
 	}
 	var data bytes.Buffer
-	data.WriteString("%PDF-1.7\\n")
+	data.WriteString("%PDF-1.7\n")
 	offsets := make([]int, len(objects)+1)
 	for i, object := range objects {
 		offsets[i+1] = data.Len()
 		data.WriteString(object)
 	}
 	xrefOffset := data.Len()
-	data.WriteString(fmt.Sprintf("xref\\n0 %d\\n", len(offsets)))
-	data.WriteString("0000000000 65535 f \\n")
+	data.WriteString(fmt.Sprintf("xref\n0 %d\n", len(offsets)))
+	data.WriteString("0000000000 65535 f \n")
 	for i := 1; i < len(offsets); i++ {
-		data.WriteString(fmt.Sprintf("%010d 00000 n \\n", offsets[i]))
+		data.WriteString(fmt.Sprintf("%010d 00000 n \n", offsets[i]))
 	}
-	data.WriteString(fmt.Sprintf("trailer\\n<< /Size %d /Root 1 0 R >>\\n", len(offsets)))
-	data.WriteString(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", xrefOffset))
+	data.WriteString(fmt.Sprintf("trailer\n<< /Size %d /Root 1 0 R >>\n", len(offsets)))
+	data.WriteString(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefOffset))
 
 	_, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{
 		Limits: Limits{MaxRecursionDepth: 1},
