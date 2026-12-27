@@ -4224,5 +4224,5 @@ No source implementation is considered integrated merely because it appears in t
 - Detect active-chain cycles and enforce independent recursion-depth, total component-instance, total point, per-glyph point/contour, glyph-byte, and instruction-byte budgets.
 - Reject invalid point matches and transformed coordinates outside the supported int16 design-unit representation.
 - Make expanded composite output directly consumable by the existing quadratic path converter.
-- Defer fractional transformed point retention, TrueType hint execution, USE_MY_METRICS integration, and direct PDF renderer painting.
+- Defer fractional transformed point retention, TrueType hint execution, USE_MY_METRICS integration, and direct PDF renderer painting. Composite glyph trailing alignment is restricted to a single zero byte, with positive and negative fixtures.
 - Status: implementation and focused fixtures committed; full Go test execution awaits user confirmation.
