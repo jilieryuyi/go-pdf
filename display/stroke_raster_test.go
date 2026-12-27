@@ -273,3 +273,33 @@ func TestStrokeJoinGeometryRejectsInvalidIndices(t *testing.T) {
 		t.Fatal("accepted open join without a successor segment")
 	}
 }
+
+func TestStrokeDashContoursSplitsAndCarriesPhaseAcrossVertices(t *testing.T) {
+	contours:=[][]geometry.Point{{{X:0,Y:0},{X:5,Y:0},{X:10,Y:0}}}
+	runs,closed,err:=strokeDashContours(contours,[]bool{false},[]float64{3,2},0)
+	if err!=nil { t.Fatal(err) }
+	if len(runs)!=2 || len(closed)!=2 { t.Fatalf("got %d runs, want 2",len(runs)) }
+	if !samePoint(runs[0][0],geometry.Point{X:0,Y:0}) || !samePoint(runs[0][len(runs[0])-1],geometry.Point{X:3,Y:0}) { t.Fatalf("unexpected first dash: %#v",runs[0]) }
+	if !samePoint(runs[1][0],geometry.Point{X:5,Y:0}) || !samePoint(runs[1][len(runs[1])-1],geometry.Point{X:8,Y:0}) { t.Fatalf("unexpected second dash: %#v",runs[1]) }
+}
+
+func TestStrokeDashContoursAppliesNegativePhaseAndZeroEntries(t *testing.T) {
+	contours:=[][]geometry.Point{{{X:0,Y:0},{X:10,Y:0}}}
+	runs,_,err:=strokeDashContours(contours,[]bool{false},[]float64{0,2,3,1},-1)
+	if err!=nil { t.Fatal(err) }
+	if len(runs)==0 { t.Fatal("expected visible dash runs") }
+	if !finitePoint(runs[0][0]) { t.Fatalf("non-finite dash start: %#v",runs[0][0]) }
+}
+
+func TestStrokeDashContoursMergesClosedSeamRun(t *testing.T) {
+	contours:=[][]geometry.Point{{{X:0,Y:0},{X:4,Y:0},{X:4,Y:4},{X:0,Y:4}}}
+	runs,closed,err:=strokeDashContours(contours,[]bool{true},[]float64{20,2},0)
+	if err!=nil { t.Fatal(err) }
+	if len(runs)!=1 || len(closed)!=1 || !closed[0] { t.Fatalf("expected one closed run, got runs=%d closed=%v",len(runs),closed) }
+}
+
+func TestStrokeDashContoursRejectsInvalidPattern(t *testing.T) {
+	path:=&Path{Stroke:true,StrokeWidth:1,DashPattern:[]float64{1},MiterLimit:10}
+	dst:=make([]byte,4)
+	if err:=RasterizePathStrokeMask(path,geometry.Identity(),Tile{Width:2,Height:2},StrokeRasterOptions{},dst); err==nil { t.Fatal("expected odd dash pattern to be rejected") }
+}
