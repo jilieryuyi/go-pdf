@@ -98,3 +98,11 @@ make check
 - XRef entry 保留对象号、类型、字节偏移和 generation；对象号区间、generation、重复条目和总 entry 数受检查/预算限制。
 - Trailer 使用同一套 PDF 对象 Parser，因此 `/Root` 等间接引用按 Reference 保存。
 - 当前只解析传入切片中起始的传统 XRef section；尚未从文件尾部定位 `startxref`、处理 `/Prev` 修订链、合并多版本条目或解析 XRef Stream。
+
+## Phase 1：文件级 startxref 与传统修订链（第六批实现）
+
+- `LocateStartXRef` 只读取文件尾部有界窗口（默认 1 MiB），定位最后一个 `startxref`，解析十进制偏移并验证其后存在 `%%EOF`。
+- `ParseXRefAt` 通过 `io.ReaderAt` 从绝对偏移读取有界 XRef section（默认最多 16 MiB），不会将文件剩余部分无界读入内存。
+- `ParseXRefChain` 沿 Trailer `/Prev` 从新到旧遍历，使用新 revision 的 entry 和 trailer key 覆盖旧 revision；缺失项从旧 revision 继承。
+- 默认最多 64 个 revision，检测 /Prev 循环；混合引用文件的 `/XRefStm` 明确报不支持。
+- 目前仅支持传统 XRef table；偏移到对象的 ReaderAt 读取、对象身份校验、XRef Stream 仍待实现。
