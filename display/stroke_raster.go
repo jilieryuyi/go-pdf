@@ -636,11 +636,14 @@ func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,sta
 }
 
 func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join int,miterLimit float64) bool {
+	// Join predicates use only the segment directions. Do not require the
+	// cached segment lengths or endpoints here: callers that construct a
+	// direction-only segment for geometric queries need not populate them.
 	if !finitePoint(p) || !finitePoint(v) || !finitePositive(r) ||
-		!finitePositive(prev.length) || !finitePositive(next.length) ||
-		!finitePoint(prev.a) || !finitePoint(prev.b) || !finitePoint(next.a) || !finitePoint(next.b) ||
 		!finitePoint(geometry.Point{X: prev.dx, Y: prev.dy}) ||
-		!finitePoint(geometry.Point{X: next.dx, Y: next.dy}) {
+		!finitePoint(geometry.Point{X: next.dx, Y: next.dy}) ||
+		!finitePositive(math.Hypot(prev.dx, prev.dy)) ||
+		!finitePositive(math.Hypot(next.dx, next.dy)) {
 		return false
 	}
 	cross := math.FMA(prev.dx, next.dy, -prev.dy*next.dx)
