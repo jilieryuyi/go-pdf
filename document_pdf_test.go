@@ -541,3 +541,20 @@ func TestOpenPDFReadsPageLocalUserUnit(t *testing.T) {
 		t.Fatalf("DisplaySize() = (%v, %v), want (1500, 1180)", width, height)
 	}
 }
+
+
+func TestIntersectPageBoxesClipsCropToMedia(t *testing.T) {
+	media := [4]float64{0, 0, 600, 800}
+	crop := [4]float64{-20, 40, 620, 900}
+	got, ok := intersectPageBoxes(media, crop)
+	if !ok {
+		t.Fatal("expected overlapping boxes")
+	}
+	want := [4]float64{0, 40, 600, 800}
+	if got != want {
+		t.Fatalf("intersection = %v, want %v", got, want)
+	}
+	if _, ok := intersectPageBoxes(media, [4]float64{700, 0, 800, 100}); ok {
+		t.Fatal("expected non-overlapping boxes to be rejected")
+	}
+}
