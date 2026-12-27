@@ -221,6 +221,58 @@ func (l *Lexer) checkTokenStart(start int) error {
 	return nil
 }
 
+ 
+// ReadInlineImageData consumes the single whitespace separator after an inline
+// image ID operator, copies the image bytes, and advances past the EI marker.
+// EI recognition follows the PDF whitespace/delimiter heuristic; because image
+// data is arbitrary binary, a matching byte sequence inside the payload is
+// inherently ambiguous without codec-specific knowledge of the image length.
+func (l *Lexer) ReadInlineImageData(maxBytes int) ([]byte, error) {
+	if maxBytes <= 0 {
+		return nil, fmt.Errorf("inline image byte budget must be positive")
+	}
+	if l.pos >= len(l.data) || !isWhiteSpace(l.data[l.pos]) {
+		return nil, fmt.Errorf("inline image ID must be followed by a whitespace separator at byte %d", l.pos)
+	}
+	if l.data[l.pos] == '\r' && l.pos+1 < len(l.data) && l.data[l.pos+1] == '\n' {
+		l.pos += 2
+	} else {
+		l.pos++
+	}
+	start := l.pos
+	for i := start; i+1 < len(l.data); i++ {
+		if i-start > maxBytes+2 {
+			return nil, fmt.Errorf("inline image data exceeds byte budget %d", maxBytes)
+		}
+		if l.data[i] != 'E' || l.data[i+1] != 'I' {
+			continue
+		}
+		if i+2 < len(l.data) && !isDelimiterOrSpace(l.data[i+2]) {
+			continue
+		}
+		if i != start && !isWhiteSpace(l.data[i-1]) {
+			continue
+		}
+		end := i
+		if end > start {
+			end--
+			if l.data[end] == '\n' && end > start && l.data[end-1] == '\r' {
+				end--
+			}
+		}
+		if end-start > maxBytes {
+			return nil, fmt.Errorf("inline image data exceeds byte budget %d", maxBytes)
+		}
+		data := append([]byte(nil), l.data[start:end]...)
+		l.pos = i + 2
+		return data, nil
+	}
+	if len(l.data)-start > maxBytes+2 {
+		return nil, fmt.Errorf("inline image data exceeds byte budget %d", maxBytes)
+	}
+	return nil, fmt.Errorf("inline image data has no valid EI terminator before end of content stream")
+}
+
 // EqualBytes compares a decoded token payload without converting arbitrary PDF
 // bytes to UTF-8.
 func (t Token) EqualBytes(v []byte) bool { return bytes.Equal(t.Bytes,v) }
