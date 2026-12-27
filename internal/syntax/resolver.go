@@ -549,7 +549,7 @@ func estimateObjectSize(object Object) int64 {
 	case Dictionary:
 		return estimateDictionarySize(value)
 	case Stream:
-		return addSaturated(64, addSaturated(estimateDictionarySize(value.Dictionary), int64(len(value.Data))))
+		return addSaturated(64, addSaturated(estimateDictionarySize(value.Dictionary), int64(cap(value.Data))))
 	default:
 		return 32
 	}
