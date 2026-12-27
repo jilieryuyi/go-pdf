@@ -49,6 +49,8 @@ func TestGlyphNameToUnicodeAdobeNames(t *testing.T) {
 		want string
 	}{
 		{"A", "A"},
+		{".", "."},
+		{"_", "_"},
 		{"\"", "\""},
 		{"\\", "\\"},
 		{"Euro", "€"},
