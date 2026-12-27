@@ -4150,3 +4150,13 @@ No source implementation is considered integrated merely because it appears in t
 - Reject non-finite CTM concatenation and transformed glyph coordinates.
 - Add integration coverage for CTM scale/translation composition and CTM restoration across \`Q\`.
 - Status: implemented; raster device mapping and actual glyph painting remain separate.
+
+
+### 200. Bounded SFNT directory and random-access table reader
+
+- Parse supported single-face SFNT headers and table directory records from `io.ReaderAt`.
+- Bound table count, directory bytes, and individual table reads.
+- Reject unsupported flavors, TTC collections, duplicate tags, directory overlap, and out-of-file table ranges.
+- Keep table payloads lazy and return caller-owned buffers from bounded reads.
+- Add malformed-directory, duplicate-tag, short-read, and table-budget tests.
+- Status: implemented as the SFNT directory/access foundation; table-specific parsing, checksums, TTC, and glyph outlines remain future work.
