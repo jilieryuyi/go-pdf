@@ -636,6 +636,13 @@ func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,sta
 }
 
 func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join int,miterLimit float64) bool {
+	if !finitePoint(p) || !finitePoint(v) || !finitePositive(r) ||
+		!finitePositive(prev.length) || !finitePositive(next.length) ||
+		!finitePoint(prev.a) || !finitePoint(prev.b) || !finitePoint(next.a) || !finitePoint(next.b) ||
+		!finitePoint(geometry.Point{X: prev.dx, Y: prev.dy}) ||
+		!finitePoint(geometry.Point{X: next.dx, Y: next.dy}) {
+		return false
+	}
 	cross := math.FMA(prev.dx, next.dy, -prev.dy*next.dx)
 	if cross == 0 { return false }
 	outerSign:=1.0
@@ -669,6 +676,12 @@ func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join
 	}
 	p1:=geometry.Point{X:v.X+outerSign*(-prev.dy)*r,Y:v.Y+outerSign*prev.dx*r}
 	p2:=geometry.Point{X:v.X+outerSign*(-next.dy)*r,Y:v.Y+outerSign*next.dx*r}
+	// Offset construction can overflow even when the source vertex and radius
+	// are individually finite. Never pass non-finite derived vertices into
+	// orientation tests, where unordered comparisons can look like coverage.
+	if !finitePoint(p1) || !finitePoint(p2) {
+		return false
+	}
 	if join==LineJoinMiter {
 		limit:=miterLimit
 		if limit==0 { limit=10 }
