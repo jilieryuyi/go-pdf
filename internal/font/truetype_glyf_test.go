@@ -54,6 +54,41 @@ func TestParseTrueTypeSimpleGlyphCoordinates(t *testing.T) {
 	if err != nil || len(empty.Points) != 0 { t.Fatalf("empty glyph parse = %+v, %v", empty, err) }
 }
 
+
+func TestParseTrueTypeGlyphShortVectorsAndRepeatedFlags(t *testing.T) {
+	glyphData := make([]byte, 26)
+	binary.BigEndian.PutUint16(glyphData[0:2], 1)
+	binary.BigEndian.PutUint16(glyphData[6:8], 10)
+	binary.BigEndian.PutUint16(glyphData[8:10], 10)
+	binary.BigEndian.PutUint16(glyphData[10:12], 2)
+	binary.BigEndian.PutUint16(glyphData[12:14], 0)
+	glyphData[14], glyphData[15], glyphData[16] = 0x1B, 1, 0x25
+	glyphData[17], glyphData[18] = 5, 5
+	binary.BigEndian.PutUint16(glyphData[19:21], uint16(65533)) // X delta -3
+	binary.BigEndian.PutUint16(glyphData[21:23], 0)
+	binary.BigEndian.PutUint16(glyphData[23:25], 0)
+	glyphData[25] = 4 // positive short Y delta
+
+	data, metrics := makeLocaFixture(0, []byte{0,13,13,13}, 26)
+	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
+	copy(data[glyfOffset:glyfOffset+26], glyphData)
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	loca, err := ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil { t.Fatal(err) }
+	parsed, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{})
+	if err != nil { t.Fatal(err) }
+	want := []TrueTypeGlyphPoint{
+		{X: 5, Y: 0, OnCurve: true},
+		{X: 10, Y: 0, OnCurve: true},
+		{X: 7, Y: 4, OnCurve: false},
+	}
+	if len(parsed.Points) != len(want) { t.Fatalf("got %d points; want %d", len(parsed.Points), len(want)) }
+	for i := range want {
+		if parsed.Points[i] != want[i] { t.Fatalf("point %d = %+v; want %+v", i, parsed.Points[i], want[i]) }
+	}
+}
+
 func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 	tests := []struct { name string; edit func([]byte) }{
 		{"inverted bounds", func(b []byte) { binary.BigEndian.PutUint16(b[6:8], 0xFFFF) }},
