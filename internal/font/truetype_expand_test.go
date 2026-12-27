@@ -102,7 +102,11 @@ func TestExpandTrueTypeGlyphRejectsCyclesAndBudgets(t *testing.T) {
 	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{}); err == nil {
 		t.Fatal("expected composite cycle rejection")
 	}
-	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{MaxDepth: 1}); err == nil {
+	childForDepth := simpleGlyphFixture()
+	inner := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)
+	outer := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 1, []byte{0, 0, 0, 0}, nil)
+	sfnt, loca = makeExpansionFixture(t, childForDepth, inner, outer)
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{MaxDepth: 1}); err == nil {
 		t.Fatal("expected depth budget rejection")
 	}
 
@@ -117,5 +121,44 @@ func TestExpandTrueTypeGlyphRejectsCyclesAndBudgets(t *testing.T) {
 	}
 	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{MaxComponentsPerGlyph: 0, MaxPoints: 1}); err == nil {
 		t.Fatal("expected per-glyph point budget rejection")
+	}
+}
+
+
+func TestExpandTrueTypeGlyphScaledOffsetAndInvalidPointMatch(t *testing.T) {
+	child := simpleGlyphFixture()
+	scaled := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveScale|trueTypeCompositeScaledOffset,
+		0, []byte{0, 4, 0, 6}, []int16{8192},
+	)
+	sfnt, loca := makeExpansionFixture(t, child, scaled, nil)
+	expanded, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{})
+	if err != nil { t.Fatal(err) }
+	want := []TrueTypeGlyphPoint{{X: 2, Y: 3, OnCurve: true}, {X: 7, Y: 8, OnCurve: true}}
+	for i := range want {
+		if expanded.Points[i] != want[i] { t.Fatalf("scaled offset point %d = %+v; want %+v", i, expanded.Points[i], want[i]) }
+	}
+
+	invalidMatch := compositeRecord(trueTypeCompositeArgWords, 0, []byte{0, 0, 0, 1}, nil)
+	sfnt, loca = makeExpansionFixture(t, child, invalidMatch, nil)
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected invalid point-match index rejection")
+	}
+
+	outOfRange := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 3, []byte{0, 0, 0, 0}, nil)
+	sfnt, loca = makeExpansionFixture(t, child, outOfRange, nil)
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected out-of-range component GID rejection")
+	}
+}
+
+func TestExpandTrueTypeGlyphTotalComponentBudget(t *testing.T) {
+	child := simpleGlyphFixture()
+	first := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 0, []byte{0, 0, 0, 0}, nil)
+	second := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 1, 0, 1}, nil)
+	parent := append(first, second[10:]...)
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{MaxTotalComponents: 1}); err == nil {
+		t.Fatal("expected total component budget rejection")
 	}
 }
