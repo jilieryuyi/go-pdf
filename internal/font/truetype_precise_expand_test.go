@@ -104,3 +104,49 @@ func TestTrueTypePreciseGlyphPathRejectsNonFinitePoints(t *testing.T) {
 		}
 	}
 }
+
+
+func TestExpandTrueTypeGlyphPreciseRejectsOutOfBoundsCompositeOutline(t *testing.T) {
+	tests := []struct {
+		name string
+		xMin, yMin, xMax, yMax int16
+	}{
+		{name: "x minimum", xMin: 1, yMin: 0, xMax: 100, yMax: 100},
+		{name: "y minimum", xMin: 0, yMin: 1, xMax: 100, yMax: 100},
+		{name: "x maximum", xMin: 0, yMin: 0, xMax: 9, yMax: 100},
+		{name: "y maximum", xMin: 0, yMin: 0, xMax: 100, yMax: 9},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			child := simpleGlyphFixture()
+			parent := compositeRecord(
+				trueTypeCompositeArgWords|trueTypeCompositeArgsXY,
+				0, []byte{0, 0, 0, 0}, nil,
+			)
+			binary.BigEndian.PutUint16(parent[2:4], uint16(tc.xMin))
+			binary.BigEndian.PutUint16(parent[4:6], uint16(tc.yMin))
+			binary.BigEndian.PutUint16(parent[6:8], uint16(tc.xMax))
+			binary.BigEndian.PutUint16(parent[8:10], uint16(tc.yMax))
+			sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+			if _, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{}); err == nil {
+				t.Fatal("expected composite outline outside its declared bbox to be rejected")
+			}
+		})
+	}
+}
+
+func TestExpandTrueTypeGlyphPreciseAcceptsOutlineOnDeclaredBounds(t *testing.T) {
+	child := simpleGlyphFixture()
+	parent := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY,
+		0, []byte{0, 0, 0, 0}, nil,
+	)
+	binary.BigEndian.PutUint16(parent[2:4], 0)
+	binary.BigEndian.PutUint16(parent[4:6], 0)
+	binary.BigEndian.PutUint16(parent[6:8], 10)
+	binary.BigEndian.PutUint16(parent[8:10], 10)
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	if _, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{}); err != nil {
+		t.Fatalf("outline exactly on declared bbox boundaries rejected: %v", err)
+	}
+}
