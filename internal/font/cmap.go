@@ -250,8 +250,8 @@ func ParseCMap(data []byte, opts CMapOptions) (*CMap, error) {
 	sort.Slice(c.uRanges, func(i,j int) bool { if len(c.uRanges[i].low)!=len(c.uRanges[j].low) { return len(c.uRanges[i].low)<len(c.uRanges[j].low) }; return c.uRanges[i].low<c.uRanges[j].low })
 	sort.Slice(c.cidRanges, func(i,j int) bool { if len(c.cidRanges[i].low)!=len(c.cidRanges[j].low) { return len(c.cidRanges[i].low)<len(c.cidRanges[j].low) }; return c.cidRanges[i].low<c.cidRanges[j].low })
 	if err := validateRanges(c.uRanges, c.cidRanges); err != nil { return nil, err }
-	if err := validatePointRangeOverlaps(c.unicode, c.uRanges, "Unicode"); err != nil { return nil, err }
-	if err := validatePointRangeOverlaps(c.cids, c.cidRanges, "CID"); err != nil { return nil, err }
+	if err := validatePointRangeOverlaps(c.unicode, unicodeSourceIntervals(c.uRanges), "Unicode"); err != nil { return nil, err }
+	if err := validatePointRangeOverlaps(c.cids, cidSourceIntervals(c.cidRanges), "CID"); err != nil { return nil, err }
 	return c, nil
 }
 
@@ -319,7 +319,21 @@ func validateRanges(unicodeRanges []unicodeRange, cidRanges []cidRange) error {
 // validatePointRangeOverlaps rejects a source code that is declared both as
 // an individual mapping and as part of a range. Such ambiguity otherwise
 // makes lookup depend on implementation precedence rather than the CMap data.
-func validatePointRangeOverlaps[V any](points map[string]V, ranges []unicodeRange, label string) error {
+type cmapSourceInterval struct { low, high string }
+
+func unicodeSourceIntervals(ranges []unicodeRange) []cmapSourceInterval {
+	out := make([]cmapSourceInterval, len(ranges))
+	for i, r := range ranges { out[i] = cmapSourceInterval{low: r.low, high: r.high} }
+	return out
+}
+
+func cidSourceIntervals(ranges []cidRange) []cmapSourceInterval {
+	out := make([]cmapSourceInterval, len(ranges))
+	for i, r := range ranges { out[i] = cmapSourceInterval{low: r.low, high: r.high} }
+	return out
+}
+
+func validatePointRangeOverlaps[V any](points map[string]V, ranges []cmapSourceInterval, label string) error {
 	keys := make([]string, 0, len(points))
 	for key := range points { keys = append(keys, key) }
 	sort.Strings(keys)
