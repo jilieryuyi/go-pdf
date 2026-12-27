@@ -156,3 +156,15 @@ separate implementation tasks.
 ## Hybrid XRef supplement recursion boundary
 
 A classic trailer's `/XRefStm` target is read as a bounded byte window and parsed directly with the XRef Stream parser. It is not dispatched recursively through the general XRef section reader. This prevents nested classic sections from extending a recursive hybrid-reference chain. Classic table entries retain precedence when the supplemental stream repeats an object number.
+
+
+## Parsed document entry point
+
+The public package exposes explicit OpenPDF and OpenPDFFile constructors.
+They retain the existing Open/OpenFile source-only behavior while adding a
+parsed path: locate and merge XRef revisions, resolve trailer `/Root`, validate
+the Catalog, then traverse the Pages tree. Page traversal is bounded by
+context cancellation, maximum depth, and node/page budgets, and rejects
+repeated or cyclic indirect page-tree references. `/MediaBox`, `/CropBox`, and
+`/Rotate` are inherited from ancestor Pages nodes. `PageInfo` currently exposes
+only page index, boxes, and rotation; Resources and Contents are subsequent work.
