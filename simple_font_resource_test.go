@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"encoding/binary"
 	"context"
 	"fmt"
 	"testing"
@@ -193,5 +194,107 @@ end`)
 	glyph := resource.DecodeCodes([]byte{65}, resource.ToUnicode)
 	if len(glyph)!=1 || !glyph[0].HasUnicode || glyph[0].Unicode!="X" {
 		t.Fatalf("decoded glyph = %+v; want ToUnicode mapping X",glyph)
+	}
+}
+
+
+func minimalSimpleFontTrueTypeProgram() []byte {
+	// Construct a minimal one-glyph TrueType SFNT with valid core tables.
+	tables := map[string][]byte{}
+	head := make([]byte, 54)
+	binary.BigEndian.PutUint32(head[12:16], 0x5F0F3CF5)
+	binary.BigEndian.PutUint16(head[18:20], 1000)
+	tables["head"] = head
+	maxp := make([]byte, 32)
+	binary.BigEndian.PutUint32(maxp[0:4], 0x00010000)
+	binary.BigEndian.PutUint16(maxp[4:6], 1)
+	tables["maxp"] = maxp
+	hhea := make([]byte, 36)
+	binary.BigEndian.PutUint32(hhea[0:4], 0x00010000)
+	binary.BigEndian.PutUint16(hhea[34:36], 1)
+	tables["hhea"] = hhea
+	hmtx := make([]byte, 4)
+	binary.BigEndian.PutUint16(hmtx[0:2], 500)
+	tables["hmtx"] = hmtx
+	tables["loca"] = []byte{0, 0, 0, 0}
+	tables["glyf"] = nil
+	tags := []string{"glyf", "head", "hhea", "hmtx", "loca", "maxp"}
+	const directorySize = 12 + 16*6
+	out := make([]byte, directorySize)
+	binary.BigEndian.PutUint32(out[0:4], 0x00010000)
+	binary.BigEndian.PutUint16(out[4:6], uint16(len(tags)))
+	offset := uint32(directorySize)
+	for i, tag := range tags {
+		for offset%4 != 0 { offset++ }
+		entry := out[12+i*16 : 12+(i+1)*16]
+		copy(entry[:4], tag)
+		binary.BigEndian.PutUint32(entry[8:12], offset)
+		binary.BigEndian.PutUint32(entry[12:16], uint32(len(tables[tag])))
+		for uint32(len(out)) < offset { out = append(out, 0) }
+		out = append(out, tables[tag]...)
+		offset += uint32(len(tables[tag]))
+	}
+	return out
+}
+
+func simpleFontProgramPDF(program []byte, subtype string) []byte {
+	fontDict := []byte("<< /Type /Font /Subtype /" + subtype + " /BaseFont /ExampleSans /FirstChar 65 /LastChar 65 /Widths [500] /FontDescriptor 5 0 R >>")
+	descriptor := []byte("<< /Type /FontDescriptor /MissingWidth 500 /FontFile2 7 0 R >>")
+	stream := append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(program))), program...)
+	stream = append(stream, []byte("\nendstream")...)
+	objects := []struct { number int; body []byte }{
+		{1, []byte("<< /Type /Catalog /Pages 2 0 R >>")},
+		{2, []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /FSimple 4 0 R >> >> >>")},
+		{3, []byte("<< /Type /Page /Parent 2 0 R >>")},
+		{4, fontDict}, {5, descriptor}, {7, stream},
+	}
+	var out bytes.Buffer
+	out.WriteString("%PDF-1.7\n")
+	offsets := make([]int, 8)
+	for _, object := range objects {
+		offsets[object.number] = out.Len()
+		fmt.Fprintf(&out, "%d 0 obj\n", object.number)
+		out.Write(object.body); out.WriteString("\nendobj\n")
+	}
+	xref := out.Len()
+	out.WriteString("xref\n0 8\n0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		if offsets[i] == 0 { out.WriteString("0000000000 00000 f \n") } else { fmt.Fprintf(&out, "%010d 00000 n \n", offsets[i]) }
+	}
+	out.WriteString("trailer\n<< /Size 8 /Root 1 0 R >>\n")
+	fmt.Fprintf(&out, "startxref\n%d\n%%%%EOF\n", xref)
+	return out.Bytes()
+}
+
+func TestDocumentPageSimpleFontLoadsEmbeddedTrueTypeProgram(t *testing.T) {
+	data := simpleFontProgramPDF(minimalSimpleFontTrueTypeProgram(), "TrueType")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	resource, err := doc.PageSimpleFont(0, "FSimple", PageSimpleFontOptions{})
+	if err != nil { t.Fatal(err) }
+	if resource.TrueTypeProgram == nil { t.Fatal("expected embedded TrueType program") }
+	if resource.TrueTypeProgram.SFNT.Flavor() != 0x00010000 || resource.TrueTypeProgram.Metrics.Maxp.NumGlyphs != 1 || resource.TrueTypeProgram.Loca.GlyphCount() != 1 {
+		t.Fatalf("unexpected embedded TrueType indexes: %+v", resource.TrueTypeProgram)
+	}
+}
+
+func TestDocumentPageSimpleFontRejectsInvalidEmbeddedTrueTypeProgram(t *testing.T) {
+	data := simpleFontProgramPDF([]byte("not an SFNT"), "TrueType")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.PageSimpleFont(0, "FSimple", PageSimpleFontOptions{}); err == nil {
+		t.Fatal("expected malformed embedded TrueType program rejection")
+	}
+}
+
+func TestDocumentPageSimpleFontRejectsFontFile2ForNonTrueType(t *testing.T) {
+	data := simpleFontProgramPDF(minimalSimpleFontTrueTypeProgram(), "Type1")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.PageSimpleFont(0, "FSimple", PageSimpleFontOptions{}); err == nil {
+		t.Fatal("expected FontFile2 subtype validation error")
 	}
 }

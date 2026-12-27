@@ -4743,3 +4743,12 @@ No source implementation is considered integrated merely because it appears in t
 - Reject malformed non-stream /ToUnicode values and malformed CMap programs with structured parse errors.
 - Add a PDF-level regression for an indirect ToUnicode stream and verify both resource lookup and glyph decoding.
 - Status: implementation and focused tests committed; Go suite execution after this batch remains to be verified.
+
+
+### 264. Load embedded TrueType programs from simple-font descriptors
+
+- Resolve /FontDescriptor /FontFile2 through the existing bounded indirect-object resolver and decode stream filters under a dedicated decoded-byte budget.
+- Validate the decoded SFNT and construct the existing bounded TrueType metrics and loca indexes; retain the parsed program on the simple-font resource for subsequent glyph-ID and outline resolution.
+- Reject /FontFile2 on non-TrueType simple fonts, non-stream values, malformed SFNT programs, and decoded payloads exceeding the configured limit.
+- Add PDF-level integration tests for successful loading, malformed programs, and subtype mismatches.
+- Status: implementation, integration regressions, and development-plan entry committed; new tests await execution.

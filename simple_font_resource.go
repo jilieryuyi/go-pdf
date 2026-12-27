@@ -21,6 +21,8 @@ type PageSimpleFontOptions struct {
 	DefaultEncoding  font.Encoding
 	MaxCMapBytes int64
 	CMap font.CMapOptions
+	MaxFontProgramBytes int64
+	SFNT font.SFNTOptions
 }
 
 // PageSimpleFont resolves and assembles a named simple-font page resource.
@@ -141,6 +143,43 @@ func (d *Document) PageSimpleFontContext(ctx context.Context, pageIndex int, res
 		if cmapOpts.MaxInputBytes <= 0 && maxCMapBytes <= int64(^uint(0)>>1) { cmapOpts.MaxInputBytes = int(maxCMapBytes) }
 		resource.ToUnicode, err = font.ParseCMap(decoded, cmapOpts)
 		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-cmap", "PageSimpleFont", err) }
+	}
+
+	// FontFile2 is the embedded TrueType outline program. Type1 and Type3
+	// programs use different formats and are not interpreted as SFNT data.
+	if rawDescriptor, exists := dict["FontDescriptor"]; exists {
+		descriptor, ok := rawDescriptor.(syntax.Dictionary)
+		if !ok {
+			return nil, wrapError(ErrMalformedPDF, "font", "PageSimpleFont", fmt.Errorf("/FontDescriptor must resolve to a dictionary, got %T", rawDescriptor))
+		}
+		if rawProgram, exists := descriptor["FontFile2"]; exists {
+			if resource.Subtype != "TrueType" {
+				return nil, wrapError(ErrMalformedPDF, "font", "PageSimpleFont", fmt.Errorf("/FontFile2 is only valid for a TrueType simple font, got /%s", resource.Subtype))
+			}
+			stream, ok := rawProgram.(syntax.Stream)
+			if !ok {
+				return nil, wrapError(ErrMalformedPDF, "font", "PageSimpleFont", fmt.Errorf("/FontFile2 must resolve to a stream, got %T", rawProgram))
+			}
+			maxProgramBytes := opts.MaxFontProgramBytes
+			if maxProgramBytes <= 0 {
+				maxProgramBytes = 64 << 20
+			}
+			filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
+			if err != nil {
+				return nil, classifyOpenPDFParseError("font-program-filter", "PageSimpleFont", err)
+			}
+			decoded, err := content.DecodeWithBudget(stream.Data, filters, maxProgramBytes, func(n int64) (func(), error) {
+				return d.budget.ReserveLease("decoded_bytes", n)
+			})
+			if err != nil {
+				return nil, classifyOpenPDFParseError("font-program-decode", "PageSimpleFont", err)
+			}
+			program, err := font.ParseTrueTypeFontProgram(decoded, opts.SFNT)
+			if err != nil {
+				return nil, classifyOpenPDFParseError("font-program-truetype", "PageSimpleFont", err)
+			}
+			resource.TrueTypeProgram = program
+		}
 	}
 	return resource, nil
 }

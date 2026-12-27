@@ -15,6 +15,7 @@ type SimpleFontResource struct {
 	Encoding *SimpleEncoding
 	Widths   *SimpleFontWidths
 	ToUnicode *CMap
+	TrueTypeProgram *TrueTypeFontProgram
 }
 
 // ParseSimpleFontDictionary parses a resolved PDF simple-font dictionary.
