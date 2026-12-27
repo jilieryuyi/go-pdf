@@ -111,9 +111,6 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 		if err != nil {
 			return nil, fmt.Errorf("expand component %d (GID %d) of glyph %d: %w", index, component.GlyphID, gid, err)
 		}
-		if len(child.Points) > s.opts.MaxTotalPoints-s.totalPoints {
-			return nil, fmt.Errorf("TrueType expansion exceeds total point limit %d", s.opts.MaxTotalPoints)
-		}
 		placed, err := placeTrueTypeComponent(result.Points, child.Points, component)
 		if err != nil {
 			return nil, fmt.Errorf("place component %d (GID %d) of glyph %d: %w", index, component.GlyphID, gid, err)
