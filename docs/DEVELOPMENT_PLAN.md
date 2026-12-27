@@ -5021,6 +5021,7 @@ No source implementation is considered integrated merely because it appears in t
 - Resolve the selected component's left and right horizontal phantom points instead of copying its raw advance and side-bearing fields.
 - Carry both phantom points through nested component matrices and XY placement offsets, then derive the composite advance width and left side bearing from the transformed positions and parent glyph xMin.
 - Share the resolver between integer and precise metric-aware APIs and add matching scaled-component regressions.
-- Explicitly reject point-attached USE_MY_METRICS placement until its parent/child point translation is available to the metric resolver.
-- Status: implementation, regression tests, and documentation committed; runtime verification not performed in this editing environment.
+- Resolve point-attached USE_MY_METRICS placement from the already assembled parent points and the selected child's transformed attachment point.
+- Reuse the integer and precise component placement paths so phantom-point translation matches each outline expansion mode; cover both APIs with scaled point-attachment regressions.
+- Status: XY-offset and point-attachment inheritance implemented with regression coverage; runtime verification not performed in this editing environment.
 

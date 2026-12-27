@@ -583,3 +583,19 @@ func TestExpandTrueTypeGlyphWithMetricsTransformsSelectedComponentPhantoms(t *te
 		t.Fatalf("transformed phantom metric = %+v; want advance 250 and lsb -4", metric)
 	}
 }
+
+
+func TestExpandTrueTypeGlyphWithMetricsSupportsPointAttachedSelectedComponentPhantoms(t *testing.T) {
+	child := simpleGlyphFixture()
+	first := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 0, []byte{0, 0, 0, 4}, nil)
+	selected := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeUseMyMetrics|trueTypeCompositeHaveScale, 0, []byte{0, 1, 0, 1}, []int16{8192})
+	parent := append(first, selected[10:]...)
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil { t.Fatal(err) }
+	_, metric, err := ExpandTrueTypeGlyphWithMetrics(sfnt, loca, metrics, 1, TrueTypeGlyphExpansionOptions{})
+	if err != nil { t.Fatal(err) }
+	if metric.AdvanceWidth != 250 || metric.LeftSideBearing != -5 {
+		t.Fatalf("point-attached phantom metric = %+v; want advance 250 and lsb -5", metric)
+	}
+}
