@@ -1035,3 +1035,8 @@ Composite `glyf` records accept at most one trailing alignment byte, and that by
 ## TrueType precise glyphs in PDF user space
 
 `TrueTypePreciseGlyphToPDF` is the coordinate-space boundary for a decoded precise outline and its resolved horizontal metric. It applies one shared scale factor, `fontSize / unitsPerEm`, to outline coordinates, advance width, and left side bearing, then translates the outline to the supplied PDF baseline origin. No Y-axis inversion is applied because TrueType design coordinates and default PDF user space are both y-up. Negative font sizes intentionally mirror the glyph; zero font size yields a zero-sized outline and metrics. Units-per-em, finite scale, baseline, outline coordinates, and converted metrics are validated before returning an independent path copy.
+
+
+## Type 0 CID-to-TrueType PDF glyph resolution
+
+`Type0Font.ResolveTrueTypeGlyph` joins the source character code, Encoding CMap, CID, CIDToGIDMap, precise composite outline expansion, and PDF user-space conversion. The PDF CIDFont `/W` or `/DW` width remains authoritative for horizontal text displacement; embedded TrueType `hmtx` is used for the outline's left side bearing and the bounded `USE_MY_METRICS` resolution chain, not as a replacement for the PDF width. Vertical advance and origin values from `/W2` and `/DW2` are converted from PDF text-space units using `fontSize / 1000`. The API returns the consumed source-code length on post-decoding outline failures so callers can retain precise stream diagnostics.
