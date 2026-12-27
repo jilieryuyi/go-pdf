@@ -869,3 +869,8 @@ exposes the normalized mode through `CMap.WritingMode()` and
 `CMap.IsVertical()`. The predefined identity CMaps carry the same mode on
 their underlying CMap object. This metadata is consumed by later font-layout
 work; it does not itself calculate vertical advances or glyph origins.
+
+
+## CID range destination semantics
+
+For a `begincidrange` record, the final numeric operand is the CID assigned to the first source code in the inclusive source interval. Subsequent source codes map to that CID plus their zero-based offset from the first source code. The parser stores the operand unchanged as the range start; it must not add one. For example, `<8101> <8103> 41` maps to CIDs 41, 42, and 43. Keep test fixtures' destination operand aligned with their asserted first CID.
