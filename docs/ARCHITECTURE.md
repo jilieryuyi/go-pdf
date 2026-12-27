@@ -1069,3 +1069,6 @@ TracePageText resolves each named Type 0 font resource at most once per trace ca
 
 
 The backend-neutral `display.Glyph` command model is covered by focused regression tests that verify glyph identity, paint metadata, and exact quadratic control/end-point preservation. The segment-kind ordering is kept aligned with the normalized TrueType path command sequence.
+
+
+For glyph outlines, PDF horizontal text scaling acts on the glyph-local X axis before the text matrix and graphics CTM. Consequently, after a rotated text matrix the scaled axis may contribute to either device-space axis (for example, the `B` coefficient under a 90-degree rotation). Transform regression tests assert this composition rather than assuming horizontal scaling always changes only device X.
