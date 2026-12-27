@@ -4617,3 +4617,12 @@ No source implementation is considered integrated merely because it appears in t
 - Require exact equality of successful dash runs, closed flags, and generated coordinates between original and duplicated paths.
 - Treat a new precision or budget error on the equivalent duplicated path as a regression.
 - Status: metamorphic assertion committed; full Go suite and dedicated fuzz run await verification.
+
+
+### 250. Support odd-length PDF stroke dash arrays
+
+- Apply PDF's odd-length dash-array repetition semantics without allocating a duplicated pattern slice.
+- Keep dash/gap parity continuous across the repeated-array boundary and normalize phase against the effective repeated period.
+- Share validation between ordinary stroke rasterization and zero-width hairline conversion, including overflow checks on the effective period.
+- Add geometry, raster, and hairline regressions for odd-length arrays; preserve rejection of negative, non-finite, zero-period, and overflowing patterns.
+- Status: implementation and regression tests committed; execution of the Go test suite remains to be verified in the current environment.
