@@ -2939,3 +2939,15 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 对 Soft Mask 字典和非恒等 Transfer Function 明确报错；复杂透明度组尚未实现，不会伪装成已支持。
 - 增加部分键保留、Alpha 范围、线帽、Dash、Blend Mode 和 Soft Mask 拒绝测试。
 - DisplayList/渲染后端尚未消费这些状态；路径、裁剪和绘制操作符仍是下一阶段工作。
+
+
+---
+
+## 71. PDF path construction, painting, and clipping trace
+
+- 新增 `Document.TracePagePaths`，解释 `m/l/c/v/y/h/re` 路径构造操作符。
+- 解释 `S/s/f/F/f*/B/B*/b/b*/n` 路径结束与绘制语义，记录描边、填充、非零/奇偶规则。
+- 解释 `W/W*` 裁剪请求，并将其附着到随后结束当前路径的绘制记录；当前仅记录裁剪语义，不执行几何布尔裁剪。
+- 路径坐标在构造时应用当前 CTM；q/Q/cm 状态由独立有界栈跟踪。
+- 覆盖贝塞尔 c/v/y 控制点、矩形、CTM、闭合、填充描边、裁剪、错误操作数、未绘制路径和图形状态栈限制。
+- 边界：尚无曲线扁平化、描边扩展、裁剪区域求交、DisplayList 绘制命令生成或栅格/SVG 后端消费。
