@@ -123,8 +123,8 @@ func TestType0FontResolveTrueTypeGlyphUsesPDFWidthAndPreciseOutline(t *testing.T
 	if consumed != 2 || !got.Glyph.HasGID || got.Glyph.GID != 0 {
 		t.Fatalf("resolved source character = %+v, consumed %d", got.Glyph, consumed)
 	}
-	if math.Abs(got.AdvanceX-9) > 1e-12 || got.AdvanceY != -12 {
-		t.Fatalf("PDF text displacement = (%v,%v); want (9,-12)", got.AdvanceX, got.AdvanceY)
+	if math.Abs(got.AdvanceX-9) > 1e-12 || got.AdvanceY != 0 {
+		t.Fatalf("horizontal PDF text displacement = (%v,%v); want (9,0)", got.AdvanceX, got.AdvanceY)
 	}
 	if got.Outline.AdvanceWidth != got.AdvanceX {
 		t.Fatalf("outline advance %v differs from authoritative PDF width %v", got.Outline.AdvanceWidth, got.AdvanceX)
@@ -149,8 +149,8 @@ func TestType0FontResolveTrueTypeGlyphConvertsVerticalOrigin(t *testing.T) {
 	)
 	if err != nil { t.Fatal(err) }
 	if !font.IsVertical() { t.Fatal("fixture must use vertical writing mode") }
-	if got.AdvanceY != -10 || got.VerticalOriginX != 0 || got.VerticalOriginY != 8.8 {
-		t.Fatalf("vertical metrics = advanceY %v origin (%v,%v)", got.AdvanceY, got.VerticalOriginX, got.VerticalOriginY)
+	if got.AdvanceX != 0 || got.AdvanceY != -10 || got.VerticalOriginX != 0 || got.VerticalOriginY != 8.8 {
+		t.Fatalf("vertical metrics = advance (%v,%v) origin (%v,%v)", got.AdvanceX, got.AdvanceY, got.VerticalOriginX, got.VerticalOriginY)
 	}
 }
 
