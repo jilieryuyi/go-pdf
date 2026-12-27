@@ -104,8 +104,15 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	if len(path.ActiveClips) > geometryLimit-geometryElements { return fmt.Errorf("stroke raster geometry budget exceeded") }
 	geometryElements += len(path.ActiveClips) // clip descriptors
 	if err := chargeContours(path.Contours); err != nil { return err }
-	for _, clip := range path.ActiveClips {
+	for clipIndex, clip := range path.ActiveClips {
 		if err := chargeContours(clip.Contours); err != nil { return err }
+		for contourIndex, contour := range clip.Contours {
+			for pointIndex, point := range contour.Points {
+				if !finitePoint(point) {
+					return fmt.Errorf("stroke active clip %d contour %d point %d is not finite", clipIndex, contourIndex, pointIndex)
+				}
+			}
+		}
 	}
 	if !finitePositive(path.StrokeWidth) { return fmt.Errorf("stroke width must be finite and positive, or zero for a PDF hairline") }
 
