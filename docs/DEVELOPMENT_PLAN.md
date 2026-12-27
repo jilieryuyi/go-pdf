@@ -4956,3 +4956,10 @@ No source implementation is considered integrated merely because it appears in t
 - Assert the global parent point index resolves across recursive component expansion, transformed child points align as expected, and contour endpoints are rebased across both nested and sibling components.
 - Keep both expansion APIs behaviorally aligned while preserving their distinct coordinate precision.
 - Status: nested-composite point-attachment regressions and plan entry committed; runtime verification reported separately.
+
+### 289. Preserve composite point indices across empty components
+
+- Add integer and precise expansion regressions with an empty glyph inserted between a populated component and a later point-attached component.
+- Verify that the empty component contributes neither outline points nor contour endpoints, so subsequent parent-point indices remain stable.
+- Include a non-zero XY placement on the empty component to prove that placement does not fabricate outline geometry or shift subsequent indexing.
+- Status: integer and precise empty-component regressions and development-plan entry committed; runtime verification reported separately.
