@@ -106,7 +106,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 		"4 0 obj\n<< /Length 7 /Filter /ASCIIHexDecode >>\nstream\n712051>\nendstream\nendobj\n",
 		"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
 		"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << >> /Length 0 >>\nstream\n\nendstream\nendobj\n",
-		"7 0 obj\n<< /Length 1 /Filter /ASCIIHexDecode >>\nstream\n>\nendstream\nendobj\n",
+		"7 0 obj\n<< /Length 33 /Filter /ASCIIHexDecode >>\nstream\n3120302030203120313020323020636D>\nendstream\nendobj\n",
 	}
 	var data bytes.Buffer
 	data.WriteString("%PDF-1.7\n")
@@ -163,16 +163,19 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	if _, err := doc.DecodePageContents(0, 3); err == nil { t.Fatal("expected page decoded-byte budget error") }
 	operations, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 64})
 	if err != nil { t.Fatal(err) }
-	if len(operations) != 2 || operations[0].Name != "q" || operations[1].Name != "Q" {
+	if len(operations) != 3 || operations[0].Name != "q" || operations[1].Name != "Q" || operations[2].Name != "cm" {
 		t.Fatalf("parsed page operations = %#v", operations)
 	}
 	events, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 64})
 	if err != nil { t.Fatal(err) }
-	if len(events) != 2 || events[0].Operator != "q" || events[0].StackDepth != 1 || events[1].Operator != "Q" || events[1].StackDepth != 0 {
+	if len(events) != 3 || events[0].Operator != "q" || events[0].StackDepth != 1 || events[1].Operator != "Q" || events[1].StackDepth != 0 || events[2].Operator != "cm" {
 		t.Fatalf("graphics-state trace = %#v", events)
 	}
 	if events[0].CTM != events[1].CTM || events[1].CTM != (geometry.Identity()) {
 		t.Fatalf("q/Q did not restore the identity CTM: %#v", events)
+	}
+	if events[2].CTM.E != 10 || events[2].CTM.F != 20 {
+		t.Fatalf("cm did not concatenate translation matrix: %#v", events[2].CTM)
 	}
 	if _, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 64, MaxGraphicsStateDepth: -1}); err == nil {
 		t.Fatal("expected negative graphics-state depth error")
