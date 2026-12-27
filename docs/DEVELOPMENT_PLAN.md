@@ -3125,3 +3125,14 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Explicitly document the boundary: a synchronous `ReaderAt` implementation or parser call already in progress cannot be interrupted by this API; cancellation is observed immediately after it returns.
 - Added regression coverage for pre-canceled contexts, nil contexts, and ensuring a pre-canceled request does not populate the object cache.
 - Full suite validation is required for the resulting commit.
+
+
+## 92. Add cancellation support to object resolution and bounded reads
+
+- Added `ObjectResolver.ResolveContext(ctx, ref)`; existing `Resolve(ref)` remains a backward-compatible wrapper using `context.Background()`.
+- A caller waiting for an in-flight resolution can now leave promptly when its own context is canceled, without waiting for the leader's I/O.
+- The resolving caller checks cancellation before and after each synchronous `ReaderAt` call and between bounded read/parse attempts. Canceled work is not inserted into the shared object cache.
+- Stream-length indirect lookups inherit the same context. Compressed-object resolution propagates it when loading the containing object stream.
+- A synchronous `ReaderAt` call or parser operation already in progress cannot be forcibly interrupted; cancellation is observed at the next boundary.
+- Added deterministic tests for canceling an in-flight waiter, canceling the leader during a blocked read, ensuring canceled results are not cached, and successfully retrying after cancellation.
+- Validate with the full test suite and race detector.
