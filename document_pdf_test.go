@@ -712,13 +712,39 @@ func TestPageInfoCheckedCoordinateTransforms(t *testing.T) {
 	if _, err := invalid.UserToDisplayMatrixChecked(); err == nil {
 		t.Fatal("expected non-normalized rotation to be rejected")
 	}
-	if _, ok := invalid.DisplayToUserMatrix(); ok {
-		t.Fatal("invalid page geometry must not expose an inverse transform")
+	if _, err := invalid.DisplayToUserMatrixChecked(); err == nil {
+		t.Fatal("invalid page geometry must not expose a checked inverse transform")
 	}
 	invalid = valid
 	invalid.CropBox[0] = math.NaN()
 	if _, err := invalid.UserToDisplayMatrixChecked(); err == nil {
 		t.Fatal("expected non-finite crop coordinate to be rejected")
+	}
+}
+
+func TestPageInfoCheckedInverseAcrossRotations(t *testing.T) {
+	page := PageInfo{
+		MediaBox: [4]float64{0, 0, 620, 830},
+		CropBox: [4]float64{10, 20, 610, 820},
+		UserUnit: 2,
+	}
+	point := geometry.Point{X: 123, Y: 456}
+	for _, rotation := range []int{0, 90, 180, 270} {
+		t.Run(fmt.Sprintf("rotation_%d", rotation), func(t *testing.T) {
+			page.Rotate = rotation
+			forward, err := page.UserToDisplayMatrixChecked()
+			if err != nil {
+				t.Fatalf("checked forward transform: %v", err)
+			}
+			inverse, err := page.DisplayToUserMatrixChecked()
+			if err != nil {
+				t.Fatalf("checked inverse transform: %v", err)
+			}
+			got := inverse.Transform(forward.Transform(point))
+			if math.Abs(got.X-point.X) > 1e-9 || math.Abs(got.Y-point.Y) > 1e-9 {
+				t.Fatalf("checked round trip = %+v, want %+v", got, point)
+			}
+		})
 	}
 }
 
