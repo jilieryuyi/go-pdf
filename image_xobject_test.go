@@ -266,3 +266,108 @@ func TestBuildPageCombinedDisplayListCarriesPathClipIntoImage(t *testing.T) {
 		t.Fatalf("image clip transform = %+v, want identity", imageCommand.ClipTransform)
 	}
 }
+
+
+func formXObjectPDFForTest(formDictionary string, formPayload []byte) []byte {
+	pageContent := []byte("/Fm1 Do")
+	objects := [][]byte{
+		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+		[]byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 10 10] /Resources << /XObject << /Fm1 4 0 R /PageImage 6 0 R >> >> >>\nendobj\n"),
+		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>\nendobj\n"),
+	}
+	formStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(formStream, "4 0 obj\n%s /Length %d >>\nstream\n", formDictionary, len(formPayload))
+	formStream.Write(formPayload)
+	formStream.WriteString("\nendstream\nendobj\n")
+	contentStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(contentStream, "5 0 obj\n<< /Length %d >>\nstream\n", len(pageContent))
+	contentStream.Write(pageContent)
+	contentStream.WriteString("\nendstream\nendobj\n")
+	objects = append(objects, formStream.Bytes(), contentStream.Bytes(), []byte("6 0 obj\n<< /Type /XObject /Subtype /Image /Length 0 >>\nstream\n\nendstream\nendobj\n"))
+
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.Write(object)
+	}
+	xrefOffset := data.Len()
+	fmt.Fprintf(&data, "xref\n0 %d\n", len(offsets))
+	data.WriteString("0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		fmt.Fprintf(&data, "%010d 00000 n \n", offsets[i])
+	}
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), xrefOffset)
+	return data.Bytes()
+}
+
+func TestParsePageFormXObjectDecodesStreamAndOwnResources(t *testing.T) {
+	var compressed bytes.Buffer
+	zw := zlib.NewWriter(&compressed)
+	if _, err := zw.Write([]byte("/Inner Do")); err != nil { t.Fatal(err) }
+	if err := zw.Close(); err != nil { t.Fatal(err) }
+	data := formXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 10] /Matrix [1 0 0 1 3 4] /Resources << /XObject << /Inner 6 0 R >> >> /Filter /FlateDecode",
+		compressed.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	form, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+	if form.BBox.Min != (geometry.Point{X: 0, Y: 0}) || form.BBox.Max != (geometry.Point{X: 20, Y: 10}) {
+		t.Fatalf("Form BBox = %+v", form.BBox)
+	}
+	if form.Matrix != (geometry.Matrix{A: 1, D: 1, E: 3, F: 4}) {
+		t.Fatalf("Form Matrix = %+v", form.Matrix)
+	}
+	if form.DecodedBytes != len("/Inner Do") {
+		t.Fatalf("decoded byte count = %d", form.DecodedBytes)
+	}
+	if len(form.Operations) != 1 || form.Operations[0].Name != "Do" || len(form.Operations[0].Operands) != 1 || string(form.Operations[0].Operands[0].Bytes) != "Inner" {
+		t.Fatalf("Form operations = %+v", form.Operations)
+	}
+	if len(form.ResourceNames.XObjects) != 1 || form.ResourceNames.XObjects[0] != "Inner" {
+		t.Fatalf("Form XObject resources = %+v", form.ResourceNames.XObjects)
+	}
+}
+
+func TestParsePageFormXObjectInheritsPageResourcesAndDefaultMatrix(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [1 2 3 4]", []byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	form, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+	if form.Matrix != geometry.Identity() {
+		t.Fatalf("default Form Matrix = %+v, want identity", form.Matrix)
+	}
+	if len(form.ResourceNames.XObjects) != 2 || form.ResourceNames.XObjects[0] != "Fm1" || form.ResourceNames.XObjects[1] != "PageImage" {
+		t.Fatalf("inherited XObject resources = %+v", form.ResourceNames.XObjects)
+	}
+}
+
+func TestParsePageFormXObjectRejectsInvalidBBoxAndSubtype(t *testing.T) {
+	tests := []struct {
+		name string
+		dictionary string
+		wantCode ErrorCode
+	}{
+		{name: "reversed BBox", dictionary: "<< /Type /XObject /Subtype /Form /BBox [0 0 1 -1]"},
+		{name: "missing BBox", dictionary: "<< /Type /XObject /Subtype /Form"},
+		{name: "wrong subtype", dictionary: "<< /Type /XObject /Subtype /Image /BBox [0 0 1 1]"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data := formXObjectPDFForTest(tt.dictionary, []byte("q Q"))
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+			if err != nil { t.Fatal(err) }
+			defer doc.Close()
+			_, err = doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+			if err == nil { t.Fatal("expected Form parsing error") }
+		})
+	}
+}
