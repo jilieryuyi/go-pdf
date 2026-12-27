@@ -5,8 +5,8 @@ import (
 	"encoding/hex"
 	"fmt"
 	"math"
-	"testing"
 	"bytes"
+	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
