@@ -56,6 +56,9 @@ type Glyph struct {
 	MiterLimit float64
 	DashPattern []float64
 	DashPhase float64
+	// ActiveClips contains text clipping regions active when this glyph is
+	// painted in a combined page display list.
+	ActiveClips []ClipRegion
 	Segments []GlyphSegment
 }
 
@@ -83,6 +86,9 @@ type Path struct {
 	EvenOdd bool
 	Clip bool
 	ClipEvenOdd bool
+	// TextClip distinguishes a deferred text-object clip from ordinary W/W*
+	// path clipping so the combined display-list builder can model q/Q restore.
+	TextClip bool
 	ActiveClips []ClipRegion
 	StrokeWidth float64
 	LineCap int
