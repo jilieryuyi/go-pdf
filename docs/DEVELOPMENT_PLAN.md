@@ -4431,3 +4431,11 @@ No source implementation is considered integrated merely because it appears in t
 - Use an FMA-based turn determinant for the orientation sign.
 - Add regression tests for near-reversal fallback and ordinary right-angle miter coverage.
 - Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
+
+
+### 228. Make round-cap radius checks overflow-safe
+
+- Replace squared-distance comparisons for round start/end caps with `math.Hypot`.
+- Avoid the `Inf <= Inf` false-positive that can admit points outside a cap when both squared values overflow.
+- Add extreme finite-coordinate regressions for start-cap rejection, end-cap rejection, and large finite interior acceptance.
+- Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
