@@ -331,13 +331,13 @@ func TestDisplayContourSegmentCountIncludesImplicitClosure(t *testing.T) {
 	}
 }
 
-func TestApplyTextClipStateTracksETAndGraphicsRestore(t *testing.T) {
+func TestApplyCombinedClipStateTracksETAndGraphicsRestore(t *testing.T) {
 	triangle := []display.Contour{{Points: []geometry.Point{
 		{X: 0, Y: 0}, {X: 10, Y: 0}, {X: 10, Y: 10},
 	}, Closed: true}}
 	commands := []display.Command{
 		{Kind: display.KindText, ContentOffset: 10, Glyph: &display.Glyph{}},
-		{Kind: display.KindPath, ContentOffset: 20, Path: &display.Path{Clip: true, TextClip: true, Contours: cloneDisplayContours(triangle)}},
+		{Kind: display.KindPath, ContentOffset: 20, Path: &display.Path{Clip: true, Contours: cloneDisplayContours(triangle)}},
 		{Kind: display.KindText, ContentOffset: 25, Glyph: &display.Glyph{}},
 		{Kind: display.KindPath, ContentOffset: 40, Path: &display.Path{Clip: true, TextClip: true, Contours: cloneDisplayContours(triangle)}},
 		{Kind: display.KindText, ContentOffset: 45, Glyph: &display.Glyph{}},
@@ -347,7 +347,7 @@ func TestApplyTextClipStateTracksETAndGraphicsRestore(t *testing.T) {
 		{Name: "q", Offset: 30},
 		{Name: "Q", Offset: 50},
 	}
-	if err := applyTextClipState(commands, operations, 8); err != nil {
+	if err := applyCombinedClipState(commands, operations, 8); err != nil {
 		t.Fatal(err)
 	}
 	if len(commands[0].Glyph.ActiveClips) != 0 || len(commands[1].Path.ActiveClips) != 0 {
