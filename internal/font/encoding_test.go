@@ -132,7 +132,7 @@ func TestGlyphNameToUnicodeEscapedPunctuation(t *testing.T) {
 		name string
 		want string
 	}{
-		{string([]byte{'\\', '"'}), `"`},
+		{string([]byte{'\\', '"'}), "\""},
 		{string([]byte{'\\', '\\'}), `\`},
 	}
 	for _, tt := range tests {
