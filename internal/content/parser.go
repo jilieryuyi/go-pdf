@@ -59,12 +59,12 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands = append(operands, syntax.Null{})
 			case "BI":
+				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d", opts.MaxOperations) }
 				if len(operands) != 0 {
 					return nil, fmt.Errorf("inline image BI at byte %d has %d preceding operands", token.Offset, len(operands))
 				}
 				dictionary, imageData, err := p.inlineImage(token.Offset)
 				if err != nil { return nil, err }
-				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d", opts.MaxOperations) }
 				operations = append(operations, Operation{Name: "BI", Offset: token.Offset, InlineImageDictionary: dictionary, InlineImageData: imageData})
 			default:
 				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d", opts.MaxOperations) }
