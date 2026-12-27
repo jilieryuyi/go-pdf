@@ -138,3 +138,16 @@ make check
 ## Phase 1：Stream 数据绝对偏移一致性修复
 
 ObjectResolver 将解析窗口内的 Stream.DataOffset 与 IndirectObject.Offset/End 一并转换为文件绝对偏移。直接调用语法解析器时 DataOffset 仍相对于传入切片；通过 Resolver 返回时则相对于原 PDF 文件。两种语义在类型注释中明确区分。
+
+
+## Current XRef and object-stream implementation boundary
+
+The internal syntax layer now parses classic XRef tables and bounded XRef
+streams, merges the classic revision chain, and resolves normal indirect
+objects through bounded ReaderAt windows. XRef type-2 entries can resolve
+members from unfiltered or single-FlateDecode /ObjStm containers. Object
+stream parsing validates /N, /First, member offsets, object identities and
+xref indices, and caps decoded bytes. This is not yet a complete PDF document
+open path: hybrid-reference /XRefStm integration, additional stream filters,
+predictors, Catalog/Page Tree construction and page inheritance remain
+separate implementation tasks.
