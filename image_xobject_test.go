@@ -91,6 +91,14 @@ func TestDecodePageImageXObjectRejectsLimitsAndWrongSubtype(t *testing.T) {
 	}
 	_ = maskedDoc.Close()
 
+	dct := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode", payload)
+	dctDoc, err := OpenPDF(bytes.NewReader(dct), int64(len(dct)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	if _, err := dctDoc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrUnsupported) {
+		t.Fatalf("DCT filter error = %v, want ErrUnsupported", err)
+	}
+	_ = dctDoc.Close()
+
 	form := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1]", nil)
 	formDoc, err := OpenPDF(bytes.NewReader(form), int64(len(form)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
