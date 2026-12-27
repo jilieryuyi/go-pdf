@@ -30,13 +30,15 @@ type SpatialIndex struct {
 	nodes []spatialNode
 	root int
 	commandCount int
+	source *List
+	targetSpace bool
 }
 
 // NewSpatialIndex builds a balanced bounding-volume hierarchy over command
 // bounds. maxNodes <= 0 selects DefaultMaxSpatialIndexNodes.
 func NewSpatialIndex(list *List, maxNodes int) (*SpatialIndex, error) {
 	if maxNodes <= 0 { maxNodes = DefaultMaxSpatialIndexNodes }
-	index := &SpatialIndex{root: -1}
+	index := &SpatialIndex{root: -1, source: list}
 	if list == nil || len(list.Commands) == 0 { return index, nil }
 	index.commandCount = len(list.Commands)
 	if len(list.Commands) > maxNodes/2+maxNodes%2 {
@@ -107,7 +109,11 @@ func (s *SpatialIndex) build(indices []int, bounds []geometry.Rect, start, end i
 // assuming that every DisplayList command shares one transform.
 func NewTargetSpatialIndex(list *List, maxNodes int) (*SpatialIndex, error) {
 	if list == nil || len(list.Commands) == 0 {
-		return &SpatialIndex{root: -1}, nil
+		return &SpatialIndex{root: -1, source: list, targetSpace: true}, nil
+	}
+	if maxNodes <= 0 { maxNodes = DefaultMaxSpatialIndexNodes }
+	if len(list.Commands) > maxNodes/2+maxNodes%2 {
+		return nil, fmt.Errorf("%w: %d commands exceed node limit %d", ErrSpatialIndexResourceLimit, len(list.Commands), maxNodes)
 	}
 	transformed := &List{Commands: make([]Command, len(list.Commands))}
 	for i, command := range list.Commands {
@@ -117,7 +123,11 @@ func NewTargetSpatialIndex(list *List, maxNodes int) (*SpatialIndex, error) {
 		}
 		transformed.Commands[i].Bounds = bounds
 	}
-	return NewSpatialIndex(transformed, maxNodes)
+	index, err := NewSpatialIndex(transformed, maxNodes)
+	if err != nil { return nil, err }
+	index.source = list
+	index.targetSpace = true
+	return index, nil
 }
 
 func transformSpatialBounds(bounds geometry.Rect, transform geometry.Matrix) (geometry.Rect, error) {
