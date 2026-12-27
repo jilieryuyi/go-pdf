@@ -409,6 +409,7 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
 	defer releaseTask()
+	if err := ctx.Err(); err != nil { return nil, err }
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "content", Op: "DecodePageContents", Offset: -1, Object: -1, Page: pageIndex} }
