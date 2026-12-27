@@ -3638,3 +3638,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve the existing bounded sample-work accounting and explicit rejection of dashed strokes.
 - Add regression tests for finite endpoints with overflowing deltas and extreme miter expansion, including destination-buffer atomicity.
 - Validate with the full Go test suite, race detector, and vet; report CI separately from local execution.
+
+
+## 149. Correct stroke coverage fixtures and preserve boundary antialiasing
+
+- Move the shared solid-stroke fixture centerline to the center of the asserted pixel so full-coverage assertions test the intended geometry.
+- Retain a separate pixel-boundary regression asserting 50% coverage on both adjacent rows with 2x2 supersampling.
+- Strengthen the miter-expansion overflow fixture so the finite expansion is large enough to overflow when added to a maximum finite coordinate.
+- Preserve the production rasterizer's supersampling and alpha-compositing behavior.
