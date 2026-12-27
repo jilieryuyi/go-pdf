@@ -194,3 +194,28 @@ func TestGlyphFlattenCapturedStrokeUsesDisplayListStyle(t *testing.T) {
 	}
 }
 
+func TestGlyphFlattenPreservesActiveTextClips(t *testing.T) {
+	glyph := &Glyph{
+		ActiveClips: []ClipRegion{{Contours: []Contour{{
+			Points: []geometry.Point{{X: 0, Y: 0}, {X: 2, Y: 0}, {X: 2, Y: 2}},
+			Closed: true,
+		}}}},
+		Segments: []GlyphSegment{
+			{Kind: GlyphMove, End: geometry.Point{X: 1, Y: 1}},
+			{Kind: GlyphLine, End: geometry.Point{X: 3, Y: 1}},
+			{Kind: GlyphClose},
+		},
+	}
+	path, err := glyph.Flatten(0.1, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(path.ActiveClips) != 1 || len(path.ActiveClips[0].Contours) != 1 {
+		t.Fatalf("active clips not preserved: %#v", path.ActiveClips)
+	}
+	glyph.ActiveClips[0].Contours[0].Points[0].X = 99
+	if path.ActiveClips[0].Contours[0].Points[0].X != 0 {
+		t.Fatal("flattened path aliases glyph active clip geometry")
+	}
+}
+
