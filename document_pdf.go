@@ -361,7 +361,18 @@ func clonePageResourceNames(in PageResourceNames) PageResourceNames {
 
 // DecodePageContentStream decodes one page stream with a caller-supplied
 // decoded-byte budget. Only Flate, ASCIIHex, and ASCII85 filters are supported.
+// DecodePageContentStream decodes one page content stream using a document task slot.
 func (d *Document) DecodePageContentStream(pageIndex, streamIndex int, maxDecodedBytes int64) ([]byte, error) {
+	return d.DecodePageContentStreamContext(context.Background(), pageIndex, streamIndex, maxDecodedBytes)
+}
+
+// DecodePageContentStreamContext is the cancellable variant of DecodePageContentStream.
+// Context cancellation is honored while waiting for a document concurrency slot and
+// immediately before document access; an admitted synchronous decode is not preempted.
+func (d *Document) DecodePageContentStreamContext(ctx context.Context, pageIndex, streamIndex int, maxDecodedBytes int64) ([]byte, error) {
+	releaseTask, err := d.budget.AcquireTask(ctx)
+	if err != nil { return nil, err }
+	defer releaseTask()
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "content", Op: "DecodePageContentStream", Offset: -1, Object: -1, Page: pageIndex} }
@@ -387,6 +398,16 @@ func (d *Document) DecodePageContentStream(pageIndex, streamIndex int, maxDecode
 // A newline is inserted between streams, as required by PDF Contents-array
 // semantics. The caller-supplied budget covers the final decoded byte sequence.
 func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]byte, error) {
+	return d.DecodePageContentsContext(context.Background(), pageIndex, maxDecodedBytes)
+}
+
+// DecodePageContentsContext is the cancellable variant of DecodePageContents.
+// Context cancellation is honored while waiting for a document concurrency slot and
+// immediately before document access; an admitted synchronous decode is not preempted.
+func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int, maxDecodedBytes int64) ([]byte, error) {
+	releaseTask, err := d.budget.AcquireTask(ctx)
+	if err != nil { return nil, err }
+	defer releaseTask()
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "content", Op: "DecodePageContents", Offset: -1, Object: -1, Page: pageIndex} }
