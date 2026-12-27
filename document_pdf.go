@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -76,7 +77,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		}, MaxEntries: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue())))},
 	})
 	if err != nil {
-		return fail(wrapError(ErrMalformedPDF, "xref", "OpenPDF", err))
+		return fail(classifyOpenPDFParseError("xref", "OpenPDF", err))
 	}
 	objects, err := syntax.NewObjectResolver(r, size, xref, syntax.ResolverOptions{
 		Parser: syntax.ParserOptions{
@@ -101,7 +102,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		},
 	})
 	if err != nil {
-		return fail(wrapError(ErrMalformedPDF, "objects", "OpenPDF", err))
+		return fail(classifyOpenPDFParseError("objects", "OpenPDF", err))
 	}
 	root, ok := xref.Trailer["Root"]
 	if !ok {
@@ -112,10 +113,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		// Resource exhaustion is an operational failure, not malformed input.
 		// Preserve that classification at the OpenPDF boundary so callers can
 		// reliably distinguish budget exhaustion from corrupt PDF structure.
-		if IsCode(err, ErrResourceLimit) {
-			return fail(err)
-		}
-		return fail(wrapError(ErrMalformedPDF, "catalog", "OpenPDF", err))
+		return fail(classifyOpenPDFParseError("catalog", "OpenPDF", err))
 	}
 	catalog, ok := catalogObject.(syntax.Dictionary)
 	if !ok {
@@ -141,13 +139,21 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		pageResources: &state.pageResources,
 	}
 	if err := walker.walk(pagesRoot, inheritedPageAttrs{}, &state.pages, 0, nil); err != nil {
-		if IsCode(err, ErrResourceLimit) {
-			return fail(err)
-		}
-		return fail(wrapError(ErrMalformedPDF, "pages", "OpenPDF", err))
+		return fail(classifyOpenPDFParseError("pages", "OpenPDF", err))
 	}
 	doc.pdfState = state
 	return doc, nil
+}
+
+
+func classifyOpenPDFParseError(stage, op string, err error) error {
+	if IsCode(err, ErrResourceLimit) {
+		return err
+	}
+	if errors.Is(err, syntax.ErrResourceLimit) {
+		return wrapError(ErrResourceLimit, stage, op, err)
+	}
+	return wrapError(ErrMalformedPDF, stage, op, err)
 }
 
 // OpenPDFFile opens a PDF path and transfers file ownership to the Document.
