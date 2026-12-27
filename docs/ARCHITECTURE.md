@@ -1061,3 +1061,8 @@ advance is never substituted for PDF text displacement.
 ## Page text trace font reuse and regression coverage
 
 TracePageText resolves each named Type 0 font resource at most once per trace call and reuses the immutable runtime font for repeated Tf selections. The cache is local to the operation: it does not introduce document-global state or cross-call synchronization requirements. Text layout regression tests cover horizontal and vertical displacement, text-matrix and CTM transformation, glyph origins, event budgets, and truncated character codes. An Identity-H fuzz target exercises malformed and arbitrary source-code byte sequences.
+
+
+## Type 0 TrueType glyph DisplayList integration
+
+`BuildPageTextDisplayList` composes bounded page text tracing with the selected Type 0 resource's embedded FontFile2 resolver. Each glyph command retains its encoded code, CID/GID, optional Unicode, font resource, font size, writing mode, and text rendering mode. TrueType quadratic segments are preserved as vector commands; composite outlines use the existing bounded precise expansion path. The text matrix, horizontal text scale, and graphics CTM are applied once to glyph geometry, while the optional page display transform remains on the command. An aggregate outline-segment budget prevents unbounded page command growth. Type 3, CIDFontType0/CFF outlines, text clipping semantics, and missing embedded-font fallback remain explicit unsupported boundaries.
