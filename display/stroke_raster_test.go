@@ -74,6 +74,25 @@ func TestRasterizePathStrokeMaskJoinStyles(t *testing.T) {
 	if miter[3] <= round[3] { t.Fatalf("miter coverage=%d, round=%d",miter[3],round[3]) }
 }
 
+func TestRasterizePathStrokeMaskClosedContourJoinsAcrossSeam(t *testing.T) {
+	p := &Path{
+		Stroke: true, StrokeWidth: 1, LineCap: LineCapButt, LineJoin: LineJoinRound,
+		Contours: []Contour{{Closed: true, Points: []geometry.Point{
+			{X: 2, Y: 2}, {X: 4, Y: 2}, {X: 2, Y: 4},
+		}}},
+	}
+	dst := make([]byte, 5*5)
+	if err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 5, Height: 5},
+		StrokeRasterOptions{SamplesPerAxis: 4}, dst); err != nil {
+		t.Fatal(err)
+	}
+	// This sample lies in the outer round sector at the first vertex. It is
+	// outside both adjacent segment bodies, so only the closing seam join covers it.
+	if got := dst[1*5+1]; got == 0 {
+		t.Fatal("closed contour omitted the join between its last and first segments")
+	}
+}
+
 func TestRasterizePathStrokeMaskClosedTwoPointContourHasNoCaps(t *testing.T) {
 	for _, cap := range []struct{name string; style int} {
 		{name: "butt", style: LineCapButt},
