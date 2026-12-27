@@ -25,7 +25,7 @@ func ParseSimpleFontDictionary(dict syntax.Dictionary, defaultEncoding Encoding)
 	}
 	if rawType, exists := dict["Type"]; exists {
 		value, ok := rawType.(syntax.Name)
-		if !ok || value != "Font" {
+		if !ok || string(value) != "Font" {
 			return nil, fmt.Errorf("simple font /Type must be /Font")
 		}
 	}
@@ -37,7 +37,7 @@ func ParseSimpleFontDictionary(dict syntax.Dictionary, defaultEncoding Encoding)
 	if !ok {
 		return nil, fmt.Errorf("simple font /Subtype must be a name")
 	}
-	if subtype != "Type1" && subtype != "TrueType" && subtype != "Type3" {
+	if string(subtype) != "Type1" && string(subtype) != "TrueType" && string(subtype) != "Type3" {
 		return nil, fmt.Errorf("unsupported simple font subtype /%s", subtype)
 	}
 	rawBaseFont, exists := dict["BaseFont"]
@@ -45,7 +45,7 @@ func ParseSimpleFontDictionary(dict syntax.Dictionary, defaultEncoding Encoding)
 		return nil, fmt.Errorf("simple font /BaseFont is required")
 	}
 	baseFont, ok := rawBaseFont.(syntax.Name)
-	if !ok || baseFont == "" {
+	if !ok || len(baseFont) == 0 {
 		return nil, fmt.Errorf("simple font /BaseFont must be a non-empty name")
 	}
 
