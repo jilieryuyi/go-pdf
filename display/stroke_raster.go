@@ -21,12 +21,17 @@ const (
 const (
 	DefaultStrokeSamplesPerAxis = 4
 	DefaultMaxStrokeSampleEvaluations = 64 << 20
+	// DefaultMaxStrokeGeometryElements bounds copied contour descriptors and points.
+	DefaultMaxStrokeGeometryElements = 1 << 18
 )
 
 // StrokeRasterOptions bounds supersampling work for one tile.
 type StrokeRasterOptions struct {
 	SamplesPerAxis int
 	MaxSampleEvaluations int
+	// MaxGeometryElements bounds aggregate path/clip contour descriptors and points.
+	// Non-positive values use DefaultMaxStrokeGeometryElements.
+	MaxGeometryElements int
 }
 
 type strokeSegment struct {
@@ -67,6 +72,24 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		if !finitePoint(p) { return fmt.Errorf("inverse-transformed stroke bounds are not finite") }
 	}
 	if path==nil || !path.Stroke { clear(dst); return nil }
+	geometryLimit := options.MaxGeometryElements
+	if geometryLimit <= 0 { geometryLimit = DefaultMaxStrokeGeometryElements }
+	geometryElements := 0
+	chargeContours := func(contours []Contour) error {
+		for _, contour := range contours {
+			if geometryElements >= geometryLimit { return fmt.Errorf("stroke raster geometry budget exceeded") }
+			geometryElements++ // contour descriptor
+			if len(contour.Points) > geometryLimit-geometryElements { return fmt.Errorf("stroke raster geometry budget exceeded") }
+			geometryElements += len(contour.Points)
+		}
+		return nil
+	}
+	if len(path.ActiveClips) > geometryLimit-geometryElements { return fmt.Errorf("stroke raster geometry budget exceeded") }
+	geometryElements += len(path.ActiveClips) // clip descriptors
+	if err := chargeContours(path.Contours); err != nil { return err }
+	for _, clip := range path.ActiveClips {
+		if err := chargeContours(clip.Contours); err != nil { return err }
+	}
 	if !finitePositive(path.StrokeWidth) { return fmt.Errorf("stroke width must be finite and positive") }
 	if len(path.DashPattern)>0 { return fmt.Errorf("dashed strokes are not supported by this rasterizer") }
 	if path.LineCap<LineCapButt || path.LineCap>LineCapSquare { return fmt.Errorf("invalid stroke line cap %d",path.LineCap) }
