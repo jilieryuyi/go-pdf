@@ -3383,3 +3383,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Validate that each /Pages node has a non-negative integer /Count matching its actual descendant leaf-page count.
 - Preserve tolerant traversal in compatibility and repair modes while retaining all resource limits.
 - Add regression tests for missing and incorrect parents and missing or incorrect counts.
+
+
+## 120. Preserve parser resource-limit classification through OpenPDF
+
+- Introduce a stable syntax-layer resource-limit sentinel for parser budgets.
+- Wrap nesting, object-count, array, dictionary, and stream-byte budget errors with the sentinel.
+- Map the sentinel to the public PDF `ErrResourceLimit` code at OpenPDF stage boundaries.
+- Add syntax parser classification tests and retain the page-tree depth regression test.
