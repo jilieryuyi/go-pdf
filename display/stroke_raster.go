@@ -29,7 +29,7 @@ const (
 type StrokeRasterOptions struct {
 	SamplesPerAxis int
 	MaxSampleEvaluations int
-	// MaxGeometryElements bounds source geometry and conservative derived-allocation reservations.
+	// MaxGeometryElements bounds source geometry, dash metadata, and conservative derived-allocation reservations.
 	// Non-positive values use DefaultMaxStrokeGeometryElements.
 	MaxGeometryElements int
 }
