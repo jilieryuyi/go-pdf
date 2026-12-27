@@ -457,3 +457,8 @@ Each Document-owned Budget also provides a bounded concurrent-task semaphore siz
 ## Scoped resource-budget leases
 
 Budget.ReserveLease(kind, n) atomically reserves a resource and returns an idempotent release function. Callers should acquire the lease before allocating or retaining the corresponding resource and defer the release when its lifetime ends. Each lease releases exactly its own reservation once, so duplicate cleanup paths cannot decrement another operation's accounting. Reserve remains available for cumulative counters and explicit manual accounting. Leases only account for resources whose owners participate in this API; they do not intercept Go allocations or include runtime and allocator overhead.
+
+
+## Document-wide resolver allocation budgets
+
+OpenPDF connects ObjectResolver's temporary source read windows to the owning Document Budget's `read_bytes` resource and decoded `/ObjStm` payloads to `decoded_bytes`. The resolver retains its own local concurrent byte budgets as a second, subsystem-specific guard. A parent lease is acquired before the corresponding allocation; read-window leases end after parsing releases the temporary buffer, while a shared decoded object-stream lease remains held until the final single-flight consumer releases the decoded payload. If the parent budget rejects an allocation, the resolver unwinds its local reservation and read slot. `MaxReadBytes` defaults to 64 MiB and bounds aggregate read-window allocations accounted through the Document Budget. These limits cover participating resolver buffers, not all Go heap allocations or parser/runtime overhead.
