@@ -423,3 +423,9 @@ The font package parses short and long TrueType `loca` tables through
 `ParseTrueTypeLoca`, validates their offsets against the companion `glyf`
 table, and exposes bounded per-GID byte ranges. This provides the index needed
 for subsequent simple and composite glyph outline decoding.
+
+
+TrueType font support includes bounded random-access reads for individual
+SFNT table ranges and an initial simple-glyph decoder that returns contour
+endpoints, design-unit points, and on-curve flags. Composite glyph expansion
+and conversion to renderable quadratic paths remain in progress.
