@@ -388,3 +388,6 @@ Use `Document.PageType0Font(pageIndex, resourceName, opts)` to resolve a named T
 
 
 Vertical Type 0 text events also expose \`GlyphOrigin\` (from the CID vertical origin metrics) separately from the text pen \`Origin\`, plus the active \`RenderingMode\`. Vertical character spacing is included in the vertical displacement.
+
+
+The tracer also honors graphics-state \`q\`/\`Q\` save/restore for text-state parameters (font selection, spacing, scaling, leading, rise, and rendering mode). Text and line matrices are intentionally not restored by \`Q\`. Stack depth is bounded by \`ContentParseOptions.MaxGraphicsStateDepth\`.
