@@ -16,6 +16,24 @@ type Command struct {
 	Bounds geometry.Rect
 	Transform geometry.Matrix
 	SourceObject int64
+	Path *Path
+}
+
+// Path stores flattened page-space contours and their PDF paint semantics.
+type Path struct {
+	Contours []Contour
+	Stroke bool
+	Fill bool
+	EvenOdd bool
+	Clip bool
+	ClipEvenOdd bool
+}
+
+// Contour is an ordered polyline. Closed indicates an explicit or implicit
+// closure (the latter occurs for PDF fill and clipping operations).
+type Contour struct {
+	Points []geometry.Point
+	Closed bool
 }
 
 // List is intentionally page-scoped. Producers and backends should stream
