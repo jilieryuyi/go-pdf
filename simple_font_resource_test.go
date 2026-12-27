@@ -260,19 +260,35 @@ func minimalSimpleFontTrueTypeProgram() []byte {
 	binary.BigEndian.PutUint16(tables["maxp"][14:16], 2)
 	tags := []string{"cmap", "glyf", "head", "hhea", "hmtx", "loca", "maxp"}
 	const directorySize = 12 + 16*7
-	out := make([]byte, directorySize)
+	offsets := make([]uint32, len(tags))
+	totalSize := uint32(directorySize)
+	for i, tag := range tags {
+		totalSize = (totalSize + 3) &^ 3
+		offsets[i] = totalSize
+		totalSize += uint32(len(tables[tag]))
+	}
+	// Allocate the complete SFNT once. Appending table payloads while writing
+	// directory records made this fixture unnecessarily sensitive to slice
+	// reallocation and obscured whether directory offsets matched table bytes.
+	out := make([]byte, totalSize)
 	binary.BigEndian.PutUint32(out[0:4], 0x00010000)
 	binary.BigEndian.PutUint16(out[4:6], uint16(len(tags)))
-	offset := uint32(directorySize)
 	for i, tag := range tags {
-		for offset%4 != 0 { offset++ }
 		entry := out[12+i*16 : 12+(i+1)*16]
 		copy(entry[:4], tag)
-		binary.BigEndian.PutUint32(entry[8:12], offset)
+		binary.BigEndian.PutUint32(entry[8:12], offsets[i])
 		binary.BigEndian.PutUint32(entry[12:16], uint32(len(tables[tag])))
-		for uint32(len(out)) < offset { out = append(out, 0) }
-		out = append(out, tables[tag]...)
-		offset += uint32(len(tables[tag]))
+		copy(out[offsets[i]:], tables[tag])
+	}
+	// Verify the serialized directory resolves maxp to the bytes just written.
+	for i, tag := range tags {
+		if tag != "maxp" {
+			continue
+		}
+		start := offsets[i]
+		if binary.BigEndian.Uint16(out[start+14:start+16]) != 2 {
+			panic("minimal TrueType fixture serialized maxp maxZones incorrectly")
+		}
 	}
 	return out
 }
