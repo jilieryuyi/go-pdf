@@ -1443,3 +1443,13 @@ slice allocation. A caller may raise `MaxTableBytes`, but that cannot make an
 allocation length representable on a 32-bit target when it is not. This guard
 prevents integer-wrap panics while retaining the existing lazy `ReaderAt`
 table access model.
+
+
+## SFNT physical table range validation
+
+After validating each table against the file and directory bounds, the SFNT
+reader sorts a temporary directory copy by physical offset and rejects
+overlapping non-empty table ranges. Lookup order remains sorted by tag and
+zero-length tables do not create false overlap failures. This prevents two
+independent logical tables from aliasing the same bytes and being interpreted
+under conflicting formats.
