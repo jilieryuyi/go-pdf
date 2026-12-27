@@ -493,3 +493,6 @@ underflow for very small finite geometry.
 
 
 Fill orientation and zero-area checks normalize finite coordinates before subtraction, including opposite-sign extreme values. Regression coverage includes both PDF fill rules and coordinates near the floating-point limit.
+
+
+Point-in-path regression coverage includes self-intersecting contours, horizontal edges, scan rays through vertices, and coincident contours under both PDF fill rules. Boundary and fill-rule semantics are tested independently.
