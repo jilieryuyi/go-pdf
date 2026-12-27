@@ -273,7 +273,7 @@ func simpleFontProgramPDF(program []byte, subtype string) []byte {
 		{2, []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /FSimple 4 0 R >> >> >>")},
 		{3, []byte("<< /Type /Page /Parent 2 0 R /Contents 8 0 R >>")},
 		{4, fontDict}, {5, descriptor}, {7, stream},
-		{8, []byte("<< /Length 36 >>\nstream\nBT /FSimple 12 Tf (A) Tj ET\nendstream")},
+		{8, []byte("<< /Length 27 >>\nstream\nBT /FSimple 12 Tf (A) Tj ET\nendstream")},
 	}
 	var out bytes.Buffer
 	out.WriteString("%PDF-1.7\n")
