@@ -2,10 +2,13 @@ package pdf
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 	"github.com/jilieryuyi/go-pdf/geometry"
