@@ -240,7 +240,7 @@ func ExpandTrueTypeGlyphPreciseWithMetrics(
 	if maxGlyphBytes <= 0 { maxGlyphBytes = defaultTrueTypeMaxGlyphBytes }
 	maxComponents := opts.MaxComponentsPerGlyph
 	if maxComponents <= 0 { maxComponents = defaultTrueTypeMaxComponents }
-	metric, err := resolveTrueTypeGlyphMetric(sfnt, loca, metrics, gid, 0, maxDepth, maxGlyphBytes, maxComponents, make(map[uint16]bool))
+	metric, err := resolveTrueTypeGlyphMetric(sfnt, loca, metrics, gid, 0, maxDepth, maxGlyphBytes, maxComponents, true, make(map[uint16]bool))
 	if err != nil { return nil, TrueTypeGlyphMetric{}, err }
 	return glyph, metric, nil
 }
