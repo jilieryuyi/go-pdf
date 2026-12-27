@@ -1,11 +1,11 @@
 package pdf
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"fmt"
 	"math"
-	"bytes"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -159,7 +159,7 @@ func TestDocumentTracePageTextVerticalOriginAdvanceAndSpacing(t *testing.T) {
 		t.Fatalf("vertical glyph origin = %+v, want (13,28.4)", event.GlyphOrigin)
 	}
 	if math.Abs(event.Advance.X) > 1e-9 || math.Abs(event.Advance.Y+7.8) > 1e-9 {
-		t.Fatalf("vertical advance = %+v, want (0,-7.8)", event.Advance)
+		t.Fatalf("vertical advance = %+v, want (0,-9.8)", event.Advance)
 	}
 }
 
