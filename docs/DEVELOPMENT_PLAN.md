@@ -4293,3 +4293,12 @@ No source implementation is considered integrated merely because it appears in t
 - Keep both metric tables available on the decoded glyph model for inspection, but do not apply inactive writing-mode metrics to text positioning.
 - Add regression assertions for zero cross-axis displacement in both writing modes.
 - Status: implementation, regression tests, and architecture note committed; Go test execution is environment-dependent and must be reported separately.
+
+
+### 213. Page text trace reuse and focused regression coverage
+
+- Cache immutable Type 0 runtime fonts by resource name within one TracePageText call, avoiding repeated font dictionary/CMap/SFNT assembly across repeated Tf selections.
+- Keep the cache operation-local so no document-global state or additional concurrency contract is introduced.
+- Add focused horizontal and vertical glyph-position tests, including text-matrix and CTM transforms, character spacing, rise, and vertical origin.
+- Add event-budget and truncated-code error tests plus an Identity-H fuzz target.
+- Status: implementation and regression tests committed; local Go execution remains unavailable in this GitHub-only session.
