@@ -824,3 +824,9 @@ subpath: their closing edge retraces the only segment. The stroke rasterizer
 represents this as one undirected segment, avoiding duplicate reverse segments
 and artificial 180-degree endpoint joins. The contour remains closed, so cap
 style does not extend either endpoint.
+
+
+Closed-contour join traversal is bounded by the generated segment count. This
+matters for degenerate two-point closed contours, represented by one undirected
+segment: they have no corner joins. Non-degenerate closed contours still visit
+every vertex, including the last-to-first seam.
