@@ -1499,3 +1499,15 @@ inconsistent resource declarations before a font program is accepted.
 Expanded composite point/contour totals and recursive component depth remain
 separate graph-expansion validations; direct component parsing does not claim
 to establish those recursive maxima.
+
+
+## TrueType composite outline expansion validation
+
+The embedded-font profile validator now resolves composite component references
+with memoized depth-first traversal. It rejects component cycles, enforces
+maxCompositePoints and maxCompositeContours against recursively expanded
+component totals, and verifies maxComponentDepth. Empty glyph references
+contribute zero points and contours. Traversal has an independent hard nesting
+ceiling of 64 to prevent hostile maxp declarations from causing unbounded
+recursion. Component transforms and point-attachment placement do not change
+these count totals and are not applied by this validation pass.
