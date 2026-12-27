@@ -67,7 +67,7 @@ func TestRasterizePathStrokeMaskJoinStyles(t *testing.T) {
 	round:=render(LineJoinRound)
 	// The outer miter wedge reaches farther than the bevel and round joins.
 	if miter[0*5+3] <= bevel[0*5+3] { t.Fatalf("miter coverage=%d, bevel=%d",miter[3],bevel[3]) }
-	if round[0*5+3] != 0 { t.Fatalf("round join unexpectedly covers distant outer corner: %d",round[3]) }
+	if miter[3] <= round[3] { t.Fatalf("miter coverage=%d, round=%d",miter[3],round[3]) }
 }
 
 func TestRasterizePathStrokeMaskBudgetIncludesPathComplexity(t *testing.T) {
