@@ -5,6 +5,8 @@ import (
 	"fmt"
 )
 
+const defaultTrueTypeMaxFontProgramBytes int64 = 128 << 20
+
 // TrueTypeFontProgram is a validated embedded TrueType outline program.
 // Data is retained so the SFNT's ReaderAt remains valid for lazy table reads.
 type TrueTypeFontProgram struct {
@@ -19,7 +21,16 @@ type TrueTypeFontProgram struct {
 // the bounded SFNT, horizontal-metric, and loca indexes required for glyph
 // outline expansion. The input is copied so callers may safely reuse it.
 func ParseTrueTypeFontProgram(data []byte, opts SFNTOptions) (*TrueTypeFontProgram, error) {
-	if len(data) == 0 { return nil, fmt.Errorf("embedded TrueType font program is empty") }
+	if len(data) == 0 {
+		return nil, fmt.Errorf("embedded TrueType font program is empty")
+	}
+	maxProgramBytes := opts.MaxFontProgramBytes
+	if maxProgramBytes <= 0 {
+		maxProgramBytes = defaultTrueTypeMaxFontProgramBytes
+	}
+	if int64(len(data)) > maxProgramBytes {
+		return nil, fmt.Errorf("embedded TrueType font program length %d exceeds limit %d", len(data), maxProgramBytes)
+	}
 	owned := append([]byte(nil), data...)
 	sfnt, err := ParseSFNT(bytes.NewReader(owned), int64(len(owned)), opts)
 	if err != nil { return nil, fmt.Errorf("parse embedded TrueType SFNT: %w", err) }
