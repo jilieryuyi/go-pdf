@@ -4522,7 +4522,8 @@ func glyphNameComponent(name string) (string, bool) {
 		if len(digits) == 0 || len(digits)%4 != 0 || len(digits) > 124 {
 			return "", false
 		}
-		units := make([]uint16, len(digits)/4)
+		var unitBuffer [31]uint16
+		units := unitBuffer[:len(digits)/4]
 		for i := range units {
 			value, ok := parseGlyphHex(digits[i*4:i*4+4])
 			if !ok {
