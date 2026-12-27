@@ -111,8 +111,8 @@ func TestParseSimpleEncodingPredefinedNamesAndDefault(t *testing.T) {
 	} {
 		parsed, err := ParseSimpleEncoding(syntax.Name(test.name), Standard)
 		if err != nil { t.Errorf("%s: %v", test.name, err); continue }
-		if _, ok := parsed.GlyphName('A'); !ok {
-			t.Errorf("%s did not produce an encoding vector with its ASCII A slot", test.name)
+		if _, ok := parsed.GlyphName(32); !ok {
+			t.Errorf("%s did not produce an encoding vector with its space slot", test.name)
 		}
 	}
 	parsed, err := ParseSimpleEncoding(nil, WinAnsi)
