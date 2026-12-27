@@ -2898,3 +2898,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 支持 Number、Name、String、Boolean、Null、Array、Dictionary 的递归公开表示；Name/String 保留原始字节，不假设 UTF-8。
 - 对解码字节、Token 大小、嵌套深度、操作数数量、对象总数和操作总数提供预算。
 - 增加端到端公共 API 测试；内联图像仍明确拒绝，尚未接入图形状态和 DisplayList。
+
+
+## 67. q/Q/cm 图形状态解释
+
+- [x] 新增页面级 `TracePageGraphicsState`，解释 `q`、`Q)、`cm)。
+- [x] 输出每个受支持操作后的 CTM、字节偏移和图形状态栈深度。
+- [x] 图形状态栈深度独立限额，检查 q/Q 操作数、栈下溢及 cm 六个有限数值操作数。
+- [ ] 增加更多状态操作符（线宽、线帽、线连接、虚线、裁剪）。
+- [ ] 接入路径构造和 DisplayList。
