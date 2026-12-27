@@ -234,3 +234,46 @@ func TestRasterizePathFillMaskIgnoresZeroAreaContours(t *testing.T) {
 	}
 	if dst[0] != 0 { t.Fatalf("zero-area contour coverage=%d, want 0",dst[0]) }
 }
+
+
+func TestRasterizePathFillMaskNormalizesRepeatedContourVertices(t *testing.T) {
+	base := squarePath(0.1, 0.1, 0.9, 0.9)
+	repeated := &Path{Fill:true, Contours:[]Contour{{
+		Closed:true,
+		Points:[]geometry.Point{
+			{X:0.1,Y:0.1},{X:0.1,Y:0.1},
+			{X:0.9,Y:0.1},{X:0.9,Y:0.9},
+			{X:0.1,Y:0.9},{X:0.1,Y:0.1},
+		},
+	}}}
+	tile := Tile{Width:2,Height:2}
+	want, got := make([]byte,4), make([]byte,4)
+	options := FillRasterOptions{SamplesPerAxis:4}
+	if err := RasterizePathFillMask(base,geometry.Identity(),tile,options,want); err != nil {
+		t.Fatal(err)
+	}
+	if err := RasterizePathFillMask(repeated,geometry.Identity(),tile,options,got); err != nil {
+		t.Fatal(err)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("repeated-vertex coverage differs at %d: got %v, want %v",i,got,want)
+		}
+	}
+}
+
+func TestRasterizePathFillMaskDegenerateActiveClipRejectsAllCoverage(t *testing.T) {
+	path := squarePath(0,0,1,1)
+	path.ActiveClips = []ClipRegion{{Contours:[]Contour{{
+		Closed:true,
+		Points:[]geometry.Point{{X:0,Y:0},{X:0.5,Y:0.5},{X:1,Y:1},{X:0,Y:0}},
+	}}}}
+	dst := []byte{99}
+	if err := RasterizePathFillMask(path,geometry.Identity(),Tile{Width:1,Height:1},
+		FillRasterOptions{SamplesPerAxis:4},dst); err != nil {
+		t.Fatal(err)
+	}
+	if dst[0] != 0 {
+		t.Fatalf("degenerate active clip left fill coverage %d, want 0",dst[0])
+	}
+}
