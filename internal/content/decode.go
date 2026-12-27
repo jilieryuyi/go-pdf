@@ -15,10 +15,12 @@ type Filter struct {
 	Colors int
 	Columns int
 	BitsPerComponent int
+	// EarlyChange overrides the PDF default (1) when non-nil; only 0 or 1 is valid.
+	EarlyChange *int
 }
 
 // Decode applies a supported PDF filter chain with a strict decoded-byte budget.
-// Supported filters are FlateDecode, ASCIIHexDecode, ASCII85Decode, and RunLengthDecode.
+// Supported filters are FlateDecode, LZWDecode, RunLengthDecode, ASCIIHexDecode, and ASCII85Decode.
 func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error) {
 	return DecodeWithBudget(data, filters, maxOutputBytes, nil)
 }
@@ -58,6 +60,12 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 			if err == nil { decoded, err = decodeASCII85(current, maxOutputBytes) }
 		case "RunLengthDecode", "RL":
 			decoded, stageRelease, err = decodeRunLengthWithBudget(current, maxOutputBytes, reserve)
+		case "LZWDecode", "LZW":
+			earlyChange := 1
+			if filter.EarlyChange != nil { earlyChange = *filter.EarlyChange }
+			var reader *lzwReader
+			reader, err = newLZWReader(current, earlyChange)
+			if err == nil { decoded, stageRelease, err = readBoundedWithBudget(reader, maxOutputBytes, reserve) }
 		default:
 			return nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
 		}
@@ -69,8 +77,8 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 		current, currentRelease = decoded, stageRelease
 		if previousRelease != nil { previousRelease() }
 		if filter.Predictor > 1 {
-			if filter.Name != "FlateDecode" && filter.Name != "Fl" {
-				return nil, fmt.Errorf("predictor is only supported with FlateDecode, got %q", filter.Name)
+			if filter.Name != "FlateDecode" && filter.Name != "Fl" && filter.Name != "LZWDecode" && filter.Name != "LZW" {
+				return nil, fmt.Errorf("predictor is only supported with FlateDecode or LZWDecode, got %q", filter.Name)
 			}
 			// PNG and TIFF predictor output cannot exceed the input byte count.
 			// Reserve before allocating the second, simultaneously-live buffer.
