@@ -421,10 +421,19 @@ func setContentFilterParam(filter *content.Filter, dict syntax.Dictionary, key s
 		return fmt.Errorf("DecodeParms /%s must be a non-negative integer", key)
 	}
 	switch key {
-	case "Predictor": filter.Predictor = int(number)
-	case "Colors": filter.Colors = int(number)
-	case "Columns": filter.Columns = int(number)
-	case "BitsPerComponent": filter.BitsPerComponent = int(number)
+	case "Predictor":
+		value := int(number)
+		if value != 1 && value != 2 && (value < 10 || value > 15) { return fmt.Errorf("DecodeParms /Predictor value %d is unsupported", value) }
+		filter.Predictor = value
+	case "Colors":
+		if number < 1 { return fmt.Errorf("DecodeParms /Colors must be positive") }
+		filter.Colors = int(number)
+	case "Columns":
+		if number < 1 { return fmt.Errorf("DecodeParms /Columns must be positive") }
+		filter.Columns = int(number)
+	case "BitsPerComponent":
+		if number != 1 && number != 2 && number != 4 && number != 8 && number != 16 { return fmt.Errorf("DecodeParms /BitsPerComponent value %v is unsupported", number) }
+		filter.BitsPerComponent = int(number)
 	}
 	return nil
 }
