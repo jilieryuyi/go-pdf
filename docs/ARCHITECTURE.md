@@ -919,3 +919,15 @@ Text-state parameters are part of the PDF graphics state. The tracer therefore s
 ### CTM and text coordinate spaces
 
 The text tracer tracks the current transformation matrix independently from the text and text-line matrices. The \`cm\` operator concatenates the CTM, while \`q\`/\`Q\` saves and restores it with the other graphics-state text parameters. Each glyph event preserves its text-matrix-derived user-space origin, vertical glyph origin, and advance, and additionally exposes those values after the CTM linear/affine transform. CTM-transformed coordinates are PDF device-space coordinates before any raster backend mapping; they are not pixel positions.
+
+
+## Bounded SFNT directory access
+
+`internal/font.ParseSFNT` reads an SFNT header and bounded table directory through
+`io.ReaderAt`; it does not copy the complete font file. It validates supported
+single-face SFNT flavors, table-count and directory-byte budgets, duplicate tags,
+directory overlap, and each table's offset/length against the declared source
+size. Table payloads are read on demand with a per-font and per-call byte limit.
+The current parser is a directory/access foundation only: TTC collections,
+table-specific semantic parsing (including `head`, `maxp`, `hhea`, `hmtx`,
+`loca`, and `glyf`), checksums, and glyph outline decoding remain future work.
