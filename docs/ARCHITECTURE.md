@@ -1115,3 +1115,6 @@ PDF text rendering modes 4–7 paint glyphs with the same fill/stroke combinatio
 A PDF stroke width of zero is a hairline: it is rendered one target-space unit wide, independent of the current transformation matrix. The stroke rasterizer handles this by transforming the centerline and active clipping geometry into target space, then invoking the ordinary bounded stroke pipeline with a one-unit width. Non-finite transformed geometry and geometry-budget exhaustion are rejected before destination pixels are modified.
 
 Dash lengths and phase remain defined in source user space. For hairlines with a dash pattern, on-runs are therefore split before the centerline is transformed; the resulting target-space path is rasterized as a solid sequence of runs. Negative and non-finite widths remain invalid.
+
+
+Hairline conversion also has a dedicated Go fuzz target. It varies bounded source contours, affine transforms, optional dash state, and active clips; successful conversions must retain finite target-space geometry, normalize the stroke width to one target unit, consume dash state before transformation, preserve clip metadata, and leave source geometry unchanged. The target uses a fixed geometry budget; adding it does not imply that a fuzz campaign has been executed.

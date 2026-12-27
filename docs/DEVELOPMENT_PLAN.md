@@ -4394,3 +4394,12 @@ No source implementation is considered integrated merely because it appears in t
 - Keep negative and non-finite stroke widths invalid, and bound transformed path/clip copies with the existing stroke geometry budget.
 - Add tests for target-space width, transformed clipping, user-space dash lengths, geometry-budget rejection, and invalid widths.
 - Status: implementation and focused tests committed; full Go suite not run in this editing session.
+
+
+### 224. Fuzz PDF hairline dash splitting and target-space conversion
+
+- Add a Go fuzz target for the bounded hairline conversion boundary, including arbitrary short subpaths, closed contours, affine transforms, optional dash arrays/phases, and active clipping geometry.
+- Assert successful conversions produce finite target-space path/clip coordinates, a one-unit stroke, and no remaining user-space dash state.
+- Verify conversion preserves clip metadata and does not mutate caller-owned source geometry.
+- Keep the conversion's aggregate geometry budget active during fuzzing so pathological dash expansion remains bounded.
+- Status: fuzz target and architecture/development documentation committed; execution of the fuzz campaign requires a Go-enabled checkout.
