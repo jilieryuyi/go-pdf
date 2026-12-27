@@ -532,3 +532,16 @@ rejected merely because their unscaled determinant underflows or overflows.
 The inverse is returned only when all six resulting affine coefficients are
 finite. This is a conservative numerical validity check, not an arbitrary-
 precision guarantee.
+
+
+## Page geometry validation
+
+`PageInfo.Validate` is the explicit boundary check for geometry supplied to
+layout or rendering code. It requires finite, positive MediaBox and CropBox
+dimensions, a CropBox contained by the MediaBox, a multiple-of-90 rotation,
+and a finite PDF UserUnit in (0, 75000]. It also rejects dimensions that
+overflow when scaled by UserUnit. `UserToDeviceMatrix` invokes this validation
+and verifies the final DPI-composed affine coefficients are finite before
+returning them. `DisplaySize` retains its compatibility-preserving signature;
+callers handling externally constructed PageInfo values should call
+`Validate` first.
