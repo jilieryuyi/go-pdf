@@ -113,10 +113,18 @@ func applyDecodeParameters(filter *content.Filter, dictionary syntax.Dictionary)
 	for key, raw := range dictionary {
 		var target *int
 		switch key {
-		case "Predictor": target = &filter.Predictor
-		case "Colors": target = &filter.Colors
-		case "Columns": target = &filter.Columns
-		case "BitsPerComponent": target = &filter.BitsPerComponent
+		case "Predictor":
+			if filter.Name != "FlateDecode" && filter.Name != "LZWDecode" { return fmt.Errorf("Predictor parameters require FlateDecode or LZWDecode") }
+			target = &filter.Predictor
+		case "Colors":
+			if filter.Name != "FlateDecode" && filter.Name != "LZWDecode" { return fmt.Errorf("Colors requires FlateDecode or LZWDecode") }
+			target = &filter.Colors
+		case "Columns":
+			if filter.Name != "FlateDecode" && filter.Name != "LZWDecode" { return fmt.Errorf("Columns requires FlateDecode or LZWDecode") }
+			target = &filter.Columns
+		case "BitsPerComponent":
+			if filter.Name != "FlateDecode" && filter.Name != "LZWDecode" { return fmt.Errorf("BitsPerComponent requires FlateDecode or LZWDecode") }
+			target = &filter.BitsPerComponent
 		case "EarlyChange":
 			value, err := nonnegativeParameter(raw, key)
 			if err != nil { return err }
@@ -128,6 +136,9 @@ func applyDecodeParameters(filter *content.Filter, dictionary syntax.Dictionary)
 		if target != nil {
 			value, err := nonnegativeParameter(raw, key)
 			if err != nil { return err }
+			if key == "Predictor" && value != 1 && value != 2 && (value < 10 || value > 15) { return fmt.Errorf("unsupported Predictor %d", value) }
+			if (key == "Colors" || key == "Columns") && value < 1 { return fmt.Errorf("%s must be positive", key) }
+			if key == "BitsPerComponent" && value != 1 && value != 2 && value != 4 && value != 8 && value != 16 { return fmt.Errorf("unsupported BitsPerComponent %d", value) }
 			*target = value
 		}
 	}
