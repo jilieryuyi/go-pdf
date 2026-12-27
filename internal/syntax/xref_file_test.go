@@ -29,7 +29,7 @@ func TestParseXRefAtAndPrevChain(t *testing.T) {
 	reader := bytes.NewReader(data)
 	start, err := LocateStartXRef(reader, int64(len(data)), 1024)
 	if err != nil { t.Fatal(err) }
-	got, err := ParseXRefChain(reader, int64(len(data)), start, XRefFileOptions{})
+	got, err := ParseXRefFile(reader, int64(len(data)), XRefFileOptions{})
 	if err != nil { t.Fatal(err) }
 	if e := got.Entries[1]; e.Offset != 29 || e.Generation != 1 {
 		t.Fatalf("new revision did not override old entry: %#v", e)
@@ -60,5 +60,18 @@ func TestLocateStartXRefRejectsMissingAndOutOfRange(t *testing.T) {
 		if _, err := LocateStartXRef(strings.NewReader(src), int64(len(src)), 1024); err == nil {
 			t.Errorf("expected startxref error for %q", src)
 		}
+	}
+}
+
+func TestParseXRefChainEnforcesAggregateEntryBudget(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 2\n0000000000 65535 f\n0000000017 00000 n\ntrailer << /Size 2 >>\n"
+	data := append(prefix, []byte(old)...)
+	newOffset := len(data)
+	newer := fmt.Sprintf("xref\n2 1\n0000000029 00000 n\ntrailer << /Size 3 /Prev %d >>\n", oldOffset)
+	data = append(data, []byte(newer)...)
+	if _, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{MaxTotalEntries: 2}); err == nil {
+		t.Fatal("expected aggregate xref entry budget error")
 	}
 }
