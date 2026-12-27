@@ -151,7 +151,7 @@ func TestTextGlyphEventsCarryTextObjectAndETBoundary(t *testing.T) {
 	}
 	var events []TextGlyphEvent
 	op := ContentOperation{Name: "Tj", Offset: 15}
-	if err := appendPageTextGlyphs(&events, &state, op, []byte{0, 32, 0, 33}, 4); err != nil {
+	if err := appendPageTextGlyphs(&events, &state, op, []byte{0, 32, 0, 32}, 4); err != nil {
 		t.Fatal(err)
 	}
 	if len(events) != 2 || events[0].TextObjectID != 7 || events[1].TextObjectID != 7 {
