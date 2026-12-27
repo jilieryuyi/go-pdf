@@ -331,6 +331,46 @@ func TestDisplayContourSegmentCountIncludesImplicitClosure(t *testing.T) {
 	}
 }
 
+func TestApplyTextClipStateTracksETAndGraphicsRestore(t *testing.T) {
+	triangle := []display.Contour{{Points: []geometry.Point{
+		{X: 0, Y: 0}, {X: 10, Y: 0}, {X: 10, Y: 10},
+	}, Closed: true}}
+	commands := []display.Command{
+		{Kind: display.KindText, ContentOffset: 10, Glyph: &display.Glyph{}},
+		{Kind: display.KindPath, ContentOffset: 20, Path: &display.Path{Clip: true, TextClip: true, Contours: cloneDisplayContours(triangle)}},
+		{Kind: display.KindText, ContentOffset: 25, Glyph: &display.Glyph{}},
+		{Kind: display.KindPath, ContentOffset: 40, Path: &display.Path{Clip: true, TextClip: true, Contours: cloneDisplayContours(triangle)}},
+		{Kind: display.KindText, ContentOffset: 45, Glyph: &display.Glyph{}},
+		{Kind: display.KindPath, ContentOffset: 55, Path: &display.Path{}},
+	}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 30},
+		{Name: "Q", Offset: 50},
+	}
+	if err := applyTextClipState(commands, operations, 8); err != nil {
+		t.Fatal(err)
+	}
+	if len(commands[0].Glyph.ActiveClips) != 0 || len(commands[1].Path.ActiveClips) != 0 {
+		t.Fatal("clip affected commands before ET")
+	}
+	if len(commands[2].Glyph.ActiveClips) != 1 {
+		t.Fatalf("first post-ET glyph clip count = %d, want 1", len(commands[2].Glyph.ActiveClips))
+	}
+	if len(commands[3].Path.ActiveClips) != 1 {
+		t.Fatalf("second clip command should inherit outer clip, got %d", len(commands[3].Path.ActiveClips))
+	}
+	if len(commands[4].Glyph.ActiveClips) != 2 {
+		t.Fatalf("nested text clip count = %d, want 2", len(commands[4].Glyph.ActiveClips))
+	}
+	if len(commands[5].Path.ActiveClips) != 1 {
+		t.Fatalf("Q did not restore outer text clip: %d", len(commands[5].Path.ActiveClips))
+	}
+	commands[1].Path.Contours[0].Points[0].X = 999
+	if commands[2].Glyph.ActiveClips[0].Contours[0].Points[0].X != 0 {
+		t.Fatal("glyph active clip aliases the source clipping command")
+	}
+}
+
 func TestMergePageDisplayListsOrdersTextClipAtTextObjectEnd(t *testing.T) {
 	pathBeforeText := &display.List{Commands: []display.Command{
 		{Kind: display.KindPath, ContentOffset: 5},
@@ -338,7 +378,7 @@ func TestMergePageDisplayListsOrdersTextClipAtTextObjectEnd(t *testing.T) {
 	}}
 	text := &display.List{Commands: []display.Command{
 		{Kind: display.KindText, ContentOffset: 10},
-		{Kind: display.KindPath, ContentOffset: 30, Path: &display.Path{Clip: true}},
+		{Kind: display.KindPath, ContentOffset: 30, Path: &display.Path{Clip: true, TextClip: true}},
 		{Kind: display.KindText, ContentOffset: 35},
 	}}
 	got := mergePageDisplayLists(pathBeforeText, text)
