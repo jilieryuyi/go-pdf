@@ -1015,3 +1015,8 @@ TrueTypeGlyphPath has regression coverage for single-point on-curve and off-curv
 ## TrueType composite glyph alignment validation
 
 Composite `glyf` records accept at most one trailing alignment byte, and that byte must be zero. This matches the simple-glyph decoder's padding policy and prevents arbitrary trailing data from being silently accepted. The composite parser continues to bound the complete glyph range before reading or interpreting component records.
+
+
+## TrueType USE_MY_METRICS resolution
+
+`ExpandTrueTypeGlyphWithMetrics` preserves the existing outline-only expansion API and adds an explicit metric-aware entry point. The returned horizontal metric follows the unique composite component marked `USE_MY_METRICS`, recursively through nested composites. A composite without the flag retains its own `hmtx` metric. Ambiguous multiple flagged components are rejected rather than resolved by component order. The metric resolver traverses only the selected inheritance chain and applies a depth bound; outline expansion retains its independent point, component, glyph-byte, and recursion budgets.
