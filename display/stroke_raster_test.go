@@ -1084,3 +1084,39 @@ func TestStrokeMiterGeometryReturnsFiniteLimitValue(t *testing.T) {
 		t.Fatalf("invalid miter ratio at limit boundary: %g", ratio)
 	}
 }
+
+
+func TestRasterizePathStrokeMaskRejectsNonFiniteActiveClipBeforeMutation(t *testing.T) {
+	cases := []struct {
+		name  string
+		value float64
+	}{
+		{name: "nan", value: math.NaN()},
+		{name: "positive_infinity", value: math.Inf(1)},
+		{name: "negative_infinity", value: math.Inf(-1)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := lineStrokePath()
+			path.ActiveClips = []ClipRegion{{Contours: []Contour{{
+				Closed: true,
+				Points: []geometry.Point{
+					{X: 0, Y: 0}, {X: 5, Y: 0},
+					{X: tc.value, Y: 4}, {X: 0, Y: 4},
+				},
+			}}}}
+			dst := []byte{37, 41, 43, 47}
+			before := append([]byte(nil), dst...)
+			err := RasterizePathStrokeMask(path, geometry.Identity(), Tile{Width: 2, Height: 2},
+				StrokeRasterOptions{SamplesPerAxis: 1}, dst)
+			if err == nil {
+				t.Fatal("accepted non-finite active clipping geometry")
+			}
+			for i := range before {
+				if dst[i] != before[i] {
+					t.Fatalf("rejected active clip modified destination: got %v, want %v", dst, before)
+				}
+			}
+		})
+	}
+}
