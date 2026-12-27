@@ -5,7 +5,10 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"math"
 	"testing"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
 func type0ResourcePDF() []byte {
@@ -16,7 +19,7 @@ func type0ResourcePDF() []byte {
 	objects := []struct{ number int; body []byte }{
 		{1, []byte("<< /Type /Catalog /Pages 2 0 R >>")},
 		{2, []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /FType0 4 0 R >> >> >>")},
-		{3, []byte("<< /Type /Page /Parent 2 0 R >>")},
+		{3, []byte("<< /Type /Page /Parent 2 0 R /Contents 8 0 R >>")},
 		{4, []byte("<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H /ToUnicode 6 0 R /DescendantFonts [5 0 R] >>")},
 		{5, []byte("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ExampleCID /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /W [1 [500]] /CIDToGIDMap 7 0 R >>")},
 		{6, append(append([]byte(fmt.Sprintf("<< /Length %d /Filter /ASCIIHexDecode >>\nstream\n", len(encodedToUnicode))), encodedToUnicode...), []byte("\nendstream")...)},
@@ -24,7 +27,7 @@ func type0ResourcePDF() []byte {
 	}
 	var out bytes.Buffer
 	out.WriteString("%PDF-1.7\n")
-	offsets := make([]int, 8)
+	offsets := make([]int, 9)
 	for _, object := range objects {
 		offsets[object.number] = out.Len()
 		fmt.Fprintf(&out, "%d 0 obj\n", object.number)
@@ -81,5 +84,25 @@ func TestDocumentPageType0FontContextCancellation(t *testing.T) {
 	cancel()
 	if _, err := doc.PageType0FontContext(ctx, 0, "FType0", PageType0FontOptions{}); err != context.Canceled {
 		t.Fatalf("PageType0FontContext error = %v, want context.Canceled", err)
+	}
+}
+
+func TestDocumentTracePageTextType0GlyphPositionAndAdvance(t *testing.T) {
+	data := type0ResourcePDF()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 1 { t.Fatalf("got %d glyph events, want 1", len(events)) }
+	event := events[0]
+	if event.Glyph.Unicode != "A" || !event.Glyph.HasGID || event.Glyph.GID != 5 {
+		t.Fatalf("unexpected decoded glyph: %+v", event.Glyph)
+	}
+	if event.Origin != (geometry.Point{X:10, Y:20}) {
+		t.Fatalf("glyph origin = %+v, want (10,20)", event.Origin)
+	}
+	if math.Abs(event.Advance.X-6) > 1e-9 || math.Abs(event.Advance.Y) > 1e-9 {
+		t.Fatalf("glyph advance = %+v, want (6,0)", event.Advance)
 	}
 }
