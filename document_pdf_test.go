@@ -271,3 +271,13 @@ func TestAppendWithinDecodedBudgetGrowsWithoutExceedingLimit(t *testing.T) {
 	}
 	if len(out) != 100 { t.Fatalf("length = %d, want 100", len(out)) }
 }
+
+func TestOpenPDFEnforcesDocumentWideReadWindowBudget(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	_, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+		Limits: Limits{MaxReadBytes: 1},
+	})
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("OpenPDF error = %v, want document read budget ErrResourceLimit", err)
+	}
+}
