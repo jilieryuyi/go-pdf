@@ -5074,3 +5074,12 @@ No source implementation is considered integrated merely because it appears in t
 - Add a configurable per-image byte ceiling (64 MiB default), platform-overflow guards, malformed-input checks, and regression coverage for binary bytes, false EI-like sequences, empty payloads, CRLF, multiple images, and subsequent operators.
 - Expose inline-image dictionary/data through ContentOperation; leave codec decoding, XObject/image resource resolution, and rendering as separate follow-up work.
 - Status: parser, lexer, public API, resource guards, tests, fuzz target, and architecture/README documentation committed; full-suite verification was reported by the user for the preceding numerical fix, not yet run for this inline-image change.
+
+
+### 303. Fuzz the complete content-stream parser state machine
+
+- Add a bounded fuzz target for arbitrary content-stream bytes, covering lexer/parser transitions across operands, nested arrays and dictionaries, operators, and inline-image framing.
+- Assert parsing never mutates caller-owned input and every successful result respects operation, operand, inline-image byte, and inline-image dictionary-entry budgets.
+- Seed valid operator streams, nested values, empty/multiple inline images, binary payloads, malformed ID framing, and excessive nesting.
+- Keep this as an adversarial parser-state target alongside the focused inline-image payload fuzzer.
+- Status: fuzz target committed; runtime fuzzing and full-suite verification remain pending.
