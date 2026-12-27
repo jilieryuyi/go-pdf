@@ -220,12 +220,15 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		bounds, ok := transformed.Bounds()
 		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
 		if !ok { bounds = font.TrueTypePathBounds{MinX:event.DeviceGlyphOrigin.X, MinY:event.DeviceGlyphOrigin.Y, MaxX:event.DeviceGlyphOrigin.X, MaxY:event.DeviceGlyphOrigin.Y} }
+		fill, stroke, paintErr := glyphPaintForRenderingMode(event.RenderingMode)
+		if paintErr != nil {
+			return nil, wrapError(ErrUnsupported, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d: %w", eventIndex, paintErr))
+		}
 		glyph := &display.Glyph{
 			FontResource: event.FontResource, Code: append([]byte(nil), event.Glyph.Code...),
 			CID: event.Glyph.CID, GID: event.Glyph.GID, Unicode: event.Glyph.Unicode, HasUnicode: event.Glyph.HasUnicode,
 			FontSize: event.FontSize, WritingMode: event.WritingMode, RenderingMode: event.RenderingMode,
-			Fill: event.RenderingMode == 0 || event.RenderingMode == 2 || event.RenderingMode == 4 || event.RenderingMode == 6,
-			Stroke: event.RenderingMode == 1 || event.RenderingMode == 2 || event.RenderingMode == 5 || event.RenderingMode == 6,
+			Fill: fill, Stroke: stroke,
 			Segments: make([]display.GlyphSegment, len(transformed.Segments)),
 		}
 		for i, segment := range transformed.Segments {
@@ -235,6 +238,27 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}, Transform: pageTransform, Glyph: glyph})
 	}
 	return list, nil
+}
+
+
+// glyphPaintForRenderingMode converts the four directly paintable PDF text
+// modes. Modes 4-7 also modify the text clipping path, which the current
+// DisplayList cannot represent and therefore must not silently discard.
+func glyphPaintForRenderingMode(mode int) (fill, stroke bool, err error) {
+	switch mode {
+	case 0:
+		return true, false, nil
+	case 1:
+		return false, true, nil
+	case 2:
+		return true, true, nil
+	case 3:
+		return false, false, nil
+	case 4, 5, 6, 7:
+		return false, false, fmt.Errorf("text rendering mode %d requires text clipping, which is not represented by the display list", mode)
+	default:
+		return false, false, fmt.Errorf("invalid text rendering mode %d", mode)
+	}
 }
 
 // pageGlyphOutlineTransform maps font-size-scaled outline coordinates through
