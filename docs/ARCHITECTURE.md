@@ -552,8 +552,8 @@ callers handling externally constructed PageInfo values should call
 Use `PageInfo.UserToDisplayMatrixChecked` when page metadata may be
 caller-constructed or otherwise untrusted. It validates the page boxes,
 normalized rotation (0, 90, 180, or 270), UserUnit, and all resulting affine
-coefficients before returning a transform. `DisplayToUserMatrix` applies the
-same validation and reports invalid geometry as a non-invertible transform.
+coefficients before returning a transform. `DisplayToUserMatrixChecked` applies the
+same validation and reports invalid geometry or inversion failure explicitly.
 The original `UserToDisplayMatrix` remains for source compatibility; callers
 that need an error boundary should use the checked method. Device-matrix
 composition uses the checked transform.
