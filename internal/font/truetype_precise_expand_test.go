@@ -244,7 +244,7 @@ func TestPlaceTrueTypePreciseComponentRoundXYToGrid(t *testing.T) {
 	}
 	// Scaled offset (1.5,2.5) rounds to (2,3), then adds to
 	// the transformed point (1,1.5).
-	if len(placed) != 1 || math.Abs(placed[0].X-3) > 1e-9 || math.Abs(placed[0].Y-5) > 1e-9 {
-		t.Fatalf("ROUND_XY_TO_GRID result = %+v, want (3,5)", placed)
+	if len(placed) != 1 || math.Abs(placed[0].X-3) > 1e-9 || math.Abs(placed[0].Y-4.5) > 1e-9 {
+		t.Fatalf("ROUND_XY_TO_GRID result = %+v, want (3,4.5)", placed)
 	}
 }
