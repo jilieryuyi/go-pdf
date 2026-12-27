@@ -344,6 +344,37 @@ func TestObjectResolverProgressiveWindowHonorsMaximum(t *testing.T) {
 	}
 }
 
+func TestObjectResolverStreamDataOwnsExactPayload(t *testing.T) {
+	payload := []byte("original")
+	data := []byte("1 0 obj\n<< /Length 8 >>\nstream\noriginal\nendstream\nendobj")
+	payloadOffset := bytes.Index(data, payload)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := resolver.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, ok := got.Value.(Stream)
+	if !ok {
+		t.Fatalf("object value = %T, want Stream", got.Value)
+	}
+	if !bytes.Equal(stream.Data, payload) {
+		t.Fatalf("stream data = %q, want %q", stream.Data, payload)
+	}
+	if cap(stream.Data) != len(stream.Data) {
+		t.Fatalf("stream data capacity = %d, want exact payload length %d", cap(stream.Data), len(stream.Data))
+	}
+
+	copy(data[payloadOffset:payloadOffset+len(payload)], []byte("mutated!"))
+	if !bytes.Equal(stream.Data, payload) {
+		t.Fatalf("stream data aliases source read buffer: got %q after source mutation", stream.Data)
+	}
+}
+
 func TestObjectResolverStreamWindowPreservesAbsoluteOffsets(t *testing.T) {
 	prefix := []byte("% object prefix\n")
 	streamData := bytes.Repeat([]byte{0, 0xff, 'x'}, 3000)
