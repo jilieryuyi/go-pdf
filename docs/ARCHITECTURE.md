@@ -928,9 +928,7 @@ The text tracer tracks the current transformation matrix independently from the 
 single-face SFNT flavors, table-count and directory-byte budgets, duplicate tags,
 directory overlap, and each table's offset/length against the declared source
 size. Table payloads are read on demand with a per-font and per-call byte limit.
-The current parser is a directory/access foundation only: TTC collections,
-table-specific semantic parsing (including `head`, `maxp`, `hhea`, `hmtx`,
-`loca`, and `glyf`), checksums, and glyph outline decoding remain future work.
+The parser is a directory/access foundation; TTC collections and checksums remain future work. TrueType `head`, `maxp`, `hhea`, `hmtx`, `loca`, and `glyf` semantic parsing is implemented in bounded layers.
 
 
 ## TrueType horizontal metric tables
@@ -951,7 +949,7 @@ This provides validated horizontal metrics for later glyph layout and positionin
 `maxp.numGlyphs` metadata. It requires the companion `glyf` table, reads
 exactly the required bounded offset array, and rejects truncated, descending,
 or out-of-range offsets. `GlyphRange` returns half-open byte ranges into
-`glyf`; equal offsets represent an empty glyph. Simple glyph decoding and composite component resolution are separate stages.
+`glyf`; equal offsets represent an empty glyph. Simple glyph decoding, composite component parsing, and bounded composite expansion are layered on this index.
 
 
 ## TrueType simple glyph decoding
@@ -962,8 +960,8 @@ The font package reads a glyph's exact `glyf` byte range through
 end-point indices, bounded instructions, repeated point flags, and signed or
 short-vector X/Y coordinate deltas. It returns design-unit points with their
 on-curve state and inclusive contour endpoints. Empty `loca` ranges produce
-empty glyph records. Composite glyphs are deliberately rejected until their
-component transforms and recursion limits are implemented.
+empty glyph records. This low-level decoder returns a typed handoff for
+composite records; `ExpandTrueTypeGlyph` resolves those records recursively.
 
 
 ## TrueType quadratic outline paths
@@ -973,11 +971,31 @@ path sequence of moves, lines, quadratic Bézier segments, and closes. It
 chooses the contour start according to the first/last on-curve rules and inserts
 the implied midpoint between consecutive off-curve points, including across
 the contour boundary. Coordinates remain in font design units; implied
-midpoints use floating-point half units. Composite glyph expansion and
-conversion from quadratic to a target renderer's curve representation remain
-separate stages.
+midpoints use floating-point half units. Composite glyphs can first be
+expanded with `ExpandTrueTypeGlyph`, then passed through this same path
+converter. Conversion to a target renderer's curve representation remains a
+separate stage.
 
 
 ## TrueType composite component records
 
-`ParseTrueTypeCompositeGlyph` performs bounded parsing of composite glyph component records. It validates component GIDs, argument encodings (signed XY offsets or unsigned point indices), mutually exclusive transform flags, F2Dot14 scale/matrix values, offset flag conflicts, optional instructions, and component/instruction byte budgets. The result preserves the original flags so later expansion can apply offset scaling, grid rounding, overlap, and USE_MY_METRICS semantics. Recursive expansion, point matching, and cycle/depth budgets remain future work.
+`ParseTrueTypeCompositeGlyph` performs bounded parsing of composite glyph component records. It validates component GIDs, argument encodings (signed XY offsets or unsigned point indices), mutually exclusive transform flags, F2Dot14 scale/matrix values, offset flag conflicts, optional instructions, and component/instruction byte budgets. The result preserves original flags and is consumed by `ExpandTrueTypeGlyph`, which recursively loads child outlines, applies component transforms, supports XY and point-matching placement, concatenates contours, and enforces cycle, depth, component, point, contour, and byte budgets. Offset scaling and grid rounding are applied to XY placement; `USE_MY_METRICS` remains a metrics-selection concern for later font assembly.
+
+
+## TrueType composite outline expansion
+
+`ExpandTrueTypeGlyph` provides the unified glyph-loading entry point. Simple
+glyphs pass through the bounded point decoder; composite glyphs are recursively
+expanded into the same `TrueTypeGlyph` representation. Component matrices are
+applied in design units, scaled/unscaled XY offset flags are respected (the
+platform-dependent unspecified case currently uses unscaled offsets), and
+point-matching arguments align a transformed child point with an already
+assembled parent point. Expanded child contours are appended with adjusted
+end-point indices, so the result can be sent directly to `TrueTypeGlyphPath`.
+
+Expansion tracks the active GID chain to reject cycles and enforces independent
+limits for recursion depth, total component instances, total expanded points,
+per-glyph points/contours, glyph bytes, and instruction bytes. Transformed
+coordinates are rounded to the integer design-unit representation currently
+used by `TrueTypeGlyphPoint`; retaining fractional transformed coordinates and
+executing TrueType hint instructions are not part of this stage.
