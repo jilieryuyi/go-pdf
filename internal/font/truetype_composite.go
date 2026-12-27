@@ -201,8 +201,12 @@ func ParseTrueTypeCompositeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opt
 		result.Instructions = append([]byte(nil), data[cursor:cursor+instructionLength]...)
 		cursor += instructionLength
 	}
-	if len(data)-cursor > 1 {
-		return nil, fmt.Errorf("TrueType composite glyph %d has %d unexpected trailing bytes", gid, len(data)-cursor)
+	remaining := len(data) - cursor
+	if remaining > 1 {
+		return nil, fmt.Errorf("TrueType composite glyph %d has %d unexpected trailing bytes", gid, remaining)
+	}
+	if remaining == 1 && data[cursor] != 0 {
+		return nil, fmt.Errorf("TrueType composite glyph %d has non-zero padding byte", gid)
 	}
 	return result, nil
 }
