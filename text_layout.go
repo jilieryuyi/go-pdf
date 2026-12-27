@@ -181,6 +181,7 @@ type pageTextState struct {
 	leading float64
 	rise float64
 	renderingMode int
+	ctm geometry.Matrix
 	textMatrix geometry.Matrix
 	lineMatrix geometry.Matrix
 }
