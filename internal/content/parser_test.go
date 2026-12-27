@@ -36,3 +36,9 @@ func TestParseEnforcesOperationAndNestingBudgets(t *testing.T) {
 	if _, err := Parse([]byte("q Q"), Options{MaxOperations: 1}); err == nil { t.Fatal("expected operation budget error") }
 	if _, err := Parse([]byte("[[[1]]] Tj"), Options{MaxDepth: 1}); err == nil { t.Fatal("expected nesting budget error") }
 }
+
+func TestParseEnforcesTotalObjectBudget(t *testing.T) {
+	if _, err := Parse([]byte("[1 2 3] Tj"), Options{MaxObjects: 3}); err == nil {
+		t.Fatal("expected total content object budget error")
+	}
+}
