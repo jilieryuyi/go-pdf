@@ -18,8 +18,9 @@ const (
 // distance from each emitted chord, in the same user-space units as Segments.
 // maxSegments bounds all emitted line edges, including contour closures; a
 // non-positive value selects DefaultMaxGlyphPathSegments. The returned Path
-// preserves the glyph's fill/stroke intent. Stroke style remains the caller's
-// graphics-state responsibility and must be populated before stroke rasterizing.
+// preserves the glyph's fill/stroke intent. The legacy entry point supplies PDF default stroke parameters; callers that
+// need the active page graphics state should use FlattenCapturedStroke or
+// FlattenWithOptions.
 // GlyphPathOptions controls curve flattening and the PDF stroke state copied
 // onto the resulting Path. Stroke fields are validated and copied only when
 // the glyph requests stroking; fill-only glyphs do not depend on stroke state.
