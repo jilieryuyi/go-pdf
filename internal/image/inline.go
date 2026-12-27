@@ -125,6 +125,7 @@ func inlineKey(key string) (string, bool) {
 	case "CS": return "ColorSpace", true
 	case "IM": return "ImageMask", true
 	case "F": return "Filter", true
+	case "D": return "Decode", true
 	case "DP": return "DecodeParms", true
 	default: return key, false
 	}
