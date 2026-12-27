@@ -15,6 +15,7 @@ type ContentParseOptions struct {
 	MaxOperands int
 	MaxOperations int
 	MaxObjects int
+	MaxGraphicsStateDepth int
 }
 
 // ContentValueKind identifies a parsed PDF content operand value.
