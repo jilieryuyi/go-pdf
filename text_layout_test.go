@@ -143,3 +143,28 @@ func TestAttachTextGlyphGraphicsStateUsesPDFDefaults(t *testing.T) {
 	}
 }
 
+func TestTextGlyphEventsCarryTextObjectAndETBoundary(t *testing.T) {
+	state := pageTextState{
+		fontName: "F0", font: textFixtureFont(t, "Identity-H"), fontSize: 12,
+		horizontalScale: 1, ctm: geometry.Identity(), textMatrix: geometry.Identity(),
+		textObjectID: 7,
+	}
+	var events []TextGlyphEvent
+	op := ContentOperation{Name: "Tj", Offset: 15}
+	if err := appendPageTextGlyphs(&events, &state, op, []byte{0, 32, 0, 33}, 4); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 2 || events[0].TextObjectID != 7 || events[1].TextObjectID != 7 {
+		t.Fatalf("text object IDs = %#v", events)
+	}
+	markTextObjectEnd(events, 0, 29)
+	if events[0].TextObjectEndOffset != 29 || events[1].TextObjectEndOffset != 29 {
+		t.Fatalf("ET offsets = %d, %d", events[0].TextObjectEndOffset, events[1].TextObjectEndOffset)
+	}
+	later := []TextGlyphEvent{{TextObjectID: 8}}
+	markTextObjectEnd(later, 1, 40)
+	if later[0].TextObjectEndOffset != 0 {
+		t.Fatalf("marking empty text object changed unrelated event: %#v", later[0])
+	}
+}
+
