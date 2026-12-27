@@ -748,3 +748,19 @@ arithmetic and exact buffer lengths before rasterizing; a rasterization error
 leaves the RGBA destination unchanged. The mask and destination must be
 disjoint. This is a path-fill pipeline only; stroke, text, images, general PDF
 color spaces, blend modes, and page-level orchestration remain separate.
+
+
+## Bounded solid path-stroke rasterization
+
+`display.RasterizePathStrokeMask` converts flattened path strokes to an 8-bit
+coverage mask using bounded supersampling in target pixels and inverse mapping
+to default user space. It currently supports solid strokes, Butt/Round/Square
+caps, Miter/Round/Bevel joins, miter limits, and the captured active clipping
+intersection. Stroke width and geometry are measured in default user space,
+so non-uniform affine transforms are handled by testing in that space.
+
+Dashed strokes are explicitly rejected until dash segmentation is implemented.
+Zero-width PDF hairlines, exact PDF stroke adjustment, dash phase/pattern
+semantics, and full conformance edge cases are not yet implemented. The
+sample-work budget accounts for path segment, join, and clip predicates;
+this bounds adversarial high-vertex paths as well as large tiles.
