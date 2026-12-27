@@ -138,14 +138,13 @@ func applyPredictor(data []byte, filter Filter) ([]byte, error) {
 	}
 	samples := int64(colors)*int64(columns)
 	rowBits := samples*int64(bits)
-	rowBytesCheck := rowBits/8
-	if rowBits%8 != 0 { rowBytesCheck++ }
-	if rowBytesCheck > maxInt || samples > maxInt {
+	if rowBits > maxInt || samples > maxInt {
 		return nil, fmt.Errorf("predictor row dimensions exceed platform limits")
 	}
 	if predictor == 2 { return decodeTIFFPredictor(data, colors, columns, bits) }
 	if predictor < 10 || predictor > 15 { return nil, fmt.Errorf("unsupported Predictor %d", predictor) }
-	rowBytes64 := (int64(colors)*int64(columns)*int64(bits)+7)/8
+	rowBytes64 := rowBits/8
+	if rowBits%8 != 0 { rowBytes64++ }
 	if rowBytes64 <= 0 || rowBytes64 > int64(len(data))+1 { return nil, fmt.Errorf("invalid PNG predictor row size %d", rowBytes64) }
 	rowBytes := int(rowBytes64)
 	bytesPerPixel := int((int64(colors)*int64(bits)+7)/8)
@@ -193,7 +192,8 @@ func absInt(value int) int { if value < 0 { return -value }; return value }
 
 func decodeTIFFPredictor(data []byte, colors, columns, bits int) ([]byte, error) {
 	rowBits := int64(colors)*int64(columns)*int64(bits)
-	rowBytes64 := (rowBits+7)/8
+	rowBytes64 := rowBits/8
+	if rowBits%8 != 0 { rowBytes64++ }
 	if rowBytes64 <= 0 || rowBytes64 > int64(len(data)) { return nil, fmt.Errorf("invalid TIFF predictor row size") }
 	rowBytes := int(rowBytes64)
 	if len(data)%rowBytes != 0 { return nil, fmt.Errorf("TIFF predictor data length is not a whole number of rows") }
