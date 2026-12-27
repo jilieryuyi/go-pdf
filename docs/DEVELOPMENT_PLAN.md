@@ -2608,3 +2608,31 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 ### 46.3 文件级组合入口与聚合预算
 
 增加 `ParseXRefFile`，将尾部 startxref 定位和 /Prev 链解析组合成单一文件级 API。修订链另设 `MaxTotalEntries`（默认 2,000,000），防止每个 revision 都在局部 entry 上限内、但合并后总量随 revision 数放大的内存消耗。尾部和 section 的 ReaderAt 短读也显式检查。
+
+---
+
+## 47. Phase 1 第七批落地：XRef 驱动的 ObjectResolver
+
+### 47.1 已提交实现
+
+新增 `internal/syntax/resolver.go`：
+- `NewObjectResolver`：绑定 `io.ReaderAt`、文件大小和已合并 XRef 索引；构造时复制 entry map。
+- `Resolve(Reference)`：检查 XRef entry 存在、非 free、generation 一致、offset 在文件范围内；按偏移读取对象并解析。
+- 对象体内的对象号/generation 必须再次与请求引用一致，防止错误 XRef 偏移静默解析成另一个对象。
+- 单对象读取默认上限 16 MiB，缓存默认上限 4096 个对象；均可配置。
+- 缓存以 `(object number, generation)` 为键；缓存满后仍可解析但不再增加缓存。
+- `CachedObjects` 可观测当前缓存数量。
+
+修改 `parser.go`，增加 `ParseIndirectObjectPrefix`。严格的 `ParseIndirectObject` 行为保持不变，继续拒绝尾随的非空白 token。
+
+新增 resolver 测试：正常解析与缓存、generation 错误、对象体身份不匹配、free/missing entry、读取窗口不足、prefix parser 行为。
+
+### 47.2 当前边界
+
+- 单对象通过一次有界窗口读取，默认 16 MiB；超过上限的对象（尤其大型 Stream）当前会失败，而不是无界读取。
+- Stream 仍要求直接整数 `/Length`；间接长度引用还未解引用。
+- Resolver 尚未处理压缩对象（Object Stream）和 XRef Stream。
+- 缓存对象和其中的 Stream.Data 按只读约定使用。
+- 尚未接入顶层 `Document.Open`，也未解引用 Trailer `/Root` 和构建 Catalog/Page Tree。
+
+**下一批交付：** 为 PDF 间接引用建立受控递归解析入口，并实现 Catalog 与 Page Tree 的最小可用遍历；同时处理对象解析预算、循环引用与页面树继承属性。
