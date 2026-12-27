@@ -11,12 +11,12 @@ import (
 // ResolverOptions bounds per-object reads and the number and estimated
 // retained size of parsed objects in the cache.
 type ResolverOptions struct {
-	Parser           ParserOptions
-	InitialReadBytes int64
-	MaxObjectBytes   int64
-	MaxCachedObjects int
-	MaxCachedBytes                int64
-	MaxObjectStreamObjects        int
+	Parser                      ParserOptions
+	InitialReadBytes            int64
+	MaxObjectBytes              int64
+	MaxCachedObjects            int
+	MaxCachedBytes              int64
+	MaxObjectStreamObjects      int
 	MaxDecodedObjectStreamBytes int64
 }
 
@@ -341,7 +341,6 @@ func saturatedMul(a, b int64) int64 {
 	return a * b
 }
 
-// readCompressedObject resolves an object stored inside an /ObjStm.
 // readCompressedObject resolves an object stored inside an /ObjStm.
 func (r *ObjectResolver) readCompressedObject(ref Reference, entry XRefEntry) (IndirectObject, error) {
 	streamEntry, ok := r.xref.Entries[entry.ObjectStream]

@@ -46,6 +46,7 @@ func parseObjectStream(stream Stream, expectedNumber uint32, expectedIndex uint3
 	header := NewLexer(decoded[:int(first)], opts.Parser.Lexer)
 	numbers := make([]uint32, int(n))
 	offsets := make([]uint64, int(n))
+	seenNumbers := make(map[uint32]struct{}, int(n))
 	for i := 0; i < int(n); i++ {
 		numberToken, err := header.Next()
 		if err != nil {
@@ -62,7 +63,14 @@ func parseObjectStream(stream Stream, expectedNumber uint32, expectedIndex uint3
 			return nil, fmt.Errorf("invalid object stream member offset at index %d", i)
 		}
 		numbers[i] = uint32(numberToken.Number)
+		if _, exists := seenNumbers[numbers[i]]; exists {
+			return nil, fmt.Errorf("duplicate object number %d in object stream header", numbers[i])
+		}
+		seenNumbers[numbers[i]] = struct{}{}
 		offsets[i] = uint64(offsetToken.Number)
+		if i == 0 && offsets[i] != 0 {
+			return nil, fmt.Errorf("first object stream member offset must be zero")
+		}
 		if i > 0 && offsets[i] <= offsets[i-1] {
 			return nil, fmt.Errorf("object stream member offsets are not strictly increasing")
 		}

@@ -5,6 +5,7 @@ import (
 	"compress/zlib"
 	"fmt"
 	"testing"
+	"strings"
 )
 
 func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
@@ -109,5 +110,35 @@ func TestObjectResolverRejectsNonZeroCompressedGeneration(t *testing.T) {
 	}
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 5, Generation: 1}); err == nil {
 		t.Fatal("expected compressed generation error")
+	}
+}
+
+func TestObjectStreamFlateFirstUsesDecodedOffset(t *testing.T) {
+	header := []byte(strings.Repeat(" ", 128) + "5 0 ")
+	decoded := append(append([]byte(nil), header...), []byte("42")...)
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write(decoded); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if compressed.Len() >= len(header) {
+		t.Fatalf("fixture compression did not shrink below /First: compressed=%d First=%d", compressed.Len(), len(header))
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type": Name("ObjStm"), "N": Number(1),
+			"First": Number(len(header)), "Filter": Name("FlateDecode"),
+		},
+		Data: compressed.Bytes(),
+	}
+	value, err := parseObjectStream(stream, 5, 0, ObjectStreamOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value != Number(42) {
+		t.Fatalf("decoded member = %#v, want 42", value)
 	}
 }
