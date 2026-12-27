@@ -4520,3 +4520,10 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve boundary-inclusive behavior for both fill rules.
 - Add large- and small-finite-coordinate regressions for interior and edge samples, plus an outside-point ray-crossing regression.
 - Status: implementation, regression tests, and documentation committed. The user's full-suite pass report predates this batch; Go execution remains pending.
+
+
+### 238. Normalize fill coordinates before orientation arithmetic
+
+- Normalize finite coordinates before subtraction in orientation and zero-area contour predicates, avoiding overflow from opposite-sign extremes while preserving subnormal-scale geometry.
+- Extend the large finite triangle regression to cover both fill rules and values at math.MaxFloat64.
+- Status: implementation and regression committed; full Go suite pending user execution.
