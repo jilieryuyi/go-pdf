@@ -338,7 +338,7 @@ func (d *Document) PageContentStream(pageIndex, streamIndex int) ([]byte, error)
 	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "content", Op: "PageContentStream", Offset: -1, Object: -1, Page: pageIndex} }
 	if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "content", "PageContentStream", fmt.Errorf("document was opened without OpenPDF")) }
 	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
-	if err != nil { return nil, err }
+	if err != nil { return nil, classifyContentDecodeError("DecodePageContentStream", err) }
 	if streamIndex < 0 || streamIndex >= len(refs) { return nil, wrapError(ErrInvalidInput, "content", "PageContentStream", fmt.Errorf("content stream index out of range")) }
 	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "PageContentStream", err) }
@@ -371,11 +371,11 @@ func (d *Document) DecodePageContentStream(pageIndex, streamIndex int, maxDecode
 	if err != nil { return nil, err }
 	if streamIndex < 0 || streamIndex >= len(refs) { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContentStream", fmt.Errorf("content stream index out of range")) }
 	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
-	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", err) }
+	if err != nil { return nil, classifyContentDecodeError("DecodePageContentStream", err) }
 	stream, ok := object.Value.(syntax.Stream)
 	if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", fmt.Errorf("page Contents reference is not a stream")) }
 	filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
-	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", err) }
+	if err != nil { return nil, classifyContentDecodeError("DecodePageContentStream", err) }
 	decoded, err := content.DecodeWithBudget(stream.Data, filters, maxDecodedBytes, func(n int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", n)
 	})
@@ -393,7 +393,7 @@ func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]b
 	if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContents", fmt.Errorf("document was opened without OpenPDF")) }
 	if maxDecodedBytes <= 0 { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContents", fmt.Errorf("decoded-byte budget must be positive")) }
 	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
-	if err != nil { return nil, err }
+	if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
 	var output []byte
 	for index, ref := range refs {
 		if index > 0 {
@@ -402,11 +402,11 @@ func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]b
 			if appendErr != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", appendErr) }
 		}
 		object, err := d.pdfState.objects.Resolve(ref)
-		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
+		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
 		stream, ok := object.Value.(syntax.Stream)
 		if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("Contents[%d] is not a stream", index)) }
 		filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
-		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
+		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
 		remaining := maxDecodedBytes-int64(len(output))
 		decodeBudget := remaining
 		if decodeBudget == 0 { decodeBudget = 1 }
