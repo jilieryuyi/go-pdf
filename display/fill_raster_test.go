@@ -32,11 +32,11 @@ func TestRasterizePathFillMaskAppliesTransformAndActiveClip(t *testing.T) {
 		Points:[]geometry.Point{{X:0,Y:0},{X:1,Y:0},{X:1,Y:2},{X:0,Y:2}},
 	}}}}
 	transform := geometry.Matrix{A:2,D:2,E:10,F:20}
-	dst := make([]byte, 4)
-	err := RasterizePathFillMask(path, transform, Tile{X:10,Y:20,Width:2,Height:2},
+	dst := make([]byte, 8)
+	err := RasterizePathFillMask(path, transform, Tile{X:10,Y:20,Width:4,Height:2},
 		FillRasterOptions{SamplesPerAxis:1}, dst)
 	if err != nil { t.Fatal(err) }
-	want := []byte{255,0,255,0}
+	want := []byte{255,255,0,0,255,255,0,0}
 	for i := range want {
 		if dst[i] != want[i] { t.Fatalf("coverage=%v, want %v", dst, want) }
 	}
