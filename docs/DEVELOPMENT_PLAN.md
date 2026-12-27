@@ -3116,3 +3116,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Added a regression test proving a container with many primitive children is rejected when its total node count exceeds the configured budget.
 - This prevents object graphs with relatively little copied byte payload but very high structural complexity from consuming unbounded traversal work and allocation.
 - Full `go test ./... -json -timeout=300s` validation remains required for the resulting commits.
+
+
+## 91. Add cancellation support to reference expansion
+
+- Added `ReferenceResolver.ResolveObjectContext(ctx, obj)` and retained `ResolveObject(obj)` as a backward-compatible wrapper using `context.Background()`.
+- Check cancellation before traversal, at every object-graph visit, and immediately after each indirect-object lookup. Cancellation is propagated unchanged so callers can use `errors.Is(err, context.Canceled)` and `errors.Is(err, context.DeadlineExceeded)`.
+- Explicitly document the boundary: a synchronous `ReaderAt` implementation or parser call already in progress cannot be interrupted by this API; cancellation is observed immediately after it returns.
+- Added regression coverage for pre-canceled contexts, nil contexts, and ensuring a pre-canceled request does not populate the object cache.
+- Full suite validation is required for the resulting commit.
