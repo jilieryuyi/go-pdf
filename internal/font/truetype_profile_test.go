@@ -127,3 +127,58 @@ func TestValidateTrueTypeGlyphProfileRejectsCompositeDepthUnderstatement(t *test
 		t.Fatal("expected composite depth to exceed maxp maxComponentDepth")
 	}
 }
+
+
+func makeCompositeExpansionFixture(t *testing.T, maxpOffset int, maxpValue uint16) (*SFNT, *TrueTypeMetrics, *TrueTypeLoca) {
+	t.Helper()
+	simple := simpleGlyphFixture()
+	composite := compositeGlyphFixture(0, 0, []byte{0, 0}, nil, nil)
+	if len(simple)%2 != 0 || len(composite)%2 != 0 {
+		t.Fatal("glyph fixtures must be word aligned")
+	}
+	firstEnd := uint16(len(simple) / 2)
+	secondEnd := firstEnd + uint16(len(composite)/2)
+	locaData := make([]byte, 8)
+	for i, offset := range []uint16{0, firstEnd, secondEnd, secondEnd} {
+		binary.BigEndian.PutUint16(locaData[i*2:i*2+2], offset)
+	}
+	data, _ := makeLocaFixture(0, locaData, uint32(len(simple)+len(composite)))
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	glyfTable, _ := sfnt.Table("glyf")
+	copy(data[glyfTable.Offset:], append(append([]byte(nil), simple...), composite...))
+	headTable, _ := sfnt.Table("head")
+	binary.BigEndian.PutUint16(data[int(headTable.Offset)+40:int(headTable.Offset)+42], 100)
+	binary.BigEndian.PutUint16(data[int(headTable.Offset)+42:int(headTable.Offset)+44], 100)
+	maxpTable, _ := sfnt.Table("maxp")
+	binary.BigEndian.PutUint16(data[int(maxpTable.Offset)+maxpOffset:int(maxpTable.Offset)+maxpOffset+2], maxpValue)
+	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loca, err := ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sfnt, metrics, loca
+}
+
+func TestValidateTrueTypeGlyphProfileRejectsExpandedCompositePointMaximum(t *testing.T) {
+	sfnt, metrics, loca := makeCompositeExpansionFixture(t, 10, 1)
+	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
+		t.Fatal("expected expanded composite points to exceed maxp maxCompositePoints")
+	}
+}
+
+func TestValidateTrueTypeGlyphProfileRejectsExpandedCompositeContourMaximum(t *testing.T) {
+	sfnt, metrics, loca := makeCompositeExpansionFixture(t, 12, 0)
+	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
+		t.Fatal("expected expanded composite contours to exceed maxp maxCompositeContours")
+	}
+}
