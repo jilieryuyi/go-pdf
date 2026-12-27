@@ -298,8 +298,10 @@ func (d *Document) PageContentStreamInfo(pageIndex, streamIndex int) (PageConten
 	if err != nil { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", err) }
 	stream, ok := object.Value.(syntax.Stream)
 	if !ok { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", fmt.Errorf("page Contents reference is not a stream")) }
-	filters, err := streamFilterNames(stream.Dictionary["Filter"])
+	decodedFilters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 	if err != nil { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", err) }
+	filters := make([]string, len(decodedFilters))
+	for index, filter := range decodedFilters { filters[index] = filter.Name }
 	return PageContentStreamInfo{Index: streamIndex, Length: len(stream.Data), Filters: filters}, nil
 }
 
