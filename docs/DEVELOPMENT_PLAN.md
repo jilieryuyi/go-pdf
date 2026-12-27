@@ -5205,3 +5205,17 @@ No source implementation is considered integrated merely because it appears in t
   branch; the branch only needs to discriminate the dynamic type.
 - Status: source fix committed; local `go test`, `go test -race`, and
   `go vet` verification pending.
+
+### 316. Integrate Image XObjects into page DisplayLists
+
+- Resolve each page `Do` resource subtype and decode Image XObjects into
+  immutable RGBA display images.
+- Map top-to-bottom sample coordinates through the PDF image unit square and
+  active CTM; preserve content offsets for stable path/text/image ordering.
+- Carry active clipping regions into image commands and enforce them during
+  RGBA command rasterization.
+- Keep Form XObject recursion and image-mask/soft-mask processing explicitly
+  outside this increment.
+- Status: image display-list builder, combined-list integration, clip-aware
+  rasterization, and focused tests committed; Go test/vet/race verification
+  pending.
