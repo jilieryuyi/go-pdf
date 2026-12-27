@@ -1,0 +1,85 @@
+package font
+
+import (
+	"fmt"
+
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
+
+// SimpleFontResource is the parsed, document-independent portion of a PDF
+// simple-font dictionary. It combines the effective 8-bit encoding with the
+// character-width table; font-program and outline loading remain separate.
+type SimpleFontResource struct {
+	BaseFont string
+	Subtype  string
+	Encoding *SimpleEncoding
+	Widths   *SimpleFontWidths
+}
+
+// ParseSimpleFontDictionary parses a resolved PDF simple-font dictionary.
+// The caller resolves indirect objects first and supplies the subtype-specific
+// default encoding when /Encoding is absent.
+func ParseSimpleFontDictionary(dict syntax.Dictionary, defaultEncoding Encoding) (*SimpleFontResource, error) {
+	if dict == nil {
+		return nil, fmt.Errorf("simple font dictionary is nil")
+	}
+	if rawType, exists := dict["Type"]; exists {
+		value, ok := rawType.(syntax.Name)
+		if !ok || value != "Font" {
+			return nil, fmt.Errorf("simple font /Type must be /Font")
+		}
+	}
+	rawSubtype, exists := dict["Subtype"]
+	if !exists {
+		return nil, fmt.Errorf("simple font /Subtype is required")
+	}
+	subtype, ok := rawSubtype.(syntax.Name)
+	if !ok {
+		return nil, fmt.Errorf("simple font /Subtype must be a name")
+	}
+	if subtype != "Type1" && subtype != "TrueType" && subtype != "Type3" {
+		return nil, fmt.Errorf("unsupported simple font subtype /%s", subtype)
+	}
+	rawBaseFont, exists := dict["BaseFont"]
+	if !exists {
+		return nil, fmt.Errorf("simple font /BaseFont is required")
+	}
+	baseFont, ok := rawBaseFont.(syntax.Name)
+	if !ok || baseFont == "" {
+		return nil, fmt.Errorf("simple font /BaseFont must be a non-empty name")
+	}
+
+	encoding := (*SimpleEncoding)(nil)
+	rawEncoding, hasEncoding := dict["Encoding"]
+	if hasEncoding {
+		encoding, err := ParseSimpleEncoding(rawEncoding, defaultEncoding)
+		if err != nil {
+			return nil, fmt.Errorf("simple font /Encoding: %w", err)
+		}
+	} else {
+		var err error
+		encoding, err = NewSimpleEncoding(defaultEncoding, nil)
+		if err != nil {
+			return nil, fmt.Errorf("simple font default encoding: %w", err)
+		}
+	}
+
+	var missingWidth syntax.Object
+	if rawDescriptor, exists := dict["FontDescriptor"]; exists {
+		descriptor, ok := rawDescriptor.(syntax.Dictionary)
+		if !ok {
+			return nil, fmt.Errorf("simple font /FontDescriptor must resolve to a dictionary")
+		}
+		missingWidth = descriptor["MissingWidth"]
+	}
+	widths, err := ParseSimpleFontWidths(dict["FirstChar"], dict["LastChar"], dict["Widths"], missingWidth)
+	if err != nil {
+		return nil, fmt.Errorf("simple font widths: %w", err)
+	}
+	return &SimpleFontResource{
+		BaseFont: string(baseFont),
+		Subtype:  string(subtype),
+		Encoding: encoding,
+		Widths:   widths,
+	}, nil
+}
