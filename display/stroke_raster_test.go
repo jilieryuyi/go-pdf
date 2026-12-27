@@ -36,12 +36,51 @@ func TestRasterizePathStrokeMaskCapStyles(t *testing.T) {
 	}
 }
 
-func TestRasterizePathStrokeMaskRejectsInvalidWidth(t *testing.T) {
+func TestRasterizePathStrokeMaskAcceptsPDFHairline(t *testing.T) {
 	p:=lineStrokePath()
 	p.StrokeWidth=0
-	dst:=[]byte{0x5a}
-	if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:1,Height:1},StrokeRasterOptions{},dst);err==nil{t.Fatal("accepted zero-width stroke")}
-	if dst[0]!=0x5a { t.Fatalf("modified destination on invalid stroke: got %d, want %d",dst[0],0x5a) }
+	dst:=make([]byte,5*4)
+	if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:5,Height:4},StrokeRasterOptions{SamplesPerAxis:4},dst);err!=nil {
+		t.Fatalf("zero-width PDF hairline rejected: %v",err)
+	}
+	if dst[1*5+2] == 0 {
+		t.Fatalf("hairline did not cover the pixel intersected by its centerline: %v",dst)
+	}
+	if dst[0] != 0 {
+		t.Fatalf("hairline expanded beyond one target-space unit: %v",dst)
+	}
+}
+
+func TestRasterizePathStrokeMaskHairlineUsesTargetSpaceAndTransformsClips(t *testing.T) {
+	p:=lineStrokePath()
+	p.StrokeWidth=0
+	p.ActiveClips=[]ClipRegion{{Contours:[]Contour{{Closed:true,Points:[]geometry.Point{
+		{X:0,Y:0},{X:2,Y:0},{X:2,Y:4},{X:0,Y:4},
+	}}}}}
+	transform:=geometry.Matrix{A:2,D:3,E:10,F:20}
+	dst:=make([]byte,6*3)
+	if err:=RasterizePathStrokeMask(p,transform,Tile{X:12,Y:23,Width:6,Height:3},StrokeRasterOptions{SamplesPerAxis:2},dst);err!=nil {
+		t.Fatal(err)
+	}
+	// The user-space clip [0,2] maps to target x=[10,14]. The line maps
+	// to x=[12,18], and its one-unit hairline width is measured in target space.
+	if dst[1*6+1] == 0 {
+		t.Fatalf("transformed hairline lost visible clipped segment: %v",dst)
+	}
+	if dst[1*6+4] != 0 {
+		t.Fatalf("transformed active clip did not limit hairline: %v",dst)
+	}
+}
+
+func TestTransformHairlinePathRejectsGeometryBudgetAndNonFinitePoints(t *testing.T) {
+	p:=lineStrokePath()
+	if _,err:=transformHairlinePath(p,geometry.Identity(),1);err==nil {
+		t.Fatal("accepted transformed hairline beyond geometry budget")
+	}
+	p.Contours[0].Points[0].X=math.NaN()
+	if _,err:=transformHairlinePath(p,geometry.Identity(),DefaultMaxStrokeGeometryElements);err==nil {
+		t.Fatal("accepted non-finite transformed hairline geometry")
+	}
 }
 
 func TestRasterizePathStrokeMaskAppliesActiveClip(t *testing.T) {
