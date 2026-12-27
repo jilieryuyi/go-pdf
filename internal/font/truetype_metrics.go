@@ -18,7 +18,20 @@ type TrueTypeHead struct {
 
 // TrueTypeMaxp contains the glyph count and maximum profile values.
 type TrueTypeMaxp struct {
-	NumGlyphs uint16
+	NumGlyphs             uint16
+	MaxPoints             uint16
+	MaxContours           uint16
+	MaxCompositePoints    uint16
+	MaxCompositeContours  uint16
+	MaxZones              uint16
+	MaxTwilightPoints     uint16
+	MaxStorage            uint16
+	MaxFunctionDefs       uint16
+	MaxInstructionDefs    uint16
+	MaxStackElements      uint16
+	MaxSizeOfInstructions uint16
+	MaxComponentElements  uint16
+	MaxComponentDepth     uint16
 }
 
 // TrueTypeHhea contains horizontal header metrics.
@@ -97,7 +110,25 @@ func ParseTrueTypeMetrics(sfnt *SFNT) (*TrueTypeMetrics, error) {
 	if len(maxpData) < 32 || binary.BigEndian.Uint32(maxpData[:4]) != 0x00010000 {
 		return nil, fmt.Errorf("TrueType maxp must be a complete version 1.0 table")
 	}
-	maxp := TrueTypeMaxp{NumGlyphs: binary.BigEndian.Uint16(maxpData[4:6])}
+	maxp := TrueTypeMaxp{
+		NumGlyphs: binary.BigEndian.Uint16(maxpData[4:6]),
+		MaxPoints: binary.BigEndian.Uint16(maxpData[6:8]),
+		MaxContours: binary.BigEndian.Uint16(maxpData[8:10]),
+		MaxCompositePoints: binary.BigEndian.Uint16(maxpData[10:12]),
+		MaxCompositeContours: binary.BigEndian.Uint16(maxpData[12:14]),
+		MaxZones: binary.BigEndian.Uint16(maxpData[14:16]),
+		MaxTwilightPoints: binary.BigEndian.Uint16(maxpData[16:18]),
+		MaxStorage: binary.BigEndian.Uint16(maxpData[18:20]),
+		MaxFunctionDefs: binary.BigEndian.Uint16(maxpData[20:22]),
+		MaxInstructionDefs: binary.BigEndian.Uint16(maxpData[22:24]),
+		MaxStackElements: binary.BigEndian.Uint16(maxpData[24:26]),
+		MaxSizeOfInstructions: binary.BigEndian.Uint16(maxpData[26:28]),
+		MaxComponentElements: binary.BigEndian.Uint16(maxpData[28:30]),
+		MaxComponentDepth: binary.BigEndian.Uint16(maxpData[30:32]),
+	}
+	if maxp.MaxZones != 1 && maxp.MaxZones != 2 {
+		return nil, fmt.Errorf("TrueType maxp maxZones %d is invalid; want 1 or 2", maxp.MaxZones)
+	}
 	if maxp.NumGlyphs == 0 {
 		return nil, fmt.Errorf("TrueType maxp declares zero glyphs")
 	}
