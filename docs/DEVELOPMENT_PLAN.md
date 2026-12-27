@@ -3475,3 +3475,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Expand path bounds conservatively for stroke width and miter joins.
 - Reject overflow or invalid rectangles created by stroke expansion.
 - Add regression coverage using finite input coordinates and widths whose combined bounds overflow floating-point range.
+
+
+## 131. Enforce aggregate DisplayList path and clipping budgets
+
+- Apply one segment limit to the painted path and all active clipping regions rather than resetting the limit for each clip.
+- Count implicit fill/clip closure edges as generated geometry.
+- Return a resource-limit error when the combined flattened geometry exceeds the configured per-path budget.
+- Add regression coverage where each contour fits independently but their aggregate exceeds the limit.
