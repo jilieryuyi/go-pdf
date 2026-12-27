@@ -216,11 +216,13 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 					if closed { joinCount=len(segs) }
 					for ji:=0;ji<joinCount;ji++ {
 						prevIndex,nextIndex:=ji,ji+1
-						vertex:=points[ji+1]
+						var vertex geometry.Point
 						if closed {
 							prevIndex=(ji+len(segs)-1)%len(segs)
 							nextIndex=ji
 							vertex=points[ji]
+						} else {
+							vertex=points[ji+1]
 						}
 						prev:=segs[prevIndex]
 						next:=segs[nextIndex]
