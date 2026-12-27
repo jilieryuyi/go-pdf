@@ -4055,3 +4055,14 @@ No source implementation is considered integrated merely because it appears in t
 - Align the Type 0 range regression fixture with its asserted first CID (41), then assert 41/42/43 for the three consecutive source codes.
 - Do not add one in `LookupCID` or while parsing the range; that would shift every valid CID range and break compatibility.
 - Status: regression fixture and architecture note committed; execution remains pending local Go test access.
+
+
+## 191. CIDFont horizontal width model
+
+- Parse the CIDFont `/W` array in both standard forms: `firstCID [w1 ... wn]` and `firstCID lastCID width`.
+- Parse optional `/DW`; when absent, use the PDF default width 1000.
+- Preserve constant-width ranges compactly and retain explicit array widths only for the entries supplied by the file; use sorted ranges and binary search for lookup.
+- Reject malformed array structure, non-integral or out-of-range CIDs, descending/overlapping intervals, negative/non-finite widths, and explicit width entry counts exceeding configurable `MaxEntries`.
+- Accept already-resolved syntax objects only. PDF indirect-reference resolution, font dictionary assembly, vertical `/W2` and `/DW2`, and text positioning remain separate integration work.
+- Regression tests cover both /W forms, default behavior, malformed input, overlap, integer overflow, and resource budget boundaries.
+- Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
