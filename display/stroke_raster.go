@@ -74,7 +74,32 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	if path.MiterLimit<0 || math.IsNaN(path.MiterLimit) || math.IsInf(path.MiterLimit,0) { return fmt.Errorf("invalid stroke miter limit") }
 	radius:=path.StrokeWidth/2
 	if !finitePositive(radius) || math.IsInf(radius*radius,0) { return fmt.Errorf("stroke radius is outside the supported numeric range") }
-	if path.MiterLimit>0 && math.IsInf(path.MiterLimit*radius,0) { return fmt.Errorf("stroke miter extent overflows") }
+	if path.MiterLimit > 0 && math.IsInf(path.MiterLimit*radius, 0) {
+		return fmt.Errorf("stroke miter extent overflows")
+	}
+	extent := radius
+	if path.LineJoin == LineJoinMiter {
+		miterLimit := path.MiterLimit
+		if miterLimit == 0 {
+			miterLimit = 10
+		}
+		extent *= miterLimit
+	}
+	if !finitePositive(extent) {
+		return fmt.Errorf("stroke expansion is outside the supported numeric range")
+	}
+	// Validate the largest possible stroke expansion before allocating derived
+	// geometry or clearing the caller's destination. This prevents finite input
+	// coordinates from overflowing when caps or joins are constructed.
+	for _, contour := range path.Contours {
+		for _, point := range contour.Points {
+			if !finitePoint(point) ||
+				!finitePoint(geometry.Point{X: point.X - extent, Y: point.Y - extent}) ||
+				!finitePoint(geometry.Point{X: point.X + extent, Y: point.Y + extent}) {
+				return fmt.Errorf("stroke expansion overflows floating-point coordinates")
+			}
+		}
+	}
 	contours:=make([][]geometry.Point,0,len(path.Contours))
 	closedFlags:=make([]bool,0,len(path.Contours))
 	for _, contour:=range path.Contours {
@@ -94,10 +119,22 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		segments[i]=make([]strokeSegment,0,count)
 		for j:=0;j<count;j++ {
 			a,b:=points[j%len(points)],points[(j+1)%len(points)]
-			dx,dy:=b.X-a.X,b.Y-a.Y
-			length:=math.Hypot(dx,dy)
-			if length==0 { continue }
-			segments[i]=append(segments[i],strokeSegment{a:a,b:b,length:length,dx:dx/length,dy:dy/length})
+			dx, dy := b.X-a.X, b.Y-a.Y
+			if math.IsNaN(dx) || math.IsNaN(dy) || math.IsInf(dx, 0) || math.IsInf(dy, 0) {
+				return fmt.Errorf("stroke segment delta overflows floating-point range")
+			}
+			length := math.Hypot(dx, dy)
+			if math.IsNaN(length) || math.IsInf(length, 0) {
+				return fmt.Errorf("stroke segment length overflows floating-point range")
+			}
+			if length == 0 {
+				continue
+			}
+			unitX, unitY := dx/length, dy/length
+			if math.IsNaN(unitX) || math.IsNaN(unitY) || math.IsInf(unitX, 0) || math.IsInf(unitY, 0) {
+				return fmt.Errorf("stroke segment direction is not finite")
+			}
+			segments[i] = append(segments[i], strokeSegment{a: a, b: b, length: length, dx: unitX, dy: unitY})
 		}
 	}
 	clipPolygons:=make([][][]geometry.Point,len(path.ActiveClips))
