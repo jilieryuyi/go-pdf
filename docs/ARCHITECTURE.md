@@ -1272,3 +1272,11 @@ segmentation it verifies matching run topology, finite coordinates, no
 zero-length adjacent edges, and output accounting within the geometry budget.
 Numerical-precision and resource-budget rejections remain valid outcomes for
 adversarial inputs.
+
+
+### Dash phase periodicity
+
+The stroke dash fuzz target checks that adding two complete dash periods
+preserves the exact segmented on-runs, their open/closed topology, and every
+generated coordinate. Its bounded binary-fraction inputs keep this
+metamorphic comparison exact.
