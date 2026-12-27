@@ -2,6 +2,8 @@ package syntax
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -104,6 +106,26 @@ func TestReferenceResolverEnforcesAggregateCopyBudget(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "copied byte budget exceeded") {
 		t.Fatalf("copy budget error = %v, want copied byte budget exceeded", err)
+	}
+}
+
+func TestReferenceResolverResolveObjectContextCancellation(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj (value) endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := resolver.ResolveObjectContext(ctx, Reference{ObjectNumber: 1}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled resolution error = %v, want context.Canceled", err)
+	}
+	if objects.CachedObjects() != 0 {
+		t.Fatalf("canceled before traversal but cached %d objects", objects.CachedObjects())
+	}
+	if _, err := resolver.ResolveObjectContext(nil, Null{}); err == nil || !strings.Contains(err.Error(), "nil context") {
+		t.Fatalf("nil context error = %v", err)
 	}
 }
 
