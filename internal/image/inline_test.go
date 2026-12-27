@@ -1,6 +1,9 @@
 package image
 
 import (
+	"bytes"
+	"compress/zlib"
+	"fmt"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
@@ -37,7 +40,7 @@ func TestInspectInlineImagePackedRowsAndMask(t *testing.T) {
 func TestInspectInlineImageIndexedColorSpace(t *testing.T) {
 	spec, err := InspectInlineImage(syntax.Dictionary{
 		"W": syntax.Number(4), "H": syntax.Number(1), "BPC": syntax.Number(4),
-		"CS": syntax.Array{syntax.Name("Indexed"), syntax.Name("DeviceRGB"), syntax.Number(15), syntax.String{0, 1, 2}},
+		"CS": syntax.Array{syntax.Name("Indexed"), syntax.Name("DeviceRGB"), syntax.Number(15), syntax.String(make([]byte, 48))},
 	}, InlineOptions{})
 	if err != nil { t.Fatal(err) }
 	if spec.ColorSpace != "Indexed" || spec.Components != 1 || spec.RowBytes != 2 {
@@ -83,5 +86,77 @@ func FuzzInspectInlineImage(f *testing.F) {
 			"Width": syntax.Number(width), "Height": syntax.Number(height),
 			"BitsPerComponent": syntax.Number(bits), "ColorSpace": syntax.Name(space),
 		}, InlineOptions{MaxPixels: 1<<20, MaxSampleBytes: 8<<20})
+	})
+}
+
+func TestParseInlineFiltersAliasesAndDecodeParms(t *testing.T) {
+	filters, err := ParseInlineFilters(syntax.Dictionary{
+		"F": syntax.Array{syntax.Name("Fl"), syntax.Name("AHx")},
+		"DP": syntax.Array{
+			syntax.Dictionary{"Predictor": syntax.Number(11), "Colors": syntax.Number(3), "Columns": syntax.Number(1), "BitsPerComponent": syntax.Number(8)},
+			syntax.Null{},
+		},
+	})
+	if err != nil { t.Fatal(err) }
+	if len(filters) != 2 || filters[0].Name != "FlateDecode" || filters[1].Name != "ASCIIHexDecode" {
+		t.Fatalf("filters = %+v", filters)
+	}
+	if filters[0].Predictor != 11 || filters[0].Colors != 3 || filters[0].Columns != 1 || filters[0].BitsPerComponent != 8 {
+		t.Fatalf("DecodeParms not applied: %+v", filters[0])
+	}
+}
+
+func TestParseInlineFiltersRejectsMismatchedAndInvalidParameters(t *testing.T) {
+	tests := []syntax.Dictionary{
+		{"F": syntax.Array{syntax.Name("Fl"), syntax.Name("AHx")}, "DP": syntax.Array{syntax.Null{}}},
+		{"F": syntax.Name("DCTDecode")},
+		{"F": syntax.Name("Fl"), "DP": syntax.Dictionary{"EarlyChange": syntax.Number(2)}},
+		{"F": syntax.Name("Fl"), "DP": syntax.Dictionary{"Unknown": syntax.Number(1)}},
+		{"F": syntax.Array{syntax.Name("Fl"), syntax.Number(3)}},
+	}
+	for i, dictionary := range tests {
+		t.Run(fmt.Sprintf("case-%d", i), func(t *testing.T) {
+			if _, err := ParseInlineFilters(dictionary); err == nil { t.Fatal("expected error") }
+		})
+	}
+}
+
+func TestDecodeInlineSamplesFlateAndPNGDecodeParms(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	_, _ = writer.Write([]byte{10, 10, 10, 10})
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	dictionary := syntax.Dictionary{
+		"W": syntax.Number(3), "H": syntax.Number(1), "BPC": syntax.Number(8), "CS": syntax.Name("RGB"),
+		"F": syntax.Name("Fl"), "DP": syntax.Dictionary{
+			"Predictor": syntax.Number(11), "Colors": syntax.Number(3), "Columns": syntax.Number(1), "BitsPerComponent": syntax.Number(8),
+		},
+	}
+	spec, samples, err := DecodeInlineSamples(dictionary, encoded.Bytes(), DecodeOptions{})
+	if err != nil { t.Fatal(err) }
+	if spec.SampleBytes != 3 || !bytes.Equal(samples, []byte{10, 20, 30}) {
+		t.Fatalf("spec=%+v samples=%v", spec, samples)
+	}
+}
+
+func TestDecodeInlineSamplesChecksDecodedLengthAndEncodedBudget(t *testing.T) {
+	dictionary := syntax.Dictionary{"W": syntax.Number(2), "H": syntax.Number(1), "BPC": syntax.Number(8), "CS": syntax.Name("G")}
+	if _, _, err := DecodeInlineSamples(dictionary, []byte{1}, DecodeOptions{}); err == nil {
+		t.Fatal("expected decoded sample length mismatch")
+	}
+	if _, _, err := DecodeInlineSamples(dictionary, []byte{1, 2}, DecodeOptions{MaxEncodedBytes: 1}); err == nil {
+		t.Fatal("expected encoded byte budget error")
+	}
+}
+
+func FuzzParseInlineFilters(f *testing.F) {
+	f.Add("Fl", "AHx", uint8(11))
+	f.Add("LZW", "RL", uint8(2))
+	f.Fuzz(func(t *testing.T, first, second string, predictor uint8) {
+		if len(first) > 32 || len(second) > 32 { t.Skip() }
+		_, _ = ParseInlineFilters(syntax.Dictionary{
+			"Filter": syntax.Array{syntax.Name(first), syntax.Name(second)},
+			"DecodeParms": syntax.Array{syntax.Dictionary{"Predictor": syntax.Number(predictor)}, syntax.Null{}},
+		})
 	})
 }
