@@ -1,0 +1,132 @@
+package font
+
+import (
+	"bytes"
+	"encoding/binary"
+	"testing"
+)
+
+func compositeGlyphFixture(flags uint16, componentGID uint16, args []byte, transform []int16, instructions []byte) []byte {
+	data := make([]byte, 10)
+	binary.BigEndian.PutUint16(data[:2], 0xFFFF)
+	binary.BigEndian.PutUint16(data[6:8], 100)
+	binary.BigEndian.PutUint16(data[8:10], 100)
+	var record [4]byte
+	binary.BigEndian.PutUint16(record[:2], flags)
+	binary.BigEndian.PutUint16(record[2:], componentGID)
+	data = append(data, record[:]...)
+	data = append(data, args...)
+	for _, value := range transform {
+		var raw [2]byte
+		binary.BigEndian.PutUint16(raw[:], uint16(value))
+		data = append(data, raw[:]...)
+	}
+	if flags&trueTypeCompositeHaveInstructions != 0 {
+		var length [2]byte
+		binary.BigEndian.PutUint16(length[:], uint16(len(instructions)))
+		data = append(data, length[:]...)
+		data = append(data, instructions...)
+	}
+	return data
+}
+
+func parseCompositeFixture(t *testing.T, glyphData []byte, opts TrueTypeCompositeOptions) (*TrueTypeCompositeGlyph, error) {
+	t.Helper()
+	// The fixture has three glyphs; only glyph zero is composite.
+	offset := len(glyphData) / 2
+	locaData := make([]byte, 8)
+	binary.BigEndian.PutUint16(locaData[2:4], uint16(offset))
+	binary.BigEndian.PutUint16(locaData[4:6], uint16(offset))
+	binary.BigEndian.PutUint16(locaData[6:8], uint16(offset))
+	data, metrics := makeLocaFixture(0, locaData, uint32(len(glyphData)))
+	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
+	copy(data[glyfOffset:glyfOffset+uint32(len(glyphData))], glyphData)
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	loca, err := ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil { t.Fatal(err) }
+	return ParseTrueTypeCompositeGlyph(sfnt, loca, 0, opts)
+}
+
+func TestParseTrueTypeCompositeGlyphXYAndTransform(t *testing.T) {
+	glyph := compositeGlyphFixture(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveXYScale,
+		7,
+		[]byte{0xFF, 0xFE, 0x00, 0x03},
+		[]int16{8192, -4096},
+		nil,
+	)
+	parsed, err := parseCompositeFixture(t, glyph, TrueTypeCompositeOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(parsed.Components) != 1 { t.Fatalf("got %d components", len(parsed.Components)) }
+	component := parsed.Components[0]
+	if component.GlyphID != 7 || component.Arg1 != -2 || component.Arg2 != 3 || !component.ArgsAreXY {
+		t.Fatalf("unexpected component arguments: %+v", component)
+	}
+	if component.XX != 0.5 || component.YY != -0.25 || component.XY != 0 || component.YX != 0 {
+		t.Fatalf("unexpected component transform: %+v", component)
+	}
+}
+
+func TestParseTrueTypeCompositeGlyphPointArgumentsAndMatrix(t *testing.T) {
+	glyph := compositeGlyphFixture(
+		trueTypeCompositeHaveMatrix,
+		2,
+		[]byte{4, 9},
+		[]int16{16384, 4096, -2048, 8192},
+		nil,
+	)
+	parsed, err := parseCompositeFixture(t, glyph, TrueTypeCompositeOptions{})
+	if err != nil { t.Fatal(err) }
+	component := parsed.Components[0]
+	if component.ArgsAreXY || component.ParentPoint != 4 || component.ComponentPoint != 9 {
+		t.Fatalf("unexpected point arguments: %+v", component)
+	}
+	if component.XX != 1 || component.XY != 0.25 || component.YX != -0.125 || component.YY != 0.5 {
+		t.Fatalf("unexpected 2x2 transform: %+v", component)
+	}
+}
+
+func TestParseTrueTypeCompositeGlyphInstructionsAndLimits(t *testing.T) {
+	glyph := compositeGlyphFixture(
+		trueTypeCompositeArgsXY|trueTypeCompositeHaveInstructions,
+		1,
+		[]byte{2, 3},
+		nil,
+		[]byte{0xAA, 0xBB},
+	)
+	parsed, err := parseCompositeFixture(t, glyph, TrueTypeCompositeOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(parsed.Instructions) != 2 || parsed.Instructions[0] != 0xAA {
+		t.Fatalf("unexpected instructions: %v", parsed.Instructions)
+	}
+	if _, err := parseCompositeFixture(t, glyph, TrueTypeCompositeOptions{MaxComponents: 0}); err != nil {
+		t.Fatalf("default component limit rejected one component: %v", err)
+	}
+	if _, err := parseCompositeFixture(t, glyph, TrueTypeCompositeOptions{MaxInstructionBytes: 1}); err == nil {
+		t.Fatal("expected instruction budget rejection")
+	}
+}
+
+func TestParseTrueTypeCompositeGlyphRejectsMalformedRecords(t *testing.T) {
+	tests := []struct {
+		name string
+		data []byte
+		opts TrueTypeCompositeOptions
+	}{
+		{"truncated component header", append(make([]byte, 10), 1, 2)},
+		{"truncated arguments", compositeGlyphFixture(trueTypeCompositeArgWords, 1, []byte{0}, nil, nil)},
+		{"conflicting transforms", compositeGlyphFixture(trueTypeCompositeHaveScale|trueTypeCompositeHaveMatrix, 1, []byte{0, 0}, nil, nil)},
+		{"reserved flags", compositeGlyphFixture(0x4000, 1, []byte{0, 0}, nil, nil)},
+		{"component limit", compositeGlyphFixture(trueTypeCompositeMore, 1, []byte{0, 0}, nil, nil)},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			opts := test.opts
+			if test.name == "component limit" { opts.MaxComponents = 1 }
+			if _, err := parseCompositeFixture(t, test.data, opts); err == nil {
+				t.Fatal("expected malformed composite glyph rejection")
+			}
+		})
+	}
+}
