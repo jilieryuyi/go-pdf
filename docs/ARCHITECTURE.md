@@ -1578,3 +1578,8 @@ Setting both offset-mode flags is rejected as malformed.
 ## TrueType metrics and loca cross-validation
 
 Metric-aware integer and precise glyph expansion require the loca glyph count to equal maxp.numGlyphs from the supplied TrueType metrics. This prevents combining an outline index with a metric profile describing a different glyph set; both entry points share the same preflight check.
+
+
+## TrueType horizontal phantom-point inheritance
+
+Metric-aware expansion carries the selected component's left and right horizontal phantom points through its component matrix and XY placement. The composite advance width is derived from the transformed phantom-point distance, and its left side bearing is derived from the composite xMin and transformed left phantom point. Point-attached USE_MY_METRICS placement is rejected until the resolver can obtain the required assembled parent-point translation.

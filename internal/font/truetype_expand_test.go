@@ -570,3 +570,16 @@ func TestExpandTrueTypeGlyphWithMetricsRejectsLocaMetricsGlyphCountMismatch(t *t
 		t.Fatal("expected loca/maxp glyph-count mismatch to be rejected")
 	}
 }
+
+func TestExpandTrueTypeGlyphWithMetricsTransformsSelectedComponentPhantoms(t *testing.T) {
+	child := simpleGlyphFixture()
+	parent := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeUseMyMetrics|trueTypeCompositeHaveScale, 0, []byte{0, 4, 0, 0}, []int16{8192})
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil { t.Fatal(err) }
+	_, metric, err := ExpandTrueTypeGlyphWithMetrics(sfnt, loca, metrics, 1, TrueTypeGlyphExpansionOptions{})
+	if err != nil { t.Fatal(err) }
+	if metric.AdvanceWidth != 250 || metric.LeftSideBearing != -9 {
+		t.Fatalf("transformed phantom metric = %+v; want advance 250 and lsb -9", metric)
+	}
+}
