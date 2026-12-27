@@ -1,0 +1,67 @@
+package font
+
+import (
+	"testing"
+)
+
+func TestParseCMapUnicodeAndCIDMappings(t *testing.T) {
+	data := []byte(`/CMapName /Test-H def
+1 begincodespacerange
+<00> <ff>
+endcodespacerange
+2 beginbfchar
+<01> <0041>
+<02> <D83DDE00>
+endbfchar
+1 beginbfrange
+<10> <12> <0061>
+endbfrange
+1 begincidchar
+<01> 7
+endcidchar
+1 begincidrange
+<20> <22> 100
+endcidrange
+`)
+	c, err := ParseCMap(data, CMapOptions{})
+	if err != nil { t.Fatal(err) }
+	if c.Name() != "Test-H" { t.Fatalf("name = %q", c.Name()) }
+	for _, tt := range []struct{ code []byte; want string }{{[]byte{1},"A"},{[]byte{2},"😀"},{[]byte{0x10},"a"},{[]byte{0x11},"b"},{[]byte{0x12},"c"}} {
+		got,ok:=c.LookupUnicode(tt.code);if !ok||got!=tt.want{t.Errorf("LookupUnicode(%x) = %q,%v; want %q",tt.code,got,ok,tt.want)}
+	}
+	if got,ok:=c.LookupCID([]byte{1});!ok||got!=7{t.Fatalf("cidchar = %d,%v",got,ok)}
+	if got,ok:=c.LookupCID([]byte{0x21});!ok||got!=101{t.Fatalf("cidrange = %d,%v",got,ok)}
+	if got,n,ok:=c.ReadCode([]byte{0x11,0x22});!ok||n!=1||len(got)!=1||got[0]!=0x11{t.Fatalf("ReadCode = %x,%d,%v",got,n,ok)}
+}
+
+func TestParseCMapLongestCodespaceAndBfrangeArray(t *testing.T) {
+	data:=[]byte(`2 begincodespacerange <00> <7f> <8100> <81ff> endcodespacerange
+1 beginbfrange <8100> <8102> [<0041> <0042> <0043>] endbfrange`)
+	c,err:=ParseCMap(data,CMapOptions{});if err!=nil{t.Fatal(err)}
+	if got,n,ok:=c.ReadCode([]byte{0x81,0x01});!ok||n!=2||string(got)!=string([]byte{0x81,0x01}){t.Fatalf("two-byte code = %x,%d,%v",got,n,ok)}
+	for i,want:=range []string{"A","B","C"}{got,ok:=c.LookupUnicode([]byte{0x81,byte(i)});if !ok||got!=want{t.Errorf("array mapping %d = %q,%v",i,got,ok)}}
+	copySpaces:=c.CodeSpaces();copySpaces[0].Low[0]=0xff
+	if c.MatchCode([]byte{0x01})!=true{t.Fatal("CodeSpaces exposed internal storage")}
+}
+
+func TestParseCMapRejectsMalformedAndOverBudgetInput(t *testing.T) {
+	tests:=[][]byte{
+		[]byte("1 begincodespacerange <00> <ff> endbfchar"),
+		[]byte("1 begincodespacerange <00> <ff> endcodespacerange 1 beginbfchar <01> <D800> endbfchar"),
+		[]byte("1 begincodespacerange <00> <ff> endcodespacerange 1 beginbfrange <01> <ff> [<0041>] endbfrange"),
+		[]byte("1 begincodespacerange <00> <ff> endcodespacerange 2 beginbfchar <01> <0041> endbfchar"),
+		[]byte("1 begincodespacerange <0000> <ff> endcodespacerange"),
+		[]byte("1 begincodespacerange <02> <01> endcodespacerange"),
+	}
+	for i,data:=range tests{if _,err:=ParseCMap(data,CMapOptions{});err==nil{t.Errorf("case %d: expected error",i)}}
+	if _,err:=ParseCMap([]byte("1 begincodespacerange <00> <ff> endcodespacerange"),CMapOptions{MaxInputBytes:8});err==nil{t.Fatal("expected input budget error")}
+	if _,err:=ParseCMap([]byte("2 begincodespacerange <00> <ff> <01> <02> endcodespacerange"),CMapOptions{MaxEntries:1});err==nil{t.Fatal("expected entry budget error")}
+	if _,err:=ParseCMap([]byte("1 begincodespacerange <00> <ff> endcodespacerange 1 beginbfrange <01> <ff> [<0041>] endbfrange"),CMapOptions{MaxArrayItems:4});err==nil{t.Fatal("expected array budget error")}
+}
+
+func TestParseCMapRejectsOverlappingRangesAndInvalidUseCMap(t *testing.T) {
+	data:=[]byte(`1 begincodespacerange <00> <ff> endcodespacerange
+2 beginbfrange <10> <20> <0041> <20> <30> <0051> endbfrange`)
+	if _,err:=ParseCMap(data,CMapOptions{});err==nil{t.Fatal("expected overlapping ranges error")}
+	if _,err:=ParseCMap([]byte("usecmap"),CMapOptions{});err==nil{t.Fatal("expected usecmap name error")}
+}
