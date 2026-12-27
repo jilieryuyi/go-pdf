@@ -64,6 +64,20 @@ func RasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix,
 	if !ok {
 		return fmt.Errorf("image-to-target transform is not invertible")
 	}
+	// Validate the extreme sample centers before mutating dst. Affine
+	// coordinates are bounded by these corners over the rectangular tile.
+	corners := [...]geometry.Point{
+		{X: float64(tile.X)+0.5, Y: float64(tile.Y)+0.5},
+		{X: float64(tile.X+tile.Width)-0.5, Y: float64(tile.Y)+0.5},
+		{X: float64(tile.X+tile.Width)-0.5, Y: float64(tile.Y+tile.Height)-0.5},
+		{X: float64(tile.X)+0.5, Y: float64(tile.Y+tile.Height)-0.5},
+	}
+	for _, corner := range corners {
+		source := inverse.Transform(corner)
+		if math.IsNaN(source.X) || math.IsNaN(source.Y) || math.IsInf(source.X, 0) || math.IsInf(source.Y, 0) {
+			return fmt.Errorf("inverse image transform produces non-finite tile coordinates")
+		}
+	}
 	for y := 0; y < tile.Height; y++ {
 		for x := 0; x < tile.Width; x++ {
 			target := geometry.Point{X: float64(tile.X+x)+0.5, Y: float64(tile.Y+y)+0.5}
@@ -98,4 +112,17 @@ func compositePixelOver(dst, source []byte) {
 		dst[channel] = uint8((numerator+alphaNumerator/2)/alphaNumerator)
 	}
 	dst[3] = uint8((alphaNumerator+127)/255)
+}
+
+
+// RasterizeImageCommandRGBA rasterizes the image carried by a KindImage
+// display command using that command's image-to-target transform.
+func RasterizeImageCommandRGBA(dst []byte, command Command, tile Tile) error {
+	if command.Kind != KindImage {
+		return fmt.Errorf("display command kind %d is not an image", command.Kind)
+	}
+	if command.Image == nil {
+		return fmt.Errorf("image display command has no image data")
+	}
+	return RasterizeImageRGBA(dst, command.Image, command.Transform, tile)
 }
