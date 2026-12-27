@@ -194,6 +194,26 @@ func TestGlyphFlattenCapturedStrokeUsesDisplayListStyle(t *testing.T) {
 	}
 }
 
+func TestGlyphFlattenCapturedZeroWidthStrokeUsesHairlineRasterizer(t *testing.T) {
+	glyph := &Glyph{
+		Stroke: true, StrokeWidth: 0,
+		Segments: []GlyphSegment{
+			{Kind: GlyphMove, End: geometry.Point{X: 1, Y: 1.5}},
+			{Kind: GlyphLine, End: geometry.Point{X: 4, Y: 1.5}},
+			{Kind: GlyphClose},
+		},
+	}
+	path, err := glyph.FlattenCapturedStroke(0.1, 8)
+	if err != nil { t.Fatal(err) }
+	if path.StrokeWidth != 0 { t.Fatalf("captured hairline width = %v, want 0", path.StrokeWidth) }
+	mask := make([]byte, 5*4)
+	if err := RasterizePathStrokeMask(path, geometry.Identity(), Tile{Width: 5, Height: 4},
+		StrokeRasterOptions{SamplesPerAxis: 4}, mask); err != nil {
+		t.Fatalf("rasterize captured glyph hairline: %v", err)
+	}
+	if mask[1*5+2] == 0 { t.Fatalf("captured glyph hairline produced no coverage: %v", mask) }
+}
+
 func TestGlyphFlattenPreservesActiveTextClips(t *testing.T) {
 	glyph := &Glyph{
 		Clip: true,
