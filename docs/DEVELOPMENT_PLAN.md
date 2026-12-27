@@ -2811,3 +2811,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - ParseXRefChain 不再把合法 /XRefStm 一律视为不支持。
 - 新增 hybrid table + stream 的合并测试，验证 type-2 和 xref stream 自身条目，以及非法偏移拒绝。
 - 需要后续对照更多 hybrid-reference 样本验证条目冲突优先级；当前合并策略为仅填补传统表缺失项。
+
+
+---
+
+## 59. CI 工作目录路径兼容性修正
+
+- 移除 job 级别的默认 working-directory，避免 Runner 在启动 run step 前额外解析绝对工作目录。
+- 移除 Bash 脚本中对 Windows 风格 `GITHUB_WORKSPACE` 字符串的 `cd` 和目录存在性检查；由 GitHub Actions 在 checkout 后提供的默认工作目录执行步骤。
+- Workspace preflight 直接检查当前目录中的 `go.mod`，并输出 PWD、GITHUB_WORKSPACE 和 Git 仓库根目录，保留诊断信息。
+- 该调整消除了 Bash 对 Windows 路径反斜杠的二次解释风险；但由于 GitHub Actions 仍全部 queued，尚不能确认用户报告的 path 错误已消除，需等待 Runner 实际执行日志。
