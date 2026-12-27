@@ -92,7 +92,7 @@ func FuzzStrokeDashContoursProducesFiniteBoundedRuns(f *testing.F) {
 
 		// The generated geometry is periodic in phase. These binary-fraction
 		// inputs make adding one complete period exactly representable.
-		period, err := validateStrokeDashPattern(pattern, phase)
+		period, err = validateStrokeDashPattern(pattern, phase)
 		if err != nil {
 			t.Fatalf("generated valid pattern rejected: %v", err)
 		}
