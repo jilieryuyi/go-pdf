@@ -56,6 +56,8 @@ func TestDecodePredictors(t *testing.T) {
 
 func TestDecodeRejectsMalformedAndUnsupportedFilters(t *testing.T) {
 	if _, err := Decode([]byte("61"), []Filter{{Name:"ASCIIHexDecode"}}, 16); err == nil { t.Fatal("expected missing ASCIIHex terminator") }
+	if _, err := Decode([]byte("61>junk"), []Filter{{Name:"ASCIIHexDecode"}}, 16); err == nil { t.Fatal("expected trailing ASCIIHex data rejection") }
+	if _, err := Decode([]byte("61>junk"), []Filter{{Name:"ASCII85Decode"}}, 16); err == nil { t.Fatal("expected missing ASCII85 terminator rejection") }
 	if _, err := Decode([]byte("data"), []Filter{{Name:"LZWDecode"}}, 16); err == nil { t.Fatal("expected unsupported filter") }
 	if _, err := Decode([]byte("data"), nil, 0); err == nil { t.Fatal("expected invalid budget") }
 }
