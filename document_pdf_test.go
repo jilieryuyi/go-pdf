@@ -166,7 +166,9 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	if len(operations) != 13 || operations[0].Name != "q" || operations[1].Name != "Q" || operations[2].Name != "q" || operations[11].Name != "cm" || operations[12].Name != "Q" {
 		t.Fatalf("parsed page operations = %#v", operations)
 	}
-	events, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 64})
+	// Both page content streams are decoded by this operation; the combined
+	// decoded payload is larger than the single-stream 64-byte allowance above.
+	events, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 256})
 	if err != nil { t.Fatal(err) }
 	if len(events) != 13 || events[0].Operator != "q" || events[0].StackDepth != 1 || events[1].Operator != "Q" || events[1].StackDepth != 0 || events[2].Operator != "q" || events[2].StackDepth != 1 || events[11].Operator != "cm" || events[11].StackDepth != 1 || events[12].Operator != "Q" || events[12].StackDepth != 0 {
 		t.Fatalf("graphics-state trace = %#v", events)
