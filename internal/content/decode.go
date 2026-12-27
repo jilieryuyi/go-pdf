@@ -18,9 +18,7 @@ type Filter struct {
 }
 
 // Decode applies a supported PDF filter chain with a strict decoded-byte budget.
-// Supported filters are FlateDecode, ASCIIHexDecode, and ASCII85Decode.
-// Decode applies a supported PDF filter chain with a strict decoded-byte budget.
- // Supported filters are FlateDecode, ASCIIHexDecode, and ASCII85Decode.
+// Supported filters are FlateDecode, ASCIIHexDecode, ASCII85Decode, and RunLengthDecode.
 func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error) {
 	return DecodeWithBudget(data, filters, maxOutputBytes, nil)
 }
