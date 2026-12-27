@@ -1124,3 +1124,6 @@ Stroke join triangle classification uses a scale-normalized orientation determin
 
 
 Round-join hit testing avoids raw squared-distance arithmetic. It uses `math.Hypot` for the radius check, then scales the point-to-vertex vector before evaluating the two outer-sector cross-product signs. This prevents finite large coordinates from producing `Inf > Inf` false negatives or overflowing sector products while preserving the existing outer-sector-only join semantics.
+
+
+Miter joins are constructed from the normalized sum of the adjacent unit segment directions. The miter length ratio is `2 / |prev + next|`; this avoids the ill-conditioned division of two line-intersection determinants for near-reversing segments. The miter limit is checked before expanding the vertex, and non-finite or unrepresentable expansion falls back to the bevel wedge. The turn sign uses an FMA determinant.
