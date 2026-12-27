@@ -49,7 +49,7 @@ func TestParseType0FontDictionaryStreamsAndMetrics(t *testing.T) {
 	descendant := dict["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary)
 	descendant["W"] = syntax.Array{syntax.Number(3), syntax.Array{syntax.Number(500)}}
 	descendant["W2"] = syntax.Array{syntax.Number(3), syntax.Array{syntax.Number(-900), syntax.Number(250), syntax.Number(700)}}
-	descendant["CIDToGIDMap"] = syntax.Stream{Data: []byte{0, 4, 0, 5}}
+	descendant["CIDToGIDMap"] = syntax.Stream{Data: []byte{0, 4, 0, 0, 0, 0, 0, 5}}
 	dict["DescendantFonts"] = syntax.Array{descendant}
 	dict["Encoding"] = syntax.Stream{Data: []byte("1 begincodespacerange <0000> <ffff> endcodespacerange 1 begincidchar <0003> 3 endcidchar")}
 	dict["ToUnicode"] = syntax.Stream{Data: []byte("1 begincodespacerange <0000> <ffff> endcodespacerange 1 beginbfchar <0003> <0042> endbfchar")}
