@@ -1,0 +1,187 @@
+package font
+
+import (
+	"errors"
+	"fmt"
+	"math"
+)
+
+// TrueTypePreciseGlyphPoint retains transformed design-unit coordinates as
+// float64 instead of rounding each composite component to int16.
+type TrueTypePreciseGlyphPoint struct {
+	X, Y float64
+	OnCurve bool
+}
+
+// TrueTypePreciseGlyph is the fractional-coordinate counterpart of
+// TrueTypeGlyph. Contour endpoints retain the same zero-based indexing.
+type TrueTypePreciseGlyph struct {
+	NumberOfContours int16
+	Points []TrueTypePreciseGlyphPoint
+	ContourEnds []uint16
+	XMin, YMin, XMax, YMax int16
+	Instructions []byte
+}
+
+// TrueTypePreciseGlyphPath converts a precise glyph into closed quadratic
+// contours without discarding fractional coordinates.
+func TrueTypePreciseGlyphPath(glyph *TrueTypePreciseGlyph) (*TrueTypePath, error) {
+	if glyph == nil {
+		return nil, fmt.Errorf("TrueType precise glyph is nil")
+	}
+	if glyph.NumberOfContours < 0 || len(glyph.ContourEnds) != int(glyph.NumberOfContours) {
+		return nil, fmt.Errorf("TrueType precise glyph contour metadata does not match contour count")
+	}
+	path := &TrueTypePath{Segments: make([]TrueTypePathSegment, 0, len(glyph.Points)+len(glyph.ContourEnds))}
+	start := 0
+	for contourIndex, endValue := range glyph.ContourEnds {
+		end := int(endValue)
+		if end < start || end >= len(glyph.Points) {
+			return nil, fmt.Errorf("TrueType precise contour %d endpoint %d is invalid for %d points", contourIndex, end, len(glyph.Points))
+		}
+		segments, err := trueTypePreciseContourPath(glyph.Points[start:end+1])
+		if err != nil {
+			return nil, fmt.Errorf("TrueType precise contour %d: %w", contourIndex, err)
+		}
+		path.Segments = append(path.Segments, segments...)
+		start = end + 1
+	}
+	if start != len(glyph.Points) {
+		return nil, fmt.Errorf("TrueType precise glyph has %d unassigned trailing points", len(glyph.Points)-start)
+	}
+	return path, nil
+}
+
+func trueTypePreciseContourPath(points []TrueTypePreciseGlyphPoint) ([]TrueTypePathSegment, error) {
+	if len(points) == 0 {
+		return nil, fmt.Errorf("contour has no points")
+	}
+	toPath := func(p TrueTypePreciseGlyphPoint) TrueTypePathPoint {
+		return TrueTypePathPoint{X:p.X, Y:p.Y}
+	}
+	midpoint := func(a,b TrueTypePreciseGlyphPoint) TrueTypePathPoint {
+		return TrueTypePathPoint{X:(a.X+b.X)/2, Y:(a.Y+b.Y)/2}
+	}
+	first,last := points[0],points[len(points)-1]
+	startPoint := TrueTypePathPoint{}
+	index := 0
+	if first.OnCurve {
+		startPoint=toPath(first); index=1
+	} else if last.OnCurve {
+		startPoint=toPath(last)
+	} else {
+		startPoint=midpoint(last,first)
+	}
+	segments:=[]TrueTypePathSegment{{Kind:TrueTypePathMove,End:startPoint}}
+	current:=startPoint
+	consumed:=0
+	for consumed<len(points) {
+		point:=points[index%len(points)]
+		if point.OnCurve {
+			next:=toPath(point)
+			if next!=current { segments=append(segments,TrueTypePathSegment{Kind:TrueTypePathLine,End:next}) }
+			current=next; index++; consumed++; continue
+		}
+		next:=points[(index+1)%len(points)]
+		end,advance:=TrueTypePathPoint{},1
+		if next.OnCurve { end=toPath(next); advance=2 } else { end=midpoint(point,next) }
+		segments=append(segments,TrueTypePathSegment{Kind:TrueTypePathQuadratic,Control:toPath(point),End:end})
+		current=end; index+=advance; consumed+=advance
+	}
+	if current!=startPoint { segments=append(segments,TrueTypePathSegment{Kind:TrueTypePathLine,End:startPoint}) }
+	segments=append(segments,TrueTypePathSegment{Kind:TrueTypePathClose})
+	return segments,nil
+}
+
+// ExpandTrueTypeGlyphPrecise expands simple and composite glyphs while
+// retaining fractional coordinates throughout nested component transforms.
+// XY placement is rounded only when ROUND_XY_TO_GRID is set. Coordinates are
+// bounded to avoid non-finite or unreasonable geometry from hostile fonts.
+func ExpandTrueTypeGlyphPrecise(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTypeGlyphExpansionOptions) (*TrueTypePreciseGlyph,error) {
+	if sfnt==nil || loca==nil { return nil,fmt.Errorf("TrueType precise glyph expansion requires SFNT and loca") }
+	if opts.MaxGlyphBytes<=0 { opts.MaxGlyphBytes=defaultTrueTypeMaxGlyphBytes }
+	if opts.MaxPoints<=0 { opts.MaxPoints=defaultTrueTypeMaxPoints }
+	if opts.MaxContours<=0 { opts.MaxContours=defaultTrueTypeMaxContours }
+	if opts.MaxInstructionBytes<=0 { opts.MaxInstructionBytes=defaultTrueTypeMaxInstructions }
+	if opts.MaxComponentsPerGlyph<=0 { opts.MaxComponentsPerGlyph=defaultTrueTypeMaxComponents }
+	if opts.MaxDepth<=0 { opts.MaxDepth=defaultTrueTypeMaxCompositeDepth }
+	if opts.MaxTotalComponents<=0 { opts.MaxTotalComponents=defaultTrueTypeMaxTotalComponents }
+	if opts.MaxTotalPoints<=0 { opts.MaxTotalPoints=defaultTrueTypeMaxPoints }
+	state:=trueTypePreciseExpansionState{sfnt:sfnt,loca:loca,opts:opts,active:make(map[uint16]bool)}
+	return state.expand(gid,0)
+}
+
+type trueTypePreciseExpansionState struct {
+	sfnt *SFNT
+	loca *TrueTypeLoca
+	opts TrueTypeGlyphExpansionOptions
+	active map[uint16]bool
+	totalComponents,totalPoints int
+}
+
+func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypePreciseGlyph,error) {
+	if depth>s.opts.MaxDepth { return nil,fmt.Errorf("TrueType precise expansion exceeds depth limit %d",s.opts.MaxDepth) }
+	if s.active[gid] { return nil,fmt.Errorf("TrueType precise composite cycle at GID %d",gid) }
+	if _,_,ok:=s.loca.GlyphRange(gid); !ok { return nil,fmt.Errorf("TrueType glyph ID %d is out of range",gid) }
+	s.active[gid]=true; defer delete(s.active,gid)
+	glyph,err:=ParseTrueTypeGlyph(s.sfnt,s.loca,gid,TrueTypeGlyphOptions{MaxGlyphBytes:s.opts.MaxGlyphBytes,MaxPoints:s.opts.MaxPoints,MaxContours:s.opts.MaxContours,MaxInstructionBytes:s.opts.MaxInstructionBytes})
+	if err==nil {
+		if len(glyph.Points)>s.opts.MaxTotalPoints-s.totalPoints { return nil,fmt.Errorf("TrueType precise expansion exceeds total point limit %d",s.opts.MaxTotalPoints) }
+		s.totalPoints+=len(glyph.Points)
+		result:=&TrueTypePreciseGlyph{NumberOfContours:glyph.NumberOfContours,ContourEnds:append([]uint16(nil),glyph.ContourEnds...),XMin:glyph.XMin,YMin:glyph.YMin,XMax:glyph.XMax,YMax:glyph.YMax,Instructions:append([]byte(nil),glyph.Instructions...)}
+		result.Points=make([]TrueTypePreciseGlyphPoint,len(glyph.Points))
+		for i,p:=range glyph.Points { result.Points[i]=TrueTypePreciseGlyphPoint{X:float64(p.X),Y:float64(p.Y),OnCurve:p.OnCurve} }
+		return result,nil
+	}
+	if glyph!=nil || !errors.Is(err,errTrueTypeCompositeGlyph) { return nil,err }
+	composite,err:=ParseTrueTypeCompositeGlyph(s.sfnt,s.loca,gid,TrueTypeCompositeOptions{MaxGlyphBytes:s.opts.MaxGlyphBytes,MaxComponents:s.opts.MaxComponentsPerGlyph,MaxInstructionBytes:s.opts.MaxInstructionBytes})
+	if err!=nil { return nil,err }
+	result:=&TrueTypePreciseGlyph{XMin:composite.XMin,YMin:composite.YMin,XMax:composite.XMax,YMax:composite.YMax,Instructions:append([]byte(nil),composite.Instructions...)}
+	for index,component:=range composite.Components {
+		if s.totalComponents>=s.opts.MaxTotalComponents { return nil,fmt.Errorf("TrueType precise expansion exceeds total component limit %d",s.opts.MaxTotalComponents) }
+		s.totalComponents++
+		child,err:=s.expand(component.GlyphID,depth+1)
+		if err!=nil { return nil,fmt.Errorf("expand precise component %d (GID %d) of glyph %d: %w",index,component.GlyphID,gid,err) }
+		placed,err:=placeTrueTypePreciseComponent(result.Points,child.Points,component)
+		if err!=nil { return nil,fmt.Errorf("place precise component %d (GID %d) of glyph %d: %w",index,component.GlyphID,gid,err) }
+		if len(placed)>s.opts.MaxPoints-len(result.Points) { return nil,fmt.Errorf("TrueType precise glyph exceeds point limit %d",s.opts.MaxPoints) }
+		base:=len(result.Points); result.Points=append(result.Points,placed...)
+		for _,end:=range child.ContourEnds {
+			absolute:=base+int(end)
+			if absolute>math.MaxUint16 { return nil,fmt.Errorf("TrueType precise contour endpoint exceeds uint16") }
+			result.ContourEnds=append(result.ContourEnds,uint16(absolute))
+		}
+		if len(result.ContourEnds)>s.opts.MaxContours || len(result.ContourEnds)>math.MaxInt16 { return nil,fmt.Errorf("TrueType precise expansion exceeds contour limit %d",s.opts.MaxContours) }
+	}
+	if len(result.Points)>s.opts.MaxTotalPoints-s.totalPoints { return nil,fmt.Errorf("TrueType precise expansion exceeds total point limit %d",s.opts.MaxTotalPoints) }
+	s.totalPoints+=len(result.Points)
+	result.NumberOfContours=int16(len(result.ContourEnds))
+	return result,nil
+}
+
+func placeTrueTypePreciseComponent(parent,child []TrueTypePreciseGlyphPoint,component TrueTypeCompositeComponent) ([]TrueTypePreciseGlyphPoint,error) {
+	transformed:=make([][2]float64,len(child))
+	for i,p:=range child {
+		x:=p.X*component.XX+p.Y*component.XY
+		y:=p.X*component.YX+p.Y*component.YY
+		if !isFiniteTrueType(x)||!isFiniteTrueType(y)||math.Abs(x)>1<<30||math.Abs(y)>1<<30 { return nil,fmt.Errorf("component transform produced an invalid or excessive coordinate") }
+		transformed[i]=[2]float64{x,y}
+	}
+	dx,dy:=0.0,0.0
+	if component.ArgsAreXY {
+		dx,dy=float64(component.Arg1),float64(component.Arg2)
+		if component.Flags&trueTypeCompositeScaledOffset!=0 { dx,dy=dx*component.XX+dy*component.XY,dx*component.YX+dy*component.YY }
+		if component.Flags&trueTypeCompositeRoundXY!=0 { dx,dy=math.Round(dx),math.Round(dy) }
+	} else {
+		pi,ci:=int(component.ParentPoint),int(component.ComponentPoint)
+		if pi>=len(parent)||ci>=len(transformed) { return nil,fmt.Errorf("point-matching indices parent=%d child=%d exceed available points %d/%d",pi,ci,len(parent),len(transformed)) }
+		dx=parent[pi].X-transformed[ci][0]; dy=parent[pi].Y-transformed[ci][1]
+	}
+	placed:=make([]TrueTypePreciseGlyphPoint,len(child))
+	for i,p:=range child {
+		x,y:=transformed[i][0]+dx,transformed[i][1]+dy
+		if !isFiniteTrueType(x)||!isFiniteTrueType(y)||math.Abs(x)>1<<30||math.Abs(y)>1<<30 { return nil,fmt.Errorf("placed point %d has invalid or excessive coordinate",i) }
+		placed[i]=TrueTypePreciseGlyphPoint{X:x,Y:y,OnCurve:p.OnCurve}
+	}
+	return placed,nil
+}
