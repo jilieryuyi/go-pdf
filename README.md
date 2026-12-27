@@ -316,3 +316,5 @@ Object-stream header parsing validates whether `/N` can fit inside `/First` befo
 Resolver-driven Flate object-stream decoding observes request cancellation between bounded output reads and releases its aggregate decoded-stream reservation when canceled. A synchronous read already in progress remains non-interruptible and is checked immediately after it returns.
 
 Resolver cache byte estimates now account for slice backing capacity in names, strings, arrays, and stream payloads, reducing undercounting when short parsed values retain larger allocations. `CachedBytes` remains an estimate rather than an exact heap measurement.
+
+Resolver cache estimates now inspect Array backing slots through slice capacity, including references beyond the visible length that can remain alive after reslicing. This reduces undercounting of nested allocations retained by cached arrays.
