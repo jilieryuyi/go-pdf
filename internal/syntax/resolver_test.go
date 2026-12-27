@@ -7,7 +7,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-	"time"
 )
 
 func TestObjectResolverReadsAndCachesObject(t *testing.T) {
@@ -352,8 +351,8 @@ func TestObjectResolverReadsIndependentObjectsConcurrently(t *testing.T) {
 // concurrent callers to overlap if duplicate resolution is not coalesced.
 type singleflightReaderAt struct {
 	reader *bytes.Reader
-	mu sync.Mutex
-	reads int
+	mu     sync.Mutex
+	reads  int
 }
 
 func (r *singleflightReaderAt) ReadAt(p []byte, off int64) (int, error) {
