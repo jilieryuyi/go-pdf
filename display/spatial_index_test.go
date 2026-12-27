@@ -105,3 +105,43 @@ func TestSpatialIndexQueryTransformedRejectsInvalidTransform(t *testing.T) {
 		t.Fatal("accepted invalid viewport")
 	}
 }
+
+func TestSpatialIndexQueryWithLimit(t *testing.T) {
+	list:=&List{Commands:[]Command{
+		spatialCommand(0,0,2,2),
+		spatialCommand(1,1,3,3),
+		spatialCommand(2,2,4,4),
+		spatialCommand(20,20,30,30),
+	}}
+	index,err:=NewSpatialIndex(list,0)
+	if err!=nil { t.Fatal(err) }
+	query:=geometry.Rect{Min:geometry.Point{X:0,Y:0},Max:geometry.Point{X:5,Y:5}}
+	got,err:=index.QueryWithLimit(query,3)
+	if err!=nil || !reflect.DeepEqual(got,[]int{0,1,2}) {
+		t.Fatalf("bounded query=%v, err=%v",got,err)
+	}
+	if got,err=index.QueryWithLimit(query,2); !errors.Is(err,ErrSpatialQueryLimit) || got!=nil {
+		t.Fatalf("overflow query=%v, err=%v; want nil result and ErrSpatialQueryLimit",got,err)
+	}
+	if _,err=index.QueryWithLimit(query,0);err==nil {
+		t.Fatal("zero result limit accepted")
+	}
+}
+
+func TestSpatialIndexTransformedQueryWithLimit(t *testing.T) {
+	list:=&List{Commands:[]Command{
+		spatialCommand(0,0,10,10),
+		spatialCommand(1,1,9,9),
+		spatialCommand(20,20,30,30),
+	}}
+	index,err:=NewSpatialIndex(list,0)
+	if err!=nil { t.Fatal(err) }
+	viewport:=geometry.Rect{Min:geometry.Point{X:0,Y:0},Max:geometry.Point{X:10,Y:10}}
+	got,err:=index.QueryTransformedWithLimit(viewport,geometry.Identity(),2)
+	if err!=nil || !reflect.DeepEqual(got,[]int{0,1}) {
+		t.Fatalf("transformed bounded query=%v, err=%v",got,err)
+	}
+	if got,err=index.QueryTransformedWithLimit(viewport,geometry.Identity(),1); !errors.Is(err,ErrSpatialQueryLimit) || got!=nil {
+		t.Fatalf("transformed overflow query=%v, err=%v",got,err)
+	}
+}
