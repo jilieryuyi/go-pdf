@@ -3669,3 +3669,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Exercise outer-sector selection for both clockwise and counterclockwise turns.
 - Assert the opposite quadrant remains outside the stroke in both orientations.
 - Keep the round-join predicate independent of the rasterizer's pixel sampling so orientation errors are localized.
+
+
+## 153. Preserve representable near-collinear stroke joins
+
+- Avoid treating every turn below an arbitrary absolute cross-product threshold as exactly collinear.
+- Retain joins for representable small nonzero turn angles; let geometric construction and the configured miter limit determine the resulting wedge.
+- Add a focused regression for a near-collinear round join whose outer sector remains representable.
