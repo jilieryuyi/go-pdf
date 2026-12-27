@@ -350,3 +350,78 @@ func TestRasterizePathFillMaskRejectsNonFiniteTransformedGeometryBeforeMutation(
 		t.Fatalf("rejected transformed geometry modified destination: %v", dst)
 	}
 }
+
+
+// FuzzRasterizePathFillMaskAffineEquivalence checks that transforming source
+// contours during rasterization produces the same mask as explicitly
+// transforming fill and clip vertices before rasterization.
+func FuzzRasterizePathFillMaskAffineEquivalence(f *testing.F) {
+	f.Add([]byte{32, 0, 0, 32, 0, 0})
+	f.Add([]byte{32, 16, 8, 24, 32, 16})
+	f.Add([]byte{64, 32, 16, 48, 255, 1})
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) > 64 {
+			t.Skip()
+		}
+		at := func(i int) byte {
+			if len(data) == 0 {
+				return 0
+			}
+			return data[i%len(data)]
+		}
+		matrix := geometry.Matrix{
+			A: float64(int8(at(0))) / 32,
+			B: float64(int8(at(1))) / 32,
+			C: float64(int8(at(2))) / 32,
+			D: float64(int8(at(3))) / 32,
+			E: float64(int8(at(4))) / 16,
+			F: float64(int8(at(5))) / 16,
+		}
+		if _, ok := matrix.Inverse(); !ok {
+			t.Skip()
+		}
+
+		path := squarePath(0, 0, 2, 2)
+		path.ActiveClips = []ClipRegion{{Contours: []Contour{{
+			Closed: true,
+			Points: []geometry.Point{{X: 0.25, Y: 0.25}, {X: 1.5, Y: 0.25},
+				{X: 1.5, Y: 1.75}, {X: 0.25, Y: 1.75}},
+		}}}}
+		explicit := *path
+		explicit.Contours = make([]Contour, len(path.Contours))
+		for i, contour := range path.Contours {
+			explicit.Contours[i] = contour
+			explicit.Contours[i].Points = make([]geometry.Point, len(contour.Points))
+			for j, point := range contour.Points {
+				explicit.Contours[i].Points[j] = matrix.Transform(point)
+			}
+		}
+		explicit.ActiveClips = make([]ClipRegion, len(path.ActiveClips))
+		for i, clip := range path.ActiveClips {
+			explicit.ActiveClips[i] = clip
+			explicit.ActiveClips[i].Contours = make([]Contour, len(clip.Contours))
+			for j, contour := range clip.Contours {
+				explicit.ActiveClips[i].Contours[j] = contour
+				explicit.ActiveClips[i].Contours[j].Points = make([]geometry.Point, len(contour.Points))
+				for k, point := range contour.Points {
+					explicit.ActiveClips[i].Contours[j].Points[k] = matrix.Transform(point)
+				}
+			}
+		}
+
+		tile := Tile{X: 0, Y: 0, Width: 8, Height: 8}
+		options := FillRasterOptions{SamplesPerAxis: 2}
+		got, want := make([]byte, tile.Width*tile.Height), make([]byte, tile.Width*tile.Height)
+		if err := RasterizePathFillMask(path, matrix, tile, options, got); err != nil {
+			t.Fatalf("rasterize affine source geometry: %v", err)
+		}
+		if err := RasterizePathFillMask(&explicit, geometry.Identity(), tile, options, want); err != nil {
+			t.Fatalf("rasterize explicitly transformed geometry: %v", err)
+		}
+		for i := range got {
+			if got[i] != want[i] {
+				t.Fatalf("affine mask mismatch at index %d: transformed=%v explicit=%v matrix=%+v", i, got, want, matrix)
+			}
+		}
+	})
+}
