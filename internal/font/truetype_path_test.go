@@ -87,4 +87,31 @@ func TestTrueTypeGlyphPathRejectsInconsistentContours(t *testing.T) {
 	for i, glyph := range tests {
 		if _, err := TrueTypeGlyphPath(glyph); err == nil { t.Fatalf("case %d: expected invalid glyph rejection", i) }
 	}
+
+func TestTrueTypeGlyphPathAllOffCurveAndEmptyGlyph(t *testing.T) {
+	glyph := &TrueTypeGlyph{
+		NumberOfContours: 1,
+		Points: []TrueTypeGlyphPoint{
+			{X: 0, Y: 0, OnCurve: false},
+			{X: 10, Y: 0, OnCurve: false},
+			{X: 10, Y: 10, OnCurve: false},
+		},
+		ContourEnds: []uint16{2},
+	}
+	path, err := TrueTypeGlyphPath(glyph)
+	if err != nil { t.Fatal(err) }
+	quadratics := 0
+	for _, segment := range path.Segments {
+		if segment.Kind == TrueTypePathQuadratic { quadratics++ }
+	}
+	if quadratics != 3 { t.Fatalf("got %d quadratic segments; want 3: %+v", quadratics, path.Segments) }
+	if path.Segments[0].Kind != TrueTypePathMove || path.Segments[len(path.Segments)-1].Kind != TrueTypePathClose {
+		t.Fatalf("all-off-curve contour was not closed: %+v", path.Segments)
+	}
+
+	empty, err := TrueTypeGlyphPath(&TrueTypeGlyph{NumberOfContours: 0})
+	if err != nil { t.Fatal(err) }
+	if len(empty.Segments) != 0 { t.Fatalf("empty glyph produced %d path segments", len(empty.Segments)) }
+}
+
 }
