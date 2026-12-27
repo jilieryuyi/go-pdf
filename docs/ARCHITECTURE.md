@@ -711,3 +711,16 @@ command bounds, transforms, or list membership. Candidate selection is
 conservative: exact path geometry, stroke coverage, and active clipping still
 belong to the backend. The helper selects commands only; it does not rasterize
 or allocate pixel buffers.
+
+
+## Bounded path fill coverage rasterization
+
+The DisplayList backend now has a tile-scoped fill-mask primitive. It inverse-maps
+a regular N×N sample grid from target pixels into default user space, evaluates
+the PDF non-zero or even-odd fill rule, and intersects every captured active
+clip region. The output is an 8-bit coverage mask, not a final color image:
+stroke rasterization, color spaces, alpha compositing, blend modes, and image
+sampling remain separate backend stages. Tile dimensions, destination length,
+sample density, total point-in-path evaluations, and transform validity are
+checked before raster work. Polygon views are prepared once per tile to avoid
+per-sample contour-slice allocations.
