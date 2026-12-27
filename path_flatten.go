@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
@@ -22,6 +23,9 @@ type FlattenedPath struct {
 // transformed page-space units. maxSegments bounds the total number of
 // generated line segments; zero selects a conservative default.
 func (p PathPaint) Flatten(tolerance float64, maxSegments int) (FlattenedPath, error) {
+	if math.IsNaN(tolerance) || math.IsInf(tolerance,0) || tolerance<=0 {
+		return FlattenedPath{},wrapError(ErrInvalidInput,"path","Flatten",fmt.Errorf("flattening tolerance must be finite and positive"))
+	}
 	if maxSegments < 0 {
 		return FlattenedPath{}, wrapError(ErrInvalidInput,"path","Flatten",fmt.Errorf("maximum segment count cannot be negative"))
 	}
