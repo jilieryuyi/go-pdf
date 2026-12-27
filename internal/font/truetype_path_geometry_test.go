@@ -161,6 +161,16 @@ func TestTrueTypePathTransformCancelsEqualRoundedProductsExactly(t *testing.T) {
 	if got != (TrueTypePathPoint{}) {
 		t.Fatalf("equal opposite products should cancel exactly, got %+v", got)
 	}
+
+	translated, err := path.Transform(TrueTypePathTransform{
+		A: 1e16, B: 1e16, C: -1e16, D: -1e16, E: 2, F: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := translated.Segments[0].End; got != (TrueTypePathPoint{X: 2, Y: 2}) {
+		t.Fatalf("translation after exact cancellation = %+v; want {2 2}", got)
+	}
 }
 
 func TestTrueTypePathTransformPreservesCancellationResidual(t *testing.T) {
