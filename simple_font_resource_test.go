@@ -255,6 +255,9 @@ func minimalSimpleFontTrueTypeProgram() []byte {
 	binary.BigEndian.PutUint16(sub[24:26], 0xffc0)
 	binary.BigEndian.PutUint16(sub[26:28], 1)
 	tables["cmap"] = cmap
+	// Reassert the mandatory maxZones field on the final table map entry,
+	// so the serialized SFNT fixture cannot accidentally retain its zero value.
+	binary.BigEndian.PutUint16(tables["maxp"][14:16], 2)
 	tags := []string{"cmap", "glyf", "head", "hhea", "hmtx", "loca", "maxp"}
 	const directorySize = 12 + 16*7
 	out := make([]byte, directorySize)
@@ -314,6 +317,9 @@ func TestDocumentPageSimpleFontLoadsEmbeddedTrueTypeProgram(t *testing.T) {
 	if resource.TrueTypeProgram == nil { t.Fatal("expected embedded TrueType program") }
 	if resource.TrueTypeProgram.SFNT.Flavor() != 0x00010000 || resource.TrueTypeProgram.Metrics.Maxp.NumGlyphs != 2 || resource.TrueTypeProgram.Loca.GlyphCount() != 2 {
 		t.Fatalf("unexpected embedded TrueType indexes: %+v", resource.TrueTypeProgram)
+	}
+	if resource.TrueTypeProgram.Metrics.Maxp.MaxZones != 2 {
+		t.Fatalf("embedded TrueType maxp maxZones = %d, want 2", resource.TrueTypeProgram.Metrics.Maxp.MaxZones)
 	}
 }
 
