@@ -1066,3 +1066,6 @@ TracePageText resolves each named Type 0 font resource at most once per trace ca
 ## Type 0 TrueType glyph DisplayList integration
 
 `BuildPageTextDisplayList` composes bounded page text tracing with the selected Type 0 resource's embedded FontFile2 resolver. Each glyph command retains its encoded code, CID/GID, optional Unicode, font resource, font size, writing mode, and text rendering mode. TrueType quadratic segments are preserved as vector commands; composite outlines use the existing bounded precise expansion path. The text matrix, horizontal text scale, and graphics CTM are applied once to glyph geometry, while the optional page display transform remains on the command. An aggregate outline-segment budget prevents unbounded page command growth. Type 3, CIDFontType0/CFF outlines, text clipping semantics, and missing embedded-font fallback remain explicit unsupported boundaries.
+
+
+The backend-neutral `display.Glyph` command model is covered by focused regression tests that verify glyph identity, paint metadata, and exact quadratic control/end-point preservation. The segment-kind ordering is kept aligned with the normalized TrueType path command sequence.
