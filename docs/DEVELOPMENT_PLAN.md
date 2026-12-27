@@ -4250,3 +4250,14 @@ No source implementation is considered integrated merely because it appears in t
 - Align precise expansion total-point accounting with the established integer expansion semantics: charge decoded leaf points once and do not double-charge composite concatenation.
 - Add regression coverage for nested precise outline + metric inheritance and fractional point-matching alignment.
 - Status: implementation and focused regression tests committed; full-suite execution was reported passing by the user for the immediately preceding revision, not yet rerun for this change.
+
+
+### 209. TrueType precise glyph to PDF user-space conversion
+
+- Add a single conversion boundary that accepts a high-precision outline, its resolved horizontal metric, units-per-em, font size, and baseline origin.
+- Apply the same `fontSize / unitsPerEm` factor to outline points, advance width, and left side bearing to prevent inconsistent text layout and painting scales.
+- Translate outline points to the supplied PDF user-space baseline without mutating source glyph data.
+- Keep the default y-up orientation: TrueType design coordinates and default PDF user space are both y-up; do not introduce an implicit vertical flip.
+- Support signed font sizes for mirroring and zero font size for degenerate output; reject invalid units-per-em and non-finite inputs/results.
+- Add regression coverage for fractional outlines, shared metric scaling, baseline translation, mirroring, zero-size output, and invalid values.
+- Status: implementation and focused regression tests committed; this GitHub-only editing session has not executed Go tests.
