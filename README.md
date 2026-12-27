@@ -157,3 +157,8 @@ public Document.DecodePageContentStream method applies a caller-supplied
 decoded-byte budget and reads one page stream at a time. Unsupported filters
 fail explicitly rather than returning potentially incorrect bytes. This stage
 does not yet implement LZW, RunLength, CCITT, or JPEG/JPX image decoding.
+
+Page content arrays can be decoded and joined with a newline separator using
+Document.DecodePageContents. Its byte budget applies to the final concatenated
+sequence; decoding remains stream-by-stream rather than loading all encoded
+streams into one intermediate buffer.
