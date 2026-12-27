@@ -3068,3 +3068,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - A ReaderAt request may extend beyond the declared source EOF. A conforming ReaderAt returns the available bytes and `io.EOF`; the resolver first attempts to parse those returned bytes, allowing a complete final object to succeed without an unnecessary short-window retry.
 - If parsing still needs bytes and the read ended at EOF, resolution fails with the parser error. The maximum object read budget remains enforced.
 - Confirmed current main contains the corrected malformed-stream fixture (`abcX` after the declared payload) and the correctly aligned 7-byte XRef records. Reports still showing the old fixtures are from a revision preceding commits `d8d25c9` and `784a60a`.
+
+
+## 85. Reference traversal fixtures preserve PDF token boundaries
+
+- Updated the shared reference-resolver test fixture builder to insert a line break between independently-authored indirect objects when concatenating them into one ReaderAt source.
+- Without a delimiter, the final `endobj` keyword of one fixture and the next object's number can merge into a single lexer keyword (for example, `endobj2`), causing object parsing to fail before cycle/depth/object-budget traversal is exercised.
+- The fixture now represents a valid concatenated PDF object sequence, so cycle and traversal-budget tests validate the reference resolver rather than malformed lexical input.
+- Reconfirmed that the current main progressive object reader requests its configured doubling windows without clamping them to the remaining file length. A report showing a final request of 12305 bytes is therefore not from this implementation revision.
