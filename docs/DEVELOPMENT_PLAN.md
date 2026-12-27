@@ -2661,3 +2661,28 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 ### 48.3 下一批交付
 
 优先实现 Resolver 的渐进式 ReaderAt 读取窗口：从小窗口开始，在对象边界未完整落入窗口时受控扩容，最终严格受 `MaxObjectBytes` 约束；同时确保 Stream 数据和绝对偏移正确。随后再接入受控间接引用解析、Catalog 与 Page Tree。
+
+
+---
+
+## 49. Phase 1 第九批落地：ObjectResolver 渐进式 ReaderAt 窗口
+
+### 49.1 本批实现
+
+- `ResolverOptions` 新增 `InitialReadBytes`，默认 4 KiB；非正值采用默认值，且不会超过 `MaxObjectBytes`。
+- Resolver 不再对每个对象一次性分配默认 16 MiB 缓冲区，而是先读取 4 KiB；解析失败且仍有可读预算时，按 2 倍窗口扩容。
+- 每次窗口均从 XRef 指定的对象绝对偏移重新读取；窗口上限同时受单对象预算和文件剩余字节数限制。
+- 只有成功解析且对象号/generation 身份校验通过后才进行缓存。
+- 保留 Stream 的精确 `/Length` 解析语义；扩容成功后 Stream.Data 仍指向最终读取窗口，DataOffset、IndirectObject.Offset/End 转换为文件绝对偏移。
+- 增加 ReaderAt 请求大小测试，验证小对象只请求初始窗口、大对象按 4/8/16 KiB 扩容、配置最大值不被突破，以及跨偏移 Stream 数据不损坏。
+
+### 49.2 当前边界
+
+- 扩容过程中每次尝试都会重新分配更大的窗口；旧窗口可等待 GC 回收，尚未实现复用缓冲区或累计分配预算。
+- 这是按对象边界提前停止的有界读取窗口，不是零拷贝，也不是大型 Stream 的分块消费；成功解析 Stream 时完整原始数据仍保存在最终窗口中。
+- Parser 当前以普通错误表达部分截断情形，因此 Resolver 在解析失败时采用有界扩容；畸形输入最坏仍可能消耗配置的整个单对象读取预算。
+- 尚未在本地执行完整 Go 测试；需要 CI 矩阵实际结果验收。
+
+### 49.3 下一批交付
+
+优先建立带访问预算的间接引用解析上下文：统一对象解析总量、引用深度、循环引用检测和跨对象缓存访问；随后解引用 Trailer Root，建立 Catalog 与 Page Tree 遍历，并处理 MediaBox/CropBox/Rotate 等页面树继承属性。

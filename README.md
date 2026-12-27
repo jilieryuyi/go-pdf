@@ -95,3 +95,13 @@ Objects larger than the entire cache budget are returned without being cached.
 The byte count is an accounting estimate rather than an exact Go heap measure;
 per-object read-window allocation is still separately bounded by
 `MaxObjectBytes` (default 16 MiB).
+
+
+### Progressive object reads
+
+`ObjectResolver` now starts each object read with a 4 KiB `ReaderAt` window
+(default) and doubles it only when the object parser needs more input. The
+window is capped by `MaxObjectBytes` (default 16 MiB) and the remaining file
+length. Small objects therefore avoid allocating the former fixed 16 MiB
+buffer. This is bounded progressive buffering, not yet zero-copy or streaming
+consumption of large Stream payloads.

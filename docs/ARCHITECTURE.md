@@ -124,3 +124,12 @@ make check
 - 单个对象估算保留大小超过整个缓存预算时，仍返回解析结果，但不写入缓存，避免一次大对象清空缓存。
 - `CachedBytes` 暴露当前估算缓存占用。该数值是按对象内容和容器开销估算的预算值，不等同于 Go runtime heap 精确值。
 - 缓存估算覆盖间接对象、字典键、Name/String、数组、嵌套对象和 Stream 原始数据；采用饱和算术避免预算计算溢出。
+
+
+## Phase 1：ObjectResolver 渐进式 ReaderAt 窗口（第九批实现）
+
+- `ResolverOptions.InitialReadBytes` 默认 4 KiB；解析窗口不足时按倍数增长，最大不超过 `MaxObjectBytes`（默认 16 MiB）及文件剩余长度。
+- 小对象在首次窗口内完成解析，不再为每个对象固定分配 16 MiB。
+- 每次扩容重新从对象绝对偏移调用 ReaderAt，成功后才缓存结果；失败窗口不会进入缓存。
+- Stream 的解析仍由声明的直接 `/Length` 决定边界，渐进窗口扩容后保留完整原始 Stream.Data，并将对象和 Stream 偏移转换为文件绝对偏移。
+- 窗口是有界缓冲策略，不等同于大型 Stream 的分块消费或零拷贝；解析期间的累计分配和最终 Stream.Data 常驻仍需后续优化。

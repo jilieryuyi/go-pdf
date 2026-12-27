@@ -8,10 +8,11 @@ import (
 	"sync"
 )
 
-// ResolverOptions bounds the bytes read for one indirect object and the
-// number and estimated retained size of parsed objects in the cache.
+// ResolverOptions bounds per-object reads and the number and estimated
+// retained size of parsed objects in the cache.
 type ResolverOptions struct {
 	Parser           ParserOptions
+	InitialReadBytes int64
 	MaxObjectBytes   int64
 	MaxCachedObjects int
 	MaxCachedBytes   int64
@@ -47,6 +48,12 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	if opts.MaxObjectBytes > int64(^uint(0)>>1) {
 		opts.MaxObjectBytes = int64(^uint(0) >> 1)
 	}
+	if opts.InitialReadBytes <= 0 {
+		opts.InitialReadBytes = 4 << 10
+	}
+	if opts.InitialReadBytes > opts.MaxObjectBytes {
+		opts.InitialReadBytes = opts.MaxObjectBytes
+	}
 	if opts.MaxCachedObjects <= 0 {
 		opts.MaxCachedObjects = 4096
 	}
@@ -65,10 +72,11 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	}, nil
 }
 
-// Resolve reads, parses, and identity-checks one indirect object. Results are
-// cached by object number and generation. The cache uses LRU eviction and
-// enforces both object-count and estimated retained-byte limits. Returned
-// values (including Stream.Data) must be treated as read-only.
+// Resolve reads, parses, and identity-checks one indirect object. It starts
+// with InitialReadBytes and doubles the ReaderAt window only when the parser
+// needs more input. Every attempt is bounded by MaxObjectBytes and EOF. Results
+// are cached by object number and generation using count- and byte-bounded LRU.
+// Returned values (including Stream.Data) must be treated as read-only.
 func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -90,42 +98,72 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	if entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 || entry.Offset > uint64(^uint(0)>>1) {
 		return IndirectObject{}, fmt.Errorf("object %d offset %d is outside file", ref.ObjectNumber, entry.Offset)
 	}
-	remaining := r.size - int64(entry.Offset)
-	readSize := r.opts.MaxObjectBytes
-	if remaining < readSize {
-		readSize = remaining
-	}
-	if readSize <= 0 {
-		return IndirectObject{}, io.ErrUnexpectedEOF
-	}
-	data := make([]byte, int(readSize))
-	n, err := r.source.ReadAt(data, int64(entry.Offset))
-	if err != nil && err != io.EOF {
-		return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, err)
-	}
-	if n == 0 {
-		return IndirectObject{}, io.ErrUnexpectedEOF
-	}
-	data = data[:n]
-	object, err := ParseIndirectObjectPrefix(data, r.opts.Parser)
+
+	object, err := r.readObject(ref, entry.Offset)
 	if err != nil {
-		return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, entry.Offset, err)
+		return IndirectObject{}, err
 	}
-	if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
-		return IndirectObject{}, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", entry.Offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
-	}
-	if uint64(object.End) > uint64(n) {
-		return IndirectObject{}, fmt.Errorf("object %d parsed range exceeds read window", ref.ObjectNumber)
-	}
-	base := int(entry.Offset)
-	maxInt := int(^uint(0) >> 1)
-	if object.Offset > maxInt-base || object.End > maxInt-base {
-		return IndirectObject{}, fmt.Errorf("object %d source range exceeds platform integer range", ref.ObjectNumber)
-	}
-	object.Offset += base
-	object.End += base
 	r.cacheObject(ref, object)
 	return object, nil
+}
+
+func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObject, error) {
+	remaining := r.size - int64(offset)
+	window := r.opts.InitialReadBytes
+	if window > remaining {
+		window = remaining
+	}
+	for {
+		data := make([]byte, int(window))
+		n, readErr := r.source.ReadAt(data, int64(offset))
+		if readErr != nil && readErr != io.EOF {
+			return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
+		}
+		if n == 0 {
+			return IndirectObject{}, io.ErrUnexpectedEOF
+		}
+		data = data[:n]
+
+		object, parseErr := ParseIndirectObjectPrefix(data, r.opts.Parser)
+		if parseErr == nil {
+			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
+				return IndirectObject{}, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
+			}
+			if uint64(object.End) > uint64(n) {
+				return IndirectObject{}, fmt.Errorf("object %d parsed range exceeds read window", ref.ObjectNumber)
+			}
+			base := int(offset)
+			maxInt := int(^uint(0) >> 1)
+			if object.Offset > maxInt-base || object.End > maxInt-base {
+				return IndirectObject{}, fmt.Errorf("object %d source range exceeds platform integer range", ref.ObjectNumber)
+			}
+			object.Offset += base
+			object.End += base
+			return object, nil
+		}
+
+		// A short ReaderAt read accompanied by EOF means the backing source
+		// ended before its declared size; retrying with a larger window cannot
+		// recover the missing bytes.
+		if n < int(window) && readErr == io.EOF {
+			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
+		}
+		if window >= r.opts.MaxObjectBytes || window >= remaining {
+			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d within %d-byte limit: %w", ref.ObjectNumber, offset, window, parseErr)
+		}
+
+		next := window * 2
+		if next < window || next > r.opts.MaxObjectBytes {
+			next = r.opts.MaxObjectBytes
+		}
+		if next > remaining {
+			next = remaining
+		}
+		if next <= window {
+			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
+		}
+		window = next
+	}
 }
 
 func (r *ObjectResolver) cacheObject(ref Reference, object IndirectObject) {
@@ -166,7 +204,7 @@ func (r *ObjectResolver) CachedBytes() int64 {
 }
 
 func estimateIndirectObjectSize(object IndirectObject) int64 {
-	size := int64(64) // indirect-object and cache-entry bookkeeping
+	size := int64(64)
 	switch value := object.Value.(type) {
 	case Stream:
 		size = addSaturated(size, estimateDictionarySize(value.Dictionary))

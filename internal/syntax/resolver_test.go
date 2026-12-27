@@ -146,3 +146,131 @@ func TestParseIndirectObjectPrefixAllowsFollowingObjects(t *testing.T) {
 		t.Fatalf("prefix end = %d", got.End)
 	}
 }
+
+
+type countingReaderAt struct {
+	reader *bytes.Reader
+	requests []int
+}
+
+func (r *countingReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	r.requests = append(r.requests, len(p))
+	return r.reader.ReadAt(p, off)
+}
+
+func TestObjectResolverUsesSmallWindowForSmallObjects(t *testing.T) {
+	data := append([]byte("1 0 obj null endobj"), bytes.Repeat([]byte(" "), 64<<10)...)
+	source := &countingReaderAt{reader: bytes.NewReader(data)}
+	xref := XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}
+	resolver, err := NewObjectResolver(source, int64(len(data)), xref, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if len(source.requests) != 1 || source.requests[0] != 4<<10 {
+		t.Fatalf("ReaderAt request sizes = %v, want one 4096-byte read", source.requests)
+	}
+}
+
+func TestObjectResolverGrowsWindowForLargeObjects(t *testing.T) {
+	payload := bytes.Repeat([]byte("x"), 12<<10)
+	data := append([]byte("2 0 obj ("), payload...)
+	data = append(data, []byte(") endobj")...)
+	source := &countingReaderAt{reader: bytes.NewReader(data)}
+	xref := XRefTable{Entries: map[uint32]XRefEntry{
+		2: {Kind: XRefInUse, Offset: 0},
+	}}
+	resolver, err := NewObjectResolver(source, int64(len(data)), xref, ResolverOptions{
+		MaxObjectBytes: 20 << 10,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := resolver.Resolve(Reference{ObjectNumber: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	value, ok := got.Value.(String)
+	if !ok || len(value) != len(payload) {
+		t.Fatalf("parsed string length = %d (type %T), want %d", len(value), got.Value, len(payload))
+	}
+	want := []int{4 << 10, 8 << 10, 16 << 10}
+	if len(source.requests) != len(want) {
+		t.Fatalf("ReaderAt request sizes = %v, want %v", source.requests, want)
+	}
+	for i := range want {
+		if source.requests[i] != want[i] {
+			t.Fatalf("ReaderAt request sizes = %v, want %v", source.requests, want)
+		}
+	}
+}
+
+func TestObjectResolverProgressiveWindowHonorsMaximum(t *testing.T) {
+	payload := bytes.Repeat([]byte("z"), 12<<10)
+	data := append([]byte("3 0 obj ("), payload...)
+	data = append(data, []byte(") endobj")...)
+	source := &countingReaderAt{reader: bytes.NewReader(data)}
+	xref := XRefTable{Entries: map[uint32]XRefEntry{
+		3: {Kind: XRefInUse, Offset: 0},
+	}}
+	resolver, err := NewObjectResolver(source, int64(len(data)), xref, ResolverOptions{
+		InitialReadBytes: 2 << 10,
+		MaxObjectBytes:   6 << 10,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 3}); err == nil {
+		t.Fatal("expected object read limit error")
+	}
+	for _, size := range source.requests {
+		if size > 6<<10 {
+			t.Fatalf("ReaderAt request %d exceeds configured maximum", size)
+		}
+	}
+	if len(source.requests) == 0 || source.requests[len(source.requests)-1] != 6<<10 {
+		t.Fatalf("ReaderAt request sizes = %v, want final 6144-byte window", source.requests)
+	}
+}
+
+func TestObjectResolverStreamWindowPreservesAbsoluteOffsets(t *testing.T) {
+	prefix := []byte("% object prefix\n")
+	streamData := bytes.Repeat([]byte{0, 0xff, 'x'}, 3000)
+	objectBytes := append([]byte("4 0 obj\n<< /Length "), []byte(fmt.Sprint(len(streamData)))...)
+	objectBytes = append(objectBytes, []byte(" >>\nstream\n")...)
+	objectBytes = append(objectBytes, streamData...)
+	objectBytes = append(objectBytes, []byte("\nendstream\nendobj")...)
+	data := append(prefix, objectBytes...)
+	source := &countingReaderAt{reader: bytes.NewReader(data)}
+	xref := XRefTable{Entries: map[uint32]XRefEntry{
+		4: {Kind: XRefInUse, Offset: uint64(len(prefix))},
+	}}
+	resolver, err := NewObjectResolver(source, int64(len(data)), xref, ResolverOptions{
+		MaxObjectBytes: 32 << 10,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := resolver.Resolve(Reference{ObjectNumber: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, ok := got.Value.(Stream)
+	if !ok {
+		t.Fatalf("object value = %T, want Stream", got.Value)
+	}
+	if !bytes.Equal(stream.Data, streamData) {
+		t.Fatal("stream data changed during progressive reads")
+	}
+	expectedDataOffset := len(prefix) + bytes.Index(objectBytes, streamData)
+	if stream.DataOffset+len(prefix) != expectedDataOffset {
+		t.Fatalf("absolute stream data offset = %d, want %d", stream.DataOffset+len(prefix), expectedDataOffset)
+	}
+	if got.Offset != len(prefix) {
+		t.Fatalf("object offset = %d, want %d", got.Offset, len(prefix))
+	}
+}
