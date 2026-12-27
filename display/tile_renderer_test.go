@@ -82,10 +82,13 @@ func TestRenderTilesEmptyAndRejectsNilCallback(t *testing.T) {
 	if called { t.Fatal("callback invoked for empty tile list") }
 }
 
-func TestRenderTilesUsesFreshZeroedBuffers(t *testing.T) {
+func TestRenderTilesClearsReusedWorkerBuffers(t *testing.T) {
 	tiles := []Tile{{Index: 0, Width: 2, Height: 1}, {Index: 1, Width: 2, Height: 1}}
 	err := RenderTiles(context.Background(), tiles, TileRenderOptions{MaxWorkers: 1, MaxBufferBytes: 16, BytesPerPixel: 4},
 		func(_ context.Context, tile Tile, buffer []byte) error {
+			if cap(buffer) != len(buffer) {
+				return errors.New("tile buffer capacity exposes storage outside the tile")
+			}
 			for i, b := range buffer {
 				if b != 0 {
 					return errors.New("tile buffer was not zero initialized")
