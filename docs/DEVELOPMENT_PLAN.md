@@ -3654,3 +3654,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Keep the one-unit, pixel-boundary fixture as the explicit 50% coverage regression.
 - This isolates paint compositing and full-coverage behavior from antialiasing edge behavior without changing production rasterization.
 - Verify the full suite after the fixture correction; do not infer success from source inspection.
+
+
+## 151. Restrict round stroke joins to the outer sector
+
+- Replace full-disk round-join coverage with the circular sector between the adjacent segments' outer offset normals.
+- Preserve segment-body coverage on the inner side of a turn.
+- Add a focused geometric regression proving the outer sector is included and the opposite, non-stroke sector is excluded.
+- Keep miter and bevel join handling unchanged.
