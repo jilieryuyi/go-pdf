@@ -55,3 +55,12 @@ make check
 3. 包依赖方向明确。
 4. CI 在 Linux、Windows、macOS 运行。
 5. 下一阶段先实现 Lexer、Parser 的最小可测闭环，再接 XRef。
+
+## Phase 1：Syntax Lexer（第一批实现）
+
+- `internal/syntax` 提供字节级 Lexer，不假定 PDF 字符串或 Name 是 UTF-8。
+- Token 保留原始字节范围（Offset/End）和原始切片；Name、Literal String、Hex String 同时提供解码后的字节。
+- 已覆盖 PDF 空白/注释、数字、Name 的 `#xx` 转义、嵌套字面字符串、反斜杠转义/八进制转义/行续接、十六进制字符串、数组与字典定界符及普通关键字。
+- 单个 Token 默认限制为 16 MiB，可通过 LexerOptions 调整。
+- 当前 Lexer 输入是调用方提供的字节切片；尚未接入 Document.ReaderAt 的分块扫描，也尚未完成 Parser、间接对象、Stream 边界和 XRef。
+- 词法错误包含字节偏移；严格/兼容模式的差异策略将在 Parser 层统一实现。
