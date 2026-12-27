@@ -1654,3 +1654,16 @@ buffers, and verifies that the final packed sample length matches the validated
 dimensions. This does not decode DCT/JPEG, JPX/JPEG2000, or JBIG2
 image codecs, resolve indirect/named color spaces, convert samples to pixels,
 or perform image rendering.
+
+
+### Inline-image sample-to-pixel conversion
+
+`ConvertInlineSamples` expands validated packed samples to row-major RGBA8
+under an explicit output-byte ceiling. It handles DeviceGray, DeviceRGB,
+DeviceCMYK, and Indexed palettes; reads 1/2/4/8/16-bit samples with per-row
+padding; and applies the optional Decode array before device-color conversion.
+Indexed lookup tables are bounded by their declared high index. Image masks
+are rejected at this boundary because their paint color is supplied by the
+graphics state, not by the image dictionary. This layer does not resolve
+indirect objects or named color spaces and does not decode JPEG-family/JBIG2
+image codecs.
