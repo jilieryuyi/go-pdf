@@ -115,3 +115,76 @@ func (f *Type0Font) ReadGlyph(data []byte) (Type0Glyph, int, bool) {
 	}
 	return glyph, consumed, true
 }
+
+
+// Type0PDFGlyph joins a resolved Type 0 character with its TrueType outline
+// and PDF text-space displacement values converted to user-space units.
+type Type0PDFGlyph struct {
+	Glyph Type0Glyph
+	Outline *TrueTypePDFGlyph
+	AdvanceX float64
+	AdvanceY float64
+	VerticalOriginX float64
+	VerticalOriginY float64
+}
+
+// ResolveTrueTypeGlyph resolves one encoded Type 0 character through CID and
+// GID mapping, expands its precise TrueType outline (including USE_MY_METRICS),
+// and converts it to PDF user space. PDF CID widths remain authoritative for
+// text displacement; the embedded TrueType hmtx metric supplies the outline's
+// left side bearing. The returned consumed count identifies the source-code
+// prefix even when later outline resolution fails.
+func (f *Type0Font) ResolveTrueTypeGlyph(
+	data []byte,
+	sfnt *SFNT,
+	loca *TrueTypeLoca,
+	outlineMetrics *TrueTypeMetrics,
+	fontSize float64,
+	baseline TrueTypePathPoint,
+	opts TrueTypeGlyphExpansionOptions,
+) (Type0PDFGlyph, int, error) {
+	if f == nil {
+		return Type0PDFGlyph{}, 0, fmt.Errorf("Type 0 font is nil")
+	}
+	if sfnt == nil || loca == nil || outlineMetrics == nil {
+		return Type0PDFGlyph{}, 0, fmt.Errorf("Type 0 TrueType resolution requires SFNT, loca, and outline metrics")
+	}
+	if !isFiniteTrueType(fontSize) {
+		return Type0PDFGlyph{}, 0, fmt.Errorf("Type 0 font size is not finite")
+	}
+	glyph, consumed, ok := f.ReadGlyph(data)
+	if !ok {
+		return Type0PDFGlyph{}, 0, fmt.Errorf("Type 0 source code cannot be resolved to a character and GID")
+	}
+	if !glyph.HasGID {
+		return Type0PDFGlyph{}, consumed, fmt.Errorf("Type 0 CID %d has no TrueType GID mapping", glyph.CID)
+	}
+	precise, metric, err := ExpandTrueTypeGlyphPreciseWithMetrics(sfnt, loca, outlineMetrics, glyph.GID, opts)
+	if err != nil {
+		return Type0PDFGlyph{}, consumed, fmt.Errorf("expand Type 0 CID %d GID %d: %w", glyph.CID, glyph.GID, err)
+	}
+	outline, err := TrueTypePreciseGlyphToPDF(precise, metric, outlineMetrics.Head.UnitsPerEm, fontSize, baseline)
+	if err != nil {
+		return Type0PDFGlyph{}, consumed, fmt.Errorf("convert Type 0 CID %d GID %d outline: %w", glyph.CID, glyph.GID, err)
+	}
+	widthScale := fontSize / 1000
+	advanceX := glyph.Width * widthScale
+	advanceY := glyph.Vertical.AdvanceY * widthScale
+	originX := glyph.Vertical.OriginX * widthScale
+	originY := glyph.Vertical.OriginY * widthScale
+	if !isFiniteTrueType(advanceX) || !isFiniteTrueType(advanceY) ||
+		!isFiniteTrueType(originX) || !isFiniteTrueType(originY) {
+		return Type0PDFGlyph{}, consumed, fmt.Errorf("Type 0 CID %d metric conversion produced a non-finite value", glyph.CID)
+	}
+	// PDF /W and /DW define text displacement. Do not substitute the
+	// embedded TrueType hmtx advance, which may differ from the PDF metric.
+	outline.AdvanceWidth = advanceX
+	return Type0PDFGlyph{
+		Glyph: glyph,
+		Outline: outline,
+		AdvanceX: advanceX,
+		AdvanceY: advanceY,
+		VerticalOriginX: originX,
+		VerticalOriginY: originY,
+	}, consumed, nil
+}
