@@ -251,8 +251,11 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 		if err != nil {
 			return XRefTable{}, err
 		}
-		if !isIntegerToken(countToken) || countToken.Number < 0 || countToken.Number > float64(opts.MaxEntries) {
+		if !isIntegerToken(countToken) || countToken.Number < 0 || countToken.Number > math.MaxUint32 {
 			return XRefTable{}, fmt.Errorf("invalid xref subsection count at byte %d", countToken.Offset)
+		}
+		if countToken.Number > float64(opts.MaxEntries) {
+			return XRefTable{}, fmt.Errorf("%w: xref subsection count exceeds entry budget %d", ErrResourceLimit, opts.MaxEntries)
 		}
 		count := uint64(countToken.Number)
 		if startObject+count > uint64(math.MaxUint32)+1 {
