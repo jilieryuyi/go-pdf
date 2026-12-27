@@ -31,6 +31,8 @@ func ParsePredefinedCMap(name string) (*PredefinedCMap, error) {
 			High: []byte{0xff, 0xff},
 		}},
 		cidRanges: []cidRange{{low: low, high: high, start: 0}},
+		writingMode: func() int { if name == "Identity-V" { return 1 }; return 0 }(),
+		writingModeSet: true,
 	}
 	return &PredefinedCMap{
 		CMap:     cmap,
