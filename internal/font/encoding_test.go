@@ -126,3 +126,19 @@ func TestGlyphUnicodeTableIsSortedAndComplete(t *testing.T) {
 		}
 	}
 }
+
+func TestGlyphNameToUnicodeEscapedPunctuation(t *testing.T) {
+	tests := []struct {
+		name string
+		want string
+	}{
+		{`\"`, `"`},
+		{`\\`, `\`},
+	}
+	for _, tt := range tests {
+		got, ok := GlyphNameToUnicode(tt.name)
+		if !ok || got != tt.want {
+			t.Errorf("GlyphNameToUnicode(%q) = %q, %v; want %q, true", tt.name, got, ok, tt.want)
+		}
+	}
+}
