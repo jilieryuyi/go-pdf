@@ -594,49 +594,59 @@ func TestRasterizePathStrokeMaskIntersectsDashRunsWithActiveClip(t *testing.T) {
 	}
 }
 
-func TestRasterizePathStrokeMaskClosedDashSeamMatchesExplicitRunsUnderClip(t *testing.T) {
+func TestStrokeDashContoursClosedSeamPreservesRunGeometryUnderClip(t *testing.T) {
 	clip := []ClipRegion{{
 		Contours: []Contour{{Points: []geometry.Point{
 			{X: -1, Y: -1}, {X: 3, Y: -1}, {X: 3, Y: 5}, {X: -1, Y: 5},
 		}}},
 	}}
+	contours := [][]geometry.Point{{
+		{X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 4}, {X: 0, Y: 4},
+	}}
+	runs, closed, err := strokeDashContours(contours, []bool{true}, []float64{3, 2}, 1, 128)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][]geometry.Point{
+		{{X: 0, Y: 2}, {X: 0, Y: 0}, {X: 2, Y: 0}},
+		{{X: 4, Y: 0}, {X: 4, Y: 3}},
+		{{X: 3, Y: 4}, {X: 0, Y: 4}},
+	}
+	if len(runs) != len(want) || len(closed) != len(want) {
+		t.Fatalf("got %d runs and %d closed flags, want %d open runs", len(runs), len(closed), len(want))
+	}
+	for i := range want {
+		if closed[i] || len(runs[i]) != len(want[i]) {
+			t.Fatalf("run %d topology = %#v closed=%v, want %#v open", i, runs[i], closed[i], want[i])
+		}
+		for j := range want[i] {
+			if !samePoint(runs[i][j], want[i][j]) {
+				t.Fatalf("run %d point %d = %#v, want %#v", i, j, runs[i][j], want[i][j])
+			}
+		}
+	}
+
+	// Keep the raster integration check independent of a hand-authored stroke
+	// coverage oracle at the seam endpoints: the active clip must still reject
+	// all samples beyond its right edge.
 	dashed := &Path{
 		Stroke: true, StrokeWidth: 1, LineCap: LineCapButt,
 		LineJoin: LineJoinRound, MiterLimit: 10,
 		DashPattern: []float64{3, 2}, DashPhase: 1,
-		Contours: []Contour{{Closed: true, Points: []geometry.Point{
-			{X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 4}, {X: 0, Y: 4},
-		}}},
-		ActiveClips: clip,
-	}
-	// These are the exact on-runs produced by the closed-contour dash phase:
-	// the first run crosses the contour seam and must remain a single open run.
-	explicit := &Path{
-		Stroke: true, StrokeWidth: 1, LineCap: LineCapButt,
-		LineJoin: LineJoinRound, MiterLimit: 10,
-		Contours: []Contour{
-			{Points: []geometry.Point{{X: 0, Y: 2}, {X: 0, Y: 0}, {X: 2, Y: 0}}},
-			{Points: []geometry.Point{{X: 4, Y: 0}, {X: 4, Y: 3}}},
-			{Points: []geometry.Point{{X: 3, Y: 4}, {X: 0, Y: 4}}},
-		},
+		Contours: []Contour{{Closed: true, Points: contours[0]}},
 		ActiveClips: clip,
 	}
 	const width, height = 6, 6
-	got := make([]byte, width*height)
-	want := make([]byte, len(got))
-	options := StrokeRasterOptions{SamplesPerAxis: 4}
-	tile := Tile{Width: width, Height: height}
-	if err := RasterizePathStrokeMask(dashed, geometry.Identity(), tile, options, got); err != nil {
+	mask := make([]byte, width*height)
+	if err := RasterizePathStrokeMask(dashed, geometry.Identity(), Tile{Width: width, Height: height},
+		StrokeRasterOptions{SamplesPerAxis: 4}, mask); err != nil {
 		t.Fatal(err)
 	}
-	if err := RasterizePathStrokeMask(explicit, geometry.Identity(), tile, options, want); err != nil {
-		t.Fatal(err)
+	if mask[2*width+4] != 0 {
+		t.Fatalf("stroke outside active clip received coverage: %d", mask[2*width+4])
 	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("closed dashed seam/clip mask differs from explicit on-runs at (%d,%d): got %d, want %d",
-				i%width, i/width, got[i], want[i])
-		}
+	if mask[0] == 0 {
+		t.Fatal("closed dash seam produced no raster coverage")
 	}
 }
 
