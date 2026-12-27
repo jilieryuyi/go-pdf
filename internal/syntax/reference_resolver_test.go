@@ -89,6 +89,24 @@ func TestReferenceResolverCopiesStreamData(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverEnforcesAggregateCopyBudget(t *testing.T) {
+	objects := resolverForObjects(t,
+		"1 0 obj << /Length 4 >> stream\nabcd\nendstream endobj",
+		"2 0 obj (efgh) endobj",
+	)
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 7})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolver.ResolveObject(Array{
+		Reference{ObjectNumber: 1},
+		Reference{ObjectNumber: 2},
+	})
+	if err == nil || !strings.Contains(err.Error(), "copied byte budget exceeded") {
+		t.Fatalf("copy budget error = %v, want copied byte budget exceeded", err)
+	}
+}
+
 func TestReferenceResolverDetectsCycles(t *testing.T) {
 	objects := resolverForObjects(t,
 		"1 0 obj 2 0 R endobj",
