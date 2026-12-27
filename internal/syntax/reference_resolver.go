@@ -100,7 +100,7 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 			return nil, fmt.Errorf("indirect reference count exceeds limit %d", r.opts.MaxObjects)
 		}
 		state.active[value] = struct{}{}
-		resolved, err := r.objects.Resolve(value)
+		resolved, err := r.objects.ResolveContext(ctx, value)
 		if err != nil {
 			delete(state.active, value)
 			return nil, fmt.Errorf("resolve object %d generation %d: %w", value.ObjectNumber, value.Generation, err)
