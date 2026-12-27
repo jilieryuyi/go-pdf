@@ -4623,6 +4623,6 @@ No source implementation is considered integrated merely because it appears in t
 
 - Apply PDF's odd-length dash-array repetition semantics without allocating a duplicated pattern slice.
 - Keep dash/gap parity continuous across the repeated-array boundary and normalize phase against the effective repeated period.
-- Share validation between ordinary stroke rasterization and zero-width hairline conversion, including overflow checks on the effective period.
-- Add geometry, raster, and hairline regressions for odd-length arrays; preserve rejection of negative, non-finite, zero-period, and overflowing patterns.
+- Apply odd-length semantics consistently in the `d` graphics-state operator, `/D` ExtGState parser, ordinary stroke rasterization, and zero-width hairline conversion; reject effective-period overflow.
+- Add graphics-state, ExtGState, geometry, raster, and hairline regressions for odd-length arrays; preserve rejection of negative, non-finite, zero-period, and overflowing patterns.
 - Status: implementation and regression tests committed; execution of the Go test suite remains to be verified in the current environment.
