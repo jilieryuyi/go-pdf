@@ -19,6 +19,8 @@ type PageType0FontOptions struct {
 	MaxCopiedBytes    int64
 	MaxCMapBytes      int64
 	MaxCIDToGIDBytes  int64
+	MaxFontProgramBytes int64
+	SFNT font.SFNTOptions
 	CMap              font.CMapOptions
 	Widths            font.CIDFontWidthOptions
 	VerticalMetrics   font.CIDFontVerticalMetricsOptions
@@ -115,6 +117,8 @@ func (d *Document) PageType0FontContext(ctx context.Context, pageIndex int, reso
 	resource, err := font.ParseType0FontDictionary(dict, font.Type0FontDictionaryOptions{
 		MaxCMapBytes: opts.MaxCMapBytes,
 		MaxCIDToGIDMapBytes: opts.MaxCIDToGIDBytes,
+		MaxFontProgramBytes: opts.MaxFontProgramBytes,
+		SFNT: opts.SFNT,
 		CMap: opts.CMap, Widths: opts.Widths, VerticalMetrics: opts.VerticalMetrics,
 		DecodeStream: decode,
 	})
