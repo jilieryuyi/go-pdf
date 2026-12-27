@@ -33,7 +33,7 @@ func TestParseCIDFontWidthsDefaultAndAbsentW(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Width(0) != 1000 || got.Width(math.MaxUint32) != 1000 {
+	if got.Width(0) != 1000 || got.Width(^uint32(0)) != 1000 {
 		t.Fatalf("missing /W,/DW did not select 1000 default")
 	}
 }
