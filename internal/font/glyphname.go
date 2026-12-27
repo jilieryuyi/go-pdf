@@ -4524,7 +4524,7 @@ func glyphNameComponent(name string) (string, bool) {
 		}
 		units := make([]uint16, len(digits)/4)
 		for i := range units {
-			value, err := parseGlyphHex(digits[i*4:i*4+4])
+			value, ok := parseGlyphHex(digits[i*4:i*4+4])
 			if !ok {
 				return "", false
 			}
