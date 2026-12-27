@@ -15,6 +15,7 @@ const DefaultMaxClipDepth = 256
 type ClipStack struct {
 	paths []*Path
 	maxDepth int
+	savedDepths []int
 }
 
 // NewClipStack creates an empty (unrestricted) clip stack. A non-positive
@@ -48,6 +49,24 @@ func (s *ClipStack) ContainsPoint(point geometry.Point) bool {
 	return true
 }
 
+// Save records the current clipping depth, as required by PDF q semantics.
+func (s *ClipStack) Save() error {
+	if s==nil { return fmt.Errorf("nil clip stack") }
+	if len(s.savedDepths)>=s.maxDepth { return fmt.Errorf("clip save depth exceeds limit %d",s.maxDepth) }
+	s.savedDepths=append(s.savedDepths,len(s.paths))
+	return nil
+}
+
+// Restore returns to the clipping depth recorded by the most recent Save.
+func (s *ClipStack) Restore() error {
+	if s==nil { return fmt.Errorf("nil clip stack") }
+	if len(s.savedDepths)==0 { return fmt.Errorf("clip save stack underflow") }
+	depth:=s.savedDepths[len(s.savedDepths)-1]
+	s.savedDepths=s.savedDepths[:len(s.savedDepths)-1]
+	s.paths=s.paths[:depth]
+	return nil
+}
+
 // Len returns the number of active clipping paths.
 func (s *ClipStack) Len() int {
 	if s==nil { return 0 }
@@ -56,5 +75,5 @@ func (s *ClipStack) Len() int {
 
 // Reset restores the initial unrestricted clipping region.
 func (s *ClipStack) Reset() {
-	if s!=nil { s.paths=nil }
+	if s!=nil { s.paths=nil; s.savedDepths=nil }
 }
