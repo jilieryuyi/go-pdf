@@ -14,6 +14,9 @@ func lineStrokePath() *Path {
 
 func TestRasterizePathStrokeMaskProducesSolidCoverage(t *testing.T) {
 	path:=lineStrokePath()
+	// A 2-unit stroke fully contains both vertical sample rows in this pixel.
+	// The 1-unit boundary case is covered separately below.
+	path.StrokeWidth = 2
 	dst:=make([]byte,5*4)
 	if err:=RasterizePathStrokeMask(path,geometry.Identity(),Tile{Width:5,Height:4},StrokeRasterOptions{SamplesPerAxis:2},dst);err!=nil{t.Fatal(err)}
 	if dst[1*5+2]!=255 { t.Fatalf("centerline coverage=%d, want 255",dst[1*5+2]) }
