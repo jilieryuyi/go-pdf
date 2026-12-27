@@ -344,11 +344,23 @@ func TestObjectResolverProgressiveWindowHonorsMaximum(t *testing.T) {
 	}
 }
 
+type windowCaptureReaderAt struct {
+	data []byte
+	window []byte
+}
+
+func (r *windowCaptureReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	n, err := bytes.NewReader(r.data).ReadAt(p, off)
+	r.window = p
+	return n, err
+}
+
 func TestObjectResolverStreamDataOwnsExactPayload(t *testing.T) {
 	payload := []byte("original")
 	data := []byte("1 0 obj\n<< /Length 8 >>\nstream\noriginal\nendstream\nendobj")
 	payloadOffset := bytes.Index(data, payload)
-	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+	source := &windowCaptureReaderAt{data: data}
+	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		1: {Kind: XRefInUse, Offset: 0},
 	}}, ResolverOptions{})
 	if err != nil {
@@ -369,9 +381,13 @@ func TestObjectResolverStreamDataOwnsExactPayload(t *testing.T) {
 		t.Fatalf("stream data capacity = %d, want exact payload length %d", cap(stream.Data), len(stream.Data))
 	}
 
-	copy(data[payloadOffset:payloadOffset+len(payload)], []byte("mutated!"))
+	windowPayloadOffset := bytes.Index(source.window, payload)
+	if windowPayloadOffset < 0 {
+		t.Fatal("ReaderAt window does not contain stream payload")
+	}
+	copy(source.window[windowPayloadOffset:windowPayloadOffset+len(payload)], []byte("mutated!"))
 	if !bytes.Equal(stream.Data, payload) {
-		t.Fatalf("stream data aliases source read buffer: got %q after source mutation", stream.Data)
+		t.Fatalf("stream data aliases source read buffer: got %q after read-window mutation", stream.Data)
 	}
 }
 
