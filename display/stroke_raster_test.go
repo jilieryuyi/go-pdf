@@ -216,3 +216,35 @@ func TestRasterizePathStrokeMaskComputesFractionalBoundaryCoverage(t *testing.T)
 		t.Fatalf("opposite boundary coverage=%d, want 128", got)
 	}
 }
+
+func TestRasterizePathStrokeMaskBoundsAggregateGeometryBeforeMutation(t *testing.T) {
+	p := lineStrokePath()
+	p.Contours[0].Points = []geometry.Point{{X: 1, Y: 1}, {X: 2, Y: 1}, {X: 3, Y: 1}}
+	p.ActiveClips = []ClipRegion{{Contours: []Contour{{Points: []geometry.Point{
+		{X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 4}, {X: 0, Y: 4},
+	}}}}}
+	dst := []byte{0x5a}
+	err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 1, Height: 1},
+		StrokeRasterOptions{MaxGeometryElements: 8}, dst)
+	if err == nil { t.Fatal("accepted path and clip geometry above the aggregate element budget") }
+	if dst[0] != 0x5a { t.Fatalf("destination changed before geometry budget validation: %x", dst[0]) }
+}
+
+func TestRasterizePathStrokeMaskBoundsEmptyContourDescriptors(t *testing.T) {
+	p := lineStrokePath()
+	p.Contours = make([]Contour, 9)
+	dst := []byte{0x6b}
+	err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 1, Height: 1},
+		StrokeRasterOptions{MaxGeometryElements: 8}, dst)
+	if err == nil { t.Fatal("accepted empty contour descriptors above the geometry budget") }
+	if dst[0] != 0x6b { t.Fatalf("destination changed before contour budget validation: %x", dst[0]) }
+}
+
+func TestRasterizePathStrokeMaskGeometryBudgetCanBeRaised(t *testing.T) {
+	p := lineStrokePath()
+	dst := make([]byte, 5*4)
+	if err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 5, Height: 4},
+		StrokeRasterOptions{MaxGeometryElements: 16}, dst); err != nil {
+		t.Fatalf("raised geometry budget rejected ordinary stroke: %v", err)
+	}
+}
