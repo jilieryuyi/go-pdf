@@ -3483,3 +3483,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Count implicit fill/clip closure edges as generated geometry.
 - Return a resource-limit error when the combined flattened geometry exceeds the configured per-path budget.
 - Add regression coverage where each contour fits independently but their aggregate exceeds the limit.
+
+
+## 132. Bound standalone ClipStack snapshot memory
+
+- Add a configurable aggregate retained-geometry budget to the standalone DisplayList ClipStack without changing the existing NewClipStack signature.
+- Charge each contour for its copied points and one contour descriptor so empty/single-point contour collections cannot bypass the limit.
+- Preserve budget state across Save/Restore and release discarded snapshot references on Restore to avoid retaining large backing arrays.
+- Expose a stable resource-limit sentinel and test aggregate rejection, failed-push atomicity, empty contours, Restore reuse, and Reset reuse.
+- Run the full test suite, race detector, and vet; CI results must be checked separately.

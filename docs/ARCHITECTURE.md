@@ -587,3 +587,16 @@ Flattening also uses one aggregate per-painted-path segment budget across the
 painted contours and every captured active clipping region. Implicit fill/clip
 closure edges count toward that budget, preventing many individually small
 clip paths from multiplying the configured memory/work allowance.
+
+
+## ClipStack retained-geometry budget
+
+The standalone `display.ClipStack` bounds both active nesting depth and the
+geometry it snapshots. `NewClipStack` retains its original signature and
+uses the default point/contour budget; `NewClipStackWithLimits` allows both
+ceilings to be configured independently. Each contour is charged for its
+points plus one descriptor, so empty contours cannot bypass the allocation
+limit. Save/Restore snapshots and restores the accounting state, and Restore
+clears discarded path pointers so truncated backing arrays do not retain
+large point buffers. Resource-ceiling failures are discoverable through
+`display.ErrClipResourceLimit`.

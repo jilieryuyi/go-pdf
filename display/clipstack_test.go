@@ -1,6 +1,7 @@
 package display
 
 import (
+	"errors"
 	"math"
 	"testing"
 
@@ -69,4 +70,39 @@ func TestClipStackRejectsNonFiniteQueryEvenWhenUnrestricted(t *testing.T) {
 	if !stack.ContainsPoint(geometry.Point{X:1,Y:-1}) {
 		t.Fatal("unrestricted clip rejected finite point")
 	}
+}
+
+
+func TestClipStackGeometryBudgetAndRestore(t *testing.T) {
+	stack := NewClipStackWithLimits(4, 10)
+	outer := &Path{Clip: true, Contours: []Contour{{Points: []geometry.Point{{0, 0}, {4, 0}, {4, 4}, {0, 4}}}}}
+	if err := stack.Push(outer); err != nil { t.Fatal(err) } // 5 units
+	if err := stack.Save(); err != nil { t.Fatal(err) }
+	inner := &Path{Clip: true, Contours: []Contour{{Points: []geometry.Point{{1, 1}, {3, 1}, {3, 3}, {1, 3}}}}}
+	if err := stack.Push(inner); err == nil || !errors.Is(err, ErrClipResourceLimit) {
+		t.Fatalf("push beyond aggregate geometry budget = %v, want ErrClipResourceLimit", err)
+	}
+	if stack.Len() != 1 { t.Fatalf("failed push changed stack depth: %d", stack.Len()) }
+	if err := stack.Restore(); err != nil { t.Fatal(err) }
+	if err := stack.Push(inner); err != nil { t.Fatalf("restore did not release geometry budget: %v", err) }
+}
+
+func TestClipStackGeometryBudgetIncludesEmptyContours(t *testing.T) {
+	stack := NewClipStackWithLimits(4, 2)
+	clip := &Path{Clip: true, Contours: []Contour{{}, {}}}
+	if err := stack.Push(clip); err != nil { t.Fatal(err) }
+	if err := stack.Push(&Path{Clip: true, Contours: []Contour{{}}}); !errors.Is(err, ErrClipResourceLimit) {
+		t.Fatalf("empty contour descriptors escaped geometry budget: %v", err)
+	}
+	stack.Reset()
+	if err := stack.Push(&Path{Clip: true, Contours: []Contour{{}, {}}}); err != nil {
+		t.Fatalf("reset did not release geometry budget: %v", err)
+	}
+}
+
+func TestClipStackRejectsGeometryBudgetOverflowWithoutMutation(t *testing.T) {
+	stack := NewClipStackWithLimits(2, 3)
+	clip := &Path{Clip: true, Contours: []Contour{{Points: []geometry.Point{{0, 0}, {1, 0}, {1, 1}}}}}
+	if err := stack.Push(clip); !errors.Is(err, ErrClipResourceLimit) { t.Fatalf("push error = %v", err) }
+	if stack.Len() != 0 { t.Fatalf("rejected push changed stack: %d", stack.Len()) }
 }

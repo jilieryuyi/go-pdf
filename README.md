@@ -32,7 +32,7 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 - `Limits` / `Budget`: configurable resource accounting, including context-aware document task admission via `AcquireTask`, idempotent temporary-resource leases via `ReserveLease`, document-wide `MaxReadBytes`, retained resolver-cache leases, and active-task diagnostics.
 - `Error` / `Diagnostic`: machine-readable failures and observations.
 - `geometry`: points, rectangles, affine transforms, and inverse transforms.
-- `display`: page-scoped backend-neutral command representation.
+- `display`: page-scoped backend-neutral command representation; standalone clip snapshots have independent depth and aggregate retained-geometry budgets.
 - `internal/syntax`: byte-oriented Lexer and bounded Parser; direct and indirect
   Stream Length handling; classic/XRef Stream parsing; bounded startxref and
   /Prev revision traversal; hybrid /XRefStm merging; compressed /ObjStm objects;
