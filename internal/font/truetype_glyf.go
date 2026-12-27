@@ -2,8 +2,11 @@ package font
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
 )
+
+var errTrueTypeCompositeGlyph = errors.New("TrueType composite glyph")
 
 const (
 	defaultTrueTypeMaxGlyphBytes = 16 << 20
@@ -85,7 +88,7 @@ func ParseTrueTypeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTyp
 	}
 	if contourCount == -1 {
 		glyph.Composite = true
-		return nil, fmt.Errorf("TrueType composite glyph %d is not yet supported", gid)
+		return nil, fmt.Errorf("%w %d is not yet supported", errTrueTypeCompositeGlyph, gid)
 	}
 	if int(contourCount) > opts.MaxContours {
 		return nil, fmt.Errorf("TrueType glyph %d contour count %d exceeds limit %d", gid, contourCount, opts.MaxContours)
