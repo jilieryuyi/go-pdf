@@ -4925,3 +4925,12 @@ No source implementation is considered integrated merely because it appears in t
 - Add a fuzz target covering the full signed F2Dot14 coefficient range and signed design-unit point inputs; successful results must remain finite and within the precise expansion coordinate ceiling.
 - Preserve the existing scaled/unscaled offset flag handling and ROUND_XY_TO_GRID semantics.
 - Status: transform regression tests and fuzz seeds committed; runtime verification not performed in this environment.
+
+
+### 285. Verify TrueType composite offset placement semantics
+
+- Add integer and precise expansion regressions for SCALED_COMPONENT_OFFSET, UNSCALED_COMPONENT_OFFSET, and the neither-flag default.
+- Verify that ROUND_XY_TO_GRID applies to the resolved XY offset after any requested scaling and before adding it to transformed component points.
+- Add parser coverage for accepted individual offset flags and rejection of mutually conflicting flags.
+- Keep point-attachment placement independent of XY offset flags.
+- Status: implementation behavior covered by regression tests and documented; runtime verification not performed in this environment.
