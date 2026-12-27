@@ -140,7 +140,7 @@ func TestParseTrueTypeGlyphPaddingBytes(t *testing.T) {
 				0, 0, 0, byte(glyphLength),
 				0, 0, 0, byte(glyphLength),
 			}
-			data, metrics := makeLocaFixture(1, locaBytes, glyphLength)
+			data, metrics := makeLocaFixture(1, locaBytes, uint32(glyphLength))
 			glyphWithPadding := append(simpleGlyphFixture(), tc.padding...)
 			writeGlyphTableFixture(t, data, glyphWithPadding)
 			sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
