@@ -3417,3 +3417,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Parse page-local /UserUnit (not inheritable), defaulting to 1 and enforcing finite values greater than 0 and no greater than 75000.
 - Compute display dimensions in points using CropBox, UserUnit, and 90/270-degree rotation swapping.
 - Add tests for CropBox intersection, UserUnit validation/defaults, page-dictionary integration, and rotated display dimensions.
+
+
+## 124. Add page-to-display and page-to-device transforms
+
+- Expose a PDF-user-space to top-left-origin display-point affine matrix.
+- Correctly map all four normalized page rotations, CropBox offsets, and UserUnit scaling.
+- Expose the inverse display-to-user transform where invertible.
+- Compose a DPI-aware device-pixel matrix using 72 points per inch and reject invalid DPI values.
+- Add corner mapping, inverse round-trip, and device-scale regression tests.
