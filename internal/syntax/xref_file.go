@@ -15,6 +15,7 @@ type XRefFileOptions struct {
 	MaxTailBytes int64
 	MaxSectionBytes int64
 	MaxRevisions int
+	MaxTotalEntries int
 }
 
 // LocateStartXRef finds the last startxref pointer in a bounded file tail.
@@ -99,6 +100,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 // Newer entries and trailer keys take precedence over older revisions.
 func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFileOptions) (XRefTable, error) {
 	if opts.MaxRevisions <= 0 { opts.MaxRevisions = 64 }
+	if opts.MaxTotalEntries <= 0 { opts.MaxTotalEntries = 2_000_000 }
 	merged := XRefTable{Entries: make(map[uint32]XRefEntry), Trailer: make(Dictionary)}
 	seen := make(map[uint64]bool)
 	var current uint64 = startOffset
@@ -116,6 +118,9 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		}
 		for objectNumber, entry := range table.Entries {
 			if _, exists := merged.Entries[objectNumber]; !exists {
+				if len(merged.Entries) >= opts.MaxTotalEntries {
+					return XRefTable{}, fmt.Errorf("merged xref entry budget exceeds %d", opts.MaxTotalEntries)
+				}
 				merged.Entries[objectNumber] = entry
 			}
 		}
@@ -150,4 +155,13 @@ func isPDFWhitespace(b byte) bool {
 func isPDFDelimiter(b byte) bool {
 	switch b { case '(', ')', '<', '>', '[', ']', '{', '}', '/', '%': return true }
 	return false
+}
+
+
+// ParseXRefFile locates startxref and parses the complete classic XRef revision
+// chain using bounded ReaderAt windows.
+func ParseXRefFile(src io.ReaderAt, size int64, opts XRefFileOptions) (XRefTable, error) {
+	start, err := LocateStartXRef(src, size, opts.MaxTailBytes)
+	if err != nil { return XRefTable{}, err }
+	return ParseXRefChain(src, size, start, opts)
 }
