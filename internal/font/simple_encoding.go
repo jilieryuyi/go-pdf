@@ -119,13 +119,16 @@ func ParseSimpleEncoding(value syntax.Object, defaultBase Encoding) (*SimpleEnco
 			array, ok := rawDifferences.(syntax.Array)
 			if !ok { return nil, fmt.Errorf("simple font /Differences must be an array, got %T", rawDifferences) }
 			code := -1
+			expectGlyphName := false
 			for index, item := range array {
 				switch item := item.(type) {
 				case syntax.Number:
+					if expectGlyphName { return nil, fmt.Errorf("simple font /Differences item %d resets a code before the previous code has a glyph name", index) }
 					if math.Trunc(float64(item)) != float64(item) || item < 0 || item > 255 {
 						return nil, fmt.Errorf("simple font /Differences item %d has invalid character code %v", index, item)
 					}
 					code = int(item)
+					expectGlyphName = true
 				case syntax.Name:
 					if code < 0 { return nil, fmt.Errorf("simple font /Differences item %d has a glyph name before a character code", index) }
 					if code > 255 { return nil, fmt.Errorf("simple font /Differences item %d exceeds character code 255", index) }
@@ -134,10 +137,12 @@ func ParseSimpleEncoding(value syntax.Object, defaultBase Encoding) (*SimpleEnco
 					}
 					differences[len(differences)-1].GlyphNames = append(differences[len(differences)-1].GlyphNames, string(name))
 					code++
+					expectGlyphName = false
 				default:
 					return nil, fmt.Errorf("simple font /Differences item %d must be a number or name, got %T", index, item)
 				}
 			}
+			if expectGlyphName { return nil, fmt.Errorf("simple font /Differences ends with a character code that has no glyph name") }
 		}
 	default:
 		return nil, fmt.Errorf("simple font /Encoding must be a name or dictionary, got %T", value)
