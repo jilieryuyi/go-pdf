@@ -4004,7 +4004,7 @@ No source implementation is considered integrated merely because it appears in t
 - 提供单字符读取和受 maxGlyphs 限制的前缀解码接口；结果保留源字符码、CID、Unicode 与 Unicode 是否存在的标志。
 - 不负责 CIDToGIDMap、字体程序、垂直排版、WMode、预定义 CMap/UseCMap 继承及字体字典装配；这些留待字体资源与渲染层统一设计。
 - 验收覆盖混合长度 codespace、CID char/range 既有映射、ToUnicode BMP/补充平面、无 ToUnicode 时不推断 Unicode、未映射码停止、输出数量限制及空输入。
-- 状态：实现与测试已提交；等待用户完整测试及 CI 结果。
+- 状态：实现与测试已提交；用户已确认 `go test ./... -json -timeout=300s` 全部通过；跨平台 CI 仍待完成。
 
 
 ## 187. CIDToGIDMap 字符标识到字形索引映射
@@ -4015,4 +4015,15 @@ No source implementation is considered integrated merely because it appears in t
 - 映射数据构造时复制为内部 uint16 表，查询只读；不暴露底层切片。
 - 本阶段不负责字体程序解析、GID 有效性校验、CIDFont 字典解析或 CIDToGIDMap stream 解压；输入应为 PDF stream filters 解码后的字节。
 - 验收覆盖大端序、0/最大 GID、Identity 边界、奇数字节、空表、超限及越界 CID。
+- 状态：实现与测试已提交；用户已确认 `go test ./... -json -timeout=300s` 全部通过；跨平台 CI 仍待完成。
+
+
+## 188. Type 0 字体字符解析统一链路
+
+- 新增统一解码器，将原始字符码读取、Encoding CMap 的 CID 映射、CIDToGIDMap 的 GID 映射与可选 ToUnicode 结果组合为单个字符记录。
+- 保持 Code、CID、GID、Unicode 四个字段的语义独立；不通过 CID 或 GID 数值推断 Unicode。缺少 ToUnicode 项不阻止有效字形被解析。
+- 当字符码没有 CID 映射或 CID 没有 GID 映射时，停止并仅返回此前完整解析的前缀；不将缺失项伪装成零号字形。
+- Decode 通过 maxGlyphs 限制结果数量；单字符 Code 由 CMap 复制，避免引用调用方输入缓冲区。
+- 不引入字体字典、字体程序、GID 范围校验、字宽与布局依赖；这些作为独立后续层建设。
+- 验收覆盖混合长度字符码、CID/GID 非恒等映射、ToUnicode 命中与缺失、GID 缺失截断、构造参数校验和数量上限。
 - 状态：实现与测试已提交；等待用户完整测试及 CI 结果。
