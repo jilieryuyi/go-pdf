@@ -30,6 +30,10 @@ type Command struct {
 	Path *Path
 	Glyph *Glyph
 	Image *RGBAImage
+	// ActiveClips are PDF default-user-space clipping regions captured at the
+	// command's content offset. ClipTransform maps that space to target pixels.
+	ActiveClips []ClipRegion
+	ClipTransform geometry.Matrix
 }
 
 // Glyph stores one resolved outline in page user space. Quadratic segments are
