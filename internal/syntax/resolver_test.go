@@ -893,11 +893,11 @@ func TestObjectResolverDoesNotRetainOversizedBackingArray(t *testing.T) {
 }
 
 func TestEstimateArraySizeIncludesReferencesBeyondLength(t *testing.T) {
-	array := make(Array, 4)
-	array[0] = Null{}
+	backing := make(Array, 4)
+	backing[0] = Null{}
 	retained := make(Name, 3, 2048)
-	array[2] = retained
-	array = array[:2]
+	backing[2] = retained
+	array := backing[:2]
 
 	got := estimateObjectSize(array)
 	want := int64(24 + cap(array)*16 + 3*16 + 24 + cap(retained))
