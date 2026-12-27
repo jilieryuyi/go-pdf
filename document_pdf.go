@@ -25,12 +25,47 @@ type PageInfo struct {
 	ContentStreamCount int
 }
 
+// Validate checks the page geometry before it is used for layout or rendering.
+// Boxes must be finite, non-degenerate rectangles; CropBox must be contained
+// within MediaBox; rotation must be a multiple of 90 degrees; and UserUnit
+// must satisfy the PDF limit.
+func (p PageInfo) Validate() error {
+	finite := func(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+	for name, box := range map[string][4]float64{"MediaBox": p.MediaBox, "CropBox": p.CropBox} {
+		for i, value := range box {
+			if !finite(value) {
+				return fmt.Errorf("%s coordinate %d is not finite", name, i)
+			}
+		}
+		if box[2] <= box[0] || box[3] <= box[1] {
+			return fmt.Errorf("%s has non-positive dimensions", name)
+		}
+	}
+	if p.CropBox[0] < p.MediaBox[0] || p.CropBox[1] < p.MediaBox[1] ||
+		p.CropBox[2] > p.MediaBox[2] || p.CropBox[3] > p.MediaBox[3] {
+		return fmt.Errorf("CropBox is not contained in MediaBox")
+	}
+	if p.Rotate%90 != 0 {
+		return fmt.Errorf("Rotate must be a multiple of 90 degrees")
+	}
+	if !finite(p.UserUnit) || p.UserUnit <= 0 || p.UserUnit > 75000 {
+		return fmt.Errorf("UserUnit must be finite and in the range (0, 75000]")
+	}
+	width := (p.CropBox[2] - p.CropBox[0]) * p.UserUnit
+	height := (p.CropBox[3] - p.CropBox[1]) * p.UserUnit
+	if !finite(width) || !finite(height) {
+		return fmt.Errorf("scaled page dimensions overflow")
+	}
+	return nil
+}
+
 // DisplaySize returns the visible page dimensions in points after applying
-// CropBox, UserUnit, and the page rotation.
+// CropBox, UserUnit, and the page rotation. Call Validate before using values
+// from an untrusted PageInfo.
 func (p PageInfo) DisplaySize() (width, height float64) {
 	width = (p.CropBox[2] - p.CropBox[0]) * p.UserUnit
 	height = (p.CropBox[3] - p.CropBox[1]) * p.UserUnit
-	if p.Rotate == 90 || p.Rotate == 270 {
+	if p.Rotate%180 != 0 {
 		width, height = height, width
 	}
 	return width, height
@@ -62,11 +97,23 @@ func (p PageInfo) DisplayToUserMatrix() (geometry.Matrix, bool) {
 // UserToDeviceMatrix maps PDF user-space coordinates to device pixels at dpi.
 // The display coordinate system has its origin at the top-left.
 func (p PageInfo) UserToDeviceMatrix(dpi float64) (geometry.Matrix, error) {
+	if err := p.Validate(); err != nil {
+		return geometry.Matrix{}, fmt.Errorf("invalid page geometry: %w", err)
+	}
 	if math.IsNaN(dpi) || math.IsInf(dpi, 0) || dpi <= 0 {
 		return geometry.Matrix{}, fmt.Errorf("DPI must be a finite positive number")
 	}
 	scale := dpi / 72
-	return geometry.Matrix{A: scale, D: scale}.Mul(p.UserToDisplayMatrix()), nil
+	if math.IsInf(scale, 0) || math.IsNaN(scale) {
+		return geometry.Matrix{}, fmt.Errorf("DPI scale overflows")
+	}
+	matrix := geometry.Matrix{A: scale, D: scale}.Mul(p.UserToDisplayMatrix())
+	for _, value := range [...]float64{matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F} {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return geometry.Matrix{}, fmt.Errorf("user-to-device transform overflows")
+		}
+	}
+	return matrix, nil
 }
 
 // PageResourceNames lists resource names available to a page after inheritance.
