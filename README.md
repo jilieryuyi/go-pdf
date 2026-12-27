@@ -318,3 +318,6 @@ Resolver-driven Flate object-stream decoding observes request cancellation betwe
 Resolver cache byte estimates now account for slice backing capacity in names, strings, arrays, and stream payloads, reducing undercounting when short parsed values retain larger allocations. `CachedBytes` remains an estimate rather than an exact heap measurement.
 
 Resolver cache estimates now inspect Array backing slots through slice capacity, including references beyond the visible length that can remain alive after reslicing. This reduces undercounting of nested allocations retained by cached arrays.
+
+
+Page-content filter chains account their live intermediate buffers against the document-wide decoded-byte budget, including overlapping PNG/TIFF Predictor buffers. Returned decoded byte slices remain caller-owned and are bounded by the requested per-call decoded-byte limit.
