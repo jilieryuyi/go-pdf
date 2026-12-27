@@ -215,7 +215,7 @@ func ParseCMap(data []byte, opts CMapOptions) (*CMap, error) {
 }
 
 func tokenInteger(t syntax.Token) (int, bool) {
-	if t.Kind != syntax.TokenNumber || t.Number < 0 || t.Number != float64(int(t.Number)) { return 0, false }
+	if t.Kind != syntax.TokenNumber || t.Number < 0 || t.Number > 1<<30 || t.Number != float64(int(t.Number)) { return 0, false }
 	return int(t.Number), true
 }
 
