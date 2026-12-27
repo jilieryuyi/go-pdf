@@ -57,7 +57,7 @@ func TestParseXRefEnforcesEntryBudget(t *testing.T) {
 }
 
 func TestParseXRefStreamBasic(t *testing.T) {
-	raw := []byte{0, 0, 255, 255, 1, 0, 0, 0, 123, 0, 0, 0, 2, 0, 0, 0, 5, 0, 0, 0, 1}
+	raw := []byte{0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 123, 0, 0, 2, 0, 0, 0, 5, 0, 0, 1}
 	src := []byte(fmt.Sprintf("9 0 obj\n<< /Type /XRef /Size 3 /W [1 4 2] /Root 1 0 R /Length %d >>\nstream\n", len(raw)))
 	src = append(src, raw...)
 	src = append(src, []byte("\nendstream\nendobj")...)
