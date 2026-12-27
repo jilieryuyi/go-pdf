@@ -1072,3 +1072,13 @@ The backend-neutral `display.Glyph` command model is covered by focused regressi
 
 
 For glyph outlines, PDF horizontal text scaling acts on the glyph-local X axis before the text matrix and graphics CTM. Consequently, after a rotated text matrix the scaled axis may contribute to either device-space axis (for example, the `B` coefficient under a 90-degree rotation). Transform regression tests assert this composition rather than assuming horizontal scaling always changes only device X.
+
+
+## Explicit boundary for text clipping rendering modes
+
+The glyph DisplayList bridge supports PDF text rendering modes 0-3 (fill,
+stroke, fill-and-stroke, and invisible). Modes 4-7 also intersect the active
+clipping path with the glyph outlines. Since the current DisplayList has no
+text-clip command or persistent text clipping state, these modes return
+ErrUnsupported rather than emitting an incomplete command that silently
+drops clipping. Invalid rendering-mode values are rejected defensively.
