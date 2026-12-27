@@ -170,7 +170,9 @@ func (d *Document) Page(index int) (PageInfo, error) {
 	if index < 0 || index >= len(d.pdfState.pages) {
 		return PageInfo{}, wrapError(ErrInvalidInput, "pages", "Page", fmt.Errorf("page index %d out of range", index))
 	}
-	return d.pdfState.pages[index], nil
+	page := d.pdfState.pages[index]
+	page.ResourceNames = clonePageResourceNames(page.ResourceNames)
+	return page, nil
 }
 
 func resolvePDFValue(objects *syntax.ObjectResolver, value syntax.Object) (syntax.Object, error) {
@@ -315,6 +317,18 @@ func (d *Document) PageContentStream(pageIndex, streamIndex int) ([]byte, error)
 	stream, ok := object.Value.(syntax.Stream)
 	if !ok { return nil, wrapError(ErrMalformedPDF, "content", "PageContentStream", fmt.Errorf("page Contents reference is not a stream")) }
 	return append([]byte(nil), stream.Data...), nil
+}
+
+func clonePageResourceNames(in PageResourceNames) PageResourceNames {
+	return PageResourceNames{
+		Fonts: append([]string(nil), in.Fonts...),
+		XObjects: append([]string(nil), in.XObjects...),
+		ColorSpaces: append([]string(nil), in.ColorSpaces...),
+		ExtGStates: append([]string(nil), in.ExtGStates...),
+		Shadings: append([]string(nil), in.Shadings...),
+		Patterns: append([]string(nil), in.Patterns...),
+		Properties: append([]string(nil), in.Properties...),
+	}
 }
 
 func pageContentRefsAt(state *pdfState, pageIndex int) ([]syntax.Reference, error) {
