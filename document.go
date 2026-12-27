@@ -88,6 +88,9 @@ func (d *Document) Close() error {
 		return nil
 	}
 	d.closed = true
+	if d.pdfState != nil && d.pdfState.objects != nil {
+		_ = d.pdfState.objects.Close()
+	}
 	if d.closer != nil {
 		if err := d.closer.Close(); err != nil {
 			return wrapError(ErrIO, "close", "Document.Close", err)
