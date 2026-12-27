@@ -3090,3 +3090,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Replaced the aggregate `reflect.DeepEqual` assertion for the page-tree `Kids` array with explicit length, dynamic-type, object-number, and generation checks.
 - This makes a mismatch identify the exact array index and field instead of printing only the actual array. It also avoids treating an opaque aggregate comparison as evidence that the parser's reference values are wrong.
 - The expected values and parser behavior remain unchanged. The targeted test and full suite must still be run in CI; no pass is claimed until the run completes.
+
+
+## 88. Isolate expanded stream data from the object cache
+
+- `ReferenceResolver` now copies `Stream.Data` when returning an expanded object graph, matching the copy semantics already used for Name and String byte slices and for Array/Dictionary containers.
+- Added a regression test that resolves a stream, mutates the returned bytes, and verifies the cached `ObjectResolver` stream remains unchanged.
+- Clarified that streams parsed directly may alias their source buffer, while streams returned by `ReferenceResolver` own independent data bytes.
+- This protects cache integrity without changing the raw-stream parsing or zero-copy object-cache path. Full test execution remains required for the new commit.
