@@ -11,45 +11,57 @@ import (
 // ResolverOptions bounds the bytes read for one indirect object and the
 // number and estimated retained size of parsed objects in the cache.
 type ResolverOptions struct {
-	Parser ParserOptions
-	MaxObjectBytes int64
+	Parser           ParserOptions
+	MaxObjectBytes   int64
 	MaxCachedObjects int
-	MaxCachedBytes int64
+	MaxCachedBytes   int64
 }
 
 type cachedObject struct {
-	ref Reference
+	ref    Reference
 	object IndirectObject
-	size int64
+	size   int64
 }
 
 // ObjectResolver resolves indirect references using a previously parsed XRef.
 type ObjectResolver struct {
-	mu sync.Mutex
-	source io.ReaderAt
-	size int64
-	xref XRefTable
-	opts ResolverOptions
-	cache map[Reference]*list.Element
-	lru *list.List
+	mu         sync.Mutex
+	source     io.ReaderAt
+	size       int64
+	xref       XRefTable
+	opts       ResolverOptions
+	cache      map[Reference]*list.Element
+	lru        *list.List
 	cacheBytes int64
 }
 
 // NewObjectResolver creates a bounded random-access resolver. The source must
 // remain valid for the lifetime of the resolver.
 func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts ResolverOptions) (*ObjectResolver, error) {
-	if source == nil || size <= 0 { return nil, fmt.Errorf("invalid object resolver source") }
-	if opts.MaxObjectBytes <= 0 { opts.MaxObjectBytes = 16 << 20 }
-	if opts.MaxObjectBytes > int64(^uint(0)>>1) { opts.MaxObjectBytes = int64(^uint(0)>>1) }
-	if opts.MaxCachedObjects <= 0 { opts.MaxCachedObjects = 4096 }
-	if opts.MaxCachedBytes <= 0 { opts.MaxCachedBytes = 64 << 20 }
+	if source == nil || size <= 0 {
+		return nil, fmt.Errorf("invalid object resolver source")
+	}
+	if opts.MaxObjectBytes <= 0 {
+		opts.MaxObjectBytes = 16 << 20
+	}
+	if opts.MaxObjectBytes > int64(^uint(0)>>1) {
+		opts.MaxObjectBytes = int64(^uint(0) >> 1)
+	}
+	if opts.MaxCachedObjects <= 0 {
+		opts.MaxCachedObjects = 4096
+	}
+	if opts.MaxCachedBytes <= 0 {
+		opts.MaxCachedBytes = 64 << 20
+	}
 	entries := make(map[uint32]XRefEntry, len(xref.Entries))
-	for number, entry := range xref.Entries { entries[number] = entry }
+	for number, entry := range xref.Entries {
+		entries[number] = entry
+	}
 	xref.Entries = entries
 	return &ObjectResolver{
 		source: source, size: size, xref: xref, opts: opts,
 		cache: make(map[Reference]*list.Element),
-		lru: list.New(),
+		lru:   list.New(),
 	}, nil
 }
 
@@ -60,13 +72,18 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+
 	if element, ok := r.cache[ref]; ok {
 		r.lru.MoveToFront(element)
 		return element.Value.(cachedObject).object, nil
 	}
 	entry, ok := r.xref.Entries[ref.ObjectNumber]
-	if !ok { return IndirectObject{}, fmt.Errorf("object %d is absent from xref", ref.ObjectNumber) }
-	if entry.Kind != XRefInUse { return IndirectObject{}, fmt.Errorf("object %d is free in xref", ref.ObjectNumber) }
+	if !ok {
+		return IndirectObject{}, fmt.Errorf("object %d is absent from xref", ref.ObjectNumber)
+	}
+	if entry.Kind != XRefInUse {
+		return IndirectObject{}, fmt.Errorf("object %d is free in xref", ref.ObjectNumber)
+	}
 	if entry.Generation != ref.Generation {
 		return IndirectObject{}, fmt.Errorf("object %d generation mismatch: xref=%d reference=%d", ref.ObjectNumber, entry.Generation, ref.Generation)
 	}
@@ -75,15 +92,25 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	}
 	remaining := r.size - int64(entry.Offset)
 	readSize := r.opts.MaxObjectBytes
-	if remaining < readSize { readSize = remaining }
-	if readSize <= 0 { return IndirectObject{}, io.ErrUnexpectedEOF }
+	if remaining < readSize {
+		readSize = remaining
+	}
+	if readSize <= 0 {
+		return IndirectObject{}, io.ErrUnexpectedEOF
+	}
 	data := make([]byte, int(readSize))
 	n, err := r.source.ReadAt(data, int64(entry.Offset))
-	if err != nil && err != io.EOF { return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, err) }
-	if n == 0 { return IndirectObject{}, io.ErrUnexpectedEOF }
+	if err != nil && err != io.EOF {
+		return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, err)
+	}
+	if n == 0 {
+		return IndirectObject{}, io.ErrUnexpectedEOF
+	}
 	data = data[:n]
 	object, err := ParseIndirectObjectPrefix(data, r.opts.Parser)
-	if err != nil { return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, entry.Offset, err) }
+	if err != nil {
+		return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, entry.Offset, err)
+	}
 	if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
 		return IndirectObject{}, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", entry.Offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
 	}
@@ -105,10 +132,14 @@ func (r *ObjectResolver) cacheObject(ref Reference, object IndirectObject) {
 	retained := estimateIndirectObjectSize(object)
 	// An entry larger than the entire cache budget is returned to the caller
 	// but never retained. This avoids evicting the whole cache for one object.
-	if retained > r.opts.MaxCachedBytes { return }
+	if retained > r.opts.MaxCachedBytes {
+		return
+	}
 	for len(r.cache) >= r.opts.MaxCachedObjects || r.cacheBytes > r.opts.MaxCachedBytes-retained {
 		oldest := r.lru.Back()
-		if oldest == nil { break }
+		if oldest == nil {
+			break
+		}
 		cached := oldest.Value.(cachedObject)
 		delete(r.cache, cached.ref)
 		r.cacheBytes -= cached.size
@@ -156,7 +187,9 @@ func estimateObjectSize(object Object) int64 {
 		return addSaturated(24, int64(len(value)))
 	case Array:
 		size := addSaturated(24, saturatedMul(int64(len(value)), 16))
-		for _, item := range value { size = addSaturated(size, estimateObjectSize(item)) }
+		for _, item := range value {
+			size = addSaturated(size, estimateObjectSize(item))
+		}
 		return size
 	case Dictionary:
 		return estimateDictionarySize(value)
@@ -177,12 +210,18 @@ func estimateDictionarySize(value Dictionary) int64 {
 }
 
 func addSaturated(a, b int64) int64 {
-	if b > 0 && a > math.MaxInt64-b { return math.MaxInt64 }
+	if b > 0 && a > math.MaxInt64-b {
+		return math.MaxInt64
+	}
 	return a + b
 }
 
 func saturatedMul(a, b int64) int64 {
-	if a <= 0 || b <= 0 { return 0 }
-	if a > math.MaxInt64/b { return math.MaxInt64 }
+	if a <= 0 || b <= 0 {
+		return 0
+	}
+	if a > math.MaxInt64/b {
+		return math.MaxInt64
+	}
 	return a * b
 }
