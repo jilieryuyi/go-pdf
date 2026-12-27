@@ -7,17 +7,39 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
-// GraphicsStateEvent records the supported graphics-state operators q, Q and cm.
-// CTM is the current transformation matrix after the operator has been applied.
+// GraphicsStateEvent records the supported graphics-state operators.
+// CTM and line attributes represent the state after the operator has been applied.
 type GraphicsStateEvent struct {
 	Operator string
 	Offset int
 	StackDepth int
 	CTM geometry.Matrix
+	LineWidth float64
+	LineCap int
+	LineJoin int
+	MiterLimit float64
+	DashPattern []float64
+	DashPhase float64
+	RenderingIntent string
+	Flatness float64
+	StrokeAdjustment bool
 }
 
-// TracePageGraphicsState applies the q/Q/cm subset of a page's content stream.
-// Other operators are intentionally ignored until their semantics are implemented.
+type graphicsState struct {
+	ctm geometry.Matrix
+	lineWidth float64
+	lineCap int
+	lineJoin int
+	miterLimit float64
+	dashPattern []float64
+	dashPhase float64
+	renderingIntent string
+	flatness float64
+	strokeAdjustment bool
+}
+
+// TracePageGraphicsState interprets the q/Q/cm and common line/rendering state
+// operators. Operators outside this subset are parsed but intentionally ignored.
 func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOptions) ([]GraphicsStateEvent, error) {
 	operations, err := d.ParsePageContents(pageIndex, opts)
 	if err != nil { return nil, err }
@@ -25,60 +47,102 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 	if maxDepth == 0 { maxDepth = 256 }
 	if maxDepth < 0 { return nil, wrapError(ErrInvalidInput, "graphics", "TracePageGraphicsState", fmt.Errorf("graphics-state depth cannot be negative")) }
 
-	state := geometry.Identity()
-	stack := make([]geometry.Matrix, 0)
+	state := graphicsState{ctm: geometry.Identity(), lineWidth: 1, miterLimit: 10}
+	stack := make([]graphicsState, 0)
 	events := make([]GraphicsStateEvent, 0)
 	for _, operation := range operations {
+		values := make([]float64, len(operation.Operands))
+		for i, operand := range operation.Operands {
+			if operand.Kind != ContentNumber || !finite(operand.Number) {
+				values[i] = math.NaN()
+			} else { values[i] = operand.Number }
+		}
 		switch operation.Name {
 		case "q":
-			if len(operation.Operands) != 0 {
-				return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("q at byte %d must not have operands", operation.Offset))
-			}
-			if len(stack) >= maxDepth {
-				return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("graphics-state stack exceeds limit %d", maxDepth))
-			}
-			stack = append(stack, state)
+			if len(values) != 0 { return nil, graphicsError(operation, "q must not have operands") }
+			if len(stack) >= maxDepth { return nil, graphicsError(operation, fmt.Sprintf("graphics-state stack exceeds limit %d", maxDepth)) }
+			saved := state
+			saved.dashPattern = append([]float64(nil), state.dashPattern...)
+			stack = append(stack, saved)
 		case "Q":
-			if len(operation.Operands) != 0 {
-				return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("Q at byte %d must not have operands", operation.Offset))
-			}
-			if len(stack) == 0 {
-				return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("graphics-state stack underflow at byte %d", operation.Offset))
-			}
+			if len(values) != 0 { return nil, graphicsError(operation, "Q must not have operands") }
+			if len(stack) == 0 { return nil, graphicsError(operation, "graphics-state stack underflow") }
 			state = stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
 		case "cm":
-			if len(operation.Operands) != 6 {
-				return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("cm at byte %d requires six numeric operands", operation.Offset))
+			if err := requireNumbers(operation, values, 6); err != nil { return nil, err }
+			matrix := geometry.Matrix{A:values[0], B:values[1], C:values[2], D:values[3], E:values[4], F:values[5]}
+			next := state.ctm.Mul(matrix)
+			if !finiteMatrix(next) { return nil, graphicsError(operation, "matrix concatenation overflows the current transformation matrix") }
+			state.ctm = next
+		case "w":
+			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
+			if values[0] < 0 { return nil, graphicsError(operation, "line width must be non-negative") }
+			state.lineWidth = values[0]
+		case "J":
+			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
+			if values[0] < 0 || values[0] > 2 || math.Trunc(values[0]) != values[0] { return nil, graphicsError(operation, "line cap must be 0, 1, or 2") }
+			state.lineCap = int(values[0])
+		case "j":
+			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
+			if values[0] < 0 || values[0] > 2 || math.Trunc(values[0]) != values[0] { return nil, graphicsError(operation, "line join must be 0, 1, or 2") }
+			state.lineJoin = int(values[0])
+		case "M":
+			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
+			if values[0] < 1 { return nil, graphicsError(operation, "miter limit must be at least 1") }
+			state.miterLimit = values[0]
+		case "d":
+			if len(operation.Operands) != 2 || operation.Operands[0].Kind != ContentArray || operation.Operands[1].Kind != ContentNumber || !finite(operation.Operands[1].Number) {
+				return nil, graphicsError(operation, "dash pattern requires an array and a numeric phase")
 			}
-			values := [6]float64{}
-			for i, operand := range operation.Operands {
-				if operand.Kind != ContentNumber || math.IsNaN(operand.Number) || math.IsInf(operand.Number, 0) {
-					return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("cm operand %d at byte %d must be a finite number", i, operation.Offset))
-				}
-				values[i] = operand.Number
+			pattern := make([]float64, len(operation.Operands[0].Array))
+			for i, item := range operation.Operands[0].Array {
+				if item.Kind != ContentNumber || !finite(item.Number) || item.Number < 0 { return nil, graphicsError(operation, "dash array entries must be finite non-negative numbers") }
+				pattern[i] = item.Number
 			}
-			matrix := geometry.Matrix{A: values[0], B: values[1], C: values[2], D: values[3], E: values[4], F: values[5]}
-			next := state.Mul(matrix)
-			if !finiteMatrix(next) {
-				return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("cm at byte %d overflows the current transformation matrix", operation.Offset))
-			}
-			state = next
+			if len(pattern)%2 != 0 { return nil, graphicsError(operation, "dash array must contain an even number of entries") }
+			phase := operation.Operands[1].Number
+			if phase < 0 { return nil, graphicsError(operation, "dash phase must be non-negative") }
+			state.dashPattern, state.dashPhase = pattern, phase
+		case "ri":
+			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentName { return nil, graphicsError(operation, "rendering intent requires one name") }
+			state.renderingIntent = string(operation.Operands[0].Bytes)
+		case "i":
+			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
+			if values[0] < 0 || values[0] > 100 { return nil, graphicsError(operation, "flatness must be between 0 and 100") }
+			state.flatness = values[0]
+		case "gs":
+			// External ExtGState resources are resolved by the resource interpreter stage.
+			continue
 		default:
 			continue
 		}
-		events = append(events, GraphicsStateEvent{Operator: operation.Name, Offset: operation.Offset, StackDepth: len(stack), CTM: state})
+		events = append(events, GraphicsStateEvent{
+			Operator:operation.Name, Offset:operation.Offset, StackDepth:len(stack), CTM:state.ctm,
+			LineWidth:state.lineWidth, LineCap:state.lineCap, LineJoin:state.lineJoin,
+			MiterLimit:state.miterLimit, DashPattern:append([]float64(nil), state.dashPattern...),
+			DashPhase:state.dashPhase, RenderingIntent:state.renderingIntent,
+			Flatness:state.flatness, StrokeAdjustment:state.strokeAdjustment,
+		})
 	}
-	if len(stack) != 0 {
-		return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack)))
-	}
+	if len(stack) != 0 { return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack))) }
 	return events, nil
 }
 
+func graphicsError(operation ContentOperation, message string) error {
+	return wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("%s at byte %d", message, operation.Offset))
+}
+
+func requireNumbers(operation ContentOperation, values []float64, count int) error {
+	if len(values) != count { return graphicsError(operation, fmt.Sprintf("%s requires %d numeric operands", operation.Name, count)) }
+	for _, value := range values { if !finite(value) { return graphicsError(operation, fmt.Sprintf("%s operands must be finite numbers", operation.Name)) } }
+	return nil
+}
+
+func finite(value float64) bool { return !math.IsNaN(value) && !math.IsInf(value, 0) }
+
 func finiteMatrix(matrix geometry.Matrix) bool {
 	values := [...]float64{matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F}
-	for _, value := range values {
-		if math.IsNaN(value) || math.IsInf(value, 0) { return false }
-	}
+	for _, value := range values { if !finite(value) { return false } }
 	return true
 }
