@@ -132,12 +132,8 @@ func TestParseTrueTypeGlyphPaddingBytes(t *testing.T) {
 		{name: "more than three trailing bytes", padding: []byte{0, 0, 0, 0}, wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			// This fixture uses long loca offsets, so odd glyph lengths are valid.
 			glyphLength := len(simpleGlyphFixture()) + len(tc.padding)
-			if glyphLength%2 != 0 {
-				// Short loca stores offsets in two-byte units.
-				tc.padding = append(tc.padding, 0)
-				glyphLength++
-			}
 			locaBytes := []byte{
 				0, 0, 0, 0,
 				0, 0, 0, byte(glyphLength),
