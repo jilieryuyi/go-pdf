@@ -42,6 +42,12 @@ type PathPaint struct {
 func (d *Document) TracePagePaths(pageIndex int, opts ContentParseOptions) ([]PathPaint, error) {
 	operations, err := d.ParsePageContents(pageIndex, opts)
 	if err != nil { return nil, err }
+	return tracePathOperations(operations, opts.MaxGraphicsStateDepth)
+}
+
+func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPaint, error) {
+	if maxDepth == 0 { maxDepth = 256 }
+	if maxDepth < 0 { return nil, wrapError(ErrInvalidInput, "path", "TracePagePaths", fmt.Errorf("graphics-state depth cannot be negative")) }
 	ctm := geometry.Identity()
 	type savedState struct { ctm geometry.Matrix }
 	stack := make([]savedState, 0)
@@ -58,6 +64,7 @@ func (d *Document) TracePagePaths(pageIndex int, opts ContentParseOptions) ([]Pa
 		switch op.Name {
 		case "q":
 			if len(nums)!=0 { return nil,pathError(op,"q must not have operands") }
+			if len(stack)>=maxDepth{return nil,pathError(op,fmt.Sprintf("graphics-state stack exceeds limit %d",maxDepth))}
 			stack=append(stack,savedState{ctm:ctm})
 		case "Q":
 			if len(nums)!=0 { return nil,pathError(op,"Q must not have operands") }
