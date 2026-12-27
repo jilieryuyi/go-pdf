@@ -764,3 +764,12 @@ Zero-width PDF hairlines, exact PDF stroke adjustment, dash phase/pattern
 semantics, and full conformance edge cases are not yet implemented. The
 sample-work budget accounts for path segment, join, and clip predicates;
 this bounds adversarial high-vertex paths as well as large tiles.
+
+
+## Solid stroke to RGBA tile pipeline
+
+`display.RasterizePathStrokeRGBA` composes bounded stroke-mask rasterization
+with the existing straight-alpha source-over RGBA compositor. Callers own the
+mask and destination buffers, and exact sizes are validated before rasterizing.
+The current solid-stroke subset supports all three PDF cap styles and join
+styles; dashed strokes and zero-width hairlines remain explicitly unsupported.
