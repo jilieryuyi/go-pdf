@@ -56,6 +56,12 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 	clear(dst)
 	if path == nil || !path.Fill { return nil }
 
+	// Convert the contour descriptors once per tile, not once per sample.
+	fillContours := rasterPolygonContours(path.Contours)
+	clipContours := make([][][]geometry.Point, len(path.ActiveClips))
+	for i, clip := range path.ActiveClips {
+		clipContours[i] = rasterPolygonContours(clip.Contours)
+	}
 	sampleCount := samples * samples
 	for y := 0; y < tile.Height; y++ {
 		for x := 0; x < tile.Width; x++ {
@@ -70,11 +76,30 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 					if math.IsNaN(user.X) || math.IsNaN(user.Y) || math.IsInf(user.X, 0) || math.IsInf(user.Y, 0) {
 						return fmt.Errorf("inverse-transformed fill sample is not finite")
 					}
-					if path.ContainsVisibleFillPoint(user) { covered++ }
+					visible := geometry.ContainsPath(fillContours, user, pathFillRule(path.EvenOdd))
+					if visible {
+						for i, clip := range path.ActiveClips {
+							rule := geometry.FillRuleNonZero
+							if clip.EvenOdd { rule = geometry.FillRuleEvenOdd }
+							if !geometry.ContainsPath(clipContours[i], user, rule) { visible = false; break }
+						}
+					}
+					if visible { covered++ }
 				}
 			}
 			dst[y*tile.Width+x] = uint8((covered*255 + sampleCount/2) / sampleCount)
 		}
 	}
 	return nil
+}
+
+
+// rasterPolygonContours prepares the immutable polygon views used by the
+// geometry predicates. Contours with fewer than three vertices enclose no area.
+func rasterPolygonContours(contours []Contour) [][]geometry.Point {
+	polygons := make([][]geometry.Point, 0, len(contours))
+	for _, contour := range contours {
+		if len(contour.Points) >= 3 { polygons = append(polygons, contour.Points) }
+	}
+	return polygons
 }
