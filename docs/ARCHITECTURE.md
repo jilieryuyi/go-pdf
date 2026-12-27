@@ -1374,3 +1374,14 @@ glyph name when defined, optional Unicode mapping, and text-space width.
 ToUnicode wins over glyph-name fallback; unknown mappings remain explicitly
 unmapped. This is a decoding primitive only: it does not interpret text-showing
 operators, apply text matrices/spacing, or resolve Type 3 CharProcs.
+
+
+### Simple-font page text tracing
+
+`Document.TracePageText` can select page-level simple-font resources as well
+as Type 0 fonts. Simple-font events populate `TextGlyphEvent.SimpleGlyph`
+and `HasSimpleGlyph`; the legacy `Glyph` field remains reserved for Type 0
+events. Horizontal displacement uses the simple-font width table, character
+spacing, word spacing, and horizontal scaling. Unicode currently comes from
+the effective encoding's glyph-name fallback; per-font ToUnicode integration
+is a follow-up. Simple fonts are horizontal in this tracing path.

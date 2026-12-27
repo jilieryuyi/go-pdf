@@ -13,12 +13,16 @@ import (
 type PageTextOptions struct {
 	Content ContentParseOptions
 	Font PageType0FontOptions
+	SimpleFont PageSimpleFontOptions
 	MaxGlyphs int
 }
 
 // TextGlyphEvent describes one shown Type 0 glyph in page user space.
 // Advance is the glyph's text displacement transformed by the current text matrix.
 type TextGlyphEvent struct {
+	// SimpleGlyph is populated for 8-bit simple-font text; Glyph remains the Type 0 record.
+	SimpleGlyph font.SimpleFontGlyph
+	HasSimpleGlyph bool
 	FontResource string
 	FontSize float64
 	Glyph font.Type0Glyph
@@ -63,6 +67,7 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 	// Font dictionaries and embedded programs are immutable after assembly,
 	// so reuse each resolved Type 0 runtime font for this trace operation.
 	fontCache := make(map[string]*font.Type0Font)
+	simpleFontCache := make(map[string]*font.SimpleFontResource)
 	state := pageTextState{horizontalScale: 1, ctm: geometry.Identity(), textMatrix: geometry.Identity(), lineMatrix: geometry.Identity()}
 	maxStack := opts.Content.MaxGraphicsStateDepth
 	if maxStack < 0 { return nil, wrapError(ErrInvalidInput, "text", "TracePageText", fmt.Errorf("graphics-state depth cannot be negative")) }
@@ -110,13 +115,26 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			if !finite(size) { return nil, pageTextError(op, "font size must be finite") }
 			name := string(op.Operands[0].Bytes)
 			resolved, ok := fontCache[name]
-			if !ok {
-				resource, err := d.PageType0Font(pageIndex, name, opts.Font)
-				if err != nil { return nil, pageTextError(op, err.Error()) }
+			if ok {
+				state.fontName, state.font, state.simpleFont, state.fontSize = name, resolved, nil, size
+				break
+			}
+			if simple, exists := simpleFontCache[name]; exists {
+				state.fontName, state.font, state.simpleFont, state.fontSize = name, nil, simple, size
+				break
+			}
+			if resource, type0Err := d.PageType0Font(pageIndex, name, opts.Font); type0Err == nil {
 				resolved = resource.Font
 				fontCache[name] = resolved
+				state.fontName, state.font, state.simpleFont, state.fontSize = name, resolved, nil, size
+				break
 			}
-			state.fontName, state.font, state.fontSize = name, resolved, size
+			simple, simpleErr := d.PageSimpleFont(pageIndex, name, opts.SimpleFont)
+			if simpleErr != nil {
+				return nil, pageTextError(op, fmt.Sprintf("font /%s is neither a supported Type 0 nor simple font: %v", name, simpleErr))
+			}
+			simpleFontCache[name] = simple
+			state.fontName, state.font, state.simpleFont, state.fontSize = name, nil, simple, size
 		case "Tc", "Tw", "Tz", "TL", "Ts", "Tr":
 			if !inText { return nil, pageTextError(op, op.Name+" outside a text object") }
 			if len(op.Operands) != 1 || op.Operands[0].Kind != ContentNumber || !finite(op.Operands[0].Number) {
@@ -186,9 +204,9 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 					if err := appendPageTextGlyphs(&events, &state, op, item.Bytes, maxGlyphs); err != nil { return nil, err }
 				case ContentNumber:
 					if !finite(item.Number) { return nil, pageTextError(op, "TJ adjustment must be finite") }
-					if state.font == nil { return nil, pageTextError(op, "TJ adjustment requires a selected font") }
+					if state.font == nil && state.simpleFont == nil { return nil, pageTextError(op, "TJ adjustment requires a selected font") }
 					adjustment := -item.Number / 1000 * state.fontSize
-					if state.font.IsVertical() {
+					if state.font != nil && state.font.IsVertical() {
 						state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, F:adjustment})
 					} else {
 						state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:adjustment*state.horizontalScale})
@@ -236,6 +254,7 @@ func attachTextGlyphGraphicsState(events []TextGlyphEvent, states []GraphicsStat
 type pageTextGraphicsState struct {
 	fontName string
 	font *font.Type0Font
+	simpleFont *font.SimpleFontResource
 	fontSize float64
 	charSpace float64
 	wordSpace float64
@@ -249,6 +268,7 @@ type pageTextGraphicsState struct {
 type pageTextState struct {
 	fontName string
 	font *font.Type0Font
+	simpleFont *font.SimpleFontResource
 	fontSize float64
 	charSpace float64
 	wordSpace float64
@@ -265,7 +285,7 @@ type pageTextState struct {
 
 func (state *pageTextState) graphicsSnapshot() pageTextGraphicsState {
 	return pageTextGraphicsState{
-		fontName: state.fontName, font: state.font, fontSize: state.fontSize,
+		fontName: state.fontName, font: state.font, simpleFont: state.simpleFont, fontSize: state.fontSize,
 		charSpace: state.charSpace, wordSpace: state.wordSpace,
 		horizontalScale: state.horizontalScale, leading: state.leading,
 		rise: state.rise, renderingMode: state.renderingMode, ctm: state.ctm,
@@ -273,7 +293,7 @@ func (state *pageTextState) graphicsSnapshot() pageTextGraphicsState {
 }
 
 func (state *pageTextState) restoreGraphicsSnapshot(saved pageTextGraphicsState) {
-	state.fontName, state.font, state.fontSize = saved.fontName, saved.font, saved.fontSize
+	state.fontName, state.font, state.simpleFont, state.fontSize = saved.fontName, saved.font, saved.simpleFont, saved.fontSize
 	state.charSpace, state.wordSpace = saved.charSpace, saved.wordSpace
 	state.horizontalScale, state.leading = saved.horizontalScale, saved.leading
 	state.rise, state.renderingMode = saved.rise, saved.renderingMode
@@ -289,45 +309,77 @@ func markTextObjectEnd(events []TextGlyphEvent, startEvent, endOffset int) {
 }
 
 func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op ContentOperation, data []byte, max int) error {
-	if state.font == nil { return pageTextError(op, "text showing requires a selected Type 0 font") }
+	if state.font == nil && state.simpleFont == nil {
+		return pageTextError(op, "text showing requires a selected font")
+	}
 	for offset := 0; offset < len(data); {
-		if len(*events) >= max { return pageTextError(op, fmt.Sprintf("glyph event limit exceeds %d", max)) }
-		glyph, consumed, ok := state.font.ReadGlyph(data[offset:])
-		if !ok || consumed <= 0 { return pageTextError(op, fmt.Sprintf("cannot decode character code at string byte %d", offset)) }
-		origin := state.textMatrix.Transform(geometry.Point{Y:state.rise})
-		glyphOrigin := origin
-		var dx, dy float64
-		if state.font.IsVertical() {
-			dy = glyph.Vertical.AdvanceY/1000*state.fontSize + state.charSpace
-			if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dy += state.wordSpace }
-			glyphOrigin = state.textMatrix.Transform(geometry.Point{
-				X: glyph.Vertical.OriginX/1000*state.fontSize*state.horizontalScale,
-				Y: glyph.Vertical.OriginY/1000*state.fontSize + state.rise,
-			})
-		} else {
-			dx = (glyph.Width/1000*state.fontSize + state.charSpace) * state.horizontalScale
-			if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dx += state.wordSpace * state.horizontalScale }
+		if len(*events) >= max {
+			return pageTextError(op, fmt.Sprintf("glyph event limit exceeds %d", max))
 		}
-		if !finite(dx) || !finite(dy) { return pageTextError(op, "glyph advance is not finite") }
-		next := state.textMatrix.Transform(geometry.Point{X:dx, Y:dy})
+		var glyph font.Type0Glyph
+		var simpleGlyph font.SimpleFontGlyph
+		var hasSimpleGlyph bool
+		consumed := 1
+		var dx, dy float64
+		writingMode := 0
+		glyphOrigin := state.textMatrix.Transform(geometry.Point{Y: state.rise})
+		if state.font != nil {
+			var ok bool
+			glyph, consumed, ok = state.font.ReadGlyph(data[offset:])
+			if !ok || consumed <= 0 {
+				return pageTextError(op, fmt.Sprintf("cannot decode character code at string byte %d", offset))
+			}
+			writingMode = state.font.WritingMode()
+			if state.font.IsVertical() {
+				dy = glyph.Vertical.AdvanceY/1000*state.fontSize + state.charSpace
+				if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dy += state.wordSpace }
+				glyphOrigin = state.textMatrix.Transform(geometry.Point{
+					X: glyph.Vertical.OriginX/1000*state.fontSize*state.horizontalScale,
+					Y: glyph.Vertical.OriginY/1000*state.fontSize + state.rise,
+				})
+			} else {
+				dx = (glyph.Width/1000*state.fontSize + state.charSpace) * state.horizontalScale
+				if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dx += state.wordSpace * state.horizontalScale }
+			}
+		} else {
+			code := data[offset]
+			simpleGlyph = font.SimpleFontGlyph{Code: code, Offset: offset}
+			if state.simpleFont.Encoding != nil {
+				simpleGlyph.GlyphName, simpleGlyph.HasGlyphName = state.simpleFont.Encoding.GlyphName(code)
+				simpleGlyph.Unicode, simpleGlyph.HasUnicode = state.simpleFont.Encoding.LookupUnicode(code, nil)
+			}
+			if state.simpleFont.Widths != nil {
+				simpleGlyph.Width = state.simpleFont.Widths.Width(code)
+			}
+			hasSimpleGlyph = true
+			dx = (simpleGlyph.Width/1000*state.fontSize + state.charSpace) * state.horizontalScale
+			if code == 0x20 { dx += state.wordSpace * state.horizontalScale }
+		}
+		if !finite(dx) || !finite(dy) {
+			return pageTextError(op, "glyph advance is not finite")
+		}
+		origin := state.textMatrix.Transform(geometry.Point{Y: state.rise})
+		if state.font == nil { glyphOrigin = origin }
+		next := state.textMatrix.Transform(geometry.Point{X: dx, Y: dy})
 		advance := geometry.Point{
 			X: state.textMatrix.A*dx + state.textMatrix.C*dy,
 			Y: state.textMatrix.B*dx + state.textMatrix.D*dy,
 		}
 		deviceOrigin := state.ctm.Transform(origin)
 		deviceGlyphOrigin := state.ctm.Transform(glyphOrigin)
-		deviceAdvance := geometry.Point{X:state.ctm.A*advance.X + state.ctm.C*advance.Y, Y:state.ctm.B*advance.X + state.ctm.D*advance.Y}
+		deviceAdvance := geometry.Point{X: state.ctm.A*advance.X + state.ctm.C*advance.Y, Y: state.ctm.B*advance.X + state.ctm.D*advance.Y}
 		if !finitePoint(origin) || !finitePoint(glyphOrigin) || !finitePoint(advance) || !finitePoint(next) || !finitePoint(deviceOrigin) || !finitePoint(deviceGlyphOrigin) || !finitePoint(deviceAdvance) {
 			return pageTextError(op, "glyph position or advance is not finite")
 		}
 		*events = append(*events, TextGlyphEvent{
-			FontResource:state.fontName, FontSize:state.fontSize, Glyph:glyph,
-			Origin:origin, GlyphOrigin:glyphOrigin, Advance:advance, CTM:state.ctm,
-			DeviceOrigin:deviceOrigin, DeviceGlyphOrigin:deviceGlyphOrigin, DeviceAdvance:deviceAdvance, TextMatrix:state.textMatrix,
-			WritingMode:state.font.WritingMode(), HorizontalScale:state.horizontalScale, RenderingMode:state.renderingMode,
-			TextObjectID:state.textObjectID, Offset:op.Offset,
+			FontResource: state.fontName, FontSize: state.fontSize, Glyph: glyph,
+			SimpleGlyph: simpleGlyph, HasSimpleGlyph: hasSimpleGlyph,
+			Origin: origin, GlyphOrigin: glyphOrigin, Advance: advance, CTM: state.ctm,
+			DeviceOrigin: deviceOrigin, DeviceGlyphOrigin: deviceGlyphOrigin, DeviceAdvance: deviceAdvance, TextMatrix: state.textMatrix,
+			WritingMode: writingMode, HorizontalScale: state.horizontalScale, RenderingMode: state.renderingMode,
+			TextObjectID: state.textObjectID, Offset: op.Offset,
 		})
-		state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:dx, F:dy})
+		state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A: 1, D: 1, E: dx, F: dy})
 		if !finiteMatrix(state.textMatrix) { return pageTextError(op, "glyph advance overflows text matrix") }
 		offset += consumed
 	}

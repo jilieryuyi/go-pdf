@@ -202,3 +202,56 @@ func TestTracePageTextDoubleQuoteSetsSpacingAndAdvancesLine(t *testing.T) {
 		t.Fatalf("double-quote glyph advance = %+v, want (8,0)", events[0].Advance)
 	}
 }
+
+
+func TestTracePageTextSupportsSimpleFontTextShowing(t *testing.T) {
+	data := simpleFontPagePDF("Type1", "")
+	// Replace the page's empty content with a simple-font text object.
+	data = bytes.Replace(data, []byte("3 0 obj\n<< /Type /Page /Parent 2 0 R >>"), []byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 7 0 R >>"), 1)
+	data = bytes.Replace(data, []byte("trailer\n<< /Size 7 /Root 1 0 R >>"), []byte("7 0 obj\n<< /Length 52 >>\nstream\nBT /FSimple 10 Tf 1 0 0 1 20 30 Tm (AB) Tj ET\nendstream\nendobj\ntrailer\n<< /Size 8 /Root 1 0 R >>"), 1)
+	// Rebuild xref offsets after inserting the content object.
+	data = rebuildSimpleFontPDFWithText()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 2 { t.Fatalf("got %d glyphs, want 2", len(events)) }
+	if !events[0].HasSimpleGlyph || events[0].SimpleGlyph.Code != 'A' || events[0].SimpleGlyph.Unicode != "A" || events[0].SimpleGlyph.Width != 610 {
+		t.Fatalf("first simple glyph = %+v", events[0])
+	}
+	if events[0].Origin != (geometry.Point{X:20,Y:30}) || events[0].Advance != (geometry.Point{X:6.1}) {
+		t.Fatalf("first glyph placement = origin %+v advance %+v", events[0].Origin, events[0].Advance)
+	}
+	if events[1].Origin != (geometry.Point{X:26.1,Y:30}) || events[1].Advance != (geometry.Point{X:6.2}) {
+		t.Fatalf("second glyph placement = origin %+v advance %+v", events[1].Origin, events[1].Advance)
+	}
+}
+
+func rebuildSimpleFontPDFWithText() []byte {
+	objects := []struct{ number int; body []byte }{
+		{1, []byte("<< /Type /Catalog /Pages 2 0 R >>")},
+		{2, []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /FSimple 4 0 R >> >> >>")},
+		{3, []byte("<< /Type /Page /Parent 2 0 R /Contents 7 0 R >>")},
+		{4, []byte("<< /Type /Font /Subtype /Type1 /BaseFont /ExampleSans /FirstChar 65 /LastChar 66 /Widths [610 620] /FontDescriptor 5 0 R >>")},
+		{5, []byte("<< /Type /FontDescriptor /MissingWidth 500 >>")},
+		{7, []byte("<< /Length 53 >>\nstream\nBT /FSimple 10 Tf 1 0 0 1 20 30 Tm (AB) Tj ET\nendstream")},
+	}
+	var out bytes.Buffer
+	out.WriteString("%PDF-1.7\n")
+	offsets := make([]int, 8)
+	for _, object := range objects {
+		offsets[object.number] = out.Len()
+		fmt.Fprintf(&out, "%d 0 obj\n", object.number)
+		out.Write(object.body)
+		out.WriteString("\nendobj\n")
+	}
+	xref := out.Len()
+	out.WriteString("xref\n0 8\n0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		if offsets[i] == 0 { out.WriteString("0000000000 00000 f \n") } else { fmt.Fprintf(&out, "%010d 00000 n \n", offsets[i]) }
+	}
+	out.WriteString("trailer\n<< /Size 8 /Root 1 0 R >>\n")
+	fmt.Fprintf(&out, "startxref\n%d\n%%%%EOF\n", xref)
+	return out.Bytes()
+}

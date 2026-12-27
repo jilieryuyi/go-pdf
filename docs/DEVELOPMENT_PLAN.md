@@ -4724,3 +4724,12 @@ No source implementation is considered integrated merely because it appears in t
 - Keep undefined glyph names and Unicode mappings explicit rather than inventing replacement characters; absent width tables produce the documented zero-width fallback.
 - Add tests for ToUnicode precedence, glyph-name fallback, undefined codes, optional tables, nil resources, and empty input.
 - Status: implementation and focused tests committed; full-suite execution remains to be verified.
+
+
+### 262. Trace simple-font text in page content streams
+
+- Extend the page text interpreter to select either an assembled Type 0 font or a page-level simple-font resource while preserving existing Type 0 behavior and API compatibility.
+- Emit simple-font glyph records alongside the existing Type 0 glyph field, retaining byte code, string offset, glyph name, Unicode fallback, and PDF width.
+- Apply horizontal text displacement using font width, character spacing, word spacing, horizontal scaling, and the active text matrix; support the existing Tj, TJ, quote-operator, and graphics-state flow.
+- Add an end-to-end PDF regression proving simple-font selection, Unicode fallback, widths, and successive glyph positions.
+- Status: implementation and focused tests committed; execution of the Go test suite remains to be verified.
