@@ -52,6 +52,9 @@ func TestInspectInlineImageRejectsMalformedAndOverBudgetValues(t *testing.T) {
 		opts InlineOptions
 	}{
 		{"missing width", syntax.Dictionary{"H": syntax.Number(1)}, InlineOptions{}},
+		{"missing bits", syntax.Dictionary{"W": syntax.Number(1), "H": syntax.Number(1), "CS": syntax.Name("G")}, InlineOptions{}},
+		{"missing colorspace", syntax.Dictionary{"W": syntax.Number(1), "H": syntax.Number(1), "BPC": syntax.Number(8)}, InlineOptions{}},
+		{"indexed 16-bit", syntax.Dictionary{"W": syntax.Number(1), "H": syntax.Number(1), "BPC": syntax.Number(16), "CS": syntax.Array{syntax.Name("Indexed"), syntax.Name("DeviceRGB"), syntax.Number(1), syntax.String{0, 1, 2, 3, 4, 5}}}, InlineOptions{}},
 		{"fractional width", syntax.Dictionary{"W": syntax.Number(1.5), "H": syntax.Number(1)}, InlineOptions{}},
 		{"negative width", syntax.Dictionary{"W": syntax.Number(-1), "H": syntax.Number(1)}, InlineOptions{}},
 		{"unsupported bits", syntax.Dictionary{"W": syntax.Number(1), "H": syntax.Number(1), "BPC": syntax.Number(3)}, InlineOptions{}},
