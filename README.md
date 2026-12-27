@@ -370,3 +370,8 @@ The font layer also parses bounded CIDFont `/W2` and `/DW2` vertical metrics, in
 ### Type 0 font runtime model
 
 The font package provides a unified Type 0 runtime model that combines Encoding/ToUnicode mappings, CIDFont horizontal and vertical metrics, and an optional CID-to-GID map while preserving each identifier namespace.
+
+ 
+### Type 0 PDF font dictionaries
+
+The font package can assemble a Type 0 runtime resource from a fully resolved PDF font dictionary, including descendant CIDFont metadata, CMaps, CID metrics, and optional CID-to-GID mapping. Filtered streams are decoded through an explicit bounded callback.
