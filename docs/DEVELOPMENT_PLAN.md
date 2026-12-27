@@ -5187,3 +5187,14 @@ No source implementation is considered integrated merely because it appears in t
 - Add a null DecodeParms/no Filter acceptance regression test.
 - Status: parser fix, corrected predictor fixture, regression tests, and
   architecture note committed; rerun Go tests and race tests required.
+
+### 314. Trace image XObject placement operators
+
+- Add an ordered trace of page-content `Do` operators with resource names,
+  byte offsets, and the CTM active at each invocation.
+- Interpret and validate `q`, `Q`, and `cm`; reject malformed operands,
+  stack underflow, unbalanced saves, non-finite transforms, and depth overflow.
+- Keep resource resolution, decoding, Form recursion, clipping, and display
+  list emission explicitly out of this trace-only stage.
+- Status: trace API, focused ordering/CTM tests, and architecture note committed;
+  Go test and race verification pending.
