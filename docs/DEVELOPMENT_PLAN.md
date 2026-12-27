@@ -3426,3 +3426,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Expose the inverse display-to-user transform where invertible.
 - Compose a DPI-aware device-pixel matrix using 72 points per inch and reject invalid DPI values.
 - Add corner mapping, inverse round-trip, and device-scale regression tests.
+
+
+## 125. Harden affine matrix inversion
+
+- Reject non-finite matrix inputs and non-finite inverse outputs.
+- Evaluate singularity using a determinant normalized by the largest absolute linear coefficient, avoiding false rejection of uniformly small but well-conditioned transforms.
+- Retain a relative conditioning threshold and reject inverse or translated-offset overflow.
+- Add tests for uniformly small/large transforms, singular and ill-conditioned matrices, NaN/Inf coefficients, and overflow.
+- Document that the check is a conservative floating-point validity guard, not arbitrary-precision arithmetic.
