@@ -248,3 +248,17 @@ func TestRasterizePathStrokeMaskGeometryBudgetCanBeRaised(t *testing.T) {
 		t.Fatalf("raised geometry budget rejected ordinary stroke: %v", err)
 	}
 }
+
+func TestStrokeJoinGeometryRejectsInvalidIndices(t *testing.T) {
+	points := []geometry.Point{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}}
+	segs := []strokeSegment{{}, {}, {}}
+	if _, _, _, ok := strokeJoinGeometry(points, segs, true, 3); ok {
+		t.Fatal("accepted closed join index beyond segment count")
+	}
+	if _, _, _, ok := strokeJoinGeometry(points, segs[:2], true, 0); ok {
+		t.Fatal("accepted inconsistent closed point/segment counts")
+	}
+	if _, _, _, ok := strokeJoinGeometry(points, segs[:2], false, 1); ok {
+		t.Fatal("accepted open join without a successor segment")
+	}
+}
