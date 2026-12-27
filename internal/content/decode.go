@@ -101,9 +101,12 @@ func decodeASCII85(data []byte, limit int64) ([]byte, error) {
 	capacity := len(data)
 	if int64(capacity) > limit { capacity = int(limit) }
 	out := make([]byte, capacity)
+	if !bytes.Contains(data, []byte("~>")) { return nil, fmt.Errorf("ASCII85 stream is missing ~> terminator") }
 	n, written, err := ascii85.Decode(out, data, true)
 	if err != nil { return nil, err }
-	_ = n
+	for _, b := range data[n:] {
+		if b != 0 && b != 9 && b != 10 && b != 12 && b != 13 && b != 32 { return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator") }
+	}
 	if int64(written) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
 	return out[:written], nil
 }
@@ -117,13 +120,16 @@ func applyPredictor(data []byte, filter Filter) ([]byte, error) {
 	if colors < 1 || columns < 1 { return nil, fmt.Errorf("Colors and Columns must be positive") }
 	if bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16 { return nil, fmt.Errorf("unsupported BitsPerComponent %d", bits) }
 	maxInt64 := int64(^uint64(0) >> 1)
-	if int64(colors) > maxInt64/int64(columns) || int64(colors)*int64(columns) > maxInt64/int64(bits) { return nil, fmt.Errorf("predictor row dimensions overflow") }
+	maxInt := int64(int(^uint(0) >> 1))
+	if int64(colors) > maxInt64/int64(columns) || int64(colors)*int64(columns) > maxInt64/int64(bits) || int64(colors)*int64(columns)*int64(bits) > maxInt*8 {
+		return nil, fmt.Errorf("predictor row dimensions overflow")
+	}
 	if predictor == 2 { return decodeTIFFPredictor(data, colors, columns, bits) }
 	if predictor < 10 || predictor > 15 { return nil, fmt.Errorf("unsupported Predictor %d", predictor) }
 	rowBytes64 := (int64(colors)*int64(columns)*int64(bits)+7)/8
 	if rowBytes64 <= 0 || rowBytes64 > int64(len(data))+1 { return nil, fmt.Errorf("invalid PNG predictor row size %d", rowBytes64) }
 	rowBytes := int(rowBytes64)
-	bytesPerPixel := (colors*bits+7)/8
+	bytesPerPixel := int((int64(colors)*int64(bits)+7)/8)
 	if bytesPerPixel < 1 { bytesPerPixel = 1 }
 	prefix := 0
 	if predictor == 15 { prefix = 1 }
@@ -174,7 +180,7 @@ func decodeTIFFPredictor(data []byte, colors, columns, bits int) ([]byte, error)
 	if len(data)%rowBytes != 0 { return nil, fmt.Errorf("TIFF predictor data length is not a whole number of rows") }
 	out := append([]byte(nil), data...)
 	mask := (1<<bits)-1
-	samplesPerRow := colors*columns
+	samplesPerRow := int(int64(colors)*int64(columns))
 	for rowStart := 0; rowStart < len(out); rowStart += rowBytes {
 		for sample := colors; sample < samplesPerRow; sample++ {
 			current := readPackedSample(out[rowStart:rowStart+rowBytes], sample, bits)
