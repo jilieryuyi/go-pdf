@@ -5203,8 +5203,8 @@ No source implementation is considered integrated merely because it appears in t
 
 - Remove the unused type-switch binding in the no-Filter DecodeParms validation
   branch; the branch only needs to discriminate the dynamic type.
-- Status: source fix committed; local `go test`, `go test -race`, and
-  `go vet` verification pending.
+- Status: source fix committed; user-reported `go test ./...`,
+  `go test -race ./...`, and `go vet ./...` all pass.
 
 ### 316. Integrate Image XObjects into page DisplayLists
 
@@ -5217,8 +5217,8 @@ No source implementation is considered integrated merely because it appears in t
 - Keep Form XObject recursion and image-mask/soft-mask processing explicitly
   outside this increment.
 - Status: image display-list builder, combined-list integration, clip-aware
-  rasterization, and focused tests committed; Go test/vet/race verification
-  pending.
+  rasterization, and focused tests committed; user-reported full
+  `go test ./...`, `go test -race ./...`, and `go vet ./...` all pass.
 
 ### 317. Parse Form XObject content streams
 
