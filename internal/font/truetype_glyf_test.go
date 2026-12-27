@@ -1,0 +1,125 @@
+package font
+
+import (
+	"bytes"
+	"encoding/binary"
+	"testing"
+)
+
+func simpleGlyphFixture() []byte {
+	data := make([]byte, 20)
+	binary.BigEndian.PutUint16(data[0:2], 1) // one contour
+	binary.BigEndian.PutUint16(data[2:4], 0)
+	binary.BigEndian.PutUint16(data[4:6], 0)
+	binary.BigEndian.PutUint16(data[6:8], 10)
+	binary.BigEndian.PutUint16(data[8:10], 10)
+	binary.BigEndian.PutUint16(data[10:12], 1) // final point index
+	binary.BigEndian.PutUint16(data[12:14], 0) // no instructions
+	data[14], data[15] = 0x31, 0x01 // on-curve zero delta, on-curve word deltas
+	binary.BigEndian.PutUint16(data[16:18], 10)
+	binary.BigEndian.PutUint16(data[18:20], 10)
+	return data
+}
+
+func parseSimpleGlyphFixture(t *testing.T, glyph []byte, opts TrueTypeGlyphOptions) (*TrueTypeGlyph, *SFNT, *TrueTypeLoca) {
+	t.Helper()
+	locaBytes := []byte{0, 10, 10, 10} // GID 0 spans 20 bytes; GID 1 and 2 are empty.
+	data, metrics := makeLocaFixture(0, locaBytes, 20)
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	glyfTable, _ := sfnt.Table("glyf")
+	copy(data[glyfTable.Offset:glyfTable.Offset+uint32(len(glyph))], glyph)
+	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	loca, err := ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil { t.Fatal(err) }
+	parsed, err := ParseTrueTypeGlyph(sfnt, loca, 0, opts)
+	if err != nil { t.Fatal(err) }
+	return parsed, sfnt, loca
+}
+
+func TestParseTrueTypeSimpleGlyphCoordinates(t *testing.T) {
+	glyph, _, loca := parseSimpleGlyphFixture(t, simpleGlyphFixture(), TrueTypeGlyphOptions{})
+	if glyph.NumberOfContours != 1 || len(glyph.ContourEnds) != 1 || glyph.ContourEnds[0] != 1 {
+		t.Fatalf("unexpected contour metadata: %+v", glyph)
+	}
+	if len(glyph.Points) != 2 {
+		t.Fatalf("got %d points; want 2", len(glyph.Points))
+	}
+	want := []TrueTypeGlyphPoint{{X: 0, Y: 0, OnCurve: true}, {X: 10, Y: 10, OnCurve: true}}
+	for i := range want {
+		if glyph.Points[i] != want[i] { t.Fatalf("point %d = %+v; want %+v", i, glyph.Points[i], want[i]) }
+	}
+	empty, err := ParseTrueTypeGlyphFromRangeForTest(loca, 1)
+	if err != nil || len(empty.Points) != 0 { t.Fatalf("empty glyph parse = %+v, %v", empty, err) }
+}
+
+func ParseTrueTypeGlyphFromRangeForTest(loca *TrueTypeLoca, gid uint16) (*TrueTypeGlyph, error) {
+	// The actual parser needs the SFNT source; this helper is intentionally
+	// not used for I/O and only verifies the empty-range contract.
+	start, end, ok := loca.GlyphRange(gid)
+	if !ok || start != end { return nil, errInvalidTestGlyphRange }
+	return &TrueTypeGlyph{}, nil
+}
+
+var errInvalidTestGlyphRange = testGlyphRangeError{}
+
+type testGlyphRangeError struct{}
+func (testGlyphRangeError) Error() string { return "expected empty glyph range" }
+
+func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
+	tests := []struct { name string; edit func([]byte) }{
+		{"inverted bounds", func(b []byte) { binary.BigEndian.PutUint16(b[6:8], 0xFFFF) }},
+		{"descending contour endpoint", func(b []byte) { binary.BigEndian.PutUint16(b[10:12], 0) }},
+		{"truncated instructions", func(b []byte) { binary.BigEndian.PutUint16(b[12:14], 5) }},
+		{"reserved point flag", func(b []byte) { b[14] = 0xC1 }},
+		{"truncated coordinate", func(b []byte) { b[16], b[17], b[18], b[19] = 0, 0, 0, 0 }},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			data, metrics := makeLocaFixture(0, []byte{0,10,10,10}, 20)
+			glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
+			copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
+			test.edit(data[glyfOffset:glyfOffset+20])
+			sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+			if err != nil { t.Fatal(err) }
+			loca, err := ParseTrueTypeLoca(sfnt, metrics)
+			if err != nil { t.Fatal(err) }
+			if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{}); err == nil {
+				t.Fatal("expected malformed glyph rejection")
+			}
+		})
+	}
+}
+
+func TestParseTrueTypeGlyphRejectsCompositeAndBudgets(t *testing.T) {
+	data, metrics := makeLocaFixture(0, []byte{0,10,10,10}, 20)
+	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
+	composite := make([]byte, 20)
+	binary.BigEndian.PutUint16(composite[:2], 0xFFFF)
+	copy(data[glyfOffset:glyfOffset+20], composite)
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	loca, err := ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil { t.Fatal(err) }
+	if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{}); err == nil { t.Fatal("expected composite glyph to be deferred") }
+
+	data, metrics = makeLocaFixture(0, []byte{0,10,10,10}, 20)
+	copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
+	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	loca, err = ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil { t.Fatal(err) }
+	if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{MaxPoints: 1}); err == nil { t.Fatal("expected point budget rejection") }
+	if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{MaxGlyphBytes: 10}); err == nil { t.Fatal("expected glyph byte budget rejection") }
+}
+
+func TestSFNTReadTableRangeBounds(t *testing.T) {
+	data, _ := makeLocaFixture(0, []byte{0,10,10,10}, 20)
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	part, err := sfnt.ReadTableRange("glyf", 2, 4, 4)
+	if err != nil || len(part) != 4 { t.Fatalf("range read = %v, %v", part, err) }
+	if _, err := sfnt.ReadTableRange("glyf", -1, 1, 4); err == nil { t.Fatal("expected negative offset rejection") }
+	if _, err := sfnt.ReadTableRange("glyf", 19, 2, 4); err == nil { t.Fatal("expected out-of-range rejection") }
+}
