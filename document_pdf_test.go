@@ -101,10 +101,11 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	objects := []string{
 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
 		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /F1 5 0 R >> /XObject << /Im1 6 0 R >> >> >>\nendobj\n",
-		"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n",
+		"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents [4 0 R 7 0 R] >>\nendobj\n",
 		"4 0 obj\n<< /Length 7 /Filter /ASCIIHexDecode >>\nstream\n712051>\nendstream\nendobj\n",
 		"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
 		"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << >> /Length 0 >>\nstream\n\nendstream\nendobj\n",
+		"7 0 obj\n<< /Length 1 /Filter /ASCIIHexDecode >>\nstream\n>\nendstream\nendobj\n",
 	}
 	var data bytes.Buffer
 	data.WriteString("%PDF-1.7\n")
@@ -128,7 +129,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 
 	page, err := doc.Page(0)
 	if err != nil { t.Fatal(err) }
-	if page.ContentStreamCount != 1 { t.Fatalf("ContentStreamCount = %d, want 1", page.ContentStreamCount) }
+	if page.ContentStreamCount != 2 { t.Fatalf("ContentStreamCount = %d, want 2", page.ContentStreamCount) }
 	if len(page.ResourceNames.Fonts) != 1 || page.ResourceNames.Fonts[0] != "F1" {
 		t.Fatalf("inherited fonts = %#v", page.ResourceNames.Fonts)
 	}
@@ -155,10 +156,10 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	decoded, err := doc.DecodePageContentStream(0, 0, 64)
 	if err != nil { t.Fatal(err) }
 	if string(decoded) != "q Q" { t.Fatalf("decoded content = %q, want %q", decoded, "q Q") }
-	allDecoded, err := doc.DecodePageContents(0, 64)
+	allDecoded, err := doc.DecodePageContents(0, 4)
 	if err != nil { t.Fatal(err) }
-	if string(allDecoded) != "q Q" { t.Fatalf("decoded page contents = %q, want %q", allDecoded, "q Q") }
-	if _, err := doc.DecodePageContents(0, 2); err == nil { t.Fatal("expected page decoded-byte budget error") }
+	if string(allDecoded) != "q Q\\n" { t.Fatalf("decoded page contents = %q, want %q", allDecoded, "q Q\\n") }
+	if _, err := doc.DecodePageContents(0, 3); err == nil { t.Fatal("expected page decoded-byte budget error") }
 	operations, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 64})
 	if err != nil { t.Fatal(err) }
 	if len(operations) != 2 || operations[0].Name != "q" || operations[1].Name != "Q" {
@@ -166,6 +167,9 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	}
 	if _, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 2}); err == nil {
 		t.Fatal("expected ParsePageContents decoded-byte budget error")
+	}
+	if _, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: -1}); err == nil {
+		t.Fatal("expected negative decoded-byte budget error")
 	}
 }
 
