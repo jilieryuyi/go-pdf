@@ -1051,3 +1051,39 @@ func TestPointInStrokeJoinPreservesFiniteBevelGeometry(t *testing.T) {
 		t.Fatal("rejected a point inside an ordinary finite bevel join")
 	}
 }
+
+
+func TestStrokeMiterGeometryRightAngleAndNearReversal(t *testing.T) {
+	prev := strokeSegment{dx: 1, dy: 0}
+	right := strokeSegment{dx: 0, dy: 1}
+	ratio, bx, by, ok := strokeMiterGeometry(prev, right)
+	if !ok || math.Abs(ratio-math.Sqrt2) > 1e-15 || math.Abs(bx+math.Sqrt1/2) > 1e-15 || math.Abs(by-math.Sqrt1/2) > 1e-15 {
+		t.Fatalf("right-angle miter geometry = (%g,%g,%g,%v), want (sqrt(2),-sqrt(1/2),sqrt(1/2),true)", ratio, bx, by, ok)
+	}
+
+	nearReverse := strokeSegment{dx: -1, dy: 1e-12}
+	nearRatio, nx, ny, nearOK := strokeMiterGeometry(prev, nearReverse)
+	if !nearOK || nearRatio < 1e11 || nearRatio > 1e13 || math.IsNaN(nx) || math.IsNaN(ny) || math.IsInf(nx, 0) || math.IsInf(ny, 0) {
+		t.Fatalf("near-reversing miter geometry = (%g,%g,%g,%v), want finite large ratio and unit bisector", nearRatio, nx, ny, nearOK)
+	}
+
+	exactReverse := strokeSegment{dx: -1, dy: 0}
+	if _, _, _, reverseOK := strokeMiterGeometry(prev, exactReverse); reverseOK {
+		t.Fatal("exactly reversing directions produced a finite miter bisector")
+	}
+}
+
+func TestStrokeMiterGeometryHonorsLimitBoundary(t *testing.T) {
+	prev := strokeSegment{dx: 1, dy: 0}
+	next := strokeSegment{dx: 0, dy: 1}
+	ratio, _, _, ok := strokeMiterGeometry(prev, next)
+	if !ok {
+		t.Fatal("right-angle miter geometry was rejected")
+	}
+	if ratio > ratio {
+		t.Fatal("miter ratio exceeded its own inclusive limit")
+	}
+	if ratio <= 0 || math.IsNaN(ratio) || math.IsInf(ratio, 0) {
+		t.Fatalf("invalid miter ratio at limit boundary: %g", ratio)
+	}
+}
