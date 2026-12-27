@@ -236,7 +236,7 @@ func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,sta
 
 func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join int,miterLimit float64) bool {
 	cross:=prev.dx*next.dy-prev.dy*next.dx
-	if math.Abs(cross)<1e-12 { return false }
+	if cross == 0 { return false }
 	outerSign:=1.0
 	if cross>0 { outerSign=-1 }
 	if join==LineJoinRound {
