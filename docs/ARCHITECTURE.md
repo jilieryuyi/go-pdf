@@ -1301,3 +1301,15 @@ odd-length semantics and validate the effective period for overflow. Ordinary
 stroke rasterization and hairline pre-splitting share equivalent validation
 and phase-state behavior; the logical repetition is represented by an
 index/count pair, avoiding an expanded duplicate array allocation.
+
+
+### Defensive dash-state construction
+
+Dash segmentation validates its pattern and phase at the segmentation boundary,
+not only at public rasterization entry points. The dash-state constructor
+returns validation errors instead of discarding them, so empty/all-zero arrays,
+negative or non-finite entries, non-finite phases, and unrepresentable effective
+periods cannot reach modulo/index operations or a zero-progress state loop.
+The validated initial state is copied by value for each subpath, preserving
+PDF's per-subpath phase restart without repeating validation or sharing mutable
+phase progress between contours.
