@@ -127,7 +127,7 @@ func TestParseInlineFiltersRejectsMismatchedAndInvalidParameters(t *testing.T) {
 func TestDecodeInlineSamplesFlateAndPNGDecodeParms(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
-	_, _ = writer.Write([]byte{10, 10, 10, 10})
+	_, _ = writer.Write([]byte{10, 10, 10})
 	if err := writer.Close(); err != nil { t.Fatal(err) }
 	dictionary := syntax.Dictionary{
 		"W": syntax.Number(3), "H": syntax.Number(1), "BPC": syntax.Number(8), "CS": syntax.Name("RGB"),
