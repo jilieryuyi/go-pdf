@@ -12,6 +12,10 @@ import (
 )
 
 func type0ResourcePDF(contentStreams ...string) []byte {
+	return buildType0ResourcePDF(false, contentStreams...)
+}
+
+func buildType0ResourcePDF(vertical bool, contentStreams ...string) []byte {
 	toUnicode := []byte(`1 begincodespacerange <0000> <ffff> endcodespacerange
 1 beginbfchar <0001> <0041> endbfchar`)
 	encodedToUnicode := []byte(hex.EncodeToString(toUnicode) + ">")
@@ -23,7 +27,14 @@ func type0ResourcePDF(contentStreams ...string) []byte {
 		{2, []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /FType0 4 0 R >> >> >>")},
 		{3, []byte("<< /Type /Page /Parent 2 0 R /Contents 8 0 R >>")},
 		{4, []byte("<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H /ToUnicode 6 0 R /DescendantFonts [5 0 R] >>")},
-		{5, []byte("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ExampleCID /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /W [1 [500]] /CIDToGIDMap 7 0 R >>")},
+		{5, func() []byte {
+			dict := "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ExampleCID /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /W [1 [500]]"
+			if vertical {
+				dict += " /W2 [1 [-900 250 700]]"
+			}
+			dict += " /CIDToGIDMap 7 0 R >>"
+			return []byte(dict)
+		}()},
 		{6, append(append([]byte(fmt.Sprintf("<< /Length %d /Filter /ASCIIHexDecode >>\nstream\n", len(encodedToUnicode))), encodedToUnicode...), []byte("\nendstream")...)},
 		{7, append(append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(gids))), gids...), []byte("\nendstream")...)},
 		{8, func() []byte { contentBytes := []byte(content); return append(append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(contentBytes))), contentBytes...), []byte("\nendstream")...) }()},
@@ -134,10 +145,8 @@ func TestDocumentTracePageTextEnforcesGlyphLimit(t *testing.T) {
 }
 
 func verticalType0ResourcePDF(content string) []byte {
-	data := type0ResourcePDF(content)
-	data = bytes.ReplaceAll(data, []byte("/Identity-H"), []byte("/Identity-V"))
-	data = bytes.ReplaceAll(data, []byte("/W [1 [500]]"), []byte("/W [1 [500]] /W2 [1 [-900 250 700]]"))
-	return data
+	data := buildType0ResourcePDF(true, content)
+	return bytes.ReplaceAll(data, []byte("/Identity-H"), []byte("/Identity-V"))
 }
 
 func TestDocumentTracePageTextVerticalOriginAdvanceAndSpacing(t *testing.T) {
