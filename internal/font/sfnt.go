@@ -16,6 +16,9 @@ type SFNTOptions struct {
 	MaxDirectoryBytes int64
 	// MaxTableBytes limits a single ReadTable allocation. Values <= 0 use 64 MiB.
 	MaxTableBytes int64
+	// MaxFontProgramBytes limits the owned copy made by ParseTrueTypeFontProgram.
+	// Values <= 0 use 128 MiB. ParseSFNT itself remains zero-copy.
+	MaxFontProgramBytes int64
 }
 
 const (
