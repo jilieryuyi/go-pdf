@@ -391,3 +391,6 @@ Vertical Type 0 text events also expose \`GlyphOrigin\` (from the CID vertical o
 
 
 The tracer also honors graphics-state \`q\`/\`Q\` save/restore for text-state parameters (font selection, spacing, scaling, leading, rise, and rendering mode). Text and line matrices are intentionally not restored by \`Q\`. Stack depth is bounded by \`ContentParseOptions.MaxGraphicsStateDepth\`.
+
+
+Text glyph events now also include the active CTM and CTM-transformed origin, glyph origin, and advance (\`DeviceOrigin\`, \`DeviceGlyphOrigin\`, \`DeviceAdvance\`). The tracer interprets \`cm\` and includes CTM in the \`q\`/\`Q\` graphics-state stack. These are coordinates after the PDF CTM, not raster pixel coordinates.
