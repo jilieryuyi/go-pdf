@@ -110,11 +110,16 @@ func decodeASCII85(data []byte, limit int64) ([]byte, error) {
 	}
 	payload := data[:terminator]
 	capacity := len(payload)
-	if int64(capacity) > limit { capacity = int(limit) }
+	maxInt := int(^uint(0) >> 1)
+	if int64(capacity) > limit {
+		if limit <= int64(maxInt-4) { capacity = int(limit) + 4 } else { capacity = int(limit) }
+	}
 	out := make([]byte, capacity)
-	_, written, err := ascii85.Decode(out, payload, true)
+	written, consumed, err := ascii85.Decode(out, payload, true)
 	if err != nil { return nil, err }
-	if int64(written) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
+	if int64(written) > limit || consumed < len(payload) {
+		return nil, fmt.Errorf("decoded data exceeds byte budget %d or contains unconsumed input", limit)
+	}
 	return out[:written], nil
 }
 
