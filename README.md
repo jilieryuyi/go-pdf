@@ -321,3 +321,6 @@ Resolver cache estimates now inspect Array backing slots through slice capacity,
 
 
 Page-content filter chains account their live intermediate buffers against the document-wide decoded-byte budget, including overlapping PNG/TIFF Predictor buffers. Returned decoded byte slices remain caller-owned and are bounded by the requested per-call decoded-byte limit.
+
+
+Content filter output capacity is reserved against the document decoded-byte budget before allocation. Flate uses a conservative per-call ceiling reservation to prevent unaccounted expansion during decompression.
