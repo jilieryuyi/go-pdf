@@ -152,3 +152,17 @@ func TestParseSimpleEncodingDifferencesResetCode(t *testing.T) {
 	if got,ok:=parsed.GlyphName(65); !ok||got!="Aacute" { t.Fatalf("code 65 = %q,%v",got,ok) }
 	if got,ok:=parsed.GlyphName(70); !ok||got!="F" { t.Fatalf("code 70 = %q,%v",got,ok) }
 }
+
+
+func TestParseSimpleEncodingDifferencesCanResetAcrossByteBoundary(t *testing.T) {
+	parsed, err := ParseSimpleEncoding(syntax.Dictionary{"Differences": syntax.Array{
+		syntax.Number(255), syntax.Name("A"), syntax.Number(0), syntax.Name("B"),
+	}}, Standard)
+	if err != nil { t.Fatal(err) }
+	if got, ok := parsed.GlyphName(255); !ok || got != "A" {
+		t.Fatalf("code 255 = %q,%v; want A,true", got, ok)
+	}
+	if got, ok := parsed.GlyphName(0); !ok || got != "B" {
+		t.Fatalf("code 0 = %q,%v; want B,true", got, ok)
+	}
+}
