@@ -1210,14 +1210,15 @@ Fill rasterization passes fill and active-clip contours through the same boundar
 
 
 
-Affine inverse mapping can place a mathematically boundary-aligned sample a few
-floating-point ULPs to either side of the source edge. Polygon boundary
-classification therefore uses a small scale-relative roundoff envelope for
-the edge determinant and segment bounds. The winding-number and even-odd
-crossing predicates remain exact-sign tests; the tolerance applies only to
-the documented boundary-inclusive edge check.
-
-The fill rasterizer inverse-maps each target-space sample once into path user space, then evaluates both the fill contours and every active clipping region at that same point. This keeps fill and clip coordinate spaces aligned for arbitrary invertible affine transforms, including non-uniform scale, rotation, reflection, and shear.
+The fill rasterizer transforms fill and active-clip contours once into target
+space before sampling. Samples are tested directly in that same space, avoiding
+per-sample inverse-transform rounding and ensuring that fill and clip geometry
+use exactly the same transformed vertices as an explicitly transformed path.
+Transformed coordinates are validated before the destination mask is cleared,
+so affine overflow is rejected atomically. The shared point-in-path predicate
+retains its scale-relative boundary roundoff envelope for boundary-inclusive
+classification; winding and even-odd crossing predicates remain exact-sign
+tests.
 
 
 ### Stroke raster active-clip validation
