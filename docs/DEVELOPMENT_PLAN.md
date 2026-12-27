@@ -4942,3 +4942,10 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve production validation for point-matching components: when XY arguments are not selected, parent and child point indices must refer to existing outline points.
 - Keep integer and precise placement tests aligned.
 - Status: test-fixture correction committed; runtime verification not performed in this environment.
+
+### 287. Verify integer TrueType point attachment after transformed components
+
+- Add a successful integer-expansion regression matching the existing precise-path scenario: append a transformed first component, then attach a second transformed component to a point in the already assembled parent outline.
+- Assert the attachment uses the global parent point index, aligns the selected child point exactly, preserves remaining transformed coordinates, and offsets contour endpoints correctly.
+- Keep invalid parent/child index rejection intact; do not weaken production bounds checks.
+- Status: regression test and development-plan entry committed; runtime verification reported separately.
