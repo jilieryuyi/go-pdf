@@ -33,18 +33,22 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 	if maxOutputBytes <= 0 { return nil, fmt.Errorf("decoded-byte budget must be positive") }
 	if len(filters) == 0 {
 		if int64(len(data)) > maxOutputBytes { return nil, fmt.Errorf("input exceeds decoded-byte budget %d", maxOutputBytes) }
-		out := append([]byte(nil), data...)
-		release, err := reserveDecodedBuffer(reserve, int64(len(out)))
+		release, err := reserveDecodedBuffer(reserve, int64(len(data)))
 		if err != nil { return nil, err }
-		if release != nil { release() }
-		return out, nil
+		defer func() { if release != nil { release() } }()
+		return append([]byte(nil), data...), nil
 	}
 	current := data
 	var currentRelease func()
 	defer func() { if currentRelease != nil { currentRelease() } }()
 	for index, filter := range filters {
+		// Reserve the maximum possible output capacity before invoking a
+		// decoder. Flate has no useful expansion bound, so it reserves the
+		// per-call ceiling; ASCII filters use their encoded-input bound.
+		stageReservation := filterOutputReservation(filter, current, maxOutputBytes)
+		stageRelease, err := reserveDecodedBuffer(reserve, stageReservation)
+		if err != nil { return nil, fmt.Errorf("filter %d %s buffer reservation: %w", index, filter.Name, err) }
 		var decoded []byte
-		var err error
 		switch filter.Name {
 		case "FlateDecode", "Fl":
 			reader, openErr := zlib.NewReader(bytes.NewReader(current))
@@ -59,9 +63,10 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 		default:
 			return nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
 		}
-		if err != nil { return nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err) }
-		stageRelease, err := reserveDecodedBuffer(reserve, int64(len(decoded)))
-		if err != nil { return nil, fmt.Errorf("filter %d %s intermediate buffer: %w", index, filter.Name, err) }
+		if err != nil {
+			if stageRelease != nil { stageRelease() }
+			return nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err)
+		}
 		previousRelease := currentRelease
 		current, currentRelease = decoded, stageRelease
 		if previousRelease != nil { previousRelease() }
@@ -91,6 +96,29 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 	result := current
 	if currentRelease != nil { currentRelease(); currentRelease = nil }
 	return result, nil
+}
+
+
+func filterOutputReservation(filter Filter, input []byte, limit int64) int64 {
+	if limit <= 0 { return 0 }
+	switch filter.Name {
+	case "FlateDecode", "Fl":
+		// readBounded reads at most limit+1 bytes to detect expansion overflow.
+		if limit == int64(^uint64(0)>>1) { return limit }
+		return limit + 1
+	case "ASCIIHexDecode", "AHx":
+		capacity := int64(len(input)/2 + 1)
+		if capacity > limit { capacity = limit }
+		return capacity
+	case "ASCII85Decode", "A85":
+		payloadLen := len(input)
+		if terminator := bytes.Index(input, []byte("~>")); terminator >= 0 { payloadLen = terminator }
+		capacity := int64(payloadLen)
+		if capacity > limit { capacity = limit }
+		return capacity
+	default:
+		return 0
+	}
 }
 
 func reserveDecodedBuffer(reserve func(int64) (func(), error), size int64) (func(), error) {
