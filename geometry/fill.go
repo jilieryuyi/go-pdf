@@ -99,34 +99,37 @@ func contourHasArea(contour []Point) bool {
 		coordinateScale = math.Max(coordinateScale, math.Abs(point.Y))
 	}
 
+	deltaScale := 0.0
 	if overflowedDifference {
 		if coordinateScale == 0 {
 			return false
 		}
 		origin = Point{X:origin.X / coordinateScale, Y:origin.Y / coordinateScale}
+		for _, point := range contour[1:] {
+			dx := point.X/coordinateScale - origin.X
+			dy := point.Y/coordinateScale - origin.Y
+			deltaScale = math.Max(deltaScale, math.Abs(dx))
+			deltaScale = math.Max(deltaScale, math.Abs(dy))
+		}
+		if deltaScale == 0 {
+			return false
+		}
 		var first Point
 		found := false
 		for _, point := range contour[1:] {
-			point = Point{X:point.X / coordinateScale, Y:point.Y / coordinateScale}
-			delta := Point{X:point.X-origin.X, Y:point.Y-origin.Y}
-			if delta.X != 0 || delta.Y != 0 {
-				first, found = delta, true
+			dx := (point.X/coordinateScale - origin.X) / deltaScale
+			dy := (point.Y/coordinateScale - origin.Y) / deltaScale
+			if dx != 0 || dy != 0 {
+				first, found = Point{X:dx,Y:dy}, true
 				break
 			}
 		}
 		if !found {
 			return false
 		}
-		firstScale := math.Max(math.Abs(first.X), math.Abs(first.Y))
-		first.X, first.Y = first.X/firstScale, first.Y/firstScale
 		for _, point := range contour[1:] {
-			point = Point{X:point.X / coordinateScale, Y:point.Y / coordinateScale}
-			delta := Point{X:point.X-origin.X, Y:point.Y-origin.Y}
-			deltaScale := math.Max(math.Abs(delta.X), math.Abs(delta.Y))
-			if deltaScale == 0 {
-				continue
-			}
-			dx, dy := delta.X/deltaScale, delta.Y/deltaScale
+			dx := (point.X/coordinateScale - origin.X) / deltaScale
+			dy := (point.Y/coordinateScale - origin.Y) / deltaScale
 			if math.FMA(first.X, dy, -first.Y*dx) != 0 {
 				return true
 			}
@@ -134,27 +137,28 @@ func contourHasArea(contour []Point) bool {
 		return false
 	}
 
+	for _, point := range contour[1:] {
+		dx, dy := point.X-origin.X, point.Y-origin.Y
+		deltaScale = math.Max(deltaScale, math.Abs(dx))
+		deltaScale = math.Max(deltaScale, math.Abs(dy))
+	}
+	if deltaScale == 0 {
+		return false
+	}
 	var first Point
 	found := false
 	for _, point := range contour[1:] {
-		delta := Point{X:point.X-origin.X, Y:point.Y-origin.Y}
-		if delta.X != 0 || delta.Y != 0 {
-			first, found = delta, true
+		dx, dy := (point.X-origin.X)/deltaScale, (point.Y-origin.Y)/deltaScale
+		if dx != 0 || dy != 0 {
+			first, found = Point{X:dx,Y:dy}, true
 			break
 		}
 	}
 	if !found {
 		return false
 	}
-	firstScale := math.Max(math.Abs(first.X), math.Abs(first.Y))
-	first.X, first.Y = first.X/firstScale, first.Y/firstScale
 	for _, point := range contour[1:] {
-		delta := Point{X:point.X-origin.X, Y:point.Y-origin.Y}
-		deltaScale := math.Max(math.Abs(delta.X), math.Abs(delta.Y))
-		if deltaScale == 0 {
-			continue
-		}
-		dx, dy := delta.X/deltaScale, delta.Y/deltaScale
+		dx, dy := (point.X-origin.X)/deltaScale, (point.Y-origin.Y)/deltaScale
 		if math.FMA(first.X, dy, -first.Y*dx) != 0 {
 			return true
 		}
