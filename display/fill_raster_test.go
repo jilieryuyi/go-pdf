@@ -221,3 +221,16 @@ func FuzzRasterizePathFillMaskFiniteGeometry(f *testing.F) {
 		}
 	})
 }
+
+
+func TestRasterizePathFillMaskIgnoresZeroAreaContours(t *testing.T) {
+	path := &Path{Fill:true, Contours:[]Contour{
+		{Closed:true, Points:[]geometry.Point{{X:0,Y:0},{X:1,Y:1},{X:2,Y:2}}},
+	}}
+	dst := []byte{91}
+	if err := RasterizePathFillMask(path,geometry.Identity(),Tile{Width:1,Height:1},
+		FillRasterOptions{SamplesPerAxis:4},dst); err != nil {
+		t.Fatal(err)
+	}
+	if dst[0] != 0 { t.Fatalf("zero-area contour coverage=%d, want 0",dst[0]) }
+}
