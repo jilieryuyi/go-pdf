@@ -3800,3 +3800,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 
 - Extend user-space dash equivalence coverage to a combined rotation, non-uniform scale, shear, and translation matrix.
 - Compare rasterized dashed paths against explicit user-space on-runs so dash phase and stroke geometry share the same affine mapping.
+
+
+## 171. Fuzz bounded stroke dash segmentation
+
+- Add a Go fuzz target for dash phase normalization, zero/positive interval transitions, polyline vertex crossings, and closed-contour seam handling.
+- Require successful outputs to contain only finite coordinates and to remain within the configured derived-geometry budget.
+- Treat explicit bounded rejection as valid for inputs that cannot be represented safely; retain deterministic seed coverage in ordinary `go test ./...`.
+- Run sustained fuzz campaigns separately from the default test suite and preserve any discovered regression as a named test.
