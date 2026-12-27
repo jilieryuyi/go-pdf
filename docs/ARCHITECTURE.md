@@ -736,3 +736,15 @@ before writing. The mask and destination must not overlap. Components are
 treated as already-converted output color values: color-space conversion,
 blend modes, overprint, soft masks, and image sampling are not implemented by
 this primitive. Destination RGB channels use straight (unassociated) alpha.
+
+
+## Path fill to RGBA tile pipeline
+
+`display.RasterizePathFillRGBA` composes the bounded fill-mask rasterizer
+with the solid-color straight-alpha source-over compositor. Callers provide
+both the RGBA destination and one-byte-per-pixel mask scratch buffer, so the
+pipeline does not allocate another full-tile buffer. It validates tile pixel
+arithmetic and exact buffer lengths before rasterizing; a rasterization error
+leaves the RGBA destination unchanged. The mask and destination must be
+disjoint. This is a path-fill pipeline only; stroke, text, images, general PDF
+color spaces, blend modes, and page-level orchestration remain separate.
