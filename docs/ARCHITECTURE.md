@@ -666,3 +666,15 @@ partial slice. The bounded methods require a positive result limit. Existing
 Query and QueryTransformed remain available for compatibility and do not
 impose a result-count ceiling. Callers rendering untrusted or very dense pages
 should prefer the bounded variants and process smaller viewports when capped.
+
+
+## Bounded raster tile planning
+
+display.PlanTiles partitions a positive raster target into deterministic
+row-major pixel rectangles without allocating pixel buffers. TileOptions caps
+the number of planned tiles and the maximum pixels in any individual tile;
+the defaults are 512 by 512 pixels, 65,536 tiles, and 4 Mi pixels per tile.
+The planner checks tile-count multiplication before allocating its result
+slice and rejects plans that exceed either ceiling. The returned descriptors
+are scheduling metadata only: renderers remain responsible for bounding
+worker concurrency and the aggregate memory of buffers held by active workers.
