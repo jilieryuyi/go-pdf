@@ -190,3 +190,20 @@ func TestValidateTrueTypeGlyphProfileAcceptsCompositeWithinExpandedMaxima(t *tes
 		t.Fatalf("composite outline within maxp maxima rejected: %v", err)
 	}
 }
+
+func TestValidateTrueTypeCompositeExpansionEnforcesAggregateReferenceBudget(t *testing.T) {
+	sfnt, metrics, loca := makeCompositeExpansionFixture(t, 10, 2)
+	if err := validateTrueTypeCompositeExpansionWithBudget(sfnt, metrics, loca, 0); err == nil {
+		t.Fatal("expected aggregate component-reference budget to reject the first graph edge")
+	}
+	if err := validateTrueTypeCompositeExpansionWithBudget(sfnt, metrics, loca, 1); err != nil {
+		t.Fatalf("exact aggregate component-reference budget rejected: %v", err)
+	}
+}
+
+func TestValidateTrueTypeCompositeExpansionRejectsNegativeReferenceBudget(t *testing.T) {
+	sfnt, metrics, loca := makeCompositeExpansionFixture(t, 10, 2)
+	if err := validateTrueTypeCompositeExpansionWithBudget(sfnt, metrics, loca, -1); err == nil {
+		t.Fatal("expected negative aggregate component-reference budget to be rejected")
+	}
+}
