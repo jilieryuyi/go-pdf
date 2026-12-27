@@ -128,7 +128,7 @@ func ParseTrueTypeMetrics(sfnt *SFNT) (*TrueTypeMetrics, error) {
 	longCount := int(hhea.NumberOfHMetrics)
 	glyphCount := int(maxp.NumGlyphs)
 	expectedHmtx := longCount*4 + (glyphCount-longCount)*2
-	hmtxData, err := sfnt.ReadTable("hmtx", int64(expectedHmtx))
+	hmtxData, err := sfnt.ReadTable("hmtx", int64(expectedHmtx+3))
 	if err != nil {
 		return nil, fmt.Errorf("read TrueType hmtx: %w", err)
 	}
