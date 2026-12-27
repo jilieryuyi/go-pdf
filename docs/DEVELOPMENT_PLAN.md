@@ -3676,3 +3676,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Avoid treating every turn below an arbitrary absolute cross-product threshold as exactly collinear.
 - Retain joins for representable small nonzero turn angles; let geometric construction and the configured miter limit determine the resulting wedge.
 - Add a focused regression for a near-collinear round join whose outer sector remains representable.
+
+
+## 154. Treat closed two-point stroke contours as closed
+
+- Preserve the closed flag for contours with two distinct points instead of silently treating them as open.
+- Ensure closed two-point contours do not acquire endpoint caps for Butt, Round, or ProjectingSquare cap settings.
+- Add raster-level regression coverage for all cap styles.
