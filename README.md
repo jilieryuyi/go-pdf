@@ -555,7 +555,7 @@ those stages with separate compressed/sample and final-pixel memory limits.
 JPEG-family/JBIG2 codecs, indirect/named color-space resolution, and image-mask
 paint integration remain unsupported.
 
-The display package provides immutable RGBAImage snapshots and
+The display package provides immutable RGBAImage snapshots with a configurable defensive-copy byte budget and
 RasterizeImageRGBA for nearest-neighbor affine sampling into bounded tiles with
 straight-alpha source-over compositing. KindImage commands can carry this
 image object. This is a display-layer primitive, not yet an end-to-end PDF
