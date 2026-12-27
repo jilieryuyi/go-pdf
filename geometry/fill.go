@@ -115,50 +115,31 @@ func orientationSign(a, b, p Point) int {
 
 
 // contourHasArea reports whether a finite contour contains at least one
-// non-collinear triple. Coordinates are normalized before subtraction so
-// opposite-sign finite extremes cannot overflow the area test.
+// non-collinear triple. Each candidate triple is normalized independently,
+// so a distant vertex cannot erase a small but representable local feature.
 func contourHasArea(contour []Point) bool {
 	if len(contour) < 3 {
 		return false
 	}
-	scale := 0.0
-	for _, point := range contour {
-		scale = math.Max(scale, math.Abs(point.X))
-		scale = math.Max(scale, math.Abs(point.Y))
-	}
-	if scale == 0 {
-		return false
-	}
-	origin := Point{X:contour[0].X / scale, Y:contour[0].Y / scale}
-	deltaScale := 0.0
-	for _, point := range contour[1:] {
-		dx, dy := point.X/scale-origin.X, point.Y/scale-origin.Y
-		deltaScale = math.Max(deltaScale, math.Abs(dx))
-		deltaScale = math.Max(deltaScale, math.Abs(dy))
-	}
-	if deltaScale == 0 {
-		return false
-	}
-	var first Point
-	found := false
-	for _, point := range contour[1:] {
-		dx := (point.X/scale - origin.X) / deltaScale
-		dy := (point.Y/scale - origin.Y) / deltaScale
-		if dx != 0 || dy != 0 {
-			first, found = Point{X:dx, Y:dy}, true
+	origin := contour[0]
+	firstIndex := -1
+	for i := 1; i < len(contour); i++ {
+		if contour[i] != origin {
+			firstIndex = i
 			break
 		}
 	}
-	if !found {
+	if firstIndex < 0 {
 		return false
 	}
-	for _, point := range contour[1:] {
-		dx := (point.X/scale - origin.X) / deltaScale
-		dy := (point.Y/scale - origin.Y) / deltaScale
-		if math.FMA(first.X, dy, -first.Y*dx) != 0 {
+	first := contour[firstIndex]
+	for i := 1; i < len(contour); i++ {
+		if i == firstIndex {
+			continue
+		}
+		if orientationSign(origin, first, contour[i]) != 0 {
 			return true
 		}
 	}
 	return false
 }
-
