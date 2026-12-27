@@ -4800,3 +4800,10 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve compact range storage and use ordered interval lookup; do not expand potentially large ranges.
 - Add positive and negative regression coverage for overlapping and adjacent non-overlapping mappings.
 - Status: implementation, regression coverage, and architecture documentation committed; Go test execution remains pending.
+
+### 270. Accept bounded zero padding in TrueType glyf records
+
+- Permit up to three trailing zero bytes in a glyph's `loca`-bounded record, covering alignment padding after the logical simple-glyph payload.
+- Continue rejecting non-zero trailing bytes and suffixes longer than three bytes.
+- Add regression cases for one-, two-, and three-byte padding and malformed suffixes.
+- Status: implementation, regression coverage, and architecture documentation committed; Go test execution remains pending.
