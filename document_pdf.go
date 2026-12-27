@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -354,6 +355,44 @@ func (d *Document) DecodePageContentStream(pageIndex, streamIndex int, maxDecode
 	decoded, err := content.Decode(stream.Data, filters, maxDecodedBytes)
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", err) }
 	return decoded, nil
+}
+
+// DecodePageContents decodes and concatenates every content stream for one page.
+// A newline is inserted between streams, as required by PDF Contents-array
+// semantics. The caller-supplied budget covers the final decoded byte sequence.
+func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]byte, error) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "content", Op: "DecodePageContents", Offset: -1, Object: -1, Page: pageIndex} }
+	if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContents", fmt.Errorf("document was opened without OpenPDF")) }
+	if maxDecodedBytes <= 0 { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContents", fmt.Errorf("decoded-byte budget must be positive")) }
+	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
+	if err != nil { return nil, err }
+	var output bytes.Buffer
+	for index, ref := range refs {
+		if index > 0 {
+			if int64(output.Len()) >= maxDecodedBytes { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("decoded page content exceeds byte budget %d", maxDecodedBytes)) }
+			output.WriteByte('\n')
+		}
+		object, err := d.pdfState.objects.Resolve(ref)
+		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
+		stream, ok := object.Value.(syntax.Stream)
+		if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("Contents[%d] is not a stream", index)) }
+		filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
+		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
+		remaining := maxDecodedBytes-int64(output.Len())
+		decoded, err := content.Decode(stream.Data, filters, remaining)
+		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
+		if int64(decodedBytesLen(output.Len(), len(decoded))) > maxDecodedBytes {
+			return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("decoded page content exceeds byte budget %d", maxDecodedBytes))
+		}
+		_, _ = output.Write(decoded)
+	}
+	return output.Bytes(), nil
+}
+
+func decodedBytesLen(current, addition int) int64 {
+	return int64(current)+int64(addition)
 }
 
 func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syntax.Object) ([]content.Filter, error) {
