@@ -66,3 +66,72 @@ func TestTrueTypeCMapFormat4RejectsOverlappingSegments(t *testing.T) {
 	binary.BigEndian.PutUint16(data[26:28],0xffff)
 	if _,err:=parseTrueTypeCMap4(data);err==nil {t.Fatal("expected overlapping format 4 segments rejection")}
 }
+
+
+func TestTrueTypeCMapFormat4MapsGlyphArrayAndValidatesOffsets(t *testing.T) {
+	data := make([]byte, 34)
+	binary.BigEndian.PutUint16(data[0:2], 4)
+	binary.BigEndian.PutUint16(data[2:4], uint16(len(data)))
+	binary.BigEndian.PutUint16(data[6:8], 4)
+	binary.BigEndian.PutUint16(data[14:16], 65)
+	binary.BigEndian.PutUint16(data[16:18], 0xffff)
+	binary.BigEndian.PutUint16(data[20:22], 65)
+	binary.BigEndian.PutUint16(data[22:24], 0xffff)
+	binary.BigEndian.PutUint16(data[24:26], 1)
+	binary.BigEndian.PutUint16(data[26:28], 1)
+	binary.BigEndian.PutUint16(data[28:30], 4) // relative to this idRangeOffset word
+	binary.BigEndian.PutUint16(data[32:34], 5)
+	cmap, err := parseTrueTypeCMap4(data)
+	if err != nil { t.Fatal(err) }
+	if gid, ok := cmap.GlyphID('A'); !ok || gid != 6 {
+		t.Fatalf("GID('A') = %d,%v; want 6,true", gid, ok)
+	}
+
+	oddOffset := append([]byte(nil), data...)
+	binary.BigEndian.PutUint16(oddOffset[28:30], 5)
+	if _, err := parseTrueTypeCMap4(oddOffset); err == nil {
+		t.Fatal("expected odd idRangeOffset rejection")
+	}
+}
+
+func TestTrueTypeCMapFormat4RequiresCanonicalSentinel(t *testing.T) {
+	data := make([]byte, 32)
+	binary.BigEndian.PutUint16(data[0:2], 4)
+	binary.BigEndian.PutUint16(data[2:4], 32)
+	binary.BigEndian.PutUint16(data[6:8], 4)
+	binary.BigEndian.PutUint16(data[14:16], 0xffff)
+	binary.BigEndian.PutUint16(data[16:18], 0xffff)
+	binary.BigEndian.PutUint16(data[20:22], 0xfffe) // invalid sentinel start
+	binary.BigEndian.PutUint16(data[22:24], 0xffff)
+	binary.BigEndian.PutUint16(data[24:26], 1)
+	binary.BigEndian.PutUint16(data[26:28], 1)
+	if _, err := parseTrueTypeCMap4(data); err == nil {
+		t.Fatal("expected non-canonical sentinel rejection")
+	}
+}
+
+func TestTrueTypeCMapFormat12ValidatesReservedAndUnicodeRanges(t *testing.T) {
+	makeFormat12 := func(start, end uint32) []byte {
+		data := make([]byte, 28)
+		binary.BigEndian.PutUint16(data[0:2], 12)
+		binary.BigEndian.PutUint32(data[4:8], uint32(len(data)))
+		binary.BigEndian.PutUint32(data[12:16], 1)
+		binary.BigEndian.PutUint32(data[16:20], start)
+		binary.BigEndian.PutUint32(data[20:24], end)
+		binary.BigEndian.PutUint32(data[24:28], 1)
+		return data
+	}
+	if _, err := parseTrueTypeCMap12(makeFormat12(0xd800, 0xd800)); err == nil {
+		t.Fatal("expected surrogate mapping rejection")
+	}
+	reserved := makeFormat12(0x10000, 0x10000)
+	binary.BigEndian.PutUint16(reserved[2:4], 1)
+	if _, err := parseTrueTypeCMap12(reserved); err == nil {
+		t.Fatal("expected non-zero reserved field rejection")
+	}
+	badLength := makeFormat12(0x10000, 0x10000)
+	binary.BigEndian.PutUint32(badLength[4:8], 29)
+	if _, err := parseTrueTypeCMap12(badLength); err == nil {
+		t.Fatal("expected inconsistent group length rejection")
+	}
+}
