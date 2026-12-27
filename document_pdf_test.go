@@ -229,7 +229,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 
 func TestContentFiltersParsesDecodeParameters(t *testing.T) {
 	filters, err := contentFilters(nil,
-		syntax.Array{syntax.Name("ASCII85Decode"), syntax.Name("FlateDecode")},
+		syntax.Array{syntax.Name("ASCII85Decode"), syntax.Name("LZWDecode")},
 		syntax.Array{syntax.Null{}, syntax.Dictionary{
 			"Predictor": syntax.Number(15),
 			"Colors": syntax.Number(3),
@@ -241,7 +241,7 @@ func TestContentFiltersParsesDecodeParameters(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if len(filters) != 2 { t.Fatalf("got %d filters, want 2", len(filters)) }
 	if filters[0].Name != "ASCII85Decode" { t.Fatalf("first filter = %#v", filters[0]) }
-	if filters[1].Name != "FlateDecode" || filters[1].Predictor != 15 || filters[1].Colors != 3 || filters[1].Columns != 64 || filters[1].BitsPerComponent != 8 {
+	if filters[1].Name != "LZWDecode" || filters[1].Predictor != 15 || filters[1].Colors != 3 || filters[1].Columns != 64 || filters[1].BitsPerComponent != 8 {
 		t.Fatalf("second filter = %#v", filters[1])
 	}
 	if filters[1].EarlyChange == nil || *filters[1].EarlyChange != 0 {
