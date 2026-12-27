@@ -350,11 +350,22 @@ func TestParsePageFormXObjectInheritsPageResourcesAndDefaultMatrix(t *testing.T)
 	}
 }
 
+
+func TestParsePageFormXObjectHonorsDecodedByteBudget(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1]", []byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	_, err = doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{MaxDecodedBytes: 1})
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("small decoded-byte budget error = %v, want resource limit", err)
+	}
+}
+
 func TestParsePageFormXObjectRejectsInvalidBBoxAndSubtype(t *testing.T) {
 	tests := []struct {
 		name string
 		dictionary string
-		wantCode ErrorCode
 	}{
 		{name: "reversed BBox", dictionary: "<< /Type /XObject /Subtype /Form /BBox [0 0 1 -1]"},
 		{name: "missing BBox", dictionary: "<< /Type /XObject /Subtype /Form"},
