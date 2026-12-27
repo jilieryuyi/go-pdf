@@ -931,3 +931,15 @@ size. Table payloads are read on demand with a per-font and per-call byte limit.
 The current parser is a directory/access foundation only: TTC collections,
 table-specific semantic parsing (including `head`, `maxp`, `hhea`, `hmtx`,
 `loca`, and `glyf`), checksums, and glyph outline decoding remain future work.
+
+
+## TrueType horizontal metric tables
+
+`internal/font.ParseTrueTypeMetrics` validates and reads the TrueType `head`,
+`maxp`, `hhea`, and `hmtx` tables. It checks the `head` magic number,
+units-per-em range, bounding box and `indexToLocFormat`; validates version 1.0
+`maxp`/`hhea` records and cross-checks glyph and horizontal-metric counts.
+The `hmtx` payload is bounded from those counts, and glyph lookup implements
+the format's shared final advance width for glyphs after `numberOfHMetrics`.
+This is metric metadata only; `loca` offsets and `glyf` outlines are not yet
+decoded.
