@@ -4027,3 +4027,13 @@ No source implementation is considered integrated merely because it appears in t
 - 不引入字体字典、字体程序、GID 范围校验、字宽与布局依赖；这些作为独立后续层建设。
 - 验收覆盖混合长度字符码、CID/GID 非恒等映射、ToUnicode 命中与缺失、GID 缺失截断、构造参数校验和数量上限。
 - 状态：实现与测试已提交；等待用户完整测试及 CI 结果。
+
+
+## 189. CMap writing mode (WMode)
+
+- Parse the PostScript CMap `/WMode 0 def` and `/WMode 1 def` declaration, retaining the PDF default of horizontal mode when the entry is absent.
+- Expose read-only `WritingMode()` and `IsVertical()` accessors so Type 0 font assembly and later text layout can distinguish horizontal and vertical CMaps without inferring direction from character codes or CIDs.
+- Reject values outside 0/1, non-integer values, missing `def`, and duplicate declarations instead of silently selecting an ambiguous mode.
+- This stage reports writing mode only; vertical displacement metrics (`DW2`/`W2`), vertical origins, glyph positioning, and predefined CMap/UseCMap inheritance remain separate work.
+- Tests cover default, explicit horizontal/vertical, malformed values/operators, duplicate declarations, and nil receiver behavior.
+- Status: implementation and regression tests committed; local execution is unavailable in this GitHub-only editing session.
