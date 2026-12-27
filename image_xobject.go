@@ -148,9 +148,8 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 	}
 	pixelLimit := opts.MaxPixelBytes
 	if pixelLimit <= 0 { pixelLimit = 512 << 20 }
-	pixelCount := int64(spec.Width) * int64(spec.Height)
-	if pixelCount > pixelLimit/4 {
-		return nil, &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Offset: int64(stream.DataOffset), Object: int64(ref.ObjectNumber), Page: pageIndex, Err: fmt.Errorf("RGBA image needs %d bytes, budget is %d", pixelCount*4, pixelLimit)}
+	if int64(spec.Width) > pixelLimit/4/int64(spec.Height) {
+		return nil, &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Offset: int64(stream.DataOffset), Object: int64(ref.ObjectNumber), Page: pageIndex, Err: fmt.Errorf("RGBA image dimensions exceed byte budget %d", pixelLimit)}
 	}
 	pixels, err := pdfimage.ConvertInlineSamples(spec, dictionary, samples, pdfimage.PixelOptions{MaxPixelBytes: pixelLimit})
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-pixels", "DecodePageImageXObject", err) }
