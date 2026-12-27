@@ -144,11 +144,7 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 }
 
 func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObject, error) {
-	remaining := r.size - int64(offset)
 	window := r.opts.InitialReadBytes
-	if window > remaining {
-		window = remaining
-	}
 	for {
 		data := make([]byte, int(window))
 		n, readErr := r.source.ReadAt(data, int64(offset))
@@ -191,16 +187,13 @@ func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObjec
 		if n < int(window) && readErr == io.EOF {
 			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
 		}
-		if window >= r.opts.MaxObjectBytes || window >= remaining {
+		if window >= r.opts.MaxObjectBytes {
 			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d within %d-byte limit: %w", ref.ObjectNumber, offset, window, parseErr)
 		}
 
 		next := window * 2
 		if next < window || next > r.opts.MaxObjectBytes {
 			next = r.opts.MaxObjectBytes
-		}
-		if next > remaining {
-			next = remaining
 		}
 		if next <= window {
 			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
