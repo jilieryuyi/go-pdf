@@ -2821,3 +2821,14 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 移除 Bash 脚本中对 Windows 风格 `GITHUB_WORKSPACE` 字符串的 `cd` 和目录存在性检查；由 GitHub Actions 在 checkout 后提供的默认工作目录执行步骤。
 - Workspace preflight 直接检查当前目录中的 `go.mod`，并输出 PWD、GITHUB_WORKSPACE 和 Git 仓库根目录，保留诊断信息。
 - 该调整消除了 Bash 对 Windows 路径反斜杠的二次解释风险；但由于 GitHub Actions 仍全部 queued，尚不能确认用户报告的 path 错误已消除，需等待 Runner 实际执行日志。
+
+
+---
+
+## 60. Hybrid XRef supplement recursion hardening and status correction
+
+- `/XRefStm` supplement parsing no longer calls `ParseXRefAt` recursively. The referenced bytes are read using the configured bounded section window and parsed directly with `ParseXRefStream`.
+- This enforces the required supplement type at the parser boundary and prevents nested classic XRef tables from creating an attacker-controlled recursive hybrid-section chain.
+- Added a regression test rejecting a classic XRef table used as an `/XRefStm` target.
+- README capability inventory corrected: indirect stream length and compressed object streams are already implemented in the syntax layer; the public Document.Open path still does not initialize the PDF object model or Catalog/Page Tree.
+- GitHub Actions for recent commits are still queued; no runner logs or test conclusions are available. This code and its tests have not been executed in this environment.
