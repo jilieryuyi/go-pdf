@@ -81,13 +81,14 @@ func InspectInlineImage(dictionary syntax.Dictionary, opts InlineOptions) (Inlin
 	if mask {
 		if _, exists := values["ColorSpace"]; exists { return InlineSpec{}, fmt.Errorf("ImageMask must not specify ColorSpace") }
 	}
-	if int64(width) > math.MaxInt64/int64(components)/int64(bits) {
+	maxInt64 := int64(^uint64(0) >> 1)
+	if int64(width) > maxInt64/int64(components)/int64(bits) {
 		return InlineSpec{}, fmt.Errorf("inline image row size overflows")
 	}
 	rowBits := int64(width)*int64(components)*int64(bits)
 	rowBytes := rowBits/8
 	if rowBits%8 != 0 { rowBytes++ }
-	if rowBytes > math.MaxInt64/int64(height) {
+	if rowBytes > maxInt64/int64(height) {
 		return InlineSpec{}, fmt.Errorf("inline image sample size overflows")
 	}
 	sampleBytes := rowBytes*int64(height)
@@ -139,7 +140,7 @@ func inlineColorSpace(value syntax.Object) (string, int, error) {
 	}
 	base, ok := array[1].(syntax.Name)
 	if !ok { return "", 0, fmt.Errorf("Indexed color space base must be a name") }
-	if _, components, err := deviceColorSpace(string(base)); err != nil {
+	if _, _, err := deviceColorSpace(string(base)); err != nil {
 		return "", 0, fmt.Errorf("Indexed base: %w", err)
 	} else {
 		return "Indexed", 1, nil
