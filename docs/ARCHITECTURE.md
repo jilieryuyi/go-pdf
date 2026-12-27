@@ -879,3 +879,8 @@ For a `begincidrange` record, the final numeric operand is the CID assigned to t
 ## CIDFont horizontal width model
 
 `internal/font.ParseCIDFontWidths` parses CIDFont `/W` and `/DW` values after PDF object references have been resolved. It supports both array-form and constant-range `/W` records, retains constant ranges compactly, and applies the PDF default `/DW = 1000` when absent. Explicit ranges are sorted and overlap is rejected to avoid order-dependent lookup. CID bounds and width values are validated, and `MaxEntries` bounds the total number of explicitly described CIDs. The resulting read-only model provides logarithmic range lookup. This layer does not yet resolve font dictionaries, decode streams, or calculate vertical metrics.
+
+
+## CIDFont vertical metrics
+
+`internal/font.ParseCIDFontVerticalMetrics` parses resolved CIDFont `/W2` and `/DW2` objects. It supports both `/W2` forms: `firstCID [w1y v1x v1y ...]` and `firstCID lastCID w1y v1x v1y`. The `/DW2` pair is interpreted in specification order as default vertical origin Y followed by default vertical displacement Y; when absent the defaults are origin Y 880 and displacement Y -1000. Per-CID metrics expose displacement Y and vertical origin X/Y. Signed finite metric values are retained, constant ranges remain compact, and explicit entries are bounded by `MaxEntries`. This parser consumes already-resolved syntax objects; font dictionary/reference assembly and text-matrix positioning remain integration work.
