@@ -47,10 +47,13 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 			word := string(token.Raw)
 			switch word {
 			case "true":
+				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands = append(operands, syntax.Boolean(true))
 			case "false":
+				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands = append(operands, syntax.Boolean(false))
 			case "null":
+				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands = append(operands, syntax.Null{})
 			case "BI":
 				return nil, fmt.Errorf("inline image at byte %d is not supported by the content parser", token.Offset)
@@ -79,9 +82,14 @@ func (p *parser) next() (syntax.Token, error) {
 	return p.lexer.Next()
 }
 
-func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
+func (p *parser) addObject(offset int) error {
 	p.objects++
-	if p.objects > p.opts.MaxObjects { return nil, fmt.Errorf("content object limit exceeds %d at byte %d", p.opts.MaxObjects, token.Offset) }
+	if p.objects > p.opts.MaxObjects { return fmt.Errorf("content object limit exceeds %d at byte %d", p.opts.MaxObjects, offset) }
+	return nil
+}
+
+func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
+	if err := p.addObject(token.Offset); err != nil { return nil, err }
 	if depth > p.opts.MaxDepth { return nil, fmt.Errorf("content object nesting exceeds limit %d at byte %d", p.opts.MaxDepth, token.Offset) }
 	switch token.Kind {
 	case syntax.TokenNumber:
