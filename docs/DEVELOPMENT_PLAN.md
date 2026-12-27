@@ -4382,6 +4382,6 @@ No source implementation is considered integrated merely because it appears in t
 - Implement the fill/stroke paint combinations for rendering modes 4, 5, 6, and 7 while marking clipping glyphs.
 - Flatten clipping glyph outlines into a deferred nonzero-winding clip path that becomes active at ET, not at the text-show operator.
 - Add content-operator offsets to display commands and provide combined page display-list builders that merge path and text commands in source order.
-- Carry active text clips onto subsequent glyph/path commands and save/restore them across q/Q; preserve the existing path-trace clipping snapshots.
+- Carry active clip regions onto subsequent glyph/path commands and save/restore them across q/Q; ordinary path clip geometry continues to come from `TracePagePaths`.
 - Add bounded clip-outline segment accounting and focused tests for ET activation, command ordering, clip lifetime, and q/Q restoration.
 - Status: implementation and focused tests committed; full Go suite not run in this editing session.
