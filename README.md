@@ -5,13 +5,14 @@
 go-pdf aims to provide PDF parsing, creation, rendering, extraction, validation,
 editing, and incremental/full rewrite in a resource-bounded architecture.
 
-> **Development status:** Phase 0 foundation is in place and Phase 1 syntax
-> work is underway. The repository now includes a byte-oriented PDF Lexer,
-> bounded object Parser, classic XRef parsing and revision merging, and an
-> XRef-backed random-access ObjectResolver with identity checks. The public
-> Document.Open path is **not yet connected** to these syntax components;
-> Catalog/Page Tree, indirect Stream Length, compressed object streams,
-> general Stream decoding, and rendering remain unimplemented.
+> **Development status:** Phase 0 foundation and substantial Phase 1 syntax
+> work are in place. The internal syntax layer includes a byte-oriented Lexer,
+> bounded object Parser, classic and stream XRef parsing, revision/hybrid
+> merging, indirect Stream Length resolution, compressed object streams, and
+> an XRef-backed random-access ObjectResolver. The explicit OpenPDF /
+> OpenPDFFile APIs now connect these components to the Catalog and Page Tree
+> and expose page count and inherited page geometry. General content-stream
+> interpretation, rendering, editing, and saving remain under development.
 
 ## Design priorities
 
@@ -27,17 +28,15 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 
 ## Current foundation
 
-- `package pdf`: document source lifecycle, `Open`, `OpenFile`, `ReadAt`.
+- `package pdf`: document source lifecycle, `Open`, `OpenFile`, `OpenPDF`, `OpenPDFFile`, `ReadAt`, `PageCount`, and `Page` geometry access.
 - `Limits` / `Budget`: configurable resource accounting.
 - `Error` / `Diagnostic`: machine-readable failures and observations.
 - `geometry`: points, rectangles, affine transforms, and inverse transforms.
 - `display`: page-scoped backend-neutral command representation.
-- `internal/syntax`: byte-oriented Lexer, PDF primitive/composite objects,
-  bounded Parser, references, indirect objects, direct-`/Length` raw
-  Stream parsing, classic XRef table parsing, bounded startxref discovery, a file-level classic XRef entry point, and
-  /Prev revision-chain merging with aggregate entry budgets, and XRef-backed
-  indirect object resolution with bounded reads and identity validation
-  (XRef streams and bounded compressed object stream support are present; additional predictors and filters remain pending).
+- `internal/syntax`: byte-oriented Lexer and bounded Parser; direct and indirect
+  Stream Length handling; classic/XRef Stream parsing; bounded startxref and
+  /Prev revision traversal; hybrid /XRefStm merging; compressed /ObjStm objects;
+  and bounded, cached, identity-checked indirect object resolution.
 - GitHub Actions: Linux, Windows, and macOS test/vet matrix.
 
 ## Quick start (foundation API)
@@ -65,12 +64,12 @@ func main() {
 }
 ```
 
-The current `Open` call establishes a bounded random-access source handle only;
-the syntax package is not yet wired into `Document.Open`. PDF header validation,
-XRef/trailer resolution, Stream parsing, Catalog/Page Tree, and page access are
-still pending. Indirect Stream objects currently require a direct non-negative integer
-`/Length`; indirect Length resolution, Filter decoding, and ReaderAt-backed
-stream windows remain pending.
+The `Open` and `OpenFile` calls establish a bounded random-access source
+handle. Use `OpenPDF` or `OpenPDFFile` when the document should be parsed:
+these APIs resolve the XRef/trailer, Catalog, and Page Tree and expose inherited
+MediaBox, CropBox, and Rotate values through `Page`. Content-stream execution,
+general resource decoding, rendering, and document modification are not yet
+implemented.
 
 ## Development
 
@@ -114,3 +113,14 @@ The XRef-backed resolver resolves type-2 compressed entries from `/ObjStm` conta
 ### Hybrid cross-reference sections
 
 Classic XRef tables with a trailer `/XRefStm` pointer merge entries from the supplemental XRef stream. The supplement is parsed directly as an XRef stream using a bounded section window; it is not recursively treated as another XRef section. Existing classic entries take precedence over supplemental entries when object numbers overlap.
+
+
+### Parsed document and page-tree entry point
+
+`OpenPDF` and `OpenPDFFile` build on the bounded syntax layer. They resolve
+the trailer `/Root`, validate the Catalog and traverse the Pages tree with
+cycle, depth, node-count, and context-cancellation guards. Page geometry
+inherits `/MediaBox`, `/CropBox`, and `/Rotate` from ancestor Pages nodes.
+`PageCount` returns the leaf-page count and `Page(index)` returns immutable
+geometry in PDF user-space coordinates. This does not yet interpret page
+content streams or resolve rendering resources.
