@@ -4819,3 +4819,9 @@ No source implementation is considered integrated merely because it appears in t
 - Fix the minimal embedded TrueType SFNT fixture so its two coordinate-delta bytes match the declared point flags and its remaining `loca`-bounded bytes are zero alignment padding.
 - Preserve strict rejection of non-zero trailing glyph data; do not weaken production validation to accommodate malformed test fixtures.
 - Status: fixture correction committed; Go test execution remains pending.
+
+### 273. Keep TrueType glyph padding test fixtures type-safe
+
+- Convert the computed test glyph byte length to the `uint32` size expected by the shared loca/SFNT fixture builder.
+- Preserve the explicit long-loca fixture so odd logical glyph lengths can be tested without short-loca alignment masking the case.
+- Status: compile-time fixture mismatch corrected; Go test execution remains pending.
