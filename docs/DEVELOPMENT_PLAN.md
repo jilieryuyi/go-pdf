@@ -2550,3 +2550,31 @@ Stream 二进制区域完全绕过普通 Lexer。数据后允许一个 CR/LF/CRL
 **当前 Phase 1 已具备：** 字节级 Lexer、原生对象 Parser、间接引用值、非 Stream/Stream 间接对象封装、对象节点和 Stream 字节上限。
 
 **下一批交付：** 修复 PDF Number/Name/字符串边界细节，完善错误位置；设计 ReaderAt 视图和对象解析器接口；随后实现传统 XRef 表及 Trailer，建立从文件偏移读取间接对象的链路。
+
+---
+
+## 45. Phase 1 第五批落地：传统 XRef 表
+
+### 45.1 已提交实现
+
+新增 `internal/syntax/xref.go`，提供 `ParseXRefTable`、`XRefTable`、`XRefEntry`、`XRefEntryKind` 和 `XRefOptions`。解析传统 `xref` 关键字、多个 subsection、对象号范围、entry 的 offset/generation/status（`n` / `f`）及 `trailer` 字典。
+
+Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Trailer 复用原生对象 Parser，`/Root` 等引用会成为 Reference。默认最多接收 2,000,000 个 entry，可由调用方调低。对越界 subsection、无效状态、generation 溢出、重复对象号、截断 entry 和非字典 Trailer 返回错误。新增单元测试和 Fuzz 入口。
+
+### 45.2 当前限制
+
+- 函数输入必须从传统 `xref` section 开始；尚未从 PDF 文件末尾解析 `startxref` 指针。
+- 尚未实现 `/Prev` 修订链、增量更新条目合并、XRef Stream 和混合引用流。
+- 当前仅建立索引数据结构，尚未通过 XRef entry 从 ReaderAt 随机读取并校验对应间接对象身份。
+- 尚未解析 Catalog/Page Tree，尚未把解析链路接入根包 `Document.Open`。
+- CI 工作流已有排队记录，但尚无可引用的全矩阵通过结论；当前环境无法连接 GitHub 执行本地 clone/test，因此不宣称测试通过。
+
+### 45.3 下一批交付
+
+1. PDF 文件尾部 `startxref` 定位及 `%%EOF` 处理。
+2. 传统 XRef 与 Trailer 的文件级组合器。
+3. `/Prev` 修订链解析和新旧 entry 合并策略。
+4. 根据 XRef entry 经 ReaderAt 读取对象并核验对象号/generation。
+5. Catalog 与 Page Tree 遍历，形成第一个真实 PDF 页面数量读取闭环。
+
+**阶段状态：** 传统 XRef section parser 已提交；未通过实际测试和文件级集成前不标记验收完成。
