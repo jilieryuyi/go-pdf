@@ -305,7 +305,7 @@ func TestAppendTextClipCommandCreatesDeferredClipPath(t *testing.T) {
 	bounds := geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 30, Y: 30}}
 	transform := geometry.Matrix{A: 2, D: 2, E: 5, F: 7}
 	list := &display.List{}
-	appendTextClipCommand(list, contours, bounds, transform)
+	appendTextClipCommand(list, contours, bounds, transform, 42)
 	if list.Len() != 1 {
 		t.Fatalf("command count = %d, want 1", list.Len())
 	}
@@ -316,8 +316,8 @@ func TestAppendTextClipCommandCreatesDeferredClipPath(t *testing.T) {
 	if command.Path.ClipEvenOdd || len(command.Path.Contours) != 2 {
 		t.Fatalf("text clip winding/contours = %#v", command.Path)
 	}
-	if command.Bounds != bounds || command.Transform != transform {
-		t.Fatalf("clip bounds/transform = %#v / %#v", command.Bounds, command.Transform)
+	if command.Bounds != bounds || command.Transform != transform || command.ContentOffset != 42 {
+		t.Fatalf("clip bounds/transform/offset = %#v / %#v / %d", command.Bounds, command.Transform, command.ContentOffset)
 	}
 }
 
@@ -328,6 +328,46 @@ func TestDisplayContourSegmentCountIncludesImplicitClosure(t *testing.T) {
 	}
 	if got := displayContourSegmentCount(contours); got != 4 {
 		t.Fatalf("segment count = %d, want 4", got)
+	}
+}
+
+func TestMergePageDisplayListsOrdersTextClipAtTextObjectEnd(t *testing.T) {
+	pathBeforeText := &display.List{Commands: []display.Command{
+		{Kind: display.KindPath, ContentOffset: 5},
+		{Kind: display.KindPath, ContentOffset: 40},
+	}}
+	text := &display.List{Commands: []display.Command{
+		{Kind: display.KindText, ContentOffset: 10},
+		{Kind: display.KindPath, ContentOffset: 30, Path: &display.Path{Clip: true}},
+		{Kind: display.KindText, ContentOffset: 35},
+	}}
+	got := mergePageDisplayLists(pathBeforeText, text)
+	want := []int{5, 10, 30, 35, 40}
+	if len(got.Commands) != len(want) {
+		t.Fatalf("merged command count = %d, want %d", len(got.Commands), len(want))
+	}
+	for i, offset := range want {
+		if got.Commands[i].ContentOffset != offset {
+			t.Fatalf("command %d offset = %d, want %d", i, got.Commands[i].ContentOffset, offset)
+		}
+	}
+	if got.Commands[2].Path == nil || !got.Commands[2].Path.Clip {
+		t.Fatalf("deferred text clip was not retained in merged stream: %#v", got.Commands[2])
+	}
+}
+
+func TestMergePageDisplayListsPreservesEqualOffsetOrder(t *testing.T) {
+	first := &display.List{Commands: []display.Command{
+		{Kind: display.KindText, ContentOffset: 10, SourceObject: 1},
+		{Kind: display.KindText, ContentOffset: 10, SourceObject: 2},
+	}}
+	second := &display.List{Commands: []display.Command{
+		{Kind: display.KindPath, ContentOffset: 10, SourceObject: 3},
+	}}
+	got := mergePageDisplayLists(first, second)
+	if len(got.Commands) != 3 || got.Commands[0].SourceObject != 1 ||
+		got.Commands[1].SourceObject != 2 || got.Commands[2].SourceObject != 3 {
+		t.Fatalf("stable equal-offset merge order = %#v", got.Commands)
 	}
 }
 
