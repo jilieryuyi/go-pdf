@@ -467,3 +467,10 @@ OpenPDF connects ObjectResolver's temporary source read windows to the owning Do
 ## Document-wide object-cache accounting
 
 Resolver cache entries can acquire a `cache_bytes` lease from the owning Document Budget using their estimated retained size. The resolver's own LRU byte and entry-count limits remain in force as local safeguards. If the parent budget rejects an entry, caching is skipped without failing the underlying object resolution. Eviction releases the entry's own lease; `ObjectResolver.Close` releases all remaining cache leases, and `Document.Close` invokes it after excluding concurrent document operations. `CachedBytes` remains an estimate rather than an exact heap measurement, and the accounting applies only to resolver entries admitted through this callback.
+
+
+## Document-wide page-content decode intermediates
+
+Page content decoding uses the owning Document Budget's `decoded_bytes` leases for buffers produced by individual filter stages. During a multi-filter chain, the prior stage remains accounted while the next stage is produced; its lease is released once that buffer is replaced. PNG/TIFF Predictor output is separately accounted while the predictor input is still live. This lets simultaneous page decodes share the same document-wide transient decoded-buffer ceiling, and resource-limit failures remain classified as `ErrResourceLimit`.
+
+The final `[]byte` returned by `DecodePageContentStream` or `DecodePageContents` is caller-owned. Its size is bounded by the method's `maxDecodedBytes` argument, but its retained lifetime is outside the Document Budget after return. The transient leases cover participating decoder pipeline buffers, not all Go allocations, parser overhead, or caller-retained output. This is an explicit ownership boundary rather than a process-wide heap ceiling.
