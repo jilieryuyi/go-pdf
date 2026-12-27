@@ -1240,3 +1240,13 @@ It varies all six affine coefficients, skips singular or numerically unsupported
 matrices, and compares every output mask byte. This continuously checks that
 fill and clipping geometry share one target-space transform path rather than
 drifting through separate coordinate conversions.
+
+
+### Affine stroke-raster determinism fuzzing
+
+The stroke raster fuzz target generates bounded path vertices, line caps and
+joins, optional dash patterns, active clipping contours, and invertible affine
+transforms. It rasterizes each generated case twice and compares the complete
+coverage masks. This exercises the interaction among user-space stroke
+geometry, target-space sampling, dash segmentation, and clipping without
+allowing unbounded fuzz inputs or singular transforms into the comparison.
