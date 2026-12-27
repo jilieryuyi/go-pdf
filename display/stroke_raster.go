@@ -587,23 +587,52 @@ func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []floa
 }
 
 func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,start,end bool) bool {
-	vx,vy:=p.X-s.a.X,p.Y-s.a.Y
-	along:=vx*s.dx+vy*s.dy
-	perp:=math.Abs(vx*(-s.dy)+vy*s.dx)
-	if perp>r { return false }
-	minAlong,maxAlong:=0.0,s.length
-	if !start && !end { return along>=0&&along<=s.length }
-	if cap==LineCapSquare {
-		if start { minAlong-=r }; if end { maxAlong+=r }
-		return along>=minAlong&&along<=maxAlong
-	}
-	if along>=0&&along<=s.length { return true }
-	if cap==LineCapRound {
-		if start&&along<0 {
-			return math.Hypot(p.X-s.a.X,p.Y-s.a.Y)<=r
+	vx, vy := p.X-s.a.X, p.Y-s.a.Y
+	deltaScale := math.Max(math.Abs(vx), math.Abs(vy))
+	if math.IsInf(deltaScale, 0) {
+		// A finite subtraction can overflow when the point and endpoint have
+		// opposite signs near MaxFloat64. Scale coordinates before subtracting.
+		deltaScale = math.Max(math.Max(math.Abs(p.X), math.Abs(p.Y)), math.Max(math.Abs(s.a.X), math.Abs(s.a.Y)))
+		if !finitePositive(deltaScale) {
+			return false
 		}
-		if end&&along>s.length {
-			return math.Hypot(p.X-s.b.X,p.Y-s.b.Y)<=r
+		vx = p.X/deltaScale - s.a.X/deltaScale
+		vy = p.Y/deltaScale - s.a.Y/deltaScale
+	} else if deltaScale > 0 {
+		vx /= deltaScale
+		vy /= deltaScale
+	} else {
+		// The sample is exactly at the segment start.
+		return true
+	}
+
+	// Work in units of deltaScale so projection and perpendicular products
+	// stay bounded even when the original coordinate difference is enormous.
+	along := vx*s.dx + vy*s.dy
+	perp := math.Abs(vx*(-s.dy) + vy*s.dx)
+	radius := r / deltaScale
+	if math.IsNaN(along) || math.IsNaN(perp) || perp > radius {
+		return false
+	}
+	length := s.length / deltaScale
+	if !start && !end {
+		return along >= 0 && along <= length
+	}
+	if cap == LineCapSquare {
+		minAlong, maxAlong := 0.0, length
+		if start { minAlong -= radius }
+		if end { maxAlong += radius }
+		return along >= minAlong && along <= maxAlong
+	}
+	if along >= 0 && along <= length {
+		return true
+	}
+	if cap == LineCapRound {
+		if start && along < 0 {
+			return math.Hypot(p.X-s.a.X, p.Y-s.a.Y) <= r
+		}
+		if end && along > length {
+			return math.Hypot(p.X-s.b.X, p.Y-s.b.Y) <= r
 		}
 	}
 	return false
