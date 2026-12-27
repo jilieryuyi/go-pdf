@@ -173,9 +173,9 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 }
 
 
-// BuildPageCombinedDisplayList merges vector paths and Type 0 text into one
-// operator-ordered stream. Text clipping commands are positioned at ET, so
-// subsequent path and text commands observe the clipping state in content order.
+// BuildPageCombinedDisplayList merges vector paths, Type 0 text, and Image
+// XObjects into one operator-ordered stream. Text clipping commands are
+// positioned at ET, and image commands inherit the active path clips.
 func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
 	paths, err := d.BuildPageDisplayList(pageIndex, opts.Content, tolerance, maxSegments)
 	if err != nil { return nil, err }
