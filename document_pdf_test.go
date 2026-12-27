@@ -15,7 +15,11 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
-func minimalPDFForOpenTest() []byte {
+func minimalPDFForOpenTest() []byte { return minimalPDFForOpenTestWithUserUnit(0) }
+
+func minimalPDFForOpenTestWithUserUnit(userUnit float64) []byte {
+	userUnitEntry := ""
+	if userUnit != 0 { userUnitEntry = fmt.Sprintf(" /UserUnit %g", userUnit) }
 	objects := []string{
 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
 		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] /CropBox [10 20 600 770] /Rotate 90 >>\nendobj\n",
@@ -516,7 +520,7 @@ func TestPageInfoDisplaySizeAppliesCropUserUnitAndRotation(t *testing.T) {
 
 
 func TestOpenPDFReadsPageLocalUserUnit(t *testing.T) {
-	data := bytes.Replace(minimalPDFForOpenTest(), []byte("/Parent 2 0 R >>"), []byte("/Parent 2 0 R /UserUnit 2 >>"), 1)
+	data := minimalPDFForOpenTestWithUserUnit(2)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil {
 		t.Fatal(err)
