@@ -4337,3 +4337,12 @@ No source implementation is considered integrated merely because it appears in t
 - Reject out-of-range rendering-mode values defensively.
 - Add table-driven tests for all eight PDF rendering modes and invalid values.
 - Status: implementation, regression tests, and architecture boundary documentation committed; local Go execution remains unavailable in this GitHub-only session.
+
+
+### 218. Preserve invisible text glyphs without outline dependencies
+
+- Emit mode-3 glyph commands with complete text identity metadata and no painted outline.
+- Avoid resolving embedded FontFile2 outlines for invisible text, preserving OCR/search text layers even when outline data is unavailable.
+- Retain page transform and a zero-area origin bound without claiming visible geometry.
+- Add regression coverage for metadata, source-code ownership, empty segments, paint flags, bounds, and transform.
+- Status: implementation, focused tests, and architecture documentation committed; run the full Go suite after synchronization.
