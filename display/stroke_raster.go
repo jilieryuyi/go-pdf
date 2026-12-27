@@ -643,12 +643,47 @@ func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join
 	return pointInTriangle(p,v,p1,p2)
 }
 
-func pointInTriangle(p,a,b,c geometry.Point) bool {
-	d1:=crossPoints(p,a,b); d2:=crossPoints(p,b,c); d3:=crossPoints(p,c,a)
-	neg:=d1<0||d2<0||d3<0; pos:=d1>0||d2>0||d3>0
-	return !(neg&&pos)
+func pointInTriangle(p, a, b, c geometry.Point) bool {
+	d1 := orientationSign(a, b, p)
+	d2 := orientationSign(b, c, p)
+	d3 := orientationSign(c, a, p)
+	neg := d1 < 0 || d2 < 0 || d3 < 0
+	pos := d1 > 0 || d2 > 0 || d3 > 0
+	return !(neg && pos)
 }
-func crossPoints(a,b,c geometry.Point) float64 { return (a.X-c.X)*(b.Y-c.Y)-(b.X-c.X)*(a.Y-c.Y) }
+
+// orientationSign returns the sign of the 2D orientation determinant without
+// allowing large, finite coordinates to overflow intermediate products.
+// Differences are scaled before multiplication; if a subtraction itself
+// overflows, coordinates are scaled first (that case necessarily spans a
+// substantial fraction of the floating-point range).
+func orientationSign(a, b, c geometry.Point) int {
+	dx1, dy1 := b.X-a.X, b.Y-a.Y
+	dx2, dy2 := c.X-a.X, c.Y-a.Y
+	if math.IsInf(dx1, 0) || math.IsInf(dy1, 0) || math.IsInf(dx2, 0) || math.IsInf(dy2, 0) {
+		scale := math.Max(math.Max(math.Abs(a.X), math.Abs(a.Y)),
+			math.Max(math.Max(math.Abs(b.X), math.Abs(b.Y)), math.Max(math.Abs(c.X), math.Abs(c.Y))))
+		if scale == 0 || math.IsInf(scale, 0) || math.IsNaN(scale) {
+			return 0
+		}
+		dx1, dy1 = b.X/scale-a.X/scale, b.Y/scale-a.Y/scale
+		dx2, dy2 = c.X/scale-a.X/scale, c.Y/scale-a.Y/scale
+	}
+	scale := math.Max(math.Max(math.Abs(dx1), math.Abs(dy1)), math.Max(math.Abs(dx2), math.Abs(dy2)))
+	if scale == 0 || math.IsInf(scale, 0) || math.IsNaN(scale) {
+		return 0
+	}
+	determinant := math.FMA(dx1/scale, dy2/scale, -(dy1/scale)*(dx2/scale))
+	switch {
+	case determinant < 0:
+		return -1
+	case determinant > 0:
+		return 1
+	default:
+		return 0
+	}
+}
+
 func distanceSquared(a,b geometry.Point) float64 { dx,dy:=a.X-b.X,a.Y-b.Y; return dx*dx+dy*dy }
 func samePoint(a,b geometry.Point) bool { return a.X==b.X&&a.Y==b.Y }
 func finitePoint(p geometry.Point) bool { return !math.IsNaN(p.X)&&!math.IsNaN(p.Y)&&!math.IsInf(p.X,0)&&!math.IsInf(p.Y,0) }
