@@ -3287,3 +3287,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Document the separation between the shared decoded-payload reservation and the independently retained parsed member/cache allocations.
 - Keep the decoded payload reservation alive until the last concurrent member parser releases its shared reference.
 - Run the full test suite, race detector, and vet before marking the ownership and concurrency behavior validated.
+
+
+## 110. Honor partial data returned by ReaderAt
+
+- Follow the io.ReaderAt contract by parsing the bytes actually returned before deciding whether a non-EOF read error makes the request unusable.
+- Accept an indirect object or indirect stream-length scalar when its complete syntax is present in the returned byte count, even if the requested read window extends beyond available data and ReaderAt reports another error.
+- If parsing is incomplete, preserve and return the non-EOF source error instead of retrying with a larger window that cannot repair the failed read.
+- Keep cancellation checks, read-budget lease release, object identity validation, and progressive reads unchanged.
+- Add regression coverage for ordinary objects and streams whose indirect /Length object are complete in partial ReaderAt results.
+- Validate with the full test suite, race detector, and vet.
