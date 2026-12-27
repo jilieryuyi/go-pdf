@@ -42,24 +42,22 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 	var currentRelease func()
 	defer func() { if currentRelease != nil { currentRelease() } }()
 	for index, filter := range filters {
-		// Reserve the maximum possible output capacity before invoking a
-		// decoder. Flate has no useful expansion bound, so it reserves the
-		// per-call ceiling; ASCII filters use their encoded-input bound.
-		stageReservation := filterOutputReservation(filter, current, maxOutputBytes)
-		stageRelease, err := reserveDecodedBuffer(reserve, stageReservation)
-		if err != nil { return nil, fmt.Errorf("filter %d %s buffer reservation: %w", index, filter.Name, err) }
 		var decoded []byte
+		var stageRelease func()
+		var err error
 		switch filter.Name {
 		case "FlateDecode", "Fl":
 			reader, openErr := zlib.NewReader(bytes.NewReader(current))
 			if openErr != nil { return nil, fmt.Errorf("filter %d FlateDecode: %w", index, openErr) }
-			decoded, err = readBounded(reader, maxOutputBytes)
+			decoded, stageRelease, err = readBoundedWithBudget(reader, maxOutputBytes, reserve)
 			closeErr := reader.Close()
 			if err == nil { err = closeErr }
 		case "ASCIIHexDecode", "AHx":
-			decoded, err = decodeASCIIHex(current, maxOutputBytes)
+			stageRelease, err = reserveDecodedBuffer(reserve, filterOutputReservation(filter, current, maxOutputBytes))
+			if err == nil { decoded, err = decodeASCIIHex(current, maxOutputBytes) }
 		case "ASCII85Decode", "A85":
-			decoded, err = decodeASCII85(current, maxOutputBytes)
+			stageRelease, err = reserveDecodedBuffer(reserve, filterOutputReservation(filter, current, maxOutputBytes))
+			if err == nil { decoded, err = decodeASCII85(current, maxOutputBytes) }
 		default:
 			return nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
 		}
@@ -99,13 +97,55 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 }
 
 
+// readBoundedWithBudget grows the Flate output incrementally. Each new
+// backing array is reserved before allocation while the old array's lease is
+// still held, accounting for the temporary copy overlap during growth.
+func readBoundedWithBudget(reader io.Reader, limit int64, reserve func(int64) (func(), error)) ([]byte, func(), error) {
+	maxInt := int64(int(^uint(0) >> 1))
+	if limit <= 0 || limit >= maxInt {
+		return nil, nil, fmt.Errorf("decoded-byte budget is outside platform allocation limits")
+	}
+	maxBytes := limit + 1
+	var data []byte
+	var release func()
+	cleanup := func() { if release != nil { release(); release = nil } }
+	var chunk [32 * 1024]byte
+	for int64(len(data)) < maxBytes {
+		remaining := maxBytes-int64(len(data))
+		readSize := len(chunk)
+		if remaining < int64(readSize) { readSize = int(remaining) }
+		n, readErr := reader.Read(chunk[:readSize])
+		if n > 0 {
+			needed := len(data)+n
+			if needed > cap(data) {
+				newCap := cap(data)*2
+				if newCap < needed { newCap = needed }
+				if int64(newCap) > maxBytes { newCap = int(maxBytes) }
+				nextRelease, reserveErr := reserveDecodedBuffer(reserve, int64(newCap))
+				if reserveErr != nil { cleanup(); return nil, nil, reserveErr }
+				next := make([]byte, len(data), newCap)
+				copy(next, data)
+				previousRelease := release
+				data, release = next, nextRelease
+				if previousRelease != nil { previousRelease() }
+			}
+			data = append(data, chunk[:n]...)
+			if int64(len(data)) > limit { cleanup(); return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
+		}
+		if readErr != nil {
+			if readErr == io.EOF { return data, release, nil }
+			cleanup()
+			return nil, nil, readErr
+		}
+		if n == 0 { cleanup(); return nil, nil, io.ErrNoProgress }
+	}
+	cleanup()
+	return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", limit)
+}
+
 func filterOutputReservation(filter Filter, input []byte, limit int64) int64 {
 	if limit <= 0 { return 0 }
 	switch filter.Name {
-	case "FlateDecode", "Fl":
-		// readBounded reads at most limit+1 bytes to detect expansion overflow.
-		if limit == int64(^uint64(0)>>1) { return limit }
-		return limit + 1
 	case "ASCIIHexDecode", "AHx":
 		// An odd final nibble can append one byte after the paired-byte loop.
 		capacity := int64(len(input)/2 + 1)
