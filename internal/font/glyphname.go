@@ -4519,14 +4519,14 @@ func glyphNameComponent(name string) (string, bool) {
 	// backslash-escaped spelling when callers pass a PDF-name token before
 	// name unescaping; normalize only these two unambiguous single-byte cases.
 	switch name {
-	case "`"`":
-		return "`"`", true
-	case "`\\`":
-		return "`\\`", true
-	case "`\\\\`":
-		return "`\\`", true
-	case "`\\\"`":
-		return "`"`", true
+	case "\"":
+		return "\"", true
+	case "\\":
+		return "\\", true
+	case "\\\\":
+		return "\\", true
+	case "\\\"":
+		return "\"", true
 	}
 
 	i := sort.Search(len(glyphUnicode), func(i int) bool {
