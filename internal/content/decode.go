@@ -147,10 +147,13 @@ func applyPredictor(data []byte, filter Filter) ([]byte, error) {
 	if rowBits%8 != 0 { rowBytes64++ }
 	if rowBytes64 <= 0 || rowBytes64 > int64(len(data))+1 { return nil, fmt.Errorf("invalid PNG predictor row size %d", rowBytes64) }
 	rowBytes := int(rowBytes64)
-	bytesPerPixel := int((int64(colors)*int64(bits)+7)/8)
+	bytesPerPixel64 := int64(colors)*int64(bits)/8
+	if (int64(colors)*int64(bits))%8 != 0 { bytesPerPixel64++ }
+	bytesPerPixel := int(bytesPerPixel64)
 	if bytesPerPixel < 1 { bytesPerPixel = 1 }
 	prefix := 0
 	if predictor == 15 { prefix = 1 }
+	if rowBytes > int(^uint(0)>>1)-prefix { return nil, fmt.Errorf("PNG predictor row size overflows platform int") }
 	if (rowBytes+prefix) == 0 || len(data)%(rowBytes+prefix) != 0 { return nil, fmt.Errorf("PNG predictor data length is not a whole number of rows") }
 	rows := len(data)/(rowBytes+prefix)
 	out := make([]byte, rows*rowBytes)
