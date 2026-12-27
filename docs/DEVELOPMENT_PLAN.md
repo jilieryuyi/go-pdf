@@ -4643,3 +4643,11 @@ No source implementation is considered integrated merely because it appears in t
 - Verify closed-subpath seam joining when a dash crosses the closure point, and preserve closed topology when one dash covers the complete perimeter.
 - Extend dash-segmentation fuzz inputs to include zero-valued entries while maintaining a positive effective period; retain phase-periodicity and zero-length-edge metamorphic checks.
 - Status: regression cases, fuzz-input expansion, and documentation committed; Go test execution remains to be verified after this batch.
+
+
+### 253. Include dash metadata in stroke geometry resource budgets
+
+- Charge dash-array entries against the stroke segmentation budget so very large arrays cannot bypass the resource limit merely because the path has few points.
+- Include the pattern in both ordinary stroke and hairline aggregate accounting, while preserving exact-budget behavior for empty paths.
+- Add direct segmentation, rasterizer failure-atomicity, and hairline exact/over-limit regressions.
+- Status: implementation, regression tests, and documentation committed; Go test execution remains to be verified after this batch.
