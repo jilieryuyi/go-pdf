@@ -50,7 +50,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		MaxTailBytes: 1 << 20,
 		MaxSectionBytes: 16 << 20,
 		MaxRevisions: opts.Limits.normalized().MaxRecursionDepth,
-		MaxTotalEntries: int(opts.Limits.normalized().MaxObjects),
+		MaxTotalEntries: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue()))),
 		Table: syntax.XRefOptions{Parser: syntax.ParserOptions{
 			MaxDepth: opts.Limits.normalized().MaxRecursionDepth,
 			MaxObjects: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue()))),
@@ -63,7 +63,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 	objects, err := syntax.NewObjectResolver(r, size, xref, syntax.ResolverOptions{
 		Parser: syntax.ParserOptions{
 			MaxDepth: opts.Limits.normalized().MaxRecursionDepth,
-			MaxObjects: int(opts.Limits.normalized().MaxObjects),
+			MaxObjects: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue()))),
 			MaxStreamBytes: int(minInt64(opts.Limits.normalized().MaxDecodedBytes, int64(maxIntValue()))),
 		},
 		MaxObjectBytes: minInt64(16<<20, opts.Limits.normalized().MaxFileBytes),
@@ -187,7 +187,10 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 	if err := w.ctx.Err(); err != nil {
 		return err
 	}
-	if depth > w.maxDepth {\n\t\treturn fmt.Errorf("page tree depth exceeds limit %d", w.maxDepth)\n\t}\n\tif len(*pages) >= w.maxNodes {
+	if depth > w.maxDepth {
+		return fmt.Errorf("page tree depth exceeds limit %d", w.maxDepth)
+	}
+	if len(*pages) >= w.maxNodes {
 		return fmt.Errorf("page count exceeds object budget %d", w.maxNodes)
 	}
 	if w.nodes >= w.maxNodes {
