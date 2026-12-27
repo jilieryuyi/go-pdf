@@ -150,7 +150,7 @@ func TestParseIndirectObjectPrefixAllowsFollowingObjects(t *testing.T) {
 
 
 type countingReaderAt struct {
-	reader *bytes.Reader
+	reader   *bytes.Reader
 	requests []int
 }
 
