@@ -99,7 +99,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 	walker := pageTreeWalker{
 		ctx: ctx,
 		objects: objects,
-		maxNodes: int(opts.Limits.normalized().MaxObjects),
+		maxNodes: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue()))),
 		maxDepth: opts.Limits.normalized().MaxRecursionDepth,
 		seen: make(map[syntax.Reference]bool),
 	}
@@ -197,9 +197,6 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		return fmt.Errorf("page tree node count exceeds object budget %d", w.maxNodes)
 	}
 	w.nodes++
-	if w.nodes > w.maxDepth* w.maxNodes {
-		return fmt.Errorf("page tree traversal budget exceeded")
-	}
 	if ref, ok := value.(syntax.Reference); ok {
 		if w.seen[ref] {
 			return fmt.Errorf("duplicate or cyclic page tree reference %d %d", ref.ObjectNumber, ref.Generation)
