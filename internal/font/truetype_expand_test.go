@@ -162,3 +162,102 @@ func TestExpandTrueTypeGlyphTotalComponentBudget(t *testing.T) {
 		t.Fatal("expected total component budget rejection")
 	}
 }
+
+
+func TestExpandTrueTypeGlyphWithMetricsUsesSelectedComponent(t *testing.T) {
+	child := simpleGlyphFixture()
+	parent := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeUseMyMetrics,
+		0, []byte{0, 0, 0, 0}, nil,
+	)
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	glyph, metric, err := ExpandTrueTypeGlyphWithMetrics(sfnt, loca, metrics, 1, TrueTypeGlyphExpansionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(glyph.Points) != 2 {
+		t.Fatalf("expanded glyph has %d points; want 2", len(glyph.Points))
+	}
+	if metric.AdvanceWidth != 500 {
+		t.Fatalf("inherited advance width = %d; want component width 500", metric.AdvanceWidth)
+	}
+	own, ok := metrics.GlyphMetric(1)
+	if !ok || own.AdvanceWidth != 600 {
+		t.Fatalf("fixture's own composite metric = %+v, %v; want advance 600", own, ok)
+	}
+}
+
+func TestExpandTrueTypeGlyphWithMetricsInheritsThroughNestedComposite(t *testing.T) {
+	child := simpleGlyphFixture()
+	inner := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeUseMyMetrics,
+		0, []byte{0, 0, 0, 0}, nil,
+	)
+	outer := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeUseMyMetrics,
+		1, []byte{0, 0, 0, 0}, nil,
+	)
+	sfnt, loca := makeExpansionFixture(t, child, inner, outer)
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, metric, err := ExpandTrueTypeGlyphWithMetrics(sfnt, loca, metrics, 2, TrueTypeGlyphExpansionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metric.AdvanceWidth != 500 {
+		t.Fatalf("nested inherited advance width = %d; want 500", metric.AdvanceWidth)
+	}
+}
+
+func TestExpandTrueTypeGlyphWithMetricsKeepsOwnMetricWithoutFlag(t *testing.T) {
+	child := simpleGlyphFixture()
+	parent := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY,
+		0, []byte{0, 0, 0, 0}, nil,
+	)
+	sfnt, loca := makeExpansionFixture(t, child, nil, parent)
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, metric, err := ExpandTrueTypeGlyphWithMetrics(sfnt, loca, metrics, 2, TrueTypeGlyphExpansionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metric.AdvanceWidth != 600 {
+		t.Fatalf("unmarked composite advance width = %d; want own width 600", metric.AdvanceWidth)
+	}
+}
+
+func TestExpandTrueTypeGlyphWithMetricsRejectsMultipleFlagsAndNilInputs(t *testing.T) {
+	child := simpleGlyphFixture()
+	first := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeUseMyMetrics|trueTypeCompositeMore,
+		0, []byte{0, 0, 0, 0}, nil,
+	)
+	second := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeUseMyMetrics,
+		0, []byte{0, 1, 0, 1}, nil,
+	)
+	parent := append(first, second[10:]...)
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := ExpandTrueTypeGlyphWithMetrics(sfnt, loca, metrics, 1, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected multiple USE_MY_METRICS components to be rejected")
+	}
+	if _, _, err := ExpandTrueTypeGlyphWithMetrics(nil, loca, metrics, 1, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected nil SFNT rejection")
+	}
+	if _, _, err := ExpandTrueTypeGlyphWithMetrics(sfnt, loca, nil, 1, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected nil metrics rejection")
+	}
+}
