@@ -1,0 +1,112 @@
+package font
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
+
+func testType0Dictionary(subtype string) syntax.Dictionary {
+	descendant := syntax.Dictionary{
+		"Subtype": syntax.Name(subtype),
+		"BaseFont": syntax.Name("ExampleCID"),
+		"CIDSystemInfo": syntax.Dictionary{
+			"Registry": syntax.String("Adobe"),
+			"Ordering": syntax.String("Identity"),
+			"Supplement": syntax.Number(0),
+		},
+	}
+	return syntax.Dictionary{
+		"Type": syntax.Name("Font"),
+		"Subtype": syntax.Name("Type0"),
+		"BaseFont": syntax.Name("Example"),
+		"Encoding": syntax.Name("Identity-H"),
+		"DescendantFonts": syntax.Array{descendant},
+	}
+}
+
+func TestParseType0FontDictionaryIdentityType2(t *testing.T) {
+	resource, err := ParseType0FontDictionary(testType0Dictionary("CIDFontType2"), Type0FontDictionaryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resource.BaseFont != "Example" || resource.DescendantSubtype != "CIDFontType2" {
+		t.Fatalf("unexpected resource metadata: %+v", resource)
+	}
+	glyph, n, ok := resource.Font.ReadGlyph([]byte{0, 9})
+	if !ok || n != 2 || !glyph.HasGID || glyph.GID != 9 || glyph.Width != 1000 {
+		t.Fatalf("unexpected decoded glyph: %+v n=%d ok=%v", glyph, n, ok)
+	}
+	if resource.SystemInfo.Registry != "Adobe" || resource.SystemInfo.Ordering != "Identity" {
+		t.Fatalf("unexpected CIDSystemInfo: %+v", resource.SystemInfo)
+	}
+}
+
+func TestParseType0FontDictionaryStreamsAndMetrics(t *testing.T) {
+	dict := testType0Dictionary("CIDFontType2")
+	descendant := dict["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary)
+	descendant["W"] = syntax.Array{syntax.Number(3), syntax.Array{syntax.Number(500)}}
+	descendant["W2"] = syntax.Array{syntax.Number(3), syntax.Array{syntax.Number(-900), syntax.Number(250), syntax.Number(700)}}
+	descendant["CIDToGIDMap"] = syntax.Stream{Data: []byte{0, 4, 0, 5}}
+	dict["DescendantFonts"] = syntax.Array{descendant}
+	dict["Encoding"] = syntax.Stream{Data: []byte("1 begincodespacerange <0000> <ffff> endcodespacerange 1 begincidchar <0003> 3 endcidchar")}
+	dict["ToUnicode"] = syntax.Stream{Data: []byte("1 begincodespacerange <0000> <ffff> endcodespacerange 1 beginbfchar <0003> <0042> endbfchar")}
+	decode := func(stream syntax.Stream, limit int64) ([]byte, error) {
+		return append([]byte(nil), stream.Data...), nil
+	}
+	resource, err := ParseType0FontDictionary(dict, Type0FontDictionaryOptions{DecodeStream: decode})
+	if err != nil {
+		t.Fatal(err)
+	}
+	glyph, n, ok := resource.Font.ReadGlyph([]byte{0, 3})
+	if !ok || n != 2 || glyph.CID != 3 || !glyph.HasUnicode || glyph.Unicode != "B" || !glyph.HasGID || glyph.GID != 5 {
+		t.Fatalf("unexpected glyph: %+v n=%d ok=%v", glyph, n, ok)
+	}
+	if glyph.Width != 500 || glyph.Vertical != (CIDVerticalMetric{AdvanceY: -900, OriginX: 250, OriginY: 700}) {
+		t.Fatalf("unexpected metrics: %+v", glyph)
+	}
+}
+
+func TestParseType0FontDictionaryCIDFontType0HasNoGID(t *testing.T) {
+	resource, err := ParseType0FontDictionary(testType0Dictionary("CIDFontType0"), Type0FontDictionaryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	glyph, _, ok := resource.Font.ReadGlyph([]byte{0, 2})
+	if !ok || glyph.HasGID {
+		t.Fatalf("CIDFontType0 must not fabricate GID: %+v", glyph)
+	}
+}
+
+func TestParseType0FontDictionaryRejectsMalformedAndUnboundedInputs(t *testing.T) {
+	cases := []struct {
+		name string
+		edit func(syntax.Dictionary)
+	}{
+		{"descendant count", func(d syntax.Dictionary) { d["DescendantFonts"] = syntax.Array{} }},
+		{"subtype", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); x["Subtype"] = syntax.Name("Other") }},
+		{"system info", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); delete(x, "CIDSystemInfo") }},
+		{"bad supplement", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); si := x["CIDSystemInfo"].(syntax.Dictionary); si["Supplement"] = syntax.Number(-1) }},
+		{"bad encoding", func(d syntax.Dictionary) { d["Encoding"] = syntax.Name("Unknown-H") }},
+		{"bad gid name", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); x["CIDToGIDMap"] = syntax.Name("Other") }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := testType0Dictionary("CIDFontType2")
+			tc.edit(d)
+			if _, err := ParseType0FontDictionary(d, Type0FontDictionaryOptions{}); err == nil {
+				t.Fatal("expected malformed dictionary rejection")
+			}
+		})
+	}
+	d := testType0Dictionary("CIDFontType2")
+	d["Encoding"] = syntax.Stream{Data: []byte("x")}
+	if _, err := ParseType0FontDictionary(d, Type0FontDictionaryOptions{}); err == nil || !strings.Contains(err.Error(), "decoder") {
+		t.Fatalf("expected explicit decoder requirement, got %v", err)
+	}
+	decode := func(stream syntax.Stream, limit int64) ([]byte, error) { return make([]byte, limit+1), nil }
+	if _, err := ParseType0FontDictionary(d, Type0FontDictionaryOptions{DecodeStream: decode, MaxCMapBytes: 4}); err == nil {
+		t.Fatal("expected decoded stream budget enforcement")
+	}
+}
