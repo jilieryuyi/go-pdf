@@ -41,6 +41,14 @@ type Glyph struct {
 	RenderingMode int
 	Fill bool
 	Stroke bool
+	// StrokeStyle is captured from the PDF graphics state at the text-show
+	// operator and expressed in the glyph's page-user-space coordinates.
+	StrokeWidth float64
+	LineCap int
+	LineJoin int
+	MiterLimit float64
+	DashPattern []float64
+	DashPhase float64
 	Segments []GlyphSegment
 }
 
