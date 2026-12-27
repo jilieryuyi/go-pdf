@@ -159,7 +159,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	if string(decoded) != "q Q" { t.Fatalf("decoded content = %q, want %q", decoded, "q Q") }
 	allDecoded, err := doc.DecodePageContents(0, 256)
 	if err != nil { t.Fatal(err) }
-	if string(allDecoded) != "q Q\\nq 2 w 1 J 2 j 5 M [3 2] 1 d /RelativeColorimetric ri 25 i true SA 1 0 0 1 10 20 cm Q" { t.Fatalf("decoded page contents = %q", allDecoded) }
+	if string(allDecoded) != "q Q\nq 2 w 1 J 2 j 5 M [3 2] 1 d /RelativeColorimetric ri 25 i true SA 1 0 0 1 10 20 cm Q" { t.Fatalf("decoded page contents = %q", allDecoded) }
 	if _, err := doc.DecodePageContents(0, 3); err == nil { t.Fatal("expected page decoded-byte budget error") }
 	operations, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 256})
 	if err != nil { t.Fatal(err) }
