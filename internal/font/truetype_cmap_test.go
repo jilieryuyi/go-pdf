@@ -51,3 +51,18 @@ func TestTrueTypeCMapRejectsMalformedSegmentsAndGroups(t *testing.T) {
 	binary.BigEndian.PutUint32(format12[20:24],10)
 	if _,err:=parseTrueTypeCMap12(format12);err==nil {t.Fatal("expected inverted group rejection")}
 }
+
+
+func TestTrueTypeCMapFormat4RejectsOverlappingSegments(t *testing.T) {
+	data:=make([]byte,40)
+	binary.BigEndian.PutUint16(data[0:2],4)
+	binary.BigEndian.PutUint16(data[2:4],40)
+	binary.BigEndian.PutUint16(data[6:8],6)
+	binary.BigEndian.PutUint16(data[14:16],70)
+	binary.BigEndian.PutUint16(data[16:18],80)
+	binary.BigEndian.PutUint16(data[18:20],0xffff)
+	binary.BigEndian.PutUint16(data[22:24],65)
+	binary.BigEndian.PutUint16(data[24:26],70)
+	binary.BigEndian.PutUint16(data[26:28],0xffff)
+	if _,err:=parseTrueTypeCMap4(data);err==nil {t.Fatal("expected overlapping format 4 segments rejection")}
+}

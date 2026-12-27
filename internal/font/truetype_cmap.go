@@ -80,7 +80,7 @@ func parseTrueTypeCMap4(data []byte) (*TrueTypeCMap,error) {
 		start:=binary.BigEndian.Uint16(data[startStart+2*i:])
 		delta:=int16(binary.BigEndian.Uint16(data[deltaStart+2*i:]))
 		ro:=binary.BigEndian.Uint16(data[rangeStart+2*i:])
-		if start>end || (i>0 && end<previous) {return nil,fmt.Errorf("cmap format 4 segments are invalid")}
+		if start>end || (i>0 && start<=previous) {return nil,fmt.Errorf("cmap format 4 segments are invalid")}
 		result.format4[i]=trueTypeCMap4Segment{start:start,end:end,delta:delta,rangeOffset:ro,rangeWordOffset:rangeStart+2*i}
 		if ro!=0 {
 			first:=result.format4[i].rangeWordOffset+int(ro)

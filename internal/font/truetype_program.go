@@ -30,11 +30,12 @@ func ParseTrueTypeFontProgram(data []byte, opts SFNTOptions) (*TrueTypeFontProgr
 	if err != nil { return nil, fmt.Errorf("parse embedded TrueType metrics: %w", err) }
 	loca, err := ParseTrueTypeLoca(sfnt, metrics)
 	if err != nil { return nil, fmt.Errorf("parse embedded TrueType loca: %w", err) }
-	cmap, cmapErr := ParseTrueTypeCMap(sfnt)
-	if cmapErr != nil {
-		// A missing cmap is valid for outline-only use; Unicode-to-GID mapping
-		// simply remains unavailable for this embedded program.
-		cmap = nil
+	var cmap *TrueTypeCMap
+	if _, hasCMap := sfnt.Table("cmap"); hasCMap {
+		cmap, err = ParseTrueTypeCMap(sfnt)
+		if err != nil {
+			return nil, fmt.Errorf("parse embedded TrueType cmap: %w", err)
+		}
 	}
 	return &TrueTypeFontProgram{data: owned, SFNT: sfnt, Metrics: metrics, Loca: loca, CMap: cmap}, nil
 }
