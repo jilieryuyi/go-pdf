@@ -167,3 +167,38 @@ func TestValidateTrueTypePointBoundsRejectsInvalidBoxAndAcceptsExactEdges(t *tes
 		t.Fatalf("exact bbox edge should be accepted: %v", err)
 	}
 }
+
+
+func TestPlaceTrueTypePreciseComponentSupportsNegativeScaleAndShear(t *testing.T) {
+	component := TrueTypeCompositeComponent{XX: -1, XY: 0.5, YX: 0.25, YY: 1.5}
+	placed, err := placeTrueTypePreciseComponent(nil, []TrueTypePreciseGlyphPoint{{X: 4, Y: 6, OnCurve: true}}, component)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(placed) != 1 || math.Abs(placed[0].X+1) > 1e-9 || math.Abs(placed[0].Y-10) > 1e-9 {
+		t.Fatalf("transformed point = %+v; want (-1,10)", placed)
+	}
+}
+
+func FuzzPlaceTrueTypePreciseComponentFiniteOrError(f *testing.F) {
+	f.Add(int16(16384), int16(0), int16(0), int16(16384), int16(12), int16(-7))
+	f.Add(int16(-16384), int16(8192), int16(-4096), int16(24576), int16(-300), int16(120))
+	f.Add(int16(-32768), int16(32767), int16(32767), int16(-32768), int16(32767), int16(-32768))
+	f.Fuzz(func(t *testing.T, xx, xy, yx, yy, px, py int16) {
+		component := TrueTypeCompositeComponent{
+			ArgsAreXY: true,
+			XX: float64(xx) / 16384,
+			XY: float64(xy) / 16384,
+			YX: float64(yx) / 16384,
+			YY: float64(yy) / 16384,
+		}
+		placed, err := placeTrueTypePreciseComponent(nil, []TrueTypePreciseGlyphPoint{{X: float64(px), Y: float64(py), OnCurve: true}}, component)
+		if err != nil {
+			return
+		}
+		if len(placed) != 1 || !isFiniteTrueType(placed[0].X) || !isFiniteTrueType(placed[0].Y) ||
+			math.Abs(placed[0].X) > 1<<30 || math.Abs(placed[0].Y) > 1<<30 {
+			t.Fatalf("invalid transformed result: %+v", placed)
+		}
+	})
+}
