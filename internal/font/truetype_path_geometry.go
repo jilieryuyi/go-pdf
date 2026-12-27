@@ -136,16 +136,25 @@ func includeQuadraticExtrema(bounds *TrueTypePathBounds, havePoint *bool, p0, p1
 			return p.Y
 		}
 		a, b, c := value(p0), value(p1), value(p2)
-		denominator := a - 2*b + c
+		// Normalize before solving the derivative. Direct differences can
+		// overflow even when all three coordinates and the true extremum
+		// are finite (for example, +MaxFloat64, -MaxFloat64, +MaxFloat64).
+		scale := math.Max(math.Abs(a), math.Max(math.Abs(b), math.Abs(c)))
+		if scale == 0 {
+			continue
+		}
+		na, nb, nc := a/scale, b/scale, c/scale
+		denominator := na - 2*nb + nc
 		if denominator == 0 {
 			continue
 		}
-		t := (a - b) / denominator
-		if t <= 0 || t >= 1 {
+		t := (na - nb) / denominator
+		if t <= 0 || t >= 1 || math.IsNaN(t) {
 			continue
 		}
 		u := 1 - t
-		extreme := u*u*a + 2*u*t*b + t*t*c
+		normalizedExtreme := u*u*na + 2*u*t*nb + t*t*nc
+		extreme := normalizedExtreme * scale
 		point := p0
 		if axis == 0 { point.X = extreme } else { point.Y = extreme }
 		if !isFiniteTrueType(extreme) {
