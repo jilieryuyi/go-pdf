@@ -84,20 +84,18 @@ func pointOnSegment(p, a, b Point) bool {
 // Scaling coordinate differences before the determinant keeps both very
 // large and very small finite segments away from overflow and underflow.
 func orientationSign(a, b, p Point) int {
-	dx1, dy1 := b.X-a.X, b.Y-a.Y
-	dx2, dy2 := p.X-a.X, p.Y-a.Y
-	if math.IsInf(dx1, 0) || math.IsInf(dy1, 0) ||
-		math.IsInf(dx2, 0) || math.IsInf(dy2, 0) {
-		scale := math.Max(math.Max(math.Abs(a.X), math.Abs(a.Y)),
-			math.Max(math.Max(math.Abs(b.X), math.Abs(b.Y)),
-				math.Max(math.Abs(p.X), math.Abs(p.Y))))
-		if scale == 0 {
-			return 0
-		}
-		ax, ay := a.X/scale, a.Y/scale
-		dx1, dy1 = b.X/scale-ax, b.Y/scale-ay
-		dx2, dy2 = p.X/scale-ax, p.Y/scale-ay
+	// Normalize coordinates before subtraction. This prevents finite
+	// opposite-sign values from overflowing while retaining subnormal-scale
+	// geometry by scaling it relative to its own magnitude.
+	scale := math.Max(math.Max(math.Abs(a.X), math.Abs(a.Y)),
+		math.Max(math.Max(math.Abs(b.X), math.Abs(b.Y)),
+			math.Max(math.Abs(p.X), math.Abs(p.Y))))
+	if scale == 0 {
+		return 0
 	}
+	ax, ay := a.X/scale, a.Y/scale
+	dx1, dy1 := b.X/scale-ax, b.Y/scale-ay
+	dx2, dy2 := p.X/scale-ax, p.Y/scale-ay
 	deltaScale := math.Max(math.Max(math.Abs(dx1), math.Abs(dy1)),
 		math.Max(math.Abs(dx2), math.Abs(dy2)))
 	if deltaScale == 0 {
@@ -117,64 +115,24 @@ func orientationSign(a, b, p Point) int {
 
 
 // contourHasArea reports whether a finite contour contains at least one
-// non-collinear triple. It scales coordinate differences before taking the
-// cross product so large finite coordinates do not overflow the test.
+// non-collinear triple. Coordinates are normalized before subtraction so
+// opposite-sign finite extremes cannot overflow the area test.
 func contourHasArea(contour []Point) bool {
 	if len(contour) < 3 {
 		return false
 	}
-	origin := contour[0]
-	coordinateScale := 0.0
-	overflowedDifference := false
+	scale := 0.0
 	for _, point := range contour {
-		dx, dy := point.X-origin.X, point.Y-origin.Y
-		if math.IsInf(dx, 0) || math.IsInf(dy, 0) {
-			overflowedDifference = true
-		}
-		coordinateScale = math.Max(coordinateScale, math.Abs(point.X))
-		coordinateScale = math.Max(coordinateScale, math.Abs(point.Y))
+		scale = math.Max(scale, math.Abs(point.X))
+		scale = math.Max(scale, math.Abs(point.Y))
 	}
-
-	deltaScale := 0.0
-	if overflowedDifference {
-		if coordinateScale == 0 {
-			return false
-		}
-		origin = Point{X:origin.X / coordinateScale, Y:origin.Y / coordinateScale}
-		for _, point := range contour[1:] {
-			dx := point.X/coordinateScale - origin.X
-			dy := point.Y/coordinateScale - origin.Y
-			deltaScale = math.Max(deltaScale, math.Abs(dx))
-			deltaScale = math.Max(deltaScale, math.Abs(dy))
-		}
-		if deltaScale == 0 {
-			return false
-		}
-		var first Point
-		found := false
-		for _, point := range contour[1:] {
-			dx := (point.X/coordinateScale - origin.X) / deltaScale
-			dy := (point.Y/coordinateScale - origin.Y) / deltaScale
-			if dx != 0 || dy != 0 {
-				first, found = Point{X:dx,Y:dy}, true
-				break
-			}
-		}
-		if !found {
-			return false
-		}
-		for _, point := range contour[1:] {
-			dx := (point.X/coordinateScale - origin.X) / deltaScale
-			dy := (point.Y/coordinateScale - origin.Y) / deltaScale
-			if math.FMA(first.X, dy, -first.Y*dx) != 0 {
-				return true
-			}
-		}
+	if scale == 0 {
 		return false
 	}
-
+	origin := Point{X:contour[0].X / scale, Y:contour[0].Y / scale}
+	deltaScale := 0.0
 	for _, point := range contour[1:] {
-		dx, dy := point.X-origin.X, point.Y-origin.Y
+		dx, dy := point.X/scale-origin.X, point.Y/scale-origin.Y
 		deltaScale = math.Max(deltaScale, math.Abs(dx))
 		deltaScale = math.Max(deltaScale, math.Abs(dy))
 	}
@@ -184,9 +142,10 @@ func contourHasArea(contour []Point) bool {
 	var first Point
 	found := false
 	for _, point := range contour[1:] {
-		dx, dy := (point.X-origin.X)/deltaScale, (point.Y-origin.Y)/deltaScale
+		dx := (point.X/scale - origin.X) / deltaScale
+		dy := (point.Y/scale - origin.Y) / deltaScale
 		if dx != 0 || dy != 0 {
-			first, found = Point{X:dx,Y:dy}, true
+			first, found = Point{X:dx, Y:dy}, true
 			break
 		}
 	}
@@ -194,10 +153,12 @@ func contourHasArea(contour []Point) bool {
 		return false
 	}
 	for _, point := range contour[1:] {
-		dx, dy := (point.X-origin.X)/deltaScale, (point.Y-origin.Y)/deltaScale
+		dx := (point.X/scale - origin.X) / deltaScale
+		dy := (point.Y/scale - origin.Y) / deltaScale
 		if math.FMA(first.X, dy, -first.Y*dx) != 0 {
 			return true
 		}
 	}
 	return false
 }
+
