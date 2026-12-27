@@ -64,6 +64,10 @@ func InspectInlineImage(dictionary syntax.Dictionary, opts InlineOptions) (Inlin
 		bits, err = positiveInteger(raw, "BitsPerComponent")
 		if err != nil { return InlineSpec{}, err }
 	}
+	if !mask {
+		if _, exists := values["BitsPerComponent"]; !exists { return InlineSpec{}, fmt.Errorf("BitsPerComponent is required unless ImageMask is true") }
+		if _, exists := values["ColorSpace"]; !exists { return InlineSpec{}, fmt.Errorf("ColorSpace is required unless ImageMask is true") }
+	}
 	if mask {
 		if _, exists := values["BitsPerComponent"]; exists && bits != 1 {
 			return InlineSpec{}, fmt.Errorf("image mask BitsPerComponent must be 1")
@@ -82,6 +86,7 @@ func InspectInlineImage(dictionary syntax.Dictionary, opts InlineOptions) (Inlin
 	if mask {
 		if _, exists := values["ColorSpace"]; exists { return InlineSpec{}, fmt.Errorf("ImageMask must not specify ColorSpace") }
 	}
+	if space == "Indexed" && bits == 16 { return InlineSpec{}, fmt.Errorf("Indexed images do not support 16-bit samples") }
 	maxInt64 := int64(^uint64(0) >> 1)
 	if int64(width) > maxInt64/int64(components)/int64(bits) {
 		return InlineSpec{}, fmt.Errorf("inline image row size overflows")
