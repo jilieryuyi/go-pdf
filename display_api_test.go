@@ -425,3 +425,20 @@ func TestBuildPageTextDisplayListRendersEmbeddedSimpleTrueTypeGlyph(t *testing.T
 		t.Fatalf("font-size-scaled glyph bounds = %+v, want [0,0]-[1.2,1.2]", command.Bounds)
 	}
 }
+
+
+func TestAppendInvisibleTextCommandPreservesSimpleFontMetadata(t *testing.T) {
+	event := TextGlyphEvent{
+		FontResource: "FSimple", HasSimpleGlyph: true,
+		SimpleGlyph: font.SimpleFontGlyph{Code: 'A', Unicode: "A", HasUnicode: true, GlyphID: 7, HasGlyphID: true},
+		FontSize: 12, RenderingMode: 3, DeviceGlyphOrigin: geometry.Point{X: 4, Y: 5},
+	}
+	list := &display.List{}
+	appendInvisibleTextCommand(list, event, geometry.Identity())
+	if list.Len() != 1 || list.Commands[0].Glyph == nil { t.Fatalf("unexpected invisible command: %+v", list) }
+	glyph := list.Commands[0].Glyph
+	if glyph.GID != 7 || glyph.CID != 0 || glyph.Unicode != "A" || !glyph.HasUnicode || len(glyph.Code) != 1 || glyph.Code[0] != 'A' {
+		t.Fatalf("simple-font invisible glyph metadata = %+v", glyph)
+	}
+	if len(glyph.Segments) != 0 || glyph.Fill || glyph.Stroke { t.Fatalf("invisible simple glyph unexpectedly paints: %+v", glyph) }
+}

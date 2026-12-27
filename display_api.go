@@ -484,9 +484,17 @@ func pageGlyphStrokeStyle(event TextGlyphEvent) (float64, []float64, float64, er
 }
 
 func appendInvisibleTextCommand(list *display.List, event TextGlyphEvent, pageTransform geometry.Matrix) {
+	code := append([]byte(nil), event.Glyph.Code...)
+	cid, gid := event.Glyph.CID, event.Glyph.GID
+	unicodeText, hasUnicode := event.Glyph.Unicode, event.Glyph.HasUnicode
+	if event.HasSimpleGlyph {
+		code = []byte{event.SimpleGlyph.Code}
+		cid, gid = 0, event.SimpleGlyph.GlyphID
+		unicodeText, hasUnicode = event.SimpleGlyph.Unicode, event.SimpleGlyph.HasUnicode
+	}
 	glyph := &display.Glyph{
-		FontResource: event.FontResource, Code: append([]byte(nil), event.Glyph.Code...),
-		CID: event.Glyph.CID, GID: event.Glyph.GID, Unicode: event.Glyph.Unicode, HasUnicode: event.Glyph.HasUnicode,
+		FontResource: event.FontResource, Code: code,
+		CID: cid, GID: gid, Unicode: unicodeText, HasUnicode: hasUnicode,
 		FontSize: event.FontSize, WritingMode: event.WritingMode, RenderingMode: event.RenderingMode,
 		Fill: false, Stroke: false,
 	}

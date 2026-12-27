@@ -4769,3 +4769,12 @@ No source implementation is considered integrated merely because it appears in t
 - Keep outline and advance scaling tied to unitsPerEm and font size; reject incomplete programs, invalid GIDs, malformed outlines, and non-finite transformations through existing validation paths.
 - Add integration-level font-package tests covering resolved contours, baseline translation, metric scaling, and invalid GIDs.
 - Status: implemented and committed; full suite awaits execution.
+
+
+### 267. Render embedded TrueType simple-font outlines in page text display lists
+
+- Extend BuildPageTextDisplayList to resolve simple-font Unicode-to-GID mappings and load outlines through the embedded TrueTypeFontProgram.GlyphToPDF entry point.
+- Preserve source byte, Unicode, GID, paint mode, stroke state, clipping behavior, text/graphics transforms, and the existing PDF /Widths-based text advance.
+- Keep Type 0 resolution unchanged and report unsupported simple-font cases (missing embedded program or missing GID mapping) explicitly.
+- Add a two-glyph embedded TrueType PDF fixture and verify the resulting display-list outline, bounds, identity metadata, and invisible-text metadata.
+- Status: implemented and committed; full test suite awaits execution.
