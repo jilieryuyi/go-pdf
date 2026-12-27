@@ -1,0 +1,98 @@
+package display
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestRenderTilesRunsEveryTileWithBoundedBuffers(t *testing.T) {
+	tiles := []Tile{{Index:0, Width:4, Height:4}, {Index:1, Width:4, Height:4}, {Index:2, Width:2, Height:2}, {Index:3, Width:1, Height:1}}
+	var active, peak atomic.Int32
+	var mu sync.Mutex
+	seen := make([]int, 0, len(tiles))
+	err := RenderTiles(context.Background(), tiles, TileRenderOptions{MaxWorkers:4, MaxBufferBytes:128, BytesPerPixel:4},
+		func(ctx context.Context, tile Tile, buffer []byte) error {
+			if len(buffer) != tile.Width*tile.Height*4 { t.Errorf("tile %d buffer length=%d", tile.Index, len(buffer)) }
+			now := active.Add(1)
+			for {
+				old := peak.Load()
+				if now <= old || peak.CompareAndSwap(old, now) { break }
+			}
+			time.Sleep(5*time.Millisecond)
+			active.Add(-1)
+			mu.Lock(); seen = append(seen, tile.Index); mu.Unlock()
+			return nil
+		})
+	if err != nil { t.Fatal(err) }
+	if peak.Load() > 2 { t.Fatalf("peak workers=%d, want <=2 from 128-byte budget", peak.Load()) }
+	if len(seen) != len(tiles) { t.Fatalf("rendered %v, want %d tiles", seen, len(tiles)) }
+}
+
+func TestRenderTilesPropagatesErrorAndStopsDispatch(t *testing.T) {
+	tiles := make([]Tile, 100)
+	for i := range tiles { tiles[i] = Tile{Index:i, Width:1, Height:1} }
+	wantErr := errors.New("renderer failed")
+	var calls atomic.Int32
+	err := RenderTiles(context.Background(), tiles, TileRenderOptions{MaxWorkers:1, MaxBufferBytes:4, BytesPerPixel:4},
+		func(ctx context.Context, tile Tile, _ []byte) error {
+			calls.Add(1)
+			if tile.Index == 0 { return wantErr }
+			return nil
+		})
+	if !errors.Is(err, wantErr) { t.Fatalf("RenderTiles() error=%v, want %v", err, wantErr) }
+	if calls.Load() != 1 { t.Fatalf("callback calls=%d, want 1 after first failure", calls.Load()) }
+}
+
+func TestRenderTilesHonorsCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := RenderTiles(ctx, []Tile{{Index:0, Width:1, Height:1}}, TileRenderOptions{}, func(context.Context, Tile, []byte) error {
+		t.Fatal("callback invoked after cancellation")
+		return nil
+	})
+	if !errors.Is(err, context.Canceled) { t.Fatalf("RenderTiles() error=%v, want context.Canceled", err) }
+}
+
+func TestRenderTilesRejectsInsufficientBufferBudget(t *testing.T) {
+	err := RenderTiles(context.Background(), []Tile{{Index:7, Width:4, Height:4}},
+		TileRenderOptions{MaxBufferBytes:63, BytesPerPixel:4}, func(context.Context, Tile, []byte) error { return nil })
+	if !errors.Is(err, ErrTileRenderResourceLimit) { t.Fatalf("error=%v, want ErrTileRenderResourceLimit", err) }
+}
+
+func TestRenderTilesRejectsOverflowAndInvalidTiles(t *testing.T) {
+	maxInt := int(^uint(0)>>1)
+	cases := [][]Tile{
+		{{Index:1, Width:0, Height:1}},
+		{{Index:2, Width:maxInt, Height:2}},
+	}
+	for _, tiles := range cases {
+		err := RenderTiles(context.Background(), tiles, TileRenderOptions{}, func(context.Context, Tile, []byte) error { return nil })
+		if !errors.Is(err, ErrTileRenderResourceLimit) && err == nil { t.Fatalf("invalid tiles %v accepted", tiles) }
+	}
+}
+
+func TestRenderTilesEmptyAndRejectsNilCallback(t *testing.T) {
+	if err := RenderTiles(context.Background(), nil, TileRenderOptions{}, nil); err == nil { t.Fatal("nil callback accepted") }
+	called := false
+	if err := RenderTiles(context.Background(), nil, TileRenderOptions{}, func(context.Context, Tile, []byte) error { called=true; return nil }); err != nil { t.Fatal(err) }
+	if called { t.Fatal("callback invoked for empty tile list") }
+}
+
+func TestRenderTilesUsesTileLocalZeroedBuffers(t *testing.T) {
+	tiles := []Tile{{Index:0, Width:2, Height:1}, {Index:1, Width:2, Height:1}}
+	var mu sync.Mutex
+	buffers := make([][]byte, 0, 2)
+	err := RenderTiles(context.Background(), tiles, TileRenderOptions{MaxWorkers:1, MaxBufferBytes:16, BytesPerPixel:4},
+		func(_ context.Context, _ Tile, buffer []byte) error {
+			for i, b := range buffer { if b != 0 { t.Errorf("buffer[%d]=%d, want zero", i, b) } }
+			mu.Lock(); buffers=append(buffers, buffer); mu.Unlock()
+			return nil
+		})
+	if err != nil { t.Fatal(err) }
+	if len(buffers)!=2 || !reflect.DeepEqual(buffers[0], buffers[1]) { t.Fatal("unexpected buffer contents") }
+}
