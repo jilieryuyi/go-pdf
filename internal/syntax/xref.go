@@ -110,6 +110,9 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 				return XRefTable{}, fmt.Errorf("invalid xref generation at byte %d", generationToken.Offset)
 			}
 			entry := XRefEntry{Offset: offset, Generation: uint16(generationToken.Number)}
+			if statusToken.Kind != TokenKeyword {
+				return XRefTable{}, fmt.Errorf("invalid xref entry status at byte %d", statusToken.Offset)
+			}
 			switch string(statusToken.Raw) {
 			case "n":
 				entry.Kind = XRefInUse
