@@ -3722,3 +3722,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Select the closed-contour vertex before any open-contour `points[ji+1]` access.
 - Prevent the final closed seam join from evaluating an out-of-range open-path vertex expression.
 - Retain explicit seam-join and degenerate closed-contour regression tests.
+
+
+## 160. Validate stroke join topology before indexing
+
+- Centralize open and closed join geometry selection in a bounds-checked helper.
+- Ensure closed joins use matching point/segment counts and never evaluate open-contour indices.
+- Reject inconsistent derived geometry with an error rather than allowing a runtime panic.
+- Keep closed seam and two-point contour regressions.
