@@ -1,6 +1,9 @@
 package font
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestGlyphNamePredefinedEncodings(t *testing.T) {
 	tests := []struct {
@@ -105,12 +108,23 @@ func TestGlyphNameToUnicodeAlgorithmicNames(t *testing.T) {
 
 func TestGlyphNameToUnicodeRejectsMalformedNames(t *testing.T) {
 	for _, name := range []string{
-		"", ".alt", "unknownGlyph", "uni", "uni123", "uniD800", "uniDC00", "uniD8000041",
+		"", ".alt", "unknownGlyph", "uni", "uni123", "uniD800", "uniDC00", "uniD8000041", "uni+041", "uni00G1", "u+1234",
 		"uD800", "u110000", "u123", "A__B", "_A", "A_", "A_B_C_D_E_F_G_H_I_J_K_L_M_N_O_P_Q_R_S_T_U_V_W_X_Y_Z_0_1_2_3_4_5_6_7_8",
 		strings.Repeat("A", 128),
 	} {
 		if got, ok := GlyphNameToUnicode(name); ok || got != "" {
 			t.Errorf("GlyphNameToUnicode(%q) = %q, %v; want empty, false", name, got, ok)
+		}
+	}
+}
+
+func TestGlyphUnicodeTableIsSortedAndComplete(t *testing.T) {
+	if len(glyphUnicode) != 4446 {
+		t.Fatalf("glyphUnicode has %d entries; want 4446", len(glyphUnicode))
+	}
+	for i := 1; i < len(glyphUnicode); i++ {
+		if glyphUnicode[i-1].name >= glyphUnicode[i].name {
+			t.Fatalf("glyphUnicode is not strictly sorted at %d: %q >= %q", i, glyphUnicode[i-1].name, glyphUnicode[i].name)
 		}
 	}
 }
