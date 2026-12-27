@@ -26,7 +26,7 @@ func type0ResourcePDF(contentStreams ...string) []byte {
 		{5, []byte("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ExampleCID /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /W [1 [500]] /CIDToGIDMap 7 0 R >>")},
 		{6, append(append([]byte(fmt.Sprintf("<< /Length %d /Filter /ASCIIHexDecode >>\nstream\n", len(encodedToUnicode))), encodedToUnicode...), []byte("\nendstream")...)},
 		{7, append(append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(gids))), gids...), []byte("\nendstream")...)},
-		{8, func() []byte { content := []byte("BT /FType0 12 Tf 1 0 0 1 10 20 Tm <0001> Tj ET"); return append(append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(content))), content...), []byte("\nendstream")...) }()},
+		{8, func() []byte { contentBytes := []byte(content); return append(append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(contentBytes))), contentBytes...), []byte("\nendstream")...) }()},
 	}
 	var out bytes.Buffer
 	out.WriteString("%PDF-1.7\n")
