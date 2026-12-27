@@ -1136,3 +1136,6 @@ Stroke-segment hit testing normalizes the point-to-start delta before longitudin
 
 
 Stroke-segment hit testing validates finite sample coordinates, endpoints, direction, positive segment length, and a finite non-negative radius before projection. Invalid and zero-length derived segments are rejected explicitly, preventing NaN comparisons from reaching the coincident-point fast path. Valid subnormal-length segments remain supported.
+
+
+Stroke segment construction is centralized in `newStrokeSegment`. Contour normalization must remove consecutive duplicate vertices and a repeated closing vertex before edge construction; if a zero-length edge reaches the constructor, it is treated as an invariant violation instead of being silently skipped. This keeps the segment list aligned with the normalized contour topology while retaining representable subnormal edges.
