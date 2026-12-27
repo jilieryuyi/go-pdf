@@ -610,7 +610,7 @@ func TestPageCoordinateTransforms(t *testing.T) {
 }
 
 func TestPageUserToDeviceMatrix(t *testing.T) {
-	page := PageInfo{CropBox: [4]float64{0, 0, 612, 792}, UserUnit: 1, Rotate: 0}
+	page := PageInfo{MediaBox: [4]float64{0, 0, 612, 792}, CropBox: [4]float64{0, 0, 612, 792}, UserUnit: 1, Rotate: 0}
 	matrix, err := page.UserToDeviceMatrix(144)
 	if err != nil {
 		t.Fatal(err)
@@ -623,5 +623,60 @@ func TestPageUserToDeviceMatrix(t *testing.T) {
 		if _, err := page.UserToDeviceMatrix(dpi); err == nil {
 			t.Errorf("UserToDeviceMatrix(%v) expected error", dpi)
 		}
+	}
+}
+
+
+func TestPageInfoValidate(t *testing.T) {
+	valid := PageInfo{
+		MediaBox: [4]float64{0, 0, 1000, 1200},
+		CropBox: [4]float64{10, 20, 900, 1100},
+		Rotate: 270,
+		UserUnit: 2,
+	}
+	if err := valid.Validate(); err != nil {
+		t.Fatalf("valid page geometry: %v", err)
+	}
+	tests := []struct {
+		name string
+		mutate func(*PageInfo)
+	}{
+		{"non-finite media coordinate", func(p *PageInfo) { p.MediaBox[0] = math.NaN() }},
+		{"degenerate media box", func(p *PageInfo) { p.MediaBox[2] = p.MediaBox[0] }},
+		{"non-finite crop coordinate", func(p *PageInfo) { p.CropBox[3] = math.Inf(1) }},
+		{"crop outside media", func(p *PageInfo) { p.CropBox[0] = -1 }},
+		{"invalid rotation", func(p *PageInfo) { p.Rotate = 45 }},
+		{"zero user unit", func(p *PageInfo) { p.UserUnit = 0 }},
+		{"user unit above PDF maximum", func(p *PageInfo) { p.UserUnit = 75001 }},
+		{"scaled dimension overflow", func(p *PageInfo) {
+			p.MediaBox = [4]float64{-1e308, 0, 1e308, 100}
+			p.CropBox = p.MediaBox
+			p.UserUnit = 2
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			page := valid
+			tt.mutate(&page)
+			if err := page.Validate(); err == nil {
+				t.Fatal("Validate() succeeded for invalid geometry")
+			}
+		})
+	}
+}
+
+func TestPageUserToDeviceMatrixRejectsGeometryAndTransformOverflow(t *testing.T) {
+	valid := PageInfo{
+		MediaBox: [4]float64{0, 0, 612, 792},
+		CropBox: [4]float64{0, 0, 612, 792},
+		UserUnit: 1,
+	}
+	invalid := valid
+	invalid.CropBox[0] = -1
+	if _, err := invalid.UserToDeviceMatrix(72); err == nil {
+		t.Fatal("expected invalid CropBox to be rejected")
+	}
+	if _, err := valid.UserToDeviceMatrix(math.MaxFloat64); err == nil {
+		t.Fatal("expected overflowing device transform to be rejected")
 	}
 }
