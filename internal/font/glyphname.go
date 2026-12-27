@@ -4515,18 +4515,24 @@ func GlyphNameToUnicode(name string) (string, bool) {
 }
 
 func glyphNameComponent(name string) (string, bool) {
-	// Punctuation glyph names are valid literal names. Also accept their
-	// backslash-escaped spelling when callers pass a PDF-name token before
-	// name unescaping; normalize only these two unambiguous single-byte cases.
-	switch name {
-	case "\"":
-		return "\"", true
-	case "\\":
-		return "\\", true
-	case "\\\\":
-		return "\\", true
-	case "\\\"":
-		return "\"", true
+	// Punctuation glyph names may arrive either decoded or in their
+	// two-character PDF-name spelling. Compare byte values to keep these
+	// exceptional names independent of source-level escape interpretation.
+	if len(name) == 1 {
+		switch name[0] {
+		case 34:
+			return string([]byte{34}), true
+		case 92:
+			return string([]byte{92}), true
+		}
+	}
+	if len(name) == 2 && name[0] == 92 {
+		switch name[1] {
+		case 34:
+			return string([]byte{34}), true
+		case 92:
+			return string([]byte{92}), true
+		}
 	}
 
 	i := sort.Search(len(glyphUnicode), func(i int) bool {
