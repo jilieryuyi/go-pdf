@@ -33,7 +33,8 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 - `geometry`: points, rectangles, affine transforms, and inverse transforms.
 - `display`: page-scoped backend-neutral command representation.
 - `internal/syntax`: byte-oriented Lexer, PDF primitive/composite objects,
-  bounded Parser, references, and non-Stream indirect object parsing.
+  bounded Parser, references, indirect objects, and direct-`/Length` raw
+  Stream parsing (Filter decoding and indirect Length resolution remain pending).
 - GitHub Actions: Linux, Windows, and macOS test/vet matrix.
 
 ## Quick start (foundation API)
@@ -64,8 +65,9 @@ func main() {
 The current `Open` call establishes a bounded random-access source handle only;
 the syntax package is not yet wired into `Document.Open`. PDF header validation,
 XRef/trailer resolution, Stream parsing, Catalog/Page Tree, and page access are
-still pending. Stream-bearing indirect objects are explicitly rejected by the
-current syntax wrapper parser rather than mis-tokenized.
+still pending. Indirect Stream objects currently require a direct non-negative integer
+`/Length`; indirect Length resolution, Filter decoding, and ReaderAt-backed
+stream windows remain pending.
 
 ## Development
 
