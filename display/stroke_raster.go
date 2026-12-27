@@ -91,7 +91,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		if err := chargeContours(clip.Contours); err != nil { return err }
 	}
 	if !finitePositive(path.StrokeWidth) { return fmt.Errorf("stroke width must be finite and positive") }
-	if len(path.DashPattern)>0 { return fmt.Errorf("dashed strokes are not supported by this rasterizer") }
+
 	if path.LineCap<LineCapButt || path.LineCap>LineCapSquare { return fmt.Errorf("invalid stroke line cap %d",path.LineCap) }
 	if path.LineJoin<LineJoinMiter || path.LineJoin>LineJoinBevel { return fmt.Errorf("invalid stroke line join %d",path.LineJoin) }
 	if path.MiterLimit<0 || math.IsNaN(path.MiterLimit) || math.IsInf(path.MiterLimit,0) { return fmt.Errorf("invalid stroke miter limit") }
@@ -133,6 +133,21 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		}
 		if len(points)>1 && contour.Closed && samePoint(points[0],points[len(points)-1]) { points=points[:len(points)-1] }
 		if len(points)>0 { contours=append(contours,points); closedFlags=append(closedFlags,contour.Closed && len(points)>1) }
+	}
+	if len(path.DashPattern)>0 {
+		if len(path.DashPattern)%2 != 0 { return fmt.Errorf("dash pattern must contain an even number of entries") }
+		if len(path.DashPattern)>geometryLimit { return fmt.Errorf("stroke dash pattern exceeds geometry budget") }
+		if math.IsNaN(path.DashPhase) || math.IsInf(path.DashPhase,0) { return fmt.Errorf("dash phase must be finite") }
+		var total float64
+		for _,length:=range path.DashPattern {
+			if length<0 || math.IsNaN(length) || math.IsInf(length,0) { return fmt.Errorf("dash entries must be finite and non-negative") }
+			total+=length
+			if math.IsInf(total,0) { return fmt.Errorf("dash pattern length overflows") }
+		}
+		if total==0 { return fmt.Errorf("dash pattern must contain a positive length") }
+		var err error
+		contours,closedFlags,err=strokeDashContours(contours,closedFlags,path.DashPattern,path.DashPhase)
+		if err!=nil { return err }
 	}
 	segments:=make([][]strokeSegment,len(contours))
 	for i,points:=range contours {
@@ -246,6 +261,114 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		}
 	}
 	return nil
+}
+
+type strokeDashState struct {
+	pattern []float64
+	index int
+	remaining float64
+	on bool
+}
+
+func newStrokeDashState(pattern []float64, phase float64) strokeDashState {
+	var total float64
+	for _,v:=range pattern { total+=v }
+	phase=math.Mod(phase,total)
+	if phase<0 { phase+=total }
+	state:=strokeDashState{pattern:pattern}
+	for {
+		length:=pattern[state.index]
+		if length==0 {
+			state.index=(state.index+1)%len(pattern)
+			continue
+		}
+		if phase>=length {
+			phase-=length
+			state.index=(state.index+1)%len(pattern)
+			continue
+		}
+		state.remaining=length-phase
+		state.on=state.index%2==0
+		return state
+	}
+}
+
+func (s *strokeDashState) advance() {
+	for {
+		s.index=(s.index+1)%len(s.pattern)
+		length:=s.pattern[s.index]
+		if length==0 { continue }
+		s.remaining=length
+		s.on=s.index%2==0
+		return
+	}
+}
+
+func appendStrokeDashPoint(points []geometry.Point,p geometry.Point) []geometry.Point {
+	if len(points)==0 || !samePoint(points[len(points)-1],p) { return append(points,p) }
+	return points
+}
+
+// strokeDashContours splits each subpath into on-runs while carrying dash
+// phase continuously across its vertices. A closed subpath joins the first
+// and last run across its seam when the dash is on at that seam.
+func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []float64,phase float64)([][]geometry.Point,[]bool,error) {
+	out:=make([][]geometry.Point,0)
+	outClosed:=make([]bool,0)
+	for ci,points:=range contours {
+		if len(points)<2 { continue }
+		state:=newStrokeDashState(pattern,phase)
+		runs:=make([][]geometry.Point,0)
+		var current []geometry.Point
+		edgeCount:=len(points)-1
+		if closed[ci] { edgeCount++ }
+		for edge:=0;edge<edgeCount;edge++ {
+			a,b:=points[edge%len(points)],points[(edge+1)%len(points)]
+			dx,dy:=b.X-a.X,b.Y-a.Y
+			length:=math.Hypot(dx,dy)
+			if length==0 { continue }
+			position:=0.0
+			for position<length {
+				step:=math.Min(state.remaining,length-position)
+				if step<=0 { state.advance(); continue }
+				start:=geometry.Point{X:a.X+dx*(position/length),Y:a.Y+dy*(position/length)}
+				endPosition:=position+step
+				end:=geometry.Point{X:a.X+dx*(endPosition/length),Y:a.Y+dy*(endPosition/length)}
+				if state.on {
+					current=appendStrokeDashPoint(current,start)
+					current=appendStrokeDashPoint(current,end)
+				}
+				position=endPosition
+				state.remaining-=step
+				if state.remaining<=math.Max(1,length)*1e-14 {
+					wasOn:=state.on
+					state.advance()
+					if wasOn && !state.on && len(current)>1 {
+						runs=append(runs,current)
+						current=nil
+					}
+				}
+			}
+		}
+		if len(current)>1 { runs=append(runs,current) }
+		if len(runs)==0 { continue }
+		if closed[ci] && len(runs)==1 && samePoint(runs[0][0],runs[0][len(runs[0])-1]) {
+			runs[0]=runs[0][:len(runs[0])-1]
+			if len(runs[0])>1 { out=append(out,runs[0]); outClosed=append(outClosed,true) }
+			continue
+		}
+		if closed[ci] && len(runs)>1 && samePoint(runs[0][0],runs[len(runs)-1][len(runs[len(runs)-1])-1]) {
+			last:=runs[len(runs)-1]
+			merged:=append([]geometry.Point(nil),last...)
+			for _,p:=range runs[0][1:] { merged=appendStrokeDashPoint(merged,p) }
+			runs[0]=merged
+			runs=runs[:len(runs)-1]
+		}
+		for _,run:=range runs {
+			if len(run)>1 { out=append(out,run); outClosed=append(outClosed,false) }
+		}
+	}
+	return out,outClosed,nil
 }
 
 func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,start,end bool) bool {
