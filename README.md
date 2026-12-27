@@ -473,3 +473,11 @@ contours and active-clip contours. Rejected geometry leaves the destination
 unchanged. The display package also includes a bounded fuzz target that
 exercises finite contour inputs, optional active clips, and deterministic
 repeat rasterization.
+
+
+### Degenerate fill contours
+
+Point-in-path evaluation ignores zero-area contours, including collinear
+contours with three or more vertices and contours containing only repeated
+vertices. Boundary-inclusive coverage remains in effect for non-degenerate
+contours under both nonzero and even-odd fill rules.
