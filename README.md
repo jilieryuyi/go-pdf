@@ -172,3 +172,11 @@ to decoded content operators. It returns operator names, operand values, and
 source offsets using public recursive ContentValue types. Decode, token,
 nesting, operand, object, and operation budgets can be configured through
 ContentParseOptions. Inline images remain explicitly unsupported.
+
+
+### Graphics-state tracing
+
+The public `Document.TracePageGraphicsState` API currently applies the `q`, `Q`, and `cm`
+operators, records the current transformation matrix and stack depth, and enforces a
+configurable graphics-state stack limit. Other graphics and text operators are parsed but
+not yet interpreted.
