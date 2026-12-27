@@ -3738,3 +3738,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Bound closed joins by the generated segment slice and skip the one-segment degenerate contour.
 - Bound open joins before reading the interior vertex and successor segment.
 - Add direct invalid-index tests for the join geometry helper.
+
+
+## 162. Add Windows to the blocking validation matrix
+
+- Run the existing Go 1.23 test and vet job on both Ubuntu and Windows.
+- Keep the same workspace preflight, formatting, test, and vet steps across operating systems.
+- Update the README to describe the actual CI coverage rather than implying unconfigured platform support.
