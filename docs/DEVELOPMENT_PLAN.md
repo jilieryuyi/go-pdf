@@ -3247,3 +3247,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Add regression tests for impossible large `/N` with a tiny `/First` and for extraction of a non-first member through the incremental scan.
 - The duplicate-detection set remains proportional to the number of valid header entries actually scanned; `/N` and decoded-byte limits remain independent guards.
 - Run the complete test suite and race detector before marking this batch validated.
+
+## 105. Propagate cancellation through object-stream decompression
+
+- Add context-aware object-stream decode and bounded-reader helpers while preserving existing context-free internal entry points.
+- Check cancellation before decoding and before/after each bounded output read.
+- Use the resolver request context for shared object-stream decode work so canceled owners exit through the existing reservation/refcount cleanup path.
+- Add deterministic tests for cancellation during a bounded read and for a context canceled before decode starts.
+- Document that synchronous ReaderAt/Reader calls already in progress cannot be forcibly interrupted; cancellation is observed when they return.
