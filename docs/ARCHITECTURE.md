@@ -1045,3 +1045,14 @@ Composite `glyf` records accept at most one trailing alignment byte, and that by
 ## Embedded CIDFontType2 FontFile2 programs
 
 A Type 0 CIDFontType2 resource may retain a bounded embedded TrueType program from its descendant FontDescriptor /FontFile2 stream. The stream is decoded through the document's existing filter/budget callback, copied into owned storage, and validated as a single-face TrueType SFNT. The resource builds the validated head/maxp/hhea/hmtx metrics and loca index lazily over the retained bytes, making precise glyph expansion available through `Type0FontResource.ResolveTrueTypeGlyph`. CIDFontType0, absent FontFile2 programs, unsupported FontFile3/CFF programs, and TTC collections remain explicit boundaries; text decoding and metric tracing continue to work without an embedded outline.
+
+
+## Type 0 writing-mode-specific displacement
+
+The Type 0 TrueType resolver applies only the metric family selected by the
+Encoding CMap writing mode. Horizontal writing uses the CIDFont /W or /DW
+width and emits displacement (w0, 0). Vertical writing uses /W2 or /DW2,
+emits (0, w1y), and carries the vertical origin separately. Both metric
+families remain present on the decoded glyph record for diagnostics, but
+inactive metrics do not affect text positioning. The embedded TrueType hmtx
+advance is never substituted for PDF text displacement.
