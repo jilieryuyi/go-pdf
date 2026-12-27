@@ -7,6 +7,14 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
+// DefaultMaxRGBAImageBytes bounds the defensive copy made by NewRGBAImage.
+const DefaultMaxRGBAImageBytes = 512 << 20
+
+// RGBAImageOptions bounds immutable image storage.
+type RGBAImageOptions struct {
+	MaxBytes int
+}
+
 // RGBAImage is an immutable, tightly packed, straight-alpha RGBA8 image.
 // Its pixel storage is private and is copied by NewRGBAImage.
 type RGBAImage struct {
@@ -15,8 +23,13 @@ type RGBAImage struct {
 	pixels []byte
 }
 
-// NewRGBAImage validates and takes a defensive copy of tightly packed RGBA8 pixels.
+// NewRGBAImage validates and takes a defensive copy using the default byte budget.
 func NewRGBAImage(width, height int, pixels []byte) (*RGBAImage, error) {
+	return NewRGBAImageWithOptions(width, height, pixels, RGBAImageOptions{})
+}
+
+// NewRGBAImageWithOptions validates and copies RGBA8 pixels within MaxBytes.
+func NewRGBAImageWithOptions(width, height int, pixels []byte, options RGBAImageOptions) (*RGBAImage, error) {
 	if width <= 0 || height <= 0 {
 		return nil, fmt.Errorf("image dimensions must be positive")
 	}
@@ -27,6 +40,13 @@ func NewRGBAImage(width, height int, pixels []byte) (*RGBAImage, error) {
 	want := width * height * 4
 	if len(pixels) != want {
 		return nil, fmt.Errorf("RGBA image length %d does not match %dx%d (%d bytes)", len(pixels), width, height, want)
+	}
+	maxBytes := options.MaxBytes
+	if maxBytes <= 0 {
+		maxBytes = DefaultMaxRGBAImageBytes
+	}
+	if want > maxBytes {
+		return nil, fmt.Errorf("RGBA image needs %d bytes, budget is %d", want, maxBytes)
 	}
 	return &RGBAImage{width: width, height: height, pixels: append([]byte(nil), pixels...)}, nil
 }
