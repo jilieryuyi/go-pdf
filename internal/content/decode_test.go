@@ -57,6 +57,54 @@ func TestDecodePredictors(t *testing.T) {
 	}
 }
 
+func TestDecodeRunLength(t *testing.T) {
+	// Literal run "ABC", repeated run "xxx", then the required EOD marker.
+	input := []byte{2, 'A', 'B', 'C', 254, 'x', 128}
+	got, err := Decode(input, []Filter{{Name: "RunLengthDecode"}}, 16)
+	if err != nil { t.Fatal(err) }
+	if string(got) != "ABCxxx" { t.Fatalf("decoded = %q, want ABCxxx", got) }
+
+	got, err = Decode([]byte{0, 'z', 128}, []Filter{{Name: "RL"}}, 1)
+	if err != nil { t.Fatal(err) }
+	if string(got) != "z" { t.Fatalf("decoded = %q, want z", got) }
+}
+
+func TestDecodeRunLengthRejectsMalformedAndOversizedStreams(t *testing.T) {
+	tests := []struct {
+		name string
+		input []byte
+		limit int64
+	}{
+		{"missing EOD", []byte{0, 'a'}, 8},
+		{"truncated literal", []byte{2, 'a'}, 8},
+		{"truncated repeat", []byte{129}, 8},
+		{"decoded-byte budget", []byte{2, 'a', 'b', 'c', 128}, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := Decode(tt.input, []Filter{{Name: "RunLengthDecode"}}, tt.limit); err == nil {
+				t.Fatal("expected decoding error")
+			}
+		})
+	}
+}
+
+func TestDecodeRunLengthReservesExactOutputBeforeAllocation(t *testing.T) {
+	input := []byte{2, 'A', 'B', 'C', 254, 'x', 128}
+	var reserved int64
+	calls := 0
+	reserve := func(size int64) (func(), error) {
+		calls++
+		reserved += size
+		return func() { reserved -= size }, nil
+	}
+	got, err := DecodeWithBudget(input, []Filter{{Name: "RunLengthDecode"}}, 16, reserve)
+	if err != nil { t.Fatal(err) }
+	if string(got) != "ABCxxx" { t.Fatalf("decoded = %q", got) }
+	if calls != 1 { t.Fatalf("reservation calls = %d, want 1", calls) }
+	if reserved != 0 { t.Fatalf("budget leaked %d bytes", reserved) }
+}
+
 func TestDecodeRejectsMalformedAndUnsupportedFilters(t *testing.T) {
 	if _, err := Decode([]byte("61"), []Filter{{Name:"ASCIIHexDecode"}}, 16); err == nil { t.Fatal("expected missing ASCIIHex terminator") }
 	if _, err := Decode([]byte("61>junk"), []Filter{{Name:"ASCIIHexDecode"}}, 16); err == nil { t.Fatal("expected trailing ASCIIHex data rejection") }
