@@ -183,7 +183,6 @@ func resolveTrueTypeHorizontalPhantoms(
 	return child, xMin, nil
 }
 
-}
 
 // resolveTrueTypePointAttachmentOffset reconstructs the already assembled
 // parent outline points and aligns the selected component's referenced point.
