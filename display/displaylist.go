@@ -56,7 +56,7 @@ type Glyph struct {
 	MiterLimit float64
 	DashPattern []float64
 	DashPhase float64
-	// ActiveClips contains text clipping regions active when this glyph is
+	// ActiveClips contains the clipping regions active when this glyph is
 	// painted in a combined page display list.
 	ActiveClips []ClipRegion
 	Segments []GlyphSegment
