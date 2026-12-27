@@ -125,11 +125,15 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	}
 	base := int(offset)
 	maxInt := int(^uint(0) >> 1)
-	if table.Offset > maxInt-base || table.TrailerOffset > maxInt-base {
+	if table.Offset > maxInt-base || (table.TrailerOffset != 0 && table.TrailerOffset > maxInt-base) {
 		return XRefTable{}, fmt.Errorf("xref section offsets exceed platform integer range")
 	}
 	table.Offset += base
-	table.TrailerOffset += base
+	// A zero TrailerOffset identifies an XRef stream, which has no classic
+	// trailer keyword offset to translate.
+	if table.TrailerOffset != 0 {
+		table.TrailerOffset += base
+	}
 	return table, nil
 }
 
