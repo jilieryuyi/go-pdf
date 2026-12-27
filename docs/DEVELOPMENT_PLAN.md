@@ -2604,3 +2604,7 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 当前 Number 使用 float64 表示，极大整数偏移的精确性仍需在对象模型升级为十进制整数/原始数字 token 时处理。
 
 **下一批交付：** 实现 XRef 对象定位器（ReaderAt + entry identity check），然后接入间接对象解析与对象缓存；之后解析 Trailer Root 指向的 Catalog 和 Page Tree。
+
+### 46.3 文件级组合入口与聚合预算
+
+增加 `ParseXRefFile`，将尾部 startxref 定位和 /Prev 链解析组合成单一文件级 API。修订链另设 `MaxTotalEntries`（默认 2,000,000），防止每个 revision 都在局部 entry 上限内、但合并后总量随 revision 数放大的内存消耗。尾部和 section 的 ReaderAt 短读也显式检查。
