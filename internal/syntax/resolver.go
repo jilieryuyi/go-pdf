@@ -34,6 +34,11 @@ type ResolverOptions struct {
 	// MaxConcurrentDecodedObjectStreamBytes bounds aggregate decoded /ObjStm payload memory.
 	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
 	MaxConcurrentDecodedObjectStreamBytes int64
+	// ReserveReadBytes and ReserveDecodedBytes optionally connect resolver-owned
+	// transient allocations to a parent document budget. Returned releases are
+	// called when the corresponding allocation is no longer retained.
+	ReserveReadBytes func(int64) (func(), error)
+	ReserveDecodedBytes func(int64) (func(), error)
 }
 
 type cachedObject struct {
@@ -54,6 +59,7 @@ type decodedObjectStreamCall struct {
 	err error
 	refs int
 	reserved bool
+	releaseExternal func()
 }
 
 // ObjectResolver resolves indirect references using a previously parsed XRef.
@@ -273,9 +279,19 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		if slotAcquired { <-r.readSlots }
 		return nil, 0, budgetErr, func() {}
 	}
+	var releaseExternal func()
+	if r.opts.ReserveReadBytes != nil {
+		releaseExternal, budgetErr = r.opts.ReserveReadBytes(size)
+		if budgetErr != nil {
+			r.readBudget.release(size)
+			if slotAcquired { <-r.readSlots }
+			return nil, 0, budgetErr, func() {}
+		}
+	}
 	var once sync.Once
 	release := func() {
 		once.Do(func() {
+			if releaseExternal != nil { releaseExternal() }
 			r.readBudget.release(size)
 			if slotAcquired { <-r.readSlots }
 		})
@@ -636,7 +652,16 @@ func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Ref
 		call.err = err
 	} else {
 		call.reserved = true
-		call.data, call.err = decodeObjectStreamDataContext(ctx, stream, r.opts.MaxDecodedObjectStreamBytes)
+		if r.opts.ReserveDecodedBytes != nil {
+			call.releaseExternal, call.err = r.opts.ReserveDecodedBytes(reservation)
+			if call.err != nil {
+				r.decodedObjectStreamBudget.release(reservation)
+				call.reserved = false
+			}
+		}
+		if call.err == nil {
+			call.data, call.err = decodeObjectStreamDataContext(ctx, stream, r.opts.MaxDecodedObjectStreamBytes)
+		}
 	}
 	r.mu.Lock()
 	close(call.done)
@@ -659,6 +684,10 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 	r.mu.Unlock()
 	if last && call.reserved {
 		call.reserved = false
+		if call.releaseExternal != nil {
+			call.releaseExternal()
+			call.releaseExternal = nil
+		}
 		r.decodedObjectStreamBudget.release(r.opts.MaxDecodedObjectStreamBytes)
 	}
 }
