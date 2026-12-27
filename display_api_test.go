@@ -46,3 +46,31 @@ func TestDisplayListBoundsIncludeBezierControlHull(t *testing.T) {
 	if err!=nil{t.Fatal(err)}
 	if got.Commands[0].Bounds.Max.Y!=10{t.Fatalf("curve control hull not included in bounds: %#v",got.Commands[0].Bounds)}
 }
+
+func TestDisplayListAppliesCumulativeClipPointQueries(t *testing.T) {
+	paths := []PathPaint{
+		{
+			Fill: true,
+			Segments: []PathSegment{
+				{Kind: PathMove, Points: [3]geometry.Point{{0, 0}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{20, 0}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{20, 20}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{0, 20}}},
+				{Kind: PathClose},
+			},
+			ActiveClips: []PathClipRegion{{Segments: []PathSegment{
+				{Kind: PathMove, Points: [3]geometry.Point{{0, 0}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{10, 0}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{10, 10}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{0, 10}}},
+				{Kind: PathClose},
+			}}},
+		},
+	}
+	list, err := displayListFromPaths(paths, 0.1, 100)
+	if err != nil { t.Fatal(err) }
+	path := list.Commands[0].Path
+	if len(path.ActiveClips) != 1 { t.Fatalf("active clip count=%d", len(path.ActiveClips)) }
+	if !path.ContainsVisibleFillPoint(geometry.Point{5, 5}) { t.Fatal("point inside active clip should remain visible") }
+	if path.ContainsVisibleFillPoint(geometry.Point{15, 15}) { t.Fatal("point outside active clip must be clipped") }
+}

@@ -277,3 +277,8 @@ The CI workflow avoids a concurrency group because GitHub concurrency retains
 only one pending run per group; newer pushes can replace earlier pending runs.
 Workspace validation is performed in the checked-out repository root before
 Go setup and test execution.
+
+
+## Cumulative clipping state
+
+`TracePagePaths` now retains the cumulative `W`/`W*` clipping regions on each subsequent path. These regions are saved and restored with `q`/`Q` and copied into the page display list as bounded flattened contours. Display paths provide `WithinActiveClip` and `ContainsVisibleFillPoint` point-query helpers. This is not polygon Boolean clipping or a raster mask.

@@ -3005,3 +3005,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 保留 push、pull_request 和 workflow_dispatch 触发方式；保留 checkout 后的 workspace/go.mod preflight。
 - 修复 `ClipStack.ContainsPoint`：即使裁剪栈为空（无限制区域），NaN/Inf 查询点也必须拒绝，不能被错误视为有效覆盖。
 - 新增非有限查询点测试。
+
+
+## 77. Cumulative path clipping
+
+- `W`/`W*` 裁剪区域按交集累积，并附着到后续路径的语义记录。
+- `q` 保存、`Q` 恢复活动裁剪状态，历史快照与后续路径构造隔离。
+- DisplayList 使用统一 flatten 容差和段数预算携带活动裁剪轮廓。
+- 增加活动裁剪点查询；暂不宣称已实现多边形布尔裁剪或像素遮罩。
