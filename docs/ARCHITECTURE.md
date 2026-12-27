@@ -859,3 +859,13 @@ This prevents topology-specific indexing from leaking across the two cases.
 ## Predefined Type 0 identity CMaps
 
 `internal/font.ParsePredefinedCMap` currently resolves `Identity-H` and `Identity-V` without external resources. Both use a two-byte codespace and a compact CID range (source code equals CID); the descriptor exposes vertical mode independently. Unknown predefined names fail explicitly. This is a mapping primitive only: it does not implement vertical metrics, font dictionary assembly, or text positioning.
+
+
+## Parsed CMap writing mode
+
+Custom CMap programs preserve the optional PostScript `/WMode` declaration.
+The parser accepts only integer values 0 (horizontal) and 1 (vertical), and
+exposes the normalized mode through `CMap.WritingMode()` and
+`CMap.IsVertical()`. The predefined identity CMaps carry the same mode on
+their underlying CMap object. This metadata is consumed by later font-layout
+work; it does not itself calculate vertical advances or glyph origins.
