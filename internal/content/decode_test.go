@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"testing"
+	"sync"
 )
 
 func TestDecodeASCIIHex(t *testing.T) {
@@ -139,11 +140,35 @@ func TestDecodeWithBudgetReservesBeforeFlateAllocation(t *testing.T) {
 	wantErr := errors.New("document decoded-byte budget exhausted")
 	reserve := func(n int64) (func(), error) {
 		calls++
-		if n != 65 { t.Fatalf("reserved bytes = %d, want limit plus overflow-detection byte (65)", n) }
+		if n <= 0 || n > 65 { t.Fatalf("reserved bytes = %d, want a positive initial capacity no greater than limit plus one (65)", n) }
 		return nil, wantErr
 	}
 	if _, err := DecodeWithBudget(encoded.Bytes(), []Filter{{Name:"FlateDecode"}}, 64, reserve); !errors.Is(err, wantErr) {
 		t.Fatalf("DecodeWithBudget error = %v, want reservation error", err)
 	}
 	if calls != 1 { t.Fatalf("reservation calls = %d, want 1", calls) }
+}
+
+
+func TestDecodeWithBudgetTracksFlateBufferGrowth(t *testing.T) {
+	payload := bytes.Repeat([]byte("flate-growth-"), 12000)
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write(payload); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+
+	used, peak, reservations := int64(0), int64(0), 0
+	reserve := func(n int64) (func(), error) {
+		used += n
+		reservations++
+		if used > peak { peak = used }
+		var once sync.Once
+		return func() { once.Do(func() { used -= n }) }, nil
+	}
+	got, err := DecodeWithBudget(encoded.Bytes(), []Filter{{Name:"FlateDecode"}}, int64(len(payload)+1), reserve)
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(got, payload) { t.Fatal("Flate output differs from source payload") }
+	if reservations < 2 { t.Fatalf("reservations = %d, want multiple buffer growth reservations", reservations) }
+	if peak <= int64(len(payload)) { t.Fatalf("peak reservation = %d, want old/new backing-array overlap", peak) }
+	if used != 0 { t.Fatalf("budget leaked %d bytes", used) }
 }
