@@ -772,7 +772,7 @@ this bounds adversarial high-vertex paths as well as large tiles.
 with the existing straight-alpha source-over RGBA compositor. Callers own the
 mask and destination buffers, and exact sizes are validated before rasterizing.
 The current solid-stroke subset supports all three PDF cap styles and join
-styles; dashed strokes and zero-width hairlines remain explicitly unsupported.
+styles; zero-width hairlines remain explicitly unsupported. Dash patterns are segmented into bounded on-runs, with phase carried across vertices and closed-seam runs merged before stroke coverage evaluation.
 
 
 ## Stroke raster numeric safety
