@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"compress/zlib"
 	"encoding/ascii85"
+	"encoding/hex"
+	"errors"
 	"testing"
 )
 
@@ -60,4 +62,66 @@ func TestDecodeRejectsMalformedAndUnsupportedFilters(t *testing.T) {
 	if _, err := Decode([]byte("61>junk"), []Filter{{Name:"ASCII85Decode"}}, 16); err == nil { t.Fatal("expected missing ASCII85 terminator rejection") }
 	if _, err := Decode([]byte("data"), []Filter{{Name:"LZWDecode"}}, 16); err == nil { t.Fatal("expected unsupported filter") }
 	if _, err := Decode([]byte("data"), nil, 0); err == nil { t.Fatal("expected invalid budget") }
+}
+
+
+func TestDecodeWithBudgetTracksIntermediateFilterBuffers(t *testing.T) {
+	payload := []byte("multi-filter payload")
+	ascii85Encoded := make([]byte, ascii85.MaxEncodedLen(len(payload)))
+	n := ascii85.Encode(ascii85Encoded, payload)
+	ascii85Encoded = append(ascii85Encoded[:n], '~', '>')
+	hexEncoded := make([]byte, hex.EncodedLen(len(ascii85Encoded)))
+	hex.Encode(hexEncoded, ascii85Encoded)
+	hexEncoded = append(hexEncoded, '>')
+
+	used, peak, reservations := int64(0), int64(0), 0
+	reserve := func(n int64) (func(), error) {
+		used += n
+		reservations++
+		if used > peak { peak = used }
+		var released bool
+		return func() { if !released { used -= n; released = true } }, nil
+	}
+	got, err := DecodeWithBudget(hexEncoded, []Filter{{Name:"ASCIIHexDecode"},{Name:"ASCII85Decode"}}, 128, reserve)
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(got, payload) { t.Fatalf("decoded = %q, want %q", got, payload) }
+	if reservations != 2 { t.Fatalf("reservations = %d, want 2", reservations) }
+	if peak <= int64(len(payload)) { t.Fatalf("peak accounting = %d, expected overlapping filter buffers", peak) }
+	if used != 0 { t.Fatalf("budget leaked %d bytes", used) }
+}
+
+func TestDecodeWithBudgetTracksPredictorOverlap(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte{10, 10, 10}); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	used, peak := int64(0), int64(0)
+	reserve := func(n int64) (func(), error) {
+		used += n
+		if used > peak { peak = used }
+		return func() { used -= n }, nil
+	}
+	got, err := DecodeWithBudget(encoded.Bytes(), []Filter{{Name:"FlateDecode", Predictor:11, Colors:1, Columns:3, BitsPerComponent:8}}, 64, reserve)
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(got, []byte{10,20,30}) { t.Fatalf("decoded = %v", got) }
+	if peak < 6 { t.Fatalf("peak reserved bytes = %d, want both predictor buffers", peak) }
+	if used != 0 { t.Fatalf("budget leaked %d bytes", used) }
+}
+
+func TestDecodeWithBudgetReleasesOnReservationFailure(t *testing.T) {
+	payload := []byte("failure cleanup")
+	encoded := make([]byte, hex.EncodedLen(len(payload)))
+	hex.Encode(encoded, payload)
+	encoded = append(encoded, '>')
+	used, calls := int64(0), 0
+	reserve := func(n int64) (func(), error) {
+		calls++
+		if calls == 2 { return nil, errors.New("budget exhausted") }
+		used += n
+		return func() { used -= n }, nil
+	}
+	if _, err := DecodeWithBudget(encoded, []Filter{{Name:"ASCIIHexDecode"},{Name:"ASCIIHexDecode"}}, 128, reserve); err == nil {
+		t.Fatal("expected intermediate-buffer reservation failure")
+	}
+	if used != 0 { t.Fatalf("budget leaked %d bytes", used) }
 }
