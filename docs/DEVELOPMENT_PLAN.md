@@ -1,0 +1,1431 @@
+# go-pdf 完整开发计划
+
+> 项目定位：以 Go 为核心实现的 PDF 文档协议、处理、生成、渲染、验证与应用能力引擎。
+>
+> 本计划是项目的总纲和验收基线。所有功能必须落到规范条目、模块、测试样本和验收标准，不以“支持常见文件”代替协议覆盖声明。
+
+- 仓库： https://github.com/jilieryuyi/go-pdf
+- 目标语言：Go
+- 目标平台：Linux、Windows、macOS；后续覆盖 WASM、Android/iOS（按能力分层）
+- 目标规范：ISO 32000-1:2008（PDF 1.7）、ISO 32000-2:2020（PDF 2.0）及其勘误/修订；相关 ISO 配套标准和 Adobe 公开扩展按独立兼容层管理
+- 核心原则：规范驱动、模块化、可流式处理、可恢复解析、确定性输出、可测试、可审计、默认安全
+
+---
+
+## 0. 项目目标、边界与“100%”定义
+
+### 0.1 最终产品目标
+
+构建一套完整 PDF 引擎，提供：
+
+1. PDF 字节流与文件容器解析。
+2. PDF 对象模型、对象图、增量更新和交叉引用解析。
+3. 页面树、资源、内容流和图形状态解释。
+4. PDF 创建、修改、保存、线性化与增量保存。
+5. 文本、矢量图形、图像、透明度、颜色、字体和页面合成渲染。
+6. 页面文本提取、结构化提取、布局分析和阅读顺序辅助。
+7. 注释、AcroForm、XFA 兼容策略、动作、书签、链接、附件和图层。
+8. 加密、权限、数字签名、签名验证和文档完整性检查。
+9. PDF/A、PDF/X、PDF/UA 等标准配置文件的验证与受控生成。
+10. CLI、Go API、流式 API、批处理 API，以及可选服务端接口。
+11. 规范一致性测试、真实文件回归、差分渲染、模糊测试和安全测试。
+
+### 0.2 覆盖等级
+
+每个规范条目必须登记为以下状态之一：
+
+- **Implemented**：实现完成，正向和负向测试通过。
+- **Partial**：仅实现明确列出的子集，必须公开限制。
+- **ReadOnly**：可解析/读取，但不能安全修改或生成。
+- **PassThrough**：可保留原始对象/流并在不改变语义的前提下写回。
+- **Unsupported**：明确不支持，并有可检测的错误或诊断。
+- **NotApplicable**：不适用于当前配置或版本。
+
+只有实现、测试、互操作和文档均满足验收条件，才允许标记 Implemented。
+
+### 0.3 100% 的工程定义
+
+“100%”以选定规范版本和明确的可选特性集合为边界：
+
+- PDF 1.7 与 PDF 2.0 的规范条目逐条建立追踪矩阵。
+- 所有必需条目均实现并有测试。
+- 可选条目逐项实现，或明确标记不支持及其影响。
+- 厂商私有扩展不混入 ISO 核心覆盖率，单独登记。
+- 外部编码/字体/色彩配置文件必须标注版本、许可和依赖。
+- 对无法实现或依赖外部运行环境的能力，提供适配器与明确降级行为。
+
+不能承诺“任意 PDF 文件在所有阅读器中像素级一致”。不同阅读器的字体替代、色彩管理、缺陷兼容和厂商扩展会造成差异。项目应提供规范符合度、样本兼容度和渲染差异三类独立指标。
+
+### 0.4 非目标与风险边界
+
+- 不把调用 Poppler、MuPDF、PDFium 等外部引擎包装成 Go 原生引擎。
+- 可以通过可选适配器调用系统工具，但核心解析、对象模型、内容解释和渲染架构由 Go 实现。
+- 不默认执行 JavaScript、Launch、URI 自动跳转或任意外部动作。
+- 不在没有许可审查的情况下捆绑字体、ICC 配置文件、压缩/图像编解码实现。
+- 不把“能打开文件”视为安全；必须防范资源耗尽、对象循环、解压炸弹、路径穿越和解析器差异攻击。
+
+---
+
+## 1. 总体架构
+
+### 1.1 分层架构
+
+```
+┌──────────────────────────────────────────────────────────┐
+│                    Applications / CLI                    │
+│  pdfinfo | pdftotext | pdftoppm | pdfimages | pdfvalidate │
+├──────────────────────────────────────────────────────────┤
+│                    Public Go APIs                         │
+│ Document / Page / Object / Render / Extract / Create      │
+├──────────────────────────────────────────────────────────┤
+│                  Document Services                        │
+│ Edit | Merge | Split | Optimize | Repair | Sign | Validate│
+├──────────────────────┬───────────────────────────────────┤
+│    Rendering Engine  │       Semantic Engine             │
+│ Graphics State       │ Text/Layout/Structure/Forms       │
+│ Path/Text/Image      │ Tags/Reading Order/Annotations    │
+│ Transparency/Color   │ Search/Extraction/Accessibility   │
+├──────────────────────┴───────────────────────────────────┤
+│                  PDF Interpretation                       │
+│ Content Operators | Resource Resolution | Page Tree      │
+│ Actions | Annotations | Forms | Optional Content          │
+├──────────────────────────────────────────────────────────┤
+│                    PDF Object Model                       │
+│ Null/Bool/Number/Name/String/Array/Dict/Stream/Reference  │
+│ Object Graph | Resolver | Cache | Incremental Revisions   │
+├──────────────────────────────────────────────────────────┤
+│                     Syntax Layer                          │
+│ Lexer | Parser | Serializer | XRef | Trailer | Repair     │
+├──────────────────────────────────────────────────────────┤
+│                     I/O and Codecs                         │
+│ ReaderAt | Seek | Stream | Filters | Crypto | Image Codecs│
+└──────────────────────────────────────────────────────────┘
+```
+
+### 1.2 核心包规划
+
+建议从稳定的公共 API 与内部实现分离开始：
+
+- `pdf`：公共入口、Document、Page、Open、Create。
+- `internal/syntax`：词法、语法、对象序列化。
+- `internal/object`：对象类型、引用、对象图、解析上下文。
+- `internal/xref`：传统 xref 表、xref stream、混合引用表。
+- `internal/document`：Catalog、Pages、Info、Metadata、版本和修订。
+- `internal/content`：内容流 token、操作符、解释器。
+- `internal/resource`：字体、XObject、Pattern、Shading、ColorSpace 等资源。
+- `internal/graphics`：图形状态、路径、裁剪、变换和绘制。
+- `internal/text`：字体映射、字形、编码、文本布局和度量。
+- `internal/image`：图像对象、解码、采样和像素转换。
+- `internal/color`：颜色空间、ICC、色彩转换和输出意图。
+- `internal/render`：显示列表、栅格化、合成和输出后端。
+- `internal/crypto`：标准安全处理器、密码学和权限。
+- `internal/signature`：签名容器、ByteRange、CMS/PKCS#7 验证适配。
+- `internal/forms`：AcroForm、字段树、外观流和计算/格式化。
+- `internal/annotation`：注释模型、外观和交互。
+- `internal/structure`：Tagged PDF、结构树和 ParentTree。
+- `internal/validate`：规范规则、配置文件验证和诊断。
+- `internal/writer`：完整写入、增量更新、对象编号和文件布局。
+- `internal/security`：输入限制、沙箱策略和安全诊断。
+- `extract`：文本、图片、元数据和结构化提取公共 API。
+- `render`：页面渲染公共 API。
+- `create`：文档生成和布局辅助 API。
+- `cmd`：命令行工具。
+
+内部包不承诺兼容性；公共 API 在 v1 后遵循语义化版本。
+
+### 1.3 核心数据模型
+
+- Document：文件、修订、对象解析器、Catalog、权限和诊断。
+- Revision：每次增量更新的 xref/trailer/对象可见性。
+- Object：PDF 原生对象的不可变或受控变更表示。
+- Ref：对象号与 generation number。
+- Stream：字典、原始字节源、过滤器链、解码状态。
+- Page：页面字典、父节点、MediaBox/CropBox/Rotate/UserUnit、资源和内容。
+- ResourceScope：页面与 Form XObject 的资源继承范围。
+- DisplayList：渲染前的规范化绘制命令。
+- Diagnostic：级别、规则 ID、对象引用、字节偏移、页面索引和修复建议。
+
+### 1.4 架构约束
+
+- 解析层不得依赖渲染层。
+- 对象模型不得依赖具体图像后端。
+- 渲染器通过 DisplayList 与资源接口解耦。
+- 所有 I/O、解码、渲染和递归操作均支持 context 取消和资源预算。
+- 默认保留未知字典项和可安全透传的扩展对象。
+- 解析对象与修改对象必须区分，避免意外破坏增量修订。
+- 错误必须携带阶段、对象引用、页面和偏移等上下文。
+- 不允许通过全局可变状态共享文档解析器或渲染器。
+
+---
+
+## 2. 规范与协议覆盖矩阵
+
+建立 `docs/spec/coverage.csv`，每一行至少包含：
+
+`spec_version, clause, feature, module, status, tests, notes, owner`
+
+### 2.1 文件结构与语法
+
+- PDF 文件头、版本标识、二进制标记。
+- 间接对象、对象号、generation number。
+- Null、Boolean、Number、Name、String、Array、Dictionary。
+- Literal String、Hex String、转义、嵌套括号和字符字节。
+- Stream、Endstream、长度间接引用和边界校验。
+- Endobj、Eof、注释和空白。
+- 对象偏移、对象边界、损坏输入处理。
+- 传统交叉引用表。
+- xref stream。
+- 混合引用表与 XRefStm。
+- Prev 链与多次增量修订。
+- Trailer、Root、Info、ID、Encrypt、Size。
+- 对象流 Object Stream。
+- 线性化字典和 Hint 表。
+- 尾随数据与多重 EOF 的兼容策略。
+- 错误 xref、错误偏移和对象扫描修复。
+- 加密对象的解析顺序和例外规则。
+
+### 2.2 PDF 版本支持
+
+- PDF 1.0–1.3：历史文件兼容性研究和样本支持。
+- PDF 1.4：透明度、软遮罩等。
+- PDF 1.5：对象流、xref stream、可选内容等。
+- PDF 1.6：相关新增特性。
+- PDF 1.7：ISO 32000-1 核心目标。
+- PDF 2.0：ISO 32000-2 核心目标。
+- 版本扩展声明、Extension Dictionary 和 BaseVersion。
+- 每个特性按实际引入版本登记，不用版本号猜测能力。
+
+### 2.3 文档级结构
+
+- Catalog。
+- Pages 树、Count、Kids、Parent。
+- 页面继承属性。
+- Page Label。
+- Page Mode、Page Layout。
+- Viewer Preferences。
+- Metadata、Info、XMP。
+- Names Tree、Number Tree。
+- Destination、Outline/Bookmark。
+- OpenAction、Additional Actions。
+- URI、GoTo、GoToR、Named、SubmitForm 等动作的安全策略。
+- EmbeddedFiles、File Specification、Associated Files。
+- Collection/Portfolio。
+- PieceInfo、Private Data。
+- Document ID、版本和修订历史。
+
+### 2.4 页面字典与几何
+
+- MediaBox、CropBox、BleedBox、TrimBox、ArtBox。
+- Rotate、UserUnit、Resources、Contents。
+- 页面框缺失、非法、超界和继承处理。
+- 坐标系统、默认用户空间、设备空间。
+- 页面旋转和缩放矩阵。
+- 页面裁剪和可视区域。
+- 打印区域与屏幕区域差异。
+
+### 2.5 内容流协议
+
+- 内容流词法和操作符解析。
+- 操作数栈与操作符分派。
+- q/Q 图形状态栈。
+- cm 变换矩阵。
+- w、J、j、M、d、ri、i、gs。
+- m、l、c、v、y、h、re。
+- S、s、f、F、f*、B、B*、b、b*、n。
+- W、W* 裁剪路径。
+- BT、ET。
+- Tc、Tw、Tz、TL、Tf、Tr、Ts。
+- Td、TD、Tm、T*。
+- Tj、TJ、单引号、双引号。
+- Do、BI、ID、EI。
+- sh。
+- CS、cs、SC、SCN、sc、scn、G、g、RG、rg、K、k。
+- BMC、BDC、EMC、MP、DP。
+- BX、EX 兼容区段。
+- 未知操作符诊断和兼容处理。
+- 内容流跨多个 Contents 数组元素的连接语义。
+- 内联图像边界识别和二进制数据安全扫描。
+
+---
+
+## 3. 解析器与对象系统
+
+### 3.1 Lexer
+
+- 字节级扫描，不假定 UTF-8。
+- PDF Name 的 #xx 解码。
+- 数字格式、正负号、小数和指数边界。
+- 字符串括号嵌套、转义、八进制转义、换行续接。
+- Hex String 奇数长度和非法字符策略。
+- 注释、空白、CR/LF/CRLF。
+- Stream 原始字节边界。
+- 位置追踪与错误恢复。
+- fuzz-safe，无无限循环。
+
+### 3.2 Parser
+
+- 递归深度限制。
+- 最大对象大小、数组长度、字典项数。
+- 严格模式和宽容模式。
+- 引用识别与延迟解析。
+- 对象流内对象解析。
+- 循环引用检测。
+- 缺失对象、重复对象号和 generation 冲突处理。
+- 保留原始字节范围，支持增量更新和诊断。
+
+### 3.3 XRef 与对象解析
+
+- xref table。
+- xref stream。
+- Hybrid-reference files。
+- Prev 链递归和修订合并。
+- Free/In-use/Compressed 条目。
+- Object Stream 索引与对象偏移。
+- 对象缓存和并发安全。
+- 按需解析，避免无谓加载所有流。
+- 损坏 xref 重建扫描。
+- 修复前后差异报告。
+
+### 3.4 对象模型与序列化
+
+- 原生类型完整表示。
+- Name/String 字节语义分离。
+- 数字精度策略。
+- Dictionary 顺序稳定输出策略。
+- Stream Length 自动计算。
+- 直接对象与间接对象转换规则。
+- 引用重映射和对象回收。
+- 循环引用写入保护。
+- 未知键值保留。
+- Canonical/compact/debug 三类序列化模式。
+- 序列化 round-trip 属性测试。
+
+---
+
+## 4. Stream Filter 与编码体系
+
+### 4.1 必须覆盖的过滤器
+
+- ASCIIHexDecode。
+- ASCII85Decode。
+- LZWDecode。
+- FlateDecode。
+- RunLengthDecode。
+- CCITTFaxDecode。
+- JBIG2Decode。
+- DCTDecode。
+- JPXDecode。
+- Crypt。
+- Predictor：TIFF Predictor、PNG Predictors。
+- DecodeParms 默认值、数组形式和过滤器链。
+- 多过滤器顺序、异常参数与截断输入。
+- Inline Image 的过滤器与参数解析。
+
+### 4.2 解码器设计
+
+- 统一 Filter 接口。
+- 流式 Reader/Writer。
+- 最大解压字节数、最大压缩比和超时/取消。
+- 可选解码器注册机制。
+- 解码失败保留原始流。
+- 过滤器链错误定位。
+- 编码和解码双向测试。
+- 外部库依赖的许可证、CGo 和跨平台审查。
+
+### 4.3 编码格式与外部依赖
+
+对 JBIG2、JPEG 2000、CCITT 等复杂格式分别评估纯 Go 实现与合规第三方实现。每个适配器必须注明：
+
+- 上游项目与固定版本。
+- 许可证。
+- 安全公告跟踪方式。
+- 解码能力和编码能力是否对称。
+- 精度、色彩和异常文件行为。
+- 不可用时的降级策略。
+
+---
+
+## 5. 字体与文本引擎
+
+### 5.1 字体类型
+
+- Type 1。
+- Multiple Master Type 1（适用范围单独评估）。
+- TrueType。
+- Type 0 Composite Fonts。
+- CIDFont Type 0。
+- CIDFont Type 2。
+- Type 3。
+- Standard 14 Fonts。
+- 嵌入字体与未嵌入字体。
+- 子集字体。
+- OpenType 容器及其 PDF 允许的字体程序形式。
+
+### 5.2 字符编码与映射
+
+- StandardEncoding。
+- WinAnsiEncoding。
+- MacRomanEncoding。
+- PDFDocEncoding。
+- MacExpertEncoding。
+- Differences。
+- Encoding CMap。
+- ToUnicode CMap。
+- Identity-H / Identity-V。
+- CIDSystemInfo。
+- CIDToGIDMap。
+- Glyph 名称映射。
+- 字符代码、CID、GID、Unicode 的独立映射。
+- 缺失 ToUnicode 时的提取策略。
+- 复合字符、代理字符和不可映射字符处理。
+
+### 5.3 字体度量与文本布局
+
+- FontMatrix、FontBBox、Widths、W、W2、DW、DW2。
+- 字符间距、词间距、水平缩放、行距、基线偏移。
+- 字形 advance、垂直书写和垂直度量。
+- 文本矩阵、行矩阵和 CTM 合成。
+- TJ 数组字距调整。
+- 字体替代与字体回退策略。
+- 子集字体识别和嵌入字体缓存。
+- 字体损坏隔离和安全解析。
+
+### 5.4 复杂文本
+
+- Unicode 双向文本。
+- 阿拉伯文连接与 shaping。
+- Indic、东南亚文字 shaping。
+- CJK 字符集、竖排和标点挤压策略。
+- OpenType GSUB/GPOS。
+- 组合附加符号。
+- Emoji 彩色字体的支持边界。
+- 文字提取顺序与视觉顺序分离。
+
+### 5.5 文本提取
+
+- 按内容流顺序提取。
+- 按字形位置提取。
+- 按行/段落聚合。
+- 页面区域过滤。
+- 字体与字号信息。
+- 字符边界框。
+- Unicode 纠错与替代策略。
+- 阅读顺序启发式。
+- Tagged PDF 结构顺序优先策略。
+- 隐藏文字、OCR 文字层和重复文字识别。
+
+---
+
+## 6. 图形与渲染引擎
+
+### 6.1 图形状态
+
+- CTM 与矩阵运算。
+- 线宽、线帽、连接、斜接限制。
+- 虚线模式。
+- 填充和描边规则。
+- 裁剪路径与裁剪栈。
+- ExtGState。
+- 混合模式。
+- Alpha 常量。
+- AIS、TK、OP、op、OPM。
+- 文本渲染模式。
+- Soft Mask。
+- 过印与 overprint 模拟策略。
+
+### 6.2 路径与矢量绘制
+
+- 直线、三次贝塞尔曲线和闭合路径。
+- 非零环绕与奇偶填充。
+- 描边扩展、斜接和虚线。
+- 曲线平坦化误差控制。
+- 裁剪和路径相交。
+- 高 DPI 抗锯齿。
+- 亚像素精度和边缘一致性。
+- 复杂路径的性能预算。
+
+### 6.3 XObject
+
+- Image XObject。
+- Form XObject。
+- PostScript XObject 的兼容性策略。
+- Form Matrix、BBox、Resources。
+- Form 引用嵌套和循环保护。
+- Group、Transparency Group。
+- Image Mask、Soft Mask。
+- Matte、Decode、Interpolate。
+- Image Alternates 与高分辨率资源选择策略。
+
+### 6.4 图像渲染
+
+- Gray、RGB、CMYK、Indexed、Separation、DeviceN。
+- ImageMask。
+- Stencil Mask。
+- Soft Mask。
+- Decode 数组。
+- BitsPerComponent。
+- Image Interpolate。
+- JPX、JBIG2、CCITT、DCT。
+- 像素采样、缩放和重采样。
+- Alpha 合成。
+- 超大图像分块和内存预算。
+- 图像方向、色彩配置和透明背景处理。
+
+### 6.5 颜色管理
+
+- DeviceGray、DeviceRGB、DeviceCMYK。
+- CalGray、CalRGB、Lab。
+- ICCBased。
+- Indexed。
+- Separation。
+- DeviceN。
+- Pattern ColorSpace。
+- ICC Profile 解析。
+- Rendering Intent。
+- DefaultGray/DefaultRGB/DefaultCMYK。
+- OutputIntent。
+- 色域映射。
+- 黑点补偿策略。
+- 透明度组的色彩空间。
+- 设备相关与设备无关输出差异测试。
+
+### 6.6 Pattern 与 Shading
+
+- Tiling Pattern：Colored / Uncolored。
+- Pattern Matrix、BBox、XStep、YStep。
+- Axial Shading。
+- Radial Shading。
+- Free-form Gouraud Triangle Mesh。
+- Lattice-form Gouraud Triangle Mesh。
+- Coons Patch Mesh。
+- Tensor-product Patch Mesh。
+- Function-based Shading。
+- Function 类型 0、2、3、4。
+- Function 输入输出范围和采样。
+- 网格边界、插值和精度。
+
+### 6.7 透明度与合成
+
+- Alpha 常量和软遮罩。
+- Isolated / Knockout Group。
+- Blend Mode 全集。
+- Soft Mask Group。
+- Matte。
+- Transparency Group 色彩空间。
+- Backdrop 与初始 backdrop。
+- 透明度扁平化（可选输出功能）。
+- 透明度与剪裁、图案、文本、图像交叉测试。
+
+### 6.8 渲染后端
+
+- 统一 DisplayList。
+- CPU 软件栅格器作为规范基准。
+- 可选 GPU 后端，不能改变语义基线。
+- PNG、JPEG、TIFF 等输出适配器。
+- 页面缩略图。
+- 指定 DPI、目标尺寸和裁剪区域。
+- 旋转、背景色和透明背景。
+- 多页并发渲染。
+- 瓦片渲染和超大页面。
+- 取消、进度、内存预算。
+- 像素差异与感知差异评估。
+
+---
+
+## 7. 页面交互与文档高级功能
+
+### 7.1 注释
+
+- Text。
+- Link。
+- FreeText。
+- Line。
+- Square、Circle。
+- Polygon、PolyLine。
+- Highlight、Underline、Squiggly、StrikeOut。
+- Stamp。
+- Caret。
+- Ink。
+- Popup。
+- FileAttachment。
+- Sound、Movie、Screen、3D 的安全支持边界。
+- Widget。
+- Redact。
+- RichMedia 的受限兼容策略。
+- 注释外观流 AP。
+- 注释状态、回复、作者和日期。
+- QuadPoints、Border、BS、C、CA。
+- 注释打印、隐藏、不可见和显示标志。
+- 注释编辑、扁平化和外观生成。
+
+### 7.2 AcroForm
+
+- 字段树和继承属性。
+- Text、Button、Checkbox、Radio、Choice、Signature。
+- 字段名称、部分名称和完全限定名称。
+- 值 V、默认值 DV、选项 Opt。
+- Field Flags。
+- Widget Annotation。
+- 外观状态 AP/N/R/D。
+- NeedAppearances。
+- 字段格式化、校验和计算动作。
+- XFA 存在检测、保留和不支持诊断。
+- 表单填写、扁平化和重新生成外观。
+- 字段签名锁定和权限处理。
+
+### 7.3 数字签名
+
+- Signature Dictionary。
+- ByteRange 校验。
+- Contents 中 CMS/PKCS#7 容器解析。
+- Detached Signature。
+- RFC 3161 时间戳。
+- 证书链验证适配。
+- OCSP/CRL 状态适配。
+- DocMDP、FieldMDP。
+- MDP 权限和增量修改检测。
+- PAdES 基础能力与等级路线。
+- 签名创建的确定性字节布局。
+- 签名后禁止破坏原始字节范围。
+- 验证结果分层：数学有效、证书可信、时间可信、文档修改状态。
+- 私钥通过外部 KeyProvider/HSM 接口提供，不记录私钥。
+
+### 7.4 加密与权限
+
+- Standard Security Handler。
+- RC4 历史文件读取兼容（按安全策略禁用新建）。
+- AES-128。
+- AES-256。
+- PDF 2.0 安全处理器相关规则。
+- User Password / Owner Password。
+- Permissions。
+- EncryptMetadata。
+- 字符串和流加解密。
+- Crypt Filter。
+- 对象级密钥派生。
+- 密码错误和权限拒绝。
+- 加密文档增量更新。
+- 不支持算法的明确拒绝和只读策略。
+
+### 7.5 书签、链接与动作
+
+- Outline 树。
+- Named Destinations。
+- Explicit Destinations。
+- GoTo、GoToR、GoToE。
+- URI。
+- Named Actions。
+- SubmitForm、ResetForm、ImportData。
+- JavaScript Action 仅解析和隔离，默认不执行。
+- Launch、GoToR 等外部动作默认受策略控制。
+- 目标页面和坐标解析。
+- 链接矩形和四边形区域。
+
+### 7.6 可选内容与图层
+
+- OCProperties。
+- OCG。
+- OCMD。
+- Usage Application Dictionary。
+- 默认配置和用户配置。
+- 内容流 BDC/EMC 与 OC 引用。
+- 图层显示/隐藏。
+- 图层打印和导出策略。
+- 图层状态对渲染、文本提取和扁平化的影响。
+
+### 7.7 结构化与无障碍
+
+- MarkInfo。
+- StructTreeRoot。
+- StructElem。
+- ParentTree。
+- RoleMap、ClassMap。
+- MCID、MCR、OBJR。
+- 标题、段落、列表、表格、图、公式、链接等角色。
+- Alt、ActualText、Lang、Dir。
+- 阅读顺序。
+- Artifact 标记。
+- Tagged PDF 检查。
+- PDF/UA 相关规则验证。
+- 结构树修复建议，不自动猜测语义并覆盖原文。
+
+---
+
+## 8. 文档创建、修改和写入
+
+### 8.1 创建 API
+
+- 新建 Document。
+- 新建页面和页面树。
+- 页面尺寸、方向和页面框。
+- 添加文字、路径、图像、表格和链接。
+- 字体嵌入和子集化。
+- 页面资源管理。
+- 内容流生成。
+- 元数据、书签和附件。
+- 注释和表单创建。
+- Tagged PDF 创建路线。
+- 输出 PDF 1.7 / 2.0 版本选择。
+
+### 8.2 修改 API
+
+- 修改元数据。
+- 添加、删除、重排页面。
+- 替换页面内容。
+- 修改页面框和旋转。
+- 添加/删除注释。
+- 填写表单。
+- 添加附件。
+- 修改书签和链接。
+- 页面旋转和裁剪。
+- 图片压缩和资源去重。
+- 字体子集优化。
+- 页面扁平化。
+- 对象清理与不可达对象回收。
+- 加密/解密（遵循权限和签名限制）。
+
+### 8.3 合并与拆分
+
+- 多文档合并。
+- 指定页范围合并。
+- 页面拆分。
+- 页面重排。
+- 页面复制。
+- 资源重映射。
+- 字体、图片、Form XObject 去重。
+- Names Tree、Outlines、AcroForm 冲突处理。
+- 目标链接重写。
+- Tagged PDF 结构树重建策略。
+- 签名失效警告和保留策略。
+- 加密文档权限检查。
+
+### 8.4 Writer
+
+- 对象编号分配。
+- 对象写入顺序。
+- xref table 写入。
+- xref stream 写入。
+- Trailer 写入。
+- Stream Length 计算。
+- 文件 ID。
+- 完整重写。
+- 增量更新。
+- Revision 链。
+- 线性化 PDF。
+- 对象流压缩。
+- Flate 压缩策略。
+- 确定性输出模式。
+- 写入原子性与失败清理。
+- 保存后重新打开验证。
+- 写入签名预留区和 ByteRange。
+
+---
+
+## 9. 标准配置文件与合规验证
+
+每个配置文件应作为独立规则集，不把基础 PDF 解析能力与配置文件合规混为一谈。
+
+### 9.1 PDF/A
+
+- PDF/A-1a、1b。
+- PDF/A-2a、2b、2u。
+- PDF/A-3a、3b、3u。
+- PDF/A-4、4e、4f（按对应规范版本）。
+- 字体嵌入与 Unicode 映射。
+- 颜色和 OutputIntent。
+- XMP 元数据。
+- 禁止特性检查。
+- 附件规则。
+- 透明度和图层限制。
+- 文件标识和版本声明。
+- 验证报告及定位信息。
+
+### 9.2 PDF/X
+
+- PDF/X-1a。
+- PDF/X-3。
+- PDF/X-4。
+- 相关修订版本和配置文件。
+- OutputIntent、色彩空间、分色和印刷要求。
+- TrimBox/BleedBox。
+- 字体和透明度规则。
+- 印前检查报告。
+
+### 9.3 PDF/UA
+
+- PDF/UA-1。
+- PDF/UA-2。
+- Tagged PDF 完整性。
+- 语言、标题、替代文本。
+- 表格结构和列表语义。
+- 阅读顺序与标记内容关联。
+- Artifact 和装饰内容规则。
+- 自动检测与人工检查项区分。
+
+### 9.4 其他标准与扩展
+
+- PDF/E。
+- PDF/VT。
+- PDF 2.0 配套标准。
+- WTPDF 等新配置文件：按规范成熟度独立评估。
+- ZUGFeRD / Factur-X 等嵌入式业务标准：作为上层配置和附件解析适配。
+- 厂商扩展与行业私有规范单独登记。
+
+### 9.5 验证器
+
+- 规则注册机制。
+- 版本与配置文件选择。
+- 严重级别：Error、Warning、Info。
+- 对象/页面/字节偏移定位。
+- 机器可读 JSON 报告。
+- HTML/文本报告。
+- 可复现验证。
+- 修复建议与自动修复分离。
+- 验证器自身规则测试和已知合规样本。
+
+---
+
+## 10. 文本、图像和结构化提取
+
+### 10.1 文本
+
+- 全文提取。
+- 页面级提取。
+- 字符级位置。
+- 字体和字号。
+- 行、段落和块。
+- 阅读顺序。
+- 表格区域辅助识别。
+- 页眉页脚识别辅助。
+- 文本搜索与匹配。
+- 正则与区域查询。
+- Unicode 规范化选项。
+
+### 10.2 图像
+
+- 页面中嵌入图像提取。
+- 原始压缩流提取。
+- 解码后像素提取。
+- 图像掩码与软掩码。
+- 图像尺寸、色彩空间和位深。
+- 重复图像去重。
+- 页面坐标和变换信息。
+- 内联图像提取。
+
+### 10.3 结构化结果
+
+- 页面树和页面信息。
+- 文本块、字符框和图像框。
+- 路径/矢量元素的可选输出。
+- 注释和表单字段。
+- 书签和链接。
+- 结构树。
+- JSON 与可扩展事件接口。
+
+### 10.4 OCR 接口
+
+OCR 不属于 PDF 核心协议解析器。提供独立 OCR Provider 接口：
+
+- 页面图像输入。
+- 区域裁剪。
+- OCR 文字与置信度。
+- 坐标映射。
+- OCR 结果作为独立层或可选文字层写回。
+- 不覆盖已有文本。
+- 外部 OCR 引擎可选，不作为核心强依赖。
+
+---
+
+## 11. 公共 API 设计
+
+### 11.1 打开与解析
+
+```go
+doc, err := pdf.OpenFile("input.pdf")
+if err != nil {
+    return err
+}
+defer doc.Close()
+
+info := doc.Info()
+pages := doc.Pages()
+```
+
+建议同时支持：
+
+- Open(io.Reader)
+- Open(io.ReaderAt, size)
+- OpenFile(path)
+- OpenWithOptions(reader, options)
+- PasswordProvider
+- Strict / Repair 模式
+- 限制和诊断回调
+
+### 11.2 渲染
+
+```go
+img, err := render.Page(ctx, doc, 0, render.Options{
+    DPI: 144,
+    Format: render.PNG,
+})
+```
+
+### 11.3 文本提取
+
+```go
+result, err := extract.Text(ctx, doc, extract.Options{
+    IncludePositions: true,
+    ReadingOrder: true,
+})
+```
+
+### 11.4 创建与保存
+
+```go
+doc := pdf.New()
+page := doc.AddPage(pdf.PageSizeA4)
+page.DrawText("Hello PDF", 72, 72, textStyle)
+
+err := doc.SaveFile("output.pdf")
+```
+
+以上为 API 方向示意，最终签名以 API 设计评审为准。
+
+### 11.5 API 设计要求
+
+- context.Context 用于长耗时操作。
+- Options 使用结构体，不使用大量位置参数。
+- Reader/Writer 和 ReaderAt/Seeker 按能力组合。
+- 错误使用可判断的类型和稳定错误码。
+- 零值配置具备安全默认值。
+- 文档对象并发访问规则明确。
+- 不泄漏内部对象可变指针。
+- 所有公共 API 提供示例和行为契约。
+
+---
+
+## 12. CLI 工具规划
+
+统一入口：`go-pdf`，也可提供独立子命令。
+
+- `info`：文档信息、版本、页数、加密和元数据。
+- `validate`：PDF 语法和配置文件验证。
+- `render`：页面渲染为图片。
+- `text`：文本提取。
+- `images`：图像提取。
+- `merge`：合并。
+- `split`：拆分。
+- `extract`：按类型提取资源。
+- `optimize`：资源去重和压缩。
+- `repair`：损坏文件诊断和可选修复。
+- `encrypt` / `decrypt`：受控加密操作。
+- `form`：表单查看、填写和扁平化。
+- `sign` / `verify-signature`：签名和验证。
+- `compare`：文档结构和渲染差异比较。
+- `benchmark`：基准测试。
+- `version`：版本、构建信息和能力清单。
+
+CLI 要求支持 stdin/stdout（适用时）、退出码、JSON 输出、批处理、取消和安全限制。
+
+---
+
+## 13. 安全、稳定性与性能
+
+### 13.1 输入安全
+
+- 文件大小限制。
+- 最大对象数量。
+- 最大递归深度。
+- 最大字典/数组元素数。
+- 最大 Stream 解压尺寸。
+- 最大压缩比。
+- 最大页面数。
+- 最大图像像素数。
+- 最大字体程序尺寸。
+- 最大内容操作符数量。
+- 循环引用和循环 Form XObject 检测。
+- 超时与 context 取消。
+- 外部文件和 URI 默认不访问。
+- JavaScript 默认不执行。
+- 路径和附件名净化。
+- 加密与签名输入严格边界检查。
+
+### 13.2 内存与并发
+
+- 按需解析。
+- Stream 零拷贝/分块读取。
+- 对象缓存上限。
+- 页面级并发。
+- 文档级只读并发策略。
+- 池化仅在基准证明有收益时使用。
+- 大图像瓦片化。
+- 避免无界 goroutine。
+- 明确 Close 和资源生命周期。
+
+### 13.3 性能目标
+
+性能指标必须通过基准样本建立，不在没有测量前承诺固定倍数。
+
+- 冷启动时间。
+- 文件打开延迟。
+- 首屏渲染时间。
+- 页/秒。
+- 像素/秒。
+- 文本提取吞吐。
+- 峰值内存。
+- 单页和多页并发扩展性。
+- 超大文件稳定性。
+- 不同压缩和字体类型分组统计。
+
+### 13.4 可观测性
+
+- 结构化日志。
+- 解析阶段耗时。
+- 对象和流统计。
+- 页面渲染耗时。
+- 解码器耗时。
+- 内存峰值。
+- 诊断计数。
+- 可选 trace hook。
+- 不在日志中输出密码、签名私钥或敏感文档内容。
+
+---
+
+## 14. 测试体系与质量门禁
+
+### 14.1 测试分层
+
+1. 单元测试：每个对象、操作符、过滤器和规则。
+2. 属性测试：序列化往返、矩阵运算、编码/解码。
+3. Fuzz 测试：Lexer、Parser、XRef、Filter、CMap、内容流、图像和字体解析。
+4. 集成测试：完整文档读取、提取、修改、保存、重开。
+5. 规范测试：按 ISO 条款映射的正向和负向样本。
+6. 回归测试：每个历史缺陷保留最小复现文件。
+7. 差分测试：与多个成熟 PDF 阅读器/渲染器比较。
+8. Golden Test：固定样本和渲染基准图。
+9. 安全测试：恶意对象、解压炸弹、超深嵌套、循环引用。
+10. 性能测试：固定硬件/环境、固定样本集和历史趋势。
+
+### 14.2 样本库
+
+按许可和来源建立测试样本清单：
+
+- 自制最小 PDF。
+- ISO/行业公开测试样本。
+- 开源项目公开测试文件。
+- PDF 版本分层样本。
+- 扫描件、电子文档、印刷文件。
+- 多语言、复杂字体和竖排样本。
+- 表单、签名、加密、图层、透明度样本。
+- 损坏与畸形样本。
+- 超大文件和性能样本。
+
+每个样本记录来源、许可、预期能力、测试类型和 SHA-256。不得提交来源不明或有版权风险的文档。
+
+### 14.3 CI 门禁
+
+- gofmt。
+- go vet。
+- golangci-lint（规则按项目实际配置）。
+- go test ./...。
+- race detector。
+- fuzz smoke tests。
+- 最低支持 Go 版本与当前稳定版本构建。
+- Linux、Windows、macOS 构建。
+- 依赖漏洞检查。
+- 许可证扫描。
+- API 文档示例编译。
+- 覆盖率趋势门禁。
+- Golden 渲染差异报告。
+
+### 14.4 发布质量
+
+任何模块不得仅因代码完成就宣布完成。必须同时满足：
+
+- 功能实现。
+- 正常输入测试。
+- 畸形输入测试。
+- 资源限制测试。
+- 回归测试。
+- API 文档。
+- 已知限制。
+- 性能基线（适用时）。
+- 跨平台构建。
+
+---
+
+## 15. 分阶段实施路线图
+
+以下阶段按依赖顺序推进。每个阶段结束都要提交代码、测试、文档和能力清单。
+
+### Phase 0：项目治理与规范基线
+
+- 初始化 Go module。
+- 确定模块边界、包命名和 API 兼容策略。
+- 建立 ADR 架构决策记录。
+- 建立 PDF 1.7 / 2.0 规范条款清单。
+- 建立 coverage.csv 和术语表。
+- 建立样本许可政策。
+- 建立 CI、lint、测试目录和安全策略。
+- 交付：项目骨架、总架构文档、规范追踪模板。
+
+### Phase 1：基础语法与对象模型
+
+- Lexer。
+- Parser。
+- 原生对象类型。
+- 引用和间接对象。
+- Dictionary、Array、String、Name。
+- Stream 边界。
+- Serializer。
+- 错误模型和资源预算。
+- 交付：能解析和序列化基础 PDF 对象。
+
+### Phase 2：XRef、Trailer 与完整文件打开
+
+- xref table。
+- xref stream。
+- Trailer。
+- Prev 修订链。
+- Object Stream。
+- Hybrid-reference。
+- Catalog 和 Pages 树。
+- 严格解析和修复模式。
+- 交付：支持主流 PDF 文件结构的只读 Document API。
+
+### Phase 3：Stream Filters
+
+- ASCIIHex、ASCII85。
+- Flate、RunLength、LZW。
+- Predictor。
+- DCT、CCITT。
+- JBIG2、JPX。
+- Crypt Filter。
+- 过滤器链、预算和模糊测试。
+- 交付：过滤器能力矩阵和可插拔解码器。
+
+### Phase 4：页面、资源与内容流解释
+
+- 页面继承和页面几何。
+- Resource Dictionary。
+- 内容流操作符解析。
+- 图形状态栈。
+- 路径、裁剪、矩阵。
+- 文本操作符。
+- XObject、Pattern、Shading。
+- 交付：完整页面 DisplayList。
+
+### Phase 5：字体与文本
+
+- 字体类型和字体程序解析。
+- Encoding/CMap/ToUnicode。
+- CID/GID 映射。
+- 字体度量。
+- 文本布局和复杂文本。
+- 字体回退。
+- 文本提取与定位。
+- 交付：多语言文本解析、提取和绘制。
+
+### Phase 6：基础渲染器
+
+- CPU 栅格器。
+- 路径填充和描边。
+- 文本绘制。
+- 图像绘制。
+- 裁剪、矩阵、抗锯齿。
+- 页面缩放、旋转和裁剪。
+- Golden Test。
+- 交付：可用的 PNG 页面渲染器。
+
+### Phase 7：高级图形与色彩
+
+- 全部颜色空间。
+- ICC 和 OutputIntent。
+- Pattern 与 Shading。
+- Transparency Group。
+- Blend Mode 和 Soft Mask。
+- Image Mask。
+- 过印和印刷相关能力。
+- 交付：复杂 PDF 高保真渲染能力。
+
+### Phase 8：文档生成与修改
+
+- Document Builder。
+- 页面和资源创建。
+- 文本、图像、矢量绘制。
+- 完整 Writer。
+- xref table / xref stream 输出。
+- 增量更新。
+- 对象清理和资源去重。
+- 交付：可独立创建和修改 PDF。
+
+### Phase 9：文档管理能力
+
+- 合并、拆分、重排、复制。
+- 元数据和 XMP。
+- 书签、链接、Names Tree。
+- 附件和 EmbeddedFiles。
+- 页面标签、页面框。
+- 优化和修复工具。
+- 交付：完整文档管理 API。
+
+### Phase 10：注释与表单
+
+- 全部常见注释类型。
+- 外观流解析与生成。
+- AcroForm 字段树。
+- Widget。
+- 填写、重置、扁平化。
+- XFA 检测和兼容策略。
+- 交付：交互式文档处理能力。
+
+### Phase 11：加密与数字签名
+
+- Standard Security Handler。
+- AES 系列算法。
+- 权限和加解密。
+- Signature Dictionary。
+- ByteRange。
+- CMS 验证。
+- 时间戳、证书状态适配。
+- 增量签名写入。
+- 交付：加密与签名全生命周期能力。
+
+### Phase 12：结构化 PDF 与高级特性
+
+- Tagged PDF。
+- Structure Tree。
+- Optional Content。
+- Actions 安全策略。
+- RichMedia/3D 等高级对象的检测、保留和受控支持。
+- 阅读顺序和无障碍辅助。
+- 交付：高级文档语义和交互能力。
+
+### Phase 13：标准配置文件与验证器
+
+- PDF/A 全系列适用版本。
+- PDF/X 相关配置文件。
+- PDF/UA 相关配置文件。
+- PDF 2.0 规则。
+- 规则注册系统。
+- 报告、诊断和自动修复边界。
+- 交付：规范条款级验证报告。
+
+### Phase 14：CLI、批处理与生态接口
+
+- CLI 子命令。
+- JSON 输出。
+- 批处理和流式处理。
+- 插件/Provider 接口。
+- OCR 接口。
+- 图像输出适配。
+- 可选服务端包装。
+- 交付：可供开发者和运维使用的工具链。
+
+### Phase 15：兼容性、性能与安全收敛
+
+- 大型真实文档测试。
+- 跨平台测试。
+- 差分渲染。
+- 解析器 fuzz 长时间运行。
+- 安全审计。
+- 性能优化。
+- 规范矩阵清零或明确例外。
+- 发布候选版本。
+- 交付：RC、兼容性报告、性能报告和安全报告。
+
+### Phase 16：正式发布与长期维护
+
+- v1.0 API 冻结。
+- 规范覆盖声明。
+- 支持矩阵。
+- 迁移指南。
+- 安全响应流程。
+- 依赖升级政策。
+- PDF 2.0 勘误跟进。
+- 新标准和扩展跟进。
+- 交付：稳定版及持续兼容性维护机制。
+
+---
+
+## 16. 里程碑与验收标准
+
+| 里程碑 | 可验收结果 |
+|---|---|
+| M0 架构完成 | 规范矩阵、ADR、CI、目录骨架 |
+| M1 可解析 | 基础对象、xref、trailer、页面树 |
+| M2 可提取 | 文本、图片、元数据和资源 |
+| M3 可渲染 | 基础页面到 PNG |
+| M4 高保真渲染 | 字体、透明度、色彩、Pattern、Shading |
+| M5 可生成 | 创建、修改、完整写入、增量更新 |
+| M6 文档管理 | 合并、拆分、注释、表单、附件 |
+| M7 安全能力 | 加密、签名、权限和验证 |
+| M8 标准能力 | PDF/A、PDF/X、PDF/UA 规则集 |
+| M9 发布候选 | 兼容性、差分、性能、安全报告 |
+| M10 v1.0 | 公共 API 稳定、文档齐全、覆盖声明可审计 |
+
+每个里程碑的通过条件：
+
+1. 对应规范条目状态更新。
+2. 对应测试全部通过。
+3. 关键限制公开。
+4. 代码评审完成。
+5. 文档和示例同步。
+6. 不引入未解释的安全回归。
+
+---
+
+## 17. 建议仓库目录
+
+```
+go-pdf/
+├── README.md
+├── LICENSE
+├── go.mod
+├── go.sum
+├── Makefile
+├── .golangci.yml
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       ├── fuzz.yml
+│       └── release.yml
+├── cmd/
+│   └── go-pdf/
+├── docs/
+│   ├── DEVELOPMENT_PLAN.md
+│   ├── ARCHITECTURE.md
+│   ├── API_DESIGN.md
+│   ├── SECURITY.md
+│   ├── TESTING.md
+│   ├── ROADMAP.md
+│   ├── adr/
+│   └── spec/
+│       ├── coverage.csv
+│       ├── pdf-1.7.md
+│       ├── pdf-2.0.md
+│       ├── filters.md
+│       ├── fonts.md
+│       ├── rendering.md
+│       └── profiles.md
+├── pdf.go
+├── document.go
+├── page.go
+├── options.go
+├── errors.go
+├── render/
+├── extract/
+├── create/
+├── validate/
+├── internal/
+│   ├── syntax/
+│   ├── object/
+│   ├── xref/
+│   ├── document/
+│   ├── content/
+│   ├── resource/
+│   ├── graphics/
+│   ├── text/
+│   ├── image/
+│   ├── color/
+│   ├── render/
+│   ├── crypto/
+│   ├── signature/
+│   ├── forms/
+│   ├── annotation/
+│   ├── structure/
+│   ├── writer/
+│   ├── validate/
+│   └── security/
+├── testdata/
+│   ├── minimal/
+│   ├── syntax/
+│   ├── xref/
+│   ├── filters/
+│   ├── fonts/
+│   ├── rendering/
+│   ├── forms/
+│   ├── signatures/
+│   ├── encrypted/
+│   ├── malformed/
+│   └── profiles/
+├── test/
+│   ├── integration/
+│   ├── golden/
+│   ├── differential/
+│   └── fuzz/
+└── examples/
+    ├── open/
+    ├── render/
+    ├── extract/
+    ├── create/
+    └── modify/
+```
+
+目录是目标结构，不要求一次性全部创建。按阶段引入，避免空包和过早抽象。
+
+---
+
+## 18. 关键架构决策（初始建议）
+
+### ADR-001：核心引擎使用纯 Go
+
+核心协议、对象模型、内容解释和 CPU 渲染以 Go 实现。CGo 或外部命令仅允许作为可选 Provider，避免核心能力被平台依赖锁定。
+
+### ADR-002：先建立规范对象模型，再实现渲染
+
+不能直接从 PDF 操作符映射到图片。必须先有对象解析、资源解析、图形状态和 DisplayList，才能支持提取、渲染、修改和差分复用。
+
+### ADR-003：严格模式与兼容模式并存
+
+严格模式用于规范验证；兼容模式用于真实世界文件读取。兼容修复必须生成诊断，不能静默吞错。
+
+### ADR-004：CPU 渲染器作为语义基准
+
+GPU 后端只做加速，不拥有独立语义。所有后端共享 DisplayList 和渲染一致性测试。
+
+### ADR-005：读、写、渲染、验证能力独立分级
+
+一个特性可能先支持只读，再支持写入，再支持渲染或验证。能力矩阵必须细化到操作维度。
+
+### ADR-006：安全默认值优先
+
+不执行文档脚本、不访问外部资源、不无限解压、不无限递归；高风险能力通过显式策略启用。
+
+### ADR-007：未知内容优先保留
+
+对不理解但可安全保留的字典项、扩展对象和原始流采用保留/透传策略，避免简单编辑造成数据丢失。
+
+---
+
+## 19. 需要持续维护的项目文档
+
+- DEVELOPMENT_PLAN.md：总开发计划。
+- ARCHITECTURE.md：模块依赖和数据流。
+- API_DESIGN.md：公共 API 契约。
+- SECURITY.md：威胁模型和安全策略。
+- TESTING.md：样本库、测试和差分策略。
+- ROADMAP.md：阶段、进度和下一步。
+- coverage.csv：规范逐条覆盖率。
+- adr/：重要架构决策及变更理由。
+- COMPATIBILITY.md：阅读器和真实样本兼容性。
+- RELEASE_NOTES.md：版本变更和已知限制。
+
+---
+
+## 20. 实施顺序与当前下一步
+
+不要同时启动所有子系统。推荐依赖链：
+
+`治理/规范矩阵 → Lexer/Parser → Object/XRef → Stream Filters → Document/Page → Content Interpreter → Fonts/Text → DisplayList → Renderer → Writer → 高级功能 → 验证器 → 发布`
+
+当前仓库刚初始化，下一步应按以下顺序推进：
+
+1. 建立 `go.mod` 和最小项目骨架。
+2. 将本计划拆成可追踪的规范覆盖表。
+3. 写清架构、对象模型、错误模型和安全预算。
+4. 定义最小 PDF 样本和测试框架。
+5. 开始 Phase 1：Lexer、Parser 和对象模型。
+6. 每个阶段完成后更新 ROADMAP 与 coverage.csv，不以文档计划代替代码验收。
+
+**最终完成定义：** 对声明支持的 PDF 规范版本和配置文件，所有必需条款均有实现、测试、诊断和文档；所有可选能力均有明确状态；未支持能力不会被误报为支持；解析、渲染、生成、修改、验证和安全能力均有独立可复现的验收证据。
