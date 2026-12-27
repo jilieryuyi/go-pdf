@@ -1347,3 +1347,12 @@ default when `/Encoding` is absent and resolves indirect references before
 parsing. Unicode lookup continues to prefer a font's ToUnicode CMap over
 glyph-name fallback. This parser is a reusable primitive; document-level
 Simple Font resource assembly and text-layout integration remain separate work.
+
+### PDF simple-font width metrics
+
+`ParseSimpleFontWidths` converts the `/FirstChar`, `/LastChar`, and `/Widths`
+entries into a fixed 256-code width view. It validates exact range length and
+finite non-negative metrics. Unspecified character codes use the font
+descriptor's `/MissingWidth`, or zero when absent. The parser deliberately
+does not resolve indirect objects; the document resource layer owns reference
+resolution and subtype-specific required-field policy.
