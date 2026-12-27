@@ -639,3 +639,28 @@ func TestRasterizePathStrokeMaskClosedDashSeamMatchesExplicitRunsUnderClip(t *te
 		}
 	}
 }
+
+func TestRasterizePathStrokeMaskBudgetIncludesContourTraversal(t *testing.T) {
+	t.Run("degenerate path contours", func(t *testing.T) {
+		p := lineStrokePath()
+		p.Contours = make([]Contour, 8)
+		for i := range p.Contours {
+			p.Contours[i] = Contour{Points: []geometry.Point{{X: float64(i), Y: 0}}}
+		}
+		err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 1, Height: 1},
+			StrokeRasterOptions{SamplesPerAxis: 1, MaxSampleEvaluations: 4}, make([]byte, 1))
+		if err == nil {
+			t.Fatal("accepted path contour traversal beyond the sample evaluation budget")
+		}
+	})
+
+	t.Run("empty active clips", func(t *testing.T) {
+		p := lineStrokePath()
+		p.ActiveClips = make([]ClipRegion, 8)
+		err := RasterizePathStrokeMask(p, geometry.Identity(), Tile{Width: 1, Height: 1},
+			StrokeRasterOptions{SamplesPerAxis: 1, MaxSampleEvaluations: 4}, make([]byte, 1))
+		if err == nil {
+			t.Fatal("accepted active clip traversal beyond the sample evaluation budget")
+		}
+	})
+}
