@@ -34,7 +34,13 @@ func ValidateTrueTypeGlyphProfile(sfnt *SFNT, metrics *TrueTypeMetrics, loca *Tr
 		}
 		contours := int16(binary.BigEndian.Uint16(header[:]))
 		if contours == -1 {
-			composite, err := ParseTrueTypeCompositeGlyph(sfnt, loca, gid, TrueTypeCompositeOptions{})
+			if maxp.MaxComponentElements == 0 {
+				return fmt.Errorf("TrueType composite glyph %d has components but maxp maxComponentElements is zero", gid)
+			}
+			composite, err := ParseTrueTypeCompositeGlyph(sfnt, loca, gid, TrueTypeCompositeOptions{
+				MaxComponents: int(maxp.MaxComponentElements),
+				MaxInstructionBytes: int(maxp.MaxSizeOfInstructions),
+			})
 			if err != nil {
 				return fmt.Errorf("parse composite glyph %d: %w", gid, err)
 			}
@@ -51,7 +57,18 @@ func ValidateTrueTypeGlyphProfile(sfnt *SFNT, metrics *TrueTypeMetrics, loca *Tr
 		if contours < 0 {
 			return fmt.Errorf("TrueType glyph %d has invalid contour count %d", gid, contours)
 		}
-		glyph, err := ParseTrueTypeGlyph(sfnt, loca, gid, TrueTypeGlyphOptions{})
+		if uint16(contours) > maxp.MaxContours {
+			return fmt.Errorf("TrueType simple glyph %d has %d contours; maxp maxContours is %d",
+				gid, contours, maxp.MaxContours)
+		}
+		if contours > 0 && maxp.MaxPoints == 0 {
+			return fmt.Errorf("TrueType simple glyph %d has contours but maxp maxPoints is zero", gid)
+		}
+		glyph, err := ParseTrueTypeGlyph(sfnt, loca, gid, TrueTypeGlyphOptions{
+			MaxPoints: int(maxp.MaxPoints),
+			MaxContours: int(maxp.MaxContours),
+			MaxInstructionBytes: int(maxp.MaxSizeOfInstructions),
+		})
 		if err != nil {
 			return fmt.Errorf("parse simple glyph %d: %w", gid, err)
 		}
