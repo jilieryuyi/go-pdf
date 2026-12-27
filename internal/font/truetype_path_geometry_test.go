@@ -148,7 +148,7 @@ func TestTrueTypePathTransformRecoversFiniteCancellationAfterOverflow(t *testing
 
 func TestTrueTypePathTransformPreservesCancellationResidual(t *testing.T) {
 	path := &TrueTypePath{Segments: []TrueTypePathSegment{
-		{Kind: TrueTypePathMove, End: TrueTypePathPoint{X: 1.0000000000000002, Y: 1.0000000000000002}},
+		{Kind: TrueTypePathMove, End: TrueTypePathPoint{X: 1.0000000000000002, Y: 1.0}},
 		{Kind: TrueTypePathClose},
 	}}
 	transformed, err := path.Transform(TrueTypePathTransform{
