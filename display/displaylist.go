@@ -86,8 +86,8 @@ type Path struct {
 	EvenOdd bool
 	Clip bool
 	ClipEvenOdd bool
-	// TextClip distinguishes a deferred text-object clip from ordinary W/W*
-	// path clipping so the combined display-list builder can model q/Q restore.
+	// TextClip identifies a deferred clip command sourced from glyph outlines
+	// at the end of a BT/ET text object.
 	TextClip bool
 	ActiveClips []ClipRegion
 	StrokeWidth float64
