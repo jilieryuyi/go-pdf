@@ -228,3 +228,15 @@ clipping, text state, and painting operators remain later stages.
 The graphics-state interpreter tracks line width, cap/join styles, miter limit, dash
 pattern and phase, rendering intent, flatness, and stroke adjustment in addition to CTM.
 The full state (including a defensive copy of the dash array) is saved/restored by q/Q.
+
+
+## Path semantic trace boundary
+
+The public `Document.TracePagePaths` API converts path construction and
+painting operators into page-scoped `PathPaint` records. Segment coordinates
+are transformed at construction time using the active CTM; q/Q/cm are tracked
+with a bounded stack. Fill rule, stroke/fill intent, and deferred W/W* clipping
+requests are preserved. This layer does not flatten curves, expand strokes,
+compute clip intersections, or rasterize paths. Those operations belong to the
+future graphics/display backend and must consume the semantic trace without
+reinterpreting PDF content bytes.
