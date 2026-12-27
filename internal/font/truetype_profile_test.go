@@ -182,3 +182,11 @@ func TestValidateTrueTypeGlyphProfileRejectsExpandedCompositeContourMaximum(t *t
 		t.Fatal("expected expanded composite contours to exceed maxp maxCompositeContours")
 	}
 }
+
+
+func TestValidateTrueTypeGlyphProfileAcceptsCompositeWithinExpandedMaxima(t *testing.T) {
+	sfnt, metrics, loca := makeCompositeExpansionFixture(t, 10, 2)
+	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err != nil {
+		t.Fatalf("composite outline within maxp maxima rejected: %v", err)
+	}
+}
