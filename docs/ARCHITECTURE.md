@@ -199,3 +199,7 @@ predictor handling includes TIFF horizontal differencing and PNG row filters.
 The document API resolves Filter/DecodeParms and exposes bounded per-stream
 decoding. Unsupported filters are explicit errors; no fallback silently
 passes encoded bytes to the content parser.
+
+Document.DecodePageContents decodes each stream in a page's Contents array in
+order and inserts a newline between streams. The total concatenated output is
+bounded by the caller's byte budget; each stream is decoded independently.
