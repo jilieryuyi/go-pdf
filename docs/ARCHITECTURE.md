@@ -1139,3 +1139,6 @@ Stroke-segment hit testing validates finite sample coordinates, endpoints, direc
 
 
 Stroke segment construction is centralized in `newStrokeSegment`. Contour normalization must remove consecutive duplicate vertices and a repeated closing vertex before edge construction; if a zero-length edge reaches the constructor, it is treated as an invariant violation instead of being silently skipped. This keeps the segment list aligned with the normalized contour topology while retaining representable subnormal edges.
+
+
+Stroke join construction validates its finite source geometry before deriving offsets. Bevel and miter joins reject non-finite offset vertices before triangle-orientation tests; finite input coordinates and a finite radius alone do not guarantee their sum remains representable. This prevents unordered comparisons involving infinities or NaNs from influencing raster coverage.
