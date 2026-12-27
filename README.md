@@ -148,3 +148,12 @@ bounds token size, nesting, operands, and operation count. Inline images
 (`BI`/`ID`/`EI`) are explicitly rejected until a binary-aware inline-image
 scanner is implemented. The parser consumes decoded bytes; it does not yet
 apply stream filters or interpret graphics/text state.
+
+### Bounded stream filter decoding
+
+The internal content package now supports bounded FlateDecode (including
+TIFF/PNG predictors), ASCIIHexDecode, and ASCII85Decode filter chains. The
+public Document.DecodePageContentStream method applies a caller-supplied
+decoded-byte budget and reads one page stream at a time. Unsupported filters
+fail explicitly rather than returning potentially incorrect bytes. This stage
+does not yet implement LZW, RunLength, CCITT, or JPEG/JPX image decoding.
