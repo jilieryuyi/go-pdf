@@ -836,3 +836,10 @@ Join traversal selects its vertex according to contour topology before indexing:
 closed contours use `points[ji]` for each segment-aligned join, while open
 contours use the interior vertex `points[ji+1]`. The open-path index is never
 evaluated for the final closed seam join.
+
+
+Stroke join lookup is topology-aware and bounds checked. Closed contours require
+one generated segment per retained vertex and resolve the seam with modular
+indices; open contours resolve only interior vertices between adjacent segments.
+An inconsistent point/segment relationship is reported as an error instead of
+causing an index panic during rasterization.
