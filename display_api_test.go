@@ -100,6 +100,32 @@ func TestDisplayListFromPathsRejectsNonFiniteCommandTransform(t *testing.T) {
 	}
 }
 
+
+func TestDisplayListUsesAggregateSegmentBudgetForActiveClips(t *testing.T) {
+	path := PathPaint{
+		Fill: true,
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		},
+		ActiveClips: []PathClipRegion{{
+			Segments: []PathSegment{
+				{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{X: 5, Y: 0}}},
+			},
+		}},
+	}
+	// The open fill contour and the open clipping contour each require an
+	// explicit edge plus an implicit closing edge. Each fits a budget of 3
+	// independently, but their combined four edges must not.
+	if _, err := displayListFromPaths([]PathPaint{path}, 0.1, 3); err == nil {
+		t.Fatal("expected aggregate path and active-clip segment budget to be enforced")
+	}
+	if _, err := displayListFromPaths([]PathPaint{path}, 0.1, 4); err != nil {
+		t.Fatalf("exact aggregate segment budget should be accepted: %v", err)
+	}
+}
+
 func TestDisplayListRejectsStrokeBoundsOverflow(t *testing.T) {
 	path := PathPaint{
 		Stroke: true,
