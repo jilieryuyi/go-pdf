@@ -1313,3 +1313,15 @@ periods cannot reach modulo/index operations or a zero-progress state loop.
 The validated initial state is copied by value for each subpath, preserving
 PDF's per-subpath phase restart without repeating validation or sharing mutable
 phase progress between contours.
+
+
+### Dash segmentation at closed-path seams and zero-length entries
+
+Zero-length dash/gap elements are retained as legal pattern entries and skipped
+by the dash state machine without changing path distance. A zero-length gap
+therefore joins adjacent on-intervals into one stroke run, while a zero-length
+dash contributes no painted interval. For closed subpaths, on-runs that cross
+the closing seam are concatenated in traversal order so the seam remains an
+interior join rather than becoming two artificial end caps. A run covering the
+entire closed perimeter is emitted as a closed contour with the duplicate
+terminal point removed.
