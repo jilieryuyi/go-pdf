@@ -404,3 +404,59 @@ func TestStrokeDashContoursMergesOnlyTheClosedSeamOnRun(t *testing.T) {
 		}
 	}
 }
+
+func TestStrokeDashContoursNormalizesPositiveAndNegativePhaseAtBoundaries(t *testing.T) {
+	contours := [][]geometry.Point{{{X: 0, Y: 0}, {X: 10, Y: 0}}}
+	cases := []struct {
+		name  string
+		phase float64
+		want  [][2]float64
+	}{
+		{name: "zero", phase: 0, want: [][2]float64{{0, 2}, {4, 6}, {8, 10}}},
+		{name: "inside on", phase: 1, want: [][2]float64{{0, 1}, {3, 5}, {7, 9}}},
+		{name: "exact on boundary", phase: 2, want: [][2]float64{{2, 4}, {6, 8}}},
+		{name: "inside off", phase: 3, want: [][2]float64{{1, 3}, {5, 7}, {9, 10}}},
+		{name: "negative equivalent", phase: -1, want: [][2]float64{{1, 3}, {5, 7}, {9, 10}}},
+		{name: "one full period", phase: 4, want: [][2]float64{{0, 2}, {4, 6}, {8, 10}}},
+		{name: "negative full period", phase: -4, want: [][2]float64{{0, 2}, {4, 6}, {8, 10}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			runs, closed, err := strokeDashContours(contours, []bool{false}, []float64{2, 2}, tc.phase, DefaultMaxStrokeGeometryElements)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(runs) != len(tc.want) || len(closed) != len(tc.want) {
+				t.Fatalf("got %d runs, want %d: %#v", len(runs), len(tc.want), runs)
+			}
+			for i, want := range tc.want {
+				if closed[i] || len(runs[i]) != 2 {
+					t.Fatalf("run %d topology = %#v closed=%v", i, runs[i], closed[i])
+				}
+				if runs[i][0].X != want[0] || runs[i][1].X != want[1] || runs[i][0].Y != 0 || runs[i][1].Y != 0 {
+					t.Fatalf("run %d = %#v, want x=[%v,%v]", i, runs[i], want[0], want[1])
+				}
+			}
+		})
+	}
+}
+
+func TestStrokeDashContoursRestartsPhaseForEachSubpath(t *testing.T) {
+	contours := [][]geometry.Point{
+		{{X: 0, Y: 0}, {X: 5, Y: 0}},
+		{{X: 10, Y: 0}, {X: 15, Y: 0}},
+	}
+	runs, closed, err := strokeDashContours(contours, []bool{false, false}, []float64{2, 2}, 0, DefaultMaxStrokeGeometryElements)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(runs) != 4 || len(closed) != 4 {
+		t.Fatalf("got %d runs, want four independently phased runs: %#v", len(runs), runs)
+	}
+	want := [][2]float64{{0, 2}, {4, 5}, {10, 12}, {14, 15}}
+	for i, interval := range want {
+		if len(runs[i]) != 2 || runs[i][0].X != interval[0] || runs[i][1].X != interval[1] || closed[i] {
+			t.Fatalf("run %d = %#v closed=%v, want [%v,%v] open", i, runs[i], closed[i], interval[0], interval[1])
+		}
+	}
+}
