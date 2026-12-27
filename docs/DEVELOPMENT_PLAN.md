@@ -2725,3 +2725,15 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 增加并发 ReaderAt 测试，验证不同对象的底层读取确实发生重叠，并验证缓存对象数。
 - 同一引用的并发首次请求仍允许重复解析；后续可按测量结果决定是否增加 per-key singleflight，避免为常见短对象引入额外同步成本。
 - 本批仍需 CI / race detector 实际验证；由于当前 GitHub Actions 任务持续 queued，不能宣称测试通过。
+
+
+---
+
+## 53. Resolver 同一引用并发请求合并
+
+- 为每个正在解析的 `(object number, generation)` 建立短生命周期 in-flight 状态。
+- 首个调用负责读取与解析；同一引用的并发调用等待同一个完成信号并复用结果或错误。
+- 不同引用仍可并行读取，不重新引入全局 I/O 锁。
+- 成功后只执行一次缓存插入；失败时所有等待者收到同一解析错误，flight 状态随即清理，后续调用可重新尝试。
+- 新增 12 个并发调用同一引用的测试，检查 ReaderAt 物理读取次数为 1、缓存对象数为 1。
+- 需要在 CI 与 race detector 中验证并发同步；目前 GitHub Actions 长期 queued，尚无测试通过证据。

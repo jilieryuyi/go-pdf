@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"time"
 )
 
 func TestObjectResolverReadsAndCachesObject(t *testing.T) {
@@ -344,5 +345,66 @@ func TestObjectResolverReadsIndependentObjectsConcurrently(t *testing.T) {
 	}
 	if resolver.CachedObjects() != 2 {
 		t.Fatalf("cached objects = %d, want 2", resolver.CachedObjects())
+	}
+}
+
+// singleflightReaderAt counts physical reads and delays them enough for
+// concurrent callers to overlap if duplicate resolution is not coalesced.
+type singleflightReaderAt struct {
+	reader *bytes.Reader
+	mu sync.Mutex
+	reads int
+}
+
+func (r *singleflightReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	r.mu.Lock()
+	r.reads++
+	r.mu.Unlock()
+	time.Sleep(20 * time.Millisecond)
+	return r.reader.ReadAt(p, off)
+}
+
+func TestObjectResolverCoalescesConcurrentSameReference(t *testing.T) {
+	data := []byte("5 0 obj (shared payload) endobj")
+	source := &singleflightReaderAt{reader: bytes.NewReader(data)}
+	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		5: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const callers = 12
+	var wg sync.WaitGroup
+	errs := make(chan error, callers)
+	for i := 0; i < callers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			got, resolveErr := resolver.Resolve(Reference{ObjectNumber: 5})
+			if resolveErr == nil {
+				if value, ok := got.Value.(String); !ok || string(value) != "shared payload" {
+					resolveErr = fmt.Errorf("resolved value = %#v", got.Value)
+				}
+			}
+			errs <- resolveErr
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	source.mu.Lock()
+	reads := source.reads
+	source.mu.Unlock()
+	if reads != 1 {
+		t.Fatalf("physical ReaderAt calls = %d, want 1", reads)
+	}
+	if resolver.CachedObjects() != 1 {
+		t.Fatalf("cached objects = %d, want 1", resolver.CachedObjects())
 	}
 }

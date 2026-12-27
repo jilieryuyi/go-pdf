@@ -24,6 +24,12 @@ type cachedObject struct {
 	size   int64
 }
 
+type resolveCall struct {
+	done chan struct{}
+	object IndirectObject
+	err error
+}
+
 // ObjectResolver resolves indirect references using a previously parsed XRef.
 type ObjectResolver struct {
 	mu         sync.Mutex
@@ -32,6 +38,7 @@ type ObjectResolver struct {
 	xref       XRefTable
 	opts       ResolverOptions
 	cache      map[Reference]*list.Element
+	inflight   map[Reference]*resolveCall
 	lru        *list.List
 	cacheBytes int64
 }
@@ -67,8 +74,9 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	xref.Entries = entries
 	return &ObjectResolver{
 		source: source, size: size, xref: xref, opts: opts,
-		cache: make(map[Reference]*list.Element),
-		lru:   list.New(),
+		cache:    make(map[Reference]*list.Element),
+		inflight: make(map[Reference]*resolveCall),
+		lru:      list.New(),
 	}, nil
 }
 
@@ -78,8 +86,6 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 // are cached by object number and generation using count- and byte-bounded LRU.
 // Returned values (including Stream.Data) must be treated as read-only.
 func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
-	// Keep the critical section short: ReaderAt I/O and parsing can be expensive,
-	// and independent object resolutions should proceed concurrently.
 	r.mu.Lock()
 	if element, ok := r.cache[ref]; ok {
 		r.lru.MoveToFront(element)
@@ -87,37 +93,46 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 		r.mu.Unlock()
 		return object, nil
 	}
+	if call, ok := r.inflight[ref]; ok {
+		r.mu.Unlock()
+		<-call.done
+		return call.object, call.err
+	}
+	call := &resolveCall{done: make(chan struct{})}
+	r.inflight[ref] = call
 	r.mu.Unlock()
 
+	var object IndirectObject
+	var resolveErr error
 	entry, ok := r.xref.Entries[ref.ObjectNumber]
-	if !ok {
-		return IndirectObject{}, fmt.Errorf("object %d is absent from xref", ref.ObjectNumber)
-	}
-	if entry.Kind != XRefInUse {
-		return IndirectObject{}, fmt.Errorf("object %d is free in xref", ref.ObjectNumber)
-	}
-	if entry.Generation != ref.Generation {
-		return IndirectObject{}, fmt.Errorf("object %d generation mismatch: xref=%d reference=%d", ref.ObjectNumber, entry.Generation, ref.Generation)
-	}
-	if entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 || entry.Offset > uint64(^uint(0)>>1) {
-		return IndirectObject{}, fmt.Errorf("object %d offset %d is outside file", ref.ObjectNumber, entry.Offset)
-	}
-
-	object, err := r.readObject(ref, entry.Offset)
-	if err != nil {
-		return IndirectObject{}, err
+	switch {
+	case !ok:
+		resolveErr = fmt.Errorf("object %d is absent from xref", ref.ObjectNumber)
+	case entry.Kind != XRefInUse:
+		resolveErr = fmt.Errorf("object %d is free in xref", ref.ObjectNumber)
+	case entry.Generation != ref.Generation:
+		resolveErr = fmt.Errorf("object %d generation mismatch: xref=%d reference=%d", ref.ObjectNumber, entry.Generation, ref.Generation)
+	case entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 || entry.Offset > uint64(^uint(0)>>1):
+		resolveErr = fmt.Errorf("object %d offset %d is outside file", ref.ObjectNumber, entry.Offset)
+	default:
+		object, resolveErr = r.readObject(ref, entry.Offset)
 	}
 
-	// Another goroutine may have resolved and cached this reference while this
-	// goroutine was reading. Prefer the canonical cached value in that case.
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	if element, ok := r.cache[ref]; ok {
-		r.lru.MoveToFront(element)
-		return element.Value.(cachedObject).object, nil
+	if resolveErr == nil {
+		if element, ok := r.cache[ref]; ok {
+			r.lru.MoveToFront(element)
+			object = element.Value.(cachedObject).object
+		} else {
+			r.cacheObject(ref, object)
+		}
 	}
-	r.cacheObject(ref, object)
-	return object, nil
+	call.object = object
+	call.err = resolveErr
+	delete(r.inflight, ref)
+	close(call.done)
+	r.mu.Unlock()
+	return object, resolveErr
 }
 
 func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObject, error) {
