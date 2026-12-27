@@ -8,27 +8,30 @@ import (
 
 // Options bounds content-stream tokenization and operation construction.
 type Options struct {
-	MaxTokenBytes  int
-	MaxDepth       int
-	MaxOperands    int
-	MaxOperations  int
-	MaxObjects     int
+	MaxTokenBytes       int
+	MaxInlineImageBytes int
+	MaxDepth            int
+	MaxOperands         int
+	MaxOperations       int
+	MaxObjects          int
 }
 
 // Operation is one content-stream operator and its preceding operands.
 // Offset is the byte offset of the operator token in the supplied stream.
+// Inline-image fields are populated only for the BI operation.
 type Operation struct {
-	Name     string
-	Operands []syntax.Object
-	Offset   int
+	Name                   string
+	Operands               []syntax.Object
+	Offset                 int
+	InlineImageDictionary  syntax.Dictionary
+	InlineImageData        []byte
 }
 
 // Parse converts a decoded PDF content stream into operator records.
-// Inline images (BI/ID/EI) are rejected explicitly until their binary-aware
-// parser is implemented. Unknown operators are retained for forward
-// compatibility and can be handled by a later interpreter.
+// Inline image data is retained as opaque bytes and is not decoded here.
 func Parse(data []byte, opts Options) ([]Operation, error) {
 	if opts.MaxTokenBytes <= 0 { opts.MaxTokenBytes = 16 << 20 }
+	if opts.MaxInlineImageBytes <= 0 { opts.MaxInlineImageBytes = 64 << 20 }
 	if opts.MaxDepth <= 0 { opts.MaxDepth = 64 }
 	if opts.MaxOperands <= 0 { opts.MaxOperands = 4096 }
 	if opts.MaxOperations <= 0 { opts.MaxOperations = 1 << 20 }
@@ -56,7 +59,13 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands = append(operands, syntax.Null{})
 			case "BI":
-				return nil, fmt.Errorf("inline image at byte %d is not supported by the content parser", token.Offset)
+				if len(operands) != 0 {
+					return nil, fmt.Errorf("inline image BI at byte %d has %d preceding operands", token.Offset, len(operands))
+				}
+				dictionary, imageData, err := p.inlineImage(token.Offset)
+				if err != nil { return nil, err }
+				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d", opts.MaxOperations) }
+				operations = append(operations, Operation{Name: "BI", Offset: token.Offset, InlineImageDictionary: dictionary, InlineImageData: imageData})
 			default:
 				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d", opts.MaxOperations) }
 				copyOperands := append([]syntax.Object(nil), operands...)
@@ -66,7 +75,7 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 		default:
 			value, err := p.value(token, 0)
 			if err != nil { return nil, err }
-			if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d before byte %d", opts.MaxOperands, token.Offset) }
+			if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d", opts.MaxOperands) }
 			operands = append(operands, value)
 		}
 	}
@@ -74,18 +83,42 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 
 type parser struct {
 	lexer *syntax.Lexer
-	opts  Options
+	opts Options
 	objects int
 }
 
-func (p *parser) next() (syntax.Token, error) {
-	return p.lexer.Next()
-}
+func (p *parser) next() (syntax.Token, error) { return p.lexer.Next() }
 
 func (p *parser) addObject(offset int) error {
 	p.objects++
 	if p.objects > p.opts.MaxObjects { return fmt.Errorf("content object limit exceeds %d at byte %d", p.opts.MaxObjects, offset) }
 	return nil
+}
+
+func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
+	dictionary := make(syntax.Dictionary)
+	for {
+		key, err := p.next()
+		if err != nil { return nil, nil, err }
+		if key.Kind == syntax.TokenKeyword && string(key.Raw) == "ID" {
+			data, err := p.lexer.ReadInlineImageData(p.opts.MaxInlineImageBytes)
+			if err != nil { return nil, nil, fmt.Errorf("inline image at byte %d: %w", offset, err) }
+			return dictionary, data, nil
+		}
+		if key.Kind == syntax.TokenEOF { return nil, nil, fmt.Errorf("inline image at byte %d has no ID operator", offset) }
+		if key.Kind != syntax.TokenName { return nil, nil, fmt.Errorf("inline image dictionary key must be a name at byte %d", key.Offset) }
+		if len(dictionary) >= p.opts.MaxOperands { return nil, nil, fmt.Errorf("inline image dictionary entry limit exceeds %d at byte %d", p.opts.MaxOperands, offset) }
+		name := string(key.Bytes)
+		if _, exists := dictionary[name]; exists { return nil, nil, fmt.Errorf("duplicate inline image dictionary key %q at byte %d", name, key.Offset) }
+		valueToken, err := p.next()
+		if err != nil { return nil, nil, err }
+		if valueToken.Kind == syntax.TokenEOF || valueToken.Kind == syntax.TokenKeyword && string(valueToken.Raw) == "ID" {
+			return nil, nil, fmt.Errorf("inline image dictionary key %q has no value at byte %d", name, key.Offset)
+		}
+		value, err := p.value(valueToken, 0)
+		if err != nil { return nil, nil, fmt.Errorf("inline image dictionary key %q: %w", name, err) }
+		dictionary[name] = value
+	}
 }
 
 func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
