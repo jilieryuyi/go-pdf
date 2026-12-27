@@ -4868,3 +4868,13 @@ No source implementation is considered integrated merely because it appears in t
 - Validate maxZones as one or two, rejecting malformed profile metadata before outline processing.
 - Add field-decoding assertions and malformed maxZones coverage; keep glyph-by-glyph maxima comparison as a subsequent validation step.
 - Status: implementation, regression tests, and architecture documentation committed; runtime tests reported by the user as passing before this batch, not rerun in the editing environment.
+
+
+### 279. Cross-validate decoded TrueType glyphs against maxp maxima
+
+- Parse each non-empty simple glyph during embedded-font validation and compare actual points, contours, and instruction bytes with maxp 1.0 declarations.
+- Parse composite component records and compare direct component count and instruction bytes with maxComponentElements and maxSizeOfInstructions.
+- Reject resource-profile under-declarations before retaining an embedded font program; preserve bounded glyph and table reads.
+- Keep expanded composite point/contour totals and recursive component depth as a distinct follow-up requiring component graph expansion.
+- Add regressions for understated simple point/contour limits, understated composite component limits, and valid declared maxima.
+- Status: implementation, integration, tests, and documentation committed; full-suite execution awaits user confirmation.
