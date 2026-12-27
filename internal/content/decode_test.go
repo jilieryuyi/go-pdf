@@ -128,3 +128,22 @@ func TestDecodeWithBudgetReleasesOnReservationFailure(t *testing.T) {
 	}
 	if used != 0 { t.Fatalf("budget leaked %d bytes", used) }
 }
+
+
+func TestDecodeWithBudgetReservesBeforeFlateAllocation(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("not decoded when reservation fails")); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	calls := 0
+	wantErr := errors.New("document decoded-byte budget exhausted")
+	reserve := func(n int64) (func(), error) {
+		calls++
+		if n != 65 { t.Fatalf("reserved bytes = %d, want limit plus overflow-detection byte (65)", n) }
+		return nil, wantErr
+	}
+	if _, err := DecodeWithBudget(encoded.Bytes(), []Filter{{Name:"FlateDecode"}}, 64, reserve); !errors.Is(err, wantErr) {
+		t.Fatalf("DecodeWithBudget error = %v, want reservation error", err)
+	}
+	if calls != 1 { t.Fatalf("reservation calls = %d, want 1", calls) }
+}
