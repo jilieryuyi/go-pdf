@@ -229,3 +229,46 @@ func TestGlyphPaintForRenderingMode(t *testing.T) {
 		t.Fatal("invalid rendering mode was accepted")
 	}
 }
+
+func TestAppendInvisibleTextCommandPreservesMetadataWithoutOutline(t *testing.T) {
+	code := []byte{0x00, 0x25}
+	event := TextGlyphEvent{
+		FontResource: "FInvisible",
+		Glyph: DecodedTextGlyph{Code: code, CID: 37, GID: 12, Unicode: "A", HasUnicode: true},
+		FontSize: 11, WritingMode: 0, RenderingMode: 3,
+		DeviceGlyphOrigin: geometry.Point{X: 42, Y: 19},
+	}
+	transform := geometry.Matrix{A: 2, D: -2, E: 5, F: 80}
+	list := &display.List{}
+	appendInvisibleTextCommand(list, event, transform)
+	if list.Len() != 1 {
+		t.Fatalf("command count = %d, want 1", list.Len())
+	}
+	command := list.Commands[0]
+	if command.Kind != display.KindText || command.Glyph == nil {
+		t.Fatalf("unexpected command: %#v", command)
+	}
+	glyph := command.Glyph
+	if glyph.FontResource != "FInvisible" || glyph.CID != 37 || glyph.GID != 12 || glyph.Unicode != "A" || !glyph.HasUnicode {
+		t.Fatalf("glyph identity metadata was not preserved: %#v", glyph)
+	}
+	if glyph.FontSize != 11 || glyph.WritingMode != 0 || glyph.RenderingMode != 3 || glyph.Fill || glyph.Stroke {
+		t.Fatalf("invisible glyph paint metadata = %#v", glyph)
+	}
+	if len(glyph.Segments) != 0 {
+		t.Fatalf("invisible glyph unexpectedly requires outline segments: %#v", glyph.Segments)
+	}
+	if len(glyph.Code) != len(code) || glyph.Code[0] != code[0] || glyph.Code[1] != code[1] {
+		t.Fatalf("source character code was not copied: %v", glyph.Code)
+	}
+	code[0] = 0xff
+	if glyph.Code[0] != 0 {
+		t.Fatal("glyph retained caller-owned character-code storage")
+	}
+	if command.Bounds.Min != event.DeviceGlyphOrigin || command.Bounds.Max != event.DeviceGlyphOrigin {
+		t.Fatalf("invisible glyph bounds = %#v", command.Bounds)
+	}
+	if command.Transform != transform {
+		t.Fatalf("page transform = %#v, want %#v", command.Transform, transform)
+	}
+}
