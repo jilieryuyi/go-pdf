@@ -973,8 +973,11 @@ the implied midpoint between consecutive off-curve points, including across
 the contour boundary. Coordinates remain in font design units; implied
 midpoints use floating-point half units. Composite glyphs can first be
 expanded with `ExpandTrueTypeGlyph`, then passed through this same path
-converter. Conversion to a target renderer's curve representation remains a
-separate stage.
+converter. `TrueTypePath.Bounds` computes axis-aligned bounds including
+interior extrema of quadratic segments, and `TrueTypePath.Transform` applies
+a finite affine matrix to a defensive copy while preserving fractional
+design-unit coordinates. Conversion to a target renderer's curve
+representation remains a separate stage.
 
 
 ## TrueType composite component records
