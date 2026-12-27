@@ -4328,3 +4328,12 @@ No source implementation is considered integrated merely because it appears in t
 - Cover a 90-degree text rotation where the local horizontal axis maps into device Y, requiring the composed `B` coefficient to carry the horizontal scale.
 - Correct the transformed-point expectation to match the affine composition and retain the separate vertical-writing scale regression.
 - Status: corrected focused regression and architecture contract committed; full Go test execution remains unverified in this GitHub-only editing session.
+
+
+### 217. Reject text-clipping glyph modes until DisplayList models clipping
+
+- Support direct glyph painting modes 0-3 with explicit fill/stroke flags.
+- Reject modes 4-7 because their text-outline clipping effect cannot currently be represented by DisplayList; do not silently degrade their semantics.
+- Reject out-of-range rendering-mode values defensively.
+- Add table-driven tests for all eight PDF rendering modes and invalid values.
+- Status: implementation, regression tests, and architecture boundary documentation committed; local Go execution remains unavailable in this GitHub-only session.
