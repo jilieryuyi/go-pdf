@@ -106,7 +106,8 @@ func (p *TrueTypePath) Bounds() (TrueTypePathBounds, bool) {
 			}
 			current = segment.End
 		case TrueTypePathQuadratic:
-			if !active || !include(segment.End) || !includeQuadraticExtrema(&bounds, &havePoint, current, segment.Control, segment.End) {
+			if !active || !isFiniteTrueType(segment.Control.X) || !isFiniteTrueType(segment.Control.Y) ||
+				!include(segment.End) || !includeQuadraticExtrema(&bounds, &havePoint, current, segment.Control, segment.End) {
 				return TrueTypePathBounds{}, false
 			}
 			current = segment.End
