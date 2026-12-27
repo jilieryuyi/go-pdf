@@ -883,3 +883,46 @@ func TestPointOnStrokeSegmentRoundEndCapRejectsOutsideAtExtremeScale(t *testing.
 		t.Fatal("accepted a point outside the round end cap when squared distances overflow")
 	}
 }
+
+
+func TestPointOnStrokeSegmentRejectsOverflowingProjectionOutsideFiniteSegment(t *testing.T) {
+	segment := strokeSegment{
+		a: geometry.Point{X: -1.7e308, Y: 0},
+		b: geometry.Point{X: -1.6e308, Y: 0},
+		length: 1e307, dx: 1, dy: 0,
+	}
+	point := geometry.Point{X: 1.7e308, Y: 0}
+	for _, cap := range []int{LineCapButt, LineCapSquare, LineCapRound} {
+		if pointOnStrokeSegment(point, segment, 1e307, cap, true, true) {
+			t.Fatalf("cap %d accepted a point whose projection exceeds the finite segment and cap extension", cap)
+		}
+	}
+}
+
+func TestPointOnStrokeSegmentPreservesOrdinaryCapBoundaries(t *testing.T) {
+	segment := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{X: 10},
+		length: 10, dx: 1, dy: 0,
+	}
+	cases := []struct {
+		name string
+		point geometry.Point
+		cap int
+		want bool
+	}{
+		{"butt_inside", geometry.Point{X: 0, Y: 0.5}, LineCapButt, true},
+		{"butt_before_start", geometry.Point{X: -0.1, Y: 0}, LineCapButt, false},
+		{"square_extension", geometry.Point{X: -0.5, Y: 0}, LineCapSquare, true},
+		{"square_beyond_extension", geometry.Point{X: -0.6, Y: 0}, LineCapSquare, false},
+		{"round_corner", geometry.Point{X: -0.6, Y: 0.6}, LineCapRound, true},
+		{"round_outside", geometry.Point{X: -0.8, Y: 0.8}, LineCapRound, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := pointOnStrokeSegment(tc.point, segment, 0.5, tc.cap, true, false)
+			if got != tc.want {
+				t.Fatalf("pointOnStrokeSegment(%+v, cap %d) = %v, want %v", tc.point, tc.cap, got, tc.want)
+			}
+		})
+	}
+}
