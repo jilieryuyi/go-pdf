@@ -6,7 +6,7 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
-// RasterizePathFillRGBA rasterizes one path's fill coverage and composites its
+// RasterizePathFillRGBA rasterizes a path's fill coverage and composites its
 // solid RGBA paint into a tightly packed tile buffer. dst must contain exactly
 // tile.Width*tile.Height*4 bytes and mask exactly tile.Width*tile.Height bytes.
 // Both buffers are caller-owned; no full-tile scratch allocation is performed.
