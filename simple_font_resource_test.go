@@ -205,10 +205,18 @@ func minimalSimpleFontTrueTypeProgram() []byte {
 	head := make([]byte, 54)
 	binary.BigEndian.PutUint32(head[12:16], 0x5F0F3CF5)
 	binary.BigEndian.PutUint16(head[18:20], 1000)
+	// The font-wide bounds must contain GID 1's [0,0,100,100] box.
+	binary.BigEndian.PutUint16(head[40:42], 100)
+	binary.BigEndian.PutUint16(head[42:44], 100)
 	tables["head"] = head
 	maxp := make([]byte, 32)
 	binary.BigEndian.PutUint32(maxp[0:4], 0x00010000)
 	binary.BigEndian.PutUint16(maxp[4:6], 2)
+	// Supply a valid maxp 1.0 profile for the simple two-point glyph below.
+	binary.BigEndian.PutUint16(maxp[6:8], 2)   // maxPoints
+	binary.BigEndian.PutUint16(maxp[8:10], 1)  // maxContours
+	binary.BigEndian.PutUint16(maxp[14:16], 2) // maxZones
+	binary.BigEndian.PutUint16(maxp[26:28], 32) // maxSizeOfInstructions
 	tables["maxp"] = maxp
 	hhea := make([]byte, 36)
 	binary.BigEndian.PutUint32(hhea[0:4], 0x00010000)
