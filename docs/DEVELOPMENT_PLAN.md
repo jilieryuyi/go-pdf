@@ -3036,3 +3036,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Added coverage for a zero-length read at the exact end of the source, preserving the `io.ReaderAt` contract.
 - Reformatted `document.go` to make lifecycle locking, ownership, and EOF handling auditable; behavior is otherwise unchanged.
 - Full-suite CI remains queued on the current GitHub runner and must be observed before claiming test success.
+
+
+## 81. XRef stream, content budget, and nested clip regression fixes
+
+- Corrected the XRef stream test fixture so the first free entry's generation bytes align with `/W [1 4 2]`; parser field decoding was not the source of the reported offset.
+- Increased the page graphics-state trace test's aggregate decoded-byte allowance to cover both content streams. The production decoder's strict budget enforcement remains unchanged.
+- Adjusted cumulative clip trace snapshots: the first clip establishes the baseline; each later clip path is recorded against the prior active clip and becomes active for subsequent paths. The clip stack remains saved/restored by `q`/`Q`.
+- The reported failures are addressed in source/tests, but the complete 9-failure report must be rerun; no local full-suite execution is claimed.
