@@ -39,15 +39,15 @@ type cidRange struct {
 // CMap stores source-code mappings without expanding range mappings.
 // Its exported methods are read-only; parsed byte slices are owned by the CMap.
 type CMap struct {
-	name            string
-	baseName        string
-	writingMode     int
-	writingModeSet  bool
-	codeSpaces      []CMapCodeSpace
-	unicode    map[string]string
-	uRanges    []unicodeRange
-	cids       map[string]uint32
-	cidRanges  []cidRange
+	name           string
+	baseName       string
+	writingMode    int
+	writingModeSet bool
+	codeSpaces     []CMapCodeSpace
+	unicode        map[string]string
+	uRanges        []unicodeRange
+	cids           map[string]uint32
+	cidRanges      []cidRange
 }
 
 // Name returns the CMap's CMapName, if present.
