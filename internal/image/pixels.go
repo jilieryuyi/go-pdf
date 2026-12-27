@@ -22,7 +22,21 @@ func ConvertInlineSamples(spec InlineSpec, dictionary syntax.Dictionary, samples
 	if spec.Width <= 0 || spec.Height <= 0 || spec.BitsPerComponent != 1 && spec.BitsPerComponent != 2 && spec.BitsPerComponent != 4 && spec.BitsPerComponent != 8 && spec.BitsPerComponent != 16 {
 		return nil, fmt.Errorf("invalid inline image sample specification")
 	}
-	if int64(len(samples)) != spec.SampleBytes || spec.RowBytes <= 0 || int64(spec.Height) > math.MaxInt64/spec.RowBytes || spec.RowBytes*int64(spec.Height) != spec.SampleBytes {
+	expectedComponents := 0
+	switch spec.ColorSpace {
+	case "DeviceGray": expectedComponents = 1
+	case "DeviceRGB": expectedComponents = 3
+	case "DeviceCMYK": expectedComponents = 4
+	case "Indexed": expectedComponents = 1
+	default: return nil, fmt.Errorf("unsupported inline image pixel color space %q", spec.ColorSpace)
+	}
+	if spec.Components != expectedComponents {
+		return nil, fmt.Errorf("inline image component count %d does not match %s", spec.Components, spec.ColorSpace)
+	}
+	rowBits := int64(spec.Width) * int64(expectedComponents) * int64(spec.BitsPerComponent)
+	expectedRowBytes := rowBits / 8
+	if rowBits%8 != 0 { expectedRowBytes++ }
+	if spec.RowBytes != expectedRowBytes || spec.SampleBytes < 0 || int64(len(samples)) != spec.SampleBytes || int64(spec.Height) > math.MaxInt64/spec.RowBytes || spec.RowBytes*int64(spec.Height) != spec.SampleBytes {
 		return nil, fmt.Errorf("inline image sample length does not match specification")
 	}
 	if opts.MaxPixelBytes <= 0 {
@@ -74,7 +88,7 @@ func ConvertInlineSamples(spec InlineSpec, dictionary syntax.Dictionary, samples
 					rgba[0] = unitByte(1-math.Min(1,c+k)); rgba[1] = unitByte(1-math.Min(1,m+k)); rgba[2] = unitByte(1-math.Min(1,yy+k))
 				}
 			case "DeviceGray", "DeviceRGB", "DeviceCMYK":
-				values := make([]float64, spec.Components)
+				var values [4]float64
 				for component := 0; component < spec.Components; component++ {
 					raw, readErr := packedSample(row, x, component, spec.Components, spec.BitsPerComponent)
 					if readErr != nil { return nil, readErr }
