@@ -127,3 +127,22 @@ func TestTrueTypePathBoundsQuadraticExtremaAvoidIntermediateOverflow(t *testing.
 	}
 }
 
+func TestTrueTypePathTransformRecoversFiniteCancellationAfterOverflow(t *testing.T) {
+	path := &TrueTypePath{Segments: []TrueTypePathSegment{
+		{Kind: TrueTypePathMove, End: TrueTypePathPoint{X: 2, Y: 2}},
+		{Kind: TrueTypePathLine, End: TrueTypePathPoint{X: 3, Y: 3}},
+		{Kind: TrueTypePathClose},
+	}}
+	transformed, err := path.Transform(TrueTypePathTransform{
+		A: 1e308, B: 1e308, C: -1e308, D: -1e308,
+	})
+	if err != nil {
+		t.Fatalf("finite cancellation should be preserved: %v", err)
+	}
+	for i, segment := range transformed.Segments[:2] {
+		if segment.End != (TrueTypePathPoint{}) {
+			t.Fatalf("segment %d transformed to %+v; want origin", i, segment.End)
+		}
+	}
+}
+
