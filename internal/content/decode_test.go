@@ -133,7 +133,7 @@ func packPDFLZWCodes(codes []int, earlyChange int) []byte {
 }
 
 func TestDecodeLZWMatchesStandardLibraryForEarlyChangeZero(t *testing.T) {
-	want := bytes.Repeat([]byte("independent LZW oracle "), 80)
+	want := bytes.Repeat([]byte("independent LZW oracle "), 300)
 	var encoded bytes.Buffer
 	writer := lzw.NewWriter(&encoded, lzw.MSB, 8)
 	if _, err := writer.Write(want); err != nil { t.Fatal(err) }
