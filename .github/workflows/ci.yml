@@ -30,20 +30,20 @@ jobs:
         shell: bash
         run: |
           printf 'Initial PWD=%s\n' "$PWD"
-          printf 'GITHUB_WORKSPACE=%s\n' "$GITHUB_WORKSPACE"
-          if [[ ! -d "$GITHUB_WORKSPACE" ]]; then
-            printf 'ERROR: GITHUB_WORKSPACE is not a directory: %s\n' "$GITHUB_WORKSPACE"
+          printf 'GITHUB_WORKSPACE=%s\\n' "${GITHUB_WORKSPACE:-<unset>}"
+          if [[ ! -d . ]]; then
+            printf 'ERROR: runner current directory is not accessible: %s\\n' "$PWD"
             exit 1
           fi
-          if [[ ! -f "$GITHUB_WORKSPACE/go.mod" ]]; then
-            printf 'ERROR: go.mod is missing under GITHUB_WORKSPACE: %s\n' "$GITHUB_WORKSPACE"
-            ls -la "$GITHUB_WORKSPACE"
+          if [[ ! -f go.mod ]]; then
+            printf 'ERROR: go.mod is missing from runner current directory: %s\\n' "$PWD"
+            ls -la .
             exit 1
           fi
           printf 'Repository root: '
-          git -C "$GITHUB_WORKSPACE" rev-parse --show-toplevel
+          git rev-parse --show-toplevel
           printf 'Tracked Go files: '
-          git -C "$GITHUB_WORKSPACE" ls-files -- '*.go' | wc -l
+          git ls-files -- '*.go' | wc -l
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ matrix.go }}
