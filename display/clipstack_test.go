@@ -1,0 +1,40 @@
+package display
+
+import (
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+func TestClipStackIntersectsSuccessivePaths(t *testing.T) {
+	first:=&Path{Clip:true,Contours:[]Contour{{Points:[]geometry.Point{{0,0},{10,0},{10,10},{0,10}}}}}
+	second:=&Path{Clip:true,Contours:[]Contour{{Points:[]geometry.Point{{5,0},{15,0},{15,10},{5,10}}}}}
+	stack:=NewClipStack(4)
+	if !stack.ContainsPoint(geometry.Point{2,5}) { t.Fatal("empty clip stack should be unrestricted") }
+	if err:=stack.Push(first);err!=nil{t.Fatal(err)}
+	if err:=stack.Push(second);err!=nil{t.Fatal(err)}
+	if stack.Len()!=2 { t.Fatalf("clip depth=%d, want 2",stack.Len()) }
+	if !stack.ContainsPoint(geometry.Point{7,5}) { t.Fatal("intersection point rejected") }
+	if stack.ContainsPoint(geometry.Point{2,5}) || stack.ContainsPoint(geometry.Point{12,5}) {
+		t.Fatal("point outside one of the active clips was accepted")
+	}
+}
+
+func TestClipStackSnapshotsAndReset(t *testing.T) {
+	source:=&Path{Clip:true,Contours:[]Contour{{Points:[]geometry.Point{{0,0},{10,0},{10,10},{0,10}}}}}
+	stack:=NewClipStack(1)
+	if err:=stack.Push(source);err!=nil{t.Fatal(err)}
+	source.Contours[0].Points[0]=geometry.Point{100,100}
+	if !stack.ContainsPoint(geometry.Point{5,5}) { t.Fatal("source mutation changed stored clip snapshot") }
+	stack.Reset()
+	if stack.Len()!=0 || !stack.ContainsPoint(geometry.Point{500,500}) { t.Fatal("reset did not restore unrestricted clip") }
+}
+
+func TestClipStackRejectsInvalidPushAndDepth(t *testing.T) {
+	stack:=NewClipStack(1)
+	if err:=stack.Push(&Path{Fill:true});err==nil{t.Fatal("non-clip path accepted")}
+	clip:=&Path{Clip:true,Contours:[]Contour{{Points:[]geometry.Point{{0,0},{1,0},{1,1}}}}}
+	if err:=stack.Push(clip);err!=nil{t.Fatal(err)}
+	if err:=stack.Push(clip);err==nil{t.Fatal("clip depth limit ignored")}
+	if (*ClipStack)(nil).ContainsPoint(geometry.Point{}) { t.Fatal("nil stack must not contain points") }
+}
