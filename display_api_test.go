@@ -1,0 +1,38 @@
+package pdf
+
+import (
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/display"
+)
+
+func TestPathPaintFlattenImplicitlyClosesFillContours(t *testing.T) {
+	path:=PathPaint{Fill:true,Segments:[]PathSegment{
+		{Kind:PathMove,Points:[3]geometry.Point{{1,2}}},
+		{Kind:PathLine,Points:[3]geometry.Point{{5,2}}},
+	}}
+	got,err:=path.Flatten(0.1,10)
+	if err!=nil{t.Fatal(err)}
+	if len(got.Contours)!=1||!got.Contours[0].Closed{t.Fatalf("fill contour was not implicitly closed: %#v",got)}
+}
+
+func TestDisplayListFromPathsBuildsBoundsAndPaintSemantics(t *testing.T) {
+	paths:=[]PathPaint{{Stroke:true,Fill:true,EvenOdd:true,Clip:true,ClipEvenOdd:true,Segments:[]PathSegment{
+		{Kind:PathMove,Points:[3]geometry.Point{{2,3}}},
+		{Kind:PathLine,Points:[3]geometry.Point{{12,23}}},
+	}}}
+	got,err:=displayListFromPaths(paths,0.1,10)
+	if err!=nil{t.Fatal(err)}
+	if got.Len()!=1{t.Fatalf("command count = %d",got.Len())}
+	cmd:=got.Commands[0]
+	if cmd.Kind!=display.KindPath||cmd.Path==nil{t.Fatalf("unexpected command: %#v",cmd)}
+	if cmd.Bounds.Min!=(geometry.Point{2,3})||cmd.Bounds.Max!=(geometry.Point{12,23}){t.Fatalf("bounds: %#v",cmd.Bounds)}
+	if !cmd.Path.Stroke||!cmd.Path.Fill||!cmd.Path.EvenOdd||!cmd.Path.Clip||!cmd.Path.ClipEvenOdd{t.Fatalf("paint semantics: %#v",cmd.Path)}
+	if !cmd.Path.Contours[0].Closed{t.Fatal("clipping contour must be implicitly closed")}
+}
+
+func TestDisplayListFromPathsRejectsInvalidFlattenOptions(t *testing.T) {
+	paths:=[]PathPaint{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{0,0}}}}}}
+	if _,err:=displayListFromPaths(paths,0,10);err==nil{t.Fatal("expected invalid tolerance error")}
+}
