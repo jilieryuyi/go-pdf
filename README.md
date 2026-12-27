@@ -33,8 +33,9 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 - `geometry`: points, rectangles, affine transforms, and inverse transforms.
 - `display`: page-scoped backend-neutral command representation.
 - `internal/syntax`: byte-oriented Lexer, PDF primitive/composite objects,
-  bounded Parser, references, indirect objects, and direct-`/Length` raw
-  Stream parsing (Filter decoding and indirect Length resolution remain pending).
+  bounded Parser, references, indirect objects, direct-`/Length` raw
+  Stream parsing, and classic XRef table parsing (XRef streams and revision
+  chains remain pending).
 - GitHub Actions: Linux, Windows, and macOS test/vet matrix.
 
 ## Quick start (foundation API)
