@@ -132,7 +132,7 @@ func ParseSimpleEncoding(value syntax.Object, defaultBase Encoding) (*SimpleEnco
 				case syntax.Name:
 					if code < 0 { return nil, fmt.Errorf("simple font /Differences item %d has a glyph name before a character code", index) }
 					if code > 255 { return nil, fmt.Errorf("simple font /Differences item %d exceeds character code 255", index) }
-					if len(differences) == 0 || differences[len(differences)-1].FirstCode+byte(len(differences[len(differences)-1].GlyphNames)) != byte(code) {
+					if len(differences) == 0 || int(differences[len(differences)-1].FirstCode)+len(differences[len(differences)-1].GlyphNames) != code {
 						differences = append(differences, EncodingDifference{FirstCode: byte(code)})
 					}
 					differences[len(differences)-1].GlyphNames = append(differences[len(differences)-1].GlyphNames, string(name))
