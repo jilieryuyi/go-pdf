@@ -114,11 +114,11 @@ func TestParseTrueTypeCompositeGlyphRejectsMalformedRecords(t *testing.T) {
 		data []byte
 		opts TrueTypeCompositeOptions
 	}{
-		{"truncated component header", append(make([]byte, 10), 1, 2)},
-		{"truncated arguments", compositeGlyphFixture(trueTypeCompositeArgWords, 1, []byte{0}, nil, nil)},
-		{"conflicting transforms", compositeGlyphFixture(trueTypeCompositeHaveScale|trueTypeCompositeHaveMatrix, 1, []byte{0, 0}, nil, nil)},
-		{"reserved flags", compositeGlyphFixture(0x4000, 1, []byte{0, 0}, nil, nil)},
-		{"component limit", compositeGlyphFixture(trueTypeCompositeMore, 1, []byte{0, 0}, nil, nil)},
+		{name: "truncated component header", data: append(make([]byte, 10), 1, 2)},
+		{name: "truncated arguments", data: compositeGlyphFixture(trueTypeCompositeArgWords, 1, []byte{0}, nil, nil)},
+		{name: "conflicting transforms", data: compositeGlyphFixture(trueTypeCompositeHaveScale|trueTypeCompositeHaveMatrix, 1, []byte{0, 0}, nil, nil)},
+		{name: "reserved flags", data: compositeGlyphFixture(0x4000, 1, []byte{0, 0}, nil, nil)},
+		{name: "component limit", data: compositeGlyphFixture(trueTypeCompositeMore, 1, []byte{0, 0}, nil, nil)},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
