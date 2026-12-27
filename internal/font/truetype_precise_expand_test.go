@@ -438,14 +438,18 @@ func TestExpandTrueTypeGlyphPreciseWithMetricsTransformsSelectedComponentPhantom
 
 func TestExpandTrueTypeGlyphPreciseWithMetricsSupportsPointAttachedSelectedComponentPhantoms(t *testing.T) {
 	child := simpleGlyphFixture()
-	first := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 0, []byte{0, 0, 0, 4}, nil)
+	base := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 4}, nil)
+	first := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 1, []byte{0, 0, 0, 0}, nil)
 	selected := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeUseMyMetrics|trueTypeCompositeHaveScale, 0, []byte{0, 1, 0, 1}, []int16{8192})
 	parent := append(first, selected[10:]...)
-	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	sfnt, loca := makeExpansionFixture(t, child, base, parent)
 	metrics, err := ParseTrueTypeMetrics(sfnt)
 	if err != nil { t.Fatal(err) }
-	_, metric, err := ExpandTrueTypeGlyphPreciseWithMetrics(sfnt, loca, metrics, 1, TrueTypeGlyphExpansionOptions{})
+	glyph, metric, err := ExpandTrueTypeGlyphPreciseWithMetrics(sfnt, loca, metrics, 2, TrueTypeGlyphExpansionOptions{})
 	if err != nil { t.Fatal(err) }
+	if len(glyph.Points) != 4 || glyph.Points[2] != glyph.Points[1] {
+		t.Fatalf("precise point-attached component outline points = %+v; selected point must align with the preceding nested component", glyph.Points)
+	}
 	if metric.AdvanceWidth != 250 || metric.LeftSideBearing != -5 {
 		t.Fatalf("precise point-attached phantom metric = %+v; want advance 250 and lsb -5", metric)
 	}
