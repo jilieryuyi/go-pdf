@@ -410,3 +410,14 @@ func TestPlaceTrueTypePreciseComponentScaledOffsetUsesFullMatrix(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if len(placed) != 1 || math.Abs(placed[0].X-40.5) > 1e-9 || math.Abs(placed[0].Y-71.5) > 1e-9 { t.Fatalf("full-matrix scaled offset = %+v; want (40.5,71.5)", placed) }
 }
+
+func TestExpandTrueTypeGlyphPreciseWithMetricsRejectsLocaMetricsGlyphCountMismatch(t *testing.T) {
+	child := simpleGlyphFixture()
+	sfnt, loca := makeExpansionFixture(t, child, nil, nil)
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil { t.Fatal(err) }
+	metrics.Maxp.NumGlyphs++
+	if _, _, err := ExpandTrueTypeGlyphPreciseWithMetrics(sfnt, loca, metrics, 0, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected loca/maxp glyph-count mismatch to be rejected")
+	}
+}

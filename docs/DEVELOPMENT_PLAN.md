@@ -5006,3 +5006,11 @@ No source implementation is considered integrated merely because it appears in t
 - Verify both public expansion paths consistently propagate composite parser rejection for these malformed encodings.
 - Preserve parser-level focused coverage while ensuring the recursive expansion entry points cannot bypass validation.
 - Status: shared expansion regression matrix and plan entry committed; runtime verification reported separately.
+
+### 295. Cross-validate TrueType metrics and loca glyph counts
+
+- Require metric-aware integer and precise expansion entry points to verify that loca glyph count matches maxp.numGlyphs before resolving any GID.
+- Share one validation helper so both APIs reject mismatched parser inputs with the same diagnostic.
+- Add regressions for both public metric-aware expansion APIs.
+- Status: implementation, regression tests, and documentation committed; runtime verification not performed in this editing environment.
+

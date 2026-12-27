@@ -7,6 +7,16 @@ import "fmt"
 // callers should use for the composite glyph's advance and side bearing.
 // The existing ExpandTrueTypeGlyph API remains available when metrics are
 // managed separately.
+func validateTrueTypeMetricsLoca(metrics *TrueTypeMetrics, loca *TrueTypeLoca) error {
+	if metrics == nil || loca == nil {
+		return fmt.Errorf("TrueType metrics and loca are required")
+	}
+	if loca.GlyphCount() != metrics.Maxp.NumGlyphs {
+		return fmt.Errorf("TrueType loca glyph count %d does not match metrics maxp glyph count %d", loca.GlyphCount(), metrics.Maxp.NumGlyphs)
+	}
+	return nil
+}
+
 func ExpandTrueTypeGlyphWithMetrics(
 	sfnt *SFNT,
 	loca *TrueTypeLoca,
@@ -16,6 +26,9 @@ func ExpandTrueTypeGlyphWithMetrics(
 ) (*TrueTypeGlyph, TrueTypeGlyphMetric, error) {
 	if sfnt == nil || loca == nil || metrics == nil {
 		return nil, TrueTypeGlyphMetric{}, fmt.Errorf("TrueType metric-aware expansion requires SFNT, loca, and metrics")
+	}
+	if err := validateTrueTypeMetricsLoca(metrics, loca); err != nil {
+		return nil, TrueTypeGlyphMetric{}, err
 	}
 	if _, ok := metrics.GlyphMetric(gid); !ok {
 		return nil, TrueTypeGlyphMetric{}, fmt.Errorf("TrueType glyph ID %d has no horizontal metric", gid)

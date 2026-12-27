@@ -224,6 +224,9 @@ func ExpandTrueTypeGlyphPreciseWithMetrics(
 	if sfnt == nil || loca == nil || metrics == nil {
 		return nil, TrueTypeGlyphMetric{}, fmt.Errorf("TrueType precise metric-aware expansion requires SFNT, loca, and metrics")
 	}
+	if err := validateTrueTypeMetricsLoca(metrics, loca); err != nil {
+		return nil, TrueTypeGlyphMetric{}, err
+	}
 	if _, ok := metrics.GlyphMetric(gid); !ok {
 		return nil, TrueTypeGlyphMetric{}, fmt.Errorf("TrueType glyph ID %d has no horizontal metric", gid)
 	}

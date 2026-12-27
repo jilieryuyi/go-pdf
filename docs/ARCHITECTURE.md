@@ -1573,3 +1573,8 @@ design-unit offset; when neither flag is present, this implementation uses
 the unscaled behavior for compatibility. ROUND_XY_TO_GRID rounds the resolved
 offset after optional scaling and before it is added to transformed points.
 Setting both offset-mode flags is rejected as malformed.
+
+
+## TrueType metrics and loca cross-validation
+
+Metric-aware integer and precise glyph expansion require the loca glyph count to equal maxp.numGlyphs from the supplied TrueType metrics. This prevents combining an outline index with a metric profile describing a different glyph set; both entry points share the same preflight check.
