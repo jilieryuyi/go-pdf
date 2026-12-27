@@ -46,7 +46,7 @@ type ObjectResolver struct {
 	inflight   map[Reference]*resolveCall
 	lru        *list.List
 	cacheBytes int64
-	readSlots chan struct{}
+	readSlots  chan struct{}
 }
 
 // NewObjectResolver creates a bounded random-access resolver. The source must
