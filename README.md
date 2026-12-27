@@ -394,3 +394,14 @@ The tracer also honors graphics-state \`q\`/\`Q\` save/restore for text-state pa
 
 
 Text glyph events now also include the active CTM and CTM-transformed origin, glyph origin, and advance (\`DeviceOrigin\`, \`DeviceGlyphOrigin\`, \`DeviceAdvance\`). The tracer interprets \`cm\` and includes CTM in the \`q\`/\`Q\` graphics-state stack. These are coordinates after the PDF CTM, not raster pixel coordinates.
+
+
+### Bounded SFNT font directory access
+
+The font package now provides `ParseSFNT(io.ReaderAt, size, options)` for
+single-face SFNT directory inspection. It reads only the header and bounded
+directory at open time; table data remains lazy and is fetched with
+`ReadTable` under a configurable byte limit. Supported directory flavors are
+TrueType, legacy Apple True, legacy Type 1, and OpenType/CFF. TTC collections
+and table-specific parsing (including TrueType glyph outlines) are not yet
+supported.
