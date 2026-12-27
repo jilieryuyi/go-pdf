@@ -1020,3 +1020,34 @@ func TestRasterizePathStrokeMaskNormalizesRepeatedOpenAndClosedVertices(t *testi
 		})
 	}
 }
+
+
+func TestPointInStrokeJoinRejectsOverflowingOffsetVertices(t *testing.T) {
+	max := math.MaxFloat64
+	prev := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{X: 1},
+		length: 1, dx: 1, dy: 0,
+	}
+	next := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{Y: 1},
+		length: 1, dx: 0, dy: 1,
+	}
+	vertex := geometry.Point{X: max, Y: max}
+	if pointInStrokeJoin(vertex, vertex, prev, next, max, LineJoinBevel, 10) {
+		t.Fatal("accepted a join whose finite offset inputs overflow to non-finite vertices")
+	}
+}
+
+func TestPointInStrokeJoinPreservesFiniteBevelGeometry(t *testing.T) {
+	prev := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{X: 1},
+		length: 1, dx: 1, dy: 0,
+	}
+	next := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{Y: 1},
+		length: 1, dx: 0, dy: 1,
+	}
+	if !pointInStrokeJoin(geometry.Point{X: 0.2, Y: -0.2}, geometry.Point{}, prev, next, 1, LineJoinBevel, 10) {
+		t.Fatal("rejected a point inside an ordinary finite bevel join")
+	}
+}
