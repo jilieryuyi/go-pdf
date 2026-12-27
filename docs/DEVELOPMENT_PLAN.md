@@ -3621,3 +3621,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Account for segment, join, and clip predicate work in the sample budget.
 - Reject dashed strokes and unsupported hairline semantics explicitly rather than silently rendering them incorrectly.
 - Test caps, joins, clipping, invalid geometry, transform/buffer validation, and adversarial path-work budgets.
+
+
+## 147. Connect solid stroke rasterization to RGBA tile output
+
+- Add a caller-buffer-based stroke-mask plus RGBA source-over convenience API.
+- Validate tile pixel arithmetic and exact mask/RGBA buffer lengths before rendering.
+- Preserve the destination if stroke rasterization fails.
+- Test visible stroke pixels and failure atomicity.
