@@ -3238,3 +3238,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Add tests for successful bounded growth, backing capacity, exact empty output, and budget overflow.
 - The capacity guarantee applies to the retained decoded payload slice; zlib internal state and member-header bookkeeping remain separate allocations.
 - Run the full test suite, race detector, and vet before treating the change as validated.
+
+## 104. Bound object-stream member-header bookkeeping
+
+- Reject `/N` values that cannot fit the minimum token/separator footprint inside `/First` before allocating member metadata.
+- Scan header pairs incrementally and retain only the requested member number/offset and its successor offset; remove full-size number and offset arrays.
+- Preserve duplicate object-number detection, strict offset ordering, bounds checks, and exact `/N` pair/trailing-token validation.
+- Add regression tests for impossible large `/N` with a tiny `/First` and for extraction of a non-first member through the incremental scan.
+- The duplicate-detection set remains proportional to the number of valid header entries actually scanned; `/N` and decoded-byte limits remain independent guards.
+- Run the complete test suite and race detector before marking this batch validated.
