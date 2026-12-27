@@ -128,9 +128,6 @@ func ParseSFNT(source io.ReaderAt, size int64, opts SFNTOptions) (*SFNT, error) 
 		if table.Offset < uint32(directoryBytes) {
 			return nil, fmt.Errorf("SFNT table %q overlaps the header or table directory", tag)
 		}
-		if int64(table.Length) > opts.MaxTableBytes {
-			return nil, fmt.Errorf("SFNT table %q length %d exceeds read limit %d", tag, table.Length, opts.MaxTableBytes)
-		}
 		font.byTag[tag] = len(font.tables)
 		font.tables = append(font.tables, table)
 	}
