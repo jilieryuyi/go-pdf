@@ -170,7 +170,13 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 		}
 		if !finite(dx) || !finite(dy) { return pageTextError(op, "glyph advance is not finite") }
 		next := state.textMatrix.Transform(geometry.Point{X:dx, Y:dy})
-		advance := geometry.Point{X:next.X-state.textMatrix.Transform(geometry.Point{}).X, Y:next.Y-state.textMatrix.Transform(geometry.Point{}).Y}
+		advance := geometry.Point{
+			X: state.textMatrix.A*dx + state.textMatrix.C*dy,
+			Y: state.textMatrix.B*dx + state.textMatrix.D*dy,
+		}
+		if !finitePoint(origin) || !finitePoint(glyphOrigin) || !finitePoint(advance) || !finitePoint(next) {
+			return pageTextError(op, "glyph position or advance is not finite")
+		}
 		*events = append(*events, TextGlyphEvent{
 			FontResource:state.fontName, FontSize:state.fontSize, Glyph:glyph,
 			Origin:origin, GlyphOrigin:glyphOrigin, Advance:advance, TextMatrix:state.textMatrix,
@@ -195,4 +201,8 @@ func textNumbers(op ContentOperation, count int) ([]float64, error) {
 
 func pageTextError(op ContentOperation, message string) error {
 	return wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("%s at byte %d", message, op.Offset))
+}
+
+func finitePoint(point geometry.Point) bool {
+	return finite(point.X) && finite(point.Y)
 }
