@@ -1,7 +1,6 @@
 package pdf
 
 import (
-	"errors"
 	"fmt"
 )
 
@@ -45,8 +44,27 @@ func (e *Error) Unwrap() error { if e == nil { return nil }; return e.Err }
 
 // IsCode reports whether err (possibly wrapped) has the requested PDF error code.
 func IsCode(err error, code ErrorCode) bool {
-	var target *Error
-	return errors.As(err, &target) && target.Code == code
+	// A high-level operation may add its own classification while preserving
+	// a more specific cause (for example malformed_pdf wrapping resource_limit).
+	// Inspect the complete unwrap tree rather than only the first *Error.
+	pending := []error{err}
+	for len(pending) > 0 {
+		current := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		if current == nil {
+			continue
+		}
+		if target, ok := current.(*Error); ok && target.Code == code {
+			return true
+		}
+		switch wrapped := current.(type) {
+		case interface{ Unwrap() []error }:
+			pending = append(pending, wrapped.Unwrap()...)
+		case interface{ Unwrap() error }:
+			pending = append(pending, wrapped.Unwrap())
+		}
+	}
+	return false
 }
 
 func wrapError(code ErrorCode, stage, op string, err error) error {
