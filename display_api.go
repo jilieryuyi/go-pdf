@@ -40,6 +40,11 @@ func (d *Document) BuildPageDisplayListForDisplay(pageIndex int, opts ContentPar
 	return displayListFromPathsWithTransform(paths, tolerance, maxSegmentsPerPath, transform)
 }
 
+func finiteRect(rect geometry.Rect) bool {
+	return finitePoint(rect.Min) && finitePoint(rect.Max) &&
+		rect.Min.X <= rect.Max.X && rect.Min.Y <= rect.Max.Y
+}
+
 func displayListFromPaths(paths []PathPaint, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
 	return displayListFromPathsWithTransform(paths, tolerance, maxSegmentsPerPath, geometry.Identity())
 }
@@ -92,12 +97,25 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 			}
 			activeClips=append(activeClips,display.ClipRegion{Contours:clipContours,EvenOdd:region.EvenOdd})
 		}
-		expansion:=0.0
+		expansion := 0.0
 		if path.Stroke {
-			expansion=path.StrokeStyle.Width/2
-			if path.StrokeStyle.Join==0 && path.StrokeStyle.MiterLimit>1 { expansion*=path.StrokeStyle.MiterLimit }
-			if !finite(expansion)||expansion<0{return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d has invalid stroke expansion",i))}
-			bounds.Min.X-=expansion;bounds.Min.Y-=expansion;bounds.Max.X+=expansion;bounds.Max.Y+=expansion
+			expansion = path.StrokeStyle.Width / 2
+			// A miter can extend beyond the half-width envelope. Use the
+			// configured miter limit as a conservative bound; round and
+			// bevel joins remain within the half-width envelope.
+			if path.StrokeStyle.Join == 0 && path.StrokeStyle.MiterLimit > 1 {
+				expansion *= path.StrokeStyle.MiterLimit
+			}
+			if !finite(expansion) || expansion < 0 {
+				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d has invalid stroke expansion", i))
+			}
+			bounds.Min.X -= expansion
+			bounds.Min.Y -= expansion
+			bounds.Max.X += expansion
+			bounds.Max.Y += expansion
+			if !finiteRect(bounds) {
+				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d stroke bounds overflow", i))
+			}
 		}
 		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips,StrokeWidth:path.StrokeStyle.Width,LineCap:path.StrokeStyle.Cap,LineJoin:path.StrokeStyle.Join,MiterLimit:path.StrokeStyle.MiterLimit,DashPattern:append([]float64(nil),path.StrokeStyle.Dash...),DashPhase:path.StrokeStyle.DashPhase}
 		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:transform,Path:pathCopy})
