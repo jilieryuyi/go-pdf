@@ -739,6 +739,10 @@ func setContentFilterParam(filter *content.Filter, dict syntax.Dictionary, key s
 	case "BitsPerComponent":
 		if number != 1 && number != 2 && number != 4 && number != 8 && number != 16 { return fmt.Errorf("DecodeParms /BitsPerComponent value %v is unsupported", number) }
 		filter.BitsPerComponent = int(number)
+	case "EarlyChange":
+		if number != 0 && number != 1 { return fmt.Errorf("DecodeParms /EarlyChange must be 0 or 1") }
+		value := int(number)
+		filter.EarlyChange = &value
 	}
 	return nil
 }
