@@ -168,13 +168,16 @@ func TestPageGlyphOutlineTransformComposesTextAndGraphicsMatrices(t *testing.T) 
 		DeviceGlyphOrigin: geometry.Point{X: 17, Y: 19},
 	}
 	got := pageGlyphOutlineTransform(event)
-	if got.A != 0 || got.B != 3 || got.C != -2 || got.D != 0 || got.E != 17 || got.F != 19 {
+	// Horizontal scaling acts on the glyph's local X axis before the
+	// text and graphics matrices. With a 90-degree text rotation, that
+		// local axis maps to device Y, so B must be scaled as well as A.
+	if got.A != 0 || got.B != 1.5 || got.C != -2 || got.D != 0 || got.E != 17 || got.F != 19 {
 		t.Fatalf("glyph transform = %#v", got)
 	}
 	point := geometry.Point{X: 4, Y: 6}
 	transformed := geometry.Point{X: got.A*point.X + got.C*point.Y + got.E, Y: got.B*point.X + got.D*point.Y + got.F}
-	if transformed != (geometry.Point{X: 5, Y: 31}) {
-		t.Fatalf("transformed outline point = %#v, want {5,31}", transformed)
+	if transformed != (geometry.Point{X: 5, Y: 25}) {
+		t.Fatalf("transformed outline point = %#v, want {5,25}", transformed)
 	}
 }
 
