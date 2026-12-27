@@ -4560,3 +4560,12 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve failure atomicity by verifying rejected clipping geometry leaves the caller's destination bytes unchanged.
 - Add table-driven regression coverage for all three non-finite classes.
 - Status: implementation, regression tests, and architecture/development documentation committed; Go test execution remains unverified in this GitHub-only editing session.
+
+
+### 243. Fuzz affine fill and active-clip equivalence
+
+- Add a bounded Go fuzz target varying all six affine matrix coefficients.
+- Compare rasterizing source-space fill and active-clip geometry through the transform against explicitly transformed geometry rasterized with identity.
+- Compare complete output masks, not selected pixels, and skip singular or unsupported transforms.
+- Retain fixed regression coverage for named transforms and failure-atomic transformed-coordinate overflow.
+- Status: fuzz target and architecture documentation committed; full Go suite and a dedicated fuzz run remain pending.
