@@ -249,6 +249,13 @@ func TestContentFiltersParsesDecodeParameters(t *testing.T) {
 	}
 }
 
+func TestContentFiltersRejectInvalidLZWEarlyChange(t *testing.T) {
+	_, err := contentFilters(nil, syntax.Name("LZWDecode"), syntax.Dictionary{
+		"EarlyChange": syntax.Number(2),
+	})
+	if err == nil { t.Fatal("expected invalid LZW EarlyChange to be rejected") }
+}
+
 func TestContentFiltersRejectMismatchedDecodeParameters(t *testing.T) {
 	_, err := contentFilters(nil,
 		syntax.Array{syntax.Name("FlateDecode"), syntax.Name("ASCII85Decode")},
