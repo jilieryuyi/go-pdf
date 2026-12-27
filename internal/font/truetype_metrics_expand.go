@@ -67,16 +67,26 @@ func resolveTrueTypeGlyphMetric(
 	active[gid] = true
 	defer delete(active, gid)
 
-	_, _, rangeOK := loca.GlyphRange(gid)
+	start, end, rangeOK := loca.GlyphRange(gid)
 	if !rangeOK {
 		return TrueTypeGlyphMetric{}, fmt.Errorf("TrueType glyph ID %d is out of range", gid)
 	}
-	_, parseErr := ParseTrueTypeGlyph(sfnt, loca, gid, TrueTypeGlyphOptions{MaxGlyphBytes: maxGlyphBytes})
-	if parseErr == nil {
+	glyphLength := int64(end - start)
+	if glyphLength == 0 {
 		return ownMetric, nil
 	}
-	if !isTrueTypeCompositeUnsupported(parseErr) {
-		return TrueTypeGlyphMetric{}, parseErr
+	if glyphLength < 10 || glyphLength > int64(maxGlyphBytes) {
+		return TrueTypeGlyphMetric{}, fmt.Errorf("TrueType glyph %d length %d is outside allowed range", gid, glyphLength)
+	}
+	// Only the contour-count field is needed to distinguish a simple glyph
+	// from a composite. Avoid decoding and allocating the simple outline a
+	// second time after ExpandTrueTypeGlyph has already validated it.
+	header, err := sfnt.ReadTableRange("glyf", int64(start), 2, 2)
+	if err != nil {
+		return TrueTypeGlyphMetric{}, fmt.Errorf("read TrueType glyph %d metric header: %w", gid, err)
+	}
+	if int16(uint16(header[0])<<8|uint16(header[1])) != -1 {
+		return ownMetric, nil
 	}
 	composite, err := ParseTrueTypeCompositeGlyph(sfnt, loca, gid, TrueTypeCompositeOptions{
 		MaxGlyphBytes: maxGlyphBytes,
