@@ -116,7 +116,7 @@ func (g *Glyph) flattenWithOptions(options GlyphPathOptions, requireStrokeStyle 
 	}
 
 	result := &Path{
-		Fill: g.Fill, Stroke: g.Stroke,
+		Fill: g.Fill, Stroke: g.Stroke, Clip: g.Clip, TextClip: g.Clip,
 		StrokeWidth: options.StrokeWidth,
 		LineCap: options.LineCap,
 		LineJoin: options.LineJoin,
