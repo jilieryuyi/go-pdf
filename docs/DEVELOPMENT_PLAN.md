@@ -3878,7 +3878,7 @@ Reference implementation: [jilieryuyi/penpilot-source/pdf](https://github.com/ji
 
 ### Current overlap: do not duplicate
 
-- go-pdf already owns the lexer, native object parser, indirect object/stream parser, classic XRef and revision-chain parser, XRef streams, object streams, ReaderAt resolver/cache, bounded Flate/ASCIIHex/ASCII85 decoding, Predictor, content operator parser, graphics-state/path semantics, geometry, DisplayList, and path rasterization.
+- go-pdf already owns the lexer, native object parser, indirect object/stream parser, classic XRef and revision-chain parser, XRef streams, object streams, ReaderAt resolver/cache, bounded Flate/ASCIIHex/ASCII85/RunLength decoding, Predictor, content operator parser, graphics-state/path semantics, geometry, DisplayList, and path rasterization.
 - The source repository's corresponding implementations are useful for differential behavior and regression discovery, but are not replacements for these already-established modules.
 - In particular, the source reader's stream scanning and legacy object/trailer parsing are not suitable substitutes for go-pdf's declared-length and bounded ReaderAt design.
 
