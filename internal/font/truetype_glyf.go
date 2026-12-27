@@ -125,8 +125,8 @@ func ParseTrueTypeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTyp
 	glyph.Instructions = append([]byte(nil), data[cursor:cursor+instructionLength]...)
 	cursor += instructionLength
 	if pointCount == 0 {
-		if len(data)-cursor > 1 {
-			return nil, fmt.Errorf("TrueType glyph %d has unexpected trailing bytes", gid)
+		if err := validateTrueTypeGlyphPadding(data, cursor, gid); err != nil {
+			return nil, err
 		}
 		return glyph, nil
 	}
@@ -162,8 +162,8 @@ func ParseTrueTypeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTyp
 	if err != nil { return nil, fmt.Errorf("decode TrueType glyph %d X coordinates: %w", gid, err) }
 	y, err := decodeTrueTypeCoordinates(data, &cursor, flags, 0x04, 0x20, opts.MaxPoints)
 	if err != nil { return nil, fmt.Errorf("decode TrueType glyph %d Y coordinates: %w", gid, err) }
-	if len(data)-cursor > 1 {
-		return nil, fmt.Errorf("TrueType glyph %d has %d unexpected trailing bytes", gid, len(data)-cursor)
+	if err := validateTrueTypeGlyphPadding(data, cursor, gid); err != nil {
+		return nil, err
 	}
 	glyph.Points = make([]TrueTypeGlyphPoint, pointCount)
 	var currentX, currentY int64
@@ -200,4 +200,15 @@ func decodeTrueTypeCoordinates(data []byte, cursor *int, flags []byte, shortMask
 		*cursor += 2
 	}
 	return deltas, nil
+}
+
+func validateTrueTypeGlyphPadding(data []byte, cursor int, gid uint16) error {
+	remaining := len(data) - cursor
+	if remaining > 1 {
+		return fmt.Errorf("TrueType glyph %d has %d unexpected trailing bytes", gid, remaining)
+	}
+	if remaining == 1 && data[cursor] != 0 {
+		return fmt.Errorf("TrueType glyph %d has non-zero padding byte", gid)
+	}
+	return nil
 }
