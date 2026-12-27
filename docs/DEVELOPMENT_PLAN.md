@@ -4917,3 +4917,11 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve precise fractional coordinates and validate them before conversion or rounding.
 - Add legacy API regressions for simple and composite out-of-bounds outlines, plus shared predicate edge cases.
 - Status: implementation, regression tests, and documentation committed; runtime verification not performed in this environment.
+
+
+### 284. Exercise TrueType composite transform numeric behavior
+
+- Add direct regressions for negative scale and mixed-axis shear in both integer and precise expansion placement paths.
+- Add a fuzz target covering the full signed F2Dot14 coefficient range and signed design-unit point inputs; successful results must remain finite and within the precise expansion coordinate ceiling.
+- Preserve the existing scaled/unscaled offset flag handling and ROUND_XY_TO_GRID semantics.
+- Status: transform regression tests and fuzz seeds committed; runtime verification not performed in this environment.
