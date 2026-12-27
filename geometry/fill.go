@@ -34,6 +34,12 @@ func ContainsPath(contours [][]Point, p Point, rule FillRule) bool {
 		if !valid {
 			return false
 		}
+		// A contour with three or more entries can still have zero area
+		// (for example, a collinear path or repeated vertices). Such a
+		// contour must not turn its line segments into filled boundary.
+		if !contourHasArea(contour) {
+			continue
+		}
 		for i, a := range contour {
 			b := contour[(i+1)%len(contour)]
 			if pointOnSegment(p, a, b) {
@@ -71,4 +77,77 @@ func pointOnSegment(p, a, b Point) bool {
 	}
 	return p.X >= math.Min(a.X,b.X) && p.X <= math.Max(a.X,b.X) &&
 		p.Y >= math.Min(a.Y,b.Y) && p.Y <= math.Max(a.Y,b.Y)
+}
+
+
+// contourHasArea reports whether a finite contour contains at least one
+// non-collinear triple. It scales coordinate differences before taking the
+// cross product so large finite coordinates do not overflow the test.
+func contourHasArea(contour []Point) bool {
+	if len(contour) < 3 {
+		return false
+	}
+	origin := contour[0]
+	var first Point
+	found := false
+	for _, point := range contour[1:] {
+		dx, dy := point.X-origin.X, point.Y-origin.Y
+		if math.IsInf(dx, 0) || math.IsInf(dy, 0) {
+			// Subtraction overflowed. Normalize the source coordinates first.
+			scale := 0.0
+			for _, candidate := range contour {
+				scale = math.Max(scale, math.Abs(candidate.X))
+				scale = math.Max(scale, math.Abs(candidate.Y))
+			}
+			if scale == 0 {
+				return false
+			}
+			origin = Point{X: origin.X / scale, Y: origin.Y / scale}
+			point = Point{X: point.X / scale, Y: point.Y / scale}
+			dx, dy = point.X-origin.X, point.Y-origin.Y
+			first = Point{X: dx, Y: dy}
+			found = dx != 0 || dy != 0
+			if !found {
+				continue
+			}
+			// Continue in normalized coordinates for all remaining points.
+			for _, candidate := range contour {
+				candidate = Point{X:candidate.X / scale, Y:candidate.Y / scale}
+				cx, cy := candidate.X-origin.X, candidate.Y-origin.Y
+				cross := math.FMA(first.X, cy, -first.Y*cx)
+				if cross != 0 {
+					return true
+				}
+			}
+			return false
+		}
+		if dx != 0 || dy != 0 {
+			first = Point{X: dx, Y: dy}
+			found = true
+			break
+		}
+	}
+	if !found {
+		return false
+	}
+	scale := math.Max(math.Abs(first.X), math.Abs(first.Y))
+	first.X /= scale
+	first.Y /= scale
+	for _, point := range contour[1:] {
+		dx, dy := point.X-origin.X, point.Y-origin.Y
+		if math.IsInf(dx, 0) || math.IsInf(dy, 0) {
+			return true // handled by the normalized-coordinate path above
+		}
+		deltaScale := math.Max(math.Abs(dx), math.Abs(dy))
+		if deltaScale == 0 {
+			continue
+		}
+		dx /= deltaScale
+		dy /= deltaScale
+		cross := math.FMA(first.X, dy, -first.Y*dx)
+		if cross != 0 {
+			return true
+		}
+	}
+	return false
 }
