@@ -39,3 +39,78 @@ func TestGlyphNameUndefinedAndUnknown(t *testing.T) {
 		t.Fatalf("unknown encoding = %q, %v; want empty, false", got, ok)
 	}
 }
+
+package font
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestGlyphNameToUnicodeAdobeNames(t *testing.T) {
+	tests := []struct {
+		name string
+		want string
+	}{
+		{"A", "A"},
+		{"Euro", "€"},
+		{"Aacute", "Á"},
+		{"fi", "ﬁ"},
+		{"a1", "✁"},
+	}
+	for _, tt := range tests {
+		got, ok := GlyphNameToUnicode(tt.name)
+		if !ok || got != tt.want {
+			t.Errorf("GlyphNameToUnicode(%q) = %q, %v; want %q, true", tt.name, got, ok, tt.want)
+		}
+	}
+}
+
+func TestGlyphNameToUnicodeSuffixAndComposite(t *testing.T) {
+	tests := []struct {
+		name string
+		want string
+	}{
+		{"A.alt", "A"},
+		{"f_f_i", "ffi"},
+		{"A_acute", "A´"},
+		{"f_f_i.alt", "ffi"},
+	}
+	for _, tt := range tests {
+		got, ok := GlyphNameToUnicode(tt.name)
+		if !ok || got != tt.want {
+			t.Errorf("GlyphNameToUnicode(%q) = %q, %v; want %q, true", tt.name, got, ok, tt.want)
+		}
+	}
+}
+
+func TestGlyphNameToUnicodeAlgorithmicNames(t *testing.T) {
+	tests := []struct {
+		name string
+		want string
+	}{
+		{"uni0041", "A"},
+		{"uni00410042", "AB"},
+		{"uniD83DDE00", "😀"},
+		{"u1F600", "😀"},
+		{"u10FFFF", "\U0010FFFF"},
+	}
+	for _, tt := range tests {
+		got, ok := GlyphNameToUnicode(tt.name)
+		if !ok || got != tt.want {
+			t.Errorf("GlyphNameToUnicode(%q) = %q, %v; want %q, true", tt.name, got, ok, tt.want)
+		}
+	}
+}
+
+func TestGlyphNameToUnicodeRejectsMalformedNames(t *testing.T) {
+	for _, name := range []string{
+		"", ".alt", "unknownGlyph", "uni", "uni123", "uniD800", "uniDC00", "uniD8000041",
+		"uD800", "u110000", "u123", "A__B", "_A", "A_", "A_B_C_D_E_F_G_H_I_J_K_L_M_N_O_P_Q_R_S_T_U_V_W_X_Y_Z_0_1_2_3_4_5_6_7_8",
+		strings.Repeat("A", 128),
+	} {
+		if got, ok := GlyphNameToUnicode(name); ok || got != "" {
+			t.Errorf("GlyphNameToUnicode(%q) = %q, %v; want empty, false", name, got, ok)
+		}
+	}
+}
