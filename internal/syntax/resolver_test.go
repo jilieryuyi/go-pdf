@@ -603,3 +603,17 @@ func TestSourceReadBudgetRejectsSingleWindowOverBudget(t *testing.T) {
 	err := budget.acquire(context.Background(), 5)
 	if err == nil || !strings.Contains(err.Error(), "exceeds aggregate byte budget") { t.Fatalf("acquire error = %v, want over-budget error", err) }
 }
+
+
+func TestObjectResolverReleasesReadBudgetAfterParsing(t *testing.T) {
+	data := []byte("7 0 obj << /Length 4 >> stream\nDATA\nendstream endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0, Generation: 0},
+	}}, ResolverOptions{InitialReadBytes: int64(len(data)), MaxObjectBytes: int64(len(data)), MaxConcurrentReadBytes: int64(len(data))})
+	if err != nil { t.Fatal(err) }
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err != nil { t.Fatal(err) }
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 { t.Fatalf("read budget retained %d bytes after parse", used) }
+}

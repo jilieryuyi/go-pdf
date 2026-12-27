@@ -206,29 +206,36 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 }
 
 // readAtWindowContext reserves aggregate read memory before allocating the buffer.
-func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, offset int64) ([]byte, int, error) {
+func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, offset int64) ([]byte, int, error, func()) {
 	if size <= 0 || size > int64(^uint(0)>>1) {
-		return nil, 0, fmt.Errorf("invalid source read window %d", size)
+		return nil, 0, fmt.Errorf("invalid source read window %d", size), func() {}
 	}
 	select {
 	case r.readSlots <- struct{}{}:
 	case <-ctx.Done():
-		return nil, 0, ctx.Err()
+		return nil, 0, ctx.Err(), func() {}
 	}
 	defer func() { <-r.readSlots }()
 	if err := r.readBudget.acquire(ctx, size); err != nil {
-		return nil, 0, err
+		return nil, 0, err, func() {}
 	}
-	defer r.readBudget.release(size)
+	released := false
+	release := func() {
+		if !released {
+			released = true
+			r.readBudget.release(size)
+		}
+	}
 	if err := ctx.Err(); err != nil {
-		return nil, 0, err
+		release()
+		return nil, 0, err, func() {}
 	}
 	data := make([]byte, int(size))
 	n, err := r.source.ReadAt(data, offset)
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return nil, n, ctxErr
+		return nil, n, ctxErr, release
 	}
-	return data, n, err
+	return data, n, err, release
 }
 
 type sourceReadBudget struct {
@@ -278,14 +285,17 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		if err := ctx.Err(); err != nil {
 			return IndirectObject{}, err
 		}
-		data, n, readErr := r.readAtWindowContext(ctx, window, int64(offset))
+		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(offset))
 		if err := ctx.Err(); err != nil {
+			releaseRead()
 			return IndirectObject{}, err
 		}
 		if readErr != nil && readErr != io.EOF {
+			releaseRead()
 			return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
 		}
 		if n == 0 {
+			releaseRead()
 			return IndirectObject{}, io.ErrUnexpectedEOF
 		}
 		data = data[:n]
@@ -293,6 +303,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		object, parseErr := ParseIndirectObjectPrefixWithLengthResolver(data, r.opts.Parser, func(ref Reference) (Number, error) {
 				return r.resolveStreamLengthContext(ctx, ref)
 			})
+		releaseRead()
 		if parseErr == nil {
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
 				return IndirectObject{}, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
@@ -364,13 +375,15 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		if err := ctx.Err(); err != nil {
 			return 0, err
 		}
-		data, n, readErr := r.readAtWindowContext(ctx, window, int64(entry.Offset))
+		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(entry.Offset))
 		if err := ctx.Err(); err != nil {
+			releaseRead()
 			return 0, err
 		}
-		if readErr != nil && readErr != io.EOF { return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr) }
-		if n == 0 { return 0, io.ErrUnexpectedEOF }
+		if readErr != nil && readErr != io.EOF { releaseRead(); return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr) }
+		if n == 0 { releaseRead(); return 0, io.ErrUnexpectedEOF }
 		object, parseErr := ParseIndirectObjectPrefix(data[:n], r.opts.Parser)
+		releaseRead()
 		if parseErr == nil {
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation { return 0, fmt.Errorf("stream length object identity mismatch") }
 			number, ok := object.Value.(Number)

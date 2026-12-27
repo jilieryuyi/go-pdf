@@ -270,3 +270,8 @@ reservation after the synchronous source read. Values above 1 GiB are rejected.
 This is separate from MaxConcurrentReads (default 64) and MaxObjectBytes
 (default 16 MiB); parsed objects and retained streams remain subject to their
 own cache and object budgets.
+
+
+The aggregate source-read reservation covers both the synchronous ReaderAt call
+and the subsequent syntax parse of its returned window. This keeps the temporary
+read-window budget active while Stream.Data may still alias that buffer.

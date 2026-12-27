@@ -355,3 +355,12 @@ a configured initial read window larger than the budget is rejected during
 construction, and a later progressive window that cannot fit the budget fails
 explicitly. This budget covers active source-I/O buffers; parsed objects and
 retained streams remain governed by object/cache budgets.
+
+
+### Source-read budget lease lifetime
+
+The aggregate source-read reservation remains held through parsing of the bytes
+returned by ReaderAt, rather than being released as soon as the I/O call ends.
+This matters because parsed Stream.Data can alias the read buffer. The resolver
+must finish parsing (and establish any retained payload ownership) before the
+temporary read-window reservation is released.

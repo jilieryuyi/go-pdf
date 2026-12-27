@@ -3175,3 +3175,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Add regression tests for invalid configuration, cancellation while waiting for budget, correct reservation release, and oversized individual windows.
 - The budget covers active source-I/O buffers, not parsed objects or caller-retained values; those remain subject to object and cache budgets.
 - Run the full test suite, race detector, and vet before treating this batch as validated.
+
+
+## 97. Keep source-read memory reservations through parsing
+
+- Extend the source-read budget lease across the parser operation; do not release it immediately after ReaderAt returns.
+- Ensure every success, parse-error, read-error, and cancellation path releases its lease exactly once.
+- Add regression coverage proving the budget is zero after a completed stream-object resolution.
+- Audit Stream.Data ownership: parsed stream payloads may alias the read window, so the cache's retained-byte estimate must not be mistaken for the temporary read-window budget.
+- Run the full suite and race detector before treating this batch as validated.
