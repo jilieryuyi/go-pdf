@@ -3255,3 +3255,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Use the resolver request context for shared object-stream decode work so canceled owners exit through the existing reservation/refcount cleanup path.
 - Add deterministic tests for cancellation during a bounded read and for a context canceled before decode starts.
 - Document that synchronous ReaderAt/Reader calls already in progress cannot be forcibly interrupted; cancellation is observed when they return.
+
+## 106. Account for retained backing allocations in the object cache
+
+- Change cache size estimation for byte-backed PDF names and strings, arrays, and stream payloads to include slice capacity rather than logical length.
+- Add regression tests where short values retain deliberately oversized backing arrays.
+- Keep cache accounting explicitly documented as an estimate: Go map bucket and runtime object overhead cannot be measured exactly through the current object model.
+- Recheck LRU byte-budget behavior with the revised larger estimates and run the complete suite/race detector in CI.
