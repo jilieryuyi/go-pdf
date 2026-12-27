@@ -29,7 +29,7 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 ## Current foundation
 
 - `package pdf`: document source lifecycle, `Open`, `OpenFile`, `OpenPDF`, `OpenPDFFile`, `ReadAt`, `PageCount`, and `Page` geometry access.
-- `Limits` / `Budget`: configurable resource accounting.
+- `Limits` / `Budget`: configurable resource accounting, including context-aware document task admission via `AcquireTask` and active-task diagnostics.
 - `Error` / `Diagnostic`: machine-readable failures and observations.
 - `geometry`: points, rectangles, affine transforms, and inverse transforms.
 - `display`: page-scoped backend-neutral command representation.
