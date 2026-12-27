@@ -1099,3 +1099,5 @@ The backend-neutral `display.Glyph` model retains quadratic Bézier segments so 
 ### Text glyph graphics-state capture
 
 Each `TextGlyphEvent` now carries the stroke parameters active at its text-show operator. Rather than duplicating PDF graphics-state parsing, `TracePageText` reuses `TracePageGraphicsState` snapshots and associates the latest preceding snapshot by content-stream offset. This preserves the existing q/Q stack behavior and ExtGState inheritance for line width, caps, joins, miter limit, dash pattern, and phase. The DisplayList producer scales line width and dash metrics by the CTM's maximum scale, matching ordinary path tracing's page-user-space convention, and copies the style onto the emitted `display.Glyph`. Dash slices are copied per event and per emitted glyph so later state changes cannot mutate earlier glyph commands.
+
+`display.Glyph.FlattenCapturedStroke` is the direct consumer path for this captured metadata: it builds `GlyphPathOptions` from the glyph's stored stroke fields and delegates to `FlattenWithOptions`, so raster consumers do not need to reconstruct or separately retain the text-show graphics state.
