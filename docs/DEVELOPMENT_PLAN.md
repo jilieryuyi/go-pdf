@@ -4466,3 +4466,11 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve valid subnormal non-zero edges.
 - Add regressions for zero-length construction and raster coverage equivalence after repeated-vertex normalization on open and closed contours.
 - Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
+
+
+### 232. Reject non-finite derived stroke-join offsets
+
+- Validate join samples, vertices, segment endpoints, directions, and positive lengths before evaluating join geometry.
+- Reject bevel/miter offset vertices when finite source coordinates and radius overflow during offset construction; do not pass infinities or NaNs into triangle orientation predicates.
+- Add regression coverage for overflowing offset construction and an ordinary finite bevel join.
+- Status: implementation, focused regression tests, and documentation committed; the user's full-suite pass report predates this batch, and this batch has not been executed in a Go-enabled environment.
