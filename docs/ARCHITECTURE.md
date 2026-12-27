@@ -1601,3 +1601,23 @@ The CIDFontType2 CID-to-GID stream parser has a fuzz target covering arbitrary
 big-endian mapping bytes, odd-length rejection, exact and one-byte-short
 resource budgets, lookup boundaries, and source-buffer immutability. Successful
 maps are checked entry-by-entry against the original big-endian stream.
+
+
+## Inline images in content streams
+
+The content lexer treats inline-image payloads as opaque binary data rather than
+ordinary PDF tokens. After BI, the content parser reads a bounded name/value
+dictionary through ID; the lexer then consumes the required single PDF
+whitespace separator (treating CRLF as one line-ending separator), scans for an
+EI marker preceded by whitespace and followed by a delimiter, and resumes
+normal tokenization after the marker. The returned content operation preserves
+the decoded inline dictionary and a defensive copy of the original image bytes.
+MaxInlineImageBytes defaults to 64 MiB per inline image.
+
+The EI rule is necessarily heuristic: arbitrary image bytes can contain the
+same whitespace-EI-delimiter sequence as the terminator. Without codec-specific
+length knowledge or successful image decoding, no byte-only scanner can
+mathematically distinguish every embedded occurrence from the actual marker.
+The parser documents and tests its boundary rule, rejects missing separators,
+missing terminators, duplicate dictionary keys, and over-budget payloads, and
+does not claim that opaque image bytes have been decoded or rendered.
