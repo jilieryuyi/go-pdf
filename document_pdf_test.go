@@ -166,3 +166,29 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 		t.Fatal("expected ParsePageContents decoded-byte budget error")
 	}
 }
+
+func TestContentFiltersParsesDecodeParameters(t *testing.T) {
+	filters, err := contentFilters(nil,
+		syntax.Array{syntax.Name("ASCII85Decode"), syntax.Name("FlateDecode")},
+		syntax.Array{syntax.Null{}, syntax.Dictionary{
+			"Predictor": syntax.Number(15),
+			"Colors": syntax.Number(3),
+			"Columns": syntax.Number(64),
+			"BitsPerComponent": syntax.Number(8),
+		}},
+	)
+	if err != nil { t.Fatal(err) }
+	if len(filters) != 2 { t.Fatalf("got %d filters, want 2", len(filters)) }
+	if filters[0].Name != "ASCII85Decode" { t.Fatalf("first filter = %#v", filters[0]) }
+	if filters[1].Name != "FlateDecode" || filters[1].Predictor != 15 || filters[1].Colors != 3 || filters[1].Columns != 64 || filters[1].BitsPerComponent != 8 {
+		t.Fatalf("second filter = %#v", filters[1])
+	}
+}
+
+func TestContentFiltersRejectMismatchedDecodeParameters(t *testing.T) {
+	_, err := contentFilters(nil,
+		syntax.Array{syntax.Name("FlateDecode"), syntax.Name("ASCII85Decode")},
+		syntax.Dictionary{"Predictor": syntax.Number(1)},
+	)
+	if err == nil { t.Fatal("expected DecodeParms mismatch error") }
+}
