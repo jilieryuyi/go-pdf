@@ -72,7 +72,8 @@ func TestParseTrueTypeGlyphShortVectorsAndRepeatedFlags(t *testing.T) {
 	binary.BigEndian.PutUint16(glyphData[8:10], 10)
 	binary.BigEndian.PutUint16(glyphData[10:12], 2)
 	binary.BigEndian.PutUint16(glyphData[12:14], 0)
-	glyphData[14], glyphData[15], glyphData[16] = 0x1B, 1, 0x25
+	// The final point is off-curve; 0x24 sets Y-short and positive Y without the on-curve bit.
+	glyphData[14], glyphData[15], glyphData[16] = 0x1B, 1, 0x24
 	glyphData[17], glyphData[18] = 5, 5
 	binary.BigEndian.PutUint16(glyphData[19:21], uint16(65533)) // X delta -3
 	binary.BigEndian.PutUint16(glyphData[21:23], 0)
