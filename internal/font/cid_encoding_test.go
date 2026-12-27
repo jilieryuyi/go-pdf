@@ -94,7 +94,7 @@ func TestNewCIDFontCMapRejectsMissingCIDMapping(t *testing.T) {
 
 func TestCIDFontCMapUsesCIDAndToUnicodeRanges(t *testing.T) {
 	encoding, err := ParseCMap([]byte(`1 begincodespacerange <8100> <81ff> endcodespacerange
-1 begincidrange <8101> <8103> 40 endcidrange`), CMapOptions{})
+1 begincidrange <8101> <8103> 41 endcidrange`), CMapOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestCIDFontCMapUsesCIDAndToUnicodeRanges(t *testing.T) {
 	}
 	for i, glyph := range glyphs {
 		// cidrange's final operand is the CID assigned to the first source code.
-		wantCID := uint32(40 + i)
+		wantCID := uint32(41 + i)
 		if glyph.CID != wantCID || glyph.Unicode != string(rune('a'+i)) || !glyph.HasUnicode {
 			t.Errorf("glyph %d = %#v; want CID %d and Unicode %q", i, glyph, wantCID, string(rune('a'+i)))
 		}
