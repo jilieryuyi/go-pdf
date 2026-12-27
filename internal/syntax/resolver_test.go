@@ -858,7 +858,7 @@ func TestEstimateObjectSizeAccountsForBackingCapacity(t *testing.T) {
 	array := make(Array, 1, 16)
 	array[0] = Null{}
 	got := estimateObjectSize(array)
-	want := int64(24 + cap(array)*16 + 16)
+	want := int64(24 + cap(array)*16 + cap(array)*16)
 	if got != want {
 		t.Fatalf("array estimate = %d, want %d", got, want)
 	}
@@ -889,5 +889,19 @@ func TestObjectResolverDoesNotRetainOversizedBackingArray(t *testing.T) {
 	}
 	if got := resolver.CachedBytes(); got != 0 {
 		t.Fatalf("cached bytes = %d, want 0", got)
+	}
+}
+
+func TestEstimateArraySizeIncludesReferencesBeyondLength(t *testing.T) {
+	array := make(Array, 2, 4)
+	array[0] = Null{}
+	retained := make(Name, 3, 2048)
+	array[2] = retained
+	array = array[:2]
+
+	got := estimateObjectSize(array)
+	want := int64(24 + cap(array)*16 + 4*16 + 24 + cap(retained))
+	if got != want {
+		t.Fatalf("array estimate = %d, want %d", got, want)
 	}
 }
