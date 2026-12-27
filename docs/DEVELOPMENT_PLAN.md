@@ -4421,3 +4421,13 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve the existing outer-sector semantics for clockwise, counter-clockwise, and near-collinear joins.
 - Add regression tests for large finite points both outside and inside a round-join radius.
 - Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
+
+
+### 227. Stabilize miter joins near reversing segments
+
+- Replace determinant-division line intersection with the unit-direction bisector construction.
+- Compute the miter ratio as `2 / |prev + next|`, avoiding cancellation in the line-intersection denominator near a reversal.
+- Apply the miter limit before constructing the offset point; reject unrepresentable expansion and fall back to the bevel wedge.
+- Use an FMA-based turn determinant for the orientation sign.
+- Add regression tests for near-reversal fallback and ordinary right-angle miter coverage.
+- Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
