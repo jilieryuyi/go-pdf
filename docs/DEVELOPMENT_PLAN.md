@@ -4077,3 +4077,14 @@ No source implementation is considered integrated merely because it appears in t
 - Accept already-resolved syntax objects only. Indirect-reference resolution, font dictionary assembly, vertical text-matrix advancement, and integration with the content interpreter remain subsequent work.
 - Regression tests cover both forms, PDF defaults, signed metrics, malformed data, overlap, overflow, and entry-budget boundaries.
 - Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
+
+ 
+## 193. Unified Type 0 font runtime model
+
+- Introduce `CIDFontMetrics` as a single query surface for horizontal width and vertical displacement/origin, with PDF defaults when a table is absent.
+- Introduce `Type0Font` to combine the Type 0 Encoding/ToUnicode character map, descendant CID metrics, and optional CIDToGIDMap.
+- Preserve source code, CID, Unicode, and GID as distinct namespaces in each decoded glyph.
+- Make GID optional so CIDFontType0 outline backends are not incorrectly forced through a TrueType CIDToGIDMap.
+- Return both horizontal and vertical metrics per glyph; writing mode is derived from the Encoding CMap.
+- Tests cover Identity-V mapping, ToUnicode, identity GID mapping, default metrics, and a font with no GID map.
+- Status: runtime assembly model, tests, and architecture documentation committed. PDF font dictionary parsing and stream decoding remain subsequent integration tasks.
