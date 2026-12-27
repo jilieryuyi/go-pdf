@@ -4474,3 +4474,11 @@ No source implementation is considered integrated merely because it appears in t
 - Reject bevel/miter offset vertices when finite source coordinates and radius overflow during offset construction; do not pass infinities or NaNs into triangle orientation predicates.
 - Add regression coverage for overflowing offset construction and an ordinary finite bevel join.
 - Status: implementation, focused regression tests, and documentation committed; the user's full-suite pass report predates this batch, and this batch has not been executed in a Go-enabled environment.
+
+
+### 233. Stabilize miter ratio and bisector geometry near reversal
+
+- Extract miter ratio and outward bisector calculation into `strokeMiterGeometry`.
+- Use `math.Hypot` on the sum of adjacent unit directions; reject an exactly reversing pair with no defined bisector while preserving finite, large ratios for near-reversing directions.
+- Add focused tests for right-angle geometry, near reversal, exact reversal, and finite ratio output.
+- Status: implementation, focused regression tests, and documentation committed; the user's full-suite pass report predates this batch, and this batch has not been executed in a Go-enabled environment.
