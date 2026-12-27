@@ -629,3 +629,15 @@ added after that save and releases their point/contour-descriptor cost. A
 budget regression test must first successfully push a post-save clip before
 restoring it; a rejected push consumes no budget and therefore cannot
 demonstrate budget release.
+
+
+## DisplayList spatial query index
+
+display.SpatialIndex is an optional immutable snapshot of page command bounds.
+It builds a balanced bounding-volume hierarchy, enforces a node-count ceiling
+before allocation, rejects non-finite or inverted command bounds, and returns
+intersecting command indices in original list order. Query rectangles use the
+same coordinate space as Command.Bounds (PDF default user space); consumers
+must account for Command.Transform when mapping a viewport into that space.
+Rebuild the index after mutating the list or command bounds. Edge-touching
+rectangles count as intersections. The index does not retain command geometry.
