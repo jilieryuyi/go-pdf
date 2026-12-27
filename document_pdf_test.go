@@ -433,3 +433,26 @@ func TestOpenPDFPreservesPageTreeResourceLimit(t *testing.T) {
 		t.Fatalf("OpenPDF error = %v, want ErrResourceLimit", err)
 	}
 }
+
+
+func TestOpenPDFStrictPageTreeParentAndCountValidation(t *testing.T) {
+	tests := []struct { name, from, to string }{
+		{name: "missing parent", from: "3 0 obj\\n<< /Type /Page /Parent 2 0 R >>", to: "3 0 obj\\n<< /Type /Page >>"},
+		{name: "wrong parent", from: "3 0 obj\\n<< /Type /Page /Parent 2 0 R >>", to: "3 0 obj\\n<< /Type /Page /Parent 1 0 R >>"},
+		{name: "count mismatch", from: "/Count 1 /MediaBox", to: "/Count 2 /MediaBox"},
+		{name: "missing count", from: "/Kids [3 0 R] /Count 1 /MediaBox", to: "/Kids [3 0 R] /MediaBox"},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+			data := bytes.Replace(minimalPDFForOpenTest(), []byte(tt.from), []byte(tt.to), 1)
+			if bytes.Equal(data, minimalPDFForOpenTest()) { t.Fatal("test fixture mutation did not apply") }
+			if _, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: StrictMode}); !IsCode(err, ErrMalformedPDF) { t.Fatalf("strict OpenPDF error = %v, want ErrMalformedPDF", err) }
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: CompatibilityMode})
+			if err != nil { t.Fatalf("compatibility OpenPDF: %v", err) }; _ = doc.Close()
+		}) }
+}
+
+func TestOpenPDFStrictPageTreeRejectsDirectKid(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	data = bytes.Replace(data, []byte("/Kids [3 0 R]"), []byte("/Kids [<< /Type /Page /Parent 2 0 R >>]"), 1)
+	if _, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Mode: StrictMode}); !IsCode(err, ErrMalformedPDF) { t.Fatalf("strict OpenPDF error = %v, want ErrMalformedPDF", err) }
+}
