@@ -125,7 +125,9 @@ inherits `/MediaBox`, `/CropBox`, and `/Rotate` from ancestor Pages nodes.
 and inherited resource-name inventories. `PageContentStreamInfo` and
 `PageContentStream` expose one encoded content stream at a time. Bounded
 Flate, ASCIIHex, and ASCII85 decoding is available through
-`DecodePageContentStream`; content-operator interpretation is not yet implemented.
+`DecodePageContentStream`. `ParsePageContents` parses decoded operator
+sequences, including opaque binary inline-image payloads; graphics and text
+operators are still only partially interpreted by higher-level traces.
 
 
 ### Page resources and content stream access
