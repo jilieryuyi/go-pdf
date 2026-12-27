@@ -157,6 +157,14 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	decoded, err := doc.DecodePageContentStream(0, 0, 64)
 	if err != nil { t.Fatal(err) }
 	if string(decoded) != "q Q" { t.Fatalf("decoded content = %q, want %q", decoded, "q Q") }
+	// Intermediate filter buffers participate in the shared Document budget,
+	// and budget exhaustion must not be reclassified as malformed PDF data.
+	originalDecodedLimit := doc.budget.limits.MaxDecodedBytes
+	doc.budget.limits.MaxDecodedBytes = 1
+	if _, err := doc.DecodePageContentStream(0, 0, 64); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("content decode budget error = %v, want ErrResourceLimit", err)
+	}
+	doc.budget.limits.MaxDecodedBytes = originalDecodedLimit
 	// The two decoded streams plus the separator exceed 64 bytes. This is
 	// deliberately an aggregate page budget, not a per-stream budget.
 	allDecoded, err := doc.DecodePageContents(0, 256)
