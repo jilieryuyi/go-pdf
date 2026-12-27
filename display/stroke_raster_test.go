@@ -583,6 +583,49 @@ func TestStrokeDashContoursPreservesFullyDashedClosedPath(t *testing.T) {
 	}
 }
 
+func TestStrokeDashContoursChargesDashPatternAgainstBudget(t *testing.T) {
+	pattern := []float64{1, 1, 1}
+	if _, _, err := strokeDashContours(nil, nil, pattern, 0, len(pattern)-1); err == nil {
+		t.Fatal("accepted dash metadata larger than the segmentation budget")
+	}
+	runs, closed, err := strokeDashContours(nil, nil, pattern, 0, len(pattern))
+	if err != nil {
+		t.Fatalf("exact dash-metadata budget rejected an empty path: %v", err)
+	}
+	if len(runs) != 0 || len(closed) != 0 {
+		t.Fatalf("empty path produced runs=%v closed=%v", runs, closed)
+	}
+}
+
+func TestRasterizePathStrokeMaskChargesDashPatternAgainstGeometryBudget(t *testing.T) {
+	path := &Path{
+		Stroke: true, StrokeWidth: 1, LineCap: LineCapButt,
+		LineJoin: LineJoinMiter, MiterLimit: 10,
+		DashPattern: []float64{1, 1, 1},
+	}
+	dst := []byte{0x5a}
+	err := RasterizePathStrokeMask(path, geometry.Identity(), Tile{Width: 1, Height: 1},
+		StrokeRasterOptions{MaxGeometryElements: 2}, dst)
+	if err == nil {
+		t.Fatal("accepted dash metadata beyond the aggregate geometry budget")
+	}
+	if dst[0] != 0x5a {
+		t.Fatalf("budget rejection modified destination: got %d, want %d", dst[0], 0x5a)
+	}
+}
+
+func TestTransformHairlinePathChargesDashPatternAgainstGeometryBudget(t *testing.T) {
+	path := &Path{
+		Stroke: true, StrokeWidth: 0, DashPattern: []float64{1, 1, 1},
+	}
+	if _, err := transformHairlinePath(path, geometry.Identity(), 2); err == nil {
+		t.Fatal("accepted hairline dash metadata beyond the geometry budget")
+	}
+	if _, err := transformHairlinePath(path, geometry.Identity(), 3); err != nil {
+		t.Fatalf("exact dash-metadata budget rejected an empty hairline path: %v", err)
+	}
+}
+
 func TestStrokeDashContoursEnforcesDerivedGeometryBudget(t *testing.T) {
 	contours:=[][]geometry.Point{{{X:0,Y:0},{X:100,Y:0}}}
 	if _,_,err:=strokeDashContours(contours,[]bool{false},[]float64{0.01,0.01},0,32);err==nil {
