@@ -1187,3 +1187,13 @@ contour from becoming filled merely because a sample lies on one of its
 segments. Non-degenerate contours retain boundary-inclusive semantics. The
 area-existence check scales coordinate differences before cross products to
 avoid overflow for large finite input coordinates.
+
+
+### Fill predicate numeric stability
+
+The point-in-path predicate uses one scaled orientation-sign calculation for
+winding transitions, even-odd ray crossings, and point-on-edge classification.
+The even-odd rule determines whether a crossing lies to the right of the
+sample from the orientation sign and edge Y direction; it does not construct
+the ray intersection X coordinate. This avoids avoidable determinant and
+intersection overflow/underflow while preserving boundary-inclusive behavior.
