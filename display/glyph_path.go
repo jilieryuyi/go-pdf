@@ -38,7 +38,14 @@ type GlyphPathOptions struct {
 // tolerance and segment budget. Use FlattenWithOptions when the glyph is
 // stroked and its active PDF graphics-state style must be carried to the path.
 func (g *Glyph) Flatten(tolerance float64, maxSegments int) (*Path, error) {
-	return g.flattenWithOptions(GlyphPathOptions{Tolerance: tolerance, MaxSegments: maxSegments}, false)
+	// Preserve the legacy API's ability to produce a paintable stroked path.
+	// These are the PDF default graphics-state values; callers that need the
+	// actual page state should use FlattenCapturedStroke or FlattenWithOptions.
+	return g.flattenWithOptions(GlyphPathOptions{
+		Tolerance: tolerance, MaxSegments: maxSegments,
+		StrokeWidth: 1, LineCap: LineCapButt, LineJoin: LineJoinMiter,
+		MiterLimit: 10,
+	}, true)
 }
 
 // FlattenWithOptions converts a glyph outline to a rasterizer-ready Path.
