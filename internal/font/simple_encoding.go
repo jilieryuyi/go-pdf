@@ -2,7 +2,10 @@ package font
 
 import (
 	"fmt"
+	"math"
 	"strings"
+
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
 // EncodingDifference replaces consecutive glyph names beginning at FirstCode.
@@ -85,4 +88,72 @@ func (e *SimpleEncoding) LookupUnicode(code byte, toUnicode *CMap) (string, bool
 		return "", false
 	}
 	return GlyphNameToUnicode(name)
+}
+
+ 
+// ParseSimpleEncoding parses a PDF simple-font /Encoding value. A name selects
+// a predefined encoding; a dictionary selects BaseEncoding and applies its
+// Differences array. defaultBase is used when the PDF dictionary omits
+// /BaseEncoding. Indirect references must be resolved by the document layer
+// before calling this function.
+func ParseSimpleEncoding(value syntax.Object, defaultBase Encoding) (*SimpleEncoding, error) {
+	base := defaultBase
+	var differences []EncodingDifference
+
+	switch encoding := value.(type) {
+	case nil:
+		// A missing /Encoding uses the caller's font-subtype-specific default.
+	case syntax.Name:
+		var err error
+		base, err = parseSimpleEncodingName(string(encoding))
+		if err != nil { return nil, err }
+	case syntax.Dictionary:
+		if rawBase, exists := encoding["BaseEncoding"]; exists {
+			name, ok := rawBase.(syntax.Name)
+			if !ok { return nil, fmt.Errorf("simple font /BaseEncoding must be a name, got %T", rawBase) }
+			var err error
+			base, err = parseSimpleEncodingName(string(name))
+			if err != nil { return nil, err }
+		}
+		if rawDifferences, exists := encoding["Differences"]; exists {
+			array, ok := rawDifferences.(syntax.Array)
+			if !ok { return nil, fmt.Errorf("simple font /Differences must be an array, got %T", rawDifferences) }
+			code := -1
+			for index, item := range array {
+				switch item := item.(type) {
+				case syntax.Number:
+					if math.Trunc(float64(item)) != float64(item) || item < 0 || item > 255 {
+						return nil, fmt.Errorf("simple font /Differences item %d has invalid character code %v", index, item)
+					}
+					code = int(item)
+				case syntax.Name:
+					if code < 0 { return nil, fmt.Errorf("simple font /Differences item %d has a glyph name before a character code", index) }
+					if code > 255 { return nil, fmt.Errorf("simple font /Differences item %d exceeds character code 255", index) }
+					if len(differences) == 0 || differences[len(differences)-1].FirstCode+byte(len(differences[len(differences)-1].GlyphNames)) != byte(code) {
+						differences = append(differences, EncodingDifference{FirstCode: byte(code)})
+					}
+					differences[len(differences)-1].GlyphNames = append(differences[len(differences)-1].GlyphNames, string(name))
+					code++
+				default:
+					return nil, fmt.Errorf("simple font /Differences item %d must be a number or name, got %T", index, item)
+				}
+			}
+		}
+	default:
+		return nil, fmt.Errorf("simple font /Encoding must be a name or dictionary, got %T", value)
+	}
+	return NewSimpleEncoding(base, differences)
+}
+
+func parseSimpleEncodingName(name string) (Encoding, error) {
+	switch name {
+	case "StandardEncoding": return Standard, nil
+	case "WinAnsiEncoding": return WinAnsi, nil
+	case "MacRomanEncoding": return MacRoman, nil
+	case "MacExpertEncoding": return MacExpert, nil
+	case "ExpertEncoding": return Expert, nil
+	case "Symbol": return Symbol, nil
+	case "ZapfDingbats": return ZapfDingbats, nil
+	default: return 0, fmt.Errorf("unsupported simple font encoding /%s", name)
+	}
 }
