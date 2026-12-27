@@ -82,3 +82,20 @@ func TestExpandTrueTypeGlyphPrecisePointMatchingRetainsFractions(t *testing.T) {
 	}
 	if math.Abs(glyph.Points[1].X-2.5) > 1e-9 { t.Fatalf("fractional target = %+v; want x=2.5", glyph.Points[1]) }
 }
+
+
+func TestTrueTypePreciseGlyphPathRejectsNonFinitePoints(t *testing.T) {
+	for _, point := range []TrueTypePreciseGlyphPoint{
+		{X: math.NaN(), Y: 0, OnCurve: true},
+		{X: 0, Y: math.Inf(1), OnCurve: true},
+	} {
+		glyph := &TrueTypePreciseGlyph{
+			NumberOfContours: 1,
+			Points: []TrueTypePreciseGlyphPoint{point},
+			ContourEnds: []uint16{0},
+		}
+		if _, err := TrueTypePreciseGlyphPath(glyph); err == nil {
+			t.Fatalf("expected non-finite point rejection for %+v", point)
+		}
+	}
+}
