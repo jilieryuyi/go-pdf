@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"compress/zlib"
 	"fmt"
 	"testing"
 )
@@ -51,6 +52,22 @@ func TestDecodePageImageXObjectRGB(t *testing.T) {
 	again, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
 	if err != nil { t.Fatal(err) }
 	if again.Pixels[0] != 0x12 { t.Fatal("decoded pixels alias mutable caller storage") }
+}
+
+func TestDecodePageImageXObjectFlateFilter(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte{0x20, 0x40, 0x60}); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode", encoded.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(decoded.Pixels, []byte{0x20, 0x40, 0x60, 0xff}) {
+		t.Fatalf("Flate image pixels = %v", decoded.Pixels)
+	}
 }
 
 func TestDecodePageImageXObjectRejectsLimitsAndWrongSubtype(t *testing.T) {
