@@ -44,8 +44,8 @@ type strokeSegment struct {
 // coverage mask. StrokeWidth and contours are in default user space;
 // transform maps them to target space. The current implementation supports
 // solid strokes and PDF Butt/Round/ProjectingSquare caps plus Miter/Round/Bevel
-// joins. Dashed strokes are rejected until dash rendering is part of the
-// supported rasterization contract.
+// joins. Dash patterns are segmented into bounded on-runs before stroke
+// geometry is evaluated.
 func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, options StrokeRasterOptions, dst []byte) error {
 	if tile.X < 0 || tile.Y < 0 || tile.Width <= 0 || tile.Height <= 0 {
 		return fmt.Errorf("tile has invalid target rectangle")
@@ -72,9 +72,6 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		if !finitePoint(p) { return fmt.Errorf("inverse-transformed stroke bounds are not finite") }
 	}
 	if path==nil || !path.Stroke { clear(dst); return nil }
-	if len(path.DashPattern) != 0 {
-		return fmt.Errorf("dashed stroke rasterization is not supported")
-	}
 	geometryLimit := options.MaxGeometryElements
 	if geometryLimit <= 0 { geometryLimit = DefaultMaxStrokeGeometryElements }
 	geometryElements := 0
@@ -137,6 +134,49 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		if len(points)>1 && contour.Closed && samePoint(points[0],points[len(points)-1]) { points=points[:len(points)-1] }
 		if len(points)>0 { contours=append(contours,points); closedFlags=append(closedFlags,contour.Closed && len(points)>1) }
 	}
+	if len(path.DashPattern) != 0 {
+		if len(path.DashPattern)%2 != 0 {
+			return fmt.Errorf("dash pattern must contain an even number of entries")
+		}
+		if math.IsNaN(path.DashPhase) || math.IsInf(path.DashPhase, 0) {
+			return fmt.Errorf("dash phase must be finite")
+		}
+		var dashPeriod float64
+		for _, length := range path.DashPattern {
+			if length < 0 || math.IsNaN(length) || math.IsInf(length, 0) {
+				return fmt.Errorf("dash entries must be finite and non-negative")
+			}
+			dashPeriod += length
+			if math.IsInf(dashPeriod, 0) {
+				return fmt.Errorf("dash pattern length overflows")
+			}
+		}
+		if dashPeriod <= 0 {
+			return fmt.Errorf("dash pattern must contain a positive length")
+		}
+		remaining := geometryLimit - geometryElements
+		if remaining <= 0 {
+			return fmt.Errorf("stroke raster geometry budget exceeded")
+		}
+		dashedContours, dashedClosed, err := strokeDashContours(contours, closedFlags, path.DashPattern, path.DashPhase, remaining)
+		if err != nil {
+			return err
+		}
+		derivedElements := 0
+		for _, contour := range dashedContours {
+			if derivedElements >= remaining {
+				return fmt.Errorf("stroke raster geometry budget exceeded")
+			}
+			derivedElements++
+			if len(contour) > remaining-derivedElements {
+				return fmt.Errorf("stroke raster geometry budget exceeded")
+			}
+			derivedElements += len(contour)
+		}
+		geometryElements += derivedElements
+		contours, closedFlags = dashedContours, dashedClosed
+	}
+
 	segments:=make([][]strokeSegment,len(contours))
 	for i,points:=range contours {
 		if len(points)<2 { continue }
