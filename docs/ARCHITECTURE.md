@@ -1177,3 +1177,13 @@ cannot flow into point-in-path predicates and invalid-geometry rejection
 preserves the caller's prior mask. A bounded fuzz target exercises finite
 contour topology, optional active clips, and repeatability of the raster
 result.
+
+
+### Zero-area contour handling
+
+The shared point-in-path predicate skips contours that do not contain a
+non-collinear triple. This prevents a degenerate line or repeated-vertex
+contour from becoming filled merely because a sample lies on one of its
+segments. Non-degenerate contours retain boundary-inclusive semantics. The
+area-existence check scales coordinate differences before cross products to
+avoid overflow for large finite input coordinates.
