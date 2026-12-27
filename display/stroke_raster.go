@@ -237,6 +237,8 @@ func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,sta
 func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join int,miterLimit float64) bool {
 	cross:=prev.dx*next.dy-prev.dy*next.dx
 	if math.Abs(cross)<1e-12 { return false }
+	sign:=1.0
+	if cross>0 { sign=-1 }
 	if join==LineJoinRound {
 		// A round join fills only the outer sector between the two offset
 		// segment normals. The segment rectangles already cover the inner side;
@@ -254,8 +256,6 @@ func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join
 		}
 		return c1 <= 0 && c2 <= 0
 	}
-	sign:=1.0
-	if cross>0 { sign=-1 }
 	p1:=geometry.Point{X:v.X+sign*(-prev.dy)*r,Y:v.Y+sign*prev.dx*r}
 	p2:=geometry.Point{X:v.X+sign*(-next.dy)*r,Y:v.Y+sign*next.dx*r}
 	if join==LineJoinMiter {
