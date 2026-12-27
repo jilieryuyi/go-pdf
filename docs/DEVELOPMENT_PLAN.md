@@ -3145,3 +3145,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve already-cached entries when a canceled lookup is rejected; cancellation affects the request, not shared valid cache contents.
 - Added a regression test for canceled lookups against an existing cache entry.
 - Run the full suite and race detector to validate the resolver's concurrent cache behavior.
+
+
+## 94. Bound concurrent source reads
+
+- Added `ResolverOptions.MaxConcurrentReads`, defaulting to 64 simultaneous `ReaderAt` calls.
+- Route normal indirect-object reads and indirect stream-length reads through a context-aware read-slot limiter.
+- Requests waiting for a slot can return promptly when their context is canceled; acquired slots are released after each synchronous read.
+- Keep independent object parsing concurrent while preventing unbounded overlapping source reads and their associated temporary read buffers.
+- Added a regression test proving a configured limit of one serializes source reads across independent object resolutions.
+- Run the full suite and race detector, including custom concurrent `ReaderAt` implementations.
