@@ -3662,3 +3662,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve segment-body coverage on the inner side of a turn.
 - Add a focused geometric regression proving the outer sector is included and the opposite, non-stroke sector is excluded.
 - Keep miter and bevel join handling unchanged.
+
+
+## 152. Cover round-join orientation in both turn directions
+
+- Exercise outer-sector selection for both clockwise and counterclockwise turns.
+- Assert the opposite quadrant remains outside the stroke in both orientations.
+- Keep the round-join predicate independent of the rasterizer's pixel sampling so orientation errors are localized.
