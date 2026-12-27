@@ -160,7 +160,7 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 	var current uint64 = startOffset
 	for revision := 0; ; revision++ {
 		if revision >= opts.MaxRevisions {
-			return XRefTable{}, fmt.Errorf("xref revision chain exceeds limit %d", opts.MaxRevisions)
+			return XRefTable{}, fmt.Errorf("%w: xref revision chain exceeds limit %d", ErrResourceLimit, opts.MaxRevisions)
 		}
 		if seen[current] { return XRefTable{}, fmt.Errorf("xref /Prev cycle at offset %d", current) }
 		seen[current] = true
@@ -173,7 +173,7 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		for objectNumber, entry := range table.Entries {
 			if _, exists := merged.Entries[objectNumber]; !exists {
 				if len(merged.Entries) >= opts.MaxTotalEntries {
-					return XRefTable{}, fmt.Errorf("merged xref entry budget exceeds %d", opts.MaxTotalEntries)
+					return XRefTable{}, fmt.Errorf("%w: merged xref entry budget exceeds %d", ErrResourceLimit, opts.MaxTotalEntries)
 				}
 				merged.Entries[objectNumber] = entry
 			}
