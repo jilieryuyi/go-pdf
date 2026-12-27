@@ -4602,3 +4602,10 @@ No source implementation is considered integrated merely because it appears in t
 - For successful segmentation, assert run/closed-flag topology agreement, at least two points per run, finite coordinates, no adjacent duplicate points, and output accounting within the supplied geometry budget.
 - Treat explicit precision and budget rejections as valid defensive outcomes rather than fuzz failures.
 - Status: fuzz target committed; full Go suite and dedicated dash fuzz execution await verification.
+
+
+### 248. Verify periodic dash-phase equivalence
+
+- Strengthen stroke dash fuzzing with a metamorphic invariant: adding an integer multiple of the complete dash period must preserve generated on-runs, closed flags, and every output coordinate.
+- Use bounded binary-fraction dash lengths and phases so the periodic comparison does not conflate the invariant with unrelated decimal-rounding differences.
+- Status: metamorphic assertion committed; full Go suite and dedicated fuzz run await verification.
