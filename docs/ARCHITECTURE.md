@@ -1056,3 +1056,8 @@ emits (0, w1y), and carries the vertical origin separately. Both metric
 families remain present on the decoded glyph record for diagnostics, but
 inactive metrics do not affect text positioning. The embedded TrueType hmtx
 advance is never substituted for PDF text displacement.
+
+
+## Page text trace font reuse and regression coverage
+
+TracePageText resolves each named Type 0 font resource at most once per trace call and reuses the immutable runtime font for repeated Tf selections. The cache is local to the operation: it does not introduce document-global state or cross-call synchronization requirements. Text layout regression tests cover horizontal and vertical displacement, text-matrix and CTM transformation, glyph origins, event budgets, and truncated character codes. An Identity-H fuzz target exercises malformed and arbitrary source-code byte sequences.
