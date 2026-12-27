@@ -2958,3 +2958,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 最近多次 push 触发的 Actions run 在 job 尚处于 queued 时被后续提交取消；这与 Go 测试失败不同，不能据此判定为路径错误。
 - 原工作流设置 `concurrency.cancel-in-progress: true`，连续提交会取消同一分支正在排队/执行的验证。本轮改为 `false`，保留验证队列，避免最新提交不断取消前一轮。
 - Workspace preflight 仍检查 `GITHUB_WORKSPACE`、根目录 `go.mod` 和 Git 仓库根路径；必须取得真实 job 日志后才能进一步归因用户反馈的 `path 不存在或不是目录`。
+
+
+## 72. Adaptive curve flattening and display-list path bridge
+
+- geometry 新增 `FlattenCubic`，使用 De Casteljau 自适应细分，按页面空间误差控制折线近似。
+- 细分深度固定上限，输出线段数量可配置；非法容差、非有限坐标和超预算均返回错误。
+- `PathPaint.Flatten` 将语义路径转换为多个独立折线子路径，保留显式闭合，并对填充/裁剪路径应用 PDF 隐式闭合规则。
+- display.Command 新增 Path 负载；`Document.BuildPageDisplayList` 将页面路径转换为带有轮廓、填充规则、描边/填充/裁剪语义及中心线包围盒的后端中立命令。
+- 测试覆盖曲线细分顺序、线段预算、无效输入、轮廓边界、隐式闭合、显示列表语义和包围盒。
+- 边界：包围盒尚未包含描边扩展；裁剪仅保留语义，不计算区域求交；尚未生成 SVG path data 或 PNG 像素。
