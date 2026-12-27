@@ -1010,3 +1010,8 @@ executing TrueType hint instructions are not part of this stage.
 ## TrueType outline path edge-case validation
 
 TrueTypeGlyphPath has regression coverage for single-point on-curve and off-curve contours, coincident points, empty glyphs, multiple contours, and malformed contour endpoint metadata. FuzzTrueTypeGlyphPath exercises bounded arbitrary point/contour metadata and checks that successful results contain balanced, well-formed contour command sequences with a segment count bounded by the input geometry. Fuzz execution remains part of the validation workflow; adding the target does not imply a fuzz campaign has already been run.
+
+
+## TrueType composite glyph alignment validation
+
+Composite `glyf` records accept at most one trailing alignment byte, and that byte must be zero. This matches the simple-glyph decoder's padding policy and prevents arbitrary trailing data from being silently accepted. The composite parser continues to bound the complete glyph range before reading or interpreting component records.
