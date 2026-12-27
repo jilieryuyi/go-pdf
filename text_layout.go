@@ -222,7 +222,6 @@ type pageTextGraphicsState struct {
 	leading float64
 	rise float64
 	renderingMode int
-	textObjectID int
 	ctm geometry.Matrix
 }
 
@@ -236,6 +235,7 @@ type pageTextState struct {
 	leading float64
 	rise float64
 	renderingMode int
+	textObjectID int
 	ctm geometry.Matrix
 	textMatrix geometry.Matrix
 	lineMatrix geometry.Matrix
