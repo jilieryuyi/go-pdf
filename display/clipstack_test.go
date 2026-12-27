@@ -74,7 +74,7 @@ func TestClipStackRejectsNonFiniteQueryEvenWhenUnrestricted(t *testing.T) {
 
 
 func TestClipStackGeometryBudgetAndRestore(t *testing.T) {
-	stack := NewClipStackWithLimits(4, 10)
+	stack := NewClipStackWithLimits(4, 9)
 	outer := &Path{Clip: true, Contours: []Contour{{Points: []geometry.Point{{0, 0}, {4, 0}, {4, 4}, {0, 4}}}}}
 	if err := stack.Push(outer); err != nil { t.Fatal(err) } // 5 units
 	if err := stack.Save(); err != nil { t.Fatal(err) }
