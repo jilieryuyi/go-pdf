@@ -1496,9 +1496,8 @@ corresponding maxp 1.0 maxima. Composite glyph records are parsed and their
 direct component count and instruction byte length are checked against
 maxComponentElements and maxSizeOfInstructions. These checks reject internally
 inconsistent resource declarations before a font program is accepted.
-Expanded composite point/contour totals and recursive component depth remain
-separate graph-expansion validations; direct component parsing does not claim
-to establish those recursive maxima.
+Expanded composite point/contour totals and recursive component depth are
+validated in a separate memoized component-graph pass described below.
 
 
 ## TrueType composite outline expansion validation
