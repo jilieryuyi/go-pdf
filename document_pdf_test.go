@@ -363,3 +363,41 @@ func TestPageContentDecodeWaitCancellationDoesNotConsumeTaskSlot(t *testing.T) {
 		t.Fatalf("active tasks after release = %d, want 0", got)
 	}
 }
+
+
+func TestDocumentCloseDoesNotWaitForQueuedPageDecode(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+		Limits: Limits{MaxConcurrentTasks: 1},
+	})
+	if err != nil { t.Fatal(err) }
+
+	release, err := doc.Budget().AcquireTask(context.Background())
+	if err != nil { t.Fatal(err) }
+	decodeDone := make(chan error, 1)
+	go func() {
+		_, err := doc.DecodePageContentsContext(context.Background(), 0, 1024)
+		decodeDone <- err
+	}()
+	time.Sleep(20 * time.Millisecond)
+
+	closeDone := make(chan error, 1)
+	go func() { closeDone <- doc.Close() }()
+	select {
+	case err := <-closeDone:
+		if err != nil { t.Fatalf("Document.Close: %v", err) }
+	case <-time.After(time.Second):
+		release()
+		t.Fatal("Document.Close blocked behind a task waiting for admission")
+	}
+	release()
+	select {
+	case err := <-decodeDone:
+		if !IsCode(err, ErrClosed) { t.Fatalf("queued decode error = %v, want ErrClosed", err) }
+	case <-time.After(time.Second):
+		t.Fatal("queued decode did not finish after task slot release")
+	}
+	if got := doc.Budget().ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after close and queued decode = %d, want 0", got)
+	}
+}
