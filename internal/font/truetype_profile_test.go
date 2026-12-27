@@ -110,3 +110,20 @@ func TestParseTrueTypeFontProgramRejectsUnderstatedGlyphProfile(t *testing.T) {
 		t.Fatal("expected embedded font with understated maxp maxPoints to be rejected")
 	}
 }
+
+
+func TestValidateTrueTypeGlyphProfileRejectsCompositeCycle(t *testing.T) {
+	glyph := compositeGlyphFixture(0, 0, []byte{0, 0}, nil, nil)
+	_, sfnt, metrics, loca := makeGlyphProfileFixture(t, glyph, 28, 4)
+	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
+		t.Fatal("expected self-referencing composite glyph cycle to be rejected")
+	}
+}
+
+func TestValidateTrueTypeGlyphProfileRejectsCompositeDepthUnderstatement(t *testing.T) {
+	glyph := compositeGlyphFixture(0, 1, []byte{0, 0}, nil, nil)
+	_, sfnt, metrics, loca := makeGlyphProfileFixture(t, glyph, 30, 0)
+	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
+		t.Fatal("expected composite depth to exceed maxp maxComponentDepth")
+	}
+}
