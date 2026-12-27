@@ -3366,3 +3366,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Acquire the slot before the Document read lock so queued tasks do not prevent Document.Close from obtaining exclusive lifecycle access.
 - Document that cancellation is admission-time only: once a synchronous decode has acquired its slot and started, the operation runs to completion.
 - Add tests for pre-canceled contexts, timed-out waiters, legacy API compatibility, and slot accounting after completion.
+
+
+## 118. Preserve page-tree resource-limit classification
+
+- Classify page-tree depth, node-count, and page-count exhaustion as ErrResourceLimit.
+- Preserve resource-limit errors through nested /Kids traversal and the OpenPDF boundary instead of reclassifying them as malformed PDF input.
+- Keep genuine page-tree structural errors classified as ErrMalformedPDF.
+- Add a nested-page-tree regression fixture proving the configured recursion ceiling is surfaced as ErrResourceLimit.
