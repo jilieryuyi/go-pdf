@@ -3573,3 +3573,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Make the configured aggregate buffer budget bound actual scheduler-owned backing allocations, independent of garbage-collector timing.
 - Document that callbacks must not retain worker-owned buffers.
 - Test zeroing between callbacks and exact slice capacity while preserving cancellation and error behavior.
+
+
+## 142. Select transformed DisplayList commands per raster tile
+
+- Build a bounded immutable target-space BVH using each command's own affine transform.
+- Query tile pixel rectangles with strict candidate-count limits and deterministic original DisplayList ordering.
+- Reject invalid transformed bounds, invalid tile rectangles, integer overflow, and mismatched DisplayList snapshots.
+- Preserve conservative candidate semantics; exact path, stroke, and clip visibility remains a backend responsibility.
+- Test independent translations, rotation, edge-touching candidates, invalid transforms, tile bounds, and stale index/list mismatch.
