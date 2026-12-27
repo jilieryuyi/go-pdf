@@ -129,6 +129,37 @@ func TestReferenceResolverResolveObjectContextCancellation(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverPropagatesContextCancellation(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reader := &blockingReaderAt{started: make(chan struct{}, 1), release: make(chan struct{}), data: data}
+	objects, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, err := resolver.ResolveObjectContext(ctx, Reference{ObjectNumber: 1})
+		done <- err
+	}()
+	<-reader.started
+	cancel()
+	close(reader.release)
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("reference expansion error = %v, want context.Canceled", err)
+	}
+	if objects.CachedObjects() != 0 {
+		t.Fatalf("canceled reference expansion cached %d objects", objects.CachedObjects())
+	}
+}
+
 func TestReferenceResolverEnforcesNodeBudget(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj [1 2 3 4] endobj")
 	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxNodes: 4})
