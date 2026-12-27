@@ -296,3 +296,32 @@ func TestPlaceTrueTypeComponentSupportsNegativeScaleAndShear(t *testing.T) {
 		t.Fatalf("transformed point = %+v; want (-1,10)", placed)
 	}
 }
+
+
+func TestPlaceTrueTypeComponentScaledAndUnscaledOffsets(t *testing.T) {
+	child := []TrueTypeGlyphPoint{{X: 10, Y: 20, OnCurve: true}}
+	tests := []struct {
+		name string
+		flags uint16
+		wantX, wantY int16
+	}{
+		{name: "scaled", flags: trueTypeCompositeScaledOffset, wantX: 28, wantY: 75},
+		{name: "unscaled", flags: trueTypeCompositeUnscaledOffset, wantX: 24, wantY: 65},
+		{name: "default", flags: 0, wantX: 24, wantY: 65},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			component := TrueTypeCompositeComponent{
+				ArgsAreXY: true, Arg1: 4, Arg2: 5, Flags: test.flags,
+				XX: 2, YY: 3,
+			}
+			placed, err := placeTrueTypeComponent(nil, child, component)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(placed) != 1 || placed[0].X != test.wantX || placed[0].Y != test.wantY {
+				t.Fatalf("placed point = %+v, want (%d,%d)", placed, test.wantX, test.wantY)
+			}
+		})
+	}
+}
