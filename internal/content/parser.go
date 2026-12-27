@@ -12,6 +12,7 @@ type Options struct {
 	MaxDepth       int
 	MaxOperands    int
 	MaxOperations  int
+	MaxObjects     int
 }
 
 // Operation is one content-stream operator and its preceding operands.
@@ -31,6 +32,7 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 	if opts.MaxDepth <= 0 { opts.MaxDepth = 64 }
 	if opts.MaxOperands <= 0 { opts.MaxOperands = 4096 }
 	if opts.MaxOperations <= 0 { opts.MaxOperations = 1 << 20 }
+	if opts.MaxObjects <= 0 { opts.MaxObjects = 1 << 20 }
 	p := parser{lexer: syntax.NewLexer(data, syntax.LexerOptions{MaxTokenBytes: opts.MaxTokenBytes}), opts: opts}
 	operations := make([]Operation, 0)
 	operands := make([]syntax.Object, 0)
@@ -70,6 +72,7 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 type parser struct {
 	lexer *syntax.Lexer
 	opts  Options
+	objects int
 }
 
 func (p *parser) next() (syntax.Token, error) {
@@ -77,6 +80,8 @@ func (p *parser) next() (syntax.Token, error) {
 }
 
 func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
+	p.objects++
+	if p.objects > p.opts.MaxObjects { return nil, fmt.Errorf("content object limit exceeds %d at byte %d", p.opts.MaxObjects, token.Offset) }
 	if depth > p.opts.MaxDepth { return nil, fmt.Errorf("content object nesting exceeds limit %d at byte %d", p.opts.MaxDepth, token.Offset) }
 	switch token.Kind {
 	case syntax.TokenNumber:
