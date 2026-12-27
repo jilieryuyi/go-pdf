@@ -88,8 +88,38 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	first, firstErr := lexer.Next()
 	if firstErr != nil { return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, firstErr) }
 	var table XRefTable
-	if first.Kind == TokenKeyword && string(first.Raw) == "xref" { table, err = ParseXRefTable(buf, opts.Table) } else { table, err = ParseXRefStream(buf, opts.Table) }
-	if err != nil { return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, err) }
+	if first.Kind == TokenKeyword && string(first.Raw) == "xref" {
+		table, err = ParseXRefTable(buf, opts.Table)
+	} else {
+		table, err = ParseXRefStream(buf, opts.Table)
+	}
+	if err != nil {
+		return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, err)
+	}
+	// A classic trailer may point to a supplemental XRef stream in a
+	// hybrid-reference file. The stream contributes entries that cannot be
+	// represented by the classic table (notably type-2 compressed entries).
+	if first.Kind == TokenKeyword && string(first.Raw) == "xref" {
+		if raw, exists := table.Trailer["XRefStm"]; exists {
+			number, ok := raw.(Number)
+			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number >= float64(size) {
+				return XRefTable{}, fmt.Errorf("invalid trailer /XRefStm offset")
+			}
+			supplementOffset := uint64(number)
+			if supplementOffset == offset {
+				return XRefTable{}, fmt.Errorf("hybrid /XRefStm points to its own xref table")
+			}
+			supplement, err := ParseXRefAt(src, size, supplementOffset, opts)
+			if err != nil {
+				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
+			}
+			for objectNumber, entry := range supplement.Entries {
+				if _, exists := table.Entries[objectNumber]; !exists {
+					table.Entries[objectNumber] = entry
+				}
+			}
+		}
+	}
 	base := int(offset)
 	maxInt := int(^uint(0) >> 1)
 	if table.Offset > maxInt-base || table.TrailerOffset > maxInt-base {
@@ -130,12 +160,6 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		}
 		for key, value := range table.Trailer {
 			if _, exists := merged.Trailer[key]; !exists { merged.Trailer[key] = value }
-		}
-		if hybrid, exists := table.Trailer["XRefStm"]; exists {
-			if _, ok := hybrid.(Number); ok {
-				return XRefTable{}, fmt.Errorf("hybrid /XRefStm sections are not supported yet")
-			}
-			return XRefTable{}, fmt.Errorf("invalid trailer /XRefStm")
 		}
 		prev, exists := table.Trailer["Prev"]
 		if !exists { break }
