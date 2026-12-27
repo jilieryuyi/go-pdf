@@ -3346,3 +3346,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Keep the returned final []byte caller-owned and bounded by the API's MaxDecodedBytes argument; transient leases cover decoder-owned pipeline buffers only and do not claim to account for caller-retained output after return.
 - Add tests for multi-filter overlap, Predictor overlap, parent-budget rejection, and cleanup after failure.
 - Validate with the full test suite, race detector, and vet.
+
+
+## 116. Reserve content decode capacity before allocation
+
+- Move document-wide decoded-byte reservations ahead of filter output allocation, rather than accounting only after a []byte has already been produced.
+- Use conservative per-filter capacity bounds: Flate reserves the per-call output ceiling plus the overflow-detection byte; ASCII filters reserve their bounded encoded-input-derived capacity.
+- Keep the previous stage's lease while the next stage is allocated and decoded, then release it only after replacement succeeds.
+- Continue reserving Predictor output before allocation and release the reservation on all failure paths.
+- Add regression coverage proving parent-budget rejection occurs before Flate decoding begins.
+- Review the conservative reservation tradeoff against concurrent small-page workloads and keep per-call output limits distinct from document-wide transient capacity.
