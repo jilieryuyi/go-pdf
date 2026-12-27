@@ -489,3 +489,8 @@ DecodePageContentStream and DecodePageContents acquire a document-scoped task sl
 ## Page-tree resource-limit error semantics
 
 Page-tree depth, node-count, and leaf-page-count ceilings are operational resource limits, not malformed-document diagnostics. OpenPDF preserves ErrResourceLimit when traversal exceeds these configured ceilings, including when the error is wrapped by a parent /Kids traversal. Structural violations remain classified as ErrMalformedPDF. This distinction lets callers decide whether to retry with a larger budget or reject the input as invalid without parsing error strings.
+
+
+## Strict page-tree structural validation
+
+OpenPDF uses OpenOptions.Mode when validating page-tree relationships. In StrictMode (the zero-value default), the root page-tree node must not declare /Parent; every child must be an indirect reference with a /Parent reference matching the containing /Kids node; and every /Pages node must declare a non-negative integer /Count equal to the number of leaf /Page nodes in its subtree. Structural violations are reported as ErrMalformedPDF. CompatibilityMode and RepairMode retain tolerant traversal for files with these common structural defects. Resource ceilings remain enforced in every mode.
