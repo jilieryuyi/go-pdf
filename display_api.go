@@ -181,7 +181,11 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, maxSegments)
 	if err != nil { return nil, err }
-	return mergePageDisplayLists(paths, text), nil
+	operations, err := d.ParsePageContents(pageIndex, opts.Content)
+	if err != nil { return nil, err }
+	merged := mergePageDisplayLists(paths, text)
+	if err := applyTextClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
+	return merged, nil
 }
 
 // BuildPageCombinedDisplayListForDisplay is the display-space counterpart of
@@ -191,7 +195,77 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, maxSegments)
 	if err != nil { return nil, err }
-	return mergePageDisplayLists(paths, text), nil
+	operations, err := d.ParsePageContents(pageIndex, opts.Content)
+	if err != nil { return nil, err }
+	merged := mergePageDisplayLists(paths, text)
+	if err := applyTextClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
+	return merged, nil
+}
+
+// applyTextClipState carries deferred text clipping through the merged
+// operator stream. q/Q save and restore only text clips here; ordinary path
+// clipping snapshots are already captured by TracePagePaths.
+func applyTextClipState(commands []display.Command, operations []ContentOperation, maxDepth int) error {
+	if maxDepth == 0 { maxDepth = 256 }
+	if maxDepth < 0 {
+		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state depth cannot be negative"))
+	}
+	active := make([]display.ClipRegion, 0)
+	stack := make([][]display.ClipRegion, 0)
+	opIndex := 0
+	for commandIndex := range commands {
+		command := &commands[commandIndex]
+		for opIndex < len(operations) && operations[opIndex].Offset <= command.ContentOffset {
+			op := operations[opIndex]
+			switch op.Name {
+			case "q":
+				if len(stack) >= maxDepth {
+					return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state stack exceeds limit %d", maxDepth))
+				}
+				stack = append(stack, cloneDisplayClipRegions(active))
+			case "Q":
+				if len(stack) == 0 {
+					return wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state stack underflow at byte %d", op.Offset))
+				}
+				active = stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
+			}
+			opIndex++
+		}
+		switch command.Kind {
+		case display.KindText:
+			if command.Glyph != nil {
+				command.Glyph.ActiveClips = cloneDisplayClipRegions(active)
+			}
+		case display.KindPath:
+			if command.Path != nil {
+				command.Path.ActiveClips = append(command.Path.ActiveClips, cloneDisplayClipRegions(active)...)
+				if command.Path.TextClip {
+					active = append(active, display.ClipRegion{
+						Contours: cloneDisplayContours(command.Path.Contours),
+						EvenOdd: command.Path.ClipEvenOdd,
+					})
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func cloneDisplayClipRegions(regions []display.ClipRegion) []display.ClipRegion {
+	out := make([]display.ClipRegion, len(regions))
+	for i, region := range regions {
+		out[i] = display.ClipRegion{Contours: cloneDisplayContours(region.Contours), EvenOdd: region.EvenOdd}
+	}
+	return out
+}
+
+func cloneDisplayContours(contours []display.Contour) []display.Contour {
+	out := make([]display.Contour, len(contours))
+	for i, contour := range contours {
+		out[i] = display.Contour{Points: append([]geometry.Point(nil), contour.Points...), Closed: contour.Closed}
+	}
+	return out
 }
 
 func mergePageDisplayLists(lists ...*display.List) *display.List {
@@ -346,7 +420,7 @@ func appendTextClipCommand(list *display.List, contours []display.Contour, bound
 	if len(contours) == 0 {
 		return
 	}
-	path := &display.Path{Contours: contours, Clip: true}
+	path := &display.Path{Contours: contours, Clip: true, TextClip: true}
 	list.Append(display.Command{Kind: display.KindPath, Bounds: bounds, Transform: transform, Path: path, ContentOffset: offset})
 }
 
