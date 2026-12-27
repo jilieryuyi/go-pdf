@@ -124,6 +124,18 @@ func TestParseInlineFiltersRejectsMismatchedAndInvalidParameters(t *testing.T) {
 	}
 }
 
+func TestParseInlineFiltersRejectsDecodeParmsWithoutFilter(t *testing.T) {
+	for _, key := range []string{"DecodeParms", "DP"} {
+		t.Run(key, func(t *testing.T) {
+			if _, err := ParseInlineFilters(syntax.Dictionary{
+				key: syntax.Dictionary{"Predictor": syntax.Number(1)},
+			}); err == nil {
+				t.Fatal("expected DecodeParms without Filter to be rejected")
+			}
+		})
+	}
+}
+
 func TestDecodeInlineSamplesFlateAndPNGDecodeParms(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
