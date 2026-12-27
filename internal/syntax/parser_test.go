@@ -1,7 +1,6 @@
 package syntax
 
 import (
-	"reflect"
 	"testing"
 )
 
@@ -22,8 +21,17 @@ func TestParsePrimitiveAndCompositeObjects(t *testing.T) {
 	}
 	kids := d["Kids"].(Array)
 	want := Array{Reference{ObjectNumber: 1, Generation: 0}, Reference{ObjectNumber: 3, Generation: 2}}
-	if !reflect.DeepEqual(kids, want) {
-		t.Fatalf("Kids=%#v", kids)
+	if len(kids) != len(want) {
+		t.Fatalf("Kids length = %d, want %d (Kids=%#v)", len(kids), len(want), kids)
+	}
+	for i := range want {
+		gotRef, ok := kids[i].(Reference)
+		if !ok {
+			t.Fatalf("Kids[%d] has type %T, want syntax.Reference (Kids=%#v)", i, kids[i], kids)
+		}
+		if gotRef != want[i].(Reference) {
+			t.Fatalf("Kids[%d] = %#v, want %#v", i, gotRef, want[i])
+		}
 	}
 	if d["Flag"] != Boolean(true) {
 		t.Fatalf("Flag=%v", d["Flag"])
