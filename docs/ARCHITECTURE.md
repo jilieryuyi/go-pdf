@@ -1082,3 +1082,8 @@ clipping path with the glyph outlines. Since the current DisplayList has no
 text-clip command or persistent text clipping state, these modes return
 ErrUnsupported rather than emitting an incomplete command that silently
 drops clipping. Invalid rendering-mode values are rejected defensively.
+
+
+## Invisible text in glyph DisplayLists
+
+PDF text rendering mode 3 is retained as a metadata-only display.Glyph command. It preserves the source character code, CID/GID, Unicode mapping, font resource, font size, writing mode, device origin, and page transform, but carries no outline segments and requests neither fill nor stroke. This allows searchable/selectable OCR or accessibility text layers to survive DisplayList construction even when the page font has no usable embedded outline. The command's zero-area bounds identify its text origin; it does not claim to represent visible painted geometry.
