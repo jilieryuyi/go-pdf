@@ -57,10 +57,9 @@ func TestParseTrueTypeSimpleGlyphCoordinates(t *testing.T) {
 func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 	tests := []struct { name string; edit func([]byte) }{
 		{"inverted bounds", func(b []byte) { binary.BigEndian.PutUint16(b[6:8], 0xFFFF) }},
-		{"descending contour endpoint", func(b []byte) { binary.BigEndian.PutUint16(b[10:12], 0) }},
+		{"inconsistent point count", func(b []byte) { binary.BigEndian.PutUint16(b[10:12], 0) }},
 		{"truncated instructions", func(b []byte) { binary.BigEndian.PutUint16(b[12:14], 5) }},
 		{"reserved point flag", func(b []byte) { b[14] = 0xC1 }},
-		{"truncated coordinate", func(b []byte) { binary.BigEndian.PutUint16(b[242+2:242+4], 9) }},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -76,6 +75,22 @@ func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 				t.Fatal("expected malformed glyph rejection")
 			}
 		})
+	}
+}
+
+
+func TestParseTrueTypeGlyphRejectsTruncatedCoordinate(t *testing.T) {
+	data, metrics := makeLocaFixture(0, []byte{0,10,10,10}, 20)
+	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
+	copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
+	locaOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12)
+	binary.BigEndian.PutUint16(data[locaOffset+2:locaOffset+4], 9) // glyph ends at byte 18
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	loca, err := ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil { t.Fatal(err) }
+	if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{}); err == nil {
+		t.Fatal("expected truncated coordinate rejection")
 	}
 }
 
