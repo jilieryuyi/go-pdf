@@ -61,7 +61,18 @@ func TestDecodePageImageXObjectRejectsLimitsAndWrongSubtype(t *testing.T) {
 	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{MaxEncodedBytes: 2}); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("encoded budget error = %v, want ErrResourceLimit", err)
 	}
+	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{MaxPixelBytes: 3}); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("pixel budget error = %v, want ErrResourceLimit", err)
+	}
 	if err := doc.Close(); err != nil { t.Fatal(err) }
+
+	masked := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 5 0 R", payload)
+	maskedDoc, err := OpenPDF(bytes.NewReader(masked), int64(len(masked)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	if _, err := maskedDoc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrUnsupported) {
+		t.Fatalf("soft-mask error = %v, want ErrUnsupported", err)
+	}
+	_ = maskedDoc.Close()
 
 	form := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1]", nil)
 	formDoc, err := OpenPDF(bytes.NewReader(form), int64(len(form)), OpenOptions{})
