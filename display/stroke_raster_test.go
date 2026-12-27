@@ -966,3 +966,57 @@ func TestPointOnStrokeSegmentHandlesSmallestRepresentableLength(t *testing.T) {
 		t.Fatal("rejected endpoint of the smallest representable non-zero segment")
 	}
 }
+
+
+func TestNewStrokeSegmentRejectsZeroLengthEdge(t *testing.T) {
+	point := geometry.Point{X: 3, Y: 4}
+	if _, err := newStrokeSegment(point, point); err == nil {
+		t.Fatal("accepted a zero-length edge that should have been removed during contour normalization")
+	}
+}
+
+func TestNewStrokeSegmentPreservesSubnormalEdge(t *testing.T) {
+	tiny := math.SmallestNonzeroFloat64
+	segment, err := newStrokeSegment(geometry.Point{}, geometry.Point{X: tiny})
+	if err != nil {
+		t.Fatalf("rejected smallest representable non-zero edge: %v", err)
+	}
+	if segment.length != tiny || segment.dx != 1 || segment.dy != 0 {
+		t.Fatalf("subnormal segment = %+v, want length %g and direction (1,0)", segment, tiny)
+	}
+}
+
+func TestRasterizePathStrokeMaskNormalizesRepeatedOpenAndClosedVertices(t *testing.T) {
+	for _, closed := range []bool{false, true} {
+		t.Run(map[bool]string{false: "open", true: "closed"}[closed], func(t *testing.T) {
+			base := lineStrokePath()
+			base.LineCap = LineCapRound
+			base.Contours[0].Closed = closed
+			repeated := lineStrokePath()
+			repeated.LineCap = LineCapRound
+			repeated.Contours[0].Closed = closed
+			repeated.Contours[0].Points = []geometry.Point{
+				{X: 1, Y: 1.5}, {X: 1, Y: 1.5},
+				{X: 4, Y: 1.5}, {X: 4, Y: 1.5},
+			}
+			if closed {
+				repeated.Contours[0].Points = append(repeated.Contours[0].Points,
+					geometry.Point{X: 1, Y: 1.5}, geometry.Point{X: 1, Y: 1.5})
+			}
+			want, got := make([]byte, 5*4), make([]byte, 5*4)
+			opts := StrokeRasterOptions{SamplesPerAxis: 4}
+			tile := Tile{Width: 5, Height: 4}
+			if err := RasterizePathStrokeMask(base, geometry.Identity(), tile, opts, want); err != nil {
+				t.Fatal(err)
+			}
+			if err := RasterizePathStrokeMask(repeated, geometry.Identity(), tile, opts, got); err != nil {
+				t.Fatal(err)
+			}
+			for i := range want {
+				if got[i] != want[i] {
+					t.Fatalf("repeated vertices changed coverage at byte %d: got %d, want %d", i, got[i], want[i])
+				}
+			}
+		})
+	}
+}
