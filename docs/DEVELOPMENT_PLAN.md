@@ -3957,5 +3957,6 @@ No source implementation is considered integrated merely because it appears in t
 - 将每张向量固定为 `[256]string`，通过只读查询函数返回字形名称；空槽位和未知编码均显式返回未定义，不把缺失项猜测为 .notdef 或替代字形。
 - 数据来源为 penpilot-source `pdf/FontEncodingTables.go`，保留 Apache-2.0 归属与完整许可证文本；该文件无独立文件级版权头，来源信息记录于 NOTICE。
 - 本项仅迁移编码名称向量，不包含 Glyph Name 到 Unicode 的映射；AGL 数据与解析规则继续作为独立子项，避免把编码语义和 Unicode 语义混为一体。
-- 验收：七种编码各 256 项由固定数组长度保证；覆盖每种编码的代表性槽位、Standard 未定义槽位和未知编码；完整测试及 CI 由后续验证确认。
+- 参考向量中 WinAnsi 的 0x81、0x8D、0x8F、0x90、0x9D 被填为 bullet 替代符；这些位置按 PDF WinAnsi 规范恢复为空槽，避免把解码替代策略误当成编码定义。
+- 验收：七种编码各 256 项由固定数组长度保证；覆盖每种编码的代表性槽位、Standard/WinAnsi 未定义槽位和未知编码；完整测试及 CI 由后续验证确认。
 - 状态：实现已提交；等待执行完整测试与 CI 验证。
