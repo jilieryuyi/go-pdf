@@ -4585,7 +4585,7 @@ No source implementation is considered integrated merely because it appears in t
 - Restore the contour-to-polygon view helper required by stroke active-clip rasterization after its former location in the fill rasterizer was removed as obsolete.
 - Keep the helper owned by the stroke rasterizer so fill implementation cleanup cannot silently break stroke compilation.
 - Existing active-clip coverage and non-finite-clip failure-atomic regressions exercise the call path.
-- Status: compile regression fixed and source re-read; full Go suite awaits execution in a Go-enabled checkout.
+- Status: compile regression fixed; user-reported full Go suite passes.
 
 
 ### 246. Remove stroke clip helper symbol dependency
@@ -4593,4 +4593,12 @@ No source implementation is considered integrated merely because it appears in t
 - Inline the small contour-to-polygon conversion at the active-clip call site in RasterizePathStrokeMask.
 - Remove the standalone rasterPolygonContours symbol so the stroke rasterizer no longer depends on a helper whose former fill-owned location was removed.
 - Preserve the existing rule that contours with fewer than three points do not form clipping polygons.
-- Status: symbol dependency removed and main source re-read; full Go suite awaits execution.
+- Status: symbol dependency removed; user-reported full Go suite passes.
+
+
+### 247. Fuzz stroke dash segmentation output invariants
+
+- Generate bounded finite polylines, closed/open topology, positive even-length dash patterns, and positive/negative phases.
+- For successful segmentation, assert run/closed-flag topology agreement, at least two points per run, finite coordinates, no adjacent duplicate points, and output accounting within the supplied geometry budget.
+- Treat explicit precision and budget rejections as valid defensive outcomes rather than fuzz failures.
+- Status: fuzz target committed; full Go suite and dedicated dash fuzz execution await verification.
