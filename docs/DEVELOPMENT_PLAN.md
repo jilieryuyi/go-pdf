@@ -2761,3 +2761,15 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 长度对象采用非递归解析路径，不通过普通 Resolve 进入同一组 in-flight 状态，避免 `/Length` 依赖形成死锁；非数值对象、代数不匹配、无效偏移及超限均拒绝。
 - 新增间接长度成功解析及非数值长度拒绝测试，检查 Stream 原始数据与绝对 DataOffset。
 - 仍需执行 gofmt、go test、race 与 vet 验证；当前 GitHub Actions 队列未启动，尚无 CI 验收结果。
+
+
+---
+
+## 56. XRef Stream 基础解析
+
+- ParseXRefAt 根据 startxref 位置自动识别传统 xref 表或间接 /Type /XRef 流。
+- 新增 XRef Stream /W、/Index、/Size 解析；支持默认 /Index [0 /Size]、宽度为零的默认字段语义及类型 0/1/2 记录。
+- 新增无过滤及单一 /FlateDecode 流解码，解码结果受条目数量与 64 MiB 上限约束；只接受 Predictor 1，其他预测器明确拒绝。
+- XRef 条目模型增加压缩对象类型及 Object Stream 编号/索引元数据，为后续 Object Stream 解码做准备。
+- XRef Stream 要求直接 /Length；当前尚未实现 PNG/TIFF Predictor、多重 Filter、LZW 等其他过滤器。
+- 新增基础记录与 FlateDecode 测试；尚未获得 CI 执行结果，必须在 Go 测试环境验证。

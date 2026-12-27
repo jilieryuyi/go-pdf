@@ -84,7 +84,11 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	if err != nil && err != io.EOF { return XRefTable{}, fmt.Errorf("read xref section: %w", err) }
 	if n < len(buf) && err == nil { return XRefTable{}, io.ErrUnexpectedEOF }
 	buf = buf[:n]
-	table, err := ParseXRefTable(buf, opts.Table)
+	lexer := NewLexer(buf, opts.Table.Parser.Lexer)
+	first, firstErr := lexer.Next()
+	if firstErr != nil { return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, firstErr) }
+	var table XRefTable
+	if first.Kind == TokenKeyword && string(first.Raw) == "xref" { table, err = ParseXRefTable(buf, opts.Table) } else { table, err = ParseXRefStream(buf, opts.Table) }
 	if err != nil { return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, err) }
 	base := int(offset)
 	maxInt := int(^uint(0) >> 1)
