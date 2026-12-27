@@ -98,3 +98,18 @@ func TestDisplayListFromPathsRejectsNonFiniteCommandTransform(t *testing.T) {
 		t.Fatal("expected non-finite command transform to be rejected")
 	}
 }
+
+func TestDisplayListRejectsStrokeBoundsOverflow(t *testing.T) {
+	path := PathPaint{
+		Stroke: true,
+		StrokeStyle: StrokeStyle{Width: 1e308, Cap: 1, Join: 1, MiterLimit: 10},
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 1.7e308, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 1.75e308, Y: 0}}},
+		},
+	}
+	if _, err := displayListFromPaths([]PathPaint{path}, 0.1, 100); err == nil {
+		t.Fatal("expected overflowing stroke-expanded bounds to be rejected")
+	}
+}
+
