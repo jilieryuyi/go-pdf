@@ -415,3 +415,11 @@ header fields and glyph/metric counts, and resolves each GID's horizontal
 advance and left side bearing, including the shared-advance encoding used by
 the compact `hmtx` format. TrueType `loca` and `glyf` outline decoding is
 still a separate implementation step.
+
+
+### TrueType glyph offset indexing
+
+The font package parses short and long TrueType `loca` tables through
+`ParseTrueTypeLoca`, validates their offsets against the companion `glyf`
+table, and exposes bounded per-GID byte ranges. This provides the index needed
+for subsequent simple and composite glyph outline decoding.
