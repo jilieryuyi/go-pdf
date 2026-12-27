@@ -2,6 +2,7 @@ package content
 
 import (
 	"bytes"
+	"compress/lzw"
 	"compress/zlib"
 	"encoding/ascii85"
 	"encoding/hex"
@@ -129,6 +130,18 @@ func packPDFLZWCodes(codes []int, earlyChange int) []byte {
 		previous = true
 	}
 	return output
+}
+
+func TestDecodeLZWMatchesStandardLibraryForEarlyChangeZero(t *testing.T) {
+	want := bytes.Repeat([]byte("independent LZW oracle "), 80)
+	var encoded bytes.Buffer
+	writer := lzw.NewWriter(&encoded, lzw.MSB, 8)
+	if _, err := writer.Write(want); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	earlyChange := 0
+	got, err := Decode(encoded.Bytes(), []Filter{{Name: "LZWDecode", EarlyChange: &earlyChange}}, int64(len(want)))
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(got, want) { t.Fatal("PDF LZW output differs from standard-library EarlyChange=0 stream") }
 }
 
 func TestDecodeLZWHonorsEarlyChange(t *testing.T) {
