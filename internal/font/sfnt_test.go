@@ -76,13 +76,12 @@ func TestParseSFNTRejectsInvalidDirectoryAndBounds(t *testing.T) {
 		})
 	}
 
-	if _, err := ParseSFNT(bytes.NewReader(valid), int64(len(valid)), SFNTOptions{MaxTableBytes: 3}); err != nil {
+	font, err := ParseSFNT(bytes.NewReader(valid), int64(len(valid)), SFNTOptions{MaxTableBytes: 3})
+	if err != nil {
 		t.Fatalf("directory parsing should remain lazy for oversized tables: %v", err)
-	} else {
-		font, _ := ParseSFNT(bytes.NewReader(valid), int64(len(valid)), SFNTOptions{MaxTableBytes: 3})
-		if _, err := font.ReadTable("head", 0); err == nil {
-			t.Fatal("expected table read budget rejection")
-		}
+	}
+	if _, err := font.ReadTable("head", 0); err == nil {
+		t.Fatal("expected table read budget rejection")
 	}
 }
 
