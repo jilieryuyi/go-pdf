@@ -156,6 +156,27 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			if !inText { return nil, pageTextError(op, "Tj outside a text object") }
 			if len(op.Operands) != 1 || op.Operands[0].Kind != ContentString { return nil, pageTextError(op, "Tj requires one string") }
 			if err := appendPageTextGlyphs(&events, &state, op, op.Operands[0].Bytes, maxGlyphs); err != nil { return nil, err }
+		case "'":
+			if !inText { return nil, pageTextError(op, "' outside a text object") }
+			if len(op.Operands) != 1 || op.Operands[0].Kind != ContentString { return nil, pageTextError(op, "' requires one string") }
+			state.lineMatrix = state.lineMatrix.Mul(geometry.Matrix{A:1, D:1, F:-state.leading})
+			if !finiteMatrix(state.lineMatrix) { return nil, pageTextError(op, "text line matrix overflows") }
+			state.textMatrix = state.lineMatrix
+			if err := appendPageTextGlyphs(&events, &state, op, op.Operands[0].Bytes, maxGlyphs); err != nil { return nil, err }
+		case "\"":
+			if !inText { return nil, pageTextError(op, "\" outside a text object") }
+			if len(op.Operands) != 3 || op.Operands[0].Kind != ContentNumber || op.Operands[1].Kind != ContentNumber || op.Operands[2].Kind != ContentString {
+				return nil, pageTextError(op, "\" requires word spacing, character spacing, and a string")
+			}
+			if !finite(op.Operands[0].Number) || !finite(op.Operands[1].Number) {
+				return nil, pageTextError(op, "\" spacing operands must be finite")
+			}
+			state.wordSpace = op.Operands[0].Number
+			state.charSpace = op.Operands[1].Number
+			state.lineMatrix = state.lineMatrix.Mul(geometry.Matrix{A:1, D:1, F:-state.leading})
+			if !finiteMatrix(state.lineMatrix) { return nil, pageTextError(op, "text line matrix overflows") }
+			state.textMatrix = state.lineMatrix
+			if err := appendPageTextGlyphs(&events, &state, op, op.Operands[2].Bytes, maxGlyphs); err != nil { return nil, err }
 		case "TJ":
 			if !inText { return nil, pageTextError(op, "TJ outside a text object") }
 			if len(op.Operands) != 1 || op.Operands[0].Kind != ContentArray { return nil, pageTextError(op, "TJ requires one array") }
