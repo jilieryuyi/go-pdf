@@ -303,3 +303,60 @@ func TestDocumentCloseReleasesResolverCacheBudget(t *testing.T) {
 		t.Fatalf("cache budget after close = %d, want 0", used)
 	}
 }
+
+
+func TestPageContentDecodeUsesDocumentTaskLimitAndCancellation(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+		Limits: Limits{MaxConcurrentTasks: 1},
+	})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	release, err := doc.Budget().AcquireTask(context.Background())
+	if err != nil { t.Fatal(err) }
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := doc.DecodePageContentsContext(ctx, 0, 1024); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled decode error = %v, want context.Canceled", err)
+	}
+	if got := doc.Budget().ActiveTasks(); got != 1 {
+		t.Fatalf("active tasks after canceled admission = %d, want held slot only (1)", got)
+	}
+	release()
+	if got := doc.Budget().ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after releasing held slot = %d, want 0", got)
+	}
+
+	if _, err := doc.DecodePageContents(0, 1024); err != nil {
+		t.Fatalf("legacy decode API: %v", err)
+	}
+	if got := doc.Budget().ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after legacy decode = %d, want 0", got)
+	}
+}
+
+func TestPageContentDecodeWaitCancellationDoesNotConsumeTaskSlot(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+		Limits: Limits{MaxConcurrentTasks: 1},
+	})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	release, err := doc.Budget().AcquireTask(context.Background())
+	if err != nil { t.Fatal(err) }
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	_, err = doc.DecodePageContentStreamContext(ctx, 0, 0, 1024)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("waiting decode error = %v, want context.DeadlineExceeded", err)
+	}
+	if got := doc.Budget().ActiveTasks(); got != 1 {
+		t.Fatalf("active tasks after canceled waiter = %d, want 1", got)
+	}
+	release()
+	if got := doc.Budget().ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after release = %d, want 0", got)
+	}
+}
