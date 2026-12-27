@@ -499,3 +499,6 @@ Point-in-path regression coverage includes self-intersecting contours, horizonta
 
 
 Fill raster regression tests verify coverage invariance for repeated contour vertices and ensure degenerate active clipping contours exclude painted coverage.
+
+
+Affine fill-raster regression tests compare fill and active-clip coverage under non-uniform scaling, rotation, reflection, and shear to ensure both use the same transformed sample coordinates.
