@@ -1510,3 +1510,15 @@ contribute zero points and contours. Traversal has an independent hard nesting
 ceiling of 64 to prevent hostile maxp declarations from causing unbounded
 recursion. Component transforms and point-attachment placement do not change
 these count totals and are not applied by this validation pass.
+
+
+## Aggregate TrueType composite graph work budget
+
+Composite outline profile validation also applies a font-wide ceiling of 1,048,576
+component references across the memoized graph traversal. This is independent
+of maxp's per-glyph `maxComponentElements`: a font cannot multiply a large
+per-glyph allowance across many glyphs to force unbounded aggregate traversal.
+Each outgoing edge is charged once when its composite glyph is expanded;
+memoized glyphs do not incur repeated edge charges. Cycle detection, the hard
+nesting ceiling, and the declared expanded point/contour/depth checks remain
+in force.
