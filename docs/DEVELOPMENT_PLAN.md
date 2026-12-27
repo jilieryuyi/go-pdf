@@ -4786,3 +4786,10 @@ No source implementation is considered integrated merely because it appears in t
 - Keep Type 0 resolution unchanged and report unsupported simple-font cases (missing embedded program or missing GID mapping) explicitly.
 - Add a two-glyph embedded TrueType PDF fixture and verify the resulting display-list outline, bounds, identity metadata, and invisible-text metadata.
 - Status: implemented and committed; full test suite awaits execution.
+
+### 268. Use retained ToUnicode mappings during simple-font text decoding
+
+- Make `SimpleFontResource.DecodeCodes` default to the resource's parsed `/ToUnicode` CMap when no per-call override is supplied.
+- Preserve explicit per-call CMap override behavior and glyph-name fallback for unmapped source bytes.
+- Add regression coverage for a retained non-ASCII mapping and explicit override precedence.
+- Status: implementation, regression coverage, and architecture documentation committed; execution of the Go test suite remains pending.
