@@ -514,7 +514,8 @@ func TestStrokeDashContoursHandlesZeroLengthDashAndGapEntries(t *testing.T) {
 			pattern: []float64{2, 0, 3, 1},
 			// The zero gap joins the 2- and 3-unit on intervals. The
 			// original contour vertex at x=2 remains in the merged run.
-			wantX: [][]float64{{0, 2, 5}, {6, 10}},
+			// The second on-interval also retains the source vertex at x=8.
+			wantX: [][]float64{{0, 2, 5}, {6, 8, 10}},
 		},
 	}
 	for _, tc := range tests {
