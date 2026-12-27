@@ -1533,3 +1533,13 @@ alignment have been applied, so a declared box cannot conceal transformed
 points outside its bounds. Simple glyphs receive the same point-containment
 check. This validates point extents; it does not substitute curve-extrema
 bounds for the TrueType header's point-based glyph bounds.
+
+
+## Shared TrueType outline bounds validation
+
+Integer-coordinate and precise-coordinate glyph expansion share the same
+point-level validation predicate for glyf header bounding boxes. Both APIs
+check simple glyph points and fully assembled composite points after component
+transforms and placement. Precise coordinates are checked before conversion or
+rounding, and inverted header boxes are rejected. This is a point-containment
+check, not a curve-extrema calculation.
