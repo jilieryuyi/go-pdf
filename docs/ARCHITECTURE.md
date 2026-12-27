@@ -215,3 +215,11 @@ ContentValue records. The public representation preserves raw Name/String bytes
 and supports nested arrays and dictionaries without exposing internal package
 types. ContentParseOptions controls decoded bytes, token size, nesting, operand,
 object, and operation limits.
+
+
+## Graphics-state interpreter
+
+The initial page-scoped interpreter applies `q` (save), `Q` (restore), and `cm`
+(matrix concatenation). Each event records the post-operation CTM and stack depth.
+The stack is bounded independently through `MaxGraphicsStateDepth`. Path construction,
+clipping, text state, and painting operators remain later stages.
