@@ -50,7 +50,7 @@ func ParseType0FontDictionary(dict syntax.Dictionary, opts Type0FontDictionaryOp
 	if opts.MaxCIDToGIDMapBytes <= 0 {
 		opts.MaxCIDToGIDMapBytes = 16 << 20
 	}
-	if opts.MaxCMapBytes > int64(int(^uint(0)>>1)) || opts.MaxCIDToGIDMapBytes > int64(int(^uint(0)>>1)) {
+	if opts.MaxCMapBytes > int64(int(^uint(0)>>1)) || opts.MaxCIDToGIDMapBytes > int64(int(^uint(0)>>1)) || opts.MaxFontProgramBytes > int64(int(^uint(0)>>1)) {
 		return nil, fmt.Errorf("Type 0 font stream limit exceeds platform allocation range")
 	}
 	if err := requireName(dict["Type"], "Font", "Type 0 /Type"); err != nil {
