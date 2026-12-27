@@ -2888,3 +2888,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 总输出受调用方 maxDecodedBytes 限制；逐流解码，不将所有编码流预先合并为一个大型中间缓冲区。
 - 增加整页内容解码和字节预算测试。
 - 尚未完成内容操作符解析与页面渲染的公共 API 集成；测试尚待 CI Runner 执行。
+
+---
+
+## 66. Public page content operation API
+
+- 新增 ContentParseOptions、ContentOperation、ContentValue 与 ContentValueKind，避免公共 API 直接暴露 internal/syntax 类型。
+- 新增 Document.ParsePageContents，将页面 Contents 流逐条解码、按顺序拼接，再解析为操作符/操作数记录。
+- 支持 Number、Name、String、Boolean、Null、Array、Dictionary 的递归公开表示；Name/String 保留原始字节，不假设 UTF-8。
+- 对解码字节、Token 大小、嵌套深度、操作数数量、对象总数和操作总数提供预算。
+- 增加端到端公共 API 测试；内联图像仍明确拒绝，尚未接入图形状态和 DisplayList。
