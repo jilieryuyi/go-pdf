@@ -302,3 +302,9 @@ Concurrent resolution of different compressed members from the same /ObjStm shar
 
 
 OpenPDF configures both the per-object-stream decoded-byte ceiling and its aggregate concurrent decoded-object-stream budget from the normalized document MaxDecodedBytes limit. This keeps the default 512 MiB document decode ceiling internally compatible while retaining the resolver's validation for explicitly mismatched low-level configurations.
+
+
+DecodePageContents also caps the backing capacity of its concatenated output
+buffer at the caller-supplied decoded-byte budget, not merely its logical length.
+This does not include temporary allocations used internally by individual
+filter stages.

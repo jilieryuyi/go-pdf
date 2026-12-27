@@ -245,3 +245,29 @@ func TestOpenPDFUsesCompatibleDecodedObjectStreamBudgets(t *testing.T) {
 	defer doc.Close()
 	if doc.pdfState == nil || doc.pdfState.objects == nil { t.Fatal("OpenPDF did not initialize its object resolver") }
 }
+
+
+func TestAppendWithinDecodedBudgetBoundsCapacity(t *testing.T) {
+	out, err := appendWithinDecodedBudget(nil, []byte("123456789"), 10)
+	if err != nil { t.Fatal(err) }
+	if string(out) != "123456789" { t.Fatalf("output = %q", out) }
+	if cap(out) > 10 { t.Fatalf("capacity = %d, exceeds budget 10", cap(out)) }
+	out, err = appendWithinDecodedBudget(out, []byte("0"), 10)
+	if err != nil { t.Fatal(err) }
+	if string(out) != "1234567890" { t.Fatalf("output = %q", out) }
+	if cap(out) > 10 { t.Fatalf("capacity after exact fill = %d, exceeds budget 10", cap(out)) }
+	if _, err := appendWithinDecodedBudget(out, []byte("x"), 10); err == nil {
+		t.Fatal("expected append beyond decoded-byte budget to fail")
+	}
+}
+
+func TestAppendWithinDecodedBudgetGrowsWithoutExceedingLimit(t *testing.T) {
+	var out []byte
+	for i:=0;i<100;i++ {
+		var err error
+		out, err = appendWithinDecodedBudget(out, []byte("x"), 100)
+		if err != nil { t.Fatal(err) }
+		if cap(out) > 100 { t.Fatalf("capacity %d exceeds budget 100 at length %d", cap(out), len(out)) }
+	}
+	if len(out) != 100 { t.Fatalf("length = %d, want 100", len(out)) }
+}

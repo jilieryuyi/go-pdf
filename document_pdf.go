@@ -1,7 +1,6 @@
 package pdf
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -378,11 +377,12 @@ func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]b
 	if maxDecodedBytes <= 0 { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContents", fmt.Errorf("decoded-byte budget must be positive")) }
 	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
 	if err != nil { return nil, err }
-	var output bytes.Buffer
+	var output []byte
 	for index, ref := range refs {
 		if index > 0 {
-			if int64(output.Len()) >= maxDecodedBytes { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("decoded page content exceeds byte budget %d", maxDecodedBytes)) }
-			output.WriteByte('\n')
+			var appendErr error
+			output, appendErr = appendWithinDecodedBudget(output, []byte{'\n'}, maxDecodedBytes)
+			if appendErr != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", appendErr) }
 		}
 		object, err := d.pdfState.objects.Resolve(ref)
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
@@ -390,17 +390,36 @@ func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]b
 		if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("Contents[%d] is not a stream", index)) }
 		filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
-		remaining := maxDecodedBytes-int64(output.Len())
+		remaining := maxDecodedBytes-int64(len(output))
 		decodeBudget := remaining
 		if decodeBudget == 0 { decodeBudget = 1 }
 		decoded, err := content.Decode(stream.Data, filters, decodeBudget)
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
-		if int64(len(decoded)) > remaining || int64(output.Len())+int64(len(decoded)) > maxDecodedBytes {
-			return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("decoded page content exceeds byte budget %d", maxDecodedBytes))
-		}
-		_, _ = output.Write(decoded)
+		output, err = appendWithinDecodedBudget(output, decoded, maxDecodedBytes)
+		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
 	}
-	return output.Bytes(), nil
+	return output, nil
+}
+
+// appendWithinDecodedBudget grows the concatenated page-content buffer without
+// allowing its capacity to exceed the caller's decoded-byte ceiling.
+func appendWithinDecodedBudget(dst, src []byte, limit int64) ([]byte, error) {
+	if limit <= 0 || int64(len(dst)) > limit || int64(len(src)) > limit-int64(len(dst)) {
+		return nil, fmt.Errorf("decoded page content exceeds byte budget %d", limit)
+	}
+	needed := len(dst) + len(src)
+	if needed > cap(dst) {
+		maxInt := maxIntValue()
+		if limit < int64(maxInt) { maxInt = int(limit) }
+		if needed > maxInt { return nil, fmt.Errorf("decoded page content exceeds platform allocation limit") }
+		newCap := cap(dst) * 2
+		if newCap < 256 { newCap = 256 }
+		if newCap > maxInt || newCap < needed { newCap = needed }
+		grown := make([]byte, len(dst), newCap)
+		copy(grown, dst)
+		dst = grown
+	}
+	return append(dst, src...), nil
 }
 
 

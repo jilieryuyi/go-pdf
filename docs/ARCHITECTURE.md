@@ -404,3 +404,13 @@ Concurrent resolutions of compressed members belonging to the same /ObjStm share
 
 
 OpenPDF passes its normalized document MaxDecodedBytes limit to both the per-stream and aggregate decoded object-stream budgets. The low-level resolver still rejects an explicitly configured aggregate budget smaller than its per-stream ceiling.
+
+
+### Page-content concatenation capacity
+
+DecodePageContents enforces its caller-supplied decoded-byte ceiling on both
+the concatenated output length and the backing slice capacity. It grows the
+result buffer explicitly rather than relying on bytes.Buffer's geometric
+growth, which may reserve capacity beyond the configured output ceiling. This
+bounds the retained concatenation buffer; per-filter temporary decode buffers
+remain separate allocations governed by the filter decoder's per-stage limit.
