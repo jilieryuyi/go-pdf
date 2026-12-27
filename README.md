@@ -109,9 +109,8 @@ consumption of large Stream payloads.
 
 ### Compressed object streams
 
-The XRef-backed resolver resolves type-2 compressed entries from /ObjStm containers. It validates /N, /First, the xref member index and object number, and supports unfiltered or single /FlateDecode streams with a configurable decoded-byte budget (64 MiB by default). Predictors other than 1 and additional filter chains are rejected explicitly. Compressed members have no standalone source byte range and report Offset and End as -1.
+The XRef-backed resolver resolves type-2 compressed entries from `/ObjStm` containers. It validates `/N`, `/First`, member offsets, object identity, and the XRef member index. It supports unfiltered or single `/FlateDecode` streams with a configurable decoded-byte budget (64 MiB by default). Predictors other than 1 and additional filter chains are rejected explicitly. Compressed members have no standalone source byte range and report Offset and End as -1.
 
+### Hybrid cross-reference sections
 
-### Compressed object streams
-
-The XRef-backed resolver resolves type-2 compressed entries from /ObjStm containers. It validates /N, /First, the xref member index and object number, and supports unfiltered or single /FlateDecode streams with a configurable decoded-byte budget (64 MiB by default). Predictors other than 1 and additional filter chains are rejected explicitly. Compressed members have no standalone source byte range and report Offset and End as -1.
+Classic XRef tables with a trailer `/XRefStm` pointer merge entries from the supplemental XRef stream. The supplement is parsed directly as an XRef stream using a bounded section window; it is not recursively treated as another XRef section. Existing classic entries take precedence over supplemental entries when object numbers overlap.
