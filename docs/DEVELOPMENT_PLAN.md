@@ -3949,3 +3949,13 @@ No source implementation is considered integrated merely because it appears in t
 ### 迁移阶段之后的主线
 
 迁移阶段关闭后，立即转入 go-pdf 自身的字体与文本引擎建设：先建立字体资源模型、编码链路（字符代码 -> CID/GID -> Unicode 的独立映射）、ToUnicode 与缺失映射诊断，再逐步推进字体度量、字体程序解析、文本布局和提取。后续是否借鉴参考实现，由具体缺口决定，不再以迁移作为阶段目标。
+
+
+## 182. 标准 PDF 8-bit 字体编码向量
+
+- 在独立的 `internal/font` 层纳入 Standard、WinAnsi、MacRoman、MacExpert、Expert、Symbol 与 ZapfDingbats 七种 256 槽位编码向量；不引入参考项目的字体对象模型或运行时依赖。
+- 将每张向量固定为 `[256]string`，通过只读查询函数返回字形名称；空槽位和未知编码均显式返回未定义，不把缺失项猜测为 .notdef 或替代字形。
+- 数据来源为 penpilot-source `pdf/FontEncodingTables.go`，保留 Apache-2.0 归属与完整许可证文本；该文件无独立文件级版权头，来源信息记录于 NOTICE。
+- 本项仅迁移编码名称向量，不包含 Glyph Name 到 Unicode 的映射；AGL 数据与解析规则继续作为独立子项，避免把编码语义和 Unicode 语义混为一体。
+- 验收：七种编码各 256 项由固定数组长度保证；覆盖每种编码的代表性槽位、Standard 未定义槽位和未知编码；完整测试及 CI 由后续验证确认。
+- 状态：实现已提交；等待执行完整测试与 CI 验证。
