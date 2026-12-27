@@ -75,12 +75,17 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	geometryLimit := options.MaxGeometryElements
 	if geometryLimit <= 0 { geometryLimit = DefaultMaxStrokeGeometryElements }
 	geometryElements := 0
+	reserveGeometry := func(elements int) error {
+		if elements < 0 || elements > geometryLimit-geometryElements {
+			return fmt.Errorf("stroke raster geometry budget exceeded")
+		}
+		geometryElements += elements
+		return nil
+	}
 	chargeContours := func(contours []Contour) error {
 		for _, contour := range contours {
-			if geometryElements >= geometryLimit { return fmt.Errorf("stroke raster geometry budget exceeded") }
-			geometryElements++ // contour descriptor
-			if len(contour.Points) > geometryLimit-geometryElements { return fmt.Errorf("stroke raster geometry budget exceeded") }
-			geometryElements += len(contour.Points)
+			if err := reserveGeometry(1); err != nil { return err } // source contour descriptor
+			if err := reserveGeometry(len(contour.Points)); err != nil { return err }
 		}
 		return nil
 	}
@@ -123,6 +128,17 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 			}
 		}
 	}
+	// Normalization copies each retained path point into a new contour slice
+	// and builds parallel contour descriptors. Reserve the worst-case copy
+	// before allocating any of those slices.
+	normalizedElements := len(path.Contours)
+	for _, contour := range path.Contours {
+		if len(contour.Points) > geometryLimit-normalizedElements {
+			return fmt.Errorf("stroke raster geometry budget exceeded")
+		}
+		normalizedElements += len(contour.Points)
+	}
+	if err := reserveGeometry(normalizedElements); err != nil { return err }
 	contours:=make([][]geometry.Point,0,len(path.Contours))
 	closedFlags:=make([]bool,0,len(path.Contours))
 	for _, contour:=range path.Contours {
@@ -177,6 +193,16 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		contours, closedFlags = dashedContours, dashedClosed
 	}
 
+	// Segment slices coexist with normalized points throughout rasterization.
+	// Bound their outer descriptors and worst-case edge storage before make.
+	segmentElements := len(contours)
+	for _, points := range contours {
+		if len(points) > geometryLimit-segmentElements {
+			return fmt.Errorf("stroke raster geometry budget exceeded")
+		}
+		segmentElements += len(points)
+	}
+	if err := reserveGeometry(segmentElements); err != nil { return err }
 	segments:=make([][]strokeSegment,len(contours))
 	for i,points:=range contours {
 		if len(points)<2 { continue }
@@ -206,6 +232,23 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 			segments[i] = append(segments[i], strokeSegment{a: a, b: b, length: length, dx: unitX, dy: unitY})
 		}
 	}
+	// Clip conversion duplicates polygon contour descriptors and points.
+	// Charge the full source shape as an upper bound (degenerate contours may
+	// be discarded) before constructing the converted polygon slices.
+	clipCopyElements := len(path.ActiveClips)
+	for _, clip := range path.ActiveClips {
+		for _, contour := range clip.Contours {
+			if clipCopyElements >= geometryLimit {
+				return fmt.Errorf("stroke raster geometry budget exceeded")
+			}
+			clipCopyElements++
+			if len(contour.Points) > geometryLimit-clipCopyElements {
+				return fmt.Errorf("stroke raster geometry budget exceeded")
+			}
+			clipCopyElements += len(contour.Points)
+		}
+	}
+	if err := reserveGeometry(clipCopyElements); err != nil { return err }
 	clipPolygons:=make([][][]geometry.Point,len(path.ActiveClips))
 	for i,clip:=range path.ActiveClips { clipPolygons[i]=rasterPolygonContours(clip.Contours) }
 	// Charge each sample for segment, join, and clip predicates rather than
