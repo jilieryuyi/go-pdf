@@ -99,3 +99,35 @@ func TestRenderTilesUsesFreshZeroedBuffers(t *testing.T) {
 		})
 	if err != nil { t.Fatal(err) }
 }
+
+func TestRenderTilesCancelsRunningCallbacks(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	started := make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		done <- RenderTiles(ctx, []Tile{
+			{Index: 0, Width: 1, Height: 1},
+			{Index: 1, Width: 1, Height: 1},
+		}, TileRenderOptions{MaxWorkers: 1, MaxBufferBytes: 4, BytesPerPixel: 4},
+			func(ctx context.Context, _ Tile, _ []byte) error {
+				close(started)
+				<-ctx.Done()
+				return ctx.Err()
+			})
+	}()
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		t.Fatal("render callback did not start")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("RenderTiles() error=%v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("RenderTiles did not return after callback observed cancellation")
+	}
+}
