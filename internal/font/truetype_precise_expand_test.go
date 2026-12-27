@@ -1,6 +1,7 @@
 package font
 
 import (
+	"encoding/binary"
 	"math"
 	"testing"
 )
