@@ -469,8 +469,11 @@ func validateStrokeDashPattern(pattern []float64, phase float64) (float64, error
 	return period, nil
 }
 
-func newStrokeDashState(pattern []float64, phase float64) strokeDashState {
-	period, _ := validateStrokeDashPattern(pattern, phase)
+func newStrokeDashState(pattern []float64, phase float64) (strokeDashState, error) {
+	period, err := validateStrokeDashPattern(pattern, phase)
+	if err != nil {
+		return strokeDashState{}, err
+	}
 	count := len(pattern)
 	if count%2 != 0 {
 		count *= 2
@@ -493,7 +496,7 @@ func newStrokeDashState(pattern []float64, phase float64) strokeDashState {
 		}
 		state.remaining = length - phase
 		state.on = state.index%2 == 0
-		return state
+		return state, nil
 	}
 }
 
@@ -521,6 +524,10 @@ func appendStrokeDashPoint(points []geometry.Point,p geometry.Point) []geometry.
 func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []float64,phase float64,maxElements int)([][]geometry.Point,[]bool,error) {
 	if len(contours)!=len(closed) { return nil,nil,fmt.Errorf("dash contour topology mismatch") }
 	if maxElements<=0 { return nil,nil,fmt.Errorf("dash geometry budget must be positive") }
+	initialState, err := newStrokeDashState(pattern, phase)
+	if err != nil {
+		return nil, nil, err
+	}
 	out:=make([][]geometry.Point,0)
 	outClosed:=make([]bool,0)
 	used:=0
@@ -534,7 +541,7 @@ func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []floa
 	}
 	for ci,points:=range contours {
 		if len(points)<2 { continue }
-		state:=newStrokeDashState(pattern,phase)
+		state:=initialState // each PDF subpath restarts from the declared dash phase
 		runs:=make([][]geometry.Point,0)
 		var current []geometry.Point
 		appendPoint:=func(p geometry.Point) error {
