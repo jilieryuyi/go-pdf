@@ -107,6 +107,18 @@ func TestReferenceResolverEnforcesAggregateCopyBudget(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverEnforcesNodeBudget(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj [1 2 3 4] endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxNodes: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err == nil || !strings.Contains(err.Error(), "object graph node count exceeds limit") {
+		t.Fatalf("node budget error = %v, want node count limit", err)
+	}
+}
+
 func TestReferenceResolverDetectsCycles(t *testing.T) {
 	objects := resolverForObjects(t,
 		"1 0 obj 2 0 R endobj",
