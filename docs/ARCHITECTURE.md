@@ -1025,3 +1025,8 @@ Composite `glyf` records accept at most one trailing alignment byte, and that by
 ## TrueType fractional composite outlines
 
 `ExpandTrueTypeGlyphPrecise` returns a separate float64 point representation and retains fractional coordinates through nested F2Dot14 transforms, scaled offsets, and point matching. Grid rounding is applied only to component XY offsets when the glyph requests `ROUND_XY_TO_GRID`; transformed outline points are not rounded at each nesting level. `TrueTypePreciseGlyphPath` converts this representation directly into the shared quadratic `TrueTypePath`. The legacy int16 `ExpandTrueTypeGlyph` and `TrueTypeGlyphPath` APIs remain unchanged for compatibility. Precise coordinates are checked for finiteness and bounded to ±2^30 design units; existing expansion depth, point, contour, component, glyph-byte, and instruction budgets are retained.
+
+
+## TrueType precise expansion with inherited metrics
+
+`ExpandTrueTypeGlyphPreciseWithMetrics` combines the float-coordinate composite outline path with the existing bounded `USE_MY_METRICS` resolver. It returns the high-precision expanded outline and the selected horizontal metric together, including nested metric inheritance. The integer and precise APIs therefore share one metric-selection implementation and retain the same multiple-marker and cycle rejection rules. Composite point concatenation does not double-charge the total-point budget: decoded leaf points are charged once, matching the legacy expansion budget semantics.
