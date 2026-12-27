@@ -127,6 +127,25 @@ func TestParseTrueTypeMetricsRejectsMalformedTables(t *testing.T) {
 	}
 }
 
+func TestParseTrueTypeMetricsReadsOnlyRequiredHmtxBytes(t *testing.T) {
+	data := makeTrueTypeMetricFixture()
+	// The directory length includes an opaque suffix; only required metrics are read.
+	oldLength := binary.BigEndian.Uint32(data[12+3*16+12 : 12+3*16+16])
+	binary.BigEndian.PutUint32(data[12+3*16+12:12+3*16+16], oldLength+4)
+	data = append(data, 0xDE, 0xAD, 0xBE, 0xEF)
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil {
+		t.Fatalf("trailing table bytes must not affect bounded hmtx metrics read: %v", err)
+	}
+	if got, ok := metrics.GlyphMetric(2); !ok || got.LeftSideBearing != -30 {
+		t.Fatalf("final glyph metric = %+v, %v", got, ok)
+	}
+}
+
 func TestParseTrueTypeMetricsRejectsTruncatedHmtx(t *testing.T) {
 	data := makeTrueTypeMetricFixture()
 	// hmtx directory record is the fourth record (offset/length fields).
