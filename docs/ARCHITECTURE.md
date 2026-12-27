@@ -519,3 +519,16 @@ OpenPDF resolves inherited /MediaBox, /CropBox, and /Rotate values through the p
 ## Page coordinate transforms
 
 `PageInfo.UserToDisplayMatrix` maps PDF user-space coordinates into top-left-origin display points, applying the effective CropBox origin, page-local UserUnit, and clockwise page rotation. `DisplayToUserMatrix` provides the inverse when the transform is invertible. `UserToDeviceMatrix(dpi)` composes the page transform with a points-to-pixels scale (`dpi / 72`) and rejects non-finite or non-positive DPI. Device coordinates use a top-left origin with positive Y downward.
+
+
+## Affine matrix inversion and numeric limits
+
+`geometry.Matrix.Inverse` rejects non-finite input coefficients, zero or
+relatively ill-conditioned linear parts, and inverses whose coefficients
+overflow to NaN or infinity. Its singularity threshold is applied to the
+determinant after normalizing by the largest absolute linear coefficient;
+therefore uniformly small or large but well-conditioned transforms are not
+rejected merely because their unscaled determinant underflows or overflows.
+The inverse is returned only when all six resulting affine coefficients are
+finite. This is a conservative numerical validity check, not an arbitrary-
+precision guarantee.
