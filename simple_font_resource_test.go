@@ -199,7 +199,8 @@ end`)
 
 
 func minimalSimpleFontTrueTypeProgram() []byte {
-	// Construct a minimal one-glyph TrueType SFNT with valid core tables.
+	// Construct a minimal two-glyph TrueType SFNT. GID 0 is .notdef;
+	// Unicode U+0041 maps to GID 1, which has a two-point contour.
 	tables := map[string][]byte{}
 	head := make([]byte, 54)
 	binary.BigEndian.PutUint32(head[12:16], 0x5F0F3CF5)
@@ -207,19 +208,44 @@ func minimalSimpleFontTrueTypeProgram() []byte {
 	tables["head"] = head
 	maxp := make([]byte, 32)
 	binary.BigEndian.PutUint32(maxp[0:4], 0x00010000)
-	binary.BigEndian.PutUint16(maxp[4:6], 1)
+	binary.BigEndian.PutUint16(maxp[4:6], 2)
 	tables["maxp"] = maxp
 	hhea := make([]byte, 36)
 	binary.BigEndian.PutUint32(hhea[0:4], 0x00010000)
-	binary.BigEndian.PutUint16(hhea[34:36], 1)
+	binary.BigEndian.PutUint16(hhea[34:36], 2)
 	tables["hhea"] = hhea
-	hmtx := make([]byte, 4)
+	hmtx := make([]byte, 8)
 	binary.BigEndian.PutUint16(hmtx[0:2], 500)
+	binary.BigEndian.PutUint16(hmtx[4:6], 500)
 	tables["hmtx"] = hmtx
-	tables["loca"] = []byte{0, 0, 0, 0}
-	tables["glyf"] = nil
-	tags := []string{"glyf", "head", "hhea", "hmtx", "loca", "maxp"}
-	const directorySize = 12 + 16*6
+	tables["loca"] = []byte{0, 0, 0, 0, 0, 10}
+	glyph := make([]byte, 20)
+	binary.BigEndian.PutUint16(glyph[0:2], 1)
+	binary.BigEndian.PutUint16(glyph[6:8], 100)
+	binary.BigEndian.PutUint16(glyph[8:10], 100)
+	binary.BigEndian.PutUint16(glyph[10:12], 1)
+	glyph[14], glyph[15] = 0x31, 0x37
+	glyph[16], glyph[17] = 100, 100
+	glyph[18], glyph[19] = 100, 100
+	tables["glyf"] = glyph
+	cmap := make([]byte, 44)
+	binary.BigEndian.PutUint16(cmap[2:4], 1)
+	binary.BigEndian.PutUint16(cmap[4:6], 3)
+	binary.BigEndian.PutUint16(cmap[6:8], 1)
+	binary.BigEndian.PutUint32(cmap[8:12], 12)
+	sub := cmap[12:]
+	binary.BigEndian.PutUint16(sub[0:2], 4)
+	binary.BigEndian.PutUint16(sub[2:4], 32)
+	binary.BigEndian.PutUint16(sub[6:8], 4)
+	binary.BigEndian.PutUint16(sub[14:16], 65)
+	binary.BigEndian.PutUint16(sub[16:18], 0xffff)
+	binary.BigEndian.PutUint16(sub[20:22], 65)
+	binary.BigEndian.PutUint16(sub[22:24], 0xffff)
+	binary.BigEndian.PutUint16(sub[24:26], 0xffc0)
+	binary.BigEndian.PutUint16(sub[26:28], 1)
+	tables["cmap"] = cmap
+	tags := []string{"cmap", "glyf", "head", "hhea", "hmtx", "loca", "maxp"}
+	const directorySize = 12 + 16*7
 	out := make([]byte, directorySize)
 	binary.BigEndian.PutUint32(out[0:4], 0x00010000)
 	binary.BigEndian.PutUint16(out[4:6], uint16(len(tags)))
@@ -245,23 +271,24 @@ func simpleFontProgramPDF(program []byte, subtype string) []byte {
 	objects := []struct { number int; body []byte }{
 		{1, []byte("<< /Type /Catalog /Pages 2 0 R >>")},
 		{2, []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /FSimple 4 0 R >> >> >>")},
-		{3, []byte("<< /Type /Page /Parent 2 0 R >>")},
+		{3, []byte("<< /Type /Page /Parent 2 0 R /Contents 8 0 R >>")},
 		{4, fontDict}, {5, descriptor}, {7, stream},
+		{8, []byte("<< /Length 36 >>\nstream\nBT /FSimple 12 Tf (A) Tj ET\nendstream")},
 	}
 	var out bytes.Buffer
 	out.WriteString("%PDF-1.7\n")
-	offsets := make([]int, 8)
+	offsets := make([]int, 9)
 	for _, object := range objects {
 		offsets[object.number] = out.Len()
 		fmt.Fprintf(&out, "%d 0 obj\n", object.number)
 		out.Write(object.body); out.WriteString("\nendobj\n")
 	}
 	xref := out.Len()
-	out.WriteString("xref\n0 8\n0000000000 65535 f \n")
+	out.WriteString("xref\n0 9\n0000000000 65535 f \n")
 	for i := 1; i < len(offsets); i++ {
 		if offsets[i] == 0 { out.WriteString("0000000000 00000 f \n") } else { fmt.Fprintf(&out, "%010d 00000 n \n", offsets[i]) }
 	}
-	out.WriteString("trailer\n<< /Size 8 /Root 1 0 R >>\n")
+	out.WriteString("trailer\n<< /Size 9 /Root 1 0 R >>\n")
 	fmt.Fprintf(&out, "startxref\n%d\n%%%%EOF\n", xref)
 	return out.Bytes()
 }

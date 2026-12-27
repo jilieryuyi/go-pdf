@@ -404,3 +404,24 @@ func TestMergePageDisplayListsPreservesEqualOffsetOrder(t *testing.T) {
 	}
 }
 
+
+
+func TestBuildPageTextDisplayListRendersEmbeddedSimpleTrueTypeGlyph(t *testing.T) {
+	data := simpleFontProgramPDF(minimalSimpleFontTrueTypeProgram(), "TrueType")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	list, err := doc.BuildPageTextDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 128)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 1 { t.Fatalf("display command count = %d, want 1", list.Len()) }
+	command := list.Commands[0]
+	if command.Kind != display.KindText || command.Glyph == nil { t.Fatalf("unexpected display command: %+v", command) }
+	glyph := command.Glyph
+	if glyph.GID != 1 || len(glyph.Code) != 1 || glyph.Code[0] != 'A' || glyph.Unicode != "A" || !glyph.HasUnicode {
+		t.Fatalf("simple-font glyph identity = %+v", glyph)
+	}
+	if len(glyph.Segments) == 0 { t.Fatal("embedded simple TrueType outline was not added to the display list") }
+	if command.Bounds.Min.X != 0 || command.Bounds.Min.Y != 0 || command.Bounds.Max.X != 1.2 || command.Bounds.Max.Y != 1.2 {
+		t.Fatalf("font-size-scaled glyph bounds = %+v, want [0,0]-[1.2,1.2]", command.Bounds)
+	}
+}
