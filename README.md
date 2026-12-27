@@ -34,8 +34,8 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 - `display`: page-scoped backend-neutral command representation.
 - `internal/syntax`: byte-oriented Lexer, PDF primitive/composite objects,
   bounded Parser, references, indirect objects, direct-`/Length` raw
-  Stream parsing, and classic XRef table parsing (XRef streams and revision
-  chains remain pending).
+  Stream parsing, classic XRef table parsing, bounded startxref discovery, and classic
+  /Prev revision-chain merging (XRef streams remain pending).
 - GitHub Actions: Linux, Windows, and macOS test/vet matrix.
 
 ## Quick start (foundation API)
