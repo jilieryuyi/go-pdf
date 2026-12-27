@@ -23,7 +23,7 @@ func simpleGlyphFixture() []byte {
 
 func parseSimpleGlyphFixture(t *testing.T, glyph []byte, opts TrueTypeGlyphOptions) (*TrueTypeGlyph, *SFNT, *TrueTypeLoca) {
 	t.Helper()
-	locaBytes := []byte{0, 10, 10, 10} // GID 0 spans 20 bytes; GID 1 and 2 are empty.
+	locaBytes := []byte{0, 10, 10, 10, 10, 10, 10, 10} // GID 0 spans 20 bytes; GID 1 and 2 are empty.
 	data, metrics := makeLocaFixture(0, locaBytes, 20)
 	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil { t.Fatal(err) }
@@ -69,7 +69,7 @@ func TestParseTrueTypeGlyphShortVectorsAndRepeatedFlags(t *testing.T) {
 	binary.BigEndian.PutUint16(glyphData[23:25], 0)
 	glyphData[25] = 4 // positive short Y delta
 
-	data, metrics := makeLocaFixture(0, []byte{0,13,13,13}, 26)
+	data, metrics := makeLocaFixture(0, []byte{0,13,13,13,13,13,13,13}, 26)
 	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
 	copy(data[glyfOffset:glyfOffset+26], glyphData)
 	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
@@ -98,7 +98,7 @@ func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			data, metrics := makeLocaFixture(0, []byte{0,10,10,10}, 20)
+			data, metrics := makeLocaFixture(0, []byte{0,10,10,10,10,10,10,10}, 20)
 			glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
 			copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
 			test.edit(data[glyfOffset:glyfOffset+20])
@@ -115,7 +115,7 @@ func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 
 
 func TestParseTrueTypeGlyphRejectsTruncatedCoordinate(t *testing.T) {
-	data, metrics := makeLocaFixture(0, []byte{0,10,10,10}, 20)
+	data, metrics := makeLocaFixture(0, []byte{0,10,10,10,10,10,10,10}, 20)
 	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
 	copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
 	locaOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12)
@@ -130,7 +130,7 @@ func TestParseTrueTypeGlyphRejectsTruncatedCoordinate(t *testing.T) {
 }
 
 func TestParseTrueTypeGlyphRejectsCompositeAndBudgets(t *testing.T) {
-	data, metrics := makeLocaFixture(0, []byte{0,10,10,10}, 20)
+	data, metrics := makeLocaFixture(0, []byte{0,10,10,10,10,10,10,10}, 20)
 	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
 	composite := make([]byte, 20)
 	binary.BigEndian.PutUint16(composite[:2], 0xFFFF)
@@ -141,7 +141,7 @@ func TestParseTrueTypeGlyphRejectsCompositeAndBudgets(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{}); err == nil { t.Fatal("expected composite glyph to be deferred") }
 
-	data, metrics = makeLocaFixture(0, []byte{0,10,10,10}, 20)
+	data, metrics = makeLocaFixture(0, []byte{0,10,10,10,10,10,10,10}, 20)
 	copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
 	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil { t.Fatal(err) }
@@ -152,7 +152,7 @@ func TestParseTrueTypeGlyphRejectsCompositeAndBudgets(t *testing.T) {
 }
 
 func TestSFNTReadTableRangeBounds(t *testing.T) {
-	data, _ := makeLocaFixture(0, []byte{0,10,10,10}, 20)
+	data, _ := makeLocaFixture(0, []byte{0,10,10,10,10,10,10,10}, 20)
 	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil { t.Fatal(err) }
 	part, err := sfnt.ReadTableRange("glyf", 2, 4, 4)
