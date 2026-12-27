@@ -35,18 +35,22 @@ func (p PathPaint) Flatten(tolerance float64, maxSegments int) (FlattenedPath, e
 		switch segment.Kind {
 		case PathMove:
 			point:=segment.Points[0]
+			if !finitePoint(point) { return FlattenedPath{},pathFlattenError(i,"move point is not finite") }
 			out.Contours=append(out.Contours,FlattenedContour{Points:[]geometry.Point{point}})
 			current,start,hasCurrent=point,point,true
 		case PathLine:
 			if !hasCurrent { return FlattenedPath{},pathFlattenError(i,"line segment has no current point") }
 			point:=segment.Points[0]
+			if !finitePoint(point) { return FlattenedPath{},pathFlattenError(i,"line point is not finite") }
 			if err:=reserveFlattenedSegments(&used,1,maxSegments);err!=nil{return FlattenedPath{},err}
 			last:=len(out.Contours)-1
 			out.Contours[last].Points=append(out.Contours[last].Points,point)
 			current=point
 		case PathCurve:
 			if !hasCurrent { return FlattenedPath{},pathFlattenError(i,"curve segment has no current point") }
-			points,err:=geometry.FlattenCubic(current,segment.Points[0],segment.Points[1],segment.Points[2],tolerance,maxSegments-used)
+			remaining:=maxSegments-used
+			if remaining<=0 { return FlattenedPath{},wrapError(ErrResourceLimit,"path","Flatten",fmt.Errorf("flattened path exceeds segment limit %d",maxSegments)) }
+			points,err:=geometry.FlattenCubic(current,segment.Points[0],segment.Points[1],segment.Points[2],tolerance,remaining)
 			if err!=nil{return FlattenedPath{},wrapError(ErrInvalidInput,"path","Flatten",fmt.Errorf("segment %d: %w",i,err))}
 			if err:=reserveFlattenedSegments(&used,len(points),maxSegments);err!=nil{return FlattenedPath{},err}
 			last:=len(out.Contours)-1
@@ -59,6 +63,10 @@ func (p PathPaint) Flatten(tolerance float64, maxSegments int) (FlattenedPath, e
 		default:
 			return FlattenedPath{},pathFlattenError(i,fmt.Sprintf("unknown segment kind %d",segment.Kind))
 		}
+	}
+	// PDF fill and clipping implicitly close every open subpath.
+	if p.Fill || p.Clip {
+		for i:=range out.Contours { out.Contours[i].Closed=true }
 	}
 	return out,nil
 }
