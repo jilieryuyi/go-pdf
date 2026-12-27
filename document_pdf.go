@@ -111,12 +111,24 @@ func (p PageInfo) UserToDisplayMatrixChecked() (geometry.Matrix, error) {
 
 // DisplayToUserMatrix returns the inverse display-to-user transform.
 // Invalid page geometry is reported as a non-invertible transform.
+// DisplayToUserMatrix preserves the legacy inverse behavior. Call
+// DisplayToUserMatrixChecked when page geometry comes from untrusted input.
 func (p PageInfo) DisplayToUserMatrix() (geometry.Matrix, bool) {
+	return p.UserToDisplayMatrix().Inverse()
+}
+
+// DisplayToUserMatrixChecked returns the inverse only after validating page
+// geometry and the forward transform.
+func (p PageInfo) DisplayToUserMatrixChecked() (geometry.Matrix, error) {
 	matrix, err := p.UserToDisplayMatrixChecked()
 	if err != nil {
-		return geometry.Matrix{}, false
+		return geometry.Matrix{}, err
 	}
-	return matrix.Inverse()
+	inverse, ok := matrix.Inverse()
+	if !ok {
+		return geometry.Matrix{}, fmt.Errorf("user-to-display transform is not invertible")
+	}
+	return inverse, nil
 }
 
 // UserToDeviceMatrix maps PDF user-space coordinates to device pixels at dpi.
