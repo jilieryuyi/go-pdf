@@ -114,6 +114,18 @@ func rasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix,
 		var ok bool
 		inverseClip, ok = clipTransform.Inverse()
 		if !ok { return fmt.Errorf("clip transform is not invertible") }
+		clipCorners := [...]geometry.Point{
+			{X: float64(tile.X)+0.5, Y: float64(tile.Y)+0.5},
+			{X: float64(tile.X+tile.Width)-0.5, Y: float64(tile.Y)+0.5},
+			{X: float64(tile.X+tile.Width)-0.5, Y: float64(tile.Y+tile.Height)-0.5},
+			{X: float64(tile.X)+0.5, Y: float64(tile.Y+tile.Height)-0.5},
+		}
+		for _, corner := range clipCorners {
+			user := inverseClip.Transform(corner)
+			if math.IsNaN(user.X) || math.IsNaN(user.Y) || math.IsInf(user.X, 0) || math.IsInf(user.Y, 0) {
+				return fmt.Errorf("inverse clip transform produces non-finite tile coordinates")
+			}
+		}
 	}
 	for y := 0; y < tile.Height; y++ {
 		for x := 0; x < tile.Width; x++ {
