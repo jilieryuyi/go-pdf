@@ -3,6 +3,7 @@ package pdf
 import (
 	"fmt"
 	"math"
+	"sort"
 
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -166,11 +167,43 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 			}
 		}
 		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips,StrokeWidth:path.StrokeStyle.Width,LineCap:path.StrokeStyle.Cap,LineJoin:path.StrokeStyle.Join,MiterLimit:path.StrokeStyle.MiterLimit,DashPattern:append([]float64(nil),path.StrokeStyle.Dash...),DashPhase:path.StrokeStyle.DashPhase}
-		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:transform,Path:pathCopy})
+		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:transform,Path:pathCopy,ContentOffset:path.Offset})
 	}
 	return list,nil
 }
 
+
+// BuildPageCombinedDisplayList merges vector paths and Type 0 text into one
+// operator-ordered stream. Text clipping commands are positioned at ET, so
+// subsequent path and text commands observe the clipping state in content order.
+func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
+	paths, err := d.BuildPageDisplayList(pageIndex, opts.Content, tolerance, maxSegments)
+	if err != nil { return nil, err }
+	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, maxSegments)
+	if err != nil { return nil, err }
+	return mergePageDisplayLists(paths, text), nil
+}
+
+// BuildPageCombinedDisplayListForDisplay is the display-space counterpart of
+// BuildPageCombinedDisplayList.
+func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
+	paths, err := d.BuildPageDisplayListForDisplay(pageIndex, opts.Content, tolerance, maxSegments)
+	if err != nil { return nil, err }
+	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, maxSegments)
+	if err != nil { return nil, err }
+	return mergePageDisplayLists(paths, text), nil
+}
+
+func mergePageDisplayLists(lists ...*display.List) *display.List {
+	merged := &display.List{}
+	for _, list := range lists {
+		if list != nil { merged.Commands = append(merged.Commands, list.Commands...) }
+	}
+	sort.SliceStable(merged.Commands, func(i, j int) bool {
+		return merged.Commands[i].ContentOffset < merged.Commands[j].ContentOffset
+	})
+	return merged
+}
 
 // BuildPageTextDisplayList resolves Type 0 FontFile2 outlines for every traced
 // glyph and emits vector-preserving glyph commands in page user space. The
@@ -214,7 +247,7 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 			appendInvisibleTextCommand(list, event, pageTransform)
 			if event.TextObjectID > 0 && (eventIndex == len(events)-1 || events[eventIndex+1].TextObjectID != event.TextObjectID) {
 				if len(textClipContours) > 0 {
-					appendTextClipCommand(list, textClipContours, textClipBounds, pageTransform)
+					appendTextClipCommand(list, textClipContours, textClipBounds, pageTransform, event.TextObjectEndOffset)
 				}
 				textClipContours = nil
 				hasTextClipBounds = false
@@ -256,7 +289,7 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 			kind := display.GlyphSegmentKind(segment.Kind)
 			glyph.Segments[i] = display.GlyphSegment{Kind: kind, Control: geometry.Point{X: segment.Control.X, Y: segment.Control.Y}, End: geometry.Point{X: segment.End.X, Y: segment.End.Y}}
 		}
-		list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}, Transform: pageTransform, Glyph: glyph})
+		list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}, Transform: pageTransform, Glyph: glyph, ContentOffset: event.Offset})
 		if glyph.Clip {
 			flattenedClip, clipErr := glyph.Flatten(0.1, maxSegments-usedClipSegments)
 			if clipErr != nil {
@@ -309,12 +342,12 @@ func displayContourSegmentCount(contours []display.Contour) int {
 
 // appendTextClipCommand applies the union of the glyph outlines accumulated
 // during one BT/ET object as a deferred clipping path.
-func appendTextClipCommand(list *display.List, contours []display.Contour, bounds geometry.Rect, transform geometry.Matrix) {
+func appendTextClipCommand(list *display.List, contours []display.Contour, bounds geometry.Rect, transform geometry.Matrix, offset int) {
 	if len(contours) == 0 {
 		return
 	}
 	path := &display.Path{Contours: contours, Clip: true}
-	list.Append(display.Command{Kind: display.KindPath, Bounds: bounds, Transform: transform, Path: path})
+	list.Append(display.Command{Kind: display.KindPath, Bounds: bounds, Transform: transform, Path: path, ContentOffset: offset})
 }
 
 // pageGlyphStrokeStyle maps the active PDF line state into the page-user-space
@@ -347,7 +380,7 @@ func appendInvisibleTextCommand(list *display.List, event TextGlyphEvent, pageTr
 		Fill: false, Stroke: false,
 	}
 	origin := event.DeviceGlyphOrigin
-	list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: origin, Max: origin}, Transform: pageTransform, Glyph: glyph})
+	list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: origin, Max: origin}, Transform: pageTransform, Glyph: glyph, ContentOffset: event.Offset})
 }
 
 // glyphPaintForRenderingMode returns the paint component of PDF text
