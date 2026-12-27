@@ -196,6 +196,7 @@ func TestGlyphFlattenCapturedStrokeUsesDisplayListStyle(t *testing.T) {
 
 func TestGlyphFlattenPreservesActiveTextClips(t *testing.T) {
 	glyph := &Glyph{
+		Clip: true,
 		ActiveClips: []ClipRegion{{Contours: []Contour{{
 			Points: []geometry.Point{{X: 0, Y: 0}, {X: 2, Y: 0}, {X: 2, Y: 2}},
 			Closed: true,
@@ -209,6 +210,9 @@ func TestGlyphFlattenPreservesActiveTextClips(t *testing.T) {
 	path, err := glyph.Flatten(0.1, 8)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !path.Clip || !path.TextClip {
+		t.Fatalf("glyph clipping intent not preserved: %#v", path)
 	}
 	if len(path.ActiveClips) != 1 || len(path.ActiveClips[0].Contours) != 1 {
 		t.Fatalf("active clips not preserved: %#v", path.ActiveClips)
