@@ -37,14 +37,17 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 		return nil, fmt.Errorf("object stream must have /Type /ObjStm")
 	}
 	n, ok := objectStreamInteger(stream.Dictionary, "N")
-	if !ok || n == 0 || n > uint64(opts.MaxObjects) {
-		return nil, fmt.Errorf("invalid object stream /N or object budget exceeded")
+	if !ok || n == 0 {
+		return nil, fmt.Errorf("invalid object stream /N")
+	}
+	if n > uint64(opts.MaxObjects) {
+		return nil, fmt.Errorf("%w: object stream /N %d exceeds object budget %d", ErrResourceLimit, n, opts.MaxObjects)
 	}
 	first, ok := objectStreamInteger(stream.Dictionary, "First")
 	if !ok {
 		return nil, fmt.Errorf("invalid object stream /First")
 	}
-	if int64(len(decoded)) > opts.MaxDecodedBytes { return nil, fmt.Errorf("decoded object stream exceeds %d-byte budget", opts.MaxDecodedBytes) }
+	if int64(len(decoded)) > opts.MaxDecodedBytes { return nil, fmt.Errorf("%w: decoded object stream exceeds %d-byte budget", ErrResourceLimit, opts.MaxDecodedBytes) }
 	if first > uint64(len(decoded)) {
 		return nil, fmt.Errorf("object stream /First exceeds decoded data")
 	}
@@ -154,7 +157,7 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 	filter, exists := stream.Dictionary["Filter"]
 	if !exists {
 		if int64(len(stream.Data)) > maxBytes {
-			return nil, fmt.Errorf("object stream exceeds decoded byte budget")
+			return nil, fmt.Errorf("%w: object stream exceeds decoded byte budget %d", ErrResourceLimit, maxBytes)
 		}
 		return stream.Data, nil
 	}
@@ -219,7 +222,7 @@ func readObjectStreamBoundedContext(ctx context.Context, reader io.Reader, maxBy
 		}
 		if n > 0 {
 			if int64(len(decoded)) > maxBytes-int64(n) {
-				return nil, fmt.Errorf("decoded object stream exceeds %d-byte budget", maxBytes)
+				return nil, fmt.Errorf("%w: decoded object stream exceeds %d-byte budget", ErrResourceLimit, maxBytes)
 			}
 			required := len(decoded) + n
 			if required > cap(decoded) {
