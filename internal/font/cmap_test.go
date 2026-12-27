@@ -124,3 +124,30 @@ func TestParseCMapWritingMode(t *testing.T) {
 		t.Fatal("nil CMap must report default horizontal writing mode")
 	}
 }
+
+func TestParseCMapRejectsPointMappingsOverlappingRanges(t *testing.T) {
+	unicodeOverlap := []byte(`1 begincodespacerange <00> <ff> endcodespacerange
+1 beginbfchar <11> <0058> endbfchar
+1 beginbfrange <10> <12> <0041> endbfrange`)
+	if _, err := ParseCMap(unicodeOverlap, CMapOptions{}); err == nil {
+		t.Fatal("expected bfchar/bfrange source overlap to be rejected")
+	}
+
+	cidOverlap := []byte(`1 begincodespacerange <00> <ff> endcodespacerange
+1 begincidchar <21> 9 endcidchar
+1 begincidrange <20> <22> 100 endcidrange`)
+	if _, err := ParseCMap(cidOverlap, CMapOptions{}); err == nil {
+		t.Fatal("expected cidchar/cidrange source overlap to be rejected")
+	}
+}
+
+func TestParseCMapAllowsPointMappingsOutsideAdjacentRanges(t *testing.T) {
+	data := []byte(`1 begincodespacerange <00> <ff> endcodespacerange
+2 beginbfchar <0f> <0058> <13> <0059> endbfchar
+1 beginbfrange <10> <12> <0041> endbfrange
+2 begincidchar <1f> 9 <23> 10 endcidchar
+1 begincidrange <20> <22> 100 endcidrange`)
+	if _, err := ParseCMap(data, CMapOptions{}); err != nil {
+		t.Fatalf("non-overlapping point and range mappings rejected: %v", err)
+	}
+}
