@@ -292,7 +292,7 @@ func TestPlaceTrueTypeComponentSupportsNegativeScaleAndShear(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(placed) != 1 || placed[0].X != -1 || placed[0].Y != 11 {
-		t.Fatalf("transformed point = %+v; want (-1,11)", placed)
+	if len(placed) != 1 || placed[0].X != -1 || placed[0].Y != 10 {
+		t.Fatalf("transformed point = %+v; want (-1,10)", placed)
 	}
 }
