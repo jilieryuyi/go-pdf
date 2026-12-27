@@ -1,7 +1,9 @@
 package syntax
 
 import (
+	"bytes"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -49,4 +51,34 @@ func TestParseStreamEnforcesConfiguredLimit(t *testing.T) {
 	if _, err := ParseIndirectObject(src, ParserOptions{MaxStreamBytes: 3}); err == nil {
 		t.Fatal("expected stream byte budget error")
 	}
+}
+
+func TestObjectResolverSupportsIndirectStreamLength(t *testing.T) {
+	payload := []byte("stream payload with endstream inside: endstream!")
+	lengthObject := fmt.Sprintf("8 0 obj %d endobj\n", len(payload))
+	streamObject := fmt.Sprintf("7 0 obj\n<< /Length 8 0 R >>\nstream\n%s\nendstream\nendobj\n", payload)
+	data := []byte(lengthObject + streamObject)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: uint64(len(lengthObject))},
+		8: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	got, err := resolver.Resolve(Reference{ObjectNumber: 7})
+	if err != nil { t.Fatal(err) }
+	stream, ok := got.Value.(Stream)
+	if !ok { t.Fatalf("resolved value type = %T", got.Value) }
+	if !bytes.Equal(stream.Data, payload) { t.Fatalf("stream data = %q, want %q", stream.Data, payload) }
+	if stream.DataOffset != len(lengthObject)+strings.Index(streamObject, string(payload)) { t.Fatalf("stream data offset = %d", stream.DataOffset) }
+}
+
+func TestObjectResolverRejectsNonNumericIndirectStreamLength(t *testing.T) {
+	lengthObject := "8 0 obj (not a number) endobj\n"
+	streamObject := "7 0 obj << /Length 8 0 R >> stream\nabc\nendstream endobj"
+	data := []byte(lengthObject + streamObject)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: uint64(len(lengthObject))},
+		8: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err == nil || !strings.Contains(err.Error(), "must resolve to an integer") { t.Fatalf("resolve error = %v", err) }
 }

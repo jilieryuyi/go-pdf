@@ -152,7 +152,7 @@ func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObjec
 		}
 		data = data[:n]
 
-		object, parseErr := ParseIndirectObjectPrefix(data, r.opts.Parser)
+		object, parseErr := ParseIndirectObjectPrefixWithLengthResolver(data, r.opts.Parser, r.resolveStreamLength)
 		if parseErr == nil {
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
 				return IndirectObject{}, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
@@ -197,6 +197,40 @@ func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObjec
 		if next <= window {
 			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
 		}
+		window = next
+	}
+}
+
+// resolveStreamLength performs a bounded, non-recursive lookup for an indirect
+// stream length. The target must be a numeric scalar; this avoids cyclic
+// length dependencies deadlocking the per-reference in-flight resolver.
+func (r *ObjectResolver) resolveStreamLength(ref Reference) (Number, error) {
+	entry, ok := r.xref.Entries[ref.ObjectNumber]
+	if !ok || entry.Kind != XRefInUse { return 0, fmt.Errorf("stream length object %d is not in use", ref.ObjectNumber) }
+	if entry.Generation != ref.Generation { return 0, fmt.Errorf("stream length object %d generation mismatch", ref.ObjectNumber) }
+	if entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 { return 0, fmt.Errorf("stream length object %d offset is outside file", ref.ObjectNumber) }
+	remaining := r.size - int64(entry.Offset)
+	window := r.opts.InitialReadBytes
+	if window > r.opts.MaxObjectBytes { window = r.opts.MaxObjectBytes }
+	if window > remaining { window = remaining }
+	for {
+		data := make([]byte, int(window))
+		n, readErr := r.source.ReadAt(data, int64(entry.Offset))
+		if readErr != nil && readErr != io.EOF { return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr) }
+		if n == 0 { return 0, io.ErrUnexpectedEOF }
+		object, parseErr := ParseIndirectObjectPrefix(data[:n], r.opts.Parser)
+		if parseErr == nil {
+			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation { return 0, fmt.Errorf("stream length object identity mismatch") }
+			number, ok := object.Value.(Number)
+			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || float64(number) > float64(r.opts.MaxObjectBytes) { return 0, fmt.Errorf("stream length reference must resolve to an integer within %d bytes", r.opts.MaxObjectBytes) }
+			return number, nil
+		}
+		if n < int(window) && readErr == io.EOF { return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr) }
+		if window >= r.opts.MaxObjectBytes || window >= remaining { return 0, fmt.Errorf("parse stream length object %d within %d-byte limit: %w", ref.ObjectNumber, window, parseErr) }
+		next := window * 2
+		if next < window || next > r.opts.MaxObjectBytes { next = r.opts.MaxObjectBytes }
+		if next > remaining { next = remaining }
+		if next <= window { return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr) }
 		window = next
 	}
 }

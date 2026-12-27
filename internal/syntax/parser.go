@@ -121,10 +121,19 @@ func (p *Parser) next() (Token,error) {
 	return p.lexer.Next()
 }
 
+// StreamLengthResolver resolves an indirect /Length reference to a direct integer.
+type StreamLengthResolver func(Reference) (Number, error)
+
 // ParseIndirectObject parses a numbered object wrapper. Stream data is read
 // by its declared direct /Length and is never passed through the token lexer.
 func ParseIndirectObject(data []byte, opts ParserOptions) (IndirectObject, error) {
 	return parseIndirectObject(data, opts, true)
+}
+
+// ParseIndirectObjectPrefixWithLengthResolver parses one indirect object and
+// permits /Length to be an indirect reference.
+func ParseIndirectObjectPrefixWithLengthResolver(data []byte, opts ParserOptions, resolve StreamLengthResolver) (IndirectObject, error) {
+	return parseIndirectObjectWithLengthResolver(data, opts, false, resolve)
 }
 
 // ParseIndirectObjectPrefix parses one indirect object and returns its source
@@ -134,6 +143,10 @@ func ParseIndirectObjectPrefix(data []byte, opts ParserOptions) (IndirectObject,
 }
 
 func parseIndirectObject(data []byte, opts ParserOptions, requireEOF bool) (IndirectObject, error) {
+	return parseIndirectObjectWithLengthResolver(data, opts, requireEOF, nil)
+}
+
+func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requireEOF bool, resolve StreamLengthResolver) (IndirectObject, error) {
 	p := NewParser(data, opts)
 	objectNumber, err := p.next()
 	if err != nil {
@@ -170,8 +183,18 @@ func parseIndirectObject(data []byte, opts ParserOptions, requireEOF bool) (Indi
 		lengthValue, exists := dict["Length"]
 		if !exists { return IndirectObject{}, fmt.Errorf("stream dictionary has no /Length at byte %d", next.Offset) }
 		lengthNumber, ok := lengthValue.(Number)
-		if !ok || lengthNumber < 0 || math.Trunc(float64(lengthNumber)) != float64(lengthNumber) {
-			return IndirectObject{}, fmt.Errorf("stream /Length must be a non-negative direct integer at byte %d", next.Offset)
+		if !ok {
+			lengthRef, isReference := lengthValue.(Reference)
+			if !isReference || resolve == nil {
+				return IndirectObject{}, fmt.Errorf("stream /Length must be a non-negative integer or resolvable reference at byte %d", next.Offset)
+			}
+			lengthNumber, err = resolve(lengthRef)
+			if err != nil {
+				return IndirectObject{}, fmt.Errorf("resolve stream /Length reference %d %d: %w", lengthRef.ObjectNumber, lengthRef.Generation, err)
+			}
+		}
+		if lengthNumber < 0 || math.Trunc(float64(lengthNumber)) != float64(lengthNumber) {
+			return IndirectObject{}, fmt.Errorf("stream /Length must resolve to a non-negative integer at byte %d", next.Offset)
 		}
 		if float64(lengthNumber) > float64(p.opts.MaxStreamBytes) {
 			return IndirectObject{}, fmt.Errorf("stream length exceeds limit %d at byte %d", p.opts.MaxStreamBytes, next.Offset)

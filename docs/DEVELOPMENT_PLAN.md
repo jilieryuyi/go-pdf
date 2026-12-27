@@ -2750,3 +2750,14 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 新增嵌套/重复引用、循环引用、深度上限、对象访问预算与 nil 输入测试。
 - 当前仍不等于完整 Document/Catalog 解析；Stream `/Length` 的间接引用尚未打通，因为解析 Stream 原始边界本身必须先解决长度解引用问题。
 - CI 任务持续 queued，尚未获得 go test、race 或 vet 的实际通过结果。
+
+
+---
+
+## 55. Stream 间接 /Length 支持
+
+- 新增 `ParseIndirectObjectPrefixWithLengthResolver`，允许 Resolver 为 Stream 的 `/Length` 间接引用提供受控解引用回调；直接 Parser API 在没有回调时仍明确拒绝无法解析的间接长度。
+- ObjectResolver 通过 XRef 定位长度对象，采用渐进式 ReaderAt 窗口读取，并要求目标对象必须是非负整数标量且不超过单对象字节预算。
+- 长度对象采用非递归解析路径，不通过普通 Resolve 进入同一组 in-flight 状态，避免 `/Length` 依赖形成死锁；非数值对象、代数不匹配、无效偏移及超限均拒绝。
+- 新增间接长度成功解析及非数值长度拒绝测试，检查 Stream 原始数据与绝对 DataOffset。
+- 仍需执行 gofmt、go test、race 与 vet 验证；当前 GitHub Actions 队列未启动，尚无 CI 验收结果。
