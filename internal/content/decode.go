@@ -176,14 +176,6 @@ func reserveDecodedBuffer(reserve func(int64) (func(), error), size int64) (func
 	return release, nil
 }
 
-func readBounded(reader io.Reader, limit int64) ([]byte, error) {
-	if limit == int64(^uint64(0)>>1) { return nil, fmt.Errorf("decoded-byte budget is too large") }
-	data, err := io.ReadAll(io.LimitReader(reader, limit+1))
-	if err != nil { return nil, err }
-	if int64(len(data)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
-	return data, nil
-}
-
 func decodeASCIIHex(data []byte, limit int64) ([]byte, error) {
 	capacity := len(data) / 2
 	if int64(capacity) > limit { capacity = int(limit) }
