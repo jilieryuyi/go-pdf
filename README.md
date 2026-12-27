@@ -37,7 +37,7 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
   Stream parsing, classic XRef table parsing, bounded startxref discovery, a file-level classic XRef entry point, and
   /Prev revision-chain merging with aggregate entry budgets, and XRef-backed
   indirect object resolution with bounded reads and identity validation
-  (XRef streams and compressed object streams remain pending).
+  (XRef streams and bounded compressed object stream support are present; additional predictors and filters remain pending).
 - GitHub Actions: Linux, Windows, and macOS test/vet matrix.
 
 ## Quick start (foundation API)
@@ -105,3 +105,8 @@ window is capped by `MaxObjectBytes` (default 16 MiB) and the remaining file
 length. Small objects therefore avoid allocating the former fixed 16 MiB
 buffer. This is bounded progressive buffering, not yet zero-copy or streaming
 consumption of large Stream payloads.
+
+
+### Compressed object streams
+
+The XRef-backed resolver resolves type-2 compressed entries from /ObjStm containers. It validates /N, /First, the xref member index and object number, and supports unfiltered or single /FlateDecode streams with a configurable decoded-byte budget (64 MiB by default). Predictors other than 1 and additional filter chains are rejected explicitly. Compressed members have no standalone source byte range and report Offset and End as -1.

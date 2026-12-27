@@ -16,6 +16,8 @@ type ResolverOptions struct {
 	MaxObjectBytes   int64
 	MaxCachedObjects int
 	MaxCachedBytes   int64
+	MaxObjectStreamObjects int
+	MaxDecodedObjectStreamBytes int64
 }
 
 type cachedObject struct {
@@ -108,6 +110,12 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	switch {
 	case !ok:
 		resolveErr = fmt.Errorf("object %d is absent from xref", ref.ObjectNumber)
+	case entry.Kind == XRefCompressed:
+		if ref.Generation != 0 {
+			resolveErr = fmt.Errorf("compressed object %d must have generation zero", ref.ObjectNumber)
+		} else {
+			object, resolveErr = r.readCompressedObject(ref, entry)
+		}
 	case entry.Kind != XRefInUse:
 		resolveErr = fmt.Errorf("object %d is free in xref", ref.ObjectNumber)
 	case entry.Generation != ref.Generation:
@@ -331,4 +339,19 @@ func saturatedMul(a, b int64) int64 {
 		return math.MaxInt64
 	}
 	return a * b
+}
+
+// readCompressedObject resolves an object stored inside an /ObjStm.
+func (r *ObjectResolver) readCompressedObject(ref Reference, entry XRefEntry) (IndirectObject, error) {
+	streamEntry, ok := r.xref.Entries[entry.ObjectStream]
+	if !ok || streamEntry.Kind != XRefInUse { return IndirectObject{}, fmt.Errorf("object stream %d is not a normal in-use object", entry.ObjectStream) }
+	streamObject, err := r.Resolve(Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation})
+	if err != nil { return IndirectObject{}, fmt.Errorf("resolve object stream %d: %w", entry.ObjectStream, err) }
+	stream, ok := streamObject.Value.(Stream)
+	if !ok { return IndirectObject{}, fmt.Errorf("object stream %d is not a stream", entry.ObjectStream) }
+	value, err := parseObjectStream(stream, ref.ObjectNumber, entry.ObjectStreamIndex, ObjectStreamOptions{
+		Parser: r.opts.Parser, MaxObjects: r.opts.MaxObjectStreamObjects, MaxDecodedBytes: r.opts.MaxDecodedObjectStreamBytes,
+	})
+	if err != nil { return IndirectObject{}, fmt.Errorf("read compressed object %d from object stream %d: %w", ref.ObjectNumber, entry.ObjectStream, err) }
+	return IndirectObject{ObjectNumber: ref.ObjectNumber, Generation: 0, Value: value, Offset: -1, End: -1}, nil
 }

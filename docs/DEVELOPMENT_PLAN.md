@@ -2773,3 +2773,16 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - XRef 条目模型增加压缩对象类型及 Object Stream 编号/索引元数据，为后续 Object Stream 解码做准备。
 - XRef Stream 要求直接 /Length；当前尚未实现 PNG/TIFF Predictor、多重 Filter、LZW 等其他过滤器。
 - 新增基础记录与 FlateDecode 测试；尚未获得 CI 执行结果，必须在 Go 测试环境验证。
+
+
+---
+
+## 57. XRef type-2 压缩对象与 Object Stream 基础解析
+
+- ObjectResolver 根据 XRef type-2 条目定位所属 /ObjStm，并解析指定索引处的压缩对象。
+- 校验 /Type /ObjStm、/N、/First、对象流头部对象号/偏移对、偏移单调性、成员边界，以及 XRef 声明的对象号与索引一致性。
+- 支持无过滤与单一 /FlateDecode；解压输出受默认 64 MiB 上限约束，可通过 ResolverOptions 调整；仅接受 Predictor 1，其他 Filter/预测器明确报错。
+- 压缩成员 generation 必须为 0；压缩成员没有独立源文件字节范围，返回的 IndirectObject.Offset/End 为 -1。
+- 新增未压缩/Flate 对象流读取、索引错配、非法头部、解压预算和 generation 拒绝测试。
+- 当前仍不支持对象流的多重 Filter、PNG/TIFF Predictor、LZW 等过滤器；尚未接入 Document.Open/Catalog/Page Tree。
+- GitHub Actions 当前仍在 queued，提交后继续观察 CI；未将未执行的本地测试标记为通过。
