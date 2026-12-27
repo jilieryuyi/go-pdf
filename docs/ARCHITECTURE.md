@@ -364,3 +364,9 @@ returned by ReaderAt, rather than being released as soon as the I/O call ends.
 This matters because parsed Stream.Data can alias the read buffer. The resolver
 must finish parsing (and establish any retained payload ownership) before the
 temporary read-window reservation is released.
+
+
+Parsed stream payloads are copied into an exact-length owned slice before the
+temporary read-window lease is released. This prevents a small cached stream
+from pinning the entire progressive read-window backing array and keeps cache
+byte accounting aligned with the retained payload length.

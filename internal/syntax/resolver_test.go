@@ -611,7 +611,11 @@ func TestObjectResolverReleasesReadBudgetAfterParsing(t *testing.T) {
 		7: {Kind: XRefInUse, Offset: 0, Generation: 0},
 	}}, ResolverOptions{InitialReadBytes: int64(len(data)), MaxObjectBytes: int64(len(data)), MaxConcurrentReadBytes: int64(len(data))})
 	if err != nil { t.Fatal(err) }
-	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err != nil { t.Fatal(err) }
+	object, err := resolver.Resolve(Reference{ObjectNumber: 7})
+	if err != nil { t.Fatal(err) }
+	data[bytes.Index(data, []byte("DATA"))] = 'X'
+	stream, ok := object.Value.(Stream)
+	if !ok || string(stream.Data) != "DATA" { t.Fatalf("stream payload = %q, want owned DATA copy", stream.Data) }
 	resolver.readBudget.mu.Lock()
 	used := resolver.readBudget.used
 	resolver.readBudget.mu.Unlock()

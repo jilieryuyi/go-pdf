@@ -3180,6 +3180,7 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 ## 97. Keep source-read memory reservations through parsing
 
 - Extend the source-read budget lease across the parser operation; do not release it immediately after ReaderAt returns.
+- Copy parsed Stream.Data into an exact-length owned slice before releasing the read-window lease, preventing a small cached stream from pinning the entire progressive buffer.
 - Ensure every success, parse-error, read-error, and cancellation path releases its lease exactly once.
 - Add regression coverage proving the budget is zero after a completed stream-object resolution.
 - Audit Stream.Data ownership: parsed stream payloads may alias the read window, so the cache's retained-byte estimate must not be mistaken for the temporary read-window budget.

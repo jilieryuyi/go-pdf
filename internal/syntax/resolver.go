@@ -303,6 +303,14 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		object, parseErr := ParseIndirectObjectPrefixWithLengthResolver(data, r.opts.Parser, func(ref Reference) (Number, error) {
 				return r.resolveStreamLengthContext(ctx, ref)
 			})
+		if parseErr == nil {
+			if stream, ok := object.Value.(Stream); ok {
+				owned := make([]byte, len(stream.Data))
+				copy(owned, stream.Data)
+				stream.Data = owned
+				object.Value = stream
+			}
+		}
 		releaseRead()
 		if parseErr == nil {
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {

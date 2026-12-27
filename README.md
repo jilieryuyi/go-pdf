@@ -275,3 +275,7 @@ own cache and object budgets.
 The aggregate source-read reservation covers both the synchronous ReaderAt call
 and the subsequent syntax parse of its returned window. This keeps the temporary
 read-window budget active while Stream.Data may still alias that buffer.
+
+Parsed stream payloads are detached into exact-length owned storage before the
+temporary read-window reservation is released, preventing small cached streams
+from retaining oversized progressive read buffers.
