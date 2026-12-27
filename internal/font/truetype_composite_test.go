@@ -51,7 +51,7 @@ func parseCompositeFixture(t *testing.T, glyphData []byte, opts TrueTypeComposit
 func TestParseTrueTypeCompositeGlyphXYAndTransform(t *testing.T) {
 	glyph := compositeGlyphFixture(
 		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveXYScale,
-		7,
+		2,
 		[]byte{0xFF, 0xFE, 0x00, 0x03},
 		[]int16{8192, -4096},
 		nil,
@@ -60,7 +60,7 @@ func TestParseTrueTypeCompositeGlyphXYAndTransform(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if len(parsed.Components) != 1 { t.Fatalf("got %d components", len(parsed.Components)) }
 	component := parsed.Components[0]
-	if component.GlyphID != 7 || component.Arg1 != -2 || component.Arg2 != 3 || !component.ArgsAreXY {
+	if component.GlyphID != 2 || component.Arg1 != -2 || component.Arg2 != 3 || !component.ArgsAreXY {
 		t.Fatalf("unexpected component arguments: %+v", component)
 	}
 	if component.XX != 0.5 || component.YY != -0.25 || component.XY != 0 || component.YX != 0 {
