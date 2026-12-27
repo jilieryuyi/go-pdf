@@ -6,6 +6,7 @@ import (
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/display"
+	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
 func TestPathPaintFlattenImplicitlyClosesFillContours(t *testing.T) {
@@ -234,7 +235,7 @@ func TestAppendInvisibleTextCommandPreservesMetadataWithoutOutline(t *testing.T)
 	code := []byte{0x00, 0x25}
 	event := TextGlyphEvent{
 		FontResource: "FInvisible",
-		Glyph: DecodedTextGlyph{Code: code, CID: 37, GID: 12, Unicode: "A", HasUnicode: true},
+		Glyph: font.Type0Glyph{Code: code, CID: 37, GID: 12, Unicode: "A", HasUnicode: true},
 		FontSize: 11, WritingMode: 0, RenderingMode: 3,
 		DeviceGlyphOrigin: geometry.Point{X: 42, Y: 19},
 	}
