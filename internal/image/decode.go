@@ -13,6 +13,9 @@ import (
 type DecodeOptions struct {
 	Inline InlineOptions
 	MaxEncodedBytes int64
+	// ReserveDecodedBytes accounts temporary filter and predictor buffers.
+	// The callback must return a release function for every successful reservation.
+	ReserveDecodedBytes func(int64) (func(), error)
 }
 
 // ParseInlineFilters converts an inline-image Filter/DecodeParms pair into the
@@ -90,7 +93,7 @@ func DecodeInlineSamples(dictionary syntax.Dictionary, encoded []byte, opts Deco
 	if err != nil { return InlineSpec{}, nil, err }
 	filters, err := ParseInlineFilters(dictionary)
 	if err != nil { return InlineSpec{}, nil, err }
-	samples, err := content.Decode(encoded, filters, spec.SampleBytes)
+	samples, err := content.DecodeWithBudget(encoded, filters, spec.SampleBytes, opts.ReserveDecodedBytes)
 	if err != nil { return InlineSpec{}, nil, fmt.Errorf("decode inline image samples: %w", err) }
 	if int64(len(samples)) != spec.SampleBytes {
 		return InlineSpec{}, nil, fmt.Errorf("decoded inline image has %d sample bytes, expected %d", len(samples), spec.SampleBytes)
