@@ -110,8 +110,11 @@ func TestDecodeWithBudgetTracksPredictorOverlap(t *testing.T) {
 
 func TestDecodeWithBudgetReleasesOnReservationFailure(t *testing.T) {
 	payload := []byte("failure cleanup")
-	encoded := make([]byte, hex.EncodedLen(len(payload)))
-	hex.Encode(encoded, payload)
+	ascii85Encoded := make([]byte, ascii85.MaxEncodedLen(len(payload)))
+	n := ascii85.Encode(ascii85Encoded, payload)
+	ascii85Encoded = append(ascii85Encoded[:n], '~', '>')
+	encoded := make([]byte, hex.EncodedLen(len(ascii85Encoded)))
+	hex.Encode(encoded, ascii85Encoded)
 	encoded = append(encoded, '>')
 	used, calls := int64(0), 0
 	reserve := func(n int64) (func(), error) {
@@ -120,7 +123,7 @@ func TestDecodeWithBudgetReleasesOnReservationFailure(t *testing.T) {
 		used += n
 		return func() { used -= n }, nil
 	}
-	if _, err := DecodeWithBudget(encoded, []Filter{{Name:"ASCIIHexDecode"},{Name:"ASCIIHexDecode"}}, 128, reserve); err == nil {
+	if _, err := DecodeWithBudget(encoded, []Filter{{Name:"ASCIIHexDecode"},{Name:"ASCII85Decode"}}, 128, reserve); err == nil {
 		t.Fatal("expected intermediate-buffer reservation failure")
 	}
 	if used != 0 { t.Fatalf("budget leaked %d bytes", used) }
