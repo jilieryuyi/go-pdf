@@ -724,3 +724,15 @@ sampling remain separate backend stages. Tile dimensions, destination length,
 sample density, total point-in-path evaluations, and transform validity are
 checked before raster work. Polygon views are prepared once per tile to avoid
 per-sample contour-slice allocations.
+
+
+## Bounded RGBA fill-mask compositing
+
+`display.CompositeFillMaskRGBA` composites a solid straight-alpha RGBA color
+through a tile-sized 8-bit fill coverage mask into a tightly packed RGBA
+destination. It uses Porter-Duff source-over math, preserves untouched pixels
+for zero coverage/zero source alpha, and validates the exact destination size
+before writing. The mask and destination must not overlap. Components are
+treated as already-converted output color values: color-space conversion,
+blend modes, overprint, soft masks, and image sampling are not implemented by
+this primitive. Destination RGB channels use straight (unassociated) alpha.
