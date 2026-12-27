@@ -8,9 +8,9 @@ import (
 	"sync"
 )
 
-// Document is a lifecycle-managed handle to a PDF source.
-// The initial framework retains a random-access source; parsing is introduced
-// by the syntax/object-model implementation phases.
+// Document is a lifecycle-managed handle to a PDF source. Open creates a
+// source-only handle; OpenPDF additionally initializes the PDF object model
+// and page geometry.
 type Document struct {
 	mu sync.RWMutex
 	source io.ReaderAt
