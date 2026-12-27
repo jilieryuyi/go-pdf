@@ -2832,3 +2832,15 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Added a regression test rejecting a classic XRef table used as an `/XRefStm` target.
 - README capability inventory corrected: indirect stream length and compressed object streams are already implemented in the syntax layer; the public Document.Open path still does not initialize the PDF object model or Catalog/Page Tree.
 - GitHub Actions for recent commits are still queued; no runner logs or test conclusions are available. This code and its tests have not been executed in this environment.
+
+
+---
+
+## 61. Parsed Document entry point, Catalog and Page Tree
+
+- 新增公共 `OpenPDF` 与 `OpenPDFFile`，在保留原 `Open`/`OpenFile` 轻量随机访问语义的同时，提供明确的完整 PDF 结构初始化入口。
+- `OpenPDF` 使用有界 XRef 文件解析和 `ObjectResolver`，从 Trailer `/Root` 解引用 Catalog，并校验 `/Type /Catalog` 与 `/Pages`。
+- 遍历 Pages 树，按文档顺序生成叶页面索引；检测重复/循环间接引用，限制树深度、节点总数和页面数量，并在遍历中响应 Context 取消。
+- 实现 `/MediaBox`、`/CropBox`、`/Rotate` 的祖先继承；CropBox 缺省时回退到 MediaBox；校验页面框坐标、正尺寸及旋转角度。
+- 新增 `PageCount`、`Page(index)` 和 `PageInfo` 公共 API；增加最小 PDF 集成样本、文件所有权关闭及未解析文档拒绝访问测试。
+- 当前页面模型尚未暴露/解析 Resources、Contents、Annotations、结构树与内容流操作；该阶段也尚未通过本地 Go 测试或 GitHub Actions 验证。
