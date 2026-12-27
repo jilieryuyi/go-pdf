@@ -941,8 +941,7 @@ units-per-em range, bounding box and `indexToLocFormat`; validates version 1.0
 `maxp`/`hhea` records and cross-checks glyph and horizontal-metric counts.
 The `hmtx` payload is bounded from those counts, and glyph lookup implements
 the format's shared final advance width for glyphs after `numberOfHMetrics`.
-This is metric metadata only; `loca` offsets and `glyf` outlines are not yet
-decoded.
+This provides validated horizontal metrics for later glyph layout and positioning.
 
 
 ## TrueType loca offset index
@@ -952,8 +951,7 @@ decoded.
 `maxp.numGlyphs` metadata. It requires the companion `glyf` table, reads
 exactly the required bounded offset array, and rejects truncated, descending,
 or out-of-range offsets. `GlyphRange` returns half-open byte ranges into
-`glyf`; equal offsets represent an empty glyph. Actual `glyf` outline
-decoding and composite component resolution remain subsequent work.
+`glyf`; equal offsets represent an empty glyph. Simple glyph decoding and composite component resolution are separate stages.
 
 
 ## TrueType simple glyph decoding
@@ -966,3 +964,15 @@ short-vector X/Y coordinate deltas. It returns design-unit points with their
 on-curve state and inclusive contour endpoints. Empty `loca` ranges produce
 empty glyph records. Composite glyphs are deliberately rejected until their
 component transforms and recursion limits are implemented.
+
+
+## TrueType quadratic outline paths
+
+`TrueTypeGlyphPath` converts decoded simple-glyph contours into a backend-neutral
+path sequence of moves, lines, quadratic Bézier segments, and closes. It
+chooses the contour start according to the first/last on-curve rules and inserts
+the implied midpoint between consecutive off-curve points, including across
+the contour boundary. Coordinates remain in font design units; implied
+midpoints use floating-point half units. Composite glyph expansion and
+conversion from quadratic to a target renderer's curve representation remain
+separate stages.
