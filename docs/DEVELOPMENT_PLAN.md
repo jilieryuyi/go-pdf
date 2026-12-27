@@ -4448,3 +4448,12 @@ No source implementation is considered integrated merely because it appears in t
 - Compare cap extensions and segment bounds in the same normalized coordinate scale.
 - Add regressions for overflowing finite-coordinate projection and ordinary Butt/Square/Round cap boundaries.
 - Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
+
+
+### 230. Reject invalid and degenerate stroke-segment predicates
+
+- Validate sample coordinates, segment endpoints, segment length/direction, and radius before projection.
+- Reject zero-length derived segments instead of allowing a zero-delta fast path to report coverage.
+- Prevent NaN sample deltas or radii from bypassing ordered comparisons and being treated as covered geometry.
+- Add regressions for NaN/Inf samples, invalid radii, zero-length segments, and the smallest representable non-zero segment.
+- Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
