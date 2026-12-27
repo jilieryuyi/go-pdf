@@ -77,7 +77,7 @@ func ParseCIDFontWidths(w, dw syntax.Object, opts CIDFontWidthOptions) (*CIDFont
 			if len(value) == 0 {
 				return nil, fmt.Errorf("CIDFont /W width array for CID %d is empty", first)
 			}
-			if len(value)-1 > int(^uint32(0)-first) {
+			if uint64(len(value)-1) > uint64(^uint32(0)-first) {
 				return nil, fmt.Errorf("CIDFont /W width array CID range overflows")
 			}
 			if len(value) > opts.MaxEntries-entries {
@@ -167,7 +167,7 @@ func cidInteger(obj syntax.Object) (uint32, bool) {
 		return 0, false
 	}
 	value := float64(number)
-	if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 || value > math.MaxUint32 || math.Trunc(value) != value {
+	if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 || value > float64(^uint32(0)) || math.Trunc(value) != value {
 		return 0, false
 	}
 	return uint32(value), true
