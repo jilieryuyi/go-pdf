@@ -313,3 +313,14 @@ For cumulative clipping traces, the first clip establishes the initial clip
 snapshot. A later clip path is recorded against the previously active clip,
 then joins the cumulative intersection for subsequent paths. Graphics-state
 `q`/`Q` snapshots continue to save and restore the active clip stack.
+
+
+## ReaderAt and clipping trace edge cases
+
+A zero-length `Document.ReadAt` call succeeds with `(0, nil)` for any
+validated offset, including exactly EOF; it does not delegate to the backing
+reader. For clipping traces, a clip becomes active only after its path is
+completed. The first clip is included in its own baseline trace snapshot,
+while each subsequent clip path is recorded against the prior active clip
+intersection before extending that intersection. Graphics-state restore
+continues to restore the saved clip set.
