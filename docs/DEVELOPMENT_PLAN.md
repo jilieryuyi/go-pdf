@@ -4005,3 +4005,14 @@ No source implementation is considered integrated merely because it appears in t
 - 不负责 CIDToGIDMap、字体程序、垂直排版、WMode、预定义 CMap/UseCMap 继承及字体字典装配；这些留待字体资源与渲染层统一设计。
 - 验收覆盖混合长度 codespace、CID char/range 既有映射、ToUnicode BMP/补充平面、无 ToUnicode 时不推断 Unicode、未映射码停止、输出数量限制及空输入。
 - 状态：实现与测试已提交；等待用户完整测试及 CI 结果。
+
+
+## 187. CIDToGIDMap 字符标识到字形索引映射
+
+- 独立实现 CID -> GID 映射，不把 CID 与 GID 混为同一命名空间；为 PDF `/Identity` 提供显式 identity mapper。
+- 支持 CIDToGIDMap 流的连续大端序 16-bit GID 表；奇数字节长度拒绝，流字节数由调用方上限约束，默认上限 16 MiB。
+- 对流映射表越界 CID 返回未命中，不默认为 GID 0；identity 映射仅接受 16-bit GID 可表达的 CID。
+- 映射数据构造时复制为内部 uint16 表，查询只读；不暴露底层切片。
+- 本阶段不负责字体程序解析、GID 有效性校验、CIDFont 字典解析或 CIDToGIDMap stream 解压；输入应为 PDF stream filters 解码后的字节。
+- 验收覆盖大端序、0/最大 GID、Identity 边界、奇数字节、空表、超限及越界 CID。
+- 状态：实现与测试已提交；等待用户完整测试及 CI 结果。
