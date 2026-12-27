@@ -2472,3 +2472,35 @@ DisplayList 节点与 PDF 原始对象之间建立可选映射；中间表示不
 5. Parser 单元测试、边界测试和 Fuzz 入口。
 
 **阶段状态：** Lexer 第一批代码已进入仓库；在格式检查、单元测试和 CI 矩阵实际通过前，不将该批标记为验收完成。
+
+---
+
+## 42. Phase 1 第二批落地：PDF 原生对象与 Parser
+
+### 42.1 已提交实现
+
+新增：
+- `internal/syntax/object.go`：Null、Boolean、Number、Name、String、Array、Dictionary、Reference 原生对象模型。
+- `internal/syntax/parser.go`：递归对象解析器及 `ParseObject` 入口。
+- `internal/syntax/parser_test.go`：复合对象、间接引用、重复键、尾随内容、截断容器、深度和集合上限测试。
+- `internal/syntax/parser_fuzz_test.go`：对象 Parser Fuzz 入口。
+
+Parser 支持数组、字典、基本类型和 `object-number generation-number R` 引用；支持配置最大递归深度、数组元素数、字典条目数和 Token 大小。Name/String 使用字节语义，Dictionary key 用解码后的 Name 字节映射为 Go string。
+
+### 42.2 当前限制
+
+- Parser 只解析一个 PDF 原生对象，不解析 `n n obj ... endobj` 间接对象封装。
+- Stream 需要独立的原始字节读取路径，不能把二进制 Stream 内容交给普通 Lexer。
+- Reference 当前只保存对象号和 generation，不负责 XRef 定位或对象解析。
+- 重复字典键当前采取明确报错；兼容模式下的重复键策略和诊断尚未接入。
+- 当前尚未在本地执行 Go 测试；需要通过后续格式检查和 Actions 验证后再验收。
+
+### 42.3 下一批交付
+
+1. 间接对象封装解析（对象号、generation、obj、对象体、endobj）。
+2. 原始对象字节范围与对象身份元数据。
+3. Stream 字典后的 stream/EOL/data/endstream 边界识别，长度引用的延迟求值接口。
+4. 解析错误统一携带阶段和字节偏移。
+5. 再进入传统 XRef 表、Trailer 和 Catalog 读取闭环。
+
+**阶段状态：** 原生对象模型与递归 Parser 已提交；未通过实际 Go 测试与 CI 前不宣称该批验收完成。
