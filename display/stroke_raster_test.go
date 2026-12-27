@@ -878,7 +878,7 @@ func TestPointOnStrokeSegmentRoundEndCapRejectsOutsideAtExtremeScale(t *testing.
 		a: geometry.Point{}, b: geometry.Point{X: 1e308},
 		length: 1e308, dx: 1, dy: 0,
 	}
-	point := geometry.Point{X: 2e308, Y: 1e308}
+	point := geometry.Point{X: 1.7e308, Y: 1e308}
 	if pointOnStrokeSegment(point, segment, 1e308, LineCapRound, false, true) {
 		t.Fatal("accepted a point outside the round end cap when squared distances overflow")
 	}
