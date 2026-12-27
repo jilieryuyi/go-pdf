@@ -1,0 +1,121 @@
+package font
+
+import (
+	"bytes"
+	"encoding/binary"
+	"testing"
+)
+
+func makeExpansionFixture(t *testing.T, glyphs ...[]byte) (*SFNT, *TrueTypeLoca) {
+	t.Helper()
+	if len(glyphs) != 3 { t.Fatalf("fixture requires three glyphs, got %d", len(glyphs)) }
+	var total uint32
+	locaBytes := make([]byte, 8)
+	for i, glyph := range glyphs {
+		if total%2 != 0 { t.Fatal("glyph fixture must be two-byte aligned") }
+		binary.BigEndian.PutUint16(locaBytes[i*2:i*2+2], uint16(total/2))
+		total += uint32(len(glyph))
+	}
+	binary.BigEndian.PutUint16(locaBytes[6:8], uint16(total/2))
+	data, metrics := makeLocaFixture(0, locaBytes, total)
+	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
+	cursor := glyfOffset
+	for _, glyph := range glyphs {
+		copy(data[cursor:cursor+uint32(len(glyph))], glyph)
+		cursor += uint32(len(glyph))
+	}
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	loca, err := ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil { t.Fatal(err) }
+	return sfnt, loca
+}
+
+func compositeRecord(flags, gid uint16, args []byte, transform []int16) []byte {
+	record := make([]byte, 10)
+	binary.BigEndian.PutUint16(record[0:2], 0xFFFF)
+	binary.BigEndian.PutUint16(record[6:8], 100)
+	binary.BigEndian.PutUint16(record[8:10], 100)
+	var header [4]byte
+	binary.BigEndian.PutUint16(header[0:2], flags)
+	binary.BigEndian.PutUint16(header[2:4], gid)
+	record = append(record, header[:]...)
+	record = append(record, args...)
+	for _, value := range transform {
+		var raw [2]byte
+		binary.BigEndian.PutUint16(raw[:], uint16(value))
+		record = append(record, raw[:]...)
+	}
+	return record
+}
+
+func TestExpandTrueTypeGlyphXYTransformAndPath(t *testing.T) {
+	child := simpleGlyphFixture()
+	parent := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveScale,
+		0, []byte{0, 4, 0, 6}, []int16{8192},
+	)
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	expanded, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{})
+	if err != nil { t.Fatal(err) }
+	want := []TrueTypeGlyphPoint{{X: 4, Y: 6, OnCurve: true}, {X: 9, Y: 11, OnCurve: true}}
+	if len(expanded.Points) != len(want) { t.Fatalf("got points %+v", expanded.Points) }
+	for i := range want {
+		if expanded.Points[i] != want[i] { t.Fatalf("point %d = %+v; want %+v", i, expanded.Points[i], want[i]) }
+	}
+	if expanded.NumberOfContours != 1 || len(expanded.ContourEnds) != 1 || expanded.ContourEnds[0] != 1 {
+		t.Fatalf("unexpected expanded contours: %+v", expanded)
+	}
+	if _, err := TrueTypeGlyphPath(expanded); err != nil { t.Fatalf("expanded glyph did not enter path conversion: %v", err) }
+}
+
+func TestExpandTrueTypeGlyphPointMatching(t *testing.T) {
+	child := simpleGlyphFixture()
+	first := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore,
+		0, []byte{0, 5, 0, 5}, nil,
+	)
+	second := compositeRecord(
+		trueTypeCompositeArgWords,
+		0, []byte{0, 1, 0, 0}, nil,
+	)
+	parent := append(first, second[10:]...)
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	expanded, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{})
+	if err != nil { t.Fatal(err) }
+	want := []TrueTypeGlyphPoint{
+		{X: 5, Y: 5, OnCurve: true}, {X: 15, Y: 15, OnCurve: true},
+		{X: 10, Y: 10, OnCurve: true}, {X: 20, Y: 20, OnCurve: true},
+	}
+	if len(expanded.Points) != len(want) { t.Fatalf("got %d points; want %d", len(expanded.Points), len(want)) }
+	for i := range want {
+		if expanded.Points[i] != want[i] { t.Fatalf("point %d = %+v; want %+v", i, expanded.Points[i], want[i]) }
+	}
+	if len(expanded.ContourEnds) != 2 || expanded.ContourEnds[0] != 1 || expanded.ContourEnds[1] != 3 {
+		t.Fatalf("unexpected contour ends: %v", expanded.ContourEnds)
+	}
+}
+
+func TestExpandTrueTypeGlyphRejectsCyclesAndBudgets(t *testing.T) {
+	cycle := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 1, []byte{0, 0, 0, 0}, nil)
+	sfnt, loca := makeExpansionFixture(t, nil, cycle, nil)
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected composite cycle rejection")
+	}
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{MaxDepth: 1}); err == nil {
+		t.Fatal("expected depth budget rejection")
+	}
+
+	child := simpleGlyphFixture()
+	parent := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)
+	sfnt, loca = makeExpansionFixture(t, child, parent, nil)
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{MaxTotalComponents: 0}); err != nil {
+		t.Fatalf("default component budget rejected a single component: %v", err)
+	}
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{MaxTotalComponents: 0, MaxTotalPoints: 1}); err == nil {
+		t.Fatal("expected total point budget rejection")
+	}
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{MaxComponentsPerGlyph: 0, MaxPoints: 1}); err == nil {
+		t.Fatal("expected per-glyph point budget rejection")
+	}
+}
