@@ -430,3 +430,7 @@ Resolver-driven Flate `/ObjStm` decoding now checks its request context before d
 ## Resolver cache backing-allocation accounting
 
 The resolver's cache budget estimates retained Go slice allocations using slice capacity rather than only logical length for PDF names, strings, arrays, and stream payloads. This better accounts for backing arrays kept alive when a short parsed value references a larger allocation. Map and object overhead remain estimates; `CachedBytes` is not an exact heap measurement.
+
+## Hidden references in retained array capacity
+
+Resolver cache estimates traverse PDF Array backing storage through `cap`, not only the visible `len`. A shortened slice can retain interface values in its backing-array tail; those values may themselves retain large Name/String buffers or nested objects. The estimator includes these tail references conservatively so cache admission does not ignore allocations kept alive by the retained array.
