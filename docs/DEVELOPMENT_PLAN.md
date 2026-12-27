@@ -5065,3 +5065,12 @@ No source implementation is considered integrated merely because it appears in t
 - Use sufficient binary precision to cover the exponent span of products formed from finite float64 inputs, including subnormal operands and maximum finite values.
 - Retain regression coverage for a nonzero product residual and add exact cancellation coverage for equal, opposite products, including a translated cancellation case.
 - Status: implementation and regression tests committed; standalone Go arithmetic checks passed for residual preservation, exact cancellation, and translated cancellation. Full repository test suite remains to be run.
+
+
+### 302. Parse binary inline images in page content streams
+
+- Parse the inline image dictionary between BI and ID, retaining decoded PDF name keys and typed values while enforcing the existing object, nesting, token, and dictionary-entry budgets.
+- Consume exactly one required PDF whitespace separator after ID (treat CRLF as one line ending), preserve opaque binary image bytes, and resume content tokenization after an EI marker preceded by whitespace and followed by a delimiter.
+- Add a configurable per-image byte ceiling (64 MiB default), platform-overflow guards, malformed-input checks, and regression coverage for binary bytes, false EI-like sequences, empty payloads, CRLF, multiple images, and subsequent operators.
+- Expose inline-image dictionary/data through ContentOperation; leave codec decoding, XObject/image resource resolution, and rendering as separate follow-up work.
+- Status: parser, lexer, public API, resource guards, tests, fuzz target, and architecture/README documentation committed; full-suite verification was reported by the user for the preceding numerical fix, not yet run for this inline-image change.
