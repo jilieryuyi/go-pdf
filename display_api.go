@@ -307,6 +307,7 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 	if err != nil { return nil, err }
 	list := &display.List{Commands: make([]display.Command, 0, len(events))}
 	resources := make(map[string]*font.Type0FontResource)
+	simpleResources := make(map[string]*font.SimpleFontResource)
 	usedSegments := 0
 	usedClipSegments := 0
 	var textClipContours []display.Contour
@@ -328,20 +329,49 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 			}
 			continue
 		}
-		resource := resources[event.FontResource]
-		if resource == nil {
-			resource, err = d.PageType0Font(pageIndex, event.FontResource, opts.Font)
-			if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d font /%s: %w", eventIndex, event.FontResource, err)) }
-			resources[event.FontResource] = resource
+		var outline *font.TrueTypePath
+		code := append([]byte(nil), event.Glyph.Code...)
+		cid, gid := event.Glyph.CID, event.Glyph.GID
+		unicodeText, hasUnicode := event.Glyph.Unicode, event.Glyph.HasUnicode
+		if event.HasSimpleGlyph {
+			simple := simpleResources[event.FontResource]
+			if simple == nil {
+				simple, err = d.PageSimpleFont(pageIndex, event.FontResource, opts.SimpleFont)
+				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d simple font /%s: %w", eventIndex, event.FontResource, err)) }
+				simpleResources[event.FontResource] = simple
+			}
+			if simple.TrueTypeProgram == nil {
+				return nil, wrapError(ErrUnsupported, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d simple font /%s has no embedded TrueType program", eventIndex, event.FontResource))
+			}
+			if !event.SimpleGlyph.HasGlyphID {
+				return nil, wrapError(ErrUnsupported, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d simple-font code %d has no Unicode-to-GID mapping", eventIndex, event.SimpleGlyph.Code))
+			}
+			resolved, resolveErr := simple.TrueTypeProgram.GlyphToPDF(event.SimpleGlyph.GlyphID, event.FontSize, font.TrueTypePathPoint{}, expansion)
+			if resolveErr != nil {
+				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d GID %d: %w", eventIndex, event.SimpleGlyph.GlyphID, resolveErr))
+			}
+			outline = resolved.Path
+			code = []byte{event.SimpleGlyph.Code}
+			cid, gid = 0, event.SimpleGlyph.GlyphID
+			unicodeText, hasUnicode = event.SimpleGlyph.Unicode, event.SimpleGlyph.HasUnicode
+		} else {
+			resource := resources[event.FontResource]
+			if resource == nil {
+				resource, err = d.PageType0Font(pageIndex, event.FontResource, opts.Font)
+				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d font /%s: %w", eventIndex, event.FontResource, err)) }
+				resources[event.FontResource] = resource
+			}
+			resolved, _, resolveErr := resource.ResolveTrueTypeGlyph(event.Glyph.Code, event.FontSize, font.TrueTypePathPoint{}, expansion)
+			if resolveErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d CID %d: %w", eventIndex, event.Glyph.CID, resolveErr)) }
+			if resolved.Outline == nil || resolved.Outline.Path == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
+			outline = resolved.Outline.Path
 		}
-		resolved, _, resolveErr := resource.ResolveTrueTypeGlyph(event.Glyph.Code, event.FontSize, font.TrueTypePathPoint{}, expansion)
-		if resolveErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d CID %d: %w", eventIndex, event.Glyph.CID, resolveErr)) }
-		if resolved.Outline == nil || resolved.Outline.Path == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
-		segments := resolved.Outline.Path.Segments
+		if outline == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
+		segments := outline.Segments
 		if len(segments) > maxSegments-usedSegments { return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d", maxSegments)) }
 		usedSegments += len(segments)
 		matrix := pageGlyphOutlineTransform(event)
-		transformed, transformErr := resolved.Outline.Path.Transform(matrix)
+		transformed, transformErr := outline.Transform(matrix)
 		if transformErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d transform: %w", eventIndex, transformErr)) }
 		bounds, ok := transformed.Bounds()
 		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
@@ -351,8 +381,8 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 			return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d stroke state: %w", eventIndex, strokeStateErr))
 		}
 		glyph := &display.Glyph{
-			FontResource: event.FontResource, Code: append([]byte(nil), event.Glyph.Code...),
-			CID: event.Glyph.CID, GID: event.Glyph.GID, Unicode: event.Glyph.Unicode, HasUnicode: event.Glyph.HasUnicode,
+			FontResource: event.FontResource, Code: code,
+			CID: cid, GID: gid, Unicode: unicodeText, HasUnicode: hasUnicode,
 			FontSize: event.FontSize, WritingMode: event.WritingMode, RenderingMode: event.RenderingMode,
 			Fill: fill, Stroke: stroke, Clip: event.RenderingMode >= 4,
 			StrokeWidth: strokeWidth, LineCap: event.LineCap, LineJoin: event.LineJoin,
