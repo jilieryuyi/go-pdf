@@ -34,3 +34,9 @@ func TestFlattenCubicRejectsInvalidInputsAndBudget(t *testing.T) {
 func TestFlattenCubicRejectsNonFiniteControlPoint(t *testing.T) {
 	if _,err:=FlattenCubic(Point{math.Inf(1),0},Point{},Point{},Point{},0.1,10);err==nil { t.Fatal("expected error") }
 }
+
+func TestFlattenCubicCollinearOvershootIsNotCollapsed(t *testing.T) {
+	p,err:=FlattenCubic(Point{0,0},Point{10,0},Point{-10,0},Point{1,0},0.01,4096)
+	if err!=nil { t.Fatal(err) }
+	if len(p)<2 { t.Fatalf("collinear curve with backtracking collapsed to %d segment",len(p)) }
+}
