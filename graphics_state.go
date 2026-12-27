@@ -23,6 +23,14 @@ type GraphicsStateEvent struct {
 	RenderingIntent string
 	Flatness float64
 	StrokeAdjustment bool
+	StrokeAlpha float64
+	FillAlpha float64
+	BlendModes []string
+	OverprintStroke bool
+	OverprintFill bool
+	OverprintMode int
+	AlphaIsShape bool
+	TextKnockout bool
 }
 
 type graphicsState struct {
@@ -36,6 +44,14 @@ type graphicsState struct {
 	renderingIntent string
 	flatness float64
 	strokeAdjustment bool
+	strokeAlpha float64
+	fillAlpha float64
+	blendModes []string
+	overprintStroke bool
+	overprintFill bool
+	overprintMode int
+	alphaIsShape bool
+	textKnockout bool
 }
 
 // TracePageGraphicsState interprets the q/Q/cm and common line/rendering state
@@ -47,7 +63,7 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 	if maxDepth == 0 { maxDepth = 256 }
 	if maxDepth < 0 { return nil, wrapError(ErrInvalidInput, "graphics", "TracePageGraphicsState", fmt.Errorf("graphics-state depth cannot be negative")) }
 
-	state := graphicsState{ctm: geometry.Identity(), lineWidth: 1, miterLimit: 10, renderingIntent: "RelativeColorimetric", flatness: 1}
+		state := graphicsState{ctm: geometry.Identity(), lineWidth: 1, miterLimit: 10, renderingIntent: "RelativeColorimetric", flatness: 1, strokeAlpha: 1, fillAlpha: 1, blendModes: []string{"Normal"}, textKnockout: true}
 	stack := make([]graphicsState, 0)
 	events := make([]GraphicsStateEvent, 0)
 	for _, operation := range operations {
@@ -126,8 +142,16 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentBoolean { return nil, graphicsError(operation, "stroke adjustment requires one boolean") }
 			state.strokeAdjustment = operation.Operands[0].Boolean
 		case "gs":
-			// External ExtGState resources are resolved by the resource interpreter stage.
-			continue
+			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentName { return nil, graphicsError(operation, "gs requires one ExtGState resource name") }
+			attrs, err := d.PageExtGState(pageIndex, string(operation.Operands[0].Bytes))
+			if err != nil { return nil, graphicsError(operation, err.Error()) }
+			state.lineWidth, state.lineCap, state.lineJoin, state.miterLimit = attrs.LineWidth, attrs.LineCap, attrs.LineJoin, attrs.MiterLimit
+			state.dashPattern, state.dashPhase = append([]float64(nil), attrs.DashPattern...), attrs.DashPhase
+			state.strokeAlpha, state.fillAlpha = attrs.StrokeAlpha, attrs.FillAlpha
+			state.blendModes = append([]string(nil), attrs.BlendModes...)
+			state.overprintStroke, state.overprintFill, state.overprintMode = attrs.OverprintStroke, attrs.OverprintFill, attrs.OverprintMode
+			state.alphaIsShape, state.textKnockout = attrs.AlphaIsShape, attrs.TextKnockout
+			state.renderingIntent, state.flatness, state.strokeAdjustment = attrs.RenderingIntent, attrs.Flatness, attrs.StrokeAdjustment
 		default:
 			continue
 		}
@@ -137,6 +161,9 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 			MiterLimit:state.miterLimit, DashPattern:append([]float64(nil), state.dashPattern...),
 			DashPhase:state.dashPhase, RenderingIntent:state.renderingIntent,
 			Flatness:state.flatness, StrokeAdjustment:state.strokeAdjustment,
+			StrokeAlpha:state.strokeAlpha, FillAlpha:state.fillAlpha, BlendModes:append([]string(nil), state.blendModes...),
+			OverprintStroke:state.overprintStroke, OverprintFill:state.overprintFill, OverprintMode:state.overprintMode,
+			AlphaIsShape:state.alphaIsShape, TextKnockout:state.textKnockout,
 		})
 	}
 	if len(stack) != 0 { return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack))) }
