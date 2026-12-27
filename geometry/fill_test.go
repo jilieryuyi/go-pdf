@@ -134,3 +134,11 @@ func TestContainsPathEvenOddAvoidsOverflowingRayIntersection(t *testing.T) {
 		t.Fatal("even-odd ray crossing included an outside point")
 	}
 }
+
+
+func TestContourHasAreaPreservesSmallLocalFeatureBesideDistantVertex(t *testing.T) {
+	contour := []Point{{0,0},{1e-300,0},{0,1e-300},{1e150,1e150}}
+	if !contourHasArea(contour) {
+		t.Fatal("small non-collinear feature was lost when contour also contains a distant vertex")
+	}
+}
