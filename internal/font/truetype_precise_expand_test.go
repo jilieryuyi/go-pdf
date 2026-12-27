@@ -90,6 +90,30 @@ func TestExpandTrueTypeGlyphPrecisePointMatchingRetainsFractions(t *testing.T) {
 }
 
 
+func TestExpandTrueTypeGlyphPreciseDepthAndPerGlyphComponentBoundaries(t *testing.T) {
+	child := simpleGlyphFixture()
+	inner := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)
+	outer := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 1, []byte{0, 0, 0, 0}, nil)
+	sfnt, loca := makeExpansionFixture(t, child, inner, outer)
+	if _, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{MaxDepth: 2}); err != nil {
+		t.Fatalf("exact depth boundary rejected: %v", err)
+	}
+	if _, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{MaxDepth: 1}); err == nil {
+		t.Fatal("expected expansion beyond depth boundary to fail")
+	}
+
+	first := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 0, []byte{0, 0, 0, 0}, nil)
+	second := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)
+	parent := append(first, second[10:]...)
+	sfnt, loca = makeExpansionFixture(t, child, parent, nil)
+	if _, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{MaxComponentsPerGlyph: 2}); err != nil {
+		t.Fatalf("exact per-glyph component boundary rejected: %v", err)
+	}
+	if _, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{MaxComponentsPerGlyph: 1}); err == nil {
+		t.Fatal("expected per-glyph component limit to reject second component")
+	}
+}
+
 func TestExpandTrueTypeGlyphPreciseCountsRepeatedNestedReferencesAgainstBudgets(t *testing.T) {
 	child := simpleGlyphFixture()
 	nested := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)

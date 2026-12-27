@@ -4978,3 +4978,10 @@ No source implementation is considered integrated merely because it appears in t
 - Verify leaf points are charged for each expansion occurrence, with exact aggregate component/point limits accepted and one-below limits rejected.
 - Confirm both APIs produce the expected flattened point count.
 - Status: repeated-reference budget regressions and plan entry committed; runtime verification reported separately.
+
+### 292. Lock recursive depth and per-glyph component budget boundaries
+
+- Add integer and precise tests for a three-level glyph chain: depth 2 succeeds exactly, while depth 1 rejects the leaf expansion.
+- Add integer and precise tests for a composite with two direct component records: per-glyph limit 2 succeeds exactly, while limit 1 rejects the second record.
+- Keep global aggregate budgets covered separately; these tests isolate the recursion-depth and local parser component-count boundaries.
+- Status: exact-boundary and one-over-limit regressions committed; runtime verification reported separately.
