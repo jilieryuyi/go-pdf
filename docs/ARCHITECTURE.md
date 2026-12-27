@@ -296,3 +296,20 @@ before delegating to the underlying `io.ReaderAt`. A zero-length read at the
 exact end of the source is valid and returns `(0, nil)`; a non-empty read that
 extends beyond EOF returns the available bytes with `io.EOF`. The document
 lifecycle and read path are formatted and kept explicit for review.
+
+
+## XRef, decoded-content budgets, and nested clipping regressions
+
+The XRef stream fixture encodes each entry according to its declared `/W [1 4 2]`
+field widths: type, four-byte field, and two-byte field. Tests must use bytes
+that match this layout rather than relying on accidental field shifts.
+
+Page content parsing applies one aggregate decoded-byte budget across the
+page's content streams. A test that traces all streams must set a budget large
+enough for their combined decoded payload; the decoder's per-stage limit is
+not weakened to accommodate an undersized test option.
+
+For cumulative clipping traces, the first clip establishes the initial clip
+snapshot. A later clip path is recorded against the previously active clip,
+then joins the cumulative intersection for subsequent paths. Graphics-state
+`q`/`Q` snapshots continue to save and restore the active clip stack.
