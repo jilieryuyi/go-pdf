@@ -116,7 +116,13 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 		opts.MaxDecodedObjectStreamBytes = 64 << 20
 	}
 	if opts.MaxConcurrentDecodedObjectStreamBytes <= 0 {
+		// The implicit aggregate budget must accommodate at least one decode at
+		// the configured per-stream ceiling. An explicitly supplied smaller
+		// aggregate budget remains an error below.
 		opts.MaxConcurrentDecodedObjectStreamBytes = 64 << 20
+		if opts.MaxDecodedObjectStreamBytes > opts.MaxConcurrentDecodedObjectStreamBytes {
+			opts.MaxConcurrentDecodedObjectStreamBytes = opts.MaxDecodedObjectStreamBytes
+		}
 	}
 	if opts.MaxConcurrentDecodedObjectStreamBytes > maxConcurrentSourceReadBytes {
 		return nil, fmt.Errorf("maximum concurrent decoded object-stream bytes %d exceeds hard limit %d", opts.MaxConcurrentDecodedObjectStreamBytes, maxConcurrentSourceReadBytes)

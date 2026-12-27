@@ -759,3 +759,26 @@ func TestDecodedObjectStreamConcurrentUsersShareReservation(t *testing.T) {
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if used != 0 { t.Fatalf("reservation after last user = %d", used) }
 }
+
+
+func TestNewObjectResolverDefaultsAggregateDecodedBudgetToPerStreamLimit(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 512 << 20,
+	})
+	if err != nil { t.Fatalf("constructor rejected default aggregate budget: %v", err) }
+	if got := resolver.decodedObjectStreamBudget.limit; got != 512<<20 {
+		t.Fatalf("aggregate decoded budget = %d, want 512 MiB", got)
+	}
+}
+
+func TestNewObjectResolverStillRejectsExplicitSmallAggregateDecodedBudget(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 512 << 20,
+		MaxConcurrentDecodedObjectStreamBytes: 64 << 20,
+	})
+	if err == nil || !strings.Contains(err.Error(), "per-object-stream decoded byte limit") {
+		t.Fatalf("constructor error = %v, want explicit incompatible aggregate budget error", err)
+	}
+}

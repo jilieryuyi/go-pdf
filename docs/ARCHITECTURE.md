@@ -388,7 +388,7 @@ of self-deadlocking when the parent parse owns the available capacity.
 
 ## Aggregate decoded object-stream memory budget
 
-ResolverOptions.MaxConcurrentDecodedObjectStreamBytes defaults to 64 MiB
+ResolverOptions.MaxConcurrentDecodedObjectStreamBytes defaults to at least MaxDecodedObjectStreamBytes (and otherwise 64 MiB)
 and caps the aggregate memory reserved for decoded /ObjStm payloads across
 concurrent compressed-object resolutions. Each decode reserves its configured
 MaxDecodedObjectStreamBytes ceiling before decompression and releases it on

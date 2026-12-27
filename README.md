@@ -288,7 +288,7 @@ if they cannot acquire an additional slot or byte reservation.
 
 ### Aggregate decoded object-stream memory budget
 
-ResolverOptions.MaxConcurrentDecodedObjectStreamBytes defaults to 64 MiB
+ResolverOptions.MaxConcurrentDecodedObjectStreamBytes defaults to at least MaxDecodedObjectStreamBytes (and otherwise 64 MiB)
 and bounds concurrent decoded /ObjStm payload allocations. Each compressed
 object resolution reserves the per-stream MaxDecodedObjectStreamBytes ceiling
 before decompression and releases it afterward. The aggregate budget must be

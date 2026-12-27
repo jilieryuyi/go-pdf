@@ -3215,3 +3215,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Ensure cancellation and decompression errors wake all waiters and release reservations.
 - Add tests proving decoded payload identity is shared and budget remains reserved until the final release.
 - Run full tests and race detector.
+
+
+## 101. Keep implicit decoded-stream aggregate budget compatible
+
+- When MaxConcurrentDecodedObjectStreamBytes is omitted, default it to the larger of 64 MiB and MaxDecodedObjectStreamBytes.
+- Preserve constructor rejection when callers explicitly configure an aggregate budget below the per-stream ceiling.
+- Add regression tests for a 512 MiB per-stream limit with omitted aggregate setting and for explicit incompatible configuration.
