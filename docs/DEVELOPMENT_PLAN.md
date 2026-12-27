@@ -3629,3 +3629,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Validate tile pixel arithmetic and exact mask/RGBA buffer lengths before rendering.
 - Preserve the destination if stroke rasterization fails.
 - Test visible stroke pixels and failure atomicity.
+
+
+## 148. Reject overflowing derived stroke geometry
+
+- Validate every segment delta and computed length after subtracting finite endpoint coordinates; reject overflow before normalization can produce NaN directions.
+- Compute the conservative maximum cap/join expansion and validate expanded coordinates for every source point before mutating the caller's coverage mask.
+- Preserve the existing bounded sample-work accounting and explicit rejection of dashed strokes.
+- Add regression tests for finite endpoints with overflowing deltas and extreme miter expansion, including destination-buffer atomicity.
+- Validate with the full Go test suite, race detector, and vet; report CI separately from local execution.
