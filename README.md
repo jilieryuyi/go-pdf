@@ -327,3 +327,12 @@ Content filter output capacity is reserved against the document decoded-byte bud
 
 
 Page-content decoding observes the document's MaxConcurrentTasks limit. Existing synchronous methods remain available; DecodePageContentStreamContext and DecodePageContentsContext allow cancellation while waiting for a concurrency slot. Once admitted, decoding runs synchronously to completion.
+
+
+### Aggregate stroke geometry budget
+
+`RasterizePathStrokeMask` now applies `StrokeRasterOptions.MaxGeometryElements`
+(default 262,144) to the aggregate path and active-clip contour descriptors and
+their points before copying geometry. Empty contours are charged too. This is
+separate from the sample-evaluation budget and rejects oversized intermediate
+geometry before modifying the caller's destination mask.
