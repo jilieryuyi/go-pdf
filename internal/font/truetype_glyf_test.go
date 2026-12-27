@@ -196,7 +196,7 @@ func TestParseTrueTypeGlyphRejectsTruncatedCoordinate(t *testing.T) {
 	if !ok || start != 0 || end != 18 {
 		t.Fatalf("truncated fixture glyph range = %d,%d,%v; want 0,18,true", start, end, ok)
 	}
-	if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{}); err == nil {
+	if _, err := ParseTrueTypeGlyph(sfnt, parsedLoca, 0, TrueTypeGlyphOptions{}); err == nil {
 		t.Fatal("expected truncated coordinate rejection")
 	}
 }
@@ -227,7 +227,7 @@ func TestParseTrueTypeGlyphRejectsCompositeAndBudgets(t *testing.T) {
 	// the fixture's table-layout arithmetic.
 	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil { t.Fatal(err) }
-	glyfTable, ok := sfnt.Table("glyf")
+	glyfTable, ok = sfnt.Table("glyf")
 	if !ok { t.Fatal("glyf table missing from fixture") }
 	copy(data[glyfTable.Offset:glyfTable.Offset+20], simpleGlyphFixture())
 	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
