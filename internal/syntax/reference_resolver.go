@@ -1,6 +1,9 @@
 package syntax
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // ReferenceResolverOptions bounds recursive indirect-reference traversal.
 type ReferenceResolverOptions struct {
@@ -10,6 +13,9 @@ type ReferenceResolverOptions struct {
 	// MaxObjects is the maximum number of references visited in one call.
 	// Values <= 0 use the default of 100000.
 	MaxObjects int
+	// MaxCopiedBytes bounds the aggregate bytes copied from Name, String, and
+	// Stream objects while expanding one object graph. Values <= 0 use 64 MiB.
+	MaxCopiedBytes int64
 }
 
 // ReferenceResolver expands indirect references in parsed PDF object graphs.
@@ -30,6 +36,9 @@ func NewReferenceResolver(objects *ObjectResolver, opts ReferenceResolverOptions
 	if opts.MaxObjects <= 0 {
 		opts.MaxObjects = 100000
 	}
+	if opts.MaxCopiedBytes <= 0 {
+		opts.MaxCopiedBytes = 64 << 20
+	}
 	return &ReferenceResolver{objects: objects, opts: opts}, nil
 }
 
@@ -45,7 +54,8 @@ func (r *ReferenceResolver) ResolveObject(obj Object) (Object, error) {
 
 type referenceWalkState struct {
 	active  map[Reference]struct{}
-	visited int
+	visited   int
+	copiedBytes int64
 }
 
 func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkState) (Object, error) {
@@ -95,10 +105,19 @@ func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkStat
 		if err != nil {
 			return nil, err
 		}
+		if err := state.reserveCopy(int64(len(value.Data)), r.opts.MaxCopiedBytes); err != nil {
+			return nil, fmt.Errorf("copy stream data: %w", err)
+		}
 		return Stream{Dictionary: dictionary.(Dictionary), Data: append([]byte(nil), value.Data...), DataOffset: value.DataOffset}, nil
 	case Name:
+		if err := state.reserveCopy(int64(len(value)), r.opts.MaxCopiedBytes); err != nil {
+			return nil, fmt.Errorf("copy name bytes: %w", err)
+		}
 		return Name(append([]byte(nil), value...)), nil
 	case String:
+		if err := state.reserveCopy(int64(len(value)), r.opts.MaxCopiedBytes); err != nil {
+			return nil, fmt.Errorf("copy string bytes: %w", err)
+		}
 		return String(append([]byte(nil), value...)), nil
 	case Null, Boolean, Number:
 		return value, nil
@@ -107,4 +126,12 @@ func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkStat
 	default:
 		return nil, fmt.Errorf("unsupported PDF object type %T", obj)
 	}
+}
+
+func (state *referenceWalkState) reserveCopy(size, limit int64) error {
+	if size < 0 || state.copiedBytes > math.MaxInt64-size || state.copiedBytes+size > limit {
+		return fmt.Errorf("copied byte budget exceeded (limit %d bytes)", limit)
+	}
+	state.copiedBytes += size
+	return nil
 }
