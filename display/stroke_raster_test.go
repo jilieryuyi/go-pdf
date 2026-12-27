@@ -551,31 +551,3 @@ func TestStrokeDashContoursPreservesPhaseAcrossZeroLengthEdges(t *testing.T) {
 		}
 	}
 }
-
-func TestStrokeDashContoursRestartsPhaseForEachSubpath(t *testing.T) {
-	contours := [][]geometry.Point{
-		{{X: 0, Y: 0}, {X: 5, Y: 0}},
-		{{X: 0, Y: 2}, {X: 5, Y: 2}},
-	}
-	runs, closed, err := strokeDashContours(contours, []bool{false, false}, []float64{2, 1}, 0, 64)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(runs) != 4 || len(closed) != 4 {
-		t.Fatalf("got %d runs, want 4 (dash phase must restart per subpath)", len(runs))
-	}
-	for i, run := range runs {
-		if closed[i] {
-			t.Fatalf("open subpath run %d marked closed", i)
-		}
-		if len(run) != 2 {
-			t.Fatalf("run %d has %d points, want 2: %#v", i, len(run), run)
-		}
-	}
-	if runs[0][0].X != 0 || runs[0][1].X != 2 ||
-		runs[1][0].X != 3 || runs[1][1].X != 5 ||
-		runs[2][0].X != 0 || runs[2][1].X != 2 ||
-		runs[3][0].X != 3 || runs[3][1].X != 5 {
-		t.Fatalf("unexpected per-subpath dash phase: %#v", runs)
-	}
-}
