@@ -807,3 +807,22 @@ func TestOrientationSignHandlesOppositeExtremeCoordinates(t *testing.T) {
 		t.Fatalf("orientation sign = %d, want positive for a counter-clockwise triangle", got)
 	}
 }
+
+
+func TestPointInStrokeRoundJoinRejectsOutsideRadiusAtExtremeScale(t *testing.T) {
+	prev := strokeSegment{dx: 1, dy: 0}
+	next := strokeSegment{dx: 0, dy: 1}
+	point := geometry.Point{X: 1e308, Y: -1e308}
+	if pointInStrokeJoin(point, geometry.Point{}, prev, next, 1e308, LineJoinRound, 10) {
+		t.Fatal("accepted a point outside the round join radius when squared distances overflow")
+	}
+}
+
+func TestPointInStrokeRoundJoinHandlesLargeFiniteInteriorPoint(t *testing.T) {
+	prev := strokeSegment{dx: 1, dy: 0}
+	next := strokeSegment{dx: 0, dy: 1}
+	point := geometry.Point{X: 5e307, Y: -5e307}
+	if !pointInStrokeJoin(point, geometry.Point{}, prev, next, 1e308, LineJoinRound, 10) {
+		t.Fatal("rejected a finite point inside the round join outer sector")
+	}
+}
