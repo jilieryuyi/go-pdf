@@ -1645,15 +1645,13 @@ allocation are deliberately not claimed by this layer.
 
 ### Inline-image filter decoding
 
-The image package now translates inline-image /Filter and /DecodeParms entries
-into the existing bounded content filter chain. It supports the filter names
-already implemented by that layer (Flate, LZW, RunLength, ASCIIHex, and
-ASCII85), applies aligned predictor parameters, caps encoded input and decoded
-sample bytes, exposes a caller reservation hook for temporary filter/predictor
-buffers, and verifies that the final packed sample length matches the validated
-dimensions. This does not decode DCT/JPEG, JPX/JPEG2000, or JBIG2
-image codecs, resolve indirect/named color spaces, convert samples to pixels,
-or perform image rendering.
+The image package translates inline-image /Filter and /DecodeParms entries
+into the existing bounded content filter chain. It supports Flate, LZW,
+RunLength, ASCIIHex, and ASCII85, applies aligned predictor parameters, caps
+encoded input and decoded sample bytes, exposes a caller reservation hook for
+temporary filter/predictor buffers, and verifies exact packed sample length.
+DCT/JPEG, JPX/JPEG2000, and JBIG2 image codecs and indirect/named color-space
+resolution remain unsupported.
 
 
 ### Inline-image sample-to-pixel conversion
@@ -1679,3 +1677,17 @@ images. It composes the existing encoded-input/filter/sample-byte limits with
 the separate final RGBA allocation ceiling and returns caller-owned pixels.
 The two budgets remain independent because compressed/filter scratch buffers
 and final raster output have different lifetimes and ownership.
+
+
+### Display-layer RGBA images
+
+`NewRGBAImage` creates an immutable image snapshot by validating tightly packed
+RGBA8 dimensions and copying caller-owned bytes. A `KindImage` display command
+can retain that snapshot without exposing mutable pixel storage. The tile
+rasterizer maps target pixel centers through the inverse image-to-target affine
+transform, samples nearest-neighbor, and composites straight-alpha pixels
+source-over into a caller-owned RGBA tile. Tile bounds, buffer lengths,
+transform invertibility, and transformed sample coordinates are validated
+before writes. This is a backend-neutral display primitive; PDF content-stream
+operator/resource resolution and automatic image-command emission are still
+separate integration work.
