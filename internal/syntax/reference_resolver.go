@@ -16,6 +16,9 @@ type ReferenceResolverOptions struct {
 	// MaxCopiedBytes bounds the aggregate bytes copied from Name, String, and
 	// Stream objects while expanding one object graph. Values <= 0 use 64 MiB.
 	MaxCopiedBytes int64
+	// MaxNodes bounds the total PDF objects visited, including containers and
+	// primitive values. Values <= 0 use the default of 1,000,000.
+	MaxNodes int
 }
 
 // ReferenceResolver expands indirect references in parsed PDF object graphs.
@@ -39,6 +42,9 @@ func NewReferenceResolver(objects *ObjectResolver, opts ReferenceResolverOptions
 	if opts.MaxCopiedBytes <= 0 {
 		opts.MaxCopiedBytes = 64 << 20
 	}
+	if opts.MaxNodes <= 0 {
+		opts.MaxNodes = 1000000
+	}
 	return &ReferenceResolver{objects: objects, opts: opts}, nil
 }
 
@@ -54,11 +60,16 @@ func (r *ReferenceResolver) ResolveObject(obj Object) (Object, error) {
 
 type referenceWalkState struct {
 	active  map[Reference]struct{}
-	visited   int
+	visited     int
+	nodes       int
 	copiedBytes int64
 }
 
 func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkState) (Object, error) {
+	state.nodes++
+	if state.nodes > r.opts.MaxNodes {
+		return nil, fmt.Errorf("object graph node count exceeds limit %d", r.opts.MaxNodes)
+	}
 	switch value := obj.(type) {
 	case Reference:
 		if depth >= r.opts.MaxDepth {
