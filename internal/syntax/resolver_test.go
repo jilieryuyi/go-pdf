@@ -200,7 +200,7 @@ func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
 	}}
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
 		MaxCachedObjects: 10,
-		MaxCachedBytes:   180,
+		MaxCachedBytes:   200,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -209,7 +209,7 @@ func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
 		if _, err := resolver.Resolve(Reference{ObjectNumber: number}); err != nil {
 			t.Fatalf("resolve %d: %v", number, err)
 		}
-		if resolver.CachedBytes() > 180 {
+		if resolver.CachedBytes() > 200 {
 			t.Fatalf("cache bytes %d exceed budget", resolver.CachedBytes())
 		}
 	}
