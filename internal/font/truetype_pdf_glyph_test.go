@@ -17,13 +17,13 @@ func TestTrueTypePreciseGlyphToPDFScalesOutlineAndMetricsTogether(t *testing.T) 
 	metric := TrueTypeGlyphMetric{AdvanceWidth: 600, LeftSideBearing: 40}
 	got, err := TrueTypePreciseGlyphToPDF(glyph, metric, 1000, 12, TrueTypePathPoint{X: 50, Y: 70})
 	if err != nil { t.Fatal(err) }
-	if got.Path.Segments[0].End != (TrueTypePathPoint{X: 51.206, Y: 72.403}) {
+	if math.Abs(got.Path.Segments[0].End.X-51.206) > 1e-12 || math.Abs(got.Path.Segments[0].End.Y-72.403) > 1e-12 {
 		t.Fatalf("PDF move point = %+v", got.Path.Segments[0].End)
 	}
-	if got.Path.Segments[1].End != (TrueTypePathPoint{X: 53.606, Y: 74.803}) {
+	if math.Abs(got.Path.Segments[1].End.X-53.606) > 1e-12 || math.Abs(got.Path.Segments[1].End.Y-74.803) > 1e-12 {
 		t.Fatalf("PDF line endpoint = %+v", got.Path.Segments[1].End)
 	}
-	if got.AdvanceWidth != 7.2 || got.LeftSideBearing != 0.48 {
+	if math.Abs(got.AdvanceWidth-7.2) > 1e-12 || math.Abs(got.LeftSideBearing-0.48) > 1e-12 {
 		t.Fatalf("PDF metrics = advance %v, LSB %v; want 7.2, 0.48", got.AdvanceWidth, got.LeftSideBearing)
 	}
 	if glyph.Points[0].X != 100.5 || glyph.Points[0].Y != 200.25 {
@@ -39,7 +39,7 @@ func TestTrueTypePreciseGlyphToPDFSupportsMirroringAndZeroSize(t *testing.T) {
 	}
 	mirrored, err := TrueTypePreciseGlyphToPDF(glyph, TrueTypeGlyphMetric{AdvanceWidth: 500}, 1000, -2, TrueTypePathPoint{X: 5, Y: 7})
 	if err != nil { t.Fatal(err) }
-	if mirrored.Path.Segments[0].End != (TrueTypePathPoint{X: 4.98, Y: 6.96}) || mirrored.AdvanceWidth != -1 {
+	if math.Abs(mirrored.Path.Segments[0].End.X-4.98) > 1e-12 || math.Abs(mirrored.Path.Segments[0].End.Y-6.96) > 1e-12 || mirrored.AdvanceWidth != -1 {
 		t.Fatalf("mirrored glyph = %+v", mirrored)
 	}
 	zero, err := TrueTypePreciseGlyphToPDF(glyph, TrueTypeGlyphMetric{AdvanceWidth: 500, LeftSideBearing: 20}, 1000, 0, TrueTypePathPoint{X: 5, Y: 7})
@@ -71,5 +71,20 @@ func TestTrueTypePreciseGlyphToPDFRejectsInvalidInputs(t *testing.T) {
 				t.Fatal("expected invalid input rejection")
 			}
 		})
+	}
+}
+
+
+func TestTrueTypePreciseGlyphToPDFRejectsMetricOverflow(t *testing.T) {
+	glyph := &TrueTypePreciseGlyph{NumberOfContours: 0}
+	_, err := TrueTypePreciseGlyphToPDF(
+		glyph,
+		TrueTypeGlyphMetric{AdvanceWidth: 65535},
+		16,
+		math.MaxFloat64,
+		TrueTypePathPoint{},
+	)
+	if err == nil {
+		t.Fatal("expected non-finite converted metric rejection")
 	}
 }
