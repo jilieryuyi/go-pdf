@@ -141,6 +141,24 @@ func (b *Budget) Reserve(kind string, n int64) error {
 	return nil
 }
 
+
+ 
+// ReserveLease reserves n units of a resource and returns an idempotent
+// release function. It is intended for resources whose lifetime is scoped to
+// an operation, such as temporary buffers or retained cache entries.
+// Cumulative counters should continue to use Reserve without a lease.
+func (b *Budget) ReserveLease(kind string, n int64) (func(), error) {
+	if err := b.Reserve(kind, n); err != nil {
+		return nil, err
+	}
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			b.Release(kind, n)
+		})
+	}, nil
+}
+
 func (b *Budget) Release(kind string, n int64) {
 	if n <= 0 { return }
 	b.mu.Lock()
