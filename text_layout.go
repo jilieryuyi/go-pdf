@@ -48,6 +48,10 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 	if err != nil { return nil, err }
 
 	var events []TextGlyphEvent
+	// A page may select the same resource repeatedly across BT/ET objects.
+	// Font dictionaries and embedded programs are immutable after assembly,
+	// so reuse each resolved Type 0 runtime font for this trace operation.
+	fontCache := make(map[string]*font.Type0Font)
 	state := pageTextState{horizontalScale: 1, ctm: geometry.Identity(), textMatrix: geometry.Identity(), lineMatrix: geometry.Identity()}
 	maxStack := opts.Content.MaxGraphicsStateDepth
 	if maxStack < 0 { return nil, wrapError(ErrInvalidInput, "text", "TracePageText", fmt.Errorf("graphics-state depth cannot be negative")) }
@@ -88,9 +92,14 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			size := op.Operands[1].Number
 			if !finite(size) { return nil, pageTextError(op, "font size must be finite") }
 			name := string(op.Operands[0].Bytes)
-			resource, err := d.PageType0Font(pageIndex, name, opts.Font)
-			if err != nil { return nil, pageTextError(op, err.Error()) }
-			state.fontName, state.font, state.fontSize = name, resource.Font, size
+			resolved, ok := fontCache[name]
+			if !ok {
+				resource, err := d.PageType0Font(pageIndex, name, opts.Font)
+				if err != nil { return nil, pageTextError(op, err.Error()) }
+				resolved = resource.Font
+				fontCache[name] = resolved
+			}
+			state.fontName, state.font, state.fontSize = name, resolved, size
 		case "Tc", "Tw", "Tz", "TL", "Ts", "Tr":
 			if !inText { return nil, pageTextError(op, op.Name+" outside a text object") }
 			if len(op.Operands) != 1 || op.Operands[0].Kind != ContentNumber || !finite(op.Operands[0].Number) {
