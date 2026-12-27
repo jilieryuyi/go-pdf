@@ -4,7 +4,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
-	"math"
 	"sort"
 )
 
@@ -66,14 +65,11 @@ func ParseSFNT(source io.ReaderAt, size int64, opts SFNTOptions) (*SFNT, error) 
 	if opts.MaxTableBytes <= 0 {
 		opts.MaxTableBytes = defaultSFNTMaxTableBytes
 	}
-	if opts.MaxTables > math.MaxUint16 {
-		opts.MaxTables = math.MaxUint16
+	if opts.MaxTables > 65535 {
+		opts.MaxTables = 65535
 	}
 	if opts.MaxDirectoryBytes < 12 {
 		return nil, fmt.Errorf("SFNT directory byte limit %d is smaller than the header", opts.MaxDirectoryBytes)
-	}
-	if opts.MaxTableBytes < 0 {
-		return nil, fmt.Errorf("SFNT table byte limit must not be negative")
 	}
 
 	var header [12]byte
