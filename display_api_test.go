@@ -443,3 +443,18 @@ func TestAppendInvisibleTextCommandPreservesSimpleFontMetadata(t *testing.T) {
 	}
 	if len(glyph.Segments) != 0 || glyph.Fill || glyph.Stroke { t.Fatalf("invisible simple glyph unexpectedly paints: %+v", glyph) }
 }
+
+
+func TestApplyCombinedClipStateCapturesClipsForImages(t *testing.T) {
+	triangle := []display.Contour{{Points: []geometry.Point{
+		{X: 0, Y: 0}, {X: 10, Y: 0}, {X: 10, Y: 10},
+	}, Closed: true}}
+	commands := []display.Command{
+		{Kind: display.KindPath, ContentOffset: 10, Path: &display.Path{Clip: true, Contours: cloneDisplayContours(triangle)}},
+		{Kind: display.KindImage, ContentOffset: 20, Image: &display.RGBAImage{}},
+	}
+	if err := applyCombinedClipState(commands, nil, 8); err != nil { t.Fatal(err) }
+	if len(commands[1].ActiveClips) != 1 || len(commands[1].ActiveClips[0].Contours) != 1 {
+		t.Fatalf("image active clips = %+v", commands[1].ActiveClips)
+	}
+}
