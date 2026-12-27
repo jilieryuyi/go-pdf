@@ -250,6 +250,3 @@ func pageGlyphOutlineTransform(event TextGlyphEvent) font.TrueTypePathTransform 
 	}
 }
 
-func optsHorizontalScale(event TextGlyphEvent) float64 {
-	return event.HorizontalScale
-}
