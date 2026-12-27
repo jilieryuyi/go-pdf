@@ -8,6 +8,7 @@ import (
 	"math"
 	"sort"
 
+	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/internal/content"
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
@@ -33,6 +34,39 @@ func (p PageInfo) DisplaySize() (width, height float64) {
 		width, height = height, width
 	}
 	return width, height
+}
+
+// UserToDisplayMatrix maps PDF user-space coordinates to top-left-origin
+// display coordinates in points. It applies CropBox translation, UserUnit,
+// and the clockwise /Rotate value.
+func (p PageInfo) UserToDisplayMatrix() geometry.Matrix {
+	u := p.UserUnit
+	llx, lly, urx, ury := p.CropBox[0], p.CropBox[1], p.CropBox[2], p.CropBox[3]
+	switch p.Rotate {
+	case 90:
+		return geometry.Matrix{B: u, C: u, E: -lly * u, F: -llx * u}
+	case 180:
+		return geometry.Matrix{A: -u, D: u, E: urx * u, F: -lly * u}
+	case 270:
+		return geometry.Matrix{B: -u, C: -u, E: ury * u, F: urx * u}
+	default:
+		return geometry.Matrix{A: u, D: -u, E: -llx * u, F: ury * u}
+	}
+}
+
+// DisplayToUserMatrix returns the inverse display-to-user transform.
+func (p PageInfo) DisplayToUserMatrix() (geometry.Matrix, bool) {
+	return p.UserToDisplayMatrix().Inverse()
+}
+
+// UserToDeviceMatrix maps PDF user-space coordinates to device pixels at dpi.
+// The display coordinate system has its origin at the top-left.
+func (p PageInfo) UserToDeviceMatrix(dpi float64) (geometry.Matrix, error) {
+	if math.IsNaN(dpi) || math.IsInf(dpi, 0) || dpi <= 0 {
+		return geometry.Matrix{}, fmt.Errorf("DPI must be a finite positive number")
+	}
+	scale := dpi / 72
+	return geometry.Matrix{A: scale, D: scale}.Mul(p.UserToDisplayMatrix()), nil
 }
 
 // PageResourceNames lists resource names available to a page after inheritance.
