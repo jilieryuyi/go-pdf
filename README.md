@@ -324,3 +324,6 @@ Page-content filter chains account their live intermediate buffers against the d
 
 
 Content filter output capacity is reserved against the document decoded-byte budget before allocation. Flate output grows incrementally, with old and replacement buffer capacities both accounted during growth.
+
+
+Page-content decoding observes the document's MaxConcurrentTasks limit. Existing synchronous methods remain available; DecodePageContentStreamContext and DecodePageContentsContext allow cancellation while waiting for a concurrency slot. Once admitted, decoding runs synchronously to completion.
