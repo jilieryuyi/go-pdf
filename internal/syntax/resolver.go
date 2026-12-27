@@ -31,6 +31,9 @@ type ResolverOptions struct {
 	// MaxConcurrentReadBytes bounds aggregate bytes allocated for simultaneous ReaderAt calls.
 	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
 	MaxConcurrentReadBytes int64
+	// MaxConcurrentDecodedObjectStreamBytes bounds aggregate decoded /ObjStm payload memory.
+	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
+	MaxConcurrentDecodedObjectStreamBytes int64
 }
 
 type cachedObject struct {
@@ -58,6 +61,7 @@ type ObjectResolver struct {
 	cacheBytes int64
 	readSlots  chan struct{}
 	readBudget *sourceReadBudget
+	decodedObjectStreamBudget *sourceReadBudget
 }
 
 // NewObjectResolver creates a bounded random-access resolver. The source must
@@ -99,6 +103,18 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	if opts.InitialReadBytes > opts.MaxConcurrentReadBytes {
 		return nil, fmt.Errorf("initial read window %d exceeds concurrent source read byte budget %d", opts.InitialReadBytes, opts.MaxConcurrentReadBytes)
 	}
+	if opts.MaxDecodedObjectStreamBytes <= 0 {
+		opts.MaxDecodedObjectStreamBytes = 64 << 20
+	}
+	if opts.MaxConcurrentDecodedObjectStreamBytes <= 0 {
+		opts.MaxConcurrentDecodedObjectStreamBytes = 64 << 20
+	}
+	if opts.MaxConcurrentDecodedObjectStreamBytes > maxConcurrentSourceReadBytes {
+		return nil, fmt.Errorf("maximum concurrent decoded object-stream bytes %d exceeds hard limit %d", opts.MaxConcurrentDecodedObjectStreamBytes, maxConcurrentSourceReadBytes)
+	}
+	if opts.MaxDecodedObjectStreamBytes > opts.MaxConcurrentDecodedObjectStreamBytes {
+		return nil, fmt.Errorf("per-object-stream decoded byte limit %d exceeds aggregate decoded object-stream budget %d", opts.MaxDecodedObjectStreamBytes, opts.MaxConcurrentDecodedObjectStreamBytes)
+	}
 	entries := make(map[uint32]XRefEntry, len(xref.Entries))
 	for number, entry := range xref.Entries {
 		entries[number] = entry
@@ -111,6 +127,7 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 		lru:      list.New(),
 		readSlots: make(chan struct{}, opts.MaxConcurrentReads),
 		readBudget: newSourceReadBudget(opts.MaxConcurrentReadBytes),
+		decodedObjectStreamBudget: newSourceReadBudgetWithLabel(opts.MaxConcurrentDecodedObjectStreamBytes, "decoded object-stream allocation"),
 	}, nil
 }
 
@@ -260,6 +277,7 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 }
 
 type sourceReadBudget struct {
+	label string
 	mu sync.Mutex
 	used int64
 	limit int64
@@ -267,18 +285,22 @@ type sourceReadBudget struct {
 }
 
 func newSourceReadBudget(limit int64) *sourceReadBudget {
-	return &sourceReadBudget{limit: limit, changed: make(chan struct{})}
+	return newSourceReadBudgetWithLabel(limit, "source read window")
+}
+
+func newSourceReadBudgetWithLabel(limit int64, label string) *sourceReadBudget {
+	return &sourceReadBudget{label: label, limit: limit, changed: make(chan struct{})}
 }
 
 func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 	if err := ctx.Err(); err != nil { return err }
 	if size <= 0 || size > b.limit {
-		return fmt.Errorf("source read window %d exceeds aggregate byte budget %d", size, b.limit)
+		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.used > b.limit-size {
-		return fmt.Errorf("source read window %d cannot fit remaining aggregate byte budget %d (used %d of %d)", size, b.limit-b.used, b.used, b.limit)
+		return fmt.Errorf("%s %d cannot fit remaining aggregate byte budget %d (used %d of %d)", b.label, size, b.limit-b.used, b.used, b.limit)
 	}
 	b.used += size
 	return nil
@@ -555,6 +577,13 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	if !ok {
 		return IndirectObject{}, fmt.Errorf("object stream %d is not a stream", entry.ObjectStream)
 	}
+	// Reserve the configured per-stream decode ceiling before decompression.
+	// Compressed input size is not a safe proxy for decoded allocation size.
+	decodeReservation := r.opts.MaxDecodedObjectStreamBytes
+	if err := r.decodedObjectStreamBudget.acquire(ctx, decodeReservation); err != nil {
+		return IndirectObject{}, fmt.Errorf("reserve decoded object-stream memory: %w", err)
+	}
+	defer r.decodedObjectStreamBudget.release(decodeReservation)
 	value, err := parseObjectStream(stream, ref.ObjectNumber, entry.ObjectStreamIndex, ObjectStreamOptions{
 		Parser:          r.opts.Parser,
 		MaxObjects:      r.opts.MaxObjectStreamObjects,

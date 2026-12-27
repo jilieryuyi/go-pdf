@@ -384,3 +384,15 @@ the synchronous ReaderAt call. This also bounds the number of simultaneous
 parser windows. Nested indirect /Length reads acquire both slot and byte budget
 non-blockingly; inability to acquire either returns an explicit error instead
 of self-deadlocking when the parent parse owns the available capacity.
+
+
+## Aggregate decoded object-stream memory budget
+
+ResolverOptions.MaxConcurrentDecodedObjectStreamBytes defaults to 64 MiB
+and caps the aggregate memory reserved for decoded /ObjStm payloads across
+concurrent compressed-object resolutions. Each decode reserves its configured
+MaxDecodedObjectStreamBytes ceiling before decompression and releases it on
+all return paths. The aggregate limit must be at least the per-stream limit;
+this conservative reservation avoids trusting compressed input size as a
+predictor of decoded memory. It bounds decoded payload buffers, not all
+header/member bookkeeping allocations.

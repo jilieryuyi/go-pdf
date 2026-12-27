@@ -675,3 +675,40 @@ func TestSourceReadLeaseReleaseIsIdempotent(t *testing.T) {
 	if used != 0 { t.Fatalf("budget after repeated release = %d", used) }
 	if len(resolver.readSlots) != 0 { t.Fatalf("read slots after repeated release = %d", len(resolver.readSlots)) }
 }
+
+
+func TestNewObjectResolverRejectsDecodedObjectStreamBudgetBelowPerStreamLimit(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 8 << 20,
+		MaxConcurrentDecodedObjectStreamBytes: 4 << 20,
+	})
+	if err == nil || !strings.Contains(err.Error(), "per-object-stream decoded byte limit") {
+		t.Fatalf("constructor error = %v, want incompatible decoded budget error", err)
+	}
+}
+
+func TestDecodedObjectStreamBudgetWaitsAndHonorsCancellation(t *testing.T) {
+	budget := newSourceReadBudgetWithLabel(8, "decoded object-stream allocation")
+	if err := budget.acquire(context.Background(), 8); err != nil { t.Fatal(err) }
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- budget.acquire(ctx, 1) }()
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("waiting decode reservation error = %v, want context.Canceled", err)
+	}
+	budget.release(8)
+	if err := budget.acquire(context.Background(), 8); err != nil { t.Fatalf("decode reservation was not released: %v", err) }
+	budget.release(8)
+}
+
+func TestDecodedObjectStreamBudgetRejectsConcurrentOvercommit(t *testing.T) {
+	budget := newSourceReadBudgetWithLabel(8, "decoded object-stream allocation")
+	if err := budget.acquire(context.Background(), 6); err != nil { t.Fatal(err) }
+	err := budget.tryAcquire(context.Background(), 3)
+	if err == nil || !strings.Contains(err.Error(), "decoded object-stream allocation") {
+		t.Fatalf("second reservation error = %v, want aggregate decode budget error", err)
+	}
+	budget.release(6)
+}

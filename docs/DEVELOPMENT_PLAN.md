@@ -3195,3 +3195,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Use non-blocking acquisition for nested indirect /Length reads across both the slot semaphore and byte budget, preventing parent-child self-deadlocks at a concurrency limit of one.
 - Add regression tests proving the slot remains occupied through parsing, nested reads fail promptly when no slot is available, and repeated release does not corrupt accounting.
 - Re-run the full suite and race detector.
+
+
+## 99. Bound aggregate decoded object-stream memory
+
+- Add ResolverOptions.MaxConcurrentDecodedObjectStreamBytes with a 64 MiB default and 1 GiB hard ceiling.
+- Reserve the configured per-object-stream decoded-byte ceiling before /ObjStm decompression, because compressed input size cannot safely predict decoded allocation.
+- Require the aggregate budget to be at least the per-stream decode limit; waiters honor context cancellation and release reservations on success and failure.
+- Add tests for incompatible configuration, cancellation while waiting, and prevention of concurrent overcommit.
+- Document that the budget covers decoded payload buffers, not all header/member bookkeeping allocations.
+- Run the full test suite and race detector.

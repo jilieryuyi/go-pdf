@@ -284,3 +284,15 @@ The MaxConcurrentReads slot is retained through parsing and stream-payload
 detachment, so it also bounds simultaneous live parse windows rather than only
 the duration of ReaderAt calls. Nested indirect stream-length reads fail fast
 if they cannot acquire an additional slot or byte reservation.
+
+
+### Aggregate decoded object-stream memory budget
+
+ResolverOptions.MaxConcurrentDecodedObjectStreamBytes defaults to 64 MiB
+and bounds concurrent decoded /ObjStm payload allocations. Each compressed
+object resolution reserves the per-stream MaxDecodedObjectStreamBytes ceiling
+before decompression and releases it afterward. The aggregate budget must be
+at least the per-stream limit. This intentionally conservative accounting
+prevents concurrent decompressions from multiplying the configured per-stream
+ceiling; header and member-index bookkeeping remain separately bounded by
+MaxObjectStreamObjects.
