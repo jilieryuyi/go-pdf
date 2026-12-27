@@ -114,4 +114,3 @@ func TestTrueTypeGlyphPathAllOffCurveAndEmptyGlyph(t *testing.T) {
 	if len(empty.Segments) != 0 { t.Fatalf("empty glyph produced %d path segments", len(empty.Segments)) }
 }
 
-}
