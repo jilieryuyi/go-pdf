@@ -1190,3 +1190,71 @@ func FuzzRasterizePathStrokeMaskAffineDeterministic(f *testing.F) {
 		}
 	})
 }
+
+
+func FuzzStrokeDashContoursOutputInvariants(f *testing.F) {
+	f.Add([]byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11})
+	f.Add([]byte{255, 0, 128, 64, 32, 16, 8, 4, 2, 1, 0, 255})
+	f.Add([]byte{7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7})
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) > 64 {
+			data = data[:64]
+		}
+		at := func(i int) byte {
+			if len(data) == 0 {
+				return 0
+			}
+			return data[i%len(data)]
+		}
+		pointCount := 2 + int(at(0)%4)
+		points := make([]geometry.Point, pointCount)
+		for i := range points {
+			points[i] = geometry.Point{
+				X: float64(int8(at(1+2*i))) / 16,
+				Y: float64(int8(at(2+2*i))) / 16,
+			}
+		}
+		pattern := []float64{
+			0.0625 + float64(at(11))/32,
+			0.0625 + float64(at(12))/32,
+		}
+		if at(13)&1 != 0 {
+			pattern = append(pattern,
+				0.0625+float64(at(14))/32,
+				0.0625+float64(at(15))/32,
+			)
+		}
+		phase := float64(int8(at(16))) / 8
+		closed := at(17)&1 != 0
+		const maxElements = 4096
+		runs, runClosed, err := strokeDashContours(
+			[][]geometry.Point{points}, []bool{closed}, pattern, phase, maxElements,
+		)
+		if err != nil {
+			// Precision and geometry-budget rejection are valid outcomes for
+			// adversarial dash intervals; successful output must be well formed.
+			return
+		}
+		if len(runs) != len(runClosed) {
+			t.Fatalf("run topology mismatch: %d runs, %d closed flags", len(runs), len(runClosed))
+		}
+		used := 0
+		for i, run := range runs {
+			if len(run) < 2 {
+				t.Fatalf("run %d has fewer than two points: %#v", i, run)
+			}
+			used += len(run) + 1
+			for j, point := range run {
+				if !finitePoint(point) {
+					t.Fatalf("run %d point %d is non-finite: %#v", i, j, point)
+				}
+				if j > 0 && samePoint(run[j-1], point) {
+					t.Fatalf("run %d contains duplicate adjacent points at %d", i, j)
+				}
+			}
+		}
+		if used > maxElements {
+			t.Fatalf("successful output exceeds geometry budget: %d > %d", used, maxElements)
+		}
+	})
+}
