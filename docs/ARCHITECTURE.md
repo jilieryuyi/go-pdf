@@ -1335,3 +1335,15 @@ word and character spacing, then performs the same line advance and string
 show. Operand shape and finite spacing/matrix state are validated before
 glyph events are emitted. The interpreter remains a Type 0-only tracing path;
 simple-font resource assembly and glyph painting are separate capabilities.
+
+### PDF simple-font Encoding object parsing
+
+The internal font package exposes `ParseSimpleEncoding` for resolved PDF
+`/Encoding` values. Predefined names select immutable 256-entry vectors;
+dictionary values select an optional `/BaseEncoding` and apply `/Differences`
+runs, where integer entries reset the next character code and following names
+replace consecutive glyph slots. The caller supplies the subtype-specific
+default when `/Encoding` is absent and resolves indirect references before
+parsing. Unicode lookup continues to prefer a font's ToUnicode CMap over
+glyph-name fallback. This parser is a reusable primitive; document-level
+Simple Font resource assembly and text-layout integration remain separate work.
