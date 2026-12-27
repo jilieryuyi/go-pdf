@@ -4489,6 +4489,6 @@ No source implementation is considered integrated merely because it appears in t
 
 - Add an independent `MaxGeometryElements` budget for fill contours, active-clip descriptors, clip contours, and their source points.
 - Validate aggregate geometry before allocating per-tile polygon descriptor slices or mutating the destination mask.
-- Keep the sample-evaluation budget independent; both geometry traversal and supersampling work must be bounded.
-- Add exact-limit, over-limit, active-clip aggregation, and destination failure-atomicity regressions.
+- Keep independent budgets for sample predicates, worst-case point visits, and retained geometry; all three costs must be bounded.
+- Add exact-limit, over-limit, active-clip aggregation, point-traversal, and destination failure-atomicity regressions.
 - Status: implementation, focused tests, and documentation committed. The user reported the full Go test suite passed before this batch; this batch has not been executed in a Go-enabled environment.
