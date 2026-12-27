@@ -1133,3 +1133,6 @@ Round-cap endpoint membership uses `math.Hypot` rather than comparing squared di
 
 
 Stroke-segment hit testing normalizes the point-to-start delta before longitudinal projection and perpendicular-distance evaluation. If subtracting opposite-sign finite coordinates overflows, it scales the coordinates before subtraction. Segment bounds and square-cap extensions are compared in that normalized scale, preventing unbounded intermediate dot/cross products while preserving Euclidean cap checks.
+
+
+Stroke-segment hit testing validates finite sample coordinates, endpoints, direction, positive segment length, and a finite non-negative radius before projection. Invalid and zero-length derived segments are rejected explicitly, preventing NaN comparisons from reaching the coincident-point fast path. Valid subnormal-length segments remain supported.
