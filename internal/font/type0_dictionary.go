@@ -12,6 +12,8 @@ import (
 type Type0FontDictionaryOptions struct {
 	MaxCMapBytes          int64
 	MaxCIDToGIDMapBytes   int64
+	MaxFontProgramBytes  int64
+	SFNT                 SFNTOptions
 	CMap                  CMapOptions
 	Widths                CIDFontWidthOptions
 	VerticalMetrics       CIDFontVerticalMetricsOptions
@@ -31,6 +33,7 @@ type Type0FontResource struct {
 	DescendantSubtype string
 	SystemInfo       CIDSystemInfo
 	Font             *Type0Font
+	TrueType         *TrueTypeFontProgram
 }
 
 // ParseType0FontDictionary assembles a Type 0 font from a fully resolved PDF
@@ -150,12 +153,27 @@ func ParseType0FontDictionary(dict syntax.Dictionary, opts Type0FontDictionaryOp
 	}
 
 	font, err := NewType0Font(characters, metrics, gidMap)
-	if err != nil {
-		return nil, err
+	if err != nil { return nil, err }
+
+	var trueTypeProgram *TrueTypeFontProgram
+	if descriptorValue, exists := descendant["FontDescriptor"]; exists {
+		descriptor, ok := descriptorValue.(syntax.Dictionary)
+		if !ok { return nil, fmt.Errorf("descendant /FontDescriptor must be a dictionary") }
+		if fontFileValue, exists := descriptor["FontFile2"]; exists {
+			if subtype != "CIDFontType2" { return nil, fmt.Errorf("FontFile2 is only valid for CIDFontType2") }
+			fontFile, ok := fontFileValue.(syntax.Stream)
+			if !ok { return nil, fmt.Errorf("FontDescriptor /FontFile2 must be a stream") }
+			maxProgramBytes := opts.MaxFontProgramBytes
+			if maxProgramBytes <= 0 { maxProgramBytes = 64 << 20 }
+			data, err := decodeFontStream(fontFile, opts.DecodeStream, maxProgramBytes, "FontFile2")
+			if err != nil { return nil, err }
+			trueTypeProgram, err = ParseTrueTypeFontProgram(data, opts.SFNT)
+			if err != nil { return nil, fmt.Errorf("parse FontDescriptor /FontFile2: %w", err) }
+		}
 	}
 	return &Type0FontResource{
 		BaseFont: baseFont, DescendantSubtype: subtype,
-		SystemInfo: systemInfo, Font: font,
+		SystemInfo: systemInfo, Font: font, TrueType: trueTypeProgram,
 	}, nil
 }
 
@@ -239,4 +257,14 @@ func requireName(value syntax.Object, expected, label string) error {
 		return fmt.Errorf("%s must be /%s, got /%s", label, expected, actual)
 	}
 	return nil
+}
+
+
+// ResolveTrueTypeGlyph uses the embedded FontFile2 program retained by this
+// resource. Resources without an embedded TrueType program return an explicit
+// error rather than fabricating an outline.
+func (r *Type0FontResource) ResolveTrueTypeGlyph(data []byte, fontSize float64, baseline TrueTypePathPoint, opts TrueTypeGlyphExpansionOptions) (Type0PDFGlyph, int, error) {
+	if r == nil || r.Font == nil { return Type0PDFGlyph{}, 0, fmt.Errorf("Type 0 font resource is nil") }
+	if r.TrueType == nil { return Type0PDFGlyph{}, 0, fmt.Errorf("Type 0 font resource has no embedded FontFile2 TrueType program") }
+	return r.Font.ResolveTrueTypeGlyph(data, r.TrueType.SFNT, r.TrueType.Loca, r.TrueType.Metrics, fontSize, baseline, opts)
 }
