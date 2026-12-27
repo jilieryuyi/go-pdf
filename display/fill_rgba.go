@@ -1,6 +1,10 @@
 package display
 
-import (\n\t"fmt"\n\n\t"github.com/jilieryuyi/go-pdf/geometry"\n)
+import (
+	"fmt"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
 
 // RasterizePathFillRGBA rasterizes one path's fill coverage and composites its
 // solid RGBA paint into a tightly packed tile buffer. dst must contain exactly
