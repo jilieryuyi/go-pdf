@@ -263,6 +263,3 @@ func pageTextError(op ContentOperation, message string) error {
 	return wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("%s at byte %d", message, op.Offset))
 }
 
-func finitePoint(point geometry.Point) bool {
-	return finite(point.X) && finite(point.Y)
-}
