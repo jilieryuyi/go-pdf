@@ -3959,7 +3959,7 @@ No source implementation is considered integrated merely because it appears in t
 - 本项仅迁移编码名称向量，不包含 Glyph Name 到 Unicode 的映射；AGL 数据与解析规则继续作为独立子项，避免把编码语义和 Unicode 语义混为一体。
 - 参考向量中 WinAnsi 的 0x81、0x8D、0x8F、0x90、0x9D 被填为 bullet 替代符；这些位置按 PDF WinAnsi 规范恢复为空槽，避免把解码替代策略误当成编码定义。
 - 验收：七种编码各 256 项由固定数组长度保证；覆盖每种编码的代表性槽位、Standard/WinAnsi 未定义槽位和未知编码；完整测试及 CI 由后续验证确认。
-- 状态：实现已提交；等待执行完整测试与 CI 验证。
+- 状态：实现已提交；用户已确认 `go test ./... -json -timeout=300s` 全部通过；GitHub Actions 平台验证仍待完成。
 
 
 ## 183. Adobe Glyph Name 到 Unicode 映射
