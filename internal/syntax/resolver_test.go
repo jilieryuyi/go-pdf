@@ -782,3 +782,64 @@ func TestNewObjectResolverStillRejectsExplicitSmallAggregateDecodedBudget(t *tes
 		t.Fatalf("constructor error = %v, want explicit incompatible aggregate budget error", err)
 	}
 }
+
+
+func TestDecodedObjectStreamCanceledWaiterDoesNotReleaseProducerReservation(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+	})
+	if err != nil { t.Fatal(err) }
+	// Occupy the full aggregate budget so the first caller remains the
+	// in-flight producer while the second caller joins and is canceled.
+	if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil { t.Fatal(err) }
+	key := Reference{ObjectNumber: 12}
+	stream := Stream{Data: []byte("payload")}
+	type result struct { data []byte; release func(); err error }
+	producer := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		producer <- result{data: data, release: release, err: acquireErr}
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		present := resolver.decodedObjectStreams[key] != nil
+		resolver.mu.Unlock()
+		if present { break }
+		if time.Now().After(deadline) { t.Fatal("producer did not publish in-flight call") }
+		time.Sleep(time.Millisecond)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	waiter := make(chan error, 1)
+	go func() {
+		_, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+		if release != nil { release() }
+		waiter <- acquireErr
+	}()
+	// Wait until the waiter has retained its reference before canceling it.
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[key]
+		refs := 0
+		if call != nil { refs = call.refs }
+		resolver.mu.Unlock()
+		if refs == 2 { break }
+		if time.Now().After(deadline) { t.Fatal("waiter did not join producer call") }
+		time.Sleep(time.Millisecond)
+	}
+	cancel()
+	if err := <-waiter; !errors.Is(err, context.Canceled) {
+		t.Fatalf("waiter error = %v, want context.Canceled", err)
+	}
+	resolver.decodedObjectStreamBudget.release(8)
+	got := <-producer
+	if got.err != nil { t.Fatalf("producer acquire: %v", got.err) }
+	if string(got.data) != "payload" { t.Fatalf("decoded payload = %q", got.data) }
+	got.release()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 { t.Fatalf("aggregate budget after final release = %d, want 0", used) }
+}

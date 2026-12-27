@@ -581,6 +581,12 @@ func saturatedMul(a, b int64) int64 {
 
 // readCompressedObject resolves an object stored inside an /ObjStm.
 func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Reference, stream Stream) ([]byte, func(), error) {
+	if ctx == nil {
+		return nil, func(){}, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, func(){}, err
+	}
 	r.mu.Lock()
 	if call := r.decodedObjectStreams[key]; call != nil {
 		call.refs++
@@ -590,6 +596,10 @@ func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Ref
 			r.releaseDecodedObjectStream(key, call)
 			return nil, func(){}, ctx.Err()
 		case <-call.done:
+			if err := ctx.Err(); err != nil {
+				r.releaseDecodedObjectStream(key, call)
+				return nil, func(){}, err
+			}
 			if call.err != nil {
 				r.releaseDecodedObjectStream(key, call)
 				return nil, func(){}, call.err
