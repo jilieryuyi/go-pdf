@@ -90,3 +90,17 @@ func FuzzRasterizeImageRGBA(f *testing.F) {
 		if !bytes.Equal(dst, pixels) { t.Fatalf("identity raster changed pixels: got %v want %v", dst, pixels) }
 	})
 }
+
+func TestNewRGBAImageWithOptionsEnforcesCopyBudget(t *testing.T) {
+	pixels := []byte{1, 2, 3, 255}
+	if _, err := NewRGBAImageWithOptions(1, 1, pixels, RGBAImageOptions{MaxBytes: 3}); err == nil {
+		t.Fatal("image exceeding the defensive-copy budget was accepted")
+	}
+	image, err := NewRGBAImageWithOptions(1, 1, pixels, RGBAImageOptions{MaxBytes: 4})
+	if err != nil {
+		t.Fatalf("image at exact byte budget was rejected: %v", err)
+	}
+	if image.Width() != 1 || image.Height() != 1 {
+		t.Fatalf("image dimensions = %dx%d", image.Width(), image.Height())
+	}
+}
