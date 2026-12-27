@@ -544,15 +544,19 @@ lookup and text extraction are still separate capabilities.
 Use `Document.PageSimpleFont(pageIndex, resourceName, PageSimpleFontOptions{})` to resolve a named simple font from inherited page resources. The API resolves indirect font, Encoding, and FontDescriptor objects under explicit traversal and copy budgets, then returns the parsed BaseFont metadata, effective 8-bit encoding, and width table. Defaults are selected by subtype, with Symbol and ZapfDingbats BaseFont exceptions; callers can set `DefaultEncoding` to override the default. `PageSimpleFontContext` provides cancellation. Simple-font text tracing and Type3 charproc rendering are not implied.
 
 
-### Inline-image metadata (partial)
+### Inline-image decoding and display rasterization
 
-The internal `image` package validates parsed inline-image dimensions, common
-dictionary abbreviations, image-mask constraints, supported sample depths, and
-a limited set of device/Indexed color spaces. It computes packed row/sample
-sizes with pixel and sample-byte ceilings before downstream allocation.
-The package also connects supported PDF stream filters (Flate, LZW, RunLength,
-ASCIIHex, and ASCII85) to the existing bounded content decoder, applies
-DecodeParms predictors, exposes a reservation hook for temporary decoded
-buffers, and checks exact packed sample length. JPEG-family and
-JBIG2 image codecs, indirect/named color-space resolution, color conversion,
-and pixel rendering remain unsupported.
+The internal image package validates inline-image dimensions, sample depths,
+supported device/Indexed color spaces, and packed sample budgets. It reuses the
+bounded content filter decoder for Flate, LZW, RunLength, ASCIIHex, and ASCII85,
+then converts DeviceGray, DeviceRGB, DeviceCMYK, and Indexed samples to RGBA8
+with Decode-array mapping and sub-byte row handling. DecodeInlineRGBA composes
+those stages with separate compressed/sample and final-pixel memory limits.
+JPEG-family/JBIG2 codecs, indirect/named color-space resolution, and image-mask
+paint integration remain unsupported.
+
+The display package provides immutable RGBAImage snapshots and
+RasterizeImageRGBA for nearest-neighbor affine sampling into bounded tiles with
+straight-alpha source-over compositing. KindImage commands can carry this
+image object. This is a display-layer primitive, not yet an end-to-end PDF
+content interpreter connection for inline images or image XObjects.
