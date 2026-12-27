@@ -276,7 +276,7 @@ func TestStrokeJoinGeometryRejectsInvalidIndices(t *testing.T) {
 
 func TestStrokeDashContoursSplitsAndCarriesPhaseAcrossVertices(t *testing.T) {
 	contours:=[][]geometry.Point{{{X:0,Y:0},{X:5,Y:0},{X:10,Y:0}}}
-	runs,closed,err:=strokeDashContours(contours,[]bool{false},[]float64{3,2},0)
+	runs,closed,err:=strokeDashContours(contours,[]bool{false},[]float64{3,2},0,DefaultMaxStrokeGeometryElements)
 	if err!=nil { t.Fatal(err) }
 	if len(runs)!=2 || len(closed)!=2 { t.Fatalf("got %d runs, want 2",len(runs)) }
 	if !samePoint(runs[0][0],geometry.Point{X:0,Y:0}) || !samePoint(runs[0][len(runs[0])-1],geometry.Point{X:3,Y:0}) { t.Fatalf("unexpected first dash: %#v",runs[0]) }
@@ -285,7 +285,7 @@ func TestStrokeDashContoursSplitsAndCarriesPhaseAcrossVertices(t *testing.T) {
 
 func TestStrokeDashContoursAppliesNegativePhaseAndZeroEntries(t *testing.T) {
 	contours:=[][]geometry.Point{{{X:0,Y:0},{X:10,Y:0}}}
-	runs,_,err:=strokeDashContours(contours,[]bool{false},[]float64{0,2,3,1},-1)
+	runs,_,err:=strokeDashContours(contours,[]bool{false},[]float64{0,2,3,1},-1,DefaultMaxStrokeGeometryElements)
 	if err!=nil { t.Fatal(err) }
 	if len(runs)==0 { t.Fatal("expected visible dash runs") }
 	if !finitePoint(runs[0][0]) { t.Fatalf("non-finite dash start: %#v",runs[0][0]) }
@@ -293,7 +293,7 @@ func TestStrokeDashContoursAppliesNegativePhaseAndZeroEntries(t *testing.T) {
 
 func TestStrokeDashContoursMergesClosedSeamRun(t *testing.T) {
 	contours:=[][]geometry.Point{{{X:0,Y:0},{X:4,Y:0},{X:4,Y:4},{X:0,Y:4}}}
-	runs,closed,err:=strokeDashContours(contours,[]bool{true},[]float64{20,2},0)
+	runs,closed,err:=strokeDashContours(contours,[]bool{true},[]float64{20,2},0,DefaultMaxStrokeGeometryElements)
 	if err!=nil { t.Fatal(err) }
 	if len(runs)!=1 || len(closed)!=1 || !closed[0] { t.Fatalf("expected one closed run, got runs=%d closed=%v",len(runs),closed) }
 }
@@ -312,4 +312,18 @@ func TestRasterizePathStrokeMaskRendersDashGaps(t *testing.T) {
 	if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:12,Height:5},StrokeRasterOptions{SamplesPerAxis:2},dst);err!=nil { t.Fatal(err) }
 	covered:=func(x int)bool{return dst[2*12+x]>0}
 	if !covered(1) || covered(3) || !covered(5) || covered(7) { t.Fatalf("unexpected dash coverage: x1=%v x3=%v x5=%v x7=%v",covered(1),covered(3),covered(5),covered(7)) }
+}
+
+func TestStrokeDashContoursEnforcesDerivedGeometryBudget(t *testing.T) {
+	contours:=[][]geometry.Point{{{X:0,Y:0},{X:100,Y:0}}}
+	if _,_,err:=strokeDashContours(contours,[]bool{false},[]float64{0.01,0.01},0,32);err==nil {
+		t.Fatal("expected dense dash segmentation to exceed geometry budget")
+	}
+}
+
+func TestStrokeDashContoursRejectsUnrepresentableProgress(t *testing.T) {
+	contours:=[][]geometry.Point{{{X:1e16,Y:0},{X:1e16+2,Y:0}}}
+	if _,_,err:=strokeDashContours(contours,[]bool{false},[]float64{1e-10,1e-10},0,64);err==nil {
+		t.Fatal("expected dash segmentation without representable progress to fail")
+	}
 }
