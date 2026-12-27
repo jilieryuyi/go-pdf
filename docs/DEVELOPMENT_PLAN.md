@@ -3229,3 +3229,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Pass the normalized document MaxDecodedBytes limit as both the per-stream decoded object-stream ceiling and aggregate concurrent decoded object-stream budget.
 - Add an OpenPDF regression test to ensure the public document-opening path constructs its resolver with default limits.
 - Preserve strict validation for callers that explicitly configure incompatible low-level resolver budgets.
+
+## 103. Cap object-stream decode backing capacity
+
+- Replace io.ReadAll over a LimitedReader for Flate /ObjStm payloads with bounded chunk accumulation.
+- Grow the retained decoded slice geometrically, but never beyond MaxDecodedObjectStreamBytes.
+- Reject the first decoded chunk that would exceed the configured byte ceiling and preserve empty payload behavior.
+- Add tests for successful bounded growth, backing capacity, exact empty output, and budget overflow.
+- The capacity guarantee applies to the retained decoded payload slice; zlib internal state and member-header bookkeeping remain separate allocations.
+- Run the full test suite, race detector, and vet before treating the change as validated.
