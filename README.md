@@ -345,3 +345,13 @@ subpaths; the closing edge does not create a second overlapping reverse segment.
 ### Predefined Type 0 identity CMaps
 
 The font layer recognizes the predefined `Identity-H` and `Identity-V` Encoding CMaps. Both decode fixed two-byte big-endian character codes to the same numeric CID; the returned descriptor separately identifies vertical writing mode for `Identity-V`. Other predefined CMaps remain unsupported and are rejected explicitly. Vertical metrics and text positioning are not implemented by this mapping layer.
+
+
+### CMap writing mode
+
+The bounded CMap parser reads the PostScript `/WMode 0 def` and
+`/WMode 1 def` declarations and exposes `CMap.WritingMode()` /
+`CMap.IsVertical()`. An absent declaration uses horizontal mode. The
+predefined `Identity-H` and `Identity-V` mappings report matching writing
+mode metadata. This is encoding metadata only; vertical metrics and text
+positioning are not yet implemented.
