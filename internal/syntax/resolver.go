@@ -39,12 +39,15 @@ type ResolverOptions struct {
 	// called when the corresponding allocation is no longer retained.
 	ReserveReadBytes func(int64) (func(), error)
 	ReserveDecodedBytes func(int64) (func(), error)
+	// ReserveCachedBytes optionally accounts retained cache entries in a parent budget.
+	ReserveCachedBytes func(int64) (func(), error)
 }
 
 type cachedObject struct {
 	ref    Reference
 	object IndirectObject
 	size   int64
+	release func()
 }
 
 type resolveCall struct {
@@ -73,6 +76,7 @@ type ObjectResolver struct {
 	inflight   map[Reference]*resolveCall
 	lru        *list.List
 	cacheBytes int64
+	closed bool
 	readSlots  chan struct{}
 	readBudget *sourceReadBudget
 	decodedObjectStreamBudget *sourceReadBudget
@@ -529,10 +533,40 @@ func (r *ObjectResolver) cacheObject(ref Reference, object IndirectObject) {
 		delete(r.cache, cached.ref)
 		r.cacheBytes -= cached.size
 		r.lru.Remove(oldest)
+		if cached.release != nil { cached.release() }
 	}
-	item := cachedObject{ref: ref, object: object, size: retained}
+	var release func()
+	if r.opts.ReserveCachedBytes != nil {
+		var err error
+		release, err = r.opts.ReserveCachedBytes(retained)
+		if err != nil { return } // Caching is optional; resolution itself must still succeed.
+	}
+	if r.closed {
+		if release != nil { release() }
+		return
+	}
+	item := cachedObject{ref: ref, object: object, size: retained, release: release}
 	r.cache[ref] = r.lru.PushFront(item)
 	r.cacheBytes += retained
+}
+
+// Close releases retained cache reservations and prevents further cache insertion.
+// It is safe to call repeatedly.
+func (r *ObjectResolver) Close() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed { return nil }
+	r.closed = true
+	for element := r.lru.Back(); element != nil; {
+		previous := element.Prev()
+		cached := element.Value.(cachedObject)
+		if cached.release != nil { cached.release() }
+		element = previous
+	}
+	r.cache = make(map[Reference]*list.Element)
+	r.lru.Init()
+	r.cacheBytes = 0
+	return nil
 }
 
 // CachedObjects reports the current number of retained parsed objects.
