@@ -45,9 +45,22 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 
 	var events []TextGlyphEvent
 	state := pageTextState{horizontalScale: 1, textMatrix: geometry.Identity(), lineMatrix: geometry.Identity()}
+	maxStack := opts.Content.MaxGraphicsStateDepth
+	if maxStack < 0 { return nil, wrapError(ErrInvalidInput, "text", "TracePageText", fmt.Errorf("graphics-state depth cannot be negative")) }
+	if maxStack == 0 { maxStack = 256 }
+	stack := make([]pageTextGraphicsState, 0)
 	inText := false
 	for _, op := range operations {
 		switch op.Name {
+		case "q":
+			if len(op.Operands) != 0 { return nil, pageTextError(op, "q must not have operands") }
+			if len(stack) >= maxStack { return nil, pageTextError(op, fmt.Sprintf("graphics-state stack exceeds limit %d", maxStack)) }
+			stack = append(stack, state.graphicsSnapshot())
+		case "Q":
+			if len(op.Operands) != 0 { return nil, pageTextError(op, "Q must not have operands") }
+			if len(stack) == 0 { return nil, pageTextError(op, "graphics-state stack underflow") }
+			state.restoreGraphicsSnapshot(stack[len(stack)-1])
+			stack = stack[:len(stack)-1]
 		case "BT":
 			if len(op.Operands) != 0 { return nil, pageTextError(op, "BT must not have operands") }
 			if inText { return nil, pageTextError(op, "nested BT text object") }
@@ -131,7 +144,20 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 		}
 	}
 	if inText { return nil, wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("content ends before ET")) }
+	if len(stack) != 0 { return nil, wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack))) }
 	return events, nil
+}
+
+type pageTextGraphicsState struct {
+	fontName string
+	font *font.Type0Font
+	fontSize float64
+	charSpace float64
+	wordSpace float64
+	horizontalScale float64
+	leading float64
+	rise float64
+	renderingMode int
 }
 
 type pageTextState struct {
@@ -146,6 +172,23 @@ type pageTextState struct {
 	renderingMode int
 	textMatrix geometry.Matrix
 	lineMatrix geometry.Matrix
+}
+
+
+func (state *pageTextState) graphicsSnapshot() pageTextGraphicsState {
+	return pageTextGraphicsState{
+		fontName: state.fontName, font: state.font, fontSize: state.fontSize,
+		charSpace: state.charSpace, wordSpace: state.wordSpace,
+		horizontalScale: state.horizontalScale, leading: state.leading,
+		rise: state.rise, renderingMode: state.renderingMode,
+	}
+}
+
+func (state *pageTextState) restoreGraphicsSnapshot(saved pageTextGraphicsState) {
+	state.fontName, state.font, state.fontSize = saved.fontName, saved.font, saved.fontSize
+	state.charSpace, state.wordSpace = saved.charSpace, saved.wordSpace
+	state.horizontalScale, state.leading = saved.horizontalScale, saved.leading
+	state.rise, state.renderingMode = saved.rise, saved.renderingMode
 }
 
 func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op ContentOperation, data []byte, max int) error {
