@@ -53,9 +53,9 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		MaxTotalEntries: int(opts.Limits.normalized().MaxObjects),
 		Table: syntax.XRefOptions{Parser: syntax.ParserOptions{
 			MaxDepth: opts.Limits.normalized().MaxRecursionDepth,
-			MaxObjects: int(opts.Limits.normalized().MaxObjects),
+			MaxObjects: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue()))),
 			MaxStreamBytes: int(minInt64(opts.Limits.normalized().MaxDecodedBytes, int64(maxIntValue()))),
-		}, MaxEntries: int(opts.Limits.normalized().MaxObjects)},
+		}, MaxEntries: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue())))},
 	})
 	if err != nil {
 		return fail(wrapError(ErrMalformedPDF, "xref", "OpenPDF", err))
@@ -103,7 +103,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		maxDepth: opts.Limits.normalized().MaxRecursionDepth,
 		seen: make(map[syntax.Reference]bool),
 	}
-	if err := walker.walk(pagesRoot, inheritedPageAttrs{}, &state.pages); err != nil {
+	if err := walker.walk(pagesRoot, inheritedPageAttrs{}, &state.pages, 0); err != nil {
 		return fail(wrapError(ErrMalformedPDF, "pages", "OpenPDF", err))
 	}
 	doc.pdfState = state
@@ -183,11 +183,11 @@ type pageTreeWalker struct {
 	seen map[syntax.Reference]bool
 }
 
-func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs, pages *[]PageInfo) error {
+func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs, pages *[]PageInfo, depth int) error {
 	if err := w.ctx.Err(); err != nil {
 		return err
 	}
-	if len(*pages) >= w.maxNodes {
+	if depth > w.maxDepth {\n\t\treturn fmt.Errorf("page tree depth exceeds limit %d", w.maxDepth)\n\t}\n\tif len(*pages) >= w.maxNodes {
 		return fmt.Errorf("page count exceeds object budget %d", w.maxNodes)
 	}
 	if w.nodes >= w.maxNodes {
@@ -238,7 +238,7 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		kids, ok := kidsObject.(syntax.Array)
 		if !ok { return fmt.Errorf("Pages /Kids is %T, not an array", kidsObject) }
 		for i, kid := range kids {
-			if err := w.walk(kid, inherited, pages); err != nil {
+			if err := w.walk(kid, inherited, pages, depth+1); err != nil {
 				return fmt.Errorf("Pages /Kids[%d]: %w", i, err)
 			}
 		}
