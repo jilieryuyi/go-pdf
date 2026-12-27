@@ -57,7 +57,7 @@ func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([
 	maxDecoded := opts.MaxDecodedBytes
 	if maxDecoded < 0 { return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("decoded-byte budget cannot be negative")) }
 	if maxDecoded == 0 { maxDecoded = 64 << 20 }
-	if opts.MaxTokenBytes < 0 || opts.MaxDepth < 0 || opts.MaxOperands < 0 || opts.MaxOperations < 0 || opts.MaxObjects < 0 {
+	if opts.MaxInlineImageBytes < 0 || opts.MaxTokenBytes < 0 || opts.MaxDepth < 0 || opts.MaxOperands < 0 || opts.MaxOperations < 0 || opts.MaxObjects < 0 {
 		return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("content parser limits cannot be negative"))
 	}
 	decoded, err := d.DecodePageContents(pageIndex, maxDecoded)
