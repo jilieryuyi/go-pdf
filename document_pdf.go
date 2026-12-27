@@ -400,10 +400,10 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 			if _, ok := paramObject.(syntax.Null); !ok && paramObject != nil {
 				dict, ok := paramObject.(syntax.Dictionary)
 				if !ok { return nil, fmt.Errorf("DecodeParms[%d] must be a dictionary or null", index) }
-				if err := setContentFilterParam(&filter, dict, "Predictor", 1); err != nil { return nil, err }
-				if err := setContentFilterParam(&filter, dict, "Colors", 1); err != nil { return nil, err }
-				if err := setContentFilterParam(&filter, dict, "Columns", 1); err != nil { return nil, err }
-				if err := setContentFilterParam(&filter, dict, "BitsPerComponent", 1); err != nil { return nil, err }
+				if err := setContentFilterParam(&filter, dict, "Predictor"); err != nil { return nil, err }
+				if err := setContentFilterParam(&filter, dict, "Colors"); err != nil { return nil, err }
+				if err := setContentFilterParam(&filter, dict, "Columns"); err != nil { return nil, err }
+				if err := setContentFilterParam(&filter, dict, "BitsPerComponent"); err != nil { return nil, err }
 			}
 		}
 		filters = append(filters, filter)
@@ -411,7 +411,7 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 	return filters, nil
 }
 
-func setContentFilterParam(filter *content.Filter, dict syntax.Dictionary, key string, _ int) error {
+func setContentFilterParam(filter *content.Filter, dict syntax.Dictionary, key string) error {
 	raw, exists := dict[key]
 	if !exists { return nil }
 	number, ok := raw.(syntax.Number)
@@ -545,4 +545,31 @@ func minInt64(a, b int64) int64 {
 
 func maxIntValue() int {
 	return int(^uint(0) >> 1)
+}
+
+
+func TestContentFiltersParsesDecodeParameters(t *testing.T) {
+	filters, err := contentFilters(nil,
+		syntax.Array{syntax.Name("ASCII85Decode"), syntax.Name("FlateDecode")},
+		syntax.Array{syntax.Null{}, syntax.Dictionary{
+			"Predictor": syntax.Number(15),
+			"Colors": syntax.Number(3),
+			"Columns": syntax.Number(64),
+			"BitsPerComponent": syntax.Number(8),
+		}},
+	)
+	if err != nil { t.Fatal(err) }
+	if len(filters) != 2 { t.Fatalf("got %d filters, want 2", len(filters)) }
+	if filters[0].Name != "ASCII85Decode" { t.Fatalf("first filter = %#v", filters[0]) }
+	if filters[1].Name != "FlateDecode" || filters[1].Predictor != 15 || filters[1].Colors != 3 || filters[1].Columns != 64 || filters[1].BitsPerComponent != 8 {
+		t.Fatalf("second filter = %#v", filters[1])
+	}
+}
+
+func TestContentFiltersRejectMismatchedDecodeParameters(t *testing.T) {
+	_, err := contentFilters(nil,
+		syntax.Array{syntax.Name("FlateDecode"), syntax.Name("ASCII85Decode")},
+		syntax.Dictionary{"Predictor": syntax.Number(1)},
+	)
+	if err == nil { t.Fatal("expected DecodeParms mismatch error") }
 }
