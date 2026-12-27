@@ -211,11 +211,22 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	// Charge each sample for segment, join, and clip predicates rather than
 	// merely counting samples; this bounds work for paths with many vertices.
 	operationsPerSample:=0
+	addSampleWork := func(work int) error {
+		if work < 0 || operationsPerSample > maxInt-work {
+			return fmt.Errorf("stroke raster sample evaluation budget exceeded")
+		}
+		operationsPerSample += work
+		return nil
+	}
+	// Each sample visits every normalized path contour and every active clip,
+	// even when a contour has too few points to form a segment or polygon.
+	if err := addSampleWork(len(contours)); err != nil { return err }
+	if err := addSampleWork(len(path.ActiveClips)); err != nil { return err }
 	for _,clip:=range path.ActiveClips {
+		if err := addSampleWork(len(clip.Contours)); err != nil { return err }
 		for _,contour:=range clip.Contours {
 			if len(contour.Points)>=3 {
-				if operationsPerSample>maxInt-len(contour.Points) { return fmt.Errorf("stroke raster sample evaluation budget exceeded") }
-				operationsPerSample+=len(contour.Points)
+				if err := addSampleWork(len(contour.Points)); err != nil { return err }
 			}
 		}
 	}
@@ -225,8 +236,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		if len(points)>2 {
 			if closedFlags[i] { work+=len(points) } else { work+=len(points)-2 }
 		}
-		if operationsPerSample>maxInt-work { return fmt.Errorf("stroke raster sample evaluation budget exceeded") }
-		operationsPerSample+=work
+		if err := addSampleWork(work); err != nil { return err }
 	}
 	if operationsPerSample<1 { operationsPerSample=1 }
 	if samples*samples>maxInt/operationsPerSample || pixels>budget/(samples*samples*operationsPerSample) {
