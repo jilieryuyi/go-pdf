@@ -48,11 +48,23 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 		return nil, fmt.Errorf("object stream /First exceeds decoded data")
 	}
 
+	if uint64(expectedIndex) >= n {
+		return nil, fmt.Errorf("object stream index %d exceeds /N %d", expectedIndex, n)
+	}
+	// Every member requires at least two one-byte integer tokens and the
+	// whitespace separating them. Reject impossible /N values before creating
+	// any per-member bookkeeping from attacker-controlled metadata.
+	if n > (first+1)/4 {
+		return nil, fmt.Errorf("object stream /N %d cannot fit in /First %d bytes", n, first)
+	}
+
 	header := NewLexer(decoded[:int(first)], opts.Parser.Lexer)
-	numbers := make([]uint32, int(n))
-	offsets := make([]uint64, int(n))
-	seenNumbers := make(map[uint32]struct{}, int(n))
-	for i := 0; i < int(n); i++ {
+	seenNumbers := make(map[uint32]struct{})
+	var previousOffset uint64
+	var targetNumber uint32
+	var targetOffset uint64
+	var nextOffset uint64
+	for i := uint64(0); i < n; i++ {
 		numberToken, err := header.Next()
 		if err != nil {
 			return nil, fmt.Errorf("object stream header number %d: %w", i, err)
@@ -67,21 +79,29 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 		if !isIntegerToken(offsetToken) || offsetToken.Number < 0 || offsetToken.Number > float64(math.MaxUint32) {
 			return nil, fmt.Errorf("invalid object stream member offset at index %d", i)
 		}
-		numbers[i] = uint32(numberToken.Number)
-		if _, exists := seenNumbers[numbers[i]]; exists {
-			return nil, fmt.Errorf("duplicate object number %d in object stream header", numbers[i])
+		number := uint32(numberToken.Number)
+		if _, exists := seenNumbers[number]; exists {
+			return nil, fmt.Errorf("duplicate object number %d in object stream header", number)
 		}
-		seenNumbers[numbers[i]] = struct{}{}
-		offsets[i] = uint64(offsetToken.Number)
-		if i == 0 && offsets[i] != 0 {
+		seenNumbers[number] = struct{}{}
+
+		offset := uint64(offsetToken.Number)
+		if i == 0 && offset != 0 {
 			return nil, fmt.Errorf("first object stream member offset must be zero")
 		}
-		if i > 0 && offsets[i] <= offsets[i-1] {
+		if i > 0 && offset <= previousOffset {
 			return nil, fmt.Errorf("object stream member offsets are not strictly increasing")
 		}
-		if offsets[i] > uint64(len(decoded))-first {
+		if offset > uint64(len(decoded))-first {
 			return nil, fmt.Errorf("object stream member offset exceeds decoded data")
 		}
+		if i == uint64(expectedIndex) {
+			targetNumber = number
+			targetOffset = offset
+		} else if i == uint64(expectedIndex)+1 {
+			nextOffset = offset
+		}
+		previousOffset = offset
 	}
 	trailing, err := header.Next()
 	if err != nil {
@@ -90,18 +110,14 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 	if trailing.Kind != TokenEOF {
 		return nil, fmt.Errorf("object stream header contains more than /N pairs")
 	}
-	if expectedIndex >= uint32(n) {
-		return nil, fmt.Errorf("object stream index %d exceeds /N %d", expectedIndex, n)
-	}
-	index := int(expectedIndex)
-	if numbers[index] != expectedNumber {
-		return nil, fmt.Errorf("object stream index %d contains object %d, want %d", index, numbers[index], expectedNumber)
+	if targetNumber != expectedNumber {
+		return nil, fmt.Errorf("object stream index %d contains object %d, want %d", expectedIndex, targetNumber, expectedNumber)
 	}
 
-	start := first + offsets[index]
+	start := first + targetOffset
 	end := uint64(len(decoded))
-	if index+1 < len(offsets) {
-		end = first + offsets[index+1]
+	if uint64(expectedIndex)+1 < n {
+		end = first + nextOffset
 	}
 	if start >= end || end > uint64(len(decoded)) {
 		return nil, fmt.Errorf("invalid object stream member range")
