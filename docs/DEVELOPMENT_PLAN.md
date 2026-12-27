@@ -4860,3 +4860,11 @@ No source implementation is considered integrated merely because it appears in t
 - Include composite glyph headers without requiring component expansion, and skip empty glyphs.
 - Add regressions for valid containment, xMin/xMax violations, and truncated glyph headers.
 - Status: implementation, integration, tests, and architecture documentation committed; runtime tests reported by the user as passing before this batch, not rerun in the editing environment.
+
+
+### 278. Decode the complete TrueType maxp 1.0 profile
+
+- Retain all fourteen maxp 1.0 resource and outline profile fields alongside numGlyphs.
+- Validate maxZones as one or two, rejecting malformed profile metadata before outline processing.
+- Add field-decoding assertions and malformed maxZones coverage; keep glyph-by-glyph maxima comparison as a subsequent validation step.
+- Status: implementation, regression tests, and architecture documentation committed; runtime tests reported by the user as passing before this batch, not rerun in the editing environment.
