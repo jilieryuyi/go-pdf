@@ -43,19 +43,14 @@ func TestGlyphNameUndefinedAndUnknown(t *testing.T) {
 	}
 }
 
-package font
-
-import (
-	"strings"
-	"testing"
-)
-
 func TestGlyphNameToUnicodeAdobeNames(t *testing.T) {
 	tests := []struct {
 		name string
 		want string
 	}{
 		{"A", "A"},
+		{"\\\"", "\""},
+		{"\\\\", "\\"},
 		{"Euro", "€"},
 		{"Aacute", "Á"},
 		{"fi", "ﬁ"},
