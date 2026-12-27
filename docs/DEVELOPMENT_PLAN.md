@@ -5057,3 +5057,11 @@ No source implementation is considered integrated merely because it appears in t
 - Keep the expected result as the fused residual of 1e16 × 1.0000000000000002 − 1e16 for both transformed axes.
 - Preserve the production FMA implementation and strict equality assertion; do not weaken the numerical precision requirement.
 - Status: regression fixture corrected and committed; local Go test execution is unavailable in the GitHub-only editing environment.
+
+
+### 301. Preserve exact cancellation across all affine coordinate terms
+
+- Replace nested FMA evaluation with a single high-precision accumulation of both products and the translation, rounding only once when converting the complete result to float64.
+- Use sufficient binary precision to cover the exponent span of products formed from finite float64 inputs, including subnormal operands and maximum finite values.
+- Retain regression coverage for a nonzero product residual and add exact cancellation coverage for equal, opposite products, including a translated cancellation case.
+- Status: implementation and regression tests committed; standalone Go arithmetic checks passed for residual preservation, exact cancellation, and translated cancellation. Full repository test suite remains to be run.
