@@ -35,18 +35,6 @@ type StrokeRasterOptions struct {
 }
 
 
- 
-// rasterPolygonContours prepares immutable polygon views for stroke clipping.
-// Contours with fewer than three vertices cannot enclose an area.
-func rasterPolygonContours(contours []Contour) [][]geometry.Point {
-	polygons := make([][]geometry.Point, 0, len(contours))
-	for _, contour := range contours {
-		if len(contour.Points) >= 3 {
-			polygons = append(polygons, contour.Points)
-		}
-	}
-	return polygons
-}
 
 type strokeSegment struct {
 	a, b geometry.Point
@@ -271,8 +259,16 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		}
 	}
 	if err := reserveGeometry(clipCopyElements); err != nil { return err }
-	clipPolygons:=make([][][]geometry.Point,len(path.ActiveClips))
-	for i,clip:=range path.ActiveClips { clipPolygons[i]=rasterPolygonContours(clip.Contours) }
+	clipPolygons := make([][][]geometry.Point, len(path.ActiveClips))
+	for i, clip := range path.ActiveClips {
+		polygons := make([][]geometry.Point, 0, len(clip.Contours))
+		for _, contour := range clip.Contours {
+			if len(contour.Points) >= 3 {
+				polygons = append(polygons, contour.Points)
+			}
+		}
+		clipPolygons[i] = polygons
+	}
 	// Charge each sample for segment, join, and clip predicates rather than
 	// merely counting samples; this bounds work for paths with many vertices.
 	operationsPerSample:=0
