@@ -47,3 +47,33 @@ func TestContainsPathRejectsInvalidCoordinatesAndRule(t *testing.T) {
 		t.Fatal("non-finite contour should be rejected")
 	}
 }
+
+
+
+func TestContainsPathIgnoresZeroAreaContours(t *testing.T) {
+	cases := []struct {
+		name string
+		contour []Point
+	}{
+		{name:"collinear", contour:[]Point{{0,0},{5,0},{10,0}}},
+		{name:"repeated_vertices", contour:[]Point{{2,2},{2,2},{2,2},{2,2}}},
+		{name:"collinear_with_repeated_closure", contour:[]Point{{0,0},{5,5},{10,10},{0,0}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, rule := range []FillRule{FillRuleNonZero,FillRuleEvenOdd} {
+				if ContainsPath([][]Point{tc.contour},Point{5,5},rule) {
+					t.Fatalf("zero-area contour contains a point under rule %d",rule)
+				}
+			}
+		})
+	}
+}
+
+func TestContainsPathKeepsLargeFiniteNonDegenerateContour(t *testing.T) {
+	const limit = math.MaxFloat64
+	contour := []Point{{-limit,-limit},{limit,-limit},{0,limit}}
+	if !ContainsPath([][]Point{contour},Point{0,0},FillRuleEvenOdd) {
+		t.Fatal("large finite non-degenerate contour lost its interior")
+	}
+}
