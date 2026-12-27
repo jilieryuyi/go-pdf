@@ -3278,3 +3278,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Document that the source-read window budget and retained-object/cache budget are separate accounting domains; the owned payload and parse window briefly coexist during detachment.
 - Do not describe these independent budgets as a strict process-wide heap ceiling. A future document/global operation budget must account for their combined peak plus parser/runtime overhead.
 - Preserve the distinction between detached raw Stream storage and future chunked Stream consumption; this batch does not claim zero-copy or bounded-memory streaming for an individual large Stream.
+
+
+## 109. Verify compressed object member ownership
+
+- Add a regression test proving Name and String byte values parsed from a shared decoded /ObjStm payload are copied into independent storage.
+- Mutate the decoded source payload after member parsing and verify returned values remain unchanged.
+- Document the separation between the shared decoded-payload reservation and the independently retained parsed member/cache allocations.
+- Keep the decoded payload reservation alive until the last concurrent member parser releases its shared reference.
+- Run the full test suite, race detector, and vet before marking the ownership and concurrency behavior validated.
