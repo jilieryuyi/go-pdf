@@ -252,7 +252,7 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		if err != nil { return fmt.Errorf("page %d Rotate: %w", len(*pages), err) }
 		resources, err := pageResourceNames(w.objects, inherited.resources)
 		if err != nil { return fmt.Errorf("page %d Resources: %w", len(*pages), err) }
-		contents, err := pageContentReferences(dict["Contents"])
+		contents, err := pageContentReferences(w.objects, dict["Contents"])
 		if err != nil { return fmt.Errorf("page %d Contents: %w", len(*pages), err) }
 		*pages = append(*pages, PageInfo{Index: len(*pages), MediaBox: media, CropBox: crop, Rotate: rotate, ResourceNames: resources, ContentStreamCount: len(contents)})
 		*w.pageContents = append(*w.pageContents, contents)
@@ -276,8 +276,8 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 }
 
 // PageContentStream returns a copy of one page content stream's encoded bytes.
-// The stream is not filter-decoded; callers can inspect /Filter and /DecodeParms
-// through PageContentStreamInfo before selecting a decoder.
+// The stream is not filter-decoded; PageContentStreamInfo reports its filter
+// names so callers can select an appropriate decoder.
 type PageContentStreamInfo struct {
 	Index int
 	Length int
@@ -338,8 +338,21 @@ func pageContentRefsAt(state *pdfState, pageIndex int) ([]syntax.Reference, erro
 	return state.pageContents[pageIndex], nil
 }
 
-func pageContentReferences(value syntax.Object) ([]syntax.Reference, error) {
+func pageContentReferences(objects *syntax.ObjectResolver, value syntax.Object) ([]syntax.Reference, error) {
 	if value == nil { return nil, nil }
+	if _, ok := value.(syntax.Null); ok { return nil, nil }
+	if ref, ok := value.(syntax.Reference); ok {
+		resolved, err := objects.Resolve(ref)
+		if err != nil { return nil, fmt.Errorf("resolve Contents reference: %w", err) }
+		switch resolved.Value.(type) {
+		case syntax.Stream:
+			return []syntax.Reference{ref}, nil
+		case syntax.Array:
+			value = resolved.Value
+		default:
+			return nil, fmt.Errorf("Contents reference must resolve to a stream or array")
+		}
+	}
 	switch item := value.(type) {
 	case syntax.Reference:
 		return []syntax.Reference{item}, nil
