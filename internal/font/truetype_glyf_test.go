@@ -39,7 +39,7 @@ func parseSimpleGlyphFixture(t *testing.T, glyph []byte, opts TrueTypeGlyphOptio
 }
 
 func TestParseTrueTypeSimpleGlyphCoordinates(t *testing.T) {
-	glyph, _, loca := parseSimpleGlyphFixture(t, simpleGlyphFixture(), TrueTypeGlyphOptions{})
+	glyph, sfnt, loca := parseSimpleGlyphFixture(t, simpleGlyphFixture(), TrueTypeGlyphOptions{})
 	if glyph.NumberOfContours != 1 || len(glyph.ContourEnds) != 1 || glyph.ContourEnds[0] != 1 {
 		t.Fatalf("unexpected contour metadata: %+v", glyph)
 	}
@@ -50,22 +50,9 @@ func TestParseTrueTypeSimpleGlyphCoordinates(t *testing.T) {
 	for i := range want {
 		if glyph.Points[i] != want[i] { t.Fatalf("point %d = %+v; want %+v", i, glyph.Points[i], want[i]) }
 	}
-	empty, err := ParseTrueTypeGlyphFromRangeForTest(loca, 1)
+	empty, err := ParseTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphOptions{})
 	if err != nil || len(empty.Points) != 0 { t.Fatalf("empty glyph parse = %+v, %v", empty, err) }
 }
-
-func ParseTrueTypeGlyphFromRangeForTest(loca *TrueTypeLoca, gid uint16) (*TrueTypeGlyph, error) {
-	// The actual parser needs the SFNT source; this helper is intentionally
-	// not used for I/O and only verifies the empty-range contract.
-	start, end, ok := loca.GlyphRange(gid)
-	if !ok || start != end { return nil, errInvalidTestGlyphRange }
-	return &TrueTypeGlyph{}, nil
-}
-
-var errInvalidTestGlyphRange = testGlyphRangeError{}
-
-type testGlyphRangeError struct{}
-func (testGlyphRangeError) Error() string { return "expected empty glyph range" }
 
 func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 	tests := []struct { name string; edit func([]byte) }{
@@ -73,7 +60,7 @@ func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 		{"descending contour endpoint", func(b []byte) { binary.BigEndian.PutUint16(b[10:12], 0) }},
 		{"truncated instructions", func(b []byte) { binary.BigEndian.PutUint16(b[12:14], 5) }},
 		{"reserved point flag", func(b []byte) { b[14] = 0xC1 }},
-		{"truncated coordinate", func(b []byte) { b[16], b[17], b[18], b[19] = 0, 0, 0, 0 }},
+		{"truncated coordinate", func(b []byte) { binary.BigEndian.PutUint16(b[242+2:242+4], 9) }},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
