@@ -23,11 +23,13 @@ func ParseSimpleFontDictionary(dict syntax.Dictionary, defaultEncoding Encoding)
 	if dict == nil {
 		return nil, fmt.Errorf("simple font dictionary is nil")
 	}
-	if rawType, exists := dict["Type"]; exists {
-		value, ok := rawType.(syntax.Name)
-		if !ok || string(value) != "Font" {
-			return nil, fmt.Errorf("simple font /Type must be /Font")
-		}
+	rawType, exists := dict["Type"]
+	if !exists {
+		return nil, fmt.Errorf("simple font /Type is required")
+	}
+	value, ok := rawType.(syntax.Name)
+	if !ok || string(value) != "Font" {
+		return nil, fmt.Errorf("simple font /Type must be /Font")
 	}
 	rawSubtype, exists := dict["Subtype"]
 	if !exists {
