@@ -619,3 +619,13 @@ callers to use standard `errors.Is(err, ErrResourceLimit)`. The contextual
 preserving normal unwrapping to causes. `IsCode` remains available when callers
 need to search every branch of joined error trees, including nested causes
 behind differently classified wrappers.
+
+
+### ClipStack geometry-budget restore semantics
+
+The ClipStack geometry budget is cumulative across active snapshots. A save
+records both active depth and retained geometry cost; restoring discards clips
+added after that save and releases their point/contour-descriptor cost. A
+budget regression test must first successfully push a post-save clip before
+restoring it; a rejected push consumes no budget and therefore cannot
+demonstrate budget release.

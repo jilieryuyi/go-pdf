@@ -74,17 +74,23 @@ func TestClipStackRejectsNonFiniteQueryEvenWhenUnrestricted(t *testing.T) {
 
 
 func TestClipStackGeometryBudgetAndRestore(t *testing.T) {
-	stack := NewClipStackWithLimits(4, 9)
+	// Each four-point contour costs five units (four points plus one
+	// contour descriptor). The budget permits two active clips, but not
+	// three; Restore must release the inner clip's retained geometry.
+	stack := NewClipStackWithLimits(4, 10)
 	outer := &Path{Clip: true, Contours: []Contour{{Points: []geometry.Point{{0, 0}, {4, 0}, {4, 4}, {0, 4}}}}}
+	inner := &Path{Clip: true, Contours: []Contour{{Points: []geometry.Point{{1, 1}, {3, 1}, {3, 3}, {1, 3}}}}}
 	if err := stack.Push(outer); err != nil { t.Fatal(err) } // 5 units
 	if err := stack.Save(); err != nil { t.Fatal(err) }
-	inner := &Path{Clip: true, Contours: []Contour{{Points: []geometry.Point{{1, 1}, {3, 1}, {3, 3}, {1, 3}}}}}
+	if err := stack.Push(inner); err != nil { t.Fatalf("second clip should fit budget: %v", err) } // 10 units total
 	if err := stack.Push(inner); err == nil || !errors.Is(err, ErrClipResourceLimit) {
 		t.Fatalf("push beyond aggregate geometry budget = %v, want ErrClipResourceLimit", err)
 	}
-	if stack.Len() != 1 { t.Fatalf("failed push changed stack depth: %d", stack.Len()) }
+	if stack.Len() != 2 { t.Fatalf("failed push changed stack depth: %d", stack.Len()) }
 	if err := stack.Restore(); err != nil { t.Fatal(err) }
+	if stack.Len() != 1 { t.Fatalf("restore retained inner clip: depth=%d, want 1", stack.Len()) }
 	if err := stack.Push(inner); err != nil { t.Fatalf("restore did not release geometry budget: %v", err) }
+	if stack.Len() != 2 { t.Fatalf("push after restore depth=%d, want 2", stack.Len()) }
 }
 
 func TestClipStackGeometryBudgetIncludesEmptyContours(t *testing.T) {

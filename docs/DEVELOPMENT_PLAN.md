@@ -3508,3 +3508,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Add regression coverage for direct, outer, and nested error-code matching with `errors.Is`.
 - Retain `IsCode` for exhaustive traversal of joined error trees.
 - This also makes older callers/tests that use `errors.Is(err, ErrResourceLimit)` compile and behave correctly.
+
+
+## 135. Correct ClipStack restore-budget regression scenario
+
+- Correct the geometry-budget test so the saved outer clip plus one inner clip fit the configured budget.
+- Verify a third clip is rejected without mutation.
+- Restore the saved state and verify the discarded inner clip's geometry budget is reusable.
+- Keep the test's accounting explicit: each four-point contour costs five units including its descriptor.
