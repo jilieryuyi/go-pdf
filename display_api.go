@@ -35,6 +35,23 @@ func displayListFromPaths(paths []PathPaint,tolerance float64,maxSegmentsPerPath
 				hasPoint=true
 			}
 		}
+		// Bézier control points bound the complete curve's convex hull;
+		// include them so bounds do not under-estimate between flattened points.
+		for _,segment:=range path.Segments {
+			points:=[]geometry.Point(nil)
+			switch segment.Kind {
+			case PathMove,PathLine:
+				points=[]geometry.Point{segment.Points[0]}
+			case PathCurve:
+				points=segment.Points[:]
+			}
+			for _,point:=range points {
+				if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d contains a non-finite control point",i))}
+				if point.X<bounds.Min.X{bounds.Min.X=point.X};if point.Y<bounds.Min.Y{bounds.Min.Y=point.Y}
+				if point.X>bounds.Max.X{bounds.Max.X=point.X};if point.Y>bounds.Max.Y{bounds.Max.Y}
+				hasPoint=true
+			}
+		}
 		if !hasPoint {continue}
 		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd}
 		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:geometry.Identity(),Path:pathCopy})
