@@ -1165,3 +1165,15 @@ product of sample count and aggregate source-point count, preventing two
 individually bounded inputs from multiplying into excessive worst-case CPU
 work. Budget validation precedes destination clearing, preserving failure
 atomicity for rejected geometry.
+
+
+
+### Fill-raster finite-coordinate preflight
+
+The aggregate fill-geometry preflight validates every source point in fill
+contours and active-clip contours with finite-coordinate checks. This happens
+before polygon-view allocation and destination clearing, so NaN/Inf input
+cannot flow into point-in-path predicates and invalid-geometry rejection
+preserves the caller's prior mask. A bounded fuzz target exercises finite
+contour topology, optional active clips, and repeatability of the raster
+result.
