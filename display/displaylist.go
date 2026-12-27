@@ -58,7 +58,7 @@ const (
 	GlyphLine
 	GlyphQuadratic
 	GlyphClose
-}
+)
 
 // Path stores flattened default-user-space contours and their PDF paint semantics.
 type Path struct {
