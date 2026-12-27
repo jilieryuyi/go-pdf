@@ -355,3 +355,8 @@ The bounded CMap parser reads the PostScript `/WMode 0 def` and
 predefined `Identity-H` and `Identity-V` mappings report matching writing
 mode metadata. This is encoding metadata only; vertical metrics and text
 positioning are not yet implemented.
+
+
+### CIDFont horizontal widths
+
+The font layer includes a bounded parser for resolved CIDFont `/W` and `/DW` values. It supports both standard horizontal width forms, uses the PDF default width of 1000 when `/DW` is absent, and rejects malformed or overlapping ranges and excessive explicit entries. This is a font-metric primitive; PDF font dictionary/reference assembly and vertical metrics are not yet included.
