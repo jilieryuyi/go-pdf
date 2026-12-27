@@ -253,7 +253,7 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		contents, err := pageContentReferences(dict["Contents"])
 		if err != nil { return fmt.Errorf("page %d Contents: %w", len(*pages), err) }
 		*pages = append(*pages, PageInfo{Index: len(*pages), MediaBox: media, CropBox: crop, Rotate: rotate, ResourceNames: resources, ContentStreamCount: len(contents)})
-		w.pageContents = append(w.pageContents, contents)
+		*w.pageContents = append(*w.pageContents, contents)
 		return nil
 	case "Pages":
 		kidsValue, exists := dict["Kids"]
