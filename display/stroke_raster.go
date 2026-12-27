@@ -109,7 +109,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 			if len(points)==0 || !samePoint(points[len(points)-1],p) { points=append(points,p) }
 		}
 		if len(points)>1 && contour.Closed && samePoint(points[0],points[len(points)-1]) { points=points[:len(points)-1] }
-		if len(points)>0 { contours=append(contours,points); closedFlags=append(closedFlags,contour.Closed && len(points)>2) }
+		if len(points)>0 { contours=append(contours,points); closedFlags=append(closedFlags,contour.Closed && len(points)>1) }
 	}
 	segments:=make([][]strokeSegment,len(contours))
 	for i,points:=range contours {
