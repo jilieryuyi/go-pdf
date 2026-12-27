@@ -454,8 +454,11 @@ TrueType composite glyph component records are parsed with bounded component and
 geometry with `FillRasterOptions.MaxGeometryElements` (default 262,144
 elements). The budget accounts for contour descriptors, active-clip
 descriptors, and source points traversed by point-in-path predicates. It is
-separate from the sample-evaluation budget, preventing a small tile with
-extremely complex contours from causing unbounded traversal. Geometry is
+separate from both the sample-predicate budget and the worst-case point-visit
+budget (`FillRasterOptions.MaxPointEvaluations`, default 64 Mi). This prevents
+a small tile with extremely complex contours from causing unbounded traversal,
+and prevents many samples over moderately complex contours from multiplying
+into excessive CPU work. Geometry is
 validated before per-tile polygon descriptor allocation and before the
 destination mask is cleared; a budget rejection therefore preserves existing
 destination bytes.
