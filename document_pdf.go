@@ -414,7 +414,14 @@ func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]b
 			return d.budget.ReserveLease("decoded_bytes", n)
 		})
 		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
+		// DecodeWithBudget releases its final-stage lease when returning the
+		// caller-owned slice. Here the immediate caller still copies that slice
+		// into the aggregate page buffer, so retain a temporary lease until the
+		// copy is complete.
+		releaseDecoded, reserveErr := d.budget.ReserveLease("decoded_bytes", int64(len(decoded)))
+		if reserveErr != nil { return nil, reserveErr }
 		output, err = appendWithinDecodedBudget(output, decoded, maxDecodedBytes)
+		releaseDecoded()
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
 	}
 	return output, nil
