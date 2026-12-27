@@ -23,7 +23,8 @@ const (
 // FlattenWithOptions.
 // GlyphPathOptions controls curve flattening and the PDF stroke state copied
 // onto the resulting Path. Stroke fields are validated and copied only when
-// the glyph requests stroking; fill-only glyphs do not depend on stroke state.
+// the glyph requests stroking; a zero width is a valid PDF hairline, while
+// negative/non-finite widths are rejected. Fill-only glyphs do not depend on stroke state.
 type GlyphPathOptions struct {
 	Tolerance float64
 	MaxSegments int
