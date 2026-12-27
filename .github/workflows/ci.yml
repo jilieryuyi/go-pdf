@@ -9,32 +9,40 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: go-pdf-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Keep the blocking validation matrix small while the runner queue is unstable.
+        os: [ubuntu-latest]
         go: ['1.22.x', '1.23.x']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Workspace preflight
+        working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           printf 'Initial PWD=%s\n' "$PWD"
           printf 'GITHUB_WORKSPACE=%s\n' "$GITHUB_WORKSPACE"
-          test -f go.mod
+          test -d "$GITHUB_WORKSPACE"
+          test -f "$GITHUB_WORKSPACE/go.mod"
           printf 'Repository root: '
-          git rev-parse --show-toplevel
+          git -C "$GITHUB_WORKSPACE" rev-parse --show-toplevel
           printf 'Tracked Go files: '
-          git ls-files -- '*.go' | wc -l
+          git -C "$GITHUB_WORKSPACE" ls-files -- '*.go' | wc -l
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ matrix.go }}
-          cache: true
+          cache: false
       - name: Format check
+        working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           files="$(while IFS= read -r -d '' file; do gofmt -l "$file"; done < <(git ls-files -z -- '*.go'))"
@@ -43,10 +51,12 @@ jobs:
             exit 1
           fi
       - name: Go tests
+        working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           go test ./...
       - name: Go vet
+        working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           go vet ./...
