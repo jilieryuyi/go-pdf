@@ -4677,3 +4677,12 @@ No source implementation is considered integrated merely because it appears in t
 - Validate operand count, operand types, finite spacing values, and resulting line-matrix coordinates before emitting glyph events.
 - Add end-to-end Type 0 PDF regressions for line positioning and character-spacing advances.
 - Status: implementation and focused tests committed; Go suite execution after this batch remains to be verified.
+
+### 257. Parse PDF simple-font Encoding objects
+
+- Parse predefined simple-font Encoding names for Standard, WinAnsi, MacRoman, MacExpert, Expert, Symbol, and ZapfDingbats vectors.
+- Parse Encoding dictionaries with optional BaseEncoding and Differences arrays, applying sequential glyph-name assignments and numeric code resets.
+- Keep subtype-specific missing-Encoding defaults supplied by the document/font layer; resolve indirect objects before calling the parser.
+- Reject unsupported names, malformed object shapes, fractional/out-of-range character codes, names before the first code, and Differences runs that exceed code 255.
+- Add table-driven tests for predefined names, default selection, Unicode fallback, Differences resets, and malformed arrays.
+- Status: parser and focused tests committed; execution of the Go suite after this batch remains to be verified.
