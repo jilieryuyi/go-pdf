@@ -122,7 +122,7 @@ func ParseTrueTypeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTyp
 	glyph.Instructions = append([]byte(nil), data[cursor:cursor+instructionLength]...)
 	cursor += instructionLength
 	if pointCount == 0 {
-		if cursor != len(data) {
+		if len(data)-cursor > 1 {
 			return nil, fmt.Errorf("TrueType glyph %d has unexpected trailing bytes", gid)
 		}
 		return glyph, nil
@@ -159,14 +159,14 @@ func ParseTrueTypeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTyp
 	if err != nil { return nil, fmt.Errorf("decode TrueType glyph %d X coordinates: %w", gid, err) }
 	y, err := decodeTrueTypeCoordinates(data, &cursor, flags, 0x04, 0x20, opts.MaxPoints)
 	if err != nil { return nil, fmt.Errorf("decode TrueType glyph %d Y coordinates: %w", gid, err) }
-	if cursor != len(data) {
+	if len(data)-cursor > 1 {
 		return nil, fmt.Errorf("TrueType glyph %d has %d unexpected trailing bytes", gid, len(data)-cursor)
 	}
 	glyph.Points = make([]TrueTypeGlyphPoint, pointCount)
-	var currentX, currentY int32
+	var currentX, currentY int64
 	for i := 0; i < pointCount; i++ {
-		currentX += x[i]
-		currentY += y[i]
+		currentX += int64(x[i])
+		currentY += int64(y[i])
 		if currentX < -32768 || currentX > 32767 || currentY < -32768 || currentY > 32767 {
 			return nil, fmt.Errorf("TrueType glyph %d coordinate accumulation overflows at point %d", gid, i)
 		}
