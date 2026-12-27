@@ -4388,7 +4388,7 @@ No source implementation is considered integrated merely because it appears in t
 
 ### 223. Implement device-space PDF hairline strokes
 
-- Treat a finite zero-width PDF stroke as a one-target-unit hairline instead of rejecting it.
+- Treat a finite zero-width PDF path or captured glyph stroke as a one-target-unit hairline instead of rejecting it.
 - Transform the centerline and active clip geometry into target space, then reuse the bounded stroke rasterizer with a one-unit stroke.
 - Preserve PDF dash semantics by splitting dash runs in source user space before transforming hairline geometry.
 - Keep negative and non-finite stroke widths invalid, and bound transformed path/clip copies with the existing stroke geometry budget.
