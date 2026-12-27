@@ -4189,8 +4189,8 @@ No source implementation is considered integrated merely because it appears in t
 - Decode X/Y short-vector and signed-word deltas, accumulate checked design-unit coordinates, and retain on-curve flags.
 - Return contour boundaries and points in a stable intermediate representation; recognize empty glyph ranges.
 - Enforce per-glyph byte, contour, point and instruction budgets; reject malformed flags, truncated streams, invalid endpoints and coordinate overflow.
-- Defer composite component resolution, transformations, recursion/cycle checks and path conversion to later stages.
-- Status: implementation and regression fixtures committed; local Go test execution remains pending.
+- Keep this low-level API focused on simple glyphs; composite records are handed to the separate bounded composite parser and expansion API.
+- Status: implemented with regression fixtures; composite expansion is tracked separately.
 
 
 ### 204. TrueType simple contour to quadratic path conversion
@@ -4200,7 +4200,7 @@ No source implementation is considered integrated merely because it appears in t
 - Insert implied on-curve midpoints between consecutive off-curve points, including wraparound at the contour boundary.
 - Preserve quadratic control points and half-unit implied coordinates without prematurely converting to cubic curves.
 - Validate contour endpoint ordering, point assignment, empty glyphs, single-point contours, and multiple contours.
-- Keep composite glyphs explicitly unsupported until bounded component expansion and transform semantics are implemented.
+- Keep path conversion independent of SFNT loading; callers can pass simple glyphs directly or first expand composite glyphs with `ExpandTrueTypeGlyph`.
 - Status: implemented with focused contour conversion regression tests; renderer integration remains future work.
 
 
@@ -4212,4 +4212,17 @@ No source implementation is considered integrated merely because it appears in t
 - Validate reserved/conflicting flags, component GID bounds, truncated arguments/transforms/instructions, and trailing data.
 - Bound glyph bytes, component records, and instruction bytes.
 - Preserve flags and raw placement semantics for the subsequent outline-expansion stage.
-- Status: component record parsing is implemented with focused tests; recursive expansion, point matching, transforms on actual points, and cycle/depth budgets remain future work.
+- Status: component record parsing is implemented with focused tests; recursive expansion and placement are tracked in item 206.
+
+
+### 206. TrueType composite outline expansion
+
+- Add a unified `ExpandTrueTypeGlyph` entry point that dispatches simple glyphs through the existing decoder and recursively expands composite components.
+- Apply component 2×2 transforms to child points, then resolve either signed XY placement or unsigned parent/child point matching.
+- Respect scaled and unscaled component offset flags, optional XY grid rounding, and the currently selected unscaled default when neither offset flag is present.
+- Append transformed points and contour endpoints while preserving on-curve flags and the composite glyph's declared bounding box and instructions.
+- Detect active-chain cycles and enforce independent recursion-depth, total component-instance, total point, per-glyph point/contour, glyph-byte, and instruction-byte budgets.
+- Reject invalid point matches and transformed coordinates outside the supported int16 design-unit representation.
+- Make expanded composite output directly consumable by the existing quadratic path converter.
+- Defer fractional transformed point retention, TrueType hint execution, USE_MY_METRICS integration, and direct PDF renderer painting.
+- Status: implementation and focused fixtures committed; full Go test execution awaits user confirmation.
