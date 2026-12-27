@@ -8,7 +8,7 @@ import (
 // TrueTypeFontProgram is a validated embedded TrueType outline program.
 // Data is retained so the SFNT's ReaderAt remains valid for lazy table reads.
 type TrueTypeFontProgram struct {
-	Data []byte
+	data []byte
 	SFNT *SFNT
 	Metrics *TrueTypeMetrics
 	Loca *TrueTypeLoca
@@ -29,5 +29,12 @@ func ParseTrueTypeFontProgram(data []byte, opts SFNTOptions) (*TrueTypeFontProgr
 	if err != nil { return nil, fmt.Errorf("parse embedded TrueType metrics: %w", err) }
 	loca, err := ParseTrueTypeLoca(sfnt, metrics)
 	if err != nil { return nil, fmt.Errorf("parse embedded TrueType loca: %w", err) }
-	return &TrueTypeFontProgram{Data: owned, SFNT: sfnt, Metrics: metrics, Loca: loca}, nil
+	return &TrueTypeFontProgram{data: owned, SFNT: sfnt, Metrics: metrics, Loca: loca}, nil
+}
+
+
+// Bytes returns a defensive copy of the retained embedded font program.
+func (p *TrueTypeFontProgram) Bytes() []byte {
+	if p == nil { return nil }
+	return append([]byte(nil), p.data...)
 }
