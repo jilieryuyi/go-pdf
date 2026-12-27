@@ -140,6 +140,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 					segs:=segments[ci]
 					if len(points)==1 {
 						if path.LineCap==LineCapRound && distanceSquared(user,points[0])<=radius*radius { inside=true; break }
+						if path.LineCap==LineCapSquare && math.Abs(user.X-points[0].X)<=radius && math.Abs(user.Y-points[0].Y)<=radius { inside=true; break }
 						continue
 					}
 					closed:=closedFlags[ci]
