@@ -137,6 +137,13 @@ func (r *ObjectResolver) readObject(ref Reference, offset uint64) (IndirectObjec
 			if object.Offset > maxInt-base || object.End > maxInt-base {
 				return IndirectObject{}, fmt.Errorf("object %d source range exceeds platform integer range", ref.ObjectNumber)
 			}
+			if stream, ok := object.Value.(Stream); ok {
+				if stream.DataOffset < 0 || stream.DataOffset > n || stream.DataOffset > maxInt-base {
+					return IndirectObject{}, fmt.Errorf("object %d stream data offset exceeds source range", ref.ObjectNumber)
+				}
+				stream.DataOffset += base
+				object.Value = stream
+			}
 			object.Offset += base
 			object.End += base
 			return object, nil

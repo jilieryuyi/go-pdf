@@ -2686,3 +2686,14 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 ### 49.3 下一批交付
 
 优先建立带访问预算的间接引用解析上下文：统一对象解析总量、引用深度、循环引用检测和跨对象缓存访问；随后解引用 Trailer Root，建立 Catalog 与 Page Tree 遍历，并处理 MediaBox/CropBox/Rotate 等页面树继承属性。
+
+
+---
+
+## 50. 渐进读取偏移修正与测试验收修复
+
+- 修正 ObjectResolver 成功解析 Stream 后只转换对象范围、遗漏转换 `Stream.DataOffset` 的问题；现在 Stream 数据偏移也统一为文件绝对偏移。
+- 强化偏移边界检查，防止非法数据偏移及平台 int 加法溢出。
+- 修正新增测试使用 `fmt.Sprint` 却遗漏 `fmt` import 的编译问题。
+- Stream 偏移测试改为直接断言返回的 `DataOffset` 等于文件绝对偏移，避免用人为补偿掩盖实现错误。
+- 用户报告的“path 不存在或不是目录”尚未能从 GitHub Actions 日志确认：相关工作流目前仍排队，不能将该环境错误误判为本次代码测试结果。需要获得具体失败步骤/命令及路径才能进一步定点修复。

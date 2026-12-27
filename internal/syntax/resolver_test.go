@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -267,8 +268,8 @@ func TestObjectResolverStreamWindowPreservesAbsoluteOffsets(t *testing.T) {
 		t.Fatal("stream data changed during progressive reads")
 	}
 	expectedDataOffset := len(prefix) + bytes.Index(objectBytes, streamData)
-	if stream.DataOffset+len(prefix) != expectedDataOffset {
-		t.Fatalf("absolute stream data offset = %d, want %d", stream.DataOffset+len(prefix), expectedDataOffset)
+	if stream.DataOffset != expectedDataOffset {
+		t.Fatalf("absolute stream data offset = %d, want %d", stream.DataOffset, expectedDataOffset)
 	}
 	if got.Offset != len(prefix) {
 		t.Fatalf("object offset = %d, want %d", got.Offset, len(prefix))

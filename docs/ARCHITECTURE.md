@@ -133,3 +133,8 @@ make check
 - 每次扩容重新从对象绝对偏移调用 ReaderAt，成功后才缓存结果；失败窗口不会进入缓存。
 - Stream 的解析仍由声明的直接 `/Length` 决定边界，渐进窗口扩容后保留完整原始 Stream.Data，并将对象和 Stream 偏移转换为文件绝对偏移。
 - 窗口是有界缓冲策略，不等同于大型 Stream 的分块消费或零拷贝；解析期间的累计分配和最终 Stream.Data 常驻仍需后续优化。
+
+
+## Phase 1：Stream 数据绝对偏移一致性修复
+
+ObjectResolver 将解析窗口内的 Stream.DataOffset 与 IndirectObject.Offset/End 一并转换为文件绝对偏移。直接调用语法解析器时 DataOffset 仍相对于传入切片；通过 Resolver 返回时则相对于原 PDF 文件。两种语义在类型注释中明确区分。
