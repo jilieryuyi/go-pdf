@@ -136,6 +136,9 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 		result:=&TrueTypePreciseGlyph{NumberOfContours:glyph.NumberOfContours,ContourEnds:append([]uint16(nil),glyph.ContourEnds...),XMin:glyph.XMin,YMin:glyph.YMin,XMax:glyph.XMax,YMax:glyph.YMax,Instructions:append([]byte(nil),glyph.Instructions...)}
 		result.Points=make([]TrueTypePreciseGlyphPoint,len(glyph.Points))
 		for i,p:=range glyph.Points { result.Points[i]=TrueTypePreciseGlyphPoint{X:float64(p.X),Y:float64(p.Y),OnCurve:p.OnCurve} }
+		if err := validateTrueTypePreciseGlyphBounds(result); err != nil {
+			return nil, fmt.Errorf("validate TrueType glyph %d outline bounds: %w", gid, err)
+		}
 		return result,nil
 	}
 	if glyph!=nil || !errors.Is(err,errTrueTypeCompositeGlyph) { return nil,err }
@@ -161,7 +164,29 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 	// Match the legacy expansion budget semantics: leaf outline points are
 	// charged when decoded; composite concatenation does not charge them again.
 	result.NumberOfContours=int16(len(result.ContourEnds))
+	if err := validateTrueTypePreciseGlyphBounds(result); err != nil {
+		return nil, fmt.Errorf("validate TrueType composite glyph %d outline bounds: %w", gid, err)
+	}
 	return result,nil
+}
+
+// validateTrueTypePreciseGlyphBounds ensures the decoded outline points are
+// enclosed by the glyph header bbox. The check is performed after all nested
+// component transforms and point-attachment translations have been applied.
+func validateTrueTypePreciseGlyphBounds(glyph *TrueTypePreciseGlyph) error {
+	if glyph == nil {
+		return fmt.Errorf("TrueType precise glyph is nil")
+	}
+	for index, point := range glyph.Points {
+		if !isFiniteTrueType(point.X) || !isFiniteTrueType(point.Y) {
+			return fmt.Errorf("point %d has a non-finite coordinate", index)
+		}
+		if point.X < float64(glyph.XMin) || point.X > float64(glyph.XMax) ||
+			point.Y < float64(glyph.YMin) || point.Y > float64(glyph.YMax) {
+			return fmt.Errorf("point %d at (%g,%g) lies outside glyph bounds [%d,%d,%d,%d]", index, point.X, point.Y, glyph.XMin, glyph.YMin, glyph.XMax, glyph.YMax)
+		}
+	}
+	return nil
 }
 
 func placeTrueTypePreciseComponent(parent,child []TrueTypePreciseGlyphPoint,component TrueTypeCompositeComponent) ([]TrueTypePreciseGlyphPoint,error) {
