@@ -1385,3 +1385,14 @@ events. Horizontal displacement uses the simple-font width table, character
 spacing, word spacing, and horizontal scaling. Unicode currently comes from
 the effective encoding's glyph-name fallback; per-font ToUnicode integration
 is a follow-up. Simple fonts are horizontal in this tracing path.
+
+
+### Simple-font ToUnicode integration
+
+The page simple-font resolver accepts an optional indirect `/ToUnicode` stream.
+It decodes the stream's declared filter chain under a dedicated byte limit and
+the document decoded-byte budget, then parses the result with the bounded
+CMap parser. The parsed CMap is retained on `SimpleFontResource.ToUnicode`
+and is consulted before glyph-name Unicode fallback when tracing simple-font
+text. A malformed non-stream value, invalid filter chain, oversized decoded
+program, or malformed CMap is reported rather than silently ignored.

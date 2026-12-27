@@ -147,3 +147,51 @@ func TestDocumentPageSimpleFontContextCancellation(t *testing.T) {
 		t.Fatalf("PageSimpleFontContext error = %v, want context.Canceled", err)
 	}
 }
+
+
+func TestDocumentPageSimpleFontParsesToUnicodeStream(t *testing.T) {
+	cmapData := []byte(`/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+1 begincodespacerange
+<00> <ff>
+endcodespacerange
+1 beginbfchar
+<41> <0058>
+endbfchar
+endcmap
+end`)
+	fontDict := []byte("<< /Type /Font /Subtype /Type1 /BaseFont /ExampleSans /FirstChar 65 /LastChar 65 /Widths [610] /ToUnicode 7 0 R >>")
+	objects := []struct{ number int; body []byte }{
+		{1, []byte("<< /Type /Catalog /Pages 2 0 R >>")},
+		{2, []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /FSimple 4 0 R >> >> >>")},
+		{3, []byte("<< /Type /Page /Parent 2 0 R >>")},
+		{4, fontDict},
+		{7, append(append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(cmapData))), cmapData...), []byte("\nendstream")...)},
+	}
+	var out bytes.Buffer
+	out.WriteString("%PDF-1.7\n")
+	offsets := make([]int, 8)
+	for _, object := range objects {
+		offsets[object.number] = out.Len()
+		fmt.Fprintf(&out, "%d 0 obj\n", object.number)
+		out.Write(object.body); out.WriteString("\nendobj\n")
+	}
+	xref := out.Len()
+	out.WriteString("xref\n0 8\n0000000000 65535 f \n")
+	for i:=1;i<len(offsets);i++ { if offsets[i]==0 { out.WriteString("0000000000 00000 f \n") } else { fmt.Fprintf(&out,"%010d 00000 n \n",offsets[i]) } }
+	out.WriteString("trailer\n<< /Size 8 /Root 1 0 R >>\n")
+	fmt.Fprintf(&out,"startxref\n%d\n%%%%EOF\n",xref)
+	doc, err := OpenPDF(bytes.NewReader(out.Bytes()), int64(out.Len()), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	resource, err := doc.PageSimpleFont(0, "FSimple", PageSimpleFontOptions{})
+	if err != nil { t.Fatal(err) }
+	if got, ok := resource.ToUnicode.LookupUnicode([]byte{65}); !ok || got != "X" {
+		t.Fatalf("ToUnicode(65) = %q,%v; want X,true", got, ok)
+	}
+	glyph := resource.DecodeCodes([]byte{65}, resource.ToUnicode)
+	if len(glyph)!=1 || !glyph[0].HasUnicode || glyph[0].Unicode!="X" {
+		t.Fatalf("decoded glyph = %+v; want ToUnicode mapping X",glyph)
+	}
+}

@@ -4733,3 +4733,13 @@ No source implementation is considered integrated merely because it appears in t
 - Apply horizontal text displacement using font width, character spacing, word spacing, horizontal scaling, and the active text matrix; support the existing Tj, TJ, quote-operator, and graphics-state flow.
 - Add an end-to-end PDF regression proving simple-font selection, Unicode fallback, widths, and successive glyph positions.
 - Status: implementation and focused tests committed; execution of the Go test suite remains to be verified.
+
+
+### 263. Parse and apply simple-font ToUnicode CMaps
+
+- Resolve the optional simple-font /ToUnicode stream through the existing bounded font-object resolver.
+- Decode its filter chain with a dedicated decoded-byte budget and parse it using the existing bounded CMap parser.
+- Store the parsed map on SimpleFontResource and apply ToUnicode precedence during page text glyph decoding, retaining glyph-name fallback for unmapped codes.
+- Reject malformed non-stream /ToUnicode values and malformed CMap programs with structured parse errors.
+- Add a PDF-level regression for an indirect ToUnicode stream and verify both resource lookup and glyph decoding.
+- Status: implementation and focused tests committed; Go suite execution after this batch remains to be verified.

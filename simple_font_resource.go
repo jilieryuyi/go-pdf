@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jilieryuyi/go-pdf/internal/content"
 	"github.com/jilieryuyi/go-pdf/internal/font"
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
@@ -18,6 +19,8 @@ type PageSimpleFontOptions struct {
 	MaxObjectNodes    int
 	MaxCopiedBytes    int64
 	DefaultEncoding  font.Encoding
+	MaxCMapBytes int64
+	CMap font.CMapOptions
 }
 
 // PageSimpleFont resolves and assembles a named simple-font page resource.
@@ -119,6 +122,25 @@ func (d *Document) PageSimpleFontContext(ctx context.Context, pageIndex int, res
 	resource, err := font.ParseSimpleFontDictionary(dict, defaultEncoding)
 	if err != nil {
 		return nil, classifyOpenPDFParseError("font-dictionary", "PageSimpleFont", err)
+	}
+	if err := ctx.Err(); err != nil { return nil, err }
+	if rawToUnicode, exists := dict["ToUnicode"]; exists {
+		stream, ok := rawToUnicode.(syntax.Stream)
+		if !ok {
+			return nil, wrapError(ErrMalformedPDF, "font", "PageSimpleFont", fmt.Errorf("/ToUnicode must resolve to a stream, got %T", rawToUnicode))
+		}
+		maxCMapBytes := opts.MaxCMapBytes
+		if maxCMapBytes <= 0 { maxCMapBytes = 8 << 20 }
+		filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
+		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-filter", "PageSimpleFont", err) }
+		decoded, err := content.DecodeWithBudget(stream.Data, filters, maxCMapBytes, func(n int64) (func(), error) {
+			return d.budget.ReserveLease("decoded_bytes", n)
+		})
+		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-decode", "PageSimpleFont", err) }
+		cmapOpts := opts.CMap
+		if cmapOpts.MaxInputBytes <= 0 && maxCMapBytes <= int64(^uint(0)>>1) { cmapOpts.MaxInputBytes = int(maxCMapBytes) }
+		resource.ToUnicode, err = font.ParseCMap(decoded, cmapOpts)
+		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-cmap", "PageSimpleFont", err) }
 	}
 	return resource, nil
 }

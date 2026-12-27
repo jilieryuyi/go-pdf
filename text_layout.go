@@ -343,14 +343,12 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 			}
 		} else {
 			code := data[offset]
-			simpleGlyph = font.SimpleFontGlyph{Code: code, Offset: offset}
-			if state.simpleFont.Encoding != nil {
-				simpleGlyph.GlyphName, simpleGlyph.HasGlyphName = state.simpleFont.Encoding.GlyphName(code)
-				simpleGlyph.Unicode, simpleGlyph.HasUnicode = state.simpleFont.Encoding.LookupUnicode(code, nil)
+			decoded := state.simpleFont.DecodeCodes(data[offset:offset+1], state.simpleFont.ToUnicode)
+			if len(decoded) != 1 {
+				return pageTextError(op, "simple-font character decoding failed")
 			}
-			if state.simpleFont.Widths != nil {
-				simpleGlyph.Width = state.simpleFont.Widths.Width(code)
-			}
+			simpleGlyph = decoded[0]
+			simpleGlyph.Offset = offset
 			hasSimpleGlyph = true
 			dx = (simpleGlyph.Width/1000*state.fontSize + state.charSpace) * state.horizontalScale
 			if code == 0x20 { dx += state.wordSpace * state.horizontalScale }
