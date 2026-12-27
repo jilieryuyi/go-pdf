@@ -106,6 +106,14 @@ func TestPointInStrokeRoundJoinFillsOnlyOuterSector(t *testing.T) {
 	}
 }
 
+func TestPointInStrokeRoundJoinRetainsNearCollinearTurn(t *testing.T) {
+	prev := strokeSegment{dx: 1, dy: 0}
+	next := strokeSegment{dx: 1, dy: 1e-13}
+	if !pointInStrokeJoin(geometry.Point{X: 0, Y: -0.5}, geometry.Point{}, prev, next, 1, LineJoinRound, 10) {
+		t.Fatal("round join discarded a representable near-collinear outer sector")
+	}
+}
+
 func TestRasterizePathStrokeMaskBudgetIncludesPathComplexity(t *testing.T) {
 	p:=lineStrokePath()
 	p.Contours[0].Points=[]geometry.Point{{X:0,Y:0},{X:1,Y:0},{X:1,Y:1},{X:2,Y:1}}
