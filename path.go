@@ -196,6 +196,9 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 			stroke:=op.Name=="S"||op.Name=="s"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			fill:=op.Name=="f"||op.Name=="F"||op.Name=="f*"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			evenOdd:=op.Name=="f*"||op.Name=="B*"||op.Name=="b*"
+			// The first clip establishes the baseline for the first trace
+			// record. Later clip paths are recorded against the previously
+			// active clip, then become active for subsequent paths.
 			clipSeeded := pendingClip && len(activeClips) == 0
 			if clipSeeded {
 				activeClips = append(activeClips, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
