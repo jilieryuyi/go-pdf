@@ -1554,3 +1554,11 @@ results while integer expansion rounds the final placed point. Precise
 placement rejects non-finite or excessive intermediate and final coordinates.
 A fuzz target exercises the signed F2Dot14 coefficient and design-unit input
 ranges, requiring every successful result to remain finite and bounded.
+
+
+Composite XY offsets are transformed by the component matrix only when
+SCALED_COMPONENT_OFFSET is set. UNSCALED_COMPONENT_OFFSET preserves the
+design-unit offset; when neither flag is present, this implementation uses
+the unscaled behavior for compatibility. ROUND_XY_TO_GRID rounds the resolved
+offset after optional scaling and before it is added to transformed points.
+Setting both offset-mode flags is rejected as malformed.
