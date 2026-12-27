@@ -4878,3 +4878,13 @@ No source implementation is considered integrated merely because it appears in t
 - Keep expanded composite point/contour totals and recursive component depth as a distinct follow-up requiring component graph expansion.
 - Add regressions for understated simple point/contour limits, understated composite component limits, and valid declared maxima.
 - Status: implementation, integration, tests, and documentation committed; full-suite execution awaits user confirmation.
+
+
+### 280. Validate recursive TrueType composite outline graphs
+
+- Resolve component references with memoized depth-first traversal and reject cyclic composite references.
+- Cross-check expanded composite point and contour totals against maxCompositePoints and maxCompositeContours.
+- Verify intrinsic nested component depth against maxComponentDepth, with an independent hard recursion ceiling.
+- Preserve direct component-count and instruction-byte checks from item 279; empty glyph references contribute zero outline points and contours.
+- Add regressions for self-reference cycles, understated depth, and expanded point/contour maxima.
+- Status: implementation, integration, regression tests, and documentation committed; full-suite execution awaits user confirmation.
