@@ -19,6 +19,8 @@ type ResolverOptions struct {
 	MaxCachedBytes              int64
 	MaxObjectStreamObjects      int
 	MaxDecodedObjectStreamBytes int64
+	// MaxConcurrentReads bounds simultaneous source ReaderAt calls. Values <= 0 use 64.
+	MaxConcurrentReads int
 }
 
 type cachedObject struct {
@@ -44,6 +46,7 @@ type ObjectResolver struct {
 	inflight   map[Reference]*resolveCall
 	lru        *list.List
 	cacheBytes int64
+	readSlots chan struct{}
 }
 
 // NewObjectResolver creates a bounded random-access resolver. The source must
@@ -70,6 +73,9 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	if opts.MaxCachedBytes <= 0 {
 		opts.MaxCachedBytes = 64 << 20
 	}
+	if opts.MaxConcurrentReads <= 0 {
+		opts.MaxConcurrentReads = 64
+	}
 	entries := make(map[uint32]XRefEntry, len(xref.Entries))
 	for number, entry := range xref.Entries {
 		entries[number] = entry
@@ -80,6 +86,7 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 		cache:    make(map[Reference]*list.Element),
 		inflight: make(map[Reference]*resolveCall),
 		lru:      list.New(),
+		readSlots: make(chan struct{}, opts.MaxConcurrentReads),
 	}, nil
 }
 
@@ -174,6 +181,24 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 	return object, resolveErr
 }
 
+// readAtContext limits simultaneous source reads and lets queued callers cancel.
+func (r *ObjectResolver) readAtContext(ctx context.Context, data []byte, offset int64) (int, error) {
+	select {
+	case r.readSlots <- struct{}{}:
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	}
+	defer func() { <-r.readSlots }()
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	n, err := r.source.ReadAt(data, offset)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return n, ctxErr
+	}
+	return n, err
+}
+
 func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset uint64) (IndirectObject, error) {
 	window := r.opts.InitialReadBytes
 	for {
@@ -181,7 +206,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			return IndirectObject{}, err
 		}
 		data := make([]byte, int(window))
-		n, readErr := r.source.ReadAt(data, int64(offset))
+		n, readErr := r.readAtContext(ctx, data, int64(offset))
 		if err := ctx.Err(); err != nil {
 			return IndirectObject{}, err
 		}
@@ -268,7 +293,7 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			return 0, err
 		}
 		data := make([]byte, int(window))
-		n, readErr := r.source.ReadAt(data, int64(entry.Offset))
+		n, readErr := r.readAtContext(ctx, data, int64(entry.Offset))
 		if err := ctx.Err(); err != nil {
 			return 0, err
 		}
