@@ -1667,3 +1667,8 @@ are rejected at this boundary because their paint color is supplied by the
 graphics state, not by the image dictionary. This layer does not resolve
 indirect objects or named color spaces and does not decode JPEG-family/JBIG2
 image codecs.
+
+
+The RGBA conversion path has a dedicated fuzz target. It feeds bounded arbitrary
+sample buffers and dimensions through validated gray-image layouts and checks
+that malformed lengths or sample contents return errors rather than panicking.
