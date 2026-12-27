@@ -24,3 +24,35 @@ func TestParseTrueTypeFontProgramRejectsInvalidPrograms(t *testing.T) {
 	data, _ := makeLocaFixture(0, []byte{0,0, 0,0, 0,0, 0,0}, 0)
 	if _, err := ParseTrueTypeFontProgram(data, SFNTOptions{MaxDirectoryBytes: 12}); err == nil { t.Fatal("expected SFNT directory budget rejection") }
 }
+
+
+func TestParseTrueTypeFontProgramEnforcesProgramByteBudget(t *testing.T) {
+	data, _ := makeLocaFixture(0, []byte{0, 0, 0, 0, 0, 0, 0, 0}, 0)
+	if _, err := ParseTrueTypeFontProgram(data, SFNTOptions{MaxFontProgramBytes: int64(len(data) - 1)}); err == nil {
+		t.Fatal("expected embedded font program byte budget rejection")
+	}
+	program, err := ParseTrueTypeFontProgram(data, SFNTOptions{MaxFontProgramBytes: int64(len(data))})
+	if err != nil {
+		t.Fatalf("program exactly at byte budget should be accepted: %v", err)
+	}
+	if got := len(program.Bytes()); got != len(data) {
+		t.Fatalf("retained program length = %d; want %d", got, len(data))
+	}
+}
+
+func FuzzParseTrueTypeFontProgram(f *testing.F) {
+	valid, _ := makeLocaFixture(0, []byte{0, 0, 0, 0, 0, 0, 0, 0}, 0)
+	f.Add(valid)
+	f.Add([]byte{})
+	f.Add([]byte("not a font"))
+	f.Fuzz(func(t *testing.T, data []byte) {
+		program, err := ParseTrueTypeFontProgram(data, SFNTOptions{MaxFontProgramBytes: 1 << 20})
+		if err == nil && program != nil {
+			if program.Metrics == nil || program.Loca == nil {
+				t.Fatal("successful parse returned incomplete font program indexes")
+			}
+			program.GlyphIDForUnicode(rune(65))
+			program.Bytes()
+		}
+	})
+}
