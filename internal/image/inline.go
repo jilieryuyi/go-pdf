@@ -150,12 +150,15 @@ func inlineColorSpace(value syntax.Object) (string, int, error) {
 	if !ok || math.IsNaN(float64(hivalNumber)) || math.IsInf(float64(hivalNumber), 0) || float64(hivalNumber) < 0 || float64(hivalNumber) > 255 || math.Trunc(float64(hivalNumber)) != float64(hivalNumber) {
 		return "", 0, fmt.Errorf("Indexed hival must be an integer from 0 through 255")
 	}
-	if _, ok := array[3].(syntax.String); !ok { return "", 0, fmt.Errorf("Indexed lookup must be a string") }
-	if _, _, err := deviceColorSpace(string(base)); err != nil {
-		return "", 0, fmt.Errorf("Indexed base: %w", err)
-	} else {
-		return "Indexed", 1, nil
+	lookup, ok := array[3].(syntax.String)
+	if !ok { return "", 0, fmt.Errorf("Indexed lookup must be a string") }
+	_, baseComponents, err := deviceColorSpace(string(base))
+	if err != nil { return "", 0, fmt.Errorf("Indexed base: %w", err) }
+	requiredLookupBytes := (int(float64(hivalNumber)) + 1) * baseComponents
+	if len(lookup) < requiredLookupBytes {
+		return "", 0, fmt.Errorf("Indexed lookup has %d bytes, need at least %d", len(lookup), requiredLookupBytes)
 	}
+	return "Indexed", 1, nil
 }
 
 func deviceColorSpace(name string) (string, int, error) {
