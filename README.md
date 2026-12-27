@@ -429,3 +429,12 @@ TrueType font support includes bounded random-access reads for individual
 SFNT table ranges and an initial simple-glyph decoder that returns contour
 endpoints, design-unit points, and on-curve flags. Composite glyph expansion
 and conversion to renderable quadratic paths remain in progress.
+
+
+### TrueType quadratic outline paths
+
+Decoded simple glyph contours can be converted with `TrueTypeGlyphPath` into
+backend-neutral move, line, quadratic Bézier, and close segments. The converter
+implements implied on-curve midpoint rules for adjacent off-curve points and
+keeps coordinates in font design units. Composite glyph expansion and direct
+renderer integration remain in progress.
