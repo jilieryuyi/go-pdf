@@ -10,6 +10,7 @@ import (
 // Zero values are replaced by conservative defaults by DefaultLimits.
 type Limits struct {
 	MaxFileBytes       int64
+	MaxReadBytes       int64
 	MaxObjects         int64
 	MaxDecodedBytes    int64
 	MaxCachedBytes     int64
@@ -21,7 +22,7 @@ type Limits struct {
 
 func DefaultLimits() Limits {
 	return Limits{
-		MaxFileBytes: 1 << 30, MaxObjects: 2_000_000,
+		MaxFileBytes: 1 << 30, MaxReadBytes: 64 << 20, MaxObjects: 2_000_000,
 		MaxDecodedBytes: 512 << 20, MaxCachedBytes: 128 << 20,
 		MaxImagePixels: 100_000_000, MaxRecursionDepth: 128,
 		MaxTempBytes: 4 << 30, MaxConcurrentTasks: 4,
@@ -31,6 +32,7 @@ func DefaultLimits() Limits {
 func (l Limits) normalized() Limits {
 	d := DefaultLimits()
 	if l.MaxFileBytes <= 0 { l.MaxFileBytes = d.MaxFileBytes }
+	if l.MaxReadBytes <= 0 { l.MaxReadBytes = d.MaxReadBytes }
 	if l.MaxObjects <= 0 { l.MaxObjects = d.MaxObjects }
 	if l.MaxDecodedBytes <= 0 { l.MaxDecodedBytes = d.MaxDecodedBytes }
 	if l.MaxCachedBytes <= 0 { l.MaxCachedBytes = d.MaxCachedBytes }
@@ -117,6 +119,7 @@ func (b *Budget) ActiveTasks() int {
 func (b *Budget) limit(kind string) int64 {
 	switch kind {
 	case "file_bytes": return b.limits.MaxFileBytes
+	case "read_bytes": return b.limits.MaxReadBytes
 	case "objects": return b.limits.MaxObjects
 	case "decoded_bytes": return b.limits.MaxDecodedBytes
 	case "cache_bytes": return b.limits.MaxCachedBytes
