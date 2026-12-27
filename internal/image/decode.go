@@ -60,6 +60,9 @@ func ParseInlineFilters(dictionary syntax.Dictionary) ([]content.Filter, error) 
 	case syntax.Null:
 		return filters, nil
 	case syntax.Dictionary:
+		if len(filters) == 0 {
+			return nil, fmt.Errorf("inline image DecodeParms requires a Filter")
+		}
 		params[0] = value
 	case syntax.Array:
 		if len(value) != len(filters) {
