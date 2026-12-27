@@ -44,8 +44,8 @@ type strokeSegment struct {
 // coverage mask. StrokeWidth, contours, and dash values are in default user
 // space; transform maps them to target space. The current implementation
 // supports solid strokes and PDF Butt/Round/ProjectingSquare caps plus
-// Miter/Round/Bevel joins. Non-empty dash patterns are rejected explicitly
-// until dash segmentation is implemented.
+// Miter/Round/Bevel joins. Dash arrays are split into bounded on-runs
+// before segment and join coverage is evaluated.
 func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, options StrokeRasterOptions, dst []byte) error {
 	if tile.X < 0 || tile.Y < 0 || tile.Width <= 0 || tile.Height <= 0 {
 		return fmt.Errorf("tile has invalid target rectangle")
@@ -339,14 +339,16 @@ func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []floa
 					current=appendStrokeDashPoint(current,end)
 				}
 				position=endPosition
-				state.remaining-=step
-				if state.remaining<=math.Max(1,length)*1e-14 {
+				reachesDashBoundary:=step>=state.remaining
+				if reachesDashBoundary {
 					wasOn:=state.on
 					state.advance()
 					if wasOn && !state.on && len(current)>1 {
 						runs=append(runs,current)
 						current=nil
 					}
+				} else {
+					state.remaining-=step
 				}
 			}
 		}
