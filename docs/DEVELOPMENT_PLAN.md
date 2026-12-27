@@ -3784,3 +3784,8 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Cover phase offsets at the start, inside on/off intervals, exact pattern boundaries, and positive/negative whole-period equivalents.
 - Assert the generated on-interval endpoints, not merely that output is non-empty.
 - Verify each independent subpath restarts from the declared dash phase rather than inheriting the previous contour's accumulated distance.
+
+## 168. Correct closed-seam dash phase regression expectation
+
+- Correct the seam test's expected first point to match the phase-consistent traversal around the full closed contour.
+- Preserve the algorithm and the independently verified seam merge ordering; this is a test expectation correction, not a rasterization behavior change.
