@@ -9,7 +9,11 @@ import (
 	"sync"
 )
 
-const maxConcurrentSourceReads = 1024
+const (
+	maxConcurrentSourceReads = 1024
+	maxConcurrentSourceReadBytes = int64(1 << 30)
+	defaultConcurrentSourceReadBytes = int64(64 << 20)
+)
 
 // ResolverOptions bounds per-object reads and the number and estimated
 // retained size of parsed objects in the cache.
@@ -24,6 +28,9 @@ type ResolverOptions struct {
 	// MaxConcurrentReads bounds simultaneous source ReaderAt calls. Values <= 0 use 64;
 	// values above maxConcurrentSourceReads are rejected to prevent oversized semaphore allocation.
 	MaxConcurrentReads int
+	// MaxConcurrentReadBytes bounds aggregate bytes allocated for simultaneous ReaderAt calls.
+	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
+	MaxConcurrentReadBytes int64
 }
 
 type cachedObject struct {
@@ -50,6 +57,7 @@ type ObjectResolver struct {
 	lru        *list.List
 	cacheBytes int64
 	readSlots  chan struct{}
+	readBudget *sourceReadBudget
 }
 
 // NewObjectResolver creates a bounded random-access resolver. The source must
@@ -82,6 +90,15 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	if opts.MaxConcurrentReads > maxConcurrentSourceReads {
 		return nil, fmt.Errorf("maximum concurrent source reads %d exceeds hard limit %d", opts.MaxConcurrentReads, maxConcurrentSourceReads)
 	}
+	if opts.MaxConcurrentReadBytes <= 0 {
+		opts.MaxConcurrentReadBytes = defaultConcurrentSourceReadBytes
+	}
+	if opts.MaxConcurrentReadBytes > maxConcurrentSourceReadBytes {
+		return nil, fmt.Errorf("maximum concurrent source read bytes %d exceeds hard limit %d", opts.MaxConcurrentReadBytes, maxConcurrentSourceReadBytes)
+	}
+	if opts.InitialReadBytes > opts.MaxConcurrentReadBytes {
+		return nil, fmt.Errorf("initial read window %d exceeds concurrent source read byte budget %d", opts.InitialReadBytes, opts.MaxConcurrentReadBytes)
+	}
 	entries := make(map[uint32]XRefEntry, len(xref.Entries))
 	for number, entry := range xref.Entries {
 		entries[number] = entry
@@ -93,6 +110,7 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 		inflight: make(map[Reference]*resolveCall),
 		lru:      list.New(),
 		readSlots: make(chan struct{}, opts.MaxConcurrentReads),
+		readBudget: newSourceReadBudget(opts.MaxConcurrentReadBytes),
 	}, nil
 }
 
@@ -187,23 +205,72 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 	return object, resolveErr
 }
 
-// readAtContext limits simultaneous source reads and lets queued callers cancel.
-func (r *ObjectResolver) readAtContext(ctx context.Context, data []byte, offset int64) (int, error) {
+// readAtWindowContext reserves aggregate read memory before allocating the buffer.
+func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, offset int64) ([]byte, int, error) {
+	if size <= 0 || size > int64(^uint(0)>>1) {
+		return nil, 0, fmt.Errorf("invalid source read window %d", size)
+	}
 	select {
 	case r.readSlots <- struct{}{}:
 	case <-ctx.Done():
-		return 0, ctx.Err()
+		return nil, 0, ctx.Err()
 	}
 	defer func() { <-r.readSlots }()
-	if err := ctx.Err(); err != nil {
-		return 0, err
+	if err := r.readBudget.acquire(ctx, size); err != nil {
+		return nil, 0, err
 	}
+	defer r.readBudget.release(size)
+	if err := ctx.Err(); err != nil {
+		return nil, 0, err
+	}
+	data := make([]byte, int(size))
 	n, err := r.source.ReadAt(data, offset)
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return n, ctxErr
+		return nil, n, ctxErr
 	}
-	return n, err
+	return data, n, err
 }
+
+type sourceReadBudget struct {
+	mu sync.Mutex
+	used int64
+	limit int64
+	changed chan struct{}
+}
+
+func newSourceReadBudget(limit int64) *sourceReadBudget {
+	return &sourceReadBudget{limit: limit, changed: make(chan struct{})}
+}
+
+func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
+	if size <= 0 || size > b.limit {
+		return fmt.Errorf("source read window %d exceeds aggregate byte budget %d", size, b.limit)
+	}
+	for {
+		if err := ctx.Err(); err != nil { return err }
+		b.mu.Lock()
+		if b.used <= b.limit-size {
+			b.used += size
+			b.mu.Unlock()
+			return nil
+		}
+		changed := b.changed
+		b.mu.Unlock()
+		select {
+		case <-ctx.Done(): return ctx.Err()
+		case <-changed:
+		}
+	}
+}
+
+func (b *sourceReadBudget) release(size int64) {
+	b.mu.Lock()
+	b.used -= size
+	close(b.changed)
+	b.changed = make(chan struct{})
+	b.mu.Unlock()
+}
+
 
 func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset uint64) (IndirectObject, error) {
 	window := r.opts.InitialReadBytes
@@ -211,8 +278,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		if err := ctx.Err(); err != nil {
 			return IndirectObject{}, err
 		}
-		data := make([]byte, int(window))
-		n, readErr := r.readAtContext(ctx, data, int64(offset))
+		data, n, readErr := r.readAtWindowContext(ctx, window, int64(offset))
 		if err := ctx.Err(); err != nil {
 			return IndirectObject{}, err
 		}
@@ -298,8 +364,7 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		if err := ctx.Err(); err != nil {
 			return 0, err
 		}
-		data := make([]byte, int(window))
-		n, readErr := r.readAtContext(ctx, data, int64(entry.Offset))
+		data, n, readErr := r.readAtWindowContext(ctx, window, int64(entry.Offset))
 		if err := ctx.Err(); err != nil {
 			return 0, err
 		}

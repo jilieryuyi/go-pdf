@@ -572,3 +572,34 @@ func TestNewObjectResolverDefaultsConcurrentReadLimit(t *testing.T) {
 		t.Fatalf("default read-slot capacity = %d, want 64", cap(resolver.readSlots))
 	}
 }
+
+
+func TestNewObjectResolverRejectsReadWindowLargerThanAggregateBudget(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes: 8 << 10,
+		MaxConcurrentReadBytes: 4 << 10,
+	})
+	if err == nil || !strings.Contains(err.Error(), "initial read window") {
+		t.Fatalf("constructor error = %v, want initial-window budget error", err)
+	}
+}
+
+func TestSourceReadBudgetWaitsAndHonorsCancellation(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil { t.Fatal(err) }
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- budget.acquire(ctx, 1) }()
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) { t.Fatalf("waiting acquire error = %v, want context.Canceled", err) }
+	budget.release(8)
+	if err := budget.acquire(context.Background(), 8); err != nil { t.Fatalf("budget was not released: %v", err) }
+	budget.release(8)
+}
+
+func TestSourceReadBudgetRejectsSingleWindowOverBudget(t *testing.T) {
+	budget := newSourceReadBudget(4)
+	err := budget.acquire(context.Background(), 5)
+	if err == nil || !strings.Contains(err.Error(), "exceeds aggregate byte budget") { t.Fatalf("acquire error = %v, want over-budget error", err) }
+}

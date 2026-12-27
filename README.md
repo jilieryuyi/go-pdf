@@ -259,3 +259,14 @@ calls (default 64). Values above 1,024 are rejected at resolver construction
 to keep semaphore allocation bounded. This limit covers ordinary indirect
 object reads and indirect stream-length lookups; parsing remains concurrent
 after a source read completes.
+
+
+### Aggregate concurrent source-read memory budget
+
+ResolverOptions.MaxConcurrentReadBytes defaults to 64 MiB and limits the
+aggregate allocation size of buffers used by simultaneous ReaderAt calls.
+The resolver reserves bytes before allocating a read buffer and releases the
+reservation after the synchronous source read. Values above 1 GiB are rejected.
+This is separate from MaxConcurrentReads (default 64) and MaxObjectBytes
+(default 16 MiB); parsed objects and retained streams remain subject to their
+own cache and object budgets.

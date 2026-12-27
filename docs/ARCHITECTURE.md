@@ -343,3 +343,15 @@ continues to restore the saved clip set.
 Values above 1,024 are rejected during resolver construction. The ceiling keeps
 a caller-supplied option from causing an unexpectedly large semaphore
 allocation; it does not limit independent parsing work after each read returns.
+
+
+## Aggregate concurrent source-read memory budget
+
+ResolverOptions.MaxConcurrentReadBytes defaults to 64 MiB and caps the aggregate
+size of buffers allocated for simultaneous source ReaderAt calls. The resolver
+reserves the requested window before allocating its buffer and releases the
+reservation after the synchronous read completes. The option is capped at 1 GiB;
+a configured initial read window larger than the budget is rejected during
+construction, and a later progressive window that cannot fit the budget fails
+explicitly. This budget covers active source-I/O buffers; parsed objects and
+retained streams remain governed by object/cache budgets.

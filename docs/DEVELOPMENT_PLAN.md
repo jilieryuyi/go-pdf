@@ -3164,3 +3164,14 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Add regression tests for the hard-limit rejection and the default semaphore capacity.
 - The limit applies to simultaneous source `ReaderAt` calls; it does not serialize parsing after a read completes.
 - Run `go test ./... -json -timeout=300s`, `go test -race ./...`, and `go vet ./...` before treating this batch as validated.
+
+
+## 96. Bound aggregate concurrent source-read buffer allocation
+
+- Add ResolverOptions.MaxConcurrentReadBytes, default 64 MiB, with a hard configuration ceiling of 1 GiB.
+- Reserve requested read-window bytes before allocating each ReaderAt buffer; waiters observe context cancellation and reservations are released after the synchronous read.
+- Keep the existing concurrent-read count limit as a separate guard against excessive in-flight calls.
+- Reject an initial read window larger than the aggregate budget at construction and reject later progressive windows that cannot fit the configured budget.
+- Add regression tests for invalid configuration, cancellation while waiting for budget, correct reservation release, and oversized individual windows.
+- The budget covers active source-I/O buffers, not parsed objects or caller-retained values; those remain subject to object and cache budgets.
+- Run the full test suite, race detector, and vet before treating this batch as validated.
