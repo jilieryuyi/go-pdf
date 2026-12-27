@@ -14,8 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Keep the blocking validation matrix small while the runner queue is unstable.
-        os: [ubuntu-latest]
+        # Validate the supported Go baseline on Linux and the primary Windows developer platform.
+        os: [ubuntu-latest, windows-latest]
         go: ['1.23.x']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
