@@ -4225,4 +4225,4 @@ No source implementation is considered integrated merely because it appears in t
 - Reject invalid point matches and transformed coordinates outside the supported int16 design-unit representation.
 - Make expanded composite output directly consumable by the existing quadratic path converter.
 - Defer fractional transformed point retention, TrueType hint execution, USE_MY_METRICS integration, and direct PDF renderer painting. Composite glyph trailing alignment is restricted to a single zero byte, with positive and negative fixtures.
-- Status: implementation and focused fixtures committed; full Go test execution awaits user confirmation.
+- Status: implementation and focused fixtures committed; this change's Go test execution has not been run in the current remote-editing session.
