@@ -101,6 +101,11 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 				pattern[i] = item.Number
 			}
 			if len(pattern)%2 != 0 { return nil, graphicsError(operation, "dash array must contain an even number of entries") }
+			if len(pattern) != 0 {
+				allZero := true
+				for _, value := range pattern { if value != 0 { allZero = false; break } }
+				if allZero { return nil, graphicsError(operation, "non-empty dash array must contain a positive value") }
+			}
 			phase := operation.Operands[1].Number
 			if phase < 0 { return nil, graphicsError(operation, "dash phase must be non-negative") }
 			state.dashPattern, state.dashPhase = pattern, phase
@@ -111,6 +116,9 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
 			if values[0] < 0 || values[0] > 100 { return nil, graphicsError(operation, "flatness must be between 0 and 100") }
 			state.flatness = values[0]
+		case "SA":
+			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentBoolean { return nil, graphicsError(operation, "stroke adjustment requires one boolean") }
+			state.strokeAdjustment = operation.Operands[0].Boolean
 		case "gs":
 			// External ExtGState resources are resolved by the resource interpreter stage.
 			continue
