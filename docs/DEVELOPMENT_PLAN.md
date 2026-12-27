@@ -4346,3 +4346,11 @@ No source implementation is considered integrated merely because it appears in t
 - Retain page transform and a zero-area origin bound without claiming visible geometry.
 - Add regression coverage for metadata, source-code ownership, empty segments, paint flags, bounds, and transform.
 - Status: implementation, focused tests, and architecture documentation committed; run the full Go suite after synchronization.
+
+### 219. Convert quadratic glyph outlines for path raster backends
+
+- Add a bounded adapter from backend-neutral quadratic `display.Glyph` commands to the existing flattened `display.Path` representation.
+- Preserve fill/stroke intent and contour boundaries; leave stroke style sourced from the active PDF graphics state rather than inventing glyph-local style.
+- Flatten quadratic segments with a caller-selected geometric tolerance, finite-coordinate validation, a subdivision-depth ceiling, and an aggregate output-edge budget.
+- Reject malformed contour sequencing, non-finite geometry, unsupported segment kinds, and exhausted budgets instead of returning partial geometry.
+- Status: implementation and focused regression tests committed; full Go suite and race/vet checks have not been run in this GitHub-only editing session.
