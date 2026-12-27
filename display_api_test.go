@@ -205,10 +205,10 @@ func TestGlyphPaintForRenderingMode(t *testing.T) {
 		{mode: 1, stroke: true},
 		{mode: 2, fill: true, stroke: true},
 		{mode: 3},
-		{mode: 4, unsupported: true},
-		{mode: 5, unsupported: true},
-		{mode: 6, unsupported: true},
-		{mode: 7, unsupported: true},
+		{mode: 4, fill: true},
+		{mode: 5, stroke: true},
+		{mode: 6, fill: true, stroke: true},
+		{mode: 7},
 	}
 	for _, tc := range cases {
 		fill, stroke, err := glyphPaintForRenderingMode(tc.mode)
@@ -294,6 +294,40 @@ func TestPageGlyphStrokeStyleRejectsOverflow(t *testing.T) {
 	}
 	if _, _, _, err := pageGlyphStrokeStyle(event); err == nil {
 		t.Fatal("expected transformed stroke width overflow to be rejected")
+	}
+}
+
+func TestAppendTextClipCommandCreatesDeferredClipPath(t *testing.T) {
+	contours := []display.Contour{
+		{Points: []geometry.Point{{X: 0, Y: 0}, {X: 10, Y: 0}, {X: 10, Y: 10}}, Closed: true},
+		{Points: []geometry.Point{{X: 20, Y: 20}, {X: 30, Y: 20}, {X: 30, Y: 30}}, Closed: true},
+	}
+	bounds := geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 30, Y: 30}}
+	transform := geometry.Matrix{A: 2, D: 2, E: 5, F: 7}
+	list := &display.List{}
+	appendTextClipCommand(list, contours, bounds, transform)
+	if list.Len() != 1 {
+		t.Fatalf("command count = %d, want 1", list.Len())
+	}
+	command := list.Commands[0]
+	if command.Kind != display.KindPath || command.Path == nil || !command.Path.Clip {
+		t.Fatalf("text clip command = %#v", command)
+	}
+	if command.Path.ClipEvenOdd || len(command.Path.Contours) != 2 {
+		t.Fatalf("text clip winding/contours = %#v", command.Path)
+	}
+	if command.Bounds != bounds || command.Transform != transform {
+		t.Fatalf("clip bounds/transform = %#v / %#v", command.Bounds, command.Transform)
+	}
+}
+
+func TestDisplayContourSegmentCountIncludesImplicitClosure(t *testing.T) {
+	contours := []display.Contour{
+		{Points: []geometry.Point{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}}, Closed: true},
+		{Points: []geometry.Point{{X: 2, Y: 2}, {X: 3, Y: 2}}, Closed: false},
+	}
+	if got := displayContourSegmentCount(contours); got != 4 {
+		t.Fatalf("segment count = %d, want 4", got)
 	}
 }
 
