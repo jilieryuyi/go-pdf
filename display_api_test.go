@@ -170,7 +170,7 @@ func TestPageGlyphOutlineTransformComposesTextAndGraphicsMatrices(t *testing.T) 
 	got := pageGlyphOutlineTransform(event)
 	// Horizontal scaling acts on the glyph's local X axis before the
 	// text and graphics matrices. With a 90-degree text rotation, that
-		// local axis maps to device Y, so B must be scaled as well as A.
+	// local axis maps to device Y, so B must be scaled as well as A.
 	if got.A != 0 || got.B != 1.5 || got.C != -2 || got.D != 0 || got.E != 17 || got.F != 19 {
 		t.Fatalf("glyph transform = %#v", got)
 	}
