@@ -3690,3 +3690,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Add a raster-level regression for the join at the first vertex of a closed contour.
 - Choose a sample in the outer round-join sector that neither adjacent segment body covers, proving the closing seam is included.
 - Preserve open-contour cap behavior and existing closed-contour indexing.
+
+
+## 156. Bound aggregate stroke-raster geometry memory
+
+- Add an independent aggregate geometry-element budget for stroke path contours, active clip descriptors, clip contours, and their points.
+- Charge empty contour descriptors so descriptor-heavy inputs cannot bypass the budget.
+- Validate the complete aggregate before copying geometry or clearing the destination mask.
+- Keep geometry-memory accounting independent from per-sample predicate-work accounting.
+- Add regression tests for aggregate path/clip overflow, empty-contour floods, destination atomicity, and caller-raised limits.
