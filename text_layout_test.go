@@ -102,3 +102,44 @@ func FuzzAppendPageTextGlyphsIdentityH(f *testing.F) {
 		}
 	})
 }
+
+func TestAttachTextGlyphGraphicsStateUsesLatestSnapshot(t *testing.T) {
+	dash := []float64{4, 2}
+	events := []TextGlyphEvent{{Offset: 5}, {Offset: 10}, {Offset: 15}}
+	states := []GraphicsStateEvent{
+		{Offset: 2, LineWidth: 1, LineCap: 0, LineJoin: 0, MiterLimit: 10},
+		{Offset: 8, LineWidth: 3, LineCap: 1, LineJoin: 2, MiterLimit: 6, DashPattern: dash, DashPhase: 1},
+		// Represents the restored state after Q.
+		{Offset: 13, LineWidth: 1, LineCap: 0, LineJoin: 0, MiterLimit: 10},
+	}
+	attachTextGlyphGraphicsState(events, states)
+	if events[0].StrokeWidth != 1 || events[0].LineCap != 0 || events[0].MiterLimit != 10 {
+		t.Fatalf("first glyph state = %#v", events[0])
+	}
+	if events[1].StrokeWidth != 3 || events[1].LineCap != 1 || events[1].LineJoin != 2 ||
+		events[1].MiterLimit != 6 || events[1].DashPhase != 1 {
+		t.Fatalf("nested graphics state not captured: %#v", events[1])
+	}
+	if len(events[1].DashPattern) != 2 || events[1].DashPattern[0] != 4 {
+		t.Fatalf("dash pattern = %v", events[1].DashPattern)
+	}
+	dash[0] = 99
+	if events[1].DashPattern[0] != 4 {
+		t.Fatal("glyph event aliases mutable graphics-state dash storage")
+	}
+	if events[2].StrokeWidth != 1 || events[2].LineCap != 0 || events[2].LineJoin != 0 ||
+		events[2].MiterLimit != 10 || len(events[2].DashPattern) != 0 {
+		t.Fatalf("restored graphics state not captured: %#v", events[2])
+	}
+}
+
+func TestAttachTextGlyphGraphicsStateUsesPDFDefaults(t *testing.T) {
+	events := []TextGlyphEvent{{Offset: 1}}
+	attachTextGlyphGraphicsState(events, nil)
+	got := events[0]
+	if got.StrokeWidth != 1 || got.LineCap != 0 || got.LineJoin != 0 ||
+		got.MiterLimit != 10 || got.DashPhase != 0 || len(got.DashPattern) != 0 {
+		t.Fatalf("default stroke state = %#v", got)
+	}
+}
+
