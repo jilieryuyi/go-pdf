@@ -504,3 +504,6 @@ Fill raster regression tests verify coverage invariance for repeated contour ver
 
 
 Affine fill-raster regression tests compare fill and active-clip coverage under non-uniform scaling, rotation, reflection, and shear to ensure both use the same transformed sample coordinates.
+
+
+Stroke dash-array entries also consume the aggregate stroke geometry budget. This bounds the cost of scanning large patterns and skipping zero-length dash/gap entries, including on empty paths.
