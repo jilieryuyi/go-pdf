@@ -219,7 +219,7 @@ func (f *SFNT) ReadTableRange(tag string, offset, length, maxBytes int64) ([]byt
 		return nil, fmt.Errorf("SFNT table %q not found", tag)
 	}
 	if offset < 0 || length < 0 || offset > int64(table.Length) || length > int64(table.Length)-offset {
-		return nil, fmt.Errorf("SFNT table %q range [%d,%d) is outside table length %d", tag, offset, offset+length, table.Length)
+		return nil, fmt.Errorf("SFNT table %q range offset %d length %d is outside table length %d", tag, offset, length, table.Length)
 	}
 	limit := f.maxTableSize
 	if maxBytes > 0 && maxBytes < limit {
