@@ -250,6 +250,8 @@ func ParseCMap(data []byte, opts CMapOptions) (*CMap, error) {
 	sort.Slice(c.uRanges, func(i,j int) bool { if len(c.uRanges[i].low)!=len(c.uRanges[j].low) { return len(c.uRanges[i].low)<len(c.uRanges[j].low) }; return c.uRanges[i].low<c.uRanges[j].low })
 	sort.Slice(c.cidRanges, func(i,j int) bool { if len(c.cidRanges[i].low)!=len(c.cidRanges[j].low) { return len(c.cidRanges[i].low)<len(c.cidRanges[j].low) }; return c.cidRanges[i].low<c.cidRanges[j].low })
 	if err := validateRanges(c.uRanges, c.cidRanges); err != nil { return nil, err }
+	if err := validatePointRangeOverlaps(c.unicode, c.uRanges, "Unicode"); err != nil { return nil, err }
+	if err := validatePointRangeOverlaps(c.cids, c.cidRanges, "CID"); err != nil { return nil, err }
 	return c, nil
 }
 
@@ -313,3 +315,27 @@ func validateRanges(unicodeRanges []unicodeRange, cidRanges []cidRange) error {
 	for i:=1;i<len(cidRanges);i++ { a,b:=cidRanges[i-1],cidRanges[i];if len(a.low)==len(b.low)&&a.high>=b.low{return fmt.Errorf("overlapping cidrange source intervals")} }
 	return nil
 }
+
+// validatePointRangeOverlaps rejects a source code that is declared both as
+// an individual mapping and as part of a range. Such ambiguity otherwise
+// makes lookup depend on implementation precedence rather than the CMap data.
+func validatePointRangeOverlaps[V any](points map[string]V, ranges []unicodeRange, label string) error {
+	keys := make([]string, 0, len(points))
+	for key := range points { keys = append(keys, key) }
+	sort.Strings(keys)
+	for _, key := range keys {
+		i := sort.Search(len(ranges), func(i int) bool {
+			return len(ranges[i].low) > len(key) ||
+				(len(ranges[i].low) == len(key) && ranges[i].low > key)
+		})
+		for _, candidate := range []int{i-1, i} {
+			if candidate < 0 || candidate >= len(ranges) { continue }
+			r := ranges[candidate]
+			if len(key) == len(r.low) && key >= r.low && key <= r.high {
+				return fmt.Errorf("%s source %x overlaps a range mapping", label, []byte(key))
+			}
+		}
+	}
+	return nil
+}
+
