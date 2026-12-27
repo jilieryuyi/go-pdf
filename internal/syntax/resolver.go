@@ -32,6 +32,9 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	if opts.MaxObjectBytes <= 0 { opts.MaxObjectBytes = 16 << 20 }
 	if opts.MaxObjectBytes > int64(^uint(0)>>1) { opts.MaxObjectBytes = int64(^uint(0)>>1) }
 	if opts.MaxCachedObjects <= 0 { opts.MaxCachedObjects = 4096 }
+	entries := make(map[uint32]XRefEntry, len(xref.Entries))
+	for number, entry := range xref.Entries { entries[number] = entry }
+	xref.Entries = entries
 	return &ObjectResolver{
 		source: source, size: size, xref: xref, opts: opts,
 		cache: make(map[Reference]IndirectObject),
@@ -39,7 +42,8 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 }
 
 // Resolve reads, parses, and identity-checks one indirect object. Results are
-// cached by object number and generation; cache growth is bounded.
+// cached by object number and generation; cache growth is bounded. Returned
+// values (including Stream.Data) must be treated as read-only.
 func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -70,8 +74,13 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	if uint64(object.End) > uint64(n) {
 		return IndirectObject{}, fmt.Errorf("object %d parsed range exceeds read window", ref.ObjectNumber)
 	}
-	object.Offset += int(entry.Offset)
-	object.End += int(entry.Offset)
+	base := int(entry.Offset)
+	maxInt := int(^uint(0) >> 1)
+	if object.Offset > maxInt-base || object.End > maxInt-base {
+		return IndirectObject{}, fmt.Errorf("object %d source range exceeds platform integer range", ref.ObjectNumber)
+	}
+	object.Offset += base
+	object.End += base
 	if len(r.cache) < r.opts.MaxCachedObjects { r.cache[ref] = object }
 	return object, nil
 }
