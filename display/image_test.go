@@ -1,0 +1,67 @@
+package display
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+func TestNewRGBAImageCopiesPixelStorage(t *testing.T) {
+	input := []byte{10,20,30,255}
+	image, err := NewRGBAImage(1, 1, input)
+	if err != nil { t.Fatal(err) }
+	input[0] = 99
+	dst := []byte{0,0,0,0}
+	if err := RasterizeImageRGBA(dst, image, geometry.Identity(), Tile{Width:1, Height:1}); err != nil { t.Fatal(err) }
+	if !bytes.Equal(dst, []byte{10,20,30,255}) { t.Fatalf("pixels=%v, source mutation leaked", dst) }
+	if image.Width() != 1 || image.Height() != 1 { t.Fatalf("image size=%dx%d", image.Width(), image.Height()) }
+}
+
+func TestRasterizeImageRGBAHonorsTileOffsetAndAffineTransform(t *testing.T) {
+	image, err := NewRGBAImage(2, 1, []byte{255,0,0,255, 0,255,0,255})
+	if err != nil { t.Fatal(err) }
+	// Image pixels are doubled in target space and translated by (1,0).
+	transform := geometry.Matrix{A:2, D:2, E:1}
+	dst := make([]byte, 3*4)
+	if err := RasterizeImageRGBA(dst, image, transform, Tile{X:1, Y:0, Width:3, Height:1}); err != nil { t.Fatal(err) }
+	want := []byte{255,0,0,255, 255,0,0,255, 0,255,0,255}
+	if !bytes.Equal(dst, want) { t.Fatalf("pixels=%v, want %v", dst, want) }
+}
+
+func TestRasterizeImageRGBACompositesStraightAlpha(t *testing.T) {
+	image, err := NewRGBAImage(1, 1, []byte{255,0,0,128})
+	if err != nil { t.Fatal(err) }
+	dst := []byte{0,0,255,255}
+	if err := RasterizeImageRGBA(dst, image, geometry.Identity(), Tile{Width:1, Height:1}); err != nil { t.Fatal(err) }
+	if !bytes.Equal(dst, []byte{128,0,127,255}) { t.Fatalf("source-over pixel=%v", dst) }
+}
+
+func TestRasterizeImageRGBALeavesOutsidePixelsUnchanged(t *testing.T) {
+	image, err := NewRGBAImage(1, 1, []byte{1,2,3,255})
+	if err != nil { t.Fatal(err) }
+	dst := []byte{9,8,7,6, 5,4,3,2}
+	if err := RasterizeImageRGBA(dst, image, geometry.Identity(), Tile{X:1, Y:0, Width:2, Height:1}); err != nil { t.Fatal(err) }
+	if !bytes.Equal(dst, []byte{9,8,7,6, 5,4,3,2}) { t.Fatalf("outside pixels changed: %v", dst) }
+}
+
+func TestRasterizeImageRGBARejectsInvalidInputsWithoutMutation(t *testing.T) {
+	image, err := NewRGBAImage(1, 1, []byte{1,2,3,255})
+	if err != nil { t.Fatal(err) }
+	dst := []byte{7,7,7,7}
+	if err := RasterizeImageRGBA(dst, image, geometry.Matrix{}, Tile{Width:1, Height:1}); err == nil { t.Fatal("singular transform accepted") }
+	if !bytes.Equal(dst, []byte{7,7,7,7}) { t.Fatalf("destination changed on validation error: %v", dst) }
+	if _, err := NewRGBAImage(1, 1, []byte{1,2,3}); err == nil { t.Fatal("short image data accepted") }
+	if _, err := NewRGBAImage(0, 1, nil); err == nil { t.Fatal("zero image width accepted") }
+	if err := RasterizeImageRGBA(dst[:3], image, geometry.Identity(), Tile{Width:1, Height:1}); err == nil { t.Fatal("short destination accepted") }
+}
+
+func TestDisplayCommandCarriesImage(t *testing.T) {
+	image, err := NewRGBAImage(1, 1, []byte{1,2,3,255})
+	if err != nil { t.Fatal(err) }
+	list := &List{}
+	list.Append(Command{Kind:KindImage, Bounds:geometry.Rect{Min:geometry.Point{}, Max:geometry.Point{X:1,Y:1}}, Transform:geometry.Identity(), Image:image})
+	if list.Len() != 1 || list.Commands[0].Kind != KindImage || list.Commands[0].Image != image {
+		t.Fatal("image command was not retained")
+	}
+}
