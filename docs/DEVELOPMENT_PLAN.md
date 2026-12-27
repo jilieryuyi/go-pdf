@@ -4813,3 +4813,9 @@ No source implementation is considered integrated merely because it appears in t
 - Route composite-glyph trailing bytes through the same bounded zero-padding validator as simple glyphs.
 - Cover one-, two-, and three-byte zero suffixes and reject non-zero or overlong suffixes.
 - Status: implementation, regression coverage, and architecture documentation committed; Go test execution remains pending.
+
+### 272. Correct embedded simple-font TrueType glyph fixture payload
+
+- Fix the minimal embedded TrueType SFNT fixture so its two coordinate-delta bytes match the declared point flags and its remaining `loca`-bounded bytes are zero alignment padding.
+- Preserve strict rejection of non-zero trailing glyph data; do not weaken production validation to accommodate malformed test fixtures.
+- Status: fixture correction committed; Go test execution remains pending.
