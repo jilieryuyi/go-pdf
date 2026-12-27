@@ -399,6 +399,9 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 			hasTextClipBounds = false
 		}
 	}
+	operations, err := d.ParsePageContents(pageIndex, opts.Content)
+	if err != nil { return nil, err }
+	if err := applyCombinedClipState(list.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return list, nil
 }
 
