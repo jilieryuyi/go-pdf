@@ -504,3 +504,8 @@ The syntax parser exposes `syntax.ErrResourceLimit` for configured parser budget
 ## Object-stream resource-limit classification
 
 Object-stream member-count ceilings and decoded-byte ceilings are reported with `syntax.ErrResourceLimit`. The sentinel is preserved through bounded decompression and compressed-object parsing so callers can distinguish configured resource exhaustion from malformed object-stream metadata or unsupported filters.
+
+
+## Cross-reference resource-limit classification
+
+Classic xref entry ceilings, xref-stream entry and decoded-data ceilings, aggregate revision-chain entry ceilings, and revision-count ceilings report `syntax.ErrResourceLimit`. The sentinel remains discoverable through xref section and revision-chain wrapping; malformed offsets, cycles, invalid records, and unsupported filters remain syntax errors.
