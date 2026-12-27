@@ -1087,3 +1087,7 @@ drops clipping. Invalid rendering-mode values are rejected defensively.
 ## Invisible text in glyph DisplayLists
 
 PDF text rendering mode 3 is retained as a metadata-only display.Glyph command. It preserves the source character code, CID/GID, Unicode mapping, font resource, font size, writing mode, device origin, and page transform, but carries no outline segments and requests neither fill nor stroke. This allows searchable/selectable OCR or accessibility text layers to survive DisplayList construction even when the page font has no usable embedded outline. The command's zero-area bounds identify its text origin; it does not claim to represent visible painted geometry.
+
+### Quadratic glyph outline flattening
+
+The backend-neutral `display.Glyph` model retains quadratic Bézier segments so vector-capable consumers can preserve their curves. For raster backends that already consume flattened `display.Path` contours, `Glyph.Flatten` provides a bounded conversion adapter. It preserves fill/stroke intent and contour closure, uses caller-selected user-space tolerance, validates finite coordinates and contour command order, and enforces both a subdivision-depth ceiling and an aggregate emitted-edge budget. The adapter deliberately does not synthesize stroke width, caps, joins, or dash state: those values belong to the PDF graphics state active when the text was traced and must be supplied by the caller before using the path stroke rasterizer. The original quadratic Glyph remains unchanged and should be preferred by vector backends.
