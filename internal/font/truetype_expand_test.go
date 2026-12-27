@@ -284,3 +284,15 @@ func TestExpandTrueTypeGlyphRejectsOutOfBoundsCompositeOutline(t *testing.T) {
 		t.Fatal("expected transformed composite outline outside its declared bbox to be rejected")
 	}
 }
+
+
+func TestPlaceTrueTypeComponentSupportsNegativeScaleAndShear(t *testing.T) {
+	component := TrueTypeCompositeComponent{XX: -1, XY: 0.5, YX: 0.25, YY: 1.5}
+	placed, err := placeTrueTypeComponent(nil, []TrueTypeGlyphPoint{{X: 4, Y: 6, OnCurve: true}}, component)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(placed) != 1 || placed[0].X != -1 || placed[0].Y != 11 {
+		t.Fatalf("transformed point = %+v; want (-1,11)", placed)
+	}
+}
