@@ -135,8 +135,13 @@ func TestDecodeInlineSamplesFlateAndPNGDecodeParms(t *testing.T) {
 			"Predictor": syntax.Number(11), "Colors": syntax.Number(3), "Columns": syntax.Number(1), "BitsPerComponent": syntax.Number(8),
 		},
 	}
-	spec, samples, err := DecodeInlineSamples(dictionary, encoded.Bytes(), DecodeOptions{})
+	var reserved int64
+	spec, samples, err := DecodeInlineSamples(dictionary, encoded.Bytes(), DecodeOptions{ReserveDecodedBytes: func(size int64) (func(), error) {
+		reserved += size
+		return func() { reserved -= size }, nil
+	}})
 	if err != nil { t.Fatal(err) }
+	if reserved != 0 { t.Fatalf("decoded buffer budget leaked %d bytes", reserved) }
 	if spec.SampleBytes != 3 || !bytes.Equal(samples, []byte{10, 20, 30}) {
 		t.Fatalf("spec=%+v samples=%v", spec, samples)
 	}
