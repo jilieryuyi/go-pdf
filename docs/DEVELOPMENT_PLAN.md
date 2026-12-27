@@ -5091,4 +5091,13 @@ No source implementation is considered integrated merely because it appears in t
 - Compute packed row bytes and total uncompressed sample bytes with overflow-safe arithmetic, including sub-byte sample packing.
 - Enforce pixel and sample-byte ceilings before any pixel/sample allocation; explicitly distinguish sample-layout estimates from compressed input length and codec-decoder peak memory.
 - Reject alias collisions, malformed Indexed parameters, unsupported color spaces, and invalid dimensions rather than guessing.
-- Status: metadata validation and focused regression/fuzz tests committed. Codec integration, XObject/resource resolution, color conversion, and pixel decoding remain unimplemented; runtime verification is pending.
+- Status: metadata validation, supported stream-filter integration, and focused regression/fuzz tests committed. JPEG/JPEG2000/JBIG2 codec decoding, XObject/resource resolution, color conversion, and pixel production remain unimplemented; runtime verification is pending.
+
+
+### 305. Connect inline-image filters to bounded sample decoding
+
+- Normalize inline-image /Filter and /DecodeParms values, including standard filter abbreviations and aligned parameter arrays.
+- Reuse the existing content-stream filter pipeline for Flate, LZW, RunLength, ASCIIHex, and ASCII85 decoding rather than implementing duplicate codecs.
+- Validate DecodeParms integer values and reject unknown keys, malformed arrays, and unsupported filters.
+- Bound encoded input and decoded sample bytes, then require the decoded result to match the dimension-derived packed sample length exactly.
+- Status: filter parsing, Flate/PNG-predictor integration, output-length checks, regression tests, and a filter-parser fuzz target committed. JPEG-family/JBIG2 image codecs, color conversion, resource resolution, and runtime test execution remain pending.
