@@ -609,3 +609,13 @@ ErrResourceLimit)` to inspect a wrapped PDF error tree; use `errors.Is` only
 with an `error` sentinel. DisplayList path flattening and aggregate path/clip
 budget checks follow this distinction so resource-limit causes remain
 discoverable through contextual `*Error` wrappers.
+
+
+### ErrorCode interoperability with errors.Is
+
+`ErrorCode` is a stable classification and also implements `error`, allowing
+callers to use standard `errors.Is(err, ErrResourceLimit)`. The contextual
+`*Error` type implements `Is(error) bool` to match its own code while
+preserving normal unwrapping to causes. `IsCode` remains available when callers
+need to search every branch of joined error trees, including nested causes
+behind differently classified wrappers.

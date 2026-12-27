@@ -47,3 +47,21 @@ func TestIsCodeFindsCauseInJoinedErrors(t *testing.T) {
 		t.Fatalf("expected both joined error codes to be discoverable: %v", joined)
 	}
 }
+
+
+func TestErrorCodeSupportsErrorsIs(t *testing.T) {
+	cause := wrapError(ErrResourceLimit, "budget", "reserve", errors.New("limit exceeded"))
+	wrapped := wrapError(ErrMalformedPDF, "parser", "read object", cause)
+	if !errors.Is(cause, ErrResourceLimit) {
+		t.Fatalf("errors.Is did not match direct PDF error code: %v", cause)
+	}
+	if !errors.Is(wrapped, ErrMalformedPDF) {
+		t.Fatalf("errors.Is did not match outer PDF error code: %v", wrapped)
+	}
+	if !errors.Is(wrapped, ErrResourceLimit) {
+		t.Fatalf("errors.Is did not find nested PDF error code: %v", wrapped)
+	}
+	if errors.Is(wrapped, ErrIO) {
+		t.Fatalf("errors.Is unexpectedly matched unrelated code: %v", wrapped)
+	}
+}

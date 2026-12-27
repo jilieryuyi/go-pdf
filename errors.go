@@ -5,7 +5,11 @@ import (
 )
 
 // ErrorCode classifies failures in a stable, machine-readable form.
+// It also implements error so it can be used as an errors.Is target.
 type ErrorCode string
+
+// Error returns the stable machine-readable code.
+func (c ErrorCode) Error() string { return string(c) }
 
 const (
 	ErrInvalidInput    ErrorCode = "invalid_input"
@@ -41,6 +45,15 @@ func (e *Error) Error() string {
 }
 
 func (e *Error) Unwrap() error { if e == nil { return nil }; return e.Err }
+
+// Is allows errors.Is(err, ErrResourceLimit) to match a classified PDF error.
+func (e *Error) Is(target error) bool {
+	if e == nil || target == nil {
+		return false
+	}
+	code, ok := target.(ErrorCode)
+	return ok && e.Code == code
+}
 
 // IsCode reports whether err (possibly wrapped) has the requested PDF error code.
 func IsCode(err error, code ErrorCode) bool {

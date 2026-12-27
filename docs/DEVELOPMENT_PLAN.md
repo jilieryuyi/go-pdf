@@ -3500,3 +3500,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Apply the same correction to regression tests, preventing test code from repeating the compile-time type error.
 - Preserve wrapped resource-limit classification for both primary paths and active clipping paths.
 - Re-run validation in CI; local execution status must be reported separately.
+
+
+## 134. Make ErrorCode compatible with errors.Is
+
+- Implement `error` on `ErrorCode` and code matching on contextual `*Error`.
+- Add regression coverage for direct, outer, and nested error-code matching with `errors.Is`.
+- Retain `IsCode` for exhaustive traversal of joined error trees.
+- This also makes older callers/tests that use `errors.Is(err, ErrResourceLimit)` compile and behave correctly.
