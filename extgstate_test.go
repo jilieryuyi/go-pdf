@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"math"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
@@ -27,11 +28,23 @@ func TestParseExtGStateTracksOnlyPresentEntries(t *testing.T) {
 	}
 }
 
+func TestParseExtGStateAcceptsOddLengthDashArray(t *testing.T) {
+	attrs, err := parseExtGState(syntax.Dictionary{
+		"D": syntax.Array{syntax.Array{syntax.Number(2), syntax.Number(1), syntax.Number(3)}, syntax.Number(4)},
+	}, nil)
+	if err != nil {
+		t.Fatalf("odd-length PDF dash array rejected: %v", err)
+	}
+	if len(attrs.DashPattern) != 3 || attrs.DashPattern[0] != 2 || attrs.DashPattern[1] != 1 || attrs.DashPattern[2] != 3 || attrs.DashPhase != 4 {
+		t.Fatalf("dash attributes = %#v phase %v", attrs.DashPattern, attrs.DashPhase)
+	}
+}
+
 func TestParseExtGStateRejectsInvalidValues(t *testing.T) {
 	tests := []struct{name string; dict syntax.Dictionary}{
 		{"alpha above one", syntax.Dictionary{"ca": syntax.Number(1.1)}},
 		{"invalid line cap", syntax.Dictionary{"LC": syntax.Number(3)}},
-		{"odd dash array", syntax.Dictionary{"D": syntax.Array{syntax.Array{syntax.Number(1)}, syntax.Number(0)}}},
+		{"odd repeated dash period overflow", syntax.Dictionary{"D": syntax.Array{syntax.Array{syntax.Number(math.MaxFloat64)}, syntax.Number(0)}}},
 		{"unknown blend mode", syntax.Dictionary{"BM": syntax.Name("NotARealMode")}},
 		{"soft mask dictionary", syntax.Dictionary{"SMask": syntax.Dictionary{}}},
 	}
