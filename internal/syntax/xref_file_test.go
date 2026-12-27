@@ -120,3 +120,18 @@ func TestParseHybridXRefRejectsInvalidOffset(t *testing.T) {
 		t.Fatal("expected invalid /XRefStm offset error")
 	}
 }
+
+
+func TestParseHybridXRefRequiresDirectStreamSupplement(t *testing.T) {
+	prefix := []byte("xref\n0 1\n0000000000 65535 f\n")
+	placeholder := "trailer << /Size 1 /XRefStm 0000000000 >>\n"
+	offset := len(prefix) + len(placeholder)
+	trailer := fmt.Sprintf("trailer << /Size 1 /XRefStm %010d >>\n", offset)
+	data := append(append([]byte(nil), prefix...), []byte(trailer)...)
+	// A second classic table is invalid as an /XRefStm target. In particular,
+	// it must not be followed as another recursive hybrid section.
+	data = append(data, []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")...)
+	if _, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{}); err == nil {
+		t.Fatal("expected non-stream /XRefStm target to be rejected")
+	}
+}
