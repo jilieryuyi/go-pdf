@@ -1066,3 +1066,32 @@ func TestObjectResolverReadBudgetLeaseFailureDoesNotLeakLocalBudget(t *testing.T
 		t.Fatalf("resolve after parent budget becomes available: %v", err)
 	}
 }
+
+func TestDecodedObjectStreamUsesSharedParentBudgetLease(t *testing.T) {
+	active := int64(0)
+	calls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+		ReserveDecodedBytes: func(n int64) (func(), error) {
+			calls++
+			active += n
+			var once sync.Once
+			return func() { once.Do(func() { active -= n }) }, nil
+		},
+	})
+	if err != nil { t.Fatal(err) }
+	key := Reference{ObjectNumber: 19}
+	stream := Stream{Data: []byte("plain")}
+	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil { t.Fatal(err) }
+	_, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil { t.Fatal(err) }
+	if calls != 1 || active != 8 {
+		t.Fatalf("parent lease calls=%d active=%d, want one 8-byte shared lease", calls, active)
+	}
+	releaseFirst()
+	if active != 8 { t.Fatalf("parent lease released before final consumer: %d", active) }
+	releaseSecond()
+	if active != 0 { t.Fatalf("parent lease after final consumer = %d, want 0", active) }
+}
