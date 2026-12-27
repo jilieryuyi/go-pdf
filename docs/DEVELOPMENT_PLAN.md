@@ -4542,3 +4542,10 @@ No source implementation is considered integrated merely because it appears in t
 - Verify that a zero-area active clipping contour excludes all fill coverage, while the rasterizer continues to use the shared geometry predicate.
 - Keep geometry-budget accounting based on source input size, not normalized polygon size, so adversarial input remains bounded before evaluation.
 - Status: deterministic regression tests committed; full Go suite pending execution in a Go-enabled checkout.
+
+
+### 241. Affine transform alignment for fill and active clips
+
+- Add metamorphic raster tests comparing inverse-mapped source geometry with explicitly transformed fill and clip contours under non-uniform scale, quarter-turn rotation, reflection, and shear.
+- Compare complete supersampled masks to verify fill and active clips share the same user-space sample coordinates across affine transforms.
+- Status: regression tests committed; full Go suite pending execution in a Go-enabled checkout.
