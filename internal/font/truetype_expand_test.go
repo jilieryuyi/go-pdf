@@ -164,6 +164,40 @@ func TestExpandTrueTypeGlyphPointMatchingAfterTransformedComponent(t *testing.T)
 	}
 }
 
+func assertMalformedCompositeExpansionRejected(t *testing.T, expand func(*SFNT, *TrueTypeLoca, uint16, TrueTypeGlyphExpansionOptions) error) {
+	t.Helper()
+	child := simpleGlyphFixture()
+	first := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 0, []byte{0, 0, 0, 0}, nil)
+	second := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)
+	twoComponents := append(first, second[10:]...)
+	cases := []struct {
+		name string
+		glyph []byte
+		opts TrueTypeGlyphExpansionOptions
+	}{
+		{name: "truncated component header", glyph: append(append([]byte(nil), child[:0]...), []byte{0xFF, 0xFF, 0, 0, 0, 0, 0, 100, 0, 100, 0, 0}...)},
+		{name: "truncated word arguments", glyph: compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, nil, nil)},
+		{name: "truncated transform", glyph: compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveScale, 0, []byte{0, 0, 0, 0}, nil)},
+		{name: "out of range component GID", glyph: compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 9, []byte{0, 0, 0, 0}, nil)},
+		{name: "per-glyph component overflow", glyph: twoComponents, opts: TrueTypeGlyphExpansionOptions{MaxComponentsPerGlyph: 1}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sfnt, loca := makeExpansionFixture(t, child, tc.glyph, nil)
+			if err := expand(sfnt, loca, 1, tc.opts); err == nil {
+				t.Fatal("expected malformed composite expansion to be rejected")
+			}
+		})
+	}
+}
+
+func TestExpandTrueTypeGlyphRejectsMalformedCompositeRecords(t *testing.T) {
+	assertMalformedCompositeExpansionRejected(t, func(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTypeGlyphExpansionOptions) error {
+		_, err := ExpandTrueTypeGlyph(sfnt, loca, gid, opts)
+		return err
+	})
+}
+
 func TestExpandTrueTypeGlyphDepthAndPerGlyphComponentBoundaries(t *testing.T) {
 	child := simpleGlyphFixture()
 	inner := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)

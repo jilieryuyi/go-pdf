@@ -4985,3 +4985,10 @@ No source implementation is considered integrated merely because it appears in t
 - Add integer and precise tests for a composite with two direct component records: per-glyph limit 2 succeeds exactly, while limit 1 rejects the second record.
 - Keep global aggregate budgets covered separately; these tests isolate the recursion-depth and local parser component-count boundaries.
 - Status: exact-boundary and one-over-limit regressions committed; runtime verification reported separately.
+
+### 293. Reject malformed composite records consistently during expansion
+
+- Exercise both integer and precise expansion APIs against truncated component headers, truncated word arguments, truncated transform payloads, out-of-range component GIDs, and per-glyph component-count overflow.
+- Reuse one malformed-input matrix so both APIs are held to the same rejection contract.
+- Keep parser failures surfaced as errors rather than allowing partial or silently accepted composite geometry.
+- Status: shared malformed-record regression matrix and plan entry committed; runtime verification reported separately.

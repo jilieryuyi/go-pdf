@@ -90,6 +90,13 @@ func TestExpandTrueTypeGlyphPrecisePointMatchingRetainsFractions(t *testing.T) {
 }
 
 
+func TestExpandTrueTypeGlyphPreciseRejectsMalformedCompositeRecords(t *testing.T) {
+	assertMalformedCompositeExpansionRejected(t, func(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTypeGlyphExpansionOptions) error {
+		_, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, gid, opts)
+		return err
+	})
+}
+
 func TestExpandTrueTypeGlyphPreciseDepthAndPerGlyphComponentBoundaries(t *testing.T) {
 	child := simpleGlyphFixture()
 	inner := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)
