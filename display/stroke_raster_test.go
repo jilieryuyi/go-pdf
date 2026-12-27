@@ -512,7 +512,9 @@ func TestStrokeDashContoursHandlesZeroLengthDashAndGapEntries(t *testing.T) {
 		{
 			name:    "zero length gap joins adjacent dashes",
 			pattern: []float64{2, 0, 3, 1},
-			want:    [][2]float64{{0, 5}, {6, 8}, {9, 10}},
+			// The zero gap joins the 2- and 3-unit on intervals; the
+			// next positive gap begins only after their combined 5 units.
+			want: [][2]float64{{0, 5}, {6, 10}},
 		},
 	}
 	for _, tc := range tests {
