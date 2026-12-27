@@ -2868,3 +2868,14 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 遇到 BI 内联图像时明确返回不支持错误，避免把任意二进制图像数据错误地当成普通词法 token。
 - 当前 parser 接收已解码字节，不负责 Filter 解码、多个 Contents 流连接、图形状态解释或绘制；新增单元测试覆盖基本操作、嵌套操作数、边界和拒绝路径。
 - 测试仍需由可用 Go 环境执行；GitHub Actions 当前排队未启动。
+
+---
+
+## 64. Bounded PDF stream filter decoding
+
+- 新增 content.Decode 与 content.Filter，按 PDF Filter 声明顺序解码，逐阶段限制输出字节预算。
+- 支持 FlateDecode、ASCIIHexDecode、ASCII85Decode 及 Flate 的 TIFF Predictor 2、PNG Predictors 10–15。
+- 处理 PDF ASCII85 ~> 与 ASCIIHex > 终止符，拒绝终止符后的非空白垃圾；检查非法数据、截断、超预算与不支持的 Filter。
+- 新增 Document.DecodePageContentStream，解析单个流的 Filter/DecodeParms（含多过滤器数组和参数字典），每次仅解码一个页面内容流。
+- 新增解码算法、预算、预测器、DecodeParms 映射和端到端页面内容流测试。
+- 尚未实现 LZW、RunLength、CCITT、DCT/JPX 图像解码；所有新增测试仍待 Go Runner 实际执行。
