@@ -5176,3 +5176,14 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve strict predictor row-length validation; do not weaken malformed-row rejection to accommodate an inconsistent fixture.
 - Verify expected Sub-filter reconstruction and decoded sample length in `TestDecodeInlineSamplesFlateAndPNGDecodeParms`.
 - Status: fixture and architecture note committed; user-side `go test ./...` and `go test -race ./...` rerun required. The reported `go vet ./...` passed, but it does not execute tests.
+
+### 313. Fix inline DecodeParms validation and PNG Sub fixture
+
+- Validate non-null `/DecodeParms` before the no-`/Filter` early return;
+  dictionary and array values require a filter, while null remains a no-op.
+- Preserve both full and abbreviated key coverage.
+- Correct the Predictor 11 fixture to encode Sub-filter deltas, and assert
+  parsed Predictor, Colors, Columns, and BitsPerComponent values directly.
+- Add a null DecodeParms/no Filter acceptance regression test.
+- Status: parser fix, corrected predictor fixture, regression tests, and
+  architecture note committed; rerun Go tests and race tests required.
