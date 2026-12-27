@@ -32,6 +32,14 @@ func makeTrueTypeMetricFixture() []byte {
 	binary.BigEndian.PutUint16(tables[0].data[50:52], 0)
 	binary.BigEndian.PutUint32(tables[1].data[:4], 0x00010000)
 	binary.BigEndian.PutUint16(tables[1].data[4:6], 3)
+	binary.BigEndian.PutUint16(tables[1].data[6:8], 2)
+	binary.BigEndian.PutUint16(tables[1].data[8:10], 1)
+	binary.BigEndian.PutUint16(tables[1].data[10:12], 2)
+	binary.BigEndian.PutUint16(tables[1].data[12:14], 1)
+	binary.BigEndian.PutUint16(tables[1].data[14:16], 2)
+	binary.BigEndian.PutUint16(tables[1].data[26:28], 32)
+	binary.BigEndian.PutUint16(tables[1].data[28:30], 4)
+	binary.BigEndian.PutUint16(tables[1].data[30:32], 2)
 	binary.BigEndian.PutUint32(tables[2].data[:4], 0x00010000)
 	binary.BigEndian.PutUint16(tables[2].data[4:6], 800)
 	putSignedFixture16(tables[2].data[6:8], -200)
@@ -81,6 +89,9 @@ func TestParseTrueTypeMetricsAndSharedAdvance(t *testing.T) {
 	if metrics.Head.UnitsPerEm != 1000 || metrics.Head.IndexToLocFormat != 0 {
 		t.Fatalf("unexpected head: %+v", metrics.Head)
 	}
+	if metrics.Maxp.MaxPoints != 2 || metrics.Maxp.MaxContours != 1 || metrics.Maxp.MaxZones != 2 || metrics.Maxp.MaxComponentElements != 4 || metrics.Maxp.MaxComponentDepth != 2 {
+		t.Fatalf("maxp profile fields were not decoded: %+v", metrics.Maxp)
+	}
 	if metrics.Maxp.NumGlyphs != 3 || metrics.Hhea.NumberOfHMetrics != 2 {
 		t.Fatalf("unexpected glyph counts: maxp=%+v hhea=%+v", metrics.Maxp, metrics.Hhea)
 	}
@@ -110,6 +121,7 @@ func TestParseTrueTypeMetricsRejectsMalformedTables(t *testing.T) {
 		{"inverted bounding box", func(data []byte) { putSignedFixture16(data[76+40:76+42], -30) }},
 		{"invalid loca format", func(data []byte) { binary.BigEndian.PutUint16(data[76+50:76+52], 2) }},
 		{"zero glyph count", func(data []byte) { binary.BigEndian.PutUint16(data[130+4:130+6], 0) }},
+		{"invalid max zones", func(data []byte) { binary.BigEndian.PutUint16(data[130+14:130+16], 3) }},
 		{"invalid hmetric count", func(data []byte) { binary.BigEndian.PutUint16(data[162+34:162+36], 4) }},
 	}
 	for _, test := range tests {
