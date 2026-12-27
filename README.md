@@ -525,3 +525,11 @@ glyph-name runs. Missing-encoding defaults remain explicit at the call site
 because PDF font subtypes select different defaults. ToUnicode mappings take
 precedence over glyph-name Unicode fallback. Page-level Simple Font resource
 assembly and text-trace integration are not yet implied by this primitive.
+
+### PDF simple-font width metrics
+
+The internal font package now provides a bounded 8-bit width table parser for
+`/FirstChar`, `/LastChar`, `/Widths`, and descriptor `/MissingWidth`. Explicit
+width ranges are checked for exact cardinality; other character codes use the
+descriptor default or zero. This metric primitive is separate from complete
+page-level Simple Font resource assembly and text extraction.
