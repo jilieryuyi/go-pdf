@@ -329,6 +329,11 @@ Content filter output capacity is reserved against the document decoded-byte bud
 Page-content decoding observes the document's MaxConcurrentTasks limit. Existing synchronous methods remain available; DecodePageContentStreamContext and DecodePageContentsContext allow cancellation while waiting for a concurrency slot. Once admitted, decoding runs synchronously to completion.
 
 
+### Stroke join predicate inputs
+
+Round and miter join membership is determined from finite, non-zero segment directions and the shared vertex. The predicate does not require cached segment lengths or endpoints, so direct geometric queries remain valid with direction-only segment values. Rasterized path segments continue to be fully validated when constructed.
+
+
 ### Aggregate stroke geometry budget
 
 `RasterizePathStrokeMask` now applies `StrokeRasterOptions.MaxGeometryElements`
