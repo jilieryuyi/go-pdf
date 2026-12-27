@@ -21,7 +21,7 @@ func TestParsePrimitiveAndCompositeObjects(t *testing.T) {
 		t.Fatalf("Count=%v", d["Count"])
 	}
 	kids := d["Kids"].(Array)
-	want := []Object{Reference{ObjectNumber: 1, Generation: 0}, Reference{ObjectNumber: 3, Generation: 2}}
+	want := Array{Reference{ObjectNumber: 1, Generation: 0}, Reference{ObjectNumber: 3, Generation: 2}}
 	if !reflect.DeepEqual(kids, want) {
 		t.Fatalf("Kids=%#v", kids)
 	}
