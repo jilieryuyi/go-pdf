@@ -4110,3 +4110,14 @@ No source implementation is considered integrated merely because it appears in t
 - Charge decoded font stream buffers to the shared document decoded-byte budget and preserve resource-limit error classification.
 - Add end-to-end PDF fixture coverage for indirect font/descendant/stream references, ToUnicode extraction, CIDToGIDMap lookup, and CID width.
 - Status: page-resource assembly API and integration tests committed. Text-showing operator interpretation and glyph positioning remain subsequent work.
+
+
+## 196. Type 0 text-showing and text-positioning interpreter
+
+- Add a document-level \`TracePageText\` API that consumes the existing decoded page content operations and resolves selected page Type 0 font resources.
+- Interpret text object boundaries, font selection, text-state parameters, text and line matrices, line movement, and string/array text-showing operators.
+- Emit per-glyph source code, CID/GID, optional Unicode, font size, user-space origin, writing mode, and transformed advance.
+- Apply horizontal glyph widths, character/word spacing, horizontal scaling, rise, and \`TJ\` numeric adjustments; use vertical metrics for vertical writing.
+- Bound emitted glyph records and reject malformed operands, invalid state transitions, missing font selection, and undecodable character codes.
+- Add end-to-end PDF tests for a Type 0 glyph, glyph positioning/advance, \`TJ\` adjustment, and glyph-event budget.
+- Status: initial Type 0 extraction/layout path committed. Outline loading, painting semantics, and broad operator conformance remain future work.
