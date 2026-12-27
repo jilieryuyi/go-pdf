@@ -4907,3 +4907,13 @@ No source implementation is considered integrated merely because it appears in t
 - Add regressions for all four bbox edges and exact-boundary acceptance.
 - Keep this point-bound check distinct from curve-extrema path geometry and font-wide head-table containment.
 - Status: implementation, regression tests, and documentation committed; runtime verification was not available in the editing environment.
+
+
+### 283. Unify TrueType outline bounds validation across expansion APIs
+
+- Share one point-level bounds predicate between integer and precise glyph expansion.
+- Validate simple glyph points and fully assembled composite points in both expansion APIs.
+- Reject inverted glyph header boxes and coordinates outside declared bounds with glyph-local diagnostics.
+- Preserve precise fractional coordinates and validate them before conversion or rounding.
+- Add legacy API regressions for simple and composite out-of-bounds outlines, plus shared predicate edge cases.
+- Status: implementation, regression tests, and documentation committed; runtime verification not performed in this environment.
