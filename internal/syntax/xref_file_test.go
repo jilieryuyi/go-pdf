@@ -29,6 +29,7 @@ func TestParseXRefAtAndPrevChain(t *testing.T) {
 	reader := bytes.NewReader(data)
 	start, err := LocateStartXRef(reader, int64(len(data)), 1024)
 	if err != nil { t.Fatal(err) }
+	if start != uint64(newOffset) { t.Fatalf("startxref = %d, want %d", start, newOffset) }
 	got, err := ParseXRefFile(reader, int64(len(data)), XRefFileOptions{})
 	if err != nil { t.Fatal(err) }
 	if e := got.Entries[1]; e.Offset != 29 || e.Generation != 1 {
