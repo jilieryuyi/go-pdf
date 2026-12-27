@@ -225,8 +225,11 @@ func minimalSimpleFontTrueTypeProgram() []byte {
 	binary.BigEndian.PutUint16(glyph[8:10], 100)
 	binary.BigEndian.PutUint16(glyph[10:12], 1)
 	glyph[14], glyph[15] = 0x31, 0x37
-	glyph[16], glyph[17] = 100, 100
-	glyph[18], glyph[19] = 100, 100
+	glyph[16] = 100 // First point's X delta.
+	glyph[17] = 100 // Second point's Y delta.
+	// The logical glyph payload ends at byte 18. The final two bytes are
+	// zero-valued alignment padding included by the short loca boundary.
+	glyph[18], glyph[19] = 0, 0
 	tables["glyf"] = glyph
 	cmap := make([]byte, 44)
 	binary.BigEndian.PutUint16(cmap[2:4], 1)
