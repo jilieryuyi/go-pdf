@@ -514,3 +514,8 @@ Classic xref entry ceilings, xref-stream entry and decoded-data ceilings, aggreg
 ## Page geometry and visible dimensions
 
 OpenPDF resolves inherited /MediaBox, /CropBox, and /Rotate values through the page tree. The effective CropBox is clipped to the MediaBox intersection; an empty intersection is invalid. /Rotate is normalized to the range 0–359 and must be a multiple of 90 degrees. /UserUnit is page-local (not inherited), defaults to 1, and must be finite and within the PDF-defined range (greater than 0 and at most 75000). PageInfo.DisplaySize reports visible dimensions in points after CropBox, UserUnit, and rotation are applied.
+
+
+## Page coordinate transforms
+
+`PageInfo.UserToDisplayMatrix` maps PDF user-space coordinates into top-left-origin display points, applying the effective CropBox origin, page-local UserUnit, and clockwise page rotation. `DisplayToUserMatrix` provides the inverse when the transform is invertible. `UserToDeviceMatrix(dpi)` composes the page transform with a points-to-pixels scale (`dpi / 72`) and rejects non-finite or non-positive DPI. Device coordinates use a top-left origin with positive Y downward.
