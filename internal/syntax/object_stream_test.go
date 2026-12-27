@@ -2,11 +2,11 @@ package syntax
 
 import (
 	"bytes"
+	"compress/zlib"
 	"context"
 	"errors"
-	"io"
-	"compress/zlib"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 )
