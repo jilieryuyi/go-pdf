@@ -11,7 +11,7 @@ import (
 )
 
 // FormXObject is a parsed Form XObject snapshot. Operations and resource names
-// are caller-owned; Contents are decoded bytes owned by the returned value.
+// are caller-owned; DecodedBytes reports the decoded stream length.
 type FormXObject struct {
 	BBox geometry.Rect
 	Matrix geometry.Matrix
@@ -149,10 +149,8 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 		return nil, classifyOpenPDFParseError("form-resources", "ParsePageFormXObject", err)
 	}
 
-	maxEncoded := maxDecoded
-	if int64(len(stream.Data)) > maxEncoded {
-		return nil, &Error{Code: ErrResourceLimit, Stage: "form", Op: "ParsePageFormXObject", Offset: int64(stream.DataOffset), Object: int64(ref.ObjectNumber), Page: pageIndex, Err: fmt.Errorf("encoded Form bytes %d exceed limit %d", len(stream.Data), maxEncoded)}
-	}
+	// The object resolver already bounds encoded stream bytes. MaxDecodedBytes
+	// applies only to the filter output, which may be larger or smaller.
 	filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 	if err != nil {
 		return nil, classifyContentDecodeError("ParsePageFormXObject", err)
@@ -163,6 +161,11 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 	if err != nil {
 		return nil, classifyContentDecodeError("ParsePageFormXObject", err)
 	}
+	releaseDecoded, err := d.budget.ReserveLease("decoded_bytes", int64(len(decoded)))
+	if err != nil {
+		return nil, err
+	}
+	defer releaseDecoded()
 	operations, err := content.Parse(decoded, content.Options{
 		MaxTokenBytes: opts.MaxTokenBytes,
 		MaxInlineImageBytes: opts.MaxInlineImageBytes,
