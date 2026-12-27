@@ -80,3 +80,20 @@ func TestRasterizePathFillMaskComputesFractionalCoverage(t *testing.T) {
 		FillRasterOptions{SamplesPerAxis:4}, dst); err != nil { t.Fatal(err) }
 	if dst[0] != 64 { t.Fatalf("fractional coverage=%d, want 64/255", dst[0]) }
 }
+
+
+func TestRasterizePathFillMaskBudgetIncludesActiveClipPredicates(t *testing.T) {
+	path := squarePath(0,0,1,1)
+	path.ActiveClips = []ClipRegion{{Contours: []Contour{{
+		Points: []geometry.Point{{X:0,Y:0},{X:1,Y:0},{X:1,Y:1},{X:0,Y:1}},
+	}}}}
+	tile := Tile{Width:1,Height:1}
+	if err := RasterizePathFillMask(path, geometry.Identity(), tile,
+		FillRasterOptions{SamplesPerAxis:1,MaxSampleEvaluations:1}, make([]byte,1)); err == nil {
+		t.Fatal("accepted a budget that cannot evaluate both fill and clip predicates")
+	}
+	if err := RasterizePathFillMask(path, geometry.Identity(), tile,
+		FillRasterOptions{SamplesPerAxis:1,MaxSampleEvaluations:2}, make([]byte,1)); err != nil {
+		t.Fatalf("exact fill-plus-clip predicate budget rejected: %v",err)
+	}
+}
