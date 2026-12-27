@@ -59,11 +59,26 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 				values[i] = operand.Number
 			}
 			matrix := geometry.Matrix{A: values[0], B: values[1], C: values[2], D: values[3], E: values[4], F: values[5]}
-			state = state.Mul(matrix)
+			next := state.Mul(matrix)
+			if !finiteMatrix(next) {
+				return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("cm at byte %d overflows the current transformation matrix", operation.Offset))
+			}
+			state = next
 		default:
 			continue
 		}
 		events = append(events, GraphicsStateEvent{Operator: operation.Name, Offset: operation.Offset, StackDepth: len(stack), CTM: state})
 	}
+	if len(stack) != 0 {
+		return nil, wrapError(ErrMalformedPDF, "graphics", "TracePageGraphicsState", fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack)))
+	}
 	return events, nil
+}
+
+func finiteMatrix(matrix geometry.Matrix) bool {
+	values := [...]float64{matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F}
+	for _, value := range values {
+		if math.IsNaN(value) || math.IsInf(value, 0) { return false }
+	}
+	return true
 }
