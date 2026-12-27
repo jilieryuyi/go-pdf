@@ -573,3 +573,12 @@ backend must apply the command transform once, not rewrite the stored geometry
 and then apply it again.
 
 `DisplayToUserMatrix` preserves the legacy direct-inverse behavior; untrusted page geometry should use `DisplayToUserMatrixChecked`, which validates the page and reports inversion errors explicitly.
+
+
+## Conservative path stroke bounds
+
+DisplayList path bounds include the flattened path and its Bezier control hull.
+Stroke bounds expand that rectangle by half the effective stroke width; miter
+joins additionally use the configured miter limit as a conservative multiplier.
+The builder rejects non-finite or inverted bounds after expansion rather than
+publishing an unusable spatial bound to renderers or future culling indexes.
