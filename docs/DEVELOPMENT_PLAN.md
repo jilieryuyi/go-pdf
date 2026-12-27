@@ -4586,3 +4586,11 @@ No source implementation is considered integrated merely because it appears in t
 - Keep the helper owned by the stroke rasterizer so fill implementation cleanup cannot silently break stroke compilation.
 - Existing active-clip coverage and non-finite-clip failure-atomic regressions exercise the call path.
 - Status: compile regression fixed and source re-read; full Go suite awaits execution in a Go-enabled checkout.
+
+
+### 246. Remove stroke clip helper symbol dependency
+
+- Inline the small contour-to-polygon conversion at the active-clip call site in RasterizePathStrokeMask.
+- Remove the standalone rasterPolygonContours symbol so the stroke rasterizer no longer depends on a helper whose former fill-owned location was removed.
+- Preserve the existing rule that contours with fewer than three points do not form clipping polygons.
+- Status: symbol dependency removed and main source re-read; full Go suite awaits execution.
