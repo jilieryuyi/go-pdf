@@ -25,6 +25,10 @@ func TestGlyphFlattenPreservesPaintAndClosesContours(t *testing.T) {
 	if !path.Fill || !path.Stroke {
 		t.Fatalf("paint flags = fill %t stroke %t", path.Fill, path.Stroke)
 	}
+	if path.StrokeWidth != 1 || path.LineCap != LineCapButt ||
+		path.LineJoin != LineJoinMiter || path.MiterLimit != 10 {
+		t.Fatalf("legacy flattening did not apply PDF default stroke state: %#v", path)
+	}
 	if len(path.Contours) != 1 || !path.Contours[0].Closed {
 		t.Fatalf("flattened contours = %#v", path.Contours)
 	}
