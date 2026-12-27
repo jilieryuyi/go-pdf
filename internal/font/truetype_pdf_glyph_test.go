@@ -94,7 +94,9 @@ func TestTrueTypeFontProgramGlyphToPDFResolvesOutlineAndMetric(t *testing.T) {
 	sfnt, loca := makeExpansionFixture(t, simpleGlyphFixture(), nil, nil)
 	metrics := &TrueTypeMetrics{
 		Head: TrueTypeHead{UnitsPerEm: 1000},
-		Maxp: TrueTypeMaxp{NumGlyphs: 2},
+		// makeExpansionFixture always emits three loca entries (GID 0..2).
+		// Keep maxp.numGlyphs in sync even though this test only resolves GID 0.
+		Maxp: TrueTypeMaxp{NumGlyphs: 3},
 		long: []TrueTypeGlyphMetric{{AdvanceWidth: 500, LeftSideBearing: 25}},
 		bearings: []int16{10},
 	}
