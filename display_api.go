@@ -315,7 +315,7 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		}
 		if event.TextObjectID > 0 && (eventIndex == len(events)-1 || events[eventIndex+1].TextObjectID != event.TextObjectID) {
 			if len(textClipContours) > 0 {
-				appendTextClipCommand(list, textClipContours, textClipBounds, pageTransform)
+				appendTextClipCommand(list, textClipContours, textClipBounds, pageTransform, event.TextObjectEndOffset)
 			}
 			textClipContours = nil
 			hasTextClipBounds = false
