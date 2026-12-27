@@ -381,9 +381,11 @@ func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]b
 		filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
 		remaining := maxDecodedBytes-int64(output.Len())
-		decoded, err := content.Decode(stream.Data, filters, remaining)
+		decodeBudget := remaining
+		if decodeBudget == 0 { decodeBudget = 1 }
+		decoded, err := content.Decode(stream.Data, filters, decodeBudget)
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
-		if int64(output.Len())+int64(len(decoded)) > maxDecodedBytes {
+		if int64(len(decoded)) > remaining || int64(output.Len())+int64(len(decoded)) > maxDecodedBytes {
 			return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("decoded page content exceeds byte budget %d", maxDecodedBytes))
 		}
 		_, _ = output.Write(decoded)
