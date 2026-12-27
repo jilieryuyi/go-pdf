@@ -89,3 +89,19 @@ func FuzzConvertInlineSamples(f *testing.F) {
 		_, _ = ConvertInlineSamples(spec, dict, samples, PixelOptions{MaxPixelBytes: 4096})
 	})
 }
+
+func TestConvertInlineSamplesCMYKAndSixteenBit(t *testing.T) {
+	cmyk := syntax.Dictionary{"W": syntax.Number(1), "H": syntax.Number(1), "BPC": syntax.Number(8), "CS": syntax.Name("CMYK")}
+	spec, err := InspectInlineImage(cmyk, InlineOptions{})
+	if err != nil { t.Fatal(err) }
+	pixels, err := ConvertInlineSamples(spec, cmyk, []byte{0, 0, 0, 255}, PixelOptions{})
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(pixels, []byte{0, 0, 0, 255}) { t.Fatalf("CMYK black pixels = %v", pixels) }
+
+	gray16 := syntax.Dictionary{"W": syntax.Number(2), "H": syntax.Number(1), "BPC": syntax.Number(16), "CS": syntax.Name("G")}
+	spec, err = InspectInlineImage(gray16, InlineOptions{})
+	if err != nil { t.Fatal(err) }
+	pixels, err = ConvertInlineSamples(spec, gray16, []byte{0x12, 0x34, 0xff, 0xff}, PixelOptions{})
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(pixels, []byte{0x12,0x12,0x12,255, 255,255,255,255}) { t.Fatalf("16-bit gray pixels = %v", pixels) }
+}
