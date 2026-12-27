@@ -9,6 +9,7 @@ import (
 
 func testType0Dictionary(subtype string) syntax.Dictionary {
 	descendant := syntax.Dictionary{
+		"Type": syntax.Name("Font"),
 		"Subtype": syntax.Name(subtype),
 		"BaseFont": syntax.Name("ExampleCID"),
 		"CIDSystemInfo": syntax.Dictionary{
@@ -87,6 +88,7 @@ func TestParseType0FontDictionaryRejectsMalformedAndUnboundedInputs(t *testing.T
 		{"descendant count", func(d syntax.Dictionary) { d["DescendantFonts"] = syntax.Array{} }},
 		{"subtype", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); x["Subtype"] = syntax.Name("Other") }},
 		{"system info", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); delete(x, "CIDSystemInfo") }},
+		{"descendant type", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); x["Type"] = syntax.Name("Other") }},
 		{"bad supplement", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); si := x["CIDSystemInfo"].(syntax.Dictionary); si["Supplement"] = syntax.Number(-1) }},
 		{"bad encoding", func(d syntax.Dictionary) { d["Encoding"] = syntax.Name("Unknown-H") }},
 		{"bad gid name", func(d syntax.Dictionary) { x := d["DescendantFonts"].(syntax.Array)[0].(syntax.Dictionary); x["CIDToGIDMap"] = syntax.Name("Other") }},
