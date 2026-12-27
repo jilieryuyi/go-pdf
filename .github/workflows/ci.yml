@@ -30,13 +30,13 @@ jobs:
         shell: bash
         run: |
           printf 'Initial PWD=%s\n' "$PWD"
-          printf 'GITHUB_WORKSPACE=%s\\n' "${GITHUB_WORKSPACE:-<unset>}"
+          printf 'GITHUB_WORKSPACE=%s\n' "${GITHUB_WORKSPACE:-<unset>}"
           if [[ ! -d . ]]; then
-            printf 'ERROR: runner current directory is not accessible: %s\\n' "$PWD"
+            printf 'ERROR: runner current directory is not accessible: %s\n' "$PWD"
             exit 1
           fi
           if [[ ! -f go.mod ]]; then
-            printf 'ERROR: go.mod is missing from runner current directory: %s\\n' "$PWD"
+            printf 'ERROR: go.mod is missing from runner current directory: %s\n' "$PWD"
             ls -la .
             exit 1
           fi
