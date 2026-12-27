@@ -4569,3 +4569,12 @@ No source implementation is considered integrated merely because it appears in t
 - Compare complete output masks, not selected pixels, and skip singular or unsupported transforms.
 - Retain fixed regression coverage for named transforms and failure-atomic transformed-coordinate overflow.
 - Status: fuzz target and architecture documentation committed; full Go suite and a dedicated fuzz run remain pending.
+
+
+### 244. Fuzz affine stroke raster determinism
+
+- Add a bounded Go fuzz target for stroke contours under invertible affine transforms.
+- Vary line caps, line joins, miter limits, optional dash patterns, and active clipping contours.
+- Compare complete coverage masks across repeated rasterizations of identical inputs.
+- Bound input length, tile dimensions, and supersampling; skip singular transforms.
+- Status: fuzz target and architecture documentation committed; full Go suite and dedicated fuzz execution remain pending.
