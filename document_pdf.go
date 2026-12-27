@@ -376,8 +376,10 @@ func (d *Document) DecodePageContentStream(pageIndex, streamIndex int, maxDecode
 	if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", fmt.Errorf("page Contents reference is not a stream")) }
 	filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", err) }
-	decoded, err := content.Decode(stream.Data, filters, maxDecodedBytes)
-	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", err) }
+	decoded, err := content.DecodeWithBudget(stream.Data, filters, maxDecodedBytes, func(n int64) (func(), error) {
+		return d.budget.ReserveLease("decoded_bytes", n)
+	})
+	if err != nil { return nil, classifyContentDecodeError("DecodePageContentStream", err) }
 	return decoded, nil
 }
 
@@ -408,12 +410,21 @@ func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]b
 		remaining := maxDecodedBytes-int64(len(output))
 		decodeBudget := remaining
 		if decodeBudget == 0 { decodeBudget = 1 }
-		decoded, err := content.Decode(stream.Data, filters, decodeBudget)
-		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
+		decoded, err := content.DecodeWithBudget(stream.Data, filters, decodeBudget, func(n int64) (func(), error) {
+			return d.budget.ReserveLease("decoded_bytes", n)
+		})
+		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
 		output, err = appendWithinDecodedBudget(output, decoded, maxDecodedBytes)
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
 	}
 	return output, nil
+}
+
+// classifyContentDecodeError preserves operational resource failures while
+// classifying malformed filter data as malformed PDF content.
+func classifyContentDecodeError(op string, err error) error {
+	if IsCode(err, ErrResourceLimit) { return err }
+	return wrapError(ErrMalformedPDF, "content", op, err)
 }
 
 // appendWithinDecodedBudget grows the concatenated page-content buffer without
