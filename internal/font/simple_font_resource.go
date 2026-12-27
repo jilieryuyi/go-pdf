@@ -51,20 +51,20 @@ func ParseSimpleFontDictionary(dict syntax.Dictionary, defaultEncoding Encoding)
 		return nil, fmt.Errorf("simple font /BaseFont must be a non-empty name")
 	}
 
-	encoding := (*SimpleEncoding)(nil)
+	effectiveEncoding := (*SimpleEncoding)(nil)
 	rawEncoding, hasEncoding := dict["Encoding"]
 	if hasEncoding {
 		parsed, err := ParseSimpleEncoding(rawEncoding, defaultEncoding)
 		if err != nil {
 			return nil, fmt.Errorf("simple font /Encoding: %w", err)
 		}
-		encoding = parsed
+		effectiveEncoding = parsed
 	} else {
 		parsed, err := NewSimpleEncoding(defaultEncoding, nil)
 		if err != nil {
 			return nil, fmt.Errorf("simple font default encoding: %w", err)
 		}
-		encoding = parsed
+		effectiveEncoding = parsed
 	}
 
 	var missingWidth syntax.Object
@@ -82,7 +82,7 @@ func ParseSimpleFontDictionary(dict syntax.Dictionary, defaultEncoding Encoding)
 	return &SimpleFontResource{
 		BaseFont: string(baseFont),
 		Subtype:  string(subtype),
-		Encoding: encoding,
+		Encoding: effectiveEncoding,
 		Widths:   widths,
 	}, nil
 }
