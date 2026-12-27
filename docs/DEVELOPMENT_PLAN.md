@@ -4362,3 +4362,12 @@ No source implementation is considered integrated merely because it appears in t
 - Validate required stroke width, cap/join enums, miter limit, dash phase, and dash-array structure before returning a stroked path.
 - Copy dash storage to prevent caller mutation from changing an emitted display path.
 - Status: implementation and focused regression tests committed; run the complete Go test suite after synchronizing the branch.
+
+### 221. Capture active PDF stroke state on text glyph events
+
+- Enrich each Type 0 text glyph event with line width, cap, join, miter limit, dash array, and dash phase active at its text-show operator.
+- Reuse the graphics-state trace so q/Q restoration and ExtGState inheritance stay consistent with ordinary path painting instead of maintaining a second independent state machine.
+- Associate state snapshots by content-stream operator offset and defensively copy dash arrays per glyph event.
+- Convert line width and dash metrics into page-user-space units using the same maximum CTM scale convention as ordinary path tracing.
+- Preserve the captured stroke style on DisplayList Glyph commands for subsequent flattening/raster backends.
+- Status: implementation and focused unit tests committed; full Go suite not run in this editing session.
