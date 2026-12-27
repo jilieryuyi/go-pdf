@@ -142,9 +142,16 @@ func parseCompositeFixtureWithLongLoca(t *testing.T, glyphData []byte) (*TrueTyp
 		binary.BigEndian.PutUint32(locaData[i*4:i*4+4], uint32(len(glyphData)))
 	}
 	data, metrics := makeLocaFixture(1, locaData, uint32(len(glyphData)))
-	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
-	copy(data[glyfOffset:glyfOffset+uint32(len(glyphData))], glyphData)
 	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	glyfTable, ok := sfnt.Table("glyf")
+	if !ok {
+		t.Fatal("glyf table missing from fixture")
+	}
+	copy(data[glyfTable.Offset:glyfTable.Offset+uint32(len(glyphData))], glyphData)
+	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
