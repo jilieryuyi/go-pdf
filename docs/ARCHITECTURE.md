@@ -1416,3 +1416,12 @@ explicit CMap, so resource-level parsing and text decoding cannot silently
 diverge. An explicit argument remains an intentional per-call override.
 Unicode lookup still falls back to the effective glyph-name encoding only when
 the selected ToUnicode map has no mapping for the source byte.
+
+## PDF CMap source uniqueness
+
+After parsing and sorting compact `bfrange` and `cidrange` intervals, the CMap
+validator also checks individual `bfchar` and `cidchar` sources against those
+intervals. A source code cannot be declared both as an individual mapping and
+as part of a range in the same mapping domain. The check uses ordered interval
+search rather than expanding ranges, preserving bounded memory use for large
+CMaps.
