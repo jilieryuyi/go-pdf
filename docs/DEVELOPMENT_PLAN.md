@@ -4376,3 +4376,12 @@ No source implementation is considered integrated merely because it appears in t
 
 - Compatibility follow-up: the legacy `Glyph.Flatten` entry point supplies PDF default stroke parameters so pre-existing callers that only set the Stroke paint flag continue to receive a valid paintable path. Explicit options and captured-state APIs remain strict.
 
+### 222. Implement PDF text clipping rendering modes 4–7
+
+- Preserve BT/ET text-object identity and the ET operator offset on each emitted glyph event.
+- Implement the fill/stroke paint combinations for rendering modes 4, 5, 6, and 7 while marking clipping glyphs.
+- Flatten clipping glyph outlines into a deferred nonzero-winding clip path that becomes active at ET, not at the text-show operator.
+- Add content-operator offsets to display commands and provide combined page display-list builders that merge path and text commands in source order.
+- Carry active text clips onto subsequent glyph/path commands and save/restore them across q/Q; preserve the existing path-trace clipping snapshots.
+- Add bounded clip-outline segment accounting and focused tests for ET activation, command ordering, clip lifetime, and q/Q restoration.
+- Status: implementation and focused tests committed; full Go suite not run in this editing session.
