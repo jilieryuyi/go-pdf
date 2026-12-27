@@ -54,12 +54,10 @@ jobs:
             gofmt -w "$file"
           done < <(git ls-files -z -- '*.go')
       - name: Go tests
-        working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           go test ./...
       - name: Go vet
-        working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           go vet ./...
