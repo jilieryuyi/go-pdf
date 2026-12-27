@@ -8,6 +8,8 @@ import (
 
 func TestRasterizePathStrokeRGBACompositesPaint(t *testing.T) {
 	path:=lineStrokePath()
+	// Keep the compositing assertion independent of edge antialiasing.
+	path.StrokeWidth = 2
 	dst:=make([]byte,5*4*4)
 	mask:=make([]byte,5*4)
 	if err:=RasterizePathStrokeRGBA(dst,mask,path,geometry.Identity(),Tile{Width:5,Height:4},StrokeRasterOptions{SamplesPerAxis:2},RGBAColor{R:20,G:40,B:60,A:255});err!=nil{t.Fatal(err)}
