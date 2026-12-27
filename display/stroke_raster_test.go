@@ -74,6 +74,18 @@ func TestRasterizePathStrokeMaskJoinStyles(t *testing.T) {
 	if miter[3] <= round[3] { t.Fatalf("miter coverage=%d, round=%d",miter[3],round[3]) }
 }
 
+func TestPointInStrokeRoundJoinFillsOnlyOuterSector(t *testing.T) {
+	prev := strokeSegment{dx: 1, dy: 0}
+	next := strokeSegment{dx: 0, dy: 1}
+	vertex := geometry.Point{}
+	if !pointInStrokeJoin(geometry.Point{X: -0.5, Y: 0.5}, vertex, prev, next, 1, LineJoinRound, 10) {
+		t.Fatal("round join omitted a point in the outer turn sector")
+	}
+	if pointInStrokeJoin(geometry.Point{X: -0.5, Y: -0.5}, vertex, prev, next, 1, LineJoinRound, 10) {
+		t.Fatal("round join incorrectly filled the opposite, non-stroke sector")
+	}
+}
+
 func TestRasterizePathStrokeMaskBudgetIncludesPathComplexity(t *testing.T) {
 	p:=lineStrokePath()
 	p.Contours[0].Points=[]geometry.Point{{X:0,Y:0},{X:1,Y:0},{X:1,Y:1},{X:2,Y:1}}
