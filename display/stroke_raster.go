@@ -64,6 +64,17 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	if samples > maxInt/samples {
 		return fmt.Errorf("stroke raster sample evaluation budget exceeded")
 	}
+	// PDF hairlines have zero user-space width but render as one target-space
+	// unit. Transform their centerlines and clip geometry into target space,
+	// then reuse the ordinary stroke rasterizer with a one-unit width.
+	if path != nil && path.Stroke && path.StrokeWidth == 0 {
+		geometryLimit := options.MaxGeometryElements
+		if geometryLimit <= 0 { geometryLimit = DefaultMaxStrokeGeometryElements }
+		hairline, err := transformHairlinePath(path, transform, geometryLimit)
+		if err != nil { return err }
+		path = hairline
+		transform = geometry.Identity()
+	}
 	inverse, ok := transform.Inverse()
 	if !ok { return fmt.Errorf("stroke transform is not invertible") }
 	maxX,maxY:=tile.X+tile.Width,tile.Y+tile.Height
@@ -95,7 +106,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	for _, clip := range path.ActiveClips {
 		if err := chargeContours(clip.Contours); err != nil { return err }
 	}
-	if !finitePositive(path.StrokeWidth) { return fmt.Errorf("stroke width must be finite and positive") }
+	if !finitePositive(path.StrokeWidth) { return fmt.Errorf("stroke width must be finite and positive, or zero for a PDF hairline") }
 
 	if path.LineCap<LineCapButt || path.LineCap>LineCapSquare { return fmt.Errorf("invalid stroke line cap %d",path.LineCap) }
 	if path.LineJoin<LineJoinMiter || path.LineJoin>LineJoinBevel { return fmt.Errorf("invalid stroke line join %d",path.LineJoin) }
@@ -342,6 +353,49 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		}
 	}
 	return nil
+}
+
+func transformHairlinePath(source *Path, transform geometry.Matrix, maxElements int) (*Path, error) {
+	if source == nil { return nil, fmt.Errorf("nil hairline path") }
+	if maxElements <= 0 { maxElements = DefaultMaxStrokeGeometryElements }
+	used := 0
+	charge := func(count int) error {
+		if count < 0 || count > maxElements-used {
+			return fmt.Errorf("stroke raster geometry budget exceeded while transforming hairline")
+		}
+		used += count
+		return nil
+	}
+	transformContours := func(contours []Contour) ([]Contour, error) {
+		if err := charge(len(contours)); err != nil { return nil, err }
+		out := make([]Contour, len(contours))
+		for i, contour := range contours {
+			if err := charge(len(contour.Points)); err != nil { return nil, err }
+			out[i] = Contour{Closed: contour.Closed, Points: make([]geometry.Point, len(contour.Points))}
+			for j, point := range contour.Points {
+				mapped := transform.Transform(point)
+				if !finitePoint(mapped) {
+					return nil, fmt.Errorf("hairline transform produced non-finite geometry at contour %d point %d", i, j)
+				}
+				out[i].Points[j] = mapped
+			}
+		}
+		return out, nil
+	}
+	contours, err := transformContours(source.Contours)
+	if err != nil { return nil, err }
+	if err := charge(len(source.ActiveClips)); err != nil { return nil, err }
+	clips := make([]ClipRegion, len(source.ActiveClips))
+	for i, clip := range source.ActiveClips {
+		clips[i].EvenOdd = clip.EvenOdd
+		clips[i].Contours, err = transformContours(clip.Contours)
+		if err != nil { return nil, fmt.Errorf("active clip %d: %w", i, err) }
+	}
+	result := *source
+	result.Contours = contours
+	result.ActiveClips = clips
+	result.StrokeWidth = 1
+	return &result, nil
 }
 
 type strokeDashState struct {
