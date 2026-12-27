@@ -24,3 +24,12 @@ func TestDocumentClose(t *testing.T) {
 	if err := doc.Close(); err != nil { t.Fatal(err) }
 	if _, err := doc.ReadAt(make([]byte, 1), 0); !IsCode(err, ErrClosed) { t.Fatalf("expected closed error, got %v", err) }
 }
+
+func TestReadAtPastEOFReturnsEOF(t *testing.T) {
+	doc, err := Open(bytes.NewReader([]byte("abc")), 3, OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	buf := make([]byte, 5)
+	n, err := doc.ReadAt(buf, 0)
+	if n != 3 || err != io.EOF { t.Fatalf("expected partial read with EOF, got n=%d err=%v", n, err) }
+}
