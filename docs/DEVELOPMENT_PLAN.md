@@ -3745,3 +3745,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Run the existing Go 1.23 test and vet job on both Ubuntu and Windows.
 - Keep the same workspace preflight, formatting, test, and vet steps across operating systems.
 - Update the README to describe the actual CI coverage rather than implying unconfigured platform support.
+
+
+## 163. Implement PDF stroke dash segmentation
+
+- Validate even-length finite non-negative dash arrays, positive aggregate length, and finite phase.
+- Normalize positive and negative phase modulo the pattern period, skipping zero-length entries safely.
+- Split subpaths into on-runs while preserving continuity across vertices and merging runs across closed seams.
+- Route dash-run endpoints through the configured line-cap behavior and retain joins at original vertices.
+- Add focused tests for phase, zero entries, closed seams, and invalid patterns.
