@@ -1453,3 +1453,14 @@ overlapping non-empty table ranges. Lookup order remains sorted by tag and
 zero-length tables do not create false overlap failures. This prevents two
 independent logical tables from aliasing the same bytes and being interpreted
 under conflicting formats.
+
+
+## Embedded TrueType program budget
+
+ParseTrueTypeFontProgram applies a dedicated MaxFontProgramBytes limit before
+copying the caller's byte slice into retained program storage. The default is
+128 MiB; non-positive values select that default. This whole-program budget is
+separate from MaxTableBytes, which continues to bound individual lazy SFNT
+table reads. Horizontal metrics are read with ReadTableRange for exactly the
+bytes implied by maxp.numGlyphs and hhea.numberOfHMetrics, avoiding an
+unnecessary copy of trailing table padding or opaque suffix bytes.
