@@ -22,6 +22,9 @@ func (r *SimpleFontResource) DecodeCodes(codes []byte, toUnicode *CMap) []Simple
 	if r == nil || len(codes) == 0 {
 		return nil
 	}
+	if toUnicode == nil {
+		toUnicode = r.ToUnicode
+	}
 	glyphs := make([]SimpleFontGlyph, len(codes))
 	for i, code := range codes {
 		glyph := SimpleFontGlyph{Code: code, Offset: i}
