@@ -104,3 +104,21 @@ func TestNewRGBAImageWithOptionsEnforcesCopyBudget(t *testing.T) {
 		t.Fatalf("image dimensions = %dx%d", image.Width(), image.Height())
 	}
 }
+
+
+func TestRasterizeImageCommandRGBAHonorsActiveClip(t *testing.T) {
+	image, err := NewRGBAImage(2, 1, []byte{255, 0, 0, 255, 0, 255, 0, 255})
+	if err != nil { t.Fatal(err) }
+	clip := ClipRegion{Contours: []Contour{{Points: []geometry.Point{
+		{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}, {X: 0, Y: 1},
+	}, Closed: true}}}
+	command := Command{
+		Kind: KindImage, Image: image, Transform: geometry.Identity(),
+		ClipTransform: geometry.Identity(), ActiveClips: []ClipRegion{clip},
+	}
+	dst := make([]byte, 8)
+	if err := RasterizeImageCommandRGBA(dst, command, Tile{Width: 2, Height: 1}); err != nil { t.Fatal(err) }
+	if !bytes.Equal(dst, []byte{255, 0, 0, 255, 0, 0, 0, 0}) {
+		t.Fatalf("clipped image pixels = %v", dst)
+	}
+}
