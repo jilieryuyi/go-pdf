@@ -1,0 +1,187 @@
+package pdf
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/internal/font"
+)
+
+// PageTextOptions controls page content parsing, Type 0 font assembly, and
+// the maximum number of emitted glyph records.
+type PageTextOptions struct {
+	Content ContentParseOptions
+	Font PageType0FontOptions
+	MaxGlyphs int
+}
+
+// TextGlyphEvent describes one shown Type 0 glyph in page user space.
+// Advance is the glyph's text displacement transformed by the current text matrix.
+type TextGlyphEvent struct {
+	FontResource string
+	FontSize float64
+	Glyph font.Type0Glyph
+	Origin geometry.Point
+	Advance geometry.Point
+	TextMatrix geometry.Matrix
+	WritingMode int
+	Offset int
+}
+
+// TracePageText interprets PDF text-state and text-positioning operators for
+// Type 0 page fonts. It emits decoded glyphs with user-space positions; it
+// deliberately does not claim to resolve font outlines or paint glyphs.
+func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGlyphEvent, error) {
+	if opts.MaxGlyphs < 0 {
+		return nil, wrapError(ErrInvalidInput, "text", "TracePageText", fmt.Errorf("glyph limit cannot be negative"))
+	}
+	maxGlyphs := opts.MaxGlyphs
+	if maxGlyphs == 0 { maxGlyphs = 1 << 20 }
+	operations, err := d.ParsePageContents(pageIndex, opts.Content)
+	if err != nil { return nil, err }
+
+	var events []TextGlyphEvent
+	state := pageTextState{horizontalScale: 1, textMatrix: geometry.Identity(), lineMatrix: geometry.Identity()}
+	inText := false
+	for _, op := range operations {
+		switch op.Name {
+		case "BT":
+			if len(op.Operands) != 0 { return nil, pageTextError(op, "BT must not have operands") }
+			if inText { return nil, pageTextError(op, "nested BT text object") }
+			inText = true
+			state.textMatrix, state.lineMatrix = geometry.Identity(), geometry.Identity()
+		case "ET":
+			if len(op.Operands) != 0 { return nil, pageTextError(op, "ET must not have operands") }
+			if !inText { return nil, pageTextError(op, "ET without BT") }
+			inText = false
+		case "Tf":
+			if !inText { return nil, pageTextError(op, "Tf outside a text object") }
+			if len(op.Operands) != 2 || op.Operands[0].Kind != ContentName || op.Operands[1].Kind != ContentNumber {
+				return nil, pageTextError(op, "Tf requires a font resource name and numeric size")
+			}
+			size := op.Operands[1].Number
+			if !finite(size) || size <= 0 { return nil, pageTextError(op, "font size must be finite and positive") }
+			name := string(op.Operands[0].Bytes)
+			resource, err := d.PageType0Font(pageIndex, name, opts.Font)
+			if err != nil { return nil, pageTextError(op, err.Error()) }
+			state.fontName, state.font, state.fontSize = name, resource.Font, size
+		case "Tc", "Tw", "Tz", "TL", "Ts", "Tr":
+			if !inText { return nil, pageTextError(op, op.Name+" outside a text object") }
+			if len(op.Operands) != 1 || op.Operands[0].Kind != ContentNumber || !finite(op.Operands[0].Number) {
+				return nil, pageTextError(op, op.Name+" requires one finite numeric operand")
+			}
+			value := op.Operands[0].Number
+			switch op.Name {
+			case "Tc": state.charSpace = value
+			case "Tw": state.wordSpace = value
+			case "Tz":
+				if value < 0 { return nil, pageTextError(op, "horizontal scaling cannot be negative") }
+				state.horizontalScale = value / 100
+			case "TL": state.leading = value
+			case "Ts": state.rise = value
+			case "Tr":
+				if value < 0 || value > 7 || math.Trunc(value) != value { return nil, pageTextError(op, "text rendering mode must be an integer from 0 through 7") }
+				state.renderingMode = int(value)
+			}
+		case "Tm":
+			if !inText { return nil, pageTextError(op, "Tm outside a text object") }
+			values, err := textNumbers(op, 6); if err != nil { return nil, err }
+			matrix := geometry.Matrix{A:values[0], B:values[1], C:values[2], D:values[3], E:values[4], F:values[5]}
+			state.textMatrix, state.lineMatrix = matrix, matrix
+		case "Td", "TD":
+			if !inText { return nil, pageTextError(op, op.Name+" outside a text object") }
+			values, err := textNumbers(op, 2); if err != nil { return nil, err }
+			if op.Name == "TD" { state.leading = -values[1] }
+			state.lineMatrix = state.lineMatrix.Mul(geometry.Matrix{A:1, D:1, E:values[0], F:values[1]})
+			state.textMatrix = state.lineMatrix
+		case "T*":
+			if !inText { return nil, pageTextError(op, "T* outside a text object") }
+			if len(op.Operands) != 0 { return nil, pageTextError(op, "T* must not have operands") }
+			state.lineMatrix = state.lineMatrix.Mul(geometry.Matrix{A:1, D:1, F:-state.leading})
+			state.textMatrix = state.lineMatrix
+		case "Tj":
+			if !inText { return nil, pageTextError(op, "Tj outside a text object") }
+			if len(op.Operands) != 1 || op.Operands[0].Kind != ContentString { return nil, pageTextError(op, "Tj requires one string") }
+			if err := appendPageTextGlyphs(&events, &state, op, op.Operands[0].Bytes, maxGlyphs); err != nil { return nil, err }
+		case "TJ":
+			if !inText { return nil, pageTextError(op, "TJ outside a text object") }
+			if len(op.Operands) != 1 || op.Operands[0].Kind != ContentArray { return nil, pageTextError(op, "TJ requires one array") }
+			for _, item := range op.Operands[0].Array {
+				switch item.Kind {
+				case ContentString:
+					if err := appendPageTextGlyphs(&events, &state, op, item.Bytes, maxGlyphs); err != nil { return nil, err }
+				case ContentNumber:
+					if !finite(item.Number) { return nil, pageTextError(op, "TJ adjustment must be finite") }
+					if state.font == nil || state.fontSize <= 0 { return nil, pageTextError(op, "TJ adjustment requires a selected font") }
+					adjustment := -item.Number / 1000 * state.fontSize
+					if state.font.IsVertical() {
+						state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, F:adjustment})
+					} else {
+						state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:adjustment*state.horizontalScale})
+					}
+				default:
+					return nil, pageTextError(op, "TJ array may contain only strings and numbers")
+				}
+			}
+		}
+	}
+	if inText { return nil, wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("content ends before ET")) }
+	return events, nil
+}
+
+type pageTextState struct {
+	fontName string
+	font *font.Type0Font
+	fontSize float64
+	charSpace float64
+	wordSpace float64
+	horizontalScale float64
+	leading float64
+	rise float64
+	renderingMode int
+	textMatrix geometry.Matrix
+	lineMatrix geometry.Matrix
+}
+
+func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op ContentOperation, data []byte, max int) error {
+	if state.font == nil || state.fontSize <= 0 { return pageTextError(op, "text showing requires a selected Type 0 font") }
+	for offset := 0; offset < len(data); {
+		if len(*events) >= max { return pageTextError(op, fmt.Sprintf("glyph event limit exceeds %d", max)) }
+		glyph, consumed, ok := state.font.ReadGlyph(data[offset:])
+		if !ok || consumed <= 0 { return pageTextError(op, fmt.Sprintf("cannot decode character code at string byte %d", offset)) }
+		origin := state.textMatrix.Transform(geometry.Point{Y:state.rise})
+		var dx, dy float64
+		if state.font.IsVertical() {
+			dy = glyph.Vertical.AdvanceY / 1000 * state.fontSize - state.charSpace
+			if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dy -= state.wordSpace }
+		} else {
+			dx = (glyph.Width/1000*state.fontSize + state.charSpace) * state.horizontalScale
+			if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dx += state.wordSpace * state.horizontalScale }
+		}
+		next := state.textMatrix.Transform(geometry.Point{X:dx, Y:dy})
+		advance := geometry.Point{X:next.X-state.textMatrix.Transform(geometry.Point{}).X, Y:next.Y-state.textMatrix.Transform(geometry.Point{}).Y}
+		*events = append(*events, TextGlyphEvent{
+			FontResource:state.fontName, FontSize:state.fontSize, Glyph:glyph,
+			Origin:origin, Advance:advance, TextMatrix:state.textMatrix,
+			WritingMode:state.font.WritingMode(), Offset:op.Offset,
+		})
+		state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:dx, F:dy})
+		offset += consumed
+	}
+	return nil
+}
+
+func textNumbers(op ContentOperation, count int) ([]float64, error) {
+	if len(op.Operands) != count { return nil, pageTextError(op, fmt.Sprintf("%s requires %d numeric operands", op.Name, count)) }
+	values := make([]float64, count)
+	for i, operand := range op.Operands {
+		if operand.Kind != ContentNumber || !finite(operand.Number) { return nil, pageTextError(op, op.Name+" operands must be finite numbers") }
+		values[i] = operand.Number
+	}
+	return values, nil
+}
+
+func pageTextError(op ContentOperation, message string) error {
+	return wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("%s at byte %d", message, op.Offset))
+}
