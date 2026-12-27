@@ -90,6 +90,12 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		MaxObjectStreamObjects: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue()))),
 		MaxDecodedObjectStreamBytes: opts.Limits.normalized().MaxDecodedBytes,
 		MaxConcurrentDecodedObjectStreamBytes: opts.Limits.normalized().MaxDecodedBytes,
+		ReserveReadBytes: func(n int64) (func(), error) {
+			return doc.budget.ReserveLease("read_bytes", n)
+		},
+		ReserveDecodedBytes: func(n int64) (func(), error) {
+			return doc.budget.ReserveLease("decoded_bytes", n)
+		},
 	})
 	if err != nil {
 		return fail(wrapError(ErrMalformedPDF, "objects", "OpenPDF", err))
