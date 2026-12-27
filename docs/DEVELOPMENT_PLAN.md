@@ -3764,8 +3764,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Verify dense patterns fail deterministically before unbounded allocation or iteration.
 
 
-## 165. Verify dashed-stroke rejection through RGBA output
+## 165. Integrate bounded dash segmentation into stroke rasterization
 
-- Exercise the public stroke-to-RGBA pipeline with a non-empty dash pattern.
-- Require explicit rejection to propagate from mask rasterization.
-- Verify both caller-owned RGBA destination and mask scratch buffers remain unchanged on failure.
+- Validate dash array parity, finite non-negative entries, positive finite period, and finite phase.
+- Feed bounded on-runs into the existing stroke geometry pipeline so dash gaps remain transparent and dash endpoints use configured line caps.
+- Preserve original vertices within runs for configured joins and merge closed-seam runs.
+- Charge generated dash geometry against the aggregate stroke geometry budget.
+- Verify both mask and RGBA tile output, invalid patterns, and dense-pattern resource rejection.
