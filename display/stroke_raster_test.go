@@ -826,3 +826,26 @@ func TestPointInStrokeRoundJoinHandlesLargeFiniteInteriorPoint(t *testing.T) {
 		t.Fatal("rejected a finite point inside the round join outer sector")
 	}
 }
+
+
+func TestPointInStrokeMiterJoinFallsBackNearReversal(t *testing.T) {
+	vertex := geometry.Point{}
+	prev := strokeSegment{dx: 1, dy: 0}
+	next := strokeSegment{dx: -1, dy: 1e-6}
+	// This point lies well beyond the tiny bevel wedge. A raw line-intersection
+	// calculation is ill-conditioned here and can produce a spuriously short miter.
+	point := geometry.Point{X: 0.5, Y: 0}
+	if pointInStrokeJoin(point, vertex, prev, next, 1, LineJoinMiter, 10) {
+		t.Fatal("near-reversing segments exceeded the miter limit but retained miter coverage")
+	}
+}
+
+func TestPointInStrokeMiterJoinKeepsOrdinaryMiter(t *testing.T) {
+	vertex := geometry.Point{}
+	prev := strokeSegment{dx: 1, dy: 0}
+	next := strokeSegment{dx: 0, dy: 1}
+	point := geometry.Point{X: 0.75, Y: -0.75}
+	if !pointInStrokeJoin(point, vertex, prev, next, 1, LineJoinMiter, 10) {
+		t.Fatal("ordinary right-angle miter lost expected wedge coverage")
+	}
+}
