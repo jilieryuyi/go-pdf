@@ -23,6 +23,10 @@ type Command struct {
 	Bounds geometry.Rect
 	Transform geometry.Matrix
 	SourceObject int64
+	// ContentOffset is the byte offset of the PDF content-stream operator
+	// that emits this command; it allows independent semantic traces to merge
+	// into one correctly ordered page display list.
+	ContentOffset int
 	Path *Path
 	Glyph *Glyph
 }
