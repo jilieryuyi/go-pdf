@@ -37,3 +37,48 @@ func TestExpandTrueTypeGlyphPreciseRejectsInvalidInputsAndBudgets(t *testing.T) 
 	sfnt,loca:=makeExpansionFixture(t,child,parent,nil)
 	if _,err:=ExpandTrueTypeGlyphPrecise(sfnt,loca,1,TrueTypeGlyphExpansionOptions{MaxTotalPoints:1}); err==nil { t.Fatal("expected total point budget rejection") }
 }
+
+
+func TestExpandTrueTypeGlyphPreciseWithMetricsInheritsNestedMetric(t *testing.T) {
+	child := simpleGlyphFixture()
+	inner := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeUseMyMetrics|trueTypeCompositeHaveScale,
+		0, []byte{0, 0, 0, 0}, []int16{8192},
+	)
+	outer := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeUseMyMetrics,
+		1, []byte{0, 0, 0, 0}, nil,
+	)
+	sfnt, loca := makeExpansionFixture(t, child, inner, outer)
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil { t.Fatal(err) }
+	glyph, metric, err := ExpandTrueTypeGlyphPreciseWithMetrics(sfnt, loca, metrics, 2, TrueTypeGlyphExpansionOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(glyph.Points) != 2 || math.Abs(glyph.Points[1].X-2.5) > 1e-9 {
+		t.Fatalf("precise nested outline = %+v; want second point x=2.5", glyph.Points)
+	}
+	if metric.AdvanceWidth != 500 {
+		t.Fatalf("precise nested inherited advance = %d; want 500", metric.AdvanceWidth)
+	}
+}
+
+func TestExpandTrueTypeGlyphPrecisePointMatchingRetainsFractions(t *testing.T) {
+	child := simpleGlyphFixture()
+	first := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore|trueTypeCompositeHaveScale,
+		0, []byte{0, 0, 0, 0}, []int16{8192},
+	)
+	second := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeHaveScale,
+		0, []byte{0, 1, 0, 0}, []int16{8192},
+	)
+	parent := append(first, second[10:]...)
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	glyph, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(glyph.Points) != 4 { t.Fatalf("got %d points; want 4", len(glyph.Points)) }
+	if glyph.Points[2].X != glyph.Points[1].X || glyph.Points[2].Y != glyph.Points[1].Y {
+		t.Fatalf("point-matched child point = %+v; parent target = %+v", glyph.Points[2], glyph.Points[1])
+	}
+	if math.Abs(glyph.Points[1].X-2.5) > 1e-9 { t.Fatalf("fractional target = %+v; want x=2.5", glyph.Points[1]) }
+}
