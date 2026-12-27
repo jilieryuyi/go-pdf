@@ -33,6 +33,10 @@ type TextGlyphEvent struct {
 	WritingMode int
 	HorizontalScale float64
 	RenderingMode int
+	// TextObjectID groups glyphs between BT and ET. TextObjectEndOffset is
+	// the ET operator offset at which accumulated text clipping takes effect.
+	TextObjectID int
+	TextObjectEndOffset int
 	StrokeWidth float64
 	LineCap int
 	LineJoin int
@@ -65,6 +69,8 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 	if maxStack == 0 { maxStack = 256 }
 	stack := make([]pageTextGraphicsState, 0)
 	inText := false
+	nextTextObjectID := 0
+	textObjectStartEvent := 0
 	for _, op := range operations {
 		switch op.Name {
 		case "q":
@@ -86,10 +92,16 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			if len(op.Operands) != 0 { return nil, pageTextError(op, "BT must not have operands") }
 			if inText { return nil, pageTextError(op, "nested BT text object") }
 			inText = true
+			nextTextObjectID++
+			state.textObjectID = nextTextObjectID
+			textObjectStartEvent = len(events)
 			state.textMatrix, state.lineMatrix = geometry.Identity(), geometry.Identity()
 		case "ET":
 			if len(op.Operands) != 0 { return nil, pageTextError(op, "ET must not have operands") }
 			if !inText { return nil, pageTextError(op, "ET without BT") }
+			for i := textObjectStartEvent; i < len(events); i++ {
+				events[i].TextObjectEndOffset = op.Offset
+			}
 			inText = false
 		case "Tf":
 			if !inText { return nil, pageTextError(op, "Tf outside a text object") }
@@ -212,6 +224,7 @@ type pageTextGraphicsState struct {
 	leading float64
 	rise float64
 	renderingMode int
+	textObjectID int
 	ctm geometry.Matrix
 }
 
@@ -284,7 +297,8 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 			FontResource:state.fontName, FontSize:state.fontSize, Glyph:glyph,
 			Origin:origin, GlyphOrigin:glyphOrigin, Advance:advance, CTM:state.ctm,
 			DeviceOrigin:deviceOrigin, DeviceGlyphOrigin:deviceGlyphOrigin, DeviceAdvance:deviceAdvance, TextMatrix:state.textMatrix,
-			WritingMode:state.font.WritingMode(), HorizontalScale:state.horizontalScale, RenderingMode:state.renderingMode, Offset:op.Offset,
+			WritingMode:state.font.WritingMode(), HorizontalScale:state.horizontalScale, RenderingMode:state.renderingMode,
+			TextObjectID:state.textObjectID, Offset:op.Offset,
 		})
 		state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:dx, F:dy})
 		if !finiteMatrix(state.textMatrix) { return pageTextError(op, "glyph advance overflows text matrix") }
