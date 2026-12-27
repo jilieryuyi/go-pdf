@@ -843,3 +843,33 @@ func TestDecodedObjectStreamCanceledWaiterDoesNotReleaseProducerReservation(t *t
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if used != 0 { t.Fatalf("aggregate budget after final release = %d, want 0", used) }
 }
+
+func TestEstimateObjectSizeAccountsForBackingCapacity(t *testing.T) {
+	name := make(Name, 3, 128)
+	if got, want := estimateObjectSize(name), int64(24+cap(name)); got != want {
+		t.Fatalf("name estimate = %d, want %d", got, want)
+	}
+
+	str := make(String, 2, 256)
+	if got, want := estimateObjectSize(str), int64(24+cap(str)); got != want {
+		t.Fatalf("string estimate = %d, want %d", got, want)
+	}
+
+	array := make(Array, 1, 16)
+	array[0] = Null{}
+	got := estimateObjectSize(array)
+	want := int64(24 + cap(array)*16 + 16)
+	if got != want {
+		t.Fatalf("array estimate = %d, want %d", got, want)
+	}
+}
+
+func TestEstimateStreamSizeAccountsForBackingCapacity(t *testing.T) {
+	data := make([]byte, 4, 4096)
+	stream := Stream{Data: data}
+	got := estimateIndirectObjectSize(IndirectObject{Value: stream})
+	want := int64(64 + 64 + cap(data))
+	if got != want {
+		t.Fatalf("stream estimate = %d, want %d", got, want)
+	}
+}
