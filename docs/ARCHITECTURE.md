@@ -960,8 +960,10 @@ The font package reads a glyph's exact `glyf` byte range through
 end-point indices, bounded instructions, repeated point flags, and signed or
 short-vector X/Y coordinate deltas. It returns design-unit points with their
 on-curve state and inclusive contour endpoints. Empty `loca` ranges produce
-empty glyph records. This low-level decoder returns a typed handoff for
-composite records; `ExpandTrueTypeGlyph` resolves those records recursively.
+empty glyph records. A final alignment byte is accepted only when it is zero;
+additional trailing bytes and non-zero padding are rejected. This low-level
+decoder returns a typed handoff for composite records; `ExpandTrueTypeGlyph`
+resolves those records recursively.
 
 
 ## TrueType quadratic outline paths
