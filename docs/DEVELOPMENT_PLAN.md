@@ -3582,3 +3582,14 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Reject invalid transformed bounds, invalid tile rectangles, integer overflow, and mismatched DisplayList snapshots.
 - Preserve conservative candidate semantics; exact path, stroke, and clip visibility remains a backend responsibility.
 - Test independent translations, rotation, edge-touching candidates, invalid transforms, tile bounds, and stale index/list mismatch.
+
+
+## 143. Rasterize bounded antialiased path fill coverage
+
+- Add a tile-scoped 8-bit coverage-mask primitive using regular N×N supersampling.
+- Inverse-map target samples into default user space and evaluate non-zero/even-odd fill rules.
+- Intersect all captured active clipping regions for each sample.
+- Validate affine invertibility, tile arithmetic, destination length, sample density, and total sample-evaluation budget.
+- Prepare polygon contour views once per tile to avoid per-sample temporary allocations.
+- Keep stroke, color, alpha compositing, blend modes, and image sampling outside this primitive.
+- Test transformed geometry, active clips, even-odd holes, exact coverage, and resource-limit failures.
