@@ -214,18 +214,12 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		segments := resolved.Outline.Path.Segments
 		if len(segments) > maxSegments-usedSegments { return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d", maxSegments)) }
 		usedSegments += len(segments)
-		combined := event.CTM.Mul(event.TextMatrix)
-		horizontalScale := 1.0
-		if event.WritingMode == 0 { horizontalScale = optsHorizontalScale(event) }
-		matrix := font.TrueTypePathTransform{
-			A: combined.A * horizontalScale, B: combined.B * horizontalScale,
-			C: combined.C, D: combined.D,
-			E: event.DeviceGlyphOrigin.X, F: event.DeviceGlyphOrigin.Y,
-		}
+		matrix := pageGlyphOutlineTransform(event)
 		transformed, transformErr := resolved.Outline.Path.Transform(matrix)
 		if transformErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d transform: %w", eventIndex, transformErr)) }
 		bounds, ok := transformed.Bounds()
-		if !ok { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
+		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
+		if !ok { bounds = font.TrueTypePathBounds{MinX:event.DeviceGlyphOrigin.X, MinY:event.DeviceGlyphOrigin.Y, MaxX:event.DeviceGlyphOrigin.X, MaxY:event.DeviceGlyphOrigin.Y} }
 		glyph := &display.Glyph{
 			FontResource: event.FontResource, Code: append([]byte(nil), event.Glyph.Code...),
 			CID: event.Glyph.CID, GID: event.Glyph.GID, Unicode: event.Glyph.Unicode, HasUnicode: event.Glyph.HasUnicode,
@@ -243,9 +237,19 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 	return list, nil
 }
 
-// TextTrace currently exposes the effective text matrix and CTM. Horizontal
-// scaling is retained separately on the event so outline geometry can apply
-// Tz without changing the text displacement a second time.
+// pageGlyphOutlineTransform maps font-size-scaled outline coordinates through
+// horizontal text scaling, text matrix, and graphics CTM. Its translation is
+// the already-computed device glyph origin (including vertical origin and rise).
+func pageGlyphOutlineTransform(event TextGlyphEvent) font.TrueTypePathTransform {
+	combined := event.CTM.Mul(event.TextMatrix)
+	scale := event.HorizontalScale
+	return font.TrueTypePathTransform{
+		A: combined.A * scale, B: combined.B * scale,
+		C: combined.C, D: combined.D,
+		E: event.DeviceGlyphOrigin.X, F: event.DeviceGlyphOrigin.Y,
+	}
+}
+
 func optsHorizontalScale(event TextGlyphEvent) float64 {
 	return event.HorizontalScale
 }
