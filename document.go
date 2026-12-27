@@ -110,6 +110,12 @@ func (d *Document) ReadAt(p []byte, off int64) (int, error) {
 		return 0, wrapError(ErrInvalidInput, "io", "ReadAt", fmt.Errorf("offset out of range"))
 	}
 
+	// io.ReaderAt requires a zero-length read to succeed without consulting
+	// the underlying ReaderAt, including when off is exactly at EOF.
+	if len(p) == 0 {
+		return 0, nil
+	}
+
 	requested := len(p)
 	available := d.size - off
 	shortAtEOF := int64(requested) > available
