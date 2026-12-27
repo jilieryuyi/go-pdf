@@ -212,3 +212,18 @@ func TestParseTrueTypeCompositeGlyphOffsetFlags(t *testing.T) {
 		})
 	}
 }
+
+func TestParseTrueTypeCompositeGlyphRejectsInstructionsBeforeFinalComponent(t *testing.T) {
+	first := compositeGlyphFixture(
+		trueTypeCompositeArgsXY|trueTypeCompositeMore|trueTypeCompositeHaveInstructions,
+		1,
+		[]byte{0, 0},
+		nil,
+		[]byte{0xAA},
+	)
+	second := compositeGlyphFixture(trueTypeCompositeArgsXY, 2, []byte{0, 0}, nil, nil)
+	glyph := append(first, second[10:]...)
+	if _, err := parseCompositeFixture(t, glyph, TrueTypeCompositeOptions{}); err == nil {
+		t.Fatal("expected WE_HAVE_INSTRUCTIONS on a non-final component to be rejected")
+	}
+}

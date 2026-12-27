@@ -363,6 +363,9 @@
 
 ### 5.2 字符编码与映射
 
+TrueType 复合字形解析要求 `WE_HAVE_INSTRUCTIONS` 仅出现在最后一个组件记录；在后续组件之前声明指令会被视为畸形字体并明确拒绝。该结构约束由复合字形解析器的负向回归测试覆盖。
+
+
 当前实现进展（2026-12-28）：TrueType Unicode cmap 已提供 Format 4 与
 Format 12 的基础解析和 Unicode→GID 查询。解析器对 encoding-record 子表偏移、
 Format 4 的对齐字形数组偏移及终止哨兵、Format 12 的保留字段/精确分组长度/

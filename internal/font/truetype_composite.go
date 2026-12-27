@@ -187,6 +187,9 @@ func ParseTrueTypeCompositeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opt
 		}
 		result.Components = append(result.Components, component)
 		more = flags&trueTypeCompositeMore != 0
+		if flags&trueTypeCompositeHaveInstructions != 0 && more {
+			return nil, fmt.Errorf("TrueType composite glyph %d sets WE_HAVE_INSTRUCTIONS before its final component", gid)
+		}
 		hasInstructions = hasInstructions || flags&trueTypeCompositeHaveInstructions != 0
 	}
 	if hasInstructions {
