@@ -3593,3 +3593,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Prepare polygon contour views once per tile to avoid per-sample temporary allocations.
 - Keep stroke, color, alpha compositing, blend modes, and image sampling outside this primitive.
 - Test transformed geometry, active clips, even-odd holes, exact coverage, and resource-limit failures.
+
+
+## 144. Composite bounded path-fill masks into RGBA tiles
+
+- Add a solid-color RGBA compositor that consumes the coverage mask from task 143.
+- Use explicitly documented straight-alpha channel semantics and Porter-Duff source-over compositing.
+- Validate exact destination sizing with overflow-safe arithmetic before modifying pixels.
+- Preserve zero-coverage and zero-source-alpha destination pixels exactly.
+- Keep color-space conversion, blend modes, overprint, soft masks, and image sampling outside this primitive.
+- Test opaque and fractional coverage, translucent destinations, no-op pixels, and invalid buffer lengths.
