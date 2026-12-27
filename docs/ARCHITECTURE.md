@@ -582,3 +582,8 @@ Stroke bounds expand that rectangle by half the effective stroke width; miter
 joins additionally use the configured miter limit as a conservative multiplier.
 The builder rejects non-finite or inverted bounds after expansion rather than
 publishing an unusable spatial bound to renderers or future culling indexes.
+
+Flattening also uses one aggregate per-painted-path segment budget across the
+painted contours and every captured active clipping region. Implicit fill/clip
+closure edges count toward that budget, preventing many individually small
+clip paths from multiplying the configured memory/work allowance.
