@@ -201,7 +201,7 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 			return IndirectObject{}, fmt.Errorf("stream /Length must resolve to a non-negative integer at byte %d", next.Offset)
 		}
 		if float64(lengthNumber) > float64(p.opts.MaxStreamBytes) {
-			return IndirectObject{}, fmt.Errorf("stream length exceeds limit %d at byte %d", p.opts.MaxStreamBytes, next.Offset)
+			return IndirectObject{}, fmt.Errorf("%w: stream length exceeds limit %d at byte %d", ErrResourceLimit, p.opts.MaxStreamBytes, next.Offset)
 		}
 		// Consume the stream keyword, then require the EOL that introduces data.
 		_, _ = p.next()
