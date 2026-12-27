@@ -54,8 +54,8 @@ func TestExpandTrueTypeGlyphPreciseWithMetricsInheritsNestedMetric(t *testing.T)
 	if err != nil { t.Fatal(err) }
 	glyph, metric, err := ExpandTrueTypeGlyphPreciseWithMetrics(sfnt, loca, metrics, 2, TrueTypeGlyphExpansionOptions{})
 	if err != nil { t.Fatal(err) }
-	if len(glyph.Points) != 2 || math.Abs(glyph.Points[1].X-2.5) > 1e-9 {
-		t.Fatalf("precise nested outline = %+v; want second point x=2.5", glyph.Points)
+	if len(glyph.Points) != 2 || math.Abs(glyph.Points[1].X-5) > 1e-9 || math.Abs(glyph.Points[1].Y-5) > 1e-9 {
+		t.Fatalf("precise nested outline = %+v; want second point (5,5) after one 0.5 component scale", glyph.Points)
 	}
 	if metric.AdvanceWidth != 500 {
 		t.Fatalf("precise nested inherited advance = %d; want 500", metric.AdvanceWidth)
@@ -80,7 +80,12 @@ func TestExpandTrueTypeGlyphPrecisePointMatchingRetainsFractions(t *testing.T) {
 	if glyph.Points[2].X != glyph.Points[1].X || glyph.Points[2].Y != glyph.Points[1].Y {
 		t.Fatalf("point-matched child point = %+v; parent target = %+v", glyph.Points[2], glyph.Points[1])
 	}
-	if math.Abs(glyph.Points[1].X-2.5) > 1e-9 { t.Fatalf("fractional target = %+v; want x=2.5", glyph.Points[1]) }
+	if math.Abs(glyph.Points[1].X-5) > 1e-9 || math.Abs(glyph.Points[1].Y-5) > 1e-9 {
+		t.Fatalf("fractional target = %+v; want x=5 after first component's 0.5 scale", glyph.Points[1])
+	}
+	if math.Abs(glyph.Points[2].X-glyph.Points[1].X) > 1e-9 || math.Abs(glyph.Points[2].Y-glyph.Points[1].Y) > 1e-9 {
+		t.Fatalf("point-matched component point = %+v; want alignment with parent target %+v", glyph.Points[2], glyph.Points[1])
+	}
 }
 
 
