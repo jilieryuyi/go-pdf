@@ -1429,7 +1429,7 @@ CMaps.
 ## TrueType glyf record padding
 
 The `loca` range for a glyph may include up to three zero-valued alignment
-bytes after its logical simple-glyph payload. The parser accepts this bounded
-padding for both empty-point and coordinate-bearing simple glyphs, while
-rejecting non-zero trailing data and suffixes longer than three bytes. This
-keeps strict payload validation compatible with padded `glyf` records.
+bytes after its logical payload. Both simple- and composite-glyph parsers share
+the same bounded padding validator, accepting this suffix while rejecting
+non-zero trailing data and suffixes longer than three bytes. This keeps strict
+payload validation compatible with padded `glyf` records.
