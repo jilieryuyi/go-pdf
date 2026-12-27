@@ -3993,4 +3993,15 @@ No source implementation is considered integrated merely because it appears in t
 - 构造过程复制调用方提供的 Differences 切片内容，完成后不暴露内部数组，保证并发只读安全。
 - 暂不处理 Type 0/CID 字体的多字节编码链、字体字典继承、BaseEncoding 默认规则判定、字体宽度与文本布局；这些需要后续字体资源模型统一承载。
 - 验收覆盖基编码、连续 Differences、覆盖顺序、槽位边界、非法名称、调用方切片变更隔离、ToUnicode 优先级及 Glyph Name 回退；完成完整测试与 Linux/Windows CI 后再标记完成。
+- 状态：实现与测试已提交；用户已确认 `go test ./... -json -timeout=300s` 全部通过；跨平台 CI 仍待完成。
+
+
+## 186. Type 0 / CID 字体多字节字符映射
+
+- 组合 Encoding CMap 与可选 ToUnicode CMap，支持从文本字节流按 codespace 最长匹配规则读取 1–4 字节字符码。
+- Encoding CMap 必须具有 codespace 和 CID 映射；缺少 CID 映射的字符码作为未映射输入停止，不伪造 CID 0。
+- ToUnicode 查询使用原始源字符码，并优先保留其 Unicode 语义；严禁把 CID 数值直接当作 Unicode。
+- 提供单字符读取和受 maxGlyphs 限制的前缀解码接口；结果保留源字符码、CID、Unicode 与 Unicode 是否存在的标志。
+- 不负责 CIDToGIDMap、字体程序、垂直排版、WMode、预定义 CMap/UseCMap 继承及字体字典装配；这些留待字体资源与渲染层统一设计。
+- 验收覆盖混合长度 codespace、CID char/range 既有映射、ToUnicode BMP/补充平面、无 ToUnicode 时不推断 Unicode、未映射码停止、输出数量限制及空输入。
 - 状态：实现与测试已提交；等待用户完整测试及 CI 结果。
