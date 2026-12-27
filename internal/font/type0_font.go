@@ -87,6 +87,12 @@ func (f *Type0Font) IsVertical() bool {
 	return f != nil && f.characters != nil && f.characters.IsVertical()
 }
 
+// WritingMode returns 0 for horizontal and 1 for vertical text.
+func (f *Type0Font) WritingMode() int {
+	if f == nil || f.characters == nil { return 0 }
+	return f.characters.WritingMode()
+}
+
 // ReadGlyph resolves one source code into CID, optional GID and Unicode, and
 // both horizontal and vertical metrics. Missing GID mapping does not prevent
 // text extraction or metric lookup.
