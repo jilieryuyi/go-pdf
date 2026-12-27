@@ -3982,4 +3982,15 @@ No source implementation is considered integrated merely because it appears in t
 - usecmap 目前仅记录 BaseName，不隐式解析外部/预定义基表；递归解析、基表合并、垂直 CMap 语义和预定义 CMap 数据列为后续阶段，避免不受控递归和错误宣称完整支持。
 - 迁移来源仅用于核对语法行为；实现为本项目独立代码，不复制参考仓库 CMap 对象模型。当前阶段不引入新的第三方数据集或依赖。
 - 验收覆盖单/双字节 codespace、最长匹配、bfchar/bfrange、CID 映射、补充平面 Unicode、畸形代理项、重叠范围、块计数不匹配和资源上限。
-- 状态：实现已提交；待完整测试与 CI 验证。
+- 状态：实现已提交；用户已确认 `go test ./... -json -timeout=300s` 全部通过；GitHub Actions 跨平台 CI 仍待完成。
+
+
+## 185. Simple Font Encoding 与 ToUnicode 解析链
+
+- 在现有 8-bit 标准编码向量、Glyph Name -> Unicode 与 CMap 基础层之上，建立简单字体编码的组合层，不引入 PDF 字体对象或渲染器依赖。
+- 以固定 256 槽位保存有效字形名称；从预定义编码复制基向量，再按 PDF Differences 的顺序覆盖连续槽位。差异运行必须检查空名称、名称长度、NUL 与 255 槽位越界；后续运行覆盖先前运行，保持输入顺序语义。
+- Unicode 解析优先使用 ToUnicode CMap；只有源代码未命中时才回退到有效 Glyph Name -> Unicode。未知字形名称不得伪造 Unicode，未定义编码槽位必须明确失败。
+- 构造过程复制调用方提供的 Differences 切片内容，完成后不暴露内部数组，保证并发只读安全。
+- 暂不处理 Type 0/CID 字体的多字节编码链、字体字典继承、BaseEncoding 默认规则判定、字体宽度与文本布局；这些需要后续字体资源模型统一承载。
+- 验收覆盖基编码、连续 Differences、覆盖顺序、槽位边界、非法名称、调用方切片变更隔离、ToUnicode 优先级及 Glyph Name 回退；完成完整测试与 Linux/Windows CI 后再标记完成。
+- 状态：实现与测试已提交；等待用户完整测试及 CI 结果。
