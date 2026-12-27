@@ -4131,3 +4131,12 @@ No source implementation is considered integrated merely because it appears in t
 - Compute transformed advances from the text matrix linear component and reject non-finite glyph coordinates before emission.
 - Add real-PDF integration tests for vertical origin/advance, character spacing, horizontal scaling, and rendering-mode propagation.
 - Status: implemented; full rendering/painting integration remains future work.
+
+
+### 198. Text-state integration with q/Q
+
+- Implement bounded graphics-state snapshots in the text tracer for font selection, font size, character/word spacing, horizontal scale, leading, rise, and rendering mode.
+- Restore text-state parameters on \`Q\` without restoring text and text-line matrices.
+- Reject invalid q/Q operands, underflow, unbalanced saves, and stack-depth overflow.
+- Add integration tests proving text-state values restore while the text pen position continues forward.
+- Status: implemented; graphics CTM and full painting integration remain separate follow-up work.
