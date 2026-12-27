@@ -3553,3 +3553,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Check the tile-count ceiling before allocating the descriptor slice.
 - Keep planning separate from pixel-buffer allocation and worker scheduling.
 - Test edge tiles, exact limits, invalid dimensions, and overflow boundaries.
+
+
+## 140. Add bounded concurrent tile rendering
+
+- Execute tile callbacks through a fixed-size worker pool.
+- Compute per-tile buffer sizes with checked integer arithmetic.
+- Derive a conservative worker ceiling from the aggregate temporary-buffer budget.
+- Allocate fresh zeroed tile-local buffers and release scheduler references after callbacks.
+- Stop dispatch on caller cancellation or first callback error; propagate the first callback error.
+- Test concurrency ceilings, buffer sizing, cancellation, error propagation, and invalid dimensions.
