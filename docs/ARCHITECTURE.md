@@ -494,3 +494,8 @@ Page-tree depth, node-count, and leaf-page-count ceilings are operational resour
 ## Strict page-tree structural validation
 
 OpenPDF uses OpenOptions.Mode when validating page-tree relationships. In StrictMode (the zero-value default), the root page-tree node must not declare /Parent; every child must be an indirect reference with a /Parent reference matching the containing /Kids node; and every /Pages node must declare a non-negative integer /Count equal to the number of leaf /Page nodes in its subtree. Structural violations are reported as ErrMalformedPDF. CompatibilityMode and RepairMode retain tolerant traversal for files with these common structural defects. Resource ceilings remain enforced in every mode.
+
+
+## Parser resource-limit classification
+
+The syntax parser exposes `syntax.ErrResourceLimit` for configured parser budgets (nesting depth, object count, array elements, dictionary entries, and stream bytes). Wrapping layers preserve this sentinel. `OpenPDF` maps it to the public `ErrResourceLimit` code instead of reporting malformed input; syntax errors remain `ErrMalformedPDF`.
