@@ -1,13 +1,9 @@
 package image
 
 import (
-	"bytes"
-	"compress/zlib"
 	"fmt"
-	"io"
-
-	"github.com/jilieryuyi/go-pdf/internal/content"
-	"github.com/jilieryuyi/go-pdf/internal/syntax"
+	"math"
+	"strconv"
 )
 
 // DecodeOptions bounds compressed input and decoded image samples.
@@ -138,12 +134,9 @@ func nonnegativeParameter(value syntax.Object, field string) (int, error) {
 	number, ok := value.(syntax.Number)
 	if !ok { return 0, fmt.Errorf("%s must be a number", field) }
 	f := float64(number)
-	if f < 0 || f != float64(int(f)) || f > float64(int(^uint(0)>>1)) {
+	if math.IsNaN(f) || math.IsInf(f, 0) || f < 0 || f != math.Trunc(f) || f >= math.Ldexp(1, strconv.IntSize-1) {
 		return 0, fmt.Errorf("%s must be a nonnegative platform-sized integer", field)
 	}
 	return int(f), nil
 }
 
-// Keep the zlib import visible to this package's focused round-trip tests.
-var _ io.Writer = (*bytes.Buffer)(nil)
-var _ = zlib.BestSpeed
