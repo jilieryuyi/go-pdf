@@ -4888,3 +4888,12 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve direct component-count and instruction-byte checks from item 279; empty glyph references contribute zero outline points and contours.
 - Add regressions for self-reference cycles, understated depth, and expanded point/contour maxima.
 - Status: implementation, integration, regression tests, and documentation committed; full-suite execution awaits user confirmation.
+
+
+### 281. Bound aggregate TrueType composite graph traversal work
+
+- Add a font-wide component-reference budget independent of maxp's per-glyph component maximum, preventing many individually valid composite records from multiplying traversal work without bound.
+- Count each component edge only when its containing composite is expanded; memoized glyphs do not repeatedly charge their already-validated outgoing edges.
+- Keep the existing cycle detection, expansion-depth ceiling, and maxp point/contour/depth checks unchanged.
+- Add exact-budget, over-budget, and invalid-budget regressions.
+- Status: implementation and regression tests committed; runtime verification was not available in the editing environment.
