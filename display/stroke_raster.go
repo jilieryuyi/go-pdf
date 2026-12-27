@@ -1,0 +1,199 @@
+package display
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+const (
+	LineCapButt = iota
+	LineCapRound
+	LineCapSquare
+)
+const (
+	LineJoinMiter = iota
+	LineJoinRound
+	LineJoinBevel
+)
+
+const (
+	DefaultStrokeSamplesPerAxis = 4
+	DefaultMaxStrokeSampleEvaluations = 64 << 20
+)
+
+// StrokeRasterOptions bounds supersampling work for one tile.
+type StrokeRasterOptions struct {
+	SamplesPerAxis int
+	MaxSampleEvaluations int
+}
+
+type strokeSegment struct {
+	a, b geometry.Point
+	length float64
+	dx, dy float64
+}
+
+// RasterizePathStrokeMask rasterizes a flattened stroked path into an 8-bit
+// coverage mask. StrokeWidth, contours, and dash values are in default user
+// space; transform maps them to target space. The current implementation
+// supports solid strokes and PDF Butt/Round/ProjectingSquare caps plus
+// Miter/Round/Bevel joins. Non-empty dash patterns are rejected explicitly
+// until dash segmentation is implemented.
+func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, options StrokeRasterOptions, dst []byte) error {
+	if tile.X < 0 || tile.Y < 0 || tile.Width <= 0 || tile.Height <= 0 {
+		return fmt.Errorf("tile has invalid target rectangle")
+	}
+	maxInt := int(^uint(0) >> 1)
+	if tile.X > maxInt-tile.Width || tile.Y > maxInt-tile.Height || tile.Width > maxInt/tile.Height {
+		return fmt.Errorf("stroke tile bounds or pixel count overflow int")
+	}
+	pixels := tile.Width * tile.Height
+	if len(dst) != pixels { return fmt.Errorf("stroke mask length %d does not match tile pixel count %d",len(dst),pixels) }
+	samples := options.SamplesPerAxis
+	if samples <= 0 { samples = DefaultStrokeSamplesPerAxis }
+	if samples > 8 { return fmt.Errorf("stroke samples per axis %d exceeds maximum 8",samples) }
+	budget := options.MaxSampleEvaluations
+	if budget <= 0 { budget = DefaultMaxStrokeSampleEvaluations }
+	if samples > maxInt/samples || pixels > budget/(samples*samples) {
+		return fmt.Errorf("stroke raster sample evaluation budget exceeded")
+	}
+	inverse, ok := transform.Inverse()
+	if !ok { return fmt.Errorf("stroke transform is not invertible") }
+	maxX,maxY:=tile.X+tile.Width,tile.Y+tile.Height
+	for _, corner := range [...]geometry.Point{{X:float64(tile.X),Y:float64(tile.Y)},{X:float64(maxX),Y:float64(tile.Y)},{X:float64(maxX),Y:float64(maxY)},{X:float64(tile.X),Y:float64(maxY)}} {
+		p:=inverse.Transform(corner)
+		if !finitePoint(p) { return fmt.Errorf("inverse-transformed stroke bounds are not finite") }
+	}
+	clear(dst)
+	if path==nil || !path.Stroke { return nil }
+	if !finitePositive(path.StrokeWidth) { return fmt.Errorf("stroke width must be finite and positive") }
+	if len(path.DashPattern)>0 { return fmt.Errorf("dashed strokes are not supported by this rasterizer") }
+	if path.LineCap<LineCapButt || path.LineCap>LineCapSquare { return fmt.Errorf("invalid stroke line cap %d",path.LineCap) }
+	if path.LineJoin<LineJoinMiter || path.LineJoin>LineJoinBevel { return fmt.Errorf("invalid stroke line join %d",path.LineJoin) }
+	if path.MiterLimit<0 || math.IsNaN(path.MiterLimit) || math.IsInf(path.MiterLimit,0) { return fmt.Errorf("invalid stroke miter limit") }
+	radius:=path.StrokeWidth/2
+	contours:=make([][]geometry.Point,0,len(path.Contours))
+	for _, contour:=range path.Contours {
+		points:=make([]geometry.Point,0,len(contour.Points))
+		for _,p:=range contour.Points {
+			if !finitePoint(p) { return fmt.Errorf("stroke path contains non-finite point") }
+			if len(points)==0 || !samePoint(points[len(points)-1],p) { points=append(points,p) }
+		}
+		if len(points)>1 && contour.Closed && samePoint(points[0],points[len(points)-1]) { points=points[:len(points)-1] }
+		if len(points)>0 { contours=append(contours,points) }
+	}
+	segments:=make([][]strokeSegment,len(contours))
+	for i,points:=range contours {
+		if len(points)<2 { continue }
+		count:=len(points)-1
+		if path.Contours[i].Closed && len(points)>2 { count++ }
+		segments[i]=make([]strokeSegment,0,count)
+		for j:=0;j<count;j++ {
+			a,b:=points[j%len(points)],points[(j+1)%len(points)]
+			dx,dy:=b.X-a.X,b.Y-a.Y
+			length:=math.Hypot(dx,dy)
+			if length==0 { continue }
+			segments[i]=append(segments[i],strokeSegment{a:a,b:b,length:length,dx:dx/length,dy:dy/length})
+		}
+	}
+	// Reject pathological geometry before modifying output; each sample is
+	// bounded by the caller's predicate budget, while segment work scales with
+	// the already-materialized path segment count.
+	sampleCount:=samples*samples
+	for y:=0;y<tile.Height;y++ {
+		for x:=0;x<tile.Width;x++ {
+			covered:=0
+			for sy:=0;sy<samples;sy++ { for sx:=0;sx<samples;sx++ {
+				target:=geometry.Point{X:float64(tile.X+x)+(float64(sx)+0.5)/float64(samples),Y:float64(tile.Y+y)+(float64(sy)+0.5)/float64(samples)}
+				user:=inverse.Transform(target)
+				if !finitePoint(user) { return fmt.Errorf("inverse-transformed stroke sample is not finite") }
+				inside:=false
+				for ci,points:=range contours {
+					segs:=segments[ci]
+					if len(points)==1 {
+						if path.LineCap==LineCapRound && distanceSquared(user,points[0])<=radius*radius { inside=true; break }
+						continue
+					}
+					closed:=path.Contours[ci].Closed && len(points)>2
+					for si,seg:=range segs {
+						startCap,endCap:=!closed&&si==0,!closed&&si==len(segs)-1
+						if pointOnStrokeSegment(user,seg,radius,path.LineCap,startCap,endCap) { inside=true; break }
+					}
+					if inside { break }
+					joinCount:=len(points)-2
+					if closed { joinCount=len(points) }
+					for ji:=0;ji<joinCount;ji++ {
+						prev:=segs[(ji+len(segs)-1)%len(segs)]
+						next:=segs[ji%len(segs)]
+						vertex:=points[ji]
+						if !closed { vertex=points[ji+1] }
+						if pointInStrokeJoin(user,vertex,prev,next,radius,path.LineJoin,path.MiterLimit) { inside=true; break }
+					}
+					if inside { break }
+				}
+				if inside {
+					for _,clip:=range path.ActiveClips {
+						if !geometry.ContainsPath(rasterPolygonContours(clip.Contours),user,pathFillRule(clip.EvenOdd)) { inside=false; break }
+					}
+				}
+				if inside { covered++ }
+			} }
+			dst[y*tile.Width+x]=uint8((covered*255+sampleCount/2)/sampleCount)
+		}
+	}
+	return nil
+}
+
+func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,start,end bool) bool {
+	vx,vy:=p.X-s.a.X,p.Y-s.a.Y
+	along:=vx*s.dx+vy*s.dy
+	perp:=math.Abs(vx*(-s.dy)+vy*s.dx)
+	if perp>r { return false }
+	minAlong,maxAlong:=0.0,s.length
+	if !start && !end { return along>=0&&along<=s.length }
+	if cap==LineCapSquare {
+		if start { minAlong-=r }; if end { maxAlong+=r }
+		return along>=minAlong&&along<=maxAlong
+	}
+	if along>=0&&along<=s.length { return true }
+	if cap==LineCapRound {
+		if start&&along<0 { return distanceSquared(p,s.a)<=r*r }
+		if end&&along>s.length { return distanceSquared(p,s.b)<=r*r }
+	}
+	return false
+}
+
+func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join int,miterLimit float64) bool {
+	cross:=prev.dx*next.dy-prev.dy*next.dx
+	if math.Abs(cross)<1e-12 { return false }
+	if join==LineJoinRound { return distanceSquared(p,v)<=r*r }
+	sign:=1.0
+	if cross>0 { sign=-1 }
+	p1:=geometry.Point{X:v.X+sign*(-prev.dy)*r,Y:v.Y+sign*prev.dx*r}
+	p2:=geometry.Point{X:v.X+sign*(-next.dy)*r,Y:v.Y+sign*next.dx*r}
+	if join==LineJoinMiter {
+		denom:=prev.dx*next.dy-prev.dy*next.dx
+		dx,dy:=p2.X-p1.X,p2.Y-p1.Y
+		t:=(dx*next.dy-dy*next.dx)/denom
+		miter:=geometry.Point{X:p1.X+t*prev.dx,Y:p1.Y+t*prev.dy}
+		limit:=miterLimit
+		if limit==0 { limit=10 }
+		if finitePoint(miter)&&distanceSquared(miter,v)<=limit*limit*r*r {
+			return pointInTriangle(p,v,p1,miter)||pointInTriangle(p,v,miter,p2)
+		}
+	}
+	return pointInTriangle(p,v,p1,p2)
+}
+
+func pointInTriangle(p,a,b,c geometry.Point) bool {
+	d1:=crossPoints(p,a,b); d2:=crossPoints(p,b,c); d3:=crossPoints(p,c,a)
+	neg:=d1<0||d2<0||d3<0; pos:=d1>0||d2>0||d3>0
+	return !(neg&&pos)
+}
+func crossPoints(a,b,c geometry.Point) float64 { return (a.X-c.X)*(b.Y-c.Y)-(b.X-c.X)*(a.Y-c.Y) }
+func distanceSquared(a,b geometry.Point) float64 { dx,dy:=a.X-b.X,a.Y-b.Y; return dx*dx+dy*dy }
+func samePoint(a,b geometry.Point) bool { return a.X==b.X&&a.Y==b.Y }
+func finitePoint(p geometry.Point) bool { return !math.IsNaN(p.X)&&!math.IsNaN(p.Y)&&!math.IsInf(p.X,0)&&!math.IsInf(p.Y,0) }
+func finitePositive(v float64) bool { return v>0&&!math.IsNaN(v)&&!math.IsInf(v,0) }
