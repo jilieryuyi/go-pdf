@@ -212,7 +212,7 @@ func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join
 		miter:=geometry.Point{X:p1.X+t*prev.dx,Y:p1.Y+t*prev.dy}
 		limit:=miterLimit
 		if limit==0 { limit=10 }
-		if finitePoint(miter)&&distanceSquared(miter,v)<=limit*limit*r*r {
+		if finitePoint(miter)&&math.Hypot(miter.X-v.X,miter.Y-v.Y)<=limit*r {
 			return pointInTriangle(p,v,p1,miter)||pointInTriangle(p,v,miter,p2)
 		}
 	}
