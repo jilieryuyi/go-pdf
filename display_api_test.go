@@ -36,3 +36,13 @@ func TestDisplayListFromPathsRejectsInvalidFlattenOptions(t *testing.T) {
 	paths:=[]PathPaint{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{0,0}}}}}}
 	if _,err:=displayListFromPaths(paths,0,10);err==nil{t.Fatal("expected invalid tolerance error")}
 }
+
+func TestDisplayListBoundsIncludeBezierControlHull(t *testing.T) {
+	path:=PathPaint{Segments:[]PathSegment{
+		{Kind:PathMove,Points:[3]geometry.Point{{0,0}}},
+		{Kind:PathCurve,Points:[3]geometry.Point{{0,10},{10,10},{10,0}}},
+	}}
+	got,err:=displayListFromPaths([]PathPaint{path},0.5,1024)
+	if err!=nil{t.Fatal(err)}
+	if got.Commands[0].Bounds.Max.Y!=10{t.Fatalf("curve control hull not included in bounds: %#v",got.Commands[0].Bounds)}
+}
