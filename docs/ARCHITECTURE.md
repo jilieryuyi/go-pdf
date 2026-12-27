@@ -812,13 +812,14 @@ the actual stroked outline.
 ## Aggregate stroke-raster geometry budget
 
 `StrokeRasterOptions.MaxGeometryElements` bounds the aggregate number of path and
-active-clip contour descriptors plus their source points before the stroke
-rasterizer copies or derives geometry. The default is 262,144 elements; callers
-may raise or lower it explicitly. Empty contours and empty clip descriptors
-are charged as well, preventing descriptor-only inputs from bypassing the
-budget. Budget rejection occurs before the caller's destination mask is
-cleared. This budget is independent of `MaxSampleEvaluations`, which bounds
-per-sample geometric predicate work.
+active-clip source descriptors and points, plus conservative reservations for
+normalized path copies, generated stroke-segment storage, and converted clip
+polygon copies. The default is 262,144 elements; callers may raise or lower it
+explicitly. Empty contours and empty clip descriptors are charged as well,
+preventing descriptor-only inputs from bypassing the budget. Each derived
+allocation is reserved before it is created, and budget rejection occurs
+before the caller's destination mask is cleared. This budget is independent of
+`MaxSampleEvaluations`, which bounds per-sample geometric predicate work.
 
 
 Closed contours containing exactly two distinct points are a degenerate closed
