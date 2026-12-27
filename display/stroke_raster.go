@@ -587,6 +587,14 @@ func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []floa
 }
 
 func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,start,end bool) bool {
+	// Raster samples and derived segments must be finite. In particular, a
+	// NaN delta makes Max/ordering comparisons false and must not fall through
+	// to the zero-delta fast path as a covered point.
+	if !finitePoint(p) || !finitePoint(s.a) || !finitePoint(s.b) ||
+		!finitePositive(s.length) || math.IsNaN(r) || math.IsInf(r, 0) || r < 0 ||
+		math.IsNaN(s.dx) || math.IsNaN(s.dy) || math.IsInf(s.dx, 0) || math.IsInf(s.dy, 0) {
+		return false
+	}
 	vx, vy := p.X-s.a.X, p.Y-s.a.Y
 	deltaScale := math.Max(math.Abs(vx), math.Abs(vy))
 	if math.IsInf(deltaScale, 0) {
