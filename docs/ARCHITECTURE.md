@@ -1486,3 +1486,16 @@ function, and composite-component ceilings for downstream glyph and
 hinting validation. These fields are not inferred from glyph payloads; later
 outline validation must compare actual decoded maxima against the declared
 profile.
+
+
+## TrueType maxp outline profile cross-validation
+
+Embedded TrueType loading now decodes each non-empty simple glyph and checks its
+actual point count, contour count, and instruction byte length against the
+corresponding maxp 1.0 maxima. Composite glyph records are parsed and their
+direct component count and instruction byte length are checked against
+maxComponentElements and maxSizeOfInstructions. These checks reject internally
+inconsistent resource declarations before a font program is accepted.
+Expanded composite point/contour totals and recursive component depth remain
+separate graph-expansion validations; direct component parsing does not claim
+to establish those recursive maxima.
