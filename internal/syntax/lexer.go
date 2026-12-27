@@ -143,7 +143,15 @@ func (l *Lexer) literalString() ([]byte,error) {
 					out=append(out,byte(v))
 				} else { out=append(out,e) }
 			}
-		default: out=append(out,c)
+		default:
+			if c == '\r' {
+				if l.pos < len(l.data) && l.data[l.pos] == '\n' { l.pos++ }
+				out = append(out, '\n')
+			} else if c == '\n' {
+				out = append(out, '\n')
+			} else {
+				out = append(out, c)
+			}
 		}
 		if l.pos-start>l.opts.MaxTokenBytes { return nil,fmt.Errorf("literal string exceeds token limit at byte %d",start) }
 	}
