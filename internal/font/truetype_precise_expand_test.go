@@ -150,3 +150,19 @@ func TestExpandTrueTypeGlyphPreciseAcceptsOutlineOnDeclaredBounds(t *testing.T) 
 		t.Fatalf("outline exactly on declared bbox boundaries rejected: %v", err)
 	}
 }
+
+
+func TestValidateTrueTypePointBoundsRejectsInvalidBoxAndAcceptsExactEdges(t *testing.T) {
+	if err := validateTrueTypePointBounds(0, 0, 1, 0, 10, 10); err == nil {
+		t.Fatal("expected point outside lower x bound to be rejected")
+	}
+	if err := validateTrueTypePointBounds(10, 10, 0, 0, 9, 10); err == nil {
+		t.Fatal("expected point outside upper x bound to be rejected")
+	}
+	if err := validateTrueTypePointBounds(1, 1, 2, 0, 10, 10); err == nil {
+		t.Fatal("expected inverted glyph bounds to be rejected")
+	}
+	if err := validateTrueTypePointBounds(0, 10, 0, 0, 10, 10); err != nil {
+		t.Fatalf("exact bbox edge should be accepted: %v", err)
+	}
+}
