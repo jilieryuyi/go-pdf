@@ -365,3 +365,8 @@ The font layer includes a bounded parser for resolved CIDFont `/W` and `/DW` val
 ### CIDFont vertical metrics
 
 The font layer also parses bounded CIDFont `/W2` and `/DW2` vertical metrics, including both standard range forms, signed vertical displacements and origins, and the PDF default vertical metrics.
+
+ 
+### Type 0 font runtime model
+
+The font package provides a unified Type 0 runtime model that combines Encoding/ToUnicode mappings, CIDFont horizontal and vertical metrics, and an optional CID-to-GID map while preserving each identifier namespace.
