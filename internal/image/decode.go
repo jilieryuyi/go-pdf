@@ -35,7 +35,7 @@ func ParseInlineFilters(dictionary syntax.Dictionary) ([]content.Filter, error) 
 	paramsValue, hasParams := values["DecodeParms"]
 	if !hasFilter {
 		if hasParams {
-			switch value := paramsValue.(type) {
+			switch paramsValue.(type) {
 			case syntax.Null:
 				// A null DecodeParms value is a no-op when there is no filter.
 			case syntax.Dictionary, syntax.Array:
