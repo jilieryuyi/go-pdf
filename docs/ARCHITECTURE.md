@@ -1626,3 +1626,18 @@ does not claim that opaque image bytes have been decoded or rendered.
 ### Content-stream parser adversarial coverage
 
 `internal/content` now has a second fuzz target that feeds arbitrary bounded byte streams through the complete lexer/parser state machine, rather than only generating a framed inline-image payload. Successful parses are checked against configured operation, operand, inline-image data, and inline-image dictionary budgets; all outcomes must leave caller-owned input unchanged. This is fuzz coverage, not a claim of full content-stream semantic interpretation.
+
+
+## Inline-image metadata validation
+
+The new internal `image` package provides `InspectInlineImage` for the parsed
+BI dictionary. It normalizes the standard W/H/BPC/CS/IM abbreviations, rejects
+collisions between abbreviated and full keys, validates positive dimensions,
+sample depths and image-mask rules, and recognizes DeviceGray, DeviceRGB,
+DeviceCMYK, plus a constrained Indexed color space over those device spaces.
+Packed row size and total uncompressed sample bytes are computed with checked
+integer arithmetic and bounded by configurable pixel/sample ceilings. This
+metadata estimate is not a compressed-stream length and does not bound a
+codec's internal peak memory. Indirect color-space resolution, named resource
+lookup, filter decoding, ICC/Cal color spaces, codec decoding, and pixel
+allocation are deliberately not claimed by this layer.
