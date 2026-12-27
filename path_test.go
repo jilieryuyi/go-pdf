@@ -56,7 +56,8 @@ func TestTracePathOperationsClipStateFollowsGraphicsSaveRestore(t *testing.T) {
 	ops:=[]ContentOperation{pathOp("re",pathNum(0),pathNum(0),pathNum(100),pathNum(100)),pathOp("W"),pathOp("n"),pathOp("q"),pathOp("re",pathNum(10),pathNum(10),pathNum(20),pathNum(20)),pathOp("W*"),pathOp("n"),pathOp("re",pathNum(12),pathNum(12),pathNum(2),pathNum(2)),pathOp("f"),pathOp("Q"),pathOp("re",pathNum(40),pathNum(40),pathNum(2),pathNum(2)),pathOp("f")}
 	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
 	if len(got)!=4{t.Fatalf("paint count=%d, want 4",len(got))}
-	if len(got[0].ActiveClips)!=1||len(got[1].ActiveClips)!=1{t.Fatal("outer clip was not retained")}
+	if len(got[0].ActiveClips)!=1 { t.Fatalf("outer clip missing from initial clip trace: got %d active clips", len(got[0].ActiveClips)) }
+	if len(got[1].ActiveClips)!=1 { t.Fatalf("outer clip missing from nested clip trace: got %d active clips", len(got[1].ActiveClips)) }
 	if len(got[2].ActiveClips)!=2{t.Fatalf("nested clip depth=%d, want 2",len(got[2].ActiveClips))}
 	if len(got[3].ActiveClips)!=1{t.Fatalf("Q did not restore outer clip: %d",len(got[3].ActiveClips))}
 	if !got[2].ActiveClips[1].EvenOdd{t.Fatal("W* even-odd rule was not retained")}
