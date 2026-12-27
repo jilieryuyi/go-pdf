@@ -4412,3 +4412,12 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve winding-independent point-in-triangle classification and collinear boundary behavior.
 - Add regression coverage for large finite triangles and extreme opposite-sign coordinates.
 - Status: implementation, regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
+
+
+### 226. Make round-join sector classification overflow-safe
+
+- Replace squared-distance radius checks with `math.Hypot`, avoiding `Inf > Inf` false negatives for large finite coordinates.
+- Normalize the point-to-vertex vector before the outer-sector cross-product sign checks, since only their signs are needed.
+- Preserve the existing outer-sector semantics for clockwise, counter-clockwise, and near-collinear joins.
+- Add regression tests for large finite points both outside and inside a round-join radius.
+- Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
