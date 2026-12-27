@@ -3815,4 +3815,4 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Generate multiple independent polylines with varied point counts, repeated vertices, open/closed topology, and signed coordinates.
 - Exercise phase normalization and dash transitions across arbitrary vertex layouts while keeping pattern entries and geometry budgets bounded.
 - Assert returned runs have valid topology, finite coordinates, no adjacent duplicate points, and no redundant repeated seam point for closed runs.
-- Keep deterministic seed cases in the standard test suite; run sustained fuzzing in CI or dedicated validation.
+- Keep deterministic seed cases in the standard test suite; run a bounded 10-second fuzz campaign on Linux CI for every push and pull request.
