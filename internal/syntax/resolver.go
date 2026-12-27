@@ -308,7 +308,7 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 
 func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 	if size <= 0 || size > b.limit {
-		return fmt.Errorf("source read window %d exceeds aggregate byte budget %d", size, b.limit)
+		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
 	}
 	for {
 		if err := ctx.Err(); err != nil { return err }
