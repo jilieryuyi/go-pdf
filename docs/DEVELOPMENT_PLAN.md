@@ -2951,3 +2951,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 路径坐标在构造时应用当前 CTM；q/Q/cm 状态由独立有界栈跟踪。
 - 覆盖贝塞尔 c/v/y 控制点、矩形、CTM、闭合、填充描边、裁剪、错误操作数、未绘制路径和图形状态栈限制。
 - 边界：尚无曲线扁平化、描边扩展、裁剪区域求交、DisplayList 绘制命令生成或栅格/SVG 后端消费。
+
+
+## CI runner diagnosis and concurrency correction
+
+- 最近多次 push 触发的 Actions run 在 job 尚处于 queued 时被后续提交取消；这与 Go 测试失败不同，不能据此判定为路径错误。
+- 原工作流设置 `concurrency.cancel-in-progress: true`，连续提交会取消同一分支正在排队/执行的验证。本轮改为 `false`，保留验证队列，避免最新提交不断取消前一轮。
+- Workspace preflight 仍检查 `GITHUB_WORKSPACE`、根目录 `go.mod` 和 Git 仓库根路径；必须取得真实 job 日志后才能进一步归因用户反馈的 `path 不存在或不是目录`。
