@@ -5099,5 +5099,5 @@ No source implementation is considered integrated merely because it appears in t
 - Normalize inline-image /Filter and /DecodeParms values, including standard filter abbreviations and aligned parameter arrays.
 - Reuse the existing content-stream filter pipeline for Flate, LZW, RunLength, ASCIIHex, and ASCII85 decoding rather than implementing duplicate codecs.
 - Validate DecodeParms integer values and reject unknown keys, malformed arrays, and unsupported filters.
-- Bound encoded input and decoded sample bytes, then require the decoded result to match the dimension-derived packed sample length exactly.
+- Bound encoded input and decoded sample bytes, expose a caller reservation callback for aggregate temporary filter/predictor memory, then require the decoded result to match the dimension-derived packed sample length exactly.
 - Status: filter parsing, Flate/PNG-predictor integration, output-length checks, regression tests, and a filter-parser fuzz target committed. JPEG-family/JBIG2 image codecs, color conversion, resource resolution, and runtime test execution remain pending.
