@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"fmt"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
