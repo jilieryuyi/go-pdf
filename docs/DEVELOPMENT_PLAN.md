@@ -3262,3 +3262,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Add regression tests where short values retain deliberately oversized backing arrays, including rejection of an entry whose retained capacity exceeds the entire cache budget.
 - Keep cache accounting explicitly documented as an estimate: Go map bucket and runtime object overhead cannot be measured exactly through the current object model.
 - Recheck LRU byte-budget behavior with the revised larger estimates and run the complete suite/race detector in CI.
+
+## 107. Count hidden references in cached array backing storage
+
+- Extend recursive Array cache estimation across the full slice capacity, because elements beyond the current length can remain reachable in the backing array after reslicing.
+- Add a regression test with a large Name value stored beyond the shortened Array length.
+- Keep the accounting conservative and document that it estimates retained allocations rather than exact runtime heap usage.
+- Continue auditing temporary parse buffers and stream payload copies against aggregate memory budgets.
