@@ -93,3 +93,59 @@ func TestPageAccessRequiresParsedDocument(t *testing.T) {
 		t.Fatalf("PageCount error = %v, want ErrInvalidInput", err)
 	}
 }
+
+
+func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
+	objects := []string{
+		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /F1 5 0 R >> /XObject << /Im1 6 0 R >> >> >>\nendobj\n",
+		"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n",
+		"4 0 obj\n<< /Length 3 >>\nstream\nq Q\nendstream\nendobj\n",
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.WriteString(object)
+	}
+	xrefOffset := data.Len()
+	data.WriteString(fmt.Sprintf("xref\n0 %d\n", len(offsets)))
+	data.WriteString("0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		data.WriteString(fmt.Sprintf("%010d 00000 n \n", offsets[i]))
+	}
+	data.WriteString(fmt.Sprintf("trailer\n<< /Size %d /Root 1 0 R >>\n", len(offsets)))
+	data.WriteString(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefOffset))
+
+	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	page, err := doc.Page(0)
+	if err != nil { t.Fatal(err) }
+	if page.ContentStreamCount != 1 { t.Fatalf("ContentStreamCount = %d, want 1", page.ContentStreamCount) }
+	if len(page.ResourceNames.Fonts) != 1 || page.ResourceNames.Fonts[0] != "F1" {
+		t.Fatalf("inherited fonts = %#v", page.ResourceNames.Fonts)
+	}
+	if len(page.ResourceNames.XObjects) != 1 || page.ResourceNames.XObjects[0] != "Im1" {
+		t.Fatalf("inherited XObjects = %#v", page.ResourceNames.XObjects)
+	}
+	page.ResourceNames.Fonts[0] = "mutated"
+	again, err := doc.Page(0)
+	if err != nil { t.Fatal(err) }
+	if again.ResourceNames.Fonts[0] != "F1" { t.Fatal("Page returned mutable internal resource metadata") }
+
+	info, err := doc.PageContentStreamInfo(0, 0)
+	if err != nil { t.Fatal(err) }
+	if info.Length != 3 || len(info.Filters) != 0 {
+		t.Fatalf("content stream info = %#v", info)
+	}
+	raw, err := doc.PageContentStream(0, 0)
+	if err != nil { t.Fatal(err) }
+	if string(raw) != "q Q" { t.Fatalf("encoded content = %q, want %q", raw, "q Q") }
+	raw[0] = 'x'
+	againRaw, err := doc.PageContentStream(0, 0)
+	if err != nil { t.Fatal(err) }
+	if string(againRaw) != "q Q" { t.Fatal("PageContentStream returned aliased stream storage") }
+}
