@@ -162,18 +162,21 @@ func parseCompositeFixtureWithLongLoca(t *testing.T, glyphData []byte) (*TrueTyp
 	return ParseTrueTypeCompositeGlyph(sfnt, loca, 0, TrueTypeCompositeOptions{})
 }
 
-func TestParseTrueTypeCompositeGlyphPaddingByte(t *testing.T) {
+func TestParseTrueTypeCompositeGlyphPaddingBytes(t *testing.T) {
 	base := compositeGlyphFixture(0, 1, []byte{0, 0}, nil, nil)
 	for _, tc := range []struct {
 		name string
-		padding byte
+		padding []byte
 		wantErr bool
 	}{
-		{name: "zero alignment padding", padding: 0},
-		{name: "non-zero alignment padding", padding: 0x7F, wantErr: true},
+		{name: "one zero alignment byte", padding: []byte{0}},
+		{name: "two zero alignment bytes", padding: []byte{0, 0}},
+		{name: "three zero alignment bytes", padding: []byte{0, 0, 0}},
+		{name: "non-zero alignment byte", padding: []byte{0, 0x7F}, wantErr: true},
+		{name: "more than three trailing bytes", padding: []byte{0, 0, 0, 0}, wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			glyphData := append(append([]byte(nil), base...), tc.padding)
+			glyphData := append(append([]byte(nil), base...), tc.padding...)
 			_, err := parseCompositeFixtureWithLongLoca(t, glyphData)
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("ParseTrueTypeCompositeGlyph error = %v, wantErr %v", err, tc.wantErr)
