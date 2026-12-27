@@ -282,9 +282,9 @@ func TestObjectResolverStreamWindowPreservesAbsoluteOffsets(t *testing.T) {
 // concurrentReaderAt measures overlapping reads while remaining safe for
 // concurrent callers, as required by the io.ReaderAt contract.
 type concurrentReaderAt struct {
-	reader *bytes.Reader
-	mu sync.Mutex
-	active int
+	reader    *bytes.Reader
+	mu        sync.Mutex
+	active    int
 	maxActive int
 }
 
