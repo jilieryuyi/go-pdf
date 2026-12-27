@@ -6,7 +6,7 @@ package font
 
 import (
 	"sort"
-		"strings"
+	"strings"
 	"unicode/utf16"
 )
 
@@ -18,6 +18,7 @@ type glyphUnicodeEntry struct {
 // glyphUnicode is sorted by bytewise glyph-name order for deterministic search.
 var glyphUnicode = [...]glyphUnicodeEntry{
 	{"!", 0x21},
+	{"\"", 0x22},
 	{"#", 0x23},
 	{"$", 0x24},
 	{"%", 0x25},
@@ -782,8 +783,7 @@ var glyphUnicode = [...]glyphUnicodeEntry{
 	{"Zmonospace", 0xff3a},
 	{"Zsmall", 0xf77a},
 	{"Zstroke", 0x1b5},
-	{"\\\"", 0x22},
-	{"\\\\", 0x5c},
+	{"\\", 0x5c},
 	{"]", 0x5d},
 	{"^", 0x5e},
 	{"_", 0x5f},
