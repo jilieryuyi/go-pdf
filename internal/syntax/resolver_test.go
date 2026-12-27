@@ -873,3 +873,21 @@ func TestEstimateStreamSizeAccountsForBackingCapacity(t *testing.T) {
 		t.Fatalf("stream estimate = %d, want %d", got, want)
 	}
 }
+
+func TestObjectResolverDoesNotRetainOversizedBackingArray(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		MaxCachedBytes: 128,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := make(Name, 1, 1024)
+	resolver.cacheObject(Reference{ObjectNumber: 99}, IndirectObject{Value: value})
+	if got := resolver.CachedObjects(); got != 0 {
+		t.Fatalf("cached objects = %d, want oversized backing array to be rejected", got)
+	}
+	if got := resolver.CachedBytes(); got != 0 {
+		t.Fatalf("cached bytes = %d, want 0", got)
+	}
+}
