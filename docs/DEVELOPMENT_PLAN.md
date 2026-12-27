@@ -2701,3 +2701,14 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 ### 50.1 格式检查补充
 
 - 对新增 ReaderAt 测试辅助结构执行 gofmt 字段对齐，避免格式检查先于功能测试失败。
+
+
+---
+
+## 51. CI 工作目录诊断与路径错误可观测性
+
+- CI 在执行 Go 工具前新增 Workspace preflight，显式打印当前目录和 `GITHUB_WORKSPACE`，并检查工作区目录及仓库根目录的 `go.mod` 是否存在。
+- 所有 shell 步骤显式使用 `github.workspace` 作为工作目录，避免依赖 runner 的隐式当前目录。
+- 格式检查改为通过 NUL 分隔的 Git 跟踪文件列表逐个执行 gofmt，兼容含空格的文件路径，避免命令替换拆分文件名。
+- 测试与 vet 步骤命名明确，并为每个矩阵任务设置 20 分钟上限。
+- 此改动提升路径错误的定位能力；如果失败发生在 checkout 或 runner 启动工作目录之前，仍需查看对应 job 的原始日志，不能仅靠仓库代码修复外部执行环境。

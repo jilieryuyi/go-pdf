@@ -17,16 +17,35 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         go: ['1.22.x', '1.23.x']
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v4
+      - name: Workspace preflight
+        run: |
+          printf 'PWD=%s\n' "$PWD"
+          printf 'GITHUB_WORKSPACE=%s\n' "$GITHUB_WORKSPACE"
+          test -n "$GITHUB_WORKSPACE"
+          test -d "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          test -f go.mod
+          printf 'Repository root: '
+          git rev-parse --show-toplevel
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ matrix.go }}
           cache: true
       - name: Format check
-        shell: bash
         run: |
-          files="$(gofmt -l $(git ls-files '*.go'))"
-          if [ -n "$files" ]; then echo "$files"; exit 1; fi
-      - run: go test ./...
-      - run: go vet ./...
+          files="$(while IFS= read -r -d '' file; do gofmt -l "$file"; done < <(git ls-files -z -- '*.go'))"
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files"
+            exit 1
+          fi
+      - name: Go tests
+        run: go test ./...
+      - name: Go vet
+        run: go vet ./...
