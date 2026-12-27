@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// These tests cover the standard PDF encoding vectors and glyph-name decoding.
 func TestGlyphNamePredefinedEncodings(t *testing.T) {
 	tests := []struct {
 		encoding Encoding
