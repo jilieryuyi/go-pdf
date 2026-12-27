@@ -7,11 +7,11 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 
 > **Development status:** Phase 0 foundation is in place and Phase 1 syntax
 > work is underway. The repository now includes a byte-oriented PDF Lexer,
-> primitive/composite object model, bounded object Parser, indirect-reference
-> recognition, and non-Stream indirect-object wrapper parsing. The public
+> bounded object Parser, classic XRef parsing and revision merging, and an
+> XRef-backed random-access ObjectResolver with identity checks. The public
 > Document.Open path is **not yet connected** to these syntax components;
-> XRef/trailer resolution, Catalog/Page Tree, Stream decoding, and rendering
-> remain unimplemented.
+> Catalog/Page Tree, indirect Stream Length, compressed object streams,
+> general Stream decoding, and rendering remain unimplemented.
 
 ## Design priorities
 
@@ -35,7 +35,9 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 - `internal/syntax`: byte-oriented Lexer, PDF primitive/composite objects,
   bounded Parser, references, indirect objects, direct-`/Length` raw
   Stream parsing, classic XRef table parsing, bounded startxref discovery, a file-level classic XRef entry point, and
-  /Prev revision-chain merging with aggregate entry budgets (XRef streams remain pending).
+  /Prev revision-chain merging with aggregate entry budgets, and XRef-backed
+  indirect object resolution with bounded reads and identity validation
+  (XRef streams and compressed object streams remain pending).
 - GitHub Actions: Linux, Windows, and macOS test/vet matrix.
 
 ## Quick start (foundation API)
