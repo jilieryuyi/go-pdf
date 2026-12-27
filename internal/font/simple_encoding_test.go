@@ -134,6 +134,8 @@ func TestParseSimpleEncodingRejectsMalformedObjects(t *testing.T) {
 		{"code above byte range", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(256),syntax.Name("A")}}},
 		{"invalid item", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(1),syntax.String("A")}}},
 		{"run overflows", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(255),syntax.Name("A"),syntax.Name("B")}}},
+		{"trailing code", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(65)}}},
+		{"reset without prior glyph", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(65),syntax.Number(66),syntax.Name("B")}}},
 	}
 	for _, test := range tests {
 		t.Run(test.name,func(t *testing.T){
