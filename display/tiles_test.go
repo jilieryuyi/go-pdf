@@ -66,7 +66,7 @@ func TestPlanTilesRejectsImpossiblePixelBudgetWithoutOverflow(t *testing.T) {
 
 func TestCommandIndicesForTileUsesEachCommandTransform(t *testing.T) {
 	list := &List{Commands: []Command{
-		spatialCommand(0, 0, 10, 10),
+		func() Command { cmd := spatialCommand(0, 0, 10, 10); cmd.Transform = geometry.Identity(); return cmd }(),
 		{Bounds: geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 10}},
 			Transform: geometry.Matrix{A: 1, D: 1, E: 100}},
 		{Bounds: geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 10}},
