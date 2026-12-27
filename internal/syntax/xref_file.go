@@ -29,12 +29,16 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	if maxTailBytes > size {
 		maxTailBytes = size
 	}
+	if maxTailBytes > int64(^uint(0)>>1) {
+		maxTailBytes = int64(^uint(0)>>1)
+	}
 	start := size - maxTailBytes
 	buf := make([]byte, int(maxTailBytes))
 	n, err := src.ReadAt(buf, start)
 	if err != nil && err != io.EOF {
 		return 0, fmt.Errorf("read PDF tail: %w", err)
 	}
+	if n < len(buf) && err == nil { return 0, io.ErrUnexpectedEOF }
 	buf = buf[:n]
 	marker := []byte("startxref")
 	idx := bytes.LastIndex(buf, marker)
@@ -77,11 +81,17 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	buf := make([]byte, int(readSize))
 	n, err := src.ReadAt(buf, int64(offset))
 	if err != nil && err != io.EOF { return XRefTable{}, fmt.Errorf("read xref section: %w", err) }
+	if n < len(buf) && err == nil { return XRefTable{}, io.ErrUnexpectedEOF }
 	buf = buf[:n]
 	table, err := ParseXRefTable(buf, opts.Table)
 	if err != nil { return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, err) }
-	table.Offset += int(offset)
-	table.TrailerOffset += int(offset)
+	base := int(offset)
+	maxInt := int(^uint(0) >> 1)
+	if table.Offset > maxInt-base || table.TrailerOffset > maxInt-base {
+		return XRefTable{}, fmt.Errorf("xref section offsets exceed platform integer range")
+	}
+	table.Offset += base
+	table.TrailerOffset += base
 	return table, nil
 }
 
