@@ -191,7 +191,9 @@ line attributes, stroke/fill alpha constants, blend-mode names, overprint flags,
 alpha-is-shape, text knockout, and rendering attributes. Missing dictionary keys
 preserve the current graphics state. Soft-mask dictionaries and non-identity
 transfer functions are rejected explicitly; no renderer consumes these attributes
-yet. Path construction, painting semantics, and clipping requests are traced by `TracePagePaths`; actual path rasterization and clip-region boolean evaluation remain unimplemented.
+yet.
+
+Odd-length PDF dash arrays are repeated once before alternating dash/gap entries, as required by PDF semantics. Ordinary strokes and zero-width hairline conversion share the same effective-period validation and phase handling. Path construction, painting semantics, and clipping requests are traced by `TracePagePaths`; actual path rasterization and clip-region boolean evaluation remain unimplemented.
 
 
 ### Path construction and painting trace
