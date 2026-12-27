@@ -3525,3 +3525,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Query intersecting command indices in deterministic original-list order, including edge-touching bounds.
 - Keep command geometry and transforms unchanged; document query coordinate space and rebuild requirements after list mutation.
 - Add brute-force comparison, empty-list, invalid-input, edge-intersection, and node-budget tests.
+
+
+## 137. Connect spatial queries to target-space viewports
+
+- Add a viewport query API that accepts the backend-space rectangle and the command-to-target affine transform.
+- Invert the transform, map all four viewport corners, and query their conservative command-space AABB.
+- Reject singular transforms and invalid/non-finite viewports or transformed corners.
+- Document conservative candidate semantics for rotation/shear and require exact backend clipping after candidate selection.
+- Add rotation/translation and invalid-transform regression tests.
