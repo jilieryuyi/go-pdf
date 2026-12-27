@@ -1,0 +1,141 @@
+package syntax
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"math"
+	"strconv"
+)
+
+// XRefFileOptions bounds file-tail discovery, individual xref sections and
+// revision-chain traversal.
+type XRefFileOptions struct {
+	Table       XRefOptions
+	MaxTailBytes int64
+	MaxSectionBytes int64
+	MaxRevisions int
+}
+
+// LocateStartXRef finds the last startxref pointer in a bounded file tail.
+// The returned offset is absolute from the beginning of the PDF file.
+func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, error) {
+	if src == nil || size <= 0 {
+		return 0, fmt.Errorf("invalid PDF source or size")
+	}
+	if maxTailBytes <= 0 {
+		maxTailBytes = 1 << 20
+	}
+	if maxTailBytes > size {
+		maxTailBytes = size
+	}
+	start := size - maxTailBytes
+	buf := make([]byte, int(maxTailBytes))
+	n, err := src.ReadAt(buf, start)
+	if err != nil && err != io.EOF {
+		return 0, fmt.Errorf("read PDF tail: %w", err)
+	}
+	buf = buf[:n]
+	marker := []byte("startxref")
+	idx := bytes.LastIndex(buf, marker)
+	if idx < 0 {
+		return 0, fmt.Errorf("startxref not found in last %d bytes", maxTailBytes)
+	}
+	pos := idx + len(marker)
+	for pos < len(buf) && isPDFWhitespace(buf[pos]) { pos++ }
+	numStart := pos
+	for pos < len(buf) && buf[pos] >= '0' && buf[pos] <= '9' { pos++ }
+	if numStart == pos {
+		return 0, fmt.Errorf("startxref has no decimal offset")
+	}
+	if pos < len(buf) && !isPDFWhitespace(buf[pos]) && !isPDFDelimiter(buf[pos]) {
+		return 0, fmt.Errorf("invalid byte after startxref offset")
+	}
+	if bytes.Index(buf[pos:], []byte("%%EOF")) < 0 {
+		return 0, fmt.Errorf("startxref is not followed by %%EOF")
+	}
+	offset, err := strconv.ParseUint(string(buf[numStart:pos]), 10, 64)
+	if err != nil { return 0, fmt.Errorf("invalid startxref offset: %w", err) }
+	if offset >= uint64(size) {
+		return 0, fmt.Errorf("startxref offset %d is outside file size %d", offset, size)
+	}
+	return offset, nil
+}
+
+// ParseXRefAt reads one bounded classic xref section at an absolute file
+// offset. It never reads the entire remainder of a potentially huge PDF.
+func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, error) {
+	if src == nil || size <= 0 || offset >= uint64(size) || offset > math.MaxInt64 {
+		return XRefTable{}, fmt.Errorf("invalid xref source offset")
+	}
+	if opts.MaxSectionBytes <= 0 { opts.MaxSectionBytes = 16 << 20 }
+	remaining := size - int64(offset)
+	readSize := opts.MaxSectionBytes
+	if remaining < readSize { readSize = remaining }
+	buf := make([]byte, int(readSize))
+	n, err := src.ReadAt(buf, int64(offset))
+	if err != nil && err != io.EOF { return XRefTable{}, fmt.Errorf("read xref section: %w", err) }
+	buf = buf[:n]
+	table, err := ParseXRefTable(buf, opts.Table)
+	if err != nil { return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, err) }
+	table.Offset += int(offset)
+	table.TrailerOffset += int(offset)
+	return table, nil
+}
+
+// ParseXRefChain follows classic trailer /Prev links from newest to oldest.
+// Newer entries and trailer keys take precedence over older revisions.
+func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFileOptions) (XRefTable, error) {
+	if opts.MaxRevisions <= 0 { opts.MaxRevisions = 64 }
+	merged := XRefTable{Entries: make(map[uint32]XRefEntry)}
+	seen := make(map[uint64]bool)
+	var current uint64 = startOffset
+	for revision := 0; ; revision++ {
+		if revision >= opts.MaxRevisions {
+			return XRefTable{}, fmt.Errorf("xref revision chain exceeds limit %d", opts.MaxRevisions)
+		}
+		if seen[current] { return XRefTable{}, fmt.Errorf("xref /Prev cycle at offset %d", current) }
+		seen[current] = true
+		table, err := ParseXRefAt(src, size, current, opts)
+		if err != nil { return XRefTable{}, err }
+		if revision == 0 {
+			merged.Offset = table.Offset
+			merged.TrailerOffset = table.TrailerOffset
+		}
+		for objectNumber, entry := range table.Entries {
+			if _, exists := merged.Entries[objectNumber]; !exists {
+				merged.Entries[objectNumber] = entry
+			}
+		}
+		for key, value := range table.Trailer {
+			if _, exists := merged.Trailer[key]; !exists { merged.Trailer[key] = value }
+		}
+		if hybrid, exists := table.Trailer["XRefStm"]; exists {
+			if _, ok := hybrid.(Number); ok {
+				return XRefTable{}, fmt.Errorf("hybrid /XRefStm sections are not supported yet")
+			}
+			return XRefTable{}, fmt.Errorf("invalid trailer /XRefStm")
+		}
+		prev, exists := table.Trailer["Prev"]
+		if !exists { break }
+		number, ok := prev.(Number)
+		if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > math.MaxInt64 {
+			return XRefTable{}, fmt.Errorf("invalid trailer /Prev value")
+		}
+		current = uint64(number)
+		if current >= uint64(size) { return XRefTable{}, fmt.Errorf("trailer /Prev offset %d is outside file", current) }
+	}
+	return merged, nil
+}
+
+// isPDFWhitespace implements the six PDF whitespace bytes.
+func isPDFWhitespace(b byte) bool {
+	switch b { case 0, 9, 10, 12, 13, 32: return true }
+	return false
+}
+
+// isPDFDelimiter implements the PDF delimiter characters.
+func isPDFDelimiter(b byte) bool {
+	switch b { case '(', ')', '<', '>', '[', ']', '{', '}', '/', '%': return true }
+	return false
+}
