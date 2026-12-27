@@ -167,3 +167,26 @@ func TestGlyphFlattenWithOptionsDoesNotRequireStrokeStateForFillOnlyGlyph(t *tes
 	}
 }
 
+func TestGlyphFlattenCapturedStrokeUsesDisplayListStyle(t *testing.T) {
+	glyph := &Glyph{
+		Stroke: true, StrokeWidth: 2.5, LineCap: LineCapRound,
+		LineJoin: LineJoinBevel, MiterLimit: 4,
+		DashPattern: []float64{3, 2}, DashPhase: 1.25,
+		Segments: []GlyphSegment{
+			{Kind: GlyphMove, End: geometry.Point{X: 0, Y: 0}},
+			{Kind: GlyphLine, End: geometry.Point{X: 10, Y: 0}},
+			{Kind: GlyphClose},
+		},
+	}
+	path, err := glyph.FlattenCapturedStroke(0.1, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if path.StrokeWidth != glyph.StrokeWidth || path.LineCap != glyph.LineCap ||
+		path.LineJoin != glyph.LineJoin || path.MiterLimit != glyph.MiterLimit ||
+		path.DashPhase != glyph.DashPhase || len(path.DashPattern) != 2 ||
+		path.DashPattern[0] != 3 || path.DashPattern[1] != 2 {
+		t.Fatalf("captured style not propagated to raster path: %#v", path)
+	}
+}
+
