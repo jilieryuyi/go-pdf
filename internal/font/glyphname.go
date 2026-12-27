@@ -6,8 +6,7 @@ package font
 
 import (
 	"sort"
-	"strconv"
-	"strings"
+		"strings"
 	"unicode/utf16"
 )
 
@@ -4525,8 +4524,8 @@ func glyphNameComponent(name string) (string, bool) {
 		}
 		units := make([]uint16, len(digits)/4)
 		for i := range units {
-			value, err := strconv.ParseUint(digits[i*4:i*4+4], 16, 16)
-			if err != nil {
+			value, err := parseGlyphHex(digits[i*4:i*4+4])
+			if !ok {
 				return "", false
 			}
 			units[i] = uint16(value)
@@ -4545,11 +4544,33 @@ func glyphNameComponent(name string) (string, bool) {
 	}
 
 	if len(name) >= 5 && len(name) <= 7 && name[0] == 'u' {
-		value, err := strconv.ParseUint(name[1:], 16, 32)
-		if err != nil || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF) {
+		value, ok := parseGlyphHex(name[1:])
+		if !ok || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF) {
 			return "", false
 		}
 		return string(rune(value)), true
 	}
 	return "", false
+}
+
+func parseGlyphHex(value string) (uint64, bool) {
+	if value == "" || len(value) > 8 {
+		return 0, false
+	}
+	var result uint64
+	for i := 0; i < len(value); i++ {
+		var digit byte
+		switch c := value[i]; {
+		case c >= '0' && c <= '9':
+			digit = c - '0'
+		case c >= 'a' && c <= 'f':
+			digit = c - 'a' + 10
+		case c >= 'A' && c <= 'F':
+			digit = c - 'A' + 10
+		default:
+			return 0, false
+		}
+		result = result<<4 | uint64(digit)
+	}
+	return result, true
 }
