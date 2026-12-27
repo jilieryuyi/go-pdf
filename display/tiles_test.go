@@ -2,6 +2,7 @@ package display
 
 import (
 	"errors"
+	"math"
 	"reflect"
 	"testing"
 
