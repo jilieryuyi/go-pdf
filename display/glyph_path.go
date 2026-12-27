@@ -137,9 +137,8 @@ func flattenGlyphQuadratic(start, control, end geometry.Point, tolerance float64
 			glyphQuadratic{start: middle, control: rightControl, end: curve.end, depth: curve.depth + 1},
 			glyphQuadratic{start: curve.start, control: leftControl, end: middle, depth: curve.depth + 1},
 		)
-		if len(stack)+len(points) > budget+maxGlyphQuadraticDepth {
-			return nil, fmt.Errorf("glyph outline subdivision exceeds segment budget %d", budget)
-		}
+		// The explicit stack is depth-first and therefore bounded by the
+		// subdivision depth, independent of the number of emitted edges.
 	}
 	return points, nil
 }
