@@ -156,3 +156,24 @@ func TestBudgetReserveLeaseRejectsInvalidAndOverBudgetReservations(t *testing.T)
 		t.Fatalf("temporary bytes after rejected leases = %d, want 0", got)
 	}
 }
+
+func TestLimitsDefaultAndValidateDocumentReadBudget(t *testing.T) {
+	if got := DefaultLimits().MaxReadBytes; got != 64<<20 {
+		t.Fatalf("default MaxReadBytes = %d, want %d", got, int64(64<<20))
+	}
+	budget := NewBudget(Limits{MaxReadBytes: 4})
+	if err := budget.Reserve("read_bytes", 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("over-budget read reservation error = %v, want ErrResourceLimit", err)
+	}
+	release, err := budget.ReserveLease("read_bytes", 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := budget.Used("read_bytes"); got != 4 {
+		t.Fatalf("used read bytes = %d, want 4", got)
+	}
+	release()
+	if got := budget.Used("read_bytes"); got != 0 {
+		t.Fatalf("used read bytes after release = %d, want 0", got)
+	}
+}
