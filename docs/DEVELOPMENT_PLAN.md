@@ -3351,7 +3351,7 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 ## 116. Reserve content decode capacity before allocation
 
 - Move document-wide decoded-byte reservations ahead of filter output allocation, rather than accounting only after a []byte has already been produced.
-- Use conservative per-filter capacity bounds: Flate reserves the per-call output ceiling plus the overflow-detection byte; ASCII filters reserve their bounded encoded-input-derived capacity.
+- Grow Flate output incrementally, reserving each new backing array before allocation while the previous array remains leased during copying; ASCII filters reserve bounded capacities derived from encoded input.
 - Keep the previous stage's lease while the next stage is allocated and decoded, then release it only after replacement succeeds.
 - Continue reserving Predictor output before allocation and release the reservation on all failure paths.
 - Add regression coverage proving parent-budget rejection occurs before Flate decoding begins.
