@@ -1672,3 +1672,10 @@ image codecs.
 The RGBA conversion path has a dedicated fuzz target. It feeds bounded arbitrary
 sample buffers and dimensions through validated gray-image layouts and checks
 that malformed lengths or sample contents return errors rather than panicking.
+
+
+`DecodeInlineRGBA` is the end-to-end caller entry point for supported inline
+images. It composes the existing encoded-input/filter/sample-byte limits with
+the separate final RGBA allocation ceiling and returns caller-owned pixels.
+The two budgets remain independent because compressed/filter scratch buffers
+and final raster output have different lifetimes and ownership.
