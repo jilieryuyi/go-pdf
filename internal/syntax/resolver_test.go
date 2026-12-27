@@ -1106,7 +1106,7 @@ func TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose(t *testi
 		1: {Kind: XRefInUse, Offset: uint64(offset1)},
 		2: {Kind: XRefInUse, Offset: uint64(offset2)},
 	}}, ResolverOptions{
-		MaxCachedBytes: 64,
+		MaxCachedBytes: 80,
 		ReserveCachedBytes: func(n int64) (func(), error) {
 			active += n
 			var once sync.Once
