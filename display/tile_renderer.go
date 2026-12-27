@@ -26,14 +26,17 @@ type TileRenderOptions struct {
 	BytesPerPixel int
 }
 
-// TileRenderFunc renders one tile into a fresh, zeroed, tile-local buffer.
-// The buffer length is tile.Width*tile.Height*BytesPerPixel. The callback must
-// not retain the buffer after returning.
+// TileRenderFunc renders one tile into a zeroed, worker-local buffer.
+// The buffer length and capacity are tile.Width*tile.Height*BytesPerPixel.
+// The backing storage may be reused by the same worker for later tiles, so the
+// callback must not retain the buffer after returning.
 type TileRenderFunc func(context.Context, Tile, []byte) error
 
 // RenderTiles executes tile rendering with bounded concurrency and aggregate
-// temporary buffer memory. The largest tile determines a conservative worker
-// ceiling, ensuring all simultaneously active buffers fit MaxBufferBytes.
+// backing-buffer memory. Each worker allocates one largest-tile scratch buffer
+// and reuses it, clearing the active slice before every callback. The largest
+// tile determines a conservative worker ceiling, ensuring the total scratch
+// allocations fit MaxBufferBytes without relying on garbage-collector timing.
 // On the first callback error or context cancellation, no new work is
 // dispatched; already-running callbacks receive the canceled context.
 func RenderTiles(ctx context.Context, tiles []Tile, options TileRenderOptions, render TileRenderFunc) error {
@@ -85,6 +88,10 @@ func RenderTiles(ctx context.Context, tiles []Tile, options TileRenderOptions, r
 	var errOnce sync.Once
 	worker := func() {
 		defer wg.Done()
+		// Keep exactly one largest-tile buffer per worker. Reusing this storage
+		// makes the configured aggregate buffer ceiling an allocation bound,
+		// rather than merely a bound on buffers currently referenced by callbacks.
+		scratch := make([]byte, maxTileBytes)
 		for {
 			select {
 			case <-workCtx.Done():
@@ -93,11 +100,9 @@ func RenderTiles(ctx context.Context, tiles []Tile, options TileRenderOptions, r
 				if !ok { return }
 				if workCtx.Err() != nil { return }
 				size := tile.Width * tile.Height * bytesPerPixel
-				buffer := make([]byte, size)
+				buffer := scratch[:size:size]
+				clear(buffer)
 				err := render(workCtx, tile, buffer)
-				// Do not keep a completed tile's backing array reachable while
-				// the worker waits for another task.
-				buffer = nil
 				if err != nil {
 					errOnce.Do(func() { firstErr = fmt.Errorf("render tile %d: %w", tile.Index, err); cancel() })
 					return
