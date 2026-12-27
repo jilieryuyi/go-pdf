@@ -817,3 +817,10 @@ are charged as well, preventing descriptor-only inputs from bypassing the
 budget. Budget rejection occurs before the caller's destination mask is
 cleared. This budget is independent of `MaxSampleEvaluations`, which bounds
 per-sample geometric predicate work.
+
+
+Closed contours containing exactly two distinct points are a degenerate closed
+subpath: their closing edge retraces the only segment. The stroke rasterizer
+represents this as one undirected segment, avoiding duplicate reverse segments
+and artificial 180-degree endpoint joins. The contour remains closed, so cap
+style does not extend either endpoint.
