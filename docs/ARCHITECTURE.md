@@ -899,3 +899,8 @@ For a `begincidrange` record, the final numeric operand is the CID assigned to t
 ## Page Font resource integration
 
 The public document API now exposes `Document.PageType0Font` and its context-aware variant. They locate a named `/Font` entry in the page's inherited resource dictionary, recursively resolve the selected font object's indirect references with explicit depth/object/node/copied-byte limits, and pass the resulting graph to the Type 0 dictionary assembler. Encoding, ToUnicode, and CIDToGIDMap streams use the document's existing PDF Filter/DecodeParms parser and bounded content decoder; decoded intermediate buffers are charged to the document-wide decoded-byte budget. The returned `font.Type0FontResource` is independent of resolver cache storage. This is a resource lookup/assembly API; text-showing operators are not yet interpreted against the returned font.
+
+
+## Type 0 page text interpretation
+
+\`Document.TracePageText\` interprets text objects for Type 0 page fonts and emits glyph records with decoded character identity, Unicode when available, CID/GID, user-space origin, transformed advance, writing mode, font size, and source operator offset. It implements \`BT\`/\`ET\`, \`Tf\`, \`Tc\`, \`Tw\`, \`Tz\`, \`TL\`, \`Ts\`, \`Tr\`, \`Tm\`, \`Td\`, \`TD\`, \`T*\`, \`Tj\`, and \`TJ\`. The interpreter is an extraction/layout primitive; it does not yet load embedded font outlines, apply text rendering modes to painting, or rasterize glyphs.
