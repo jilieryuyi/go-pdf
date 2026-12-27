@@ -90,6 +90,26 @@ func TestParseTrueTypeGlyphShortVectorsAndRepeatedFlags(t *testing.T) {
 }
 
 
+
+func TestParseTrueTypeGlyphRejectsPointsOutsideDeclaredBounds(t *testing.T) {
+	glyphData := simpleGlyphFixture()
+	binary.BigEndian.PutUint16(glyphData[6:8], 9) // decoded point reaches X=10
+	data, metrics := makeLocaFixture(0, []byte{0, 10, 10, 10, 10, 10, 10, 10}, 20)
+	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
+	copy(data[glyfOffset:glyfOffset+20], glyphData)
+	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	loca, err := ParseTrueTypeLoca(sfnt, metrics)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{}); err == nil {
+		t.Fatal("expected glyph point outside declared bounding box to be rejected")
+	}
+}
+
 func TestParseTrueTypeGlyphPaddingByte(t *testing.T) {
 	for _, tc := range []struct {
 		name string
