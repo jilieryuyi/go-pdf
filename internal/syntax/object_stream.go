@@ -151,16 +151,57 @@ func decodeObjectStreamData(stream Stream, maxBytes int64) ([]byte, error) {
 	}
 	defer reader.Close()
 
-	limit := maxBytes
-	if limit < math.MaxInt64 {
-		limit++
-	}
-	decoded, err := io.ReadAll(io.LimitReader(reader, limit))
+	decoded, err := readObjectStreamBounded(reader, maxBytes)
 	if err != nil {
 		return nil, fmt.Errorf("decode object stream: %w", err)
 	}
-	if int64(len(decoded)) > maxBytes {
-		return nil, fmt.Errorf("decoded object stream exceeds %d-byte budget", maxBytes)
-	}
 	return decoded, nil
+}
+
+// readObjectStreamBounded grows the retained output geometrically while never
+// reserving capacity beyond the decoded-byte budget. io.ReadAll may grow its
+// backing array beyond the reader limit, which would make the configured
+// decoded-byte ceiling an inaccurate memory bound.
+func readObjectStreamBounded(reader io.Reader, maxBytes int64) ([]byte, error) {
+	if maxBytes < 0 || maxBytes > int64(^uint(0)>>1) {
+		return nil, fmt.Errorf("invalid decoded object stream budget %d", maxBytes)
+	}
+	const chunkSize = 32 << 10
+	capacity := maxBytes
+	if capacity > chunkSize {
+		capacity = chunkSize
+	}
+	decoded := make([]byte, 0, int(capacity))
+	var chunk [chunkSize]byte
+	for {
+		n, readErr := reader.Read(chunk[:])
+		if n > 0 {
+			if int64(len(decoded)) > maxBytes-int64(n) {
+				return nil, fmt.Errorf("decoded object stream exceeds %d-byte budget", maxBytes)
+			}
+			required := len(decoded) + n
+			if required > cap(decoded) {
+				next := cap(decoded) * 2
+				if next < required {
+					next = required
+				}
+				if int64(next) > maxBytes {
+					next = int(maxBytes)
+				}
+				grown := make([]byte, len(decoded), next)
+				copy(grown, decoded)
+				decoded = grown
+			}
+			decoded = append(decoded, chunk[:n]...)
+		}
+		if readErr == io.EOF {
+			return decoded, nil
+		}
+		if readErr != nil {
+			return nil, readErr
+		}
+		if n == 0 {
+			return nil, io.ErrNoProgress
+		}
+	}
 }
