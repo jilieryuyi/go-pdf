@@ -287,3 +287,12 @@ Go setup and test execution.
 ## Stroke graphics state and display bounds
 
 The path interpreter now handles PDF `w`, `J`, `j`, `M`, and `d` operators. Raw line state is saved/restored with `q`/`Q`; dash arrays are copied and validated. At paint time the line width, dash lengths, and dash phase are conservatively mapped to page space using the current CTM's largest singular value. DisplayList retains the resolved stroke style and expands bounds conservatively for half-width and miter joins. This is not a complete stroke-outline tessellator or rasterizer.
+
+
+## Document random-access boundary validation
+
+The public `Document.ReadAt` method validates negative and beyond-source offsets
+before delegating to the underlying `io.ReaderAt`. A zero-length read at the
+exact end of the source is valid and returns `(0, nil)`; a non-empty read that
+extends beyond EOF returns the available bytes with `io.EOF`. The document
+lifecycle and read path are formatted and kept explicit for review.
