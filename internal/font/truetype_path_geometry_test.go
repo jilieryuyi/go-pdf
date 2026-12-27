@@ -111,3 +111,19 @@ func TestTrueTypePathGeometryRejectsInvalidInputs(t *testing.T) {
 		t.Fatal("expected non-finite quadratic control point rejection")
 	}
 }
+
+func TestTrueTypePathBoundsQuadraticExtremaAvoidIntermediateOverflow(t *testing.T) {
+	path := &TrueTypePath{Segments: []TrueTypePathSegment{
+		{Kind: TrueTypePathMove, End: TrueTypePathPoint{X: math.MaxFloat64, Y: 0}},
+		{Kind: TrueTypePathQuadratic, Control: TrueTypePathPoint{X: -math.MaxFloat64, Y: 0}, End: TrueTypePathPoint{X: math.MaxFloat64, Y: 0}},
+		{Kind: TrueTypePathClose},
+	}}
+	bounds, ok := path.Bounds()
+	if !ok {
+		t.Fatal("expected finite bounds for a finite quadratic")
+	}
+	if bounds.MinX != 0 || bounds.MaxX != math.MaxFloat64 {
+		t.Fatalf("quadratic bounds = %+v; want minX=0 and maxX=MaxFloat64", bounds)
+	}
+}
+
