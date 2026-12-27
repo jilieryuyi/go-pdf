@@ -119,24 +119,33 @@ func TestParseTrueTypeGlyphRejectsPointsOutsideDeclaredBounds(t *testing.T) {
 	}
 }
 
-func TestParseTrueTypeGlyphPaddingByte(t *testing.T) {
+func TestParseTrueTypeGlyphPaddingBytes(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		padding byte
+		padding []byte
 		wantErr bool
 	}{
-		{name: "zero alignment padding", padding: 0},
-		{name: "non-zero alignment padding", padding: 0x7F, wantErr: true},
+		{name: "one zero alignment byte", padding: []byte{0}},
+		{name: "two zero alignment bytes", padding: []byte{0, 0}},
+		{name: "three zero alignment bytes", padding: []byte{0, 0, 0}},
+		{name: "non-zero alignment byte", padding: []byte{0, 0x7F}, wantErr: true},
+		{name: "more than three trailing bytes", padding: []byte{0, 0, 0, 0}, wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			locaBytes := []byte{
-				0, 0, 0, 0,
-				0, 0, 0, 21,
-				0, 0, 0, 21,
-				0, 0, 0, 21,
+			glyphLength := len(simpleGlyphFixture()) + len(tc.padding)
+			if glyphLength%2 != 0 {
+				// Short loca stores offsets in two-byte units.
+				tc.padding = append(tc.padding, 0)
+				glyphLength++
 			}
-			data, metrics := makeLocaFixture(1, locaBytes, 22)
-			glyphWithPadding := append(simpleGlyphFixture(), tc.padding)
+			locaBytes := []byte{
+				0, 0, 0, byte(glyphLength / 2),
+				0, 0, 0, byte(glyphLength / 2),
+				0, 0, 0, byte(glyphLength / 2),
+				0, 0, 0, byte(glyphLength / 2),
+			}
+			data, metrics := makeLocaFixture(1, locaBytes, glyphLength)
+			glyphWithPadding := append(simpleGlyphFixture(), tc.padding...)
 			writeGlyphTableFixture(t, data, glyphWithPadding)
 			sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 			if err != nil {
