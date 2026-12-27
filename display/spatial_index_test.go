@@ -3,6 +3,7 @@ package display
 import (
 	"errors"
 	"math"
+	"math/rand"
 	"reflect"
 	"testing"
 
@@ -45,4 +46,28 @@ func TestSpatialIndexEnforcesNodeBudget(t *testing.T) {
 	list:=&List{Commands:[]Command{spatialCommand(0,0,1,1),spatialCommand(2,2,3,3)}}
 	if _,err:=NewSpatialIndex(list,2); !errors.Is(err,ErrSpatialIndexResourceLimit) { t.Fatalf("node budget error=%v",err) }
 	if _,err:=NewSpatialIndex(list,3); err!=nil { t.Fatalf("exact node budget rejected: %v",err) }
+}
+
+func TestSpatialIndexRandomizedQueriesMatchBruteForce(t *testing.T) {
+	rng:=rand.New(rand.NewSource(42))
+	list:=&List{Commands:make([]Command,300)}
+	for i:=range list.Commands {
+		x,y:=rng.Float64()*200-100,rng.Float64()*200-100
+		w,h:=rng.Float64()*12,rng.Float64()*12
+		list.Commands[i]=spatialCommand(x,y,x+w,y+h)
+	}
+	index,err:=NewSpatialIndex(list,0)
+	if err!=nil { t.Fatal(err) }
+	for q:=0;q<150;q++ {
+		x,y:=rng.Float64()*220-110,rng.Float64()*220-110
+		w,h:=rng.Float64()*30,rng.Float64()*30
+		rect:=geometry.Rect{Min:geometry.Point{X:x,Y:y},Max:geometry.Point{X:x+w,Y:y+h}}
+		got,err:=index.Query(rect)
+		if err!=nil { t.Fatal(err) }
+		want:=make([]int,0)
+		for i,command:=range list.Commands {
+			if spatialRectsIntersect(command.Bounds,rect) { want=append(want,i) }
+		}
+		if !reflect.DeepEqual(got,want) { t.Fatalf("query %d: got %v, want %v",q,got,want) }
+	}
 }
