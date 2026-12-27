@@ -4546,13 +4546,12 @@ No source implementation is considered integrated merely because it appears in t
 
 ### 241. Affine transform alignment for fill and active clips
 
-- Add metamorphic raster tests comparing inverse-mapped source geometry with explicitly transformed fill and clip contours under non-uniform scale, quarter-turn rotation, reflection, and shear.
-- Compare complete supersampled masks to verify fill and active clips share the same user-space sample coordinates across affine transforms.
-- Initial shear regression exposed a boundary-classification discrepancy caused by inverse-transform roundoff.
-- Added a scale-relative ULP envelope only to boundary-inclusive point-on-segment checks; winding and crossing predicates remain unchanged.
-- Added a geometry regression for the inverse-mapped shear-edge sample and a guard against including a point separated by 1e-12.
-- Status: implementation and regression test committed; full Go suite pending execution in a Go-enabled checkout.
-
+- Add metamorphic raster tests comparing source geometry with explicitly transformed fill and clip contours under non-uniform scale, quarter-turn rotation, reflection, and shear.
+- Replace per-sample inverse mapping with one-time forward transformation of fill and active-clip contours into target space. Samples and both geometry classes now share the exact same coordinate space and transformed vertex values.
+- Validate all transformed coordinates before clearing the destination mask; reject affine overflow without partial writes.
+- Retain invertibility validation for API compatibility and retain bounded source-geometry accounting before transformed polygon allocation.
+- Add a failure-atomic regression for transform overflow.
+- Status: implementation and regression coverage committed. Full Go test execution remains pending in a Go-enabled checkout.
 
 ### 242. Reject non-finite active clipping geometry in stroke rasterization
 
