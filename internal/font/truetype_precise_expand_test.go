@@ -454,3 +454,50 @@ func TestExpandTrueTypeGlyphPreciseWithMetricsSupportsPointAttachedSelectedCompo
 		t.Fatalf("precise point-attached phantom metric = %+v; want advance 250 and lsb -5", metric)
 	}
 }
+
+func TestExpandTrueTypeGlyphPreciseWithMetricsPointAttachmentRetainsFractionalPhantoms(t *testing.T) {
+	child := simpleGlyphFixture()
+	base := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY,
+		0, []byte{0, 4, 0, 0}, nil,
+	)
+	first := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore,
+		1, []byte{0, 0, 0, 0}, nil,
+	)
+	selected := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeUseMyMetrics|trueTypeCompositeHaveScale,
+		0, []byte{0, 1, 0, 1}, []int16{12288},
+	)
+	parent := append(first, selected[10:]...)
+	sfnt, loca := makeExpansionFixture(t, child, base, parent)
+	metrics, err := ParseTrueTypeMetrics(sfnt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	glyph, metric, err := ExpandTrueTypeGlyphPreciseWithMetrics(sfnt, loca, metrics, 2, TrueTypeGlyphExpansionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []TrueTypePreciseGlyphPoint{
+		{X: 4, Y: 0, OnCurve: true},
+		{X: 14, Y: 10, OnCurve: true},
+		{X: 6.5, Y: 2.5, OnCurve: true},
+		{X: 14, Y: 10, OnCurve: true},
+	}
+	if len(glyph.Points) != len(want) {
+		t.Fatalf("got %d points; want %d", len(glyph.Points), len(want))
+	}
+	for i := range want {
+		if math.Abs(glyph.Points[i].X-want[i].X) > 1e-9 ||
+			math.Abs(glyph.Points[i].Y-want[i].Y) > 1e-9 ||
+			glyph.Points[i].OnCurve != want[i].OnCurve {
+			t.Fatalf("point %d = %+v; want %+v", i, glyph.Points[i], want[i])
+		}
+	}
+	if metric.AdvanceWidth != 375 || metric.LeftSideBearing != -7 {
+		t.Fatalf("fractional point-attached phantom metric = %+v; want advance 375 and lsb -7", metric)
+	}
+}
+
