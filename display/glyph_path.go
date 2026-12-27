@@ -123,6 +123,7 @@ func (g *Glyph) flattenWithOptions(options GlyphPathOptions, requireStrokeStyle 
 		MiterLimit: options.MiterLimit,
 		DashPattern: append([]float64(nil), options.DashPattern...),
 		DashPhase: options.DashPhase,
+		ActiveClips: cloneClipRegions(g.ActiveClips),
 	}
 	var current geometry.Point
 	var active bool
