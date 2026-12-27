@@ -67,9 +67,10 @@ func main() {
 The `Open` and `OpenFile` calls establish a bounded random-access source
 handle. Use `OpenPDF` or `OpenPDFFile` when the document should be parsed:
 these APIs resolve the XRef/trailer, Catalog, and Page Tree and expose inherited
-MediaBox, CropBox, and Rotate values through `Page`. Content-stream execution,
-general resource decoding, rendering, and document modification are not yet
-implemented.
+MediaBox, CropBox, and Rotate values through `Page`. Content-stream execution and general resource decoding remain partial. A named
+page Image XObject can be decoded to bounded RGBA pixels for supported filters
+and device/Indexed color spaces; image placement, masks, and DisplayList emission
+are not yet implemented. Document modification is not yet implemented.
 
 ## Development
 
@@ -152,12 +153,13 @@ Contents-array concatenation, and operator parsing. It also exposes bounded grap
 
 ### Bounded stream filter decoding
 
-The internal content package now supports bounded FlateDecode (including
-TIFF/PNG predictors), ASCIIHexDecode, and ASCII85Decode filter chains. The
-public Document.DecodePageContentStream method applies a caller-supplied
-decoded-byte budget and reads one page stream at a time. Unsupported filters
-fail explicitly rather than returning potentially incorrect bytes. This stage
-does not yet implement LZW, RunLength, CCITT, or JPEG/JPX image decoding.
+The internal content package supports bounded FlateDecode (including
+TIFF/PNG predictors), LZWDecode (including EarlyChange and predictors),
+RunLengthDecode, ASCIIHexDecode, and ASCII85Decode filter chains. The public
+Document.DecodePageContentStream method applies a caller-supplied decoded-byte
+budget and reads one page stream at a time. Unsupported filters fail explicitly
+rather than returning potentially incorrect bytes. CCITT, DCT/JPEG, JPX, and
+JBIG2 codecs remain unsupported.
 
 Page content arrays can be decoded and joined with a newline separator using
 Document.DecodePageContents. Its byte budget applies to the final concatenated
@@ -560,3 +562,17 @@ RasterizeImageRGBA for nearest-neighbor affine sampling into bounded tiles with
 straight-alpha source-over compositing. KindImage commands can carry this
 image object. This is a display-layer primitive, not yet an end-to-end PDF
 content interpreter connection for inline images or image XObjects.
+
+
+### Bounded page Image XObject decoding
+
+`Document.DecodePageImageXObject` resolves a named page `/XObject` resource,
+validates that it is an indirect `/Subtype /Image` stream, and returns
+caller-owned row-major RGBA8 pixels. The current subset supports DeviceGray,
+DeviceRGB, DeviceCMYK, and Indexed sample conversion with the bounded Flate,
+LZW, RunLength, ASCIIHex, and ASCII85 filter chain. Options independently bound
+reference traversal, metadata copies, encoded stream bytes, pixel count,
+decoded samples, and final RGBA bytes. Unsupported codecs, named resource color
+spaces, image masks, `/Mask`, and `/SMask` fail explicitly. This API decodes
+the image resource only; it does not yet interpret the content-stream `Do`
+operator, placement CTM, interpolation, or emit a `display.KindImage` command.
