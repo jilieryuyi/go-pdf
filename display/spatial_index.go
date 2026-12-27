@@ -1,0 +1,115 @@
+package display
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"sort"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+// DefaultMaxSpatialIndexNodes bounds the memory retained by a spatial index.
+const DefaultMaxSpatialIndexNodes = 1 << 20
+
+// ErrSpatialIndexResourceLimit reports that a spatial-index node budget was exceeded.
+var ErrSpatialIndexResourceLimit = errors.New("display spatial index resource limit exceeded")
+
+type spatialNode struct {
+	bounds geometry.Rect
+	left, right int
+	command int
+}
+
+// SpatialIndex is an immutable snapshot of command bounds in List order.
+// Rebuild it after changing List.Commands or any command bounds.
+type SpatialIndex struct {
+	nodes []spatialNode
+	root int
+}
+
+// NewSpatialIndex builds a balanced bounding-volume hierarchy over command
+// bounds. maxNodes <= 0 selects DefaultMaxSpatialIndexNodes.
+func NewSpatialIndex(list *List, maxNodes int) (*SpatialIndex, error) {
+	if maxNodes <= 0 { maxNodes = DefaultMaxSpatialIndexNodes }
+	index := &SpatialIndex{root: -1}
+	if list == nil || len(list.Commands) == 0 { return index, nil }
+	if len(list.Commands) > maxNodes/2+maxNodes%2 {
+		return nil, fmt.Errorf("%w: %d commands exceed node limit %d", ErrSpatialIndexResourceLimit, len(list.Commands), maxNodes)
+	}
+	indices := make([]int, len(list.Commands))
+	bounds := make([]geometry.Rect, len(list.Commands))
+	for i, command := range list.Commands {
+		if !finiteSpatialRect(command.Bounds) { return nil, fmt.Errorf("display command %d has invalid bounds", i) }
+		indices[i], bounds[i] = i, command.Bounds
+	}
+	index.nodes = make([]spatialNode, 0, 2*len(indices)-1)
+	index.root = index.build(indices, bounds, 0, len(indices))
+	return index, nil
+}
+
+func finiteSpatialRect(r geometry.Rect) bool {
+	return !math.IsNaN(r.Min.X) && !math.IsNaN(r.Min.Y) && !math.IsNaN(r.Max.X) && !math.IsNaN(r.Max.Y) &&
+		!math.IsInf(r.Min.X, 0) && !math.IsInf(r.Min.Y, 0) && !math.IsInf(r.Max.X, 0) && !math.IsInf(r.Max.Y, 0) &&
+		r.Min.X <= r.Max.X && r.Min.Y <= r.Max.Y
+}
+
+func unionSpatialRect(a, b geometry.Rect) geometry.Rect {
+	if b.Min.X < a.Min.X { a.Min.X = b.Min.X }
+	if b.Min.Y < a.Min.Y { a.Min.Y = b.Min.Y }
+	if b.Max.X > a.Max.X { a.Max.X = b.Max.X }
+	if b.Max.Y > a.Max.Y { a.Max.Y = b.Max.Y }
+	return a
+}
+
+func spatialCenter(min, max float64) float64 { return min/2 + max/2 }
+
+func (s *SpatialIndex) build(indices []int, bounds []geometry.Rect, start, end int) int {
+	nodeIndex := len(s.nodes)
+	s.nodes = append(s.nodes, spatialNode{left: -1, right: -1, command: -1})
+	nodeBounds := bounds[indices[start]]
+	for i := start+1; i < end; i++ { nodeBounds = unionSpatialRect(nodeBounds, bounds[indices[i]]) }
+	s.nodes[nodeIndex].bounds = nodeBounds
+	if end-start == 1 {
+		s.nodes[nodeIndex].command = indices[start]
+		return nodeIndex
+	}
+	xSpan, ySpan := nodeBounds.Max.X/2-nodeBounds.Min.X/2, nodeBounds.Max.Y/2-nodeBounds.Min.Y/2
+	sort.Slice(indices[start:end], func(i,j int) bool {
+		a,b := indices[start+i],indices[start+j]
+		var ca,cb float64
+		if xSpan >= ySpan { ca,cb=spatialCenter(bounds[a].Min.X,bounds[a].Max.X),spatialCenter(bounds[b].Min.X,bounds[b].Max.X) } else {
+			ca,cb=spatialCenter(bounds[a].Min.Y,bounds[a].Max.Y),spatialCenter(bounds[b].Min.Y,bounds[b].Max.Y)
+		}
+		if ca==cb { return a<b }; return ca<cb
+	})
+	middle:=start+(end-start)/2
+	left:=s.build(indices,bounds,start,middle)
+	right:=s.build(indices,bounds,middle,end)
+	s.nodes[nodeIndex].left,s.nodes[nodeIndex].right=left,right
+	return nodeIndex
+}
+
+// Query returns command indices whose bounds intersect rect, sorted in
+// original List order. Rectangles touching at an edge intersect.
+func (s *SpatialIndex) Query(rect geometry.Rect) ([]int,error) {
+	if !finiteSpatialRect(rect) { return nil,fmt.Errorf("spatial query rectangle is invalid") }
+	if s==nil || s.root<0 { return []int{},nil }
+	stack:=[]int{s.root}
+	matches:=make([]int,0)
+	for len(stack)>0 {
+		last:=len(stack)-1
+		nodeIndex:=stack[last]
+		stack=stack[:last]
+		node:=s.nodes[nodeIndex]
+		if !spatialRectsIntersect(node.bounds,rect) { continue }
+		if node.command>=0 { matches=append(matches,node.command); continue }
+		stack=append(stack,node.right,node.left)
+	}
+	sort.Ints(matches)
+	return matches,nil
+}
+
+func spatialRectsIntersect(a,b geometry.Rect) bool {
+	return a.Min.X<=b.Max.X && a.Max.X>=b.Min.X && a.Min.Y<=b.Max.Y && a.Max.Y>=b.Min.Y
+}
