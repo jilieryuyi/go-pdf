@@ -182,9 +182,9 @@ func TestParseSFNTRejectsOverlappingTableRanges(t *testing.T) {
 
 func TestParseSFNTAllowsAdjacentAndEmptyTableRanges(t *testing.T) {
 	data := makeTestSFNT(0x00010000,
-		SFNTTable{Tag: "head", Offset: 44, Length: 4},
-		SFNTTable{Tag: "maxp", Offset: 48, Length: 4},
-		SFNTTable{Tag: "name", Offset: 52, Length: 0},
+		SFNTTable{Tag: "head", Offset: 60, Length: 4},
+		SFNTTable{Tag: "maxp", Offset: 64, Length: 4},
+		SFNTTable{Tag: "name", Offset: 68, Length: 0},
 	)
 	if _, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{}); err != nil {
 		t.Fatalf("adjacent and empty table ranges should be valid: %v", err)
