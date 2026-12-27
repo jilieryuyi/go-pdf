@@ -158,3 +158,34 @@ func TestDisplayListRejectsStrokeBoundsOverflow(t *testing.T) {
 	}
 }
 
+
+
+func TestPageGlyphOutlineTransformComposesTextAndGraphicsMatrices(t *testing.T) {
+	event := TextGlyphEvent{
+		CTM: geometry.Matrix{A: 2, D: 3, E: 5, F: 7},
+		TextMatrix: geometry.Matrix{A: 0, B: 1, C: -1, D: 0, E: 11, F: 13},
+		HorizontalScale: 0.5,
+		DeviceGlyphOrigin: geometry.Point{X: 17, Y: 19},
+	}
+	got := pageGlyphOutlineTransform(event)
+	if got.A != 0 || got.B != 3 || got.C != -2 || got.D != 0 || got.E != 17 || got.F != 19 {
+		t.Fatalf("glyph transform = %#v", got)
+	}
+	point := geometry.Point{X: 4, Y: 6}
+	transformed := geometry.Point{X: got.A*point.X + got.C*point.Y + got.E, Y: got.B*point.X + got.D*point.Y + got.F}
+	if transformed != (geometry.Point{X: 5, Y: 31}) {
+		t.Fatalf("transformed outline point = %#v, want {5,31}", transformed)
+	}
+}
+
+func TestPageGlyphOutlineTransformAppliesHorizontalScaleInVerticalWriting(t *testing.T) {
+	event := TextGlyphEvent{
+		CTM: geometry.Identity(), TextMatrix: geometry.Identity(),
+		HorizontalScale: 0.25, WritingMode: 1,
+		DeviceGlyphOrigin: geometry.Point{X: 3, Y: 4},
+	}
+	got := pageGlyphOutlineTransform(event)
+	if got.A != 0.25 || got.D != 1 {
+		t.Fatalf("vertical glyph horizontal scale = %#v", got)
+	}
+}
