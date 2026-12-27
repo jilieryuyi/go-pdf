@@ -1121,3 +1121,6 @@ Hairline conversion also has a dedicated Go fuzz target. It varies bounded sourc
 
 
 Stroke join triangle classification uses a scale-normalized orientation determinant rather than multiplying raw coordinate differences. This prevents finite large-coordinate geometry from overflowing cross products and being misclassified as inside a join triangle. When coordinate subtraction itself overflows, the predicate scales the original coordinates before computing normalized differences. The result is used only for sign classification, so it remains independent of triangle winding.
+
+
+Round-join hit testing avoids raw squared-distance arithmetic. It uses `math.Hypot` for the radius check, then scales the point-to-vertex vector before evaluating the two outer-sector cross-product signs. This prevents finite large coordinates from producing `Inf > Inf` false negatives or overflowing sector products while preserving the existing outer-sector-only join semantics.
