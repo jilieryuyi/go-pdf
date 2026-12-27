@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"sort"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
@@ -16,6 +17,20 @@ type PageInfo struct {
 	MediaBox [4]float64
 	CropBox  [4]float64
 	Rotate   int
+	ResourceNames PageResourceNames
+	ContentStreamCount int
+}
+
+// PageResourceNames lists resource names available to a page after inheritance.
+// Names are returned as decoded PDF Name strings, sorted for deterministic output.
+type PageResourceNames struct {
+	Fonts []string
+	XObjects []string
+	ColorSpaces []string
+	ExtGStates []string
+	Shadings []string
+	Patterns []string
+	Properties []string
 }
 
 // pdfState is built only by OpenPDF after the trailer, Catalog, and page tree
@@ -25,6 +40,7 @@ type pdfState struct {
 	objects *syntax.ObjectResolver
 	catalog syntax.Dictionary
 	pages   []PageInfo
+	pageContents [][]syntax.Reference
 }
 
 // OpenPDF opens and parses a PDF document using bounded random-access reads.
@@ -102,6 +118,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		maxNodes: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue()))),
 		maxDepth: opts.Limits.normalized().MaxRecursionDepth,
 		seen: make(map[syntax.Reference]bool),
+		pageContents: &state.pageContents,
 	}
 	if err := walker.walk(pagesRoot, inheritedPageAttrs{}, &state.pages, 0); err != nil {
 		return fail(wrapError(ErrMalformedPDF, "pages", "OpenPDF", err))
@@ -172,6 +189,7 @@ type inheritedPageAttrs struct {
 	mediaBox syntax.Object
 	cropBox syntax.Object
 	rotate syntax.Object
+	resources syntax.Object
 }
 
 type pageTreeWalker struct {
@@ -181,6 +199,7 @@ type pageTreeWalker struct {
 	maxDepth int
 	nodes int
 	seen map[syntax.Reference]bool
+	pageContents *[][]syntax.Reference
 }
 
 func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs, pages *[]PageInfo, depth int) error {
@@ -215,6 +234,7 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 	if raw, ok := dict["MediaBox"]; ok { inherited.mediaBox = raw }
 	if raw, ok := dict["CropBox"]; ok { inherited.cropBox = raw }
 	if raw, ok := dict["Rotate"]; ok { inherited.rotate = raw }
+	if raw, ok := dict["Resources"]; ok { inherited.resources = raw }
 
 	typ, _ := dict["Type"].(syntax.Name)
 	switch string(typ) {
@@ -228,7 +248,12 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		}
 		rotate, err := pageRotation(w.objects, inherited.rotate)
 		if err != nil { return fmt.Errorf("page %d Rotate: %w", len(*pages), err) }
-		*pages = append(*pages, PageInfo{Index: len(*pages), MediaBox: media, CropBox: crop, Rotate: rotate})
+		resources, err := pageResourceNames(w.objects, inherited.resources)
+		if err != nil { return fmt.Errorf("page %d Resources: %w", len(*pages), err) }
+		contents, err := pageContentReferences(dict["Contents"])
+		if err != nil { return fmt.Errorf("page %d Contents: %w", len(*pages), err) }
+		*pages = append(*pages, PageInfo{Index: len(*pages), MediaBox: media, CropBox: crop, Rotate: rotate, ResourceNames: resources, ContentStreamCount: len(contents)})
+		w.pageContents = append(w.pageContents, contents)
 		return nil
 	case "Pages":
 		kidsValue, exists := dict["Kids"]
@@ -246,6 +271,114 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 	default:
 		return fmt.Errorf("page tree node has invalid /Type %q", string(typ))
 	}
+}
+
+// PageContentStream returns a copy of one page content stream's encoded bytes.
+// The stream is not filter-decoded; callers can inspect /Filter and /DecodeParms
+// through PageContentStreamInfo before selecting a decoder.
+type PageContentStreamInfo struct {
+	Index int
+	Length int
+	Filters []string
+}
+
+// PageContentStreamInfo returns metadata for one encoded page content stream.
+func (d *Document) PageContentStreamInfo(pageIndex, streamIndex int) (PageContentStreamInfo, error) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.closed { return PageContentStreamInfo{}, &Error{Code: ErrClosed, Stage: "content", Op: "PageContentStreamInfo", Offset: -1, Object: -1, Page: pageIndex} }
+	if d.pdfState == nil { return PageContentStreamInfo{}, wrapError(ErrInvalidInput, "content", "PageContentStreamInfo", fmt.Errorf("document was opened without OpenPDF")) }
+	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
+	if err != nil { return PageContentStreamInfo{}, err }
+	if streamIndex < 0 || streamIndex >= len(refs) { return PageContentStreamInfo{}, wrapError(ErrInvalidInput, "content", "PageContentStreamInfo", fmt.Errorf("content stream index out of range")) }
+	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
+	if err != nil { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", err) }
+	stream, ok := object.Value.(syntax.Stream)
+	if !ok { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", fmt.Errorf("page Contents reference is not a stream")) }
+	filters, err := streamFilterNames(stream.Dictionary["Filter"])
+	if err != nil { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", err) }
+	return PageContentStreamInfo{Index: streamIndex, Length: len(stream.Data), Filters: filters}, nil
+}
+
+// PageContentStream returns encoded bytes for one page content stream.
+// It deliberately returns a copy and does not silently decode filters.
+func (d *Document) PageContentStream(pageIndex, streamIndex int) ([]byte, error) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "content", Op: "PageContentStream", Offset: -1, Object: -1, Page: pageIndex} }
+	if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "content", "PageContentStream", fmt.Errorf("document was opened without OpenPDF")) }
+	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
+	if err != nil { return nil, err }
+	if streamIndex < 0 || streamIndex >= len(refs) { return nil, wrapError(ErrInvalidInput, "content", "PageContentStream", fmt.Errorf("content stream index out of range")) }
+	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "PageContentStream", err) }
+	stream, ok := object.Value.(syntax.Stream)
+	if !ok { return nil, wrapError(ErrMalformedPDF, "content", "PageContentStream", fmt.Errorf("page Contents reference is not a stream")) }
+	return append([]byte(nil), stream.Data...), nil
+}
+
+func pageContentRefsAt(state *pdfState, pageIndex int) ([]syntax.Reference, error) {
+	if pageIndex < 0 || pageIndex >= len(state.pageContents) {
+		return nil, wrapError(ErrInvalidInput, "content", "PageContentStream", fmt.Errorf("page index %d out of range", pageIndex))
+	}
+	return state.pageContents[pageIndex], nil
+}
+
+func pageContentReferences(value syntax.Object) ([]syntax.Reference, error) {
+	if value == nil { return nil, nil }
+	switch item := value.(type) {
+	case syntax.Reference:
+		return []syntax.Reference{item}, nil
+	case syntax.Array:
+		refs := make([]syntax.Reference, 0, len(item))
+		for i, child := range item {
+			ref, ok := child.(syntax.Reference)
+			if !ok { return nil, fmt.Errorf("Contents[%d] must be an indirect reference", i) }
+			refs = append(refs, ref)
+		}
+		return refs, nil
+	default:
+		return nil, fmt.Errorf("Contents must be a stream reference or an array of references")
+	}
+}
+
+func pageResourceNames(objects *syntax.ObjectResolver, value syntax.Object) (PageResourceNames, error) {
+	var names PageResourceNames
+	if value == nil { return names, nil }
+	resolved, err := resolvePDFValue(objects, value)
+	if err != nil { return names, err }
+	dict, ok := resolved.(syntax.Dictionary)
+	if !ok { return names, fmt.Errorf("Resources must resolve to a dictionary") }
+	fields := []struct { key string; target *[]string }{
+		{"Font", &names.Fonts}, {"XObject", &names.XObjects}, {"ColorSpace", &names.ColorSpaces},
+		{"ExtGState", &names.ExtGStates}, {"Shading", &names.Shadings}, {"Pattern", &names.Patterns}, {"Properties", &names.Properties},
+	}
+	for _, field := range fields {
+		raw, exists := dict[field.key]
+		if !exists { continue }
+		resolved, err := resolvePDFValue(objects, raw)
+		if err != nil { return names, fmt.Errorf("/%s: %w", field.key, err) }
+		category, ok := resolved.(syntax.Dictionary)
+		if !ok { return names, fmt.Errorf("/%s must resolve to a dictionary", field.key) }
+		for name := range category { *field.target = append(*field.target, name) }
+		sort.Strings(*field.target)
+	}
+	return names, nil
+}
+
+func streamFilterNames(value syntax.Object) ([]string, error) {
+	if value == nil { return nil, nil }
+	toName := func(item syntax.Object) (string, error) {
+		name, ok := item.(syntax.Name)
+		if !ok { return "", fmt.Errorf("stream Filter entries must be names") }
+		return string(name), nil
+	}
+	if name, ok := value.(syntax.Name); ok { return []string{string(name)}, nil }
+	array, ok := value.(syntax.Array)
+	if !ok { return nil, fmt.Errorf("stream Filter must be a name or array") }
+	names := make([]string, 0, len(array))
+	for _, item := range array { name, err := toName(item); if err != nil { return nil, err }; names = append(names, name) }
+	return names, nil
 }
 
 func pageBox(objects *syntax.ObjectResolver, value syntax.Object) ([4]float64, error) {
