@@ -1159,7 +1159,9 @@ The fill rasterizer accounts for aggregate contour and active-clip complexity
 before constructing per-tile polygon descriptor slices. Its independent
 `MaxGeometryElements` limit charges each contour descriptor, each active-clip
 descriptor, and every source point that point-in-path evaluation may traverse.
-This budget complements, rather than replaces, the sample-evaluation budget:
-the former bounds geometry traversal and descriptor allocation, while the
-latter bounds the number of sample predicates. Budget validation precedes
-destination clearing, preserving failure atomicity for rejected geometry.
+This budget complements, rather than replaces, the sample-predicate
+budget. A separate `MaxPointEvaluations` limit (default 64 Mi) bounds the
+product of sample count and aggregate source-point count, preventing two
+individually bounded inputs from multiplying into excessive worst-case CPU
+work. Budget validation precedes destination clearing, preserving failure
+atomicity for rejected geometry.
