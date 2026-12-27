@@ -1011,3 +1011,58 @@ func TestObjectResolverAcceptsIndirectStreamLengthWithReaderAtError(t *testing.T
 		t.Fatalf("stream payload = %q, want hello", stream.Data)
 	}
 }
+
+func TestObjectResolverReleasesParentReadBudgetLease(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	active := int64(0)
+	calls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes: 32,
+		MaxObjectBytes: 128,
+		ReserveReadBytes: func(n int64) (func(), error) {
+			calls++
+			active += n
+			var once sync.Once
+			return func() { once.Do(func() { active -= n }) }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err != nil {
+		t.Fatal(err)
+	}
+	if calls == 0 {
+		t.Fatal("parent read budget callback was not called")
+	}
+	if active != 0 {
+		t.Fatalf("parent read budget still reserved %d bytes after resolve", active)
+	}
+}
+
+func TestObjectResolverReadBudgetLeaseFailureDoesNotLeakLocalBudget(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	fail := true
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes: 32,
+		MaxObjectBytes: 128,
+		ReserveReadBytes: func(int64) (func(), error) {
+			if fail { return nil, fmt.Errorf("parent budget exhausted") }
+			return func() {}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err == nil || !strings.Contains(err.Error(), "parent budget exhausted") {
+		t.Fatalf("first resolve error = %v, want parent budget error", err)
+	}
+	fail = false
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err != nil {
+		t.Fatalf("resolve after parent budget becomes available: %v", err)
+	}
+}
