@@ -418,3 +418,7 @@ remain separate allocations governed by the filter decoder's per-stage limit.
 ## Bounded object-stream decode capacity
 
 Flate-decoded /ObjStm payloads are accumulated in bounded chunks. The output slice grows geometrically only up to the configured decoded-byte ceiling; unlike io.ReadAll over a limited reader, it cannot retain a backing array whose capacity exceeds that ceiling. The decoder rejects the first chunk that would cross the limit and preserves empty-stream behavior. This bounds the decoded payload buffer itself; zlib's internal state and the separately budgeted member-header bookkeeping are not included in that slice-capacity guarantee.
+
+## Object-stream header metadata budgeting
+
+Object-stream member lookup scans the `/N` header pairs while retaining only the requested member identity and its next offset; it no longer allocates full-length number and offset arrays. Duplicate object numbers are still rejected, using a set that grows only as validated header entries are encountered. Before scanning, `/N` is checked against the minimum encoded header size implied by `/First`, preventing tiny headers from triggering large metadata allocations based solely on a forged member count.
