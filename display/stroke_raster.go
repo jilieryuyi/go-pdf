@@ -226,22 +226,11 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		segments[i]=make([]strokeSegment,0,count)
 		for j:=0;j<count;j++ {
 			a,b:=points[j%len(points)],points[(j+1)%len(points)]
-			dx, dy := b.X-a.X, b.Y-a.Y
-			if math.IsNaN(dx) || math.IsNaN(dy) || math.IsInf(dx, 0) || math.IsInf(dy, 0) {
-				return fmt.Errorf("stroke segment delta overflows floating-point range")
+			segment, err := newStrokeSegment(a, b)
+			if err != nil {
+				return fmt.Errorf("stroke contour %d edge %d: %w", i, j, err)
 			}
-			length := math.Hypot(dx, dy)
-			if math.IsNaN(length) || math.IsInf(length, 0) {
-				return fmt.Errorf("stroke segment length overflows floating-point range")
-			}
-			if length == 0 {
-				continue
-			}
-			unitX, unitY := dx/length, dy/length
-			if math.IsNaN(unitX) || math.IsNaN(unitY) || math.IsInf(unitX, 0) || math.IsInf(unitY, 0) {
-				return fmt.Errorf("stroke segment direction is not finite")
-			}
-			segments[i] = append(segments[i], strokeSegment{a: a, b: b, length: length, dx: unitX, dy: unitY})
+			segments[i] = append(segments[i], segment)
 		}
 	}
 	// Clip conversion duplicates polygon contour descriptors and points.
@@ -754,6 +743,29 @@ func orientationSign(a, b, c geometry.Point) int {
 func distanceSquared(a,b geometry.Point) float64 { dx,dy:=a.X-b.X,a.Y-b.Y; return dx*dx+dy*dy }
 func samePoint(a,b geometry.Point) bool { return a.X==b.X&&a.Y==b.Y }
 func finitePoint(p geometry.Point) bool { return !math.IsNaN(p.X)&&!math.IsNaN(p.Y)&&!math.IsInf(p.X,0)&&!math.IsInf(p.Y,0) }
+
+func newStrokeSegment(a, b geometry.Point) (strokeSegment, error) {
+	if !finitePoint(a) || !finitePoint(b) {
+		return strokeSegment{}, fmt.Errorf("segment endpoints must be finite")
+	}
+	dx, dy := b.X-a.X, b.Y-a.Y
+	if math.IsNaN(dx) || math.IsNaN(dy) || math.IsInf(dx, 0) || math.IsInf(dy, 0) {
+		return strokeSegment{}, fmt.Errorf("segment delta overflows floating-point range")
+	}
+	length := math.Hypot(dx, dy)
+	if math.IsNaN(length) || math.IsInf(length, 0) {
+		return strokeSegment{}, fmt.Errorf("segment length overflows floating-point range")
+	}
+	if length == 0 {
+		return strokeSegment{}, fmt.Errorf("normalized contour contains a zero-length edge")
+	}
+	unitX, unitY := dx/length, dy/length
+	if math.IsNaN(unitX) || math.IsNaN(unitY) || math.IsInf(unitX, 0) || math.IsInf(unitY, 0) {
+		return strokeSegment{}, fmt.Errorf("segment direction is not finite")
+	}
+	return strokeSegment{a: a, b: b, length: length, dx: unitX, dy: unitY}, nil
+}
+
 func finitePositive(v float64) bool { return v>0&&!math.IsNaN(v)&&!math.IsInf(v,0) }
 
  // strokeJoinGeometry resolves one join without evaluating indices belonging
