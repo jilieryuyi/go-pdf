@@ -66,6 +66,17 @@ func (i *RGBAImage) Height() int {
 // nearest-neighbor at target pixel centers; pixels outside the transformed
 // image are left unchanged. The destination is straight-alpha RGBA8.
 func RasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix, tile Tile) error {
+	return rasterizeImageRGBA(dst, image, transform, tile, nil, geometry.Identity())
+}
+
+// RasterizeImageRGBAWithClips rasterizes an image while enforcing clipping
+// regions expressed in user space. clipTransform maps user space to target
+// pixels; transform maps image pixel edges to target pixels.
+func RasterizeImageRGBAWithClips(dst []byte, image *RGBAImage, transform geometry.Matrix, tile Tile, clips []ClipRegion, clipTransform geometry.Matrix) error {
+	return rasterizeImageRGBA(dst, image, transform, tile, clips, clipTransform)
+}
+
+func rasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix, tile Tile, clips []ClipRegion, clipTransform geometry.Matrix) error {
 	if image == nil || image.width <= 0 || image.height <= 0 || len(image.pixels) != image.width*image.height*4 {
 		return fmt.Errorf("invalid RGBA image")
 	}
@@ -98,9 +109,26 @@ func RasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix,
 			return fmt.Errorf("inverse image transform produces non-finite tile coordinates")
 		}
 	}
+	var inverseClip geometry.Matrix
+	if len(clips) != 0 {
+		var ok bool
+		inverseClip, ok = clipTransform.Inverse()
+		if !ok { return fmt.Errorf("clip transform is not invertible") }
+	}
 	for y := 0; y < tile.Height; y++ {
 		for x := 0; x < tile.Width; x++ {
 			target := geometry.Point{X: float64(tile.X+x)+0.5, Y: float64(tile.Y+y)+0.5}
+			if len(clips) != 0 {
+				userPoint := inverseClip.Transform(target)
+				visible := true
+				for _, clip := range clips {
+					if !geometry.ContainsPath(polygonContours(clip.Contours), userPoint, pathFillRule(clip.EvenOdd)) {
+						visible = false
+						break
+					}
+				}
+				if !visible { continue }
+			}
 			source := inverse.Transform(target)
 			if math.IsNaN(source.X) || math.IsNaN(source.Y) || math.IsInf(source.X, 0) || math.IsInf(source.Y, 0) {
 				return fmt.Errorf("inverse image transform produced non-finite coordinate")
@@ -144,5 +172,5 @@ func RasterizeImageCommandRGBA(dst []byte, command Command, tile Tile) error {
 	if command.Image == nil {
 		return fmt.Errorf("image display command has no image data")
 	}
-	return RasterizeImageRGBA(dst, command.Image, command.Transform, tile)
+	return RasterizeImageRGBAWithClips(dst, command.Image, command.Transform, tile, command.ActiveClips, command.ClipTransform)
 }
