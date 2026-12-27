@@ -164,6 +164,46 @@ func TestExpandTrueTypeGlyphPointMatchingAfterTransformedComponent(t *testing.T)
 	}
 }
 
+func TestExpandTrueTypeGlyphPointMatchingAfterNestedComposite(t *testing.T) {
+	child := simpleGlyphFixture()
+	inner := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeHaveScale,
+		0, []byte{0, 0, 0, 0}, []int16{8192},
+	)
+	first := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore,
+		1, []byte{0, 0, 0, 0}, nil,
+	)
+	second := compositeRecord(
+		trueTypeCompositeArgWords|trueTypeCompositeHaveScale,
+		0, []byte{0, 1, 0, 0}, []int16{8192},
+	)
+	outer := append(first, second[10:]...)
+	sfnt, loca := makeExpansionFixture(t, child, inner, outer)
+
+	glyph, err := ExpandTrueTypeGlyph(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []TrueTypeGlyphPoint{
+		{X: 0, Y: 0, OnCurve: true},
+		{X: 5, Y: 5, OnCurve: true},
+		{X: 5, Y: 5, OnCurve: true},
+		{X: 10, Y: 10, OnCurve: true},
+	}
+	if len(glyph.Points) != len(want) {
+		t.Fatalf("got %d points; want %d", len(glyph.Points), len(want))
+	}
+	for i := range want {
+		if glyph.Points[i] != want[i] {
+			t.Fatalf("point %d = %+v; want %+v", i, glyph.Points[i], want[i])
+		}
+	}
+	if len(glyph.ContourEnds) != 2 || glyph.ContourEnds[0] != 1 || glyph.ContourEnds[1] != 3 {
+		t.Fatalf("nested point attachment produced contour endpoints %v; want [1 3]", glyph.ContourEnds)
+	}
+}
+
 func TestExpandTrueTypeGlyphScaledOffsetAndInvalidPointMatch(t *testing.T) {
 	child := simpleGlyphFixture()
 	scaled := compositeRecord(

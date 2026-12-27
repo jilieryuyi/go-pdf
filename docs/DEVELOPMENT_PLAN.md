@@ -4949,3 +4949,10 @@ No source implementation is considered integrated merely because it appears in t
 - Assert the attachment uses the global parent point index, aligns the selected child point exactly, preserves remaining transformed coordinates, and offsets contour endpoints correctly.
 - Keep invalid parent/child index rejection intact; do not weaken production bounds checks.
 - Status: regression test and development-plan entry committed; runtime verification reported separately.
+
+### 288. Verify point attachment against nested composite outlines
+
+- Add integer and precise expansion regressions where the first parent component is itself a transformed composite glyph and the following component attaches to a point in that nested, flattened outline.
+- Assert the global parent point index resolves across recursive component expansion, transformed child points align as expected, and contour endpoints are rebased across both nested and sibling components.
+- Keep both expansion APIs behaviorally aligned while preserving their distinct coordinate precision.
+- Status: nested-composite point-attachment regressions and plan entry committed; runtime verification reported separately.
