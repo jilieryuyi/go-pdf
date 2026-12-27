@@ -205,3 +205,16 @@ fill, fill rule, and pending clip semantics in page-scoped `PathPaint` values.
 Graphics-state nesting remains bounded. This is an intermediate semantic
 representation only: curve flattening, stroke expansion, clip-region
 intersection, and actual PNG/SVG rendering are not implemented yet.
+
+
+### Flattened vector paths and display-list bridge
+
+Cubic Bézier path segments can be adaptively flattened with
+`PathPaint.Flatten(tolerance, maxSegments)`. The De Casteljau subdivision
+uses a page-space tolerance and a hard segment/depth budget. Subpath boundaries
+and closure are retained; PDF fill and clipping implicitly close open contours.
+
+`Document.BuildPageDisplayList` converts page path traces into backend-neutral
+`display.KindPath` commands with flattened contours, paint/fill-rule/clipping
+flags, and conservative centerline bounds. Stroke expansion and execution of
+clip intersections are still backend responsibilities and are not yet present.
