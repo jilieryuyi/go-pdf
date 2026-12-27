@@ -142,3 +142,57 @@ func TestContourHasAreaPreservesSmallLocalFeatureBesideDistantVertex(t *testing.
 		t.Fatal("small non-collinear feature was lost when contour also contains a distant vertex")
 	}
 }
+
+
+func TestContainsPathSelfIntersectingBowTie(t *testing.T) {
+	bowTie := []Point{{0,0},{10,10},{0,10},{10,0}}
+	for _, rule := range []FillRule{FillRuleNonZero, FillRuleEvenOdd} {
+		for _, sample := range []Point{{5,2},{5,8}} {
+			if !ContainsPath([][]Point{bowTie}, sample, rule) {
+				t.Fatalf("self-intersecting lobe point %+v lost under fill rule %d", sample, rule)
+			}
+		}
+		if !ContainsPath([][]Point{bowTie}, Point{5,5}, rule) {
+			t.Fatalf("self-intersection point should be boundary-inclusive under fill rule %d", rule)
+		}
+		if ContainsPath([][]Point{bowTie}, Point{1,5}, rule) {
+			t.Fatalf("point outside both lobes reported inside under fill rule %d", rule)
+		}
+	}
+}
+
+func TestContainsPathVertexRayAndHorizontalEdgeSemantics(t *testing.T) {
+	rectangle := []Point{{0,0},{10,0},{10,10},{0,10}}
+	for _, rule := range []FillRule{FillRuleNonZero, FillRuleEvenOdd} {
+		if ContainsPath([][]Point{rectangle}, Point{-1,0}, rule) {
+			t.Fatalf("horizontal edge endpoint caused a false crossing under fill rule %d", rule)
+		}
+		if ContainsPath([][]Point{rectangle}, Point{-1,10}, rule) {
+			t.Fatalf("upper vertex ray caused a false crossing under fill rule %d", rule)
+		}
+		if !ContainsPath([][]Point{rectangle}, Point{5,0}, rule) {
+			t.Fatalf("horizontal boundary was not inclusive under fill rule %d", rule)
+		}
+		if !ContainsPath([][]Point{rectangle}, Point{5,5}, rule) {
+			t.Fatalf("interior lost when ray aligns with no horizontal crossing under fill rule %d", rule)
+		}
+	}
+}
+
+func TestContainsPathCoincidentContoursFollowFillRule(t *testing.T) {
+	clockwise := []Point{{0,0},{10,0},{10,10},{0,10}}
+	counterclockwise := []Point{{0,0},{0,10},{10,10},{10,0}}
+	sample := Point{5,5}
+	if !ContainsPath([][]Point{clockwise, clockwise}, sample, FillRuleNonZero) {
+		t.Fatal("same-direction coincident contours should remain filled under nonzero")
+	}
+	if ContainsPath([][]Point{clockwise, clockwise}, sample, FillRuleEvenOdd) {
+		t.Fatal("same-direction coincident contours should cancel under even-odd")
+	}
+	if ContainsPath([][]Point{clockwise, counterclockwise}, sample, FillRuleNonZero) {
+		t.Fatal("opposite-direction coincident contours should cancel under nonzero")
+	}
+	if ContainsPath([][]Point{clockwise, counterclockwise}, sample, FillRuleEvenOdd) {
+		t.Fatal("two coincident contours should cancel under even-odd regardless of direction")
+	}
+}
