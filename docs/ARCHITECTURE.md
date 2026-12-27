@@ -976,3 +976,8 @@ the contour boundary. Coordinates remain in font design units; implied
 midpoints use floating-point half units. Composite glyph expansion and
 conversion from quadratic to a target renderer's curve representation remain
 separate stages.
+
+
+## TrueType composite component records
+
+`ParseTrueTypeCompositeGlyph` performs bounded parsing of composite glyph component records. It validates component GIDs, argument encodings (signed XY offsets or unsigned point indices), mutually exclusive transform flags, F2Dot14 scale/matrix values, offset flag conflicts, optional instructions, and component/instruction byte budgets. The result preserves the original flags so later expansion can apply offset scaling, grid rounding, overlap, and USE_MY_METRICS semantics. Recursive expansion, point matching, and cycle/depth budgets remain future work.
