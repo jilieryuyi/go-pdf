@@ -3841,3 +3841,9 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Include per-sample traversal of normalized path contours, active clip descriptors, and clip contour descriptors in the operation budget.
 - Cover degenerate one-point path contours and empty active clips, which still incur loop and predicate-dispatch work.
 - Preserve overflow-safe budget accumulation before destination mutation.
+
+## 177. Stroke raster derived-allocation accounting
+
+- Reserve normalized path copies, stroke-segment descriptors, and converted active-clip polygon copies against the geometry budget before allocating them.
+- Use conservative upper bounds based on source contour descriptors and points so degenerate clip contours cannot bypass the allocation limit.
+- Verify geometry-budget rejection preserves the destination mask for both path-derived and clip-derived allocations.
