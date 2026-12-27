@@ -5131,3 +5131,13 @@ No source implementation is considered integrated merely because it appears in t
 - Validate dimensions, integer arithmetic, tile buffers, transform invertibility, and finite transformed coordinates before writes.
 - Add ownership, transform, tile-offset, alpha, command dispatch, and fuzz regressions.
 - Status: display primitive, command payload, tests, and documentation committed; PDF content-stream/resource integration and runtime Go verification remain pending.
+
+
+### 309. Bound immutable RGBA image snapshot allocation
+
+- Add `RGBAImageOptions.MaxBytes` and `NewRGBAImageWithOptions`.
+- Keep `NewRGBAImage` as a convenience constructor with a 512 MiB default.
+- Validate exact pixel length and integer arithmetic before copying.
+- Reject snapshots above the configured copy budget before allocation.
+- Add exact-budget acceptance and over-budget rejection tests.
+- Status: implementation, regression test, and documentation committed; runtime Go tests and vet remain to be run.
