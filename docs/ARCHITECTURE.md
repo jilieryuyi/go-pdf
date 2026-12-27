@@ -1262,3 +1262,13 @@ The stroke rasterizer now builds active-clip polygon views locally at the
 conversion site. This deliberately avoids a package helper dependency for a
 small operation and preserves the rule that contours with fewer than three
 points enclose no clipping area.
+
+
+### Stroke dash-segmentation output invariants
+
+A bounded fuzz target varies finite polyline vertices, open/closed topology,
+positive dash lengths, and signed dash phases. For every successful
+segmentation it verifies matching run topology, finite coordinates, no
+zero-length adjacent edges, and output accounting within the geometry budget.
+Numerical-precision and resource-budget rejections remain valid outcomes for
+adversarial inputs.
