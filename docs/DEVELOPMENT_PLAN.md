@@ -5110,4 +5110,4 @@ No source implementation is considered integrated merely because it appears in t
 - Validate sample/spec consistency and bound the output allocation before creating the pixel buffer.
 - Keep image-mask painting outside this layer because the mask's paint color comes from graphics state; reject it explicitly rather than inventing a color.
 - Add regressions for Decode inversion, sub-byte packing, Indexed palettes, malformed arrays, sample lengths, and output budgets.
-- Status: conversion API and regression tests committed; runtime Go verification remains pending.
+- Status: conversion API, regression tests, and bounded sample-conversion fuzz target committed; runtime Go verification remains pending.
