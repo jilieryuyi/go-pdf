@@ -4302,3 +4302,13 @@ No source implementation is considered integrated merely because it appears in t
 - Add focused horizontal and vertical glyph-position tests, including text-matrix and CTM transforms, character spacing, rise, and vertical origin.
 - Add event-budget and truncated-code error tests plus an Identity-H fuzz target.
 - Status: implementation and regression tests committed; local Go execution remains unavailable in this GitHub-only session.
+
+
+### 214. Type 0 TrueType glyph outlines in page DisplayList
+
+- Connect TracePageText events to the page's Type 0 FontFile2 resolver.
+- Preserve quadratic TrueType outline segments in display commands instead of rasterizing or flattening them.
+- Apply text matrix, horizontal scaling, vertical origin, and CTM once; retain page display transform separately.
+- Retain glyph identity, Unicode, resource, and rendering-mode metadata.
+- Enforce an aggregate per-page outline segment budget and add explicit display-space builder.
+- Status: implementation and API committed; local Go execution unavailable in the GitHub-only session.
