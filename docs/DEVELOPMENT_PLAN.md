@@ -3829,3 +3829,9 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Compare raster coverage from a dashed path with the equivalent explicit on-run contours under the same active clip.
 - Assert that dash gaps remain empty and stroke samples outside the clip are rejected.
 - Keep clipping after stroke geometry evaluation so dash segmentation and clip intersection remain independently testable.
+
+## 175. Closed-contour dash seam under clipping
+
+- Compare a closed dashed contour whose on-run crosses the closing seam against explicit equivalent open on-runs.
+- Apply the same active clip to both paths and require identical per-pixel coverage.
+- Exercise seam-run continuity, endpoint caps, join handling, and clip rejection in one integration regression.
