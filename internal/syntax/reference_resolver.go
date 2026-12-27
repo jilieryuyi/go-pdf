@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"context"
 	"fmt"
 	"math"
 )
@@ -52,10 +53,23 @@ func NewReferenceResolver(objects *ObjectResolver, opts ReferenceResolverOptions
 // in separate branches are allowed; a reference encountered again on the
 // current traversal path is reported as a cycle.
 func (r *ReferenceResolver) ResolveObject(obj Object) (Object, error) {
+	return r.ResolveObjectContext(context.Background(), obj)
+}
+
+// ResolveObjectContext expands obj while observing cancellation between object
+// visits. Cancellation cannot interrupt an in-progress ReaderAt implementation
+// or parser call; it is checked before and after each indirect-object lookup.
+func (r *ReferenceResolver) ResolveObjectContext(ctx context.Context, obj Object) (Object, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	state := referenceWalkState{
 		active: make(map[Reference]struct{}),
 	}
-	return r.walk(obj, 0, &state)
+	return r.walkContext(ctx, obj, 0, &state)
 }
 
 type referenceWalkState struct {
@@ -65,7 +79,10 @@ type referenceWalkState struct {
 	copiedBytes int64
 }
 
-func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkState) (Object, error) {
+func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth int, state *referenceWalkState) (Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	state.nodes++
 	if state.nodes > r.opts.MaxNodes {
 		return nil, fmt.Errorf("object graph node count exceeds limit %d", r.opts.MaxNodes)
@@ -88,13 +105,17 @@ func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkStat
 			delete(state.active, value)
 			return nil, fmt.Errorf("resolve object %d generation %d: %w", value.ObjectNumber, value.Generation, err)
 		}
-		result, err := r.walk(resolved.Value, depth+1, state)
+		if err := ctx.Err(); err != nil {
+			delete(state.active, value)
+			return nil, err
+		}
+		result, err := r.walkContext(ctx, resolved.Value, depth+1, state)
 		delete(state.active, value)
 		return result, err
 	case Array:
 		result := make(Array, len(value))
 		for i, item := range value {
-			resolved, err := r.walk(item, depth, state)
+			resolved, err := r.walkContext(ctx, item, depth, state)
 			if err != nil {
 				return nil, fmt.Errorf("resolve array element %d: %w", i, err)
 			}
@@ -104,7 +125,7 @@ func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkStat
 	case Dictionary:
 		result := make(Dictionary, len(value))
 		for key, item := range value {
-			resolved, err := r.walk(item, depth, state)
+			resolved, err := r.walkContext(ctx, item, depth, state)
 			if err != nil {
 				return nil, fmt.Errorf("resolve dictionary key %q: %w", key, err)
 			}
@@ -112,7 +133,7 @@ func (r *ReferenceResolver) walk(obj Object, depth int, state *referenceWalkStat
 		}
 		return result, nil
 	case Stream:
-		dictionary, err := r.walk(value.Dictionary, depth, state)
+		dictionary, err := r.walkContext(ctx, value.Dictionary, depth, state)
 		if err != nil {
 			return nil, err
 		}
