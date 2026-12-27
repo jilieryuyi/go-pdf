@@ -157,6 +157,8 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	decoded, err := doc.DecodePageContentStream(0, 0, 64)
 	if err != nil { t.Fatal(err) }
 	if string(decoded) != "q Q" { t.Fatalf("decoded content = %q, want %q", decoded, "q Q") }
+	// The two decoded streams plus the separator exceed 64 bytes. This is
+	// deliberately an aggregate page budget, not a per-stream budget.
 	allDecoded, err := doc.DecodePageContents(0, 256)
 	if err != nil { t.Fatal(err) }
 	if string(allDecoded) != "q Q\nq 2 w 1 J 2 j 5 M [3 2] 1 d /RelativeColorimetric ri 25 i true SA 1 0 0 1 10 20 cm Q" { t.Fatalf("decoded page contents = %q", allDecoded) }
