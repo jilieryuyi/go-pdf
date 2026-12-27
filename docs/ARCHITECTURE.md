@@ -1209,3 +1209,13 @@ Fill rasterization passes fill and active-clip contours through the same boundar
 
 
 The fill rasterizer inverse-maps each target-space sample once into path user space, then evaluates both the fill contours and every active clipping region at that same point. This keeps fill and clip coordinate spaces aligned for arbitrary invertible affine transforms, including non-uniform scale, rotation, reflection, and shear.
+
+
+### Stroke raster active-clip validation
+
+Before allocating converted clip polygons or clearing the destination mask,
+the stroke rasterizer validates every point in every active clipping contour.
+NaN and positive/negative infinity are rejected with the clip, contour, and
+point indices. This mirrors fill-raster preflight and preserves failure
+atomicity: malformed clipping geometry cannot silently influence stroke
+coverage or partially overwrite a caller's mask.
