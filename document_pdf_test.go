@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
+	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
 func minimalPDFForOpenTest() []byte {
@@ -164,6 +165,17 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if len(operations) != 2 || operations[0].Name != "q" || operations[1].Name != "Q" {
 		t.Fatalf("parsed page operations = %#v", operations)
+	}
+	events, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 64})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 2 || events[0].Operator != "q" || events[0].StackDepth != 1 || events[1].Operator != "Q" || events[1].StackDepth != 0 {
+		t.Fatalf("graphics-state trace = %#v", events)
+	}
+	if events[0].CTM != events[1].CTM || events[1].CTM != (geometry.Identity()) {
+		t.Fatalf("q/Q did not restore the identity CTM: %#v", events)
+	}
+	if _, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 64, MaxGraphicsStateDepth: -1}); err == nil {
+		t.Fatal("expected negative graphics-state depth error")
 	}
 	if _, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 2}); err == nil {
 		t.Fatal("expected ParsePageContents decoded-byte budget error")
