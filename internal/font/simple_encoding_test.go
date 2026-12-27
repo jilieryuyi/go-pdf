@@ -1,6 +1,10 @@
 package font
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
 
 func TestSimpleEncodingDifferencesAndUnicodeFallback(t *testing.T) {
 	encoding, err := NewSimpleEncoding(Standard, []EncodingDifference{
@@ -73,4 +77,76 @@ func TestSimpleEncodingDoesNotMutateDifferences(t *testing.T) {
 	if got, ok := encoding.GlyphName(65); !ok || got != "A" {
 		t.Fatalf("encoding retained caller storage: %q,%v", got, ok)
 	}
+}
+
+
+func TestParseSimpleEncodingNameAndDifferencesDictionary(t *testing.T) {
+	parsed, err := ParseSimpleEncoding(syntax.Dictionary{
+		"BaseEncoding": syntax.Name("WinAnsiEncoding"),
+		"Differences": syntax.Array{
+			syntax.Number(65), syntax.Name("Aacute"), syntax.Name("B"),
+			syntax.Number(200), syntax.Name("Euro"),
+		},
+	}, Standard)
+	if err != nil { t.Fatal(err) }
+	for code, want := range map[byte]string{65:"Aacute", 66:"B", 200:"Euro", 67:"C"} {
+		if got, ok := parsed.GlyphName(code); !ok || got != want {
+			t.Errorf("GlyphName(%d) = %q,%v; want %q,true", code, got, ok, want)
+		}
+	}
+	if got, ok := parsed.LookupUnicode(65, nil); !ok || got != "Á" {
+		t.Fatalf("Differences Unicode(65) = %q,%v; want Á,true", got, ok)
+	}
+}
+
+func TestParseSimpleEncodingPredefinedNamesAndDefault(t *testing.T) {
+	for _, test := range []struct{name string; want Encoding}{
+		{"StandardEncoding", Standard},
+		{"WinAnsiEncoding", WinAnsi},
+		{"MacRomanEncoding", MacRoman},
+		{"MacExpertEncoding", MacExpert},
+		{"ExpertEncoding", Expert},
+		{"Symbol", Symbol},
+		{"ZapfDingbats", ZapfDingbats},
+	} {
+		parsed, err := ParseSimpleEncoding(syntax.Name(test.name), Standard)
+		if err != nil { t.Errorf("%s: %v", test.name, err); continue }
+		if _, ok := parsed.GlyphName('A'); !ok {
+			t.Errorf("%s did not produce an encoding vector with its ASCII A slot", test.name)
+		}
+	}
+	parsed, err := ParseSimpleEncoding(nil, WinAnsi)
+	if err != nil { t.Fatal(err) }
+	if got, ok := parsed.GlyphName(0x80); !ok || got != "Euro" {
+		t.Fatalf("default WinAnsi slot 0x80 = %q,%v; want Euro,true", got, ok)
+	}
+}
+
+func TestParseSimpleEncodingRejectsMalformedObjects(t *testing.T) {
+	tests := []struct{name string; value syntax.Object}{
+		{"unsupported name", syntax.Name("UnknownEncoding")},
+		{"wrong top-level type", syntax.Number(1)},
+		{"wrong base type", syntax.Dictionary{"BaseEncoding":syntax.String("WinAnsiEncoding")}},
+		{"wrong differences type", syntax.Dictionary{"Differences":syntax.Name("A")}},
+		{"name before code", syntax.Dictionary{"Differences":syntax.Array{syntax.Name("A")}}},
+		{"fractional code", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(1.5),syntax.Name("A")}}},
+		{"negative code", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(-1),syntax.Name("A")}}},
+		{"code above byte range", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(256),syntax.Name("A")}}},
+		{"invalid item", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(1),syntax.String("A")}}},
+		{"run overflows", syntax.Dictionary{"Differences":syntax.Array{syntax.Number(255),syntax.Name("A"),syntax.Name("B")}}},
+	}
+	for _, test := range tests {
+		t.Run(test.name,func(t *testing.T){
+			if _,err:=ParseSimpleEncoding(test.value,Standard); err==nil { t.Fatal("expected malformed encoding error") }
+		})
+	}
+}
+
+func TestParseSimpleEncodingDifferencesResetCode(t *testing.T) {
+	parsed,err:=ParseSimpleEncoding(syntax.Dictionary{"Differences":syntax.Array{
+		syntax.Number(65),syntax.Name("Aacute"),syntax.Number(70),syntax.Name("F"),
+	}},Standard)
+	if err!=nil { t.Fatal(err) }
+	if got,ok:=parsed.GlyphName(65); !ok||got!="Aacute" { t.Fatalf("code 65 = %q,%v",got,ok) }
+	if got,ok:=parsed.GlyphName(70); !ok||got!="F" { t.Fatalf("code 70 = %q,%v",got,ok) }
 }
