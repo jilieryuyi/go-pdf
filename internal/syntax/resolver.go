@@ -616,7 +616,7 @@ func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Ref
 		call.err = err
 	} else {
 		call.reserved = true
-		call.data, call.err = decodeObjectStreamData(stream, r.opts.MaxDecodedObjectStreamBytes)
+		call.data, call.err = decodeObjectStreamDataContext(ctx, stream, r.opts.MaxDecodedObjectStreamBytes)
 	}
 	r.mu.Lock()
 	close(call.done)
