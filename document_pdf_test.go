@@ -180,6 +180,9 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	if events[12].CTM != (geometry.Identity()) {
 		t.Fatalf("Q did not restore the saved CTM: %#v", events[12].CTM)
 	}
+	if events[12].LineWidth != 1 || events[12].LineCap != 0 || events[12].LineJoin != 0 || events[12].MiterLimit != 10 || events[12].RenderingIntent != "RelativeColorimetric" || events[12].Flatness != 1 {
+		t.Fatalf("Q did not restore the default graphics state: %#v", events[12])
+	}
 	state := events[10]
 	if state.LineWidth != 2 || state.LineCap != 1 || state.LineJoin != 2 || state.MiterLimit != 5 {
 		t.Fatalf("line state was not interpreted: %#v", state)
