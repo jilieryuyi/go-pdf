@@ -15,9 +15,9 @@ const (
 	KindForm
 )
 
-// Command geometry (Path contours, active clips, and Bounds) is expressed in
-// PDF default user space. Transform maps that geometry to the backend's target
-// space and must be applied exactly once by the consumer.
+// Path and glyph geometry, active clips, and Bounds are expressed in PDF
+// default user space. For those commands Transform maps user space to target
+// space; for KindImage it maps image pixel-edge coordinates to target space.
 type Command struct {
 	Kind Kind
 	Bounds geometry.Rect
