@@ -849,3 +849,37 @@ func TestPointInStrokeMiterJoinKeepsOrdinaryMiter(t *testing.T) {
 		t.Fatal("ordinary right-angle miter lost expected wedge coverage")
 	}
 }
+
+
+func TestPointOnStrokeSegmentRoundCapRejectsOutsideAtExtremeScale(t *testing.T) {
+	segment := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{X: 1e308},
+		length: 1e308, dx: 1, dy: 0,
+	}
+	point := geometry.Point{X: -1e308, Y: 1e308}
+	if pointOnStrokeSegment(point, segment, 1e308, LineCapRound, true, false) {
+		t.Fatal("accepted a point outside the round start cap when squared distances overflow")
+	}
+}
+
+func TestPointOnStrokeSegmentRoundCapAcceptsLargeFiniteInterior(t *testing.T) {
+	segment := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{X: 1e308},
+		length: 1e308, dx: 1, dy: 0,
+	}
+	point := geometry.Point{X: -5e307, Y: 5e307}
+	if !pointOnStrokeSegment(point, segment, 1e308, LineCapRound, true, false) {
+		t.Fatal("rejected a finite point inside the round start cap")
+	}
+}
+
+func TestPointOnStrokeSegmentRoundEndCapRejectsOutsideAtExtremeScale(t *testing.T) {
+	segment := strokeSegment{
+		a: geometry.Point{}, b: geometry.Point{X: 1e308},
+		length: 1e308, dx: 1, dy: 0,
+	}
+	point := geometry.Point{X: 2e308, Y: 1e308}
+	if pointOnStrokeSegment(point, segment, 1e308, LineCapRound, false, true) {
+		t.Fatal("accepted a point outside the round end cap when squared distances overflow")
+	}
+}
