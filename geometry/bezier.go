@@ -43,19 +43,25 @@ func FlattenCubic(p0, p1, p2, p3 Point, tolerance float64, maxSegments int) ([]P
 			curve{p0:p0123,p1:p123,p2:p23,p3:c.p3,depth:c.depth+1},
 			curve{p0:c.p0,p1:p01,p2:p012,p3:p0123,depth:c.depth+1},
 		)
-		if len(stack)+len(points)>maxSegments*2+32 { return nil,fmt.Errorf("flattened curve work exceeds segment limit %d",maxSegments) }
+		// Every pending curve must eventually contribute at least one segment.
+		if len(points)>maxSegments || len(stack)>maxSegments-len(points) {
+			return nil,fmt.Errorf("flattened curve exceeds segment limit %d",maxSegments)
+		}
 	}
 	return points,nil
 }
 
 func cubicFlatEnough(p0,p1,p2,p3 Point,tolerance float64) bool {
-	return pointLineDistance(p1,p0,p3)<=tolerance && pointLineDistance(p2,p0,p3)<=tolerance
+	return pointSegmentDistance(p1,p0,p3)<=tolerance && pointSegmentDistance(p2,p0,p3)<=tolerance
 }
-func pointLineDistance(p,a,b Point) float64 {
+func pointSegmentDistance(p,a,b Point) float64 {
 	dx,dy:=b.X-a.X,b.Y-a.Y
-	length:=math.Hypot(dx,dy)
-	if length==0 { return math.Hypot(p.X-a.X,p.Y-a.Y) }
-	return math.Abs(dy*p.X-dx*p.Y+b.X*a.Y-b.Y*a.X)/length
+	lengthSquared:=dx*dx+dy*dy
+	if lengthSquared==0 { return math.Hypot(p.X-a.X,p.Y-a.Y) }
+	t:=((p.X-a.X)*dx+(p.Y-a.Y)*dy)/lengthSquared
+	if t<0 { t=0 } else if t>1 { t=1 }
+	closest:=Point{X:a.X+t*dx,Y:a.Y+t*dy}
+	return math.Hypot(p.X-closest.X,p.Y-closest.Y)
 }
 func midpoint(a,b Point) Point { return Point{X:a.X/2+b.X/2,Y:a.Y/2+b.Y/2} }
 func finite(v float64) bool { return !math.IsNaN(v)&&!math.IsInf(v,0) }
