@@ -124,6 +124,16 @@ func (p *Parser) next() (Token,error) {
 // ParseIndirectObject parses a numbered object wrapper. Stream data is read
 // by its declared direct /Length and is never passed through the token lexer.
 func ParseIndirectObject(data []byte, opts ParserOptions) (IndirectObject, error) {
+	return parseIndirectObject(data, opts, true)
+}
+
+// ParseIndirectObjectPrefix parses one indirect object and returns its source
+// range while allowing following bytes in the supplied window.
+func ParseIndirectObjectPrefix(data []byte, opts ParserOptions) (IndirectObject, error) {
+	return parseIndirectObject(data, opts, false)
+}
+
+func parseIndirectObject(data []byte, opts ParserOptions, requireEOF bool) (IndirectObject, error) {
 	p := NewParser(data, opts)
 	objectNumber, err := p.next()
 	if err != nil {
@@ -206,12 +216,14 @@ func ParseIndirectObject(data []byte, opts ParserOptions) (IndirectObject, error
 	if endobj.Kind != TokenKeyword || string(endobj.Raw) != "endobj" {
 		return IndirectObject{}, fmt.Errorf("expected endobj at byte %d", endobj.Offset)
 	}
-	eof, err := p.next()
-	if err != nil {
-		return IndirectObject{}, err
-	}
-	if eof.Kind != TokenEOF {
-		return IndirectObject{}, fmt.Errorf("unexpected trailing token at byte %d", eof.Offset)
+	if requireEOF {
+		eof, err := p.next()
+		if err != nil {
+			return IndirectObject{}, err
+		}
+		if eof.Kind != TokenEOF {
+			return IndirectObject{}, fmt.Errorf("unexpected trailing token at byte %d", eof.Offset)
+		}
 	}
 	return IndirectObject{
 		ObjectNumber: uint32(objectNumber.Number),
