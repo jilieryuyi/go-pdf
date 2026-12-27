@@ -146,3 +146,24 @@ func TestTrueTypePathTransformRecoversFiniteCancellationAfterOverflow(t *testing
 	}
 }
 
+func TestTrueTypePathTransformPreservesCancellationResidual(t *testing.T) {
+	path := &TrueTypePath{Segments: []TrueTypePathSegment{
+		{Kind: TrueTypePathMove, End: TrueTypePathPoint{X: 1.0000000000000002, Y: 1.0000000000000002}},
+		{Kind: TrueTypePathClose},
+	}}
+	transformed, err := path.Transform(TrueTypePathTransform{
+		A: 1e16, B: 1e16, C: -1e16, D: -1e16,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := math.FMA(1e16, 1.0000000000000002, -1e16)
+	got := transformed.Segments[0].End
+	if got.X != want || got.Y != want {
+		t.Fatalf("transformed point = %+v; want cancellation residual %.17g", got, want)
+	}
+	if want == 2 {
+		t.Fatal("test setup did not expose the lost product residual")
+	}
+}
+
