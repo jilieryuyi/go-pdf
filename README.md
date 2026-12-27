@@ -336,3 +336,7 @@ Page-content decoding observes the document's MaxConcurrentTasks limit. Existing
 their points before copying geometry. Empty contours are charged too. This is
 separate from the sample-evaluation budget and rejects oversized intermediate
 geometry before modifying the caller's destination mask.
+
+
+Closed two-point stroke contours are treated as closed, cap-free degenerate
+subpaths; the closing edge does not create a second overlapping reverse segment.
