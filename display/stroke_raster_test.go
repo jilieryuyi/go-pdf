@@ -1393,8 +1393,21 @@ func FuzzStrokeDashContoursOutputInvariants(f *testing.F) {
 			0.0625 + float64(at(11))/32,
 			0.0625 + float64(at(12))/32,
 		}
+		if at(18)&1 != 0 {
+			pattern[0] = 0 // exercise zero-length dash or gap entries
+		}
+		if at(19)&1 != 0 {
+			pattern[1] = 0
+		}
+		if pattern[0] == 0 && pattern[1] == 0 {
+			pattern[0] = 0.0625 // keep the effective period positive
+		}
 		if at(13)&1 != 0 {
-			pattern = append(pattern, 0.0625+float64(at(14))/32)
+			third := 0.0625 + float64(at(14))/32
+			if at(20)&1 != 0 {
+				third = 0
+			}
+			pattern = append(pattern, third)
 		}
 		phase := float64(int8(at(16))) / 8
 		closed := at(17)&1 != 0
