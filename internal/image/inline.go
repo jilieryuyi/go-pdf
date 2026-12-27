@@ -1,5 +1,5 @@
-// Package image validates PDF image dictionaries and computes bounded sample layouts.
-// It does not decode image codecs or resolve indirect resource references.
+// Package image validates PDF image dictionaries, decodes supported stream filters,
+// and computes bounded sample layouts. Pixel conversion and image codecs are separate.
 package image
 
 import (
