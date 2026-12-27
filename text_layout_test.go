@@ -168,3 +168,36 @@ func TestTextGlyphEventsCarryTextObjectAndETBoundary(t *testing.T) {
 	}
 }
 
+func TestTracePageTextSingleQuoteAdvancesLineBeforeShowingText(t *testing.T) {
+	data := type0ResourcePDF("BT /FType0 12 Tf 10 TL 1 0 0 1 10 20 Tm <0001> ' ET")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 1 { t.Fatalf("got %d glyph events, want 1", len(events)) }
+	if events[0].Origin != (geometry.Point{X:10, Y:10}) {
+		t.Fatalf("single-quote glyph origin = %+v, want (10,10)", events[0].Origin)
+	}
+	if events[0].Advance != (geometry.Point{X:6}) {
+		t.Fatalf("single-quote glyph advance = %+v, want (6,0)", events[0].Advance)
+	}
+}
+
+func TestTracePageTextDoubleQuoteSetsSpacingAndAdvancesLine(t *testing.T) {
+	data := type0ResourcePDF("BT /FType0 12 Tf 10 TL 1 0 0 1 10 20 Tm 3 2 <0001> \" ET")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 1 { t.Fatalf("got %d glyph events, want 1", len(events)) }
+	if events[0].Origin != (geometry.Point{X:10, Y:10}) {
+		t.Fatalf("double-quote glyph origin = %+v, want (10,10)", events[0].Origin)
+	}
+	if events[0].Advance != (geometry.Point{X:8}) {
+		t.Fatalf("double-quote glyph advance = %+v, want (8,0)", events[0].Advance)
+	}
+}
