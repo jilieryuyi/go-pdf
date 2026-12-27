@@ -8,18 +8,18 @@ import (
 
 // Options bounds content-stream tokenization and operation construction.
 type Options struct {
-	MaxTokenBytes int
-	MaxDepth int
-	MaxOperands int
-	MaxOperations int
+	MaxTokenBytes  int
+	MaxDepth       int
+	MaxOperands    int
+	MaxOperations  int
 }
 
 // Operation is one content-stream operator and its preceding operands.
 // Offset is the byte offset of the operator token in the supplied stream.
 type Operation struct {
-	Name string
+	Name     string
 	Operands []syntax.Object
-	Offset int
+	Offset   int
 }
 
 // Parse converts a decoded PDF content stream into operator records.
@@ -69,7 +69,7 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 
 type parser struct {
 	lexer *syntax.Lexer
-	opts Options
+	opts  Options
 }
 
 func (p *parser) next() (syntax.Token, error) {
