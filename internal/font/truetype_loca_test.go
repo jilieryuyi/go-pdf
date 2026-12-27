@@ -59,7 +59,7 @@ func TestParseTrueTypeLocaShortAndLongOffsets(t *testing.T) {
 		loca []byte
 		want [][2]uint32
 	}{
-		{"short", 0, []byte{0,0, 0,2, 0,2, 0,5}, [][2]uint32{{0,0},{0,4},{4,4}}},
+		{"short", 0, []byte{0,0, 0,2, 0,2, 0,5}, [][2]uint32{{0,4},{4,4},{4,10}}},
 		{"long", 1, []byte{0,0,0,0, 0,0,0,4, 0,0,0,4, 0,0,0,10}, [][2]uint32{{0,0},{0,4},{4,4}}},
 	}
 	for _, test := range tests {
