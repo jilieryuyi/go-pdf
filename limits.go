@@ -60,7 +60,6 @@ func NewBudget(limits Limits) *Budget {
 	}
 }
 
-
 // AcquireTask acquires one document-scoped concurrent-work slot.
 // The returned release function is safe to call more than once. Waiting honors
 // ctx cancellation; callers should defer the release function after success.
