@@ -4934,3 +4934,11 @@ No source implementation is considered integrated merely because it appears in t
 - Add parser coverage for accepted individual offset flags and rejection of mutually conflicting flags.
 - Keep point-attachment placement independent of XY offset flags.
 - Status: implementation behavior covered by regression tests and documented; runtime verification not performed in this environment.
+
+
+### 286. Correct TrueType transform-only placement fixtures
+
+- Mark direct negative-scale/shear placement fixtures as XY-argument components, because those tests validate the transform matrix with an implicit zero translation rather than point attachment.
+- Preserve production validation for point-matching components: when XY arguments are not selected, parent and child point indices must refer to existing outline points.
+- Keep integer and precise placement tests aligned.
+- Status: test-fixture correction committed; runtime verification not performed in this environment.

@@ -287,7 +287,7 @@ func TestExpandTrueTypeGlyphRejectsOutOfBoundsCompositeOutline(t *testing.T) {
 
 
 func TestPlaceTrueTypeComponentSupportsNegativeScaleAndShear(t *testing.T) {
-	component := TrueTypeCompositeComponent{XX: -1, XY: 0.5, YX: 0.25, YY: 1.5}
+	component := TrueTypeCompositeComponent{ArgsAreXY: true, XX: -1, XY: 0.5, YX: 0.25, YY: 1.5}
 	placed, err := placeTrueTypeComponent(nil, []TrueTypeGlyphPoint{{X: 4, Y: 6, OnCurve: true}}, component)
 	if err != nil {
 		t.Fatal(err)
