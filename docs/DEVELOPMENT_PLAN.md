@@ -4686,3 +4686,12 @@ No source implementation is considered integrated merely because it appears in t
 - Reject unsupported names, malformed object shapes, fractional/out-of-range character codes, names before the first code, and Differences runs that exceed code 255.
 - Add table-driven tests for predefined names, default selection, Unicode fallback, Differences resets, and malformed arrays.
 - Status: parser and focused tests committed; execution of the Go suite after this batch remains to be verified.
+
+### 258. Parse PDF simple-font width arrays
+
+- Parse the `/FirstChar` and `/LastChar` bounds and require `/Widths` to contain exactly one entry for each covered byte code.
+- Apply the font descriptor's `/MissingWidth` to codes outside the explicit range; use zero when no descriptor default is supplied.
+- Reject malformed bounds, mismatched array lengths, non-finite or negative widths, and incomplete width metadata.
+- Expose immutable-by-contract width lookup, explicit-width presence, and the configured default.
+- Add focused tests for range mapping, defaults, byte boundaries, and malformed inputs.
+- Status: implementation and focused tests committed; execution of the Go suite after this batch remains to be verified.
