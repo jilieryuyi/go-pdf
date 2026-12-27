@@ -3534,3 +3534,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Reject singular transforms and invalid/non-finite viewports or transformed corners.
 - Document conservative candidate semantics for rotation/shear and require exact backend clipping after candidate selection.
 - Add rotation/translation and invalid-transform regression tests.
+
+
+## 138. Bound spatial query result memory
+
+- Add strict candidate-count limits to command-space and target-space viewport queries.
+- Return a stable sentinel and no partial result when a query exceeds its cap.
+- Preserve existing unbounded methods for source compatibility.
+- Avoid preallocating result capacity equal to an untrusted caller-supplied limit.
+- Test exact-limit success, overflow, zero-limit rejection, and transformed-query behavior.
