@@ -54,7 +54,7 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 	if entry.Generation != ref.Generation {
 		return IndirectObject{}, fmt.Errorf("object %d generation mismatch: xref=%d reference=%d", ref.ObjectNumber, entry.Generation, ref.Generation)
 	}
-	if entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 {
+	if entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 || entry.Offset > uint64(^uint(0)>>1) {
 		return IndirectObject{}, fmt.Errorf("object %d offset %d is outside file", ref.ObjectNumber, entry.Offset)
 	}
 	remaining := r.size - int64(entry.Offset)
