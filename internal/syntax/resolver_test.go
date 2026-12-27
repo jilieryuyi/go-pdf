@@ -951,3 +951,63 @@ func TestEstimateArraySizeIncludesReferencesBeyondLength(t *testing.T) {
 		t.Fatalf("array estimate = %d, want %d", got, want)
 	}
 }
+
+
+type dataAndErrorReaderAt struct {
+	data []byte
+	err  error
+}
+
+func (r dataAndErrorReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	n, _ := bytes.NewReader(r.data).ReadAt(p, off)
+	if n == 0 {
+		return 0, r.err
+	}
+	return n, r.err
+}
+
+func TestObjectResolverAcceptsCompleteObjectWithReaderAtError(t *testing.T) {
+	readErr := errors.New("unused ReaderAt tail unavailable")
+	data := []byte("7 0 obj (complete) endobj")
+	resolver, err := NewObjectResolver(dataAndErrorReaderAt{data: data, err: readErr}, int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{7: {Kind: XRefInUse, Offset: 0}},
+	}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := resolver.Resolve(Reference{ObjectNumber: 7})
+	if err != nil {
+		t.Fatalf("complete object should be accepted despite unused-window error: %v", err)
+	}
+	if value, ok := got.Value.(String); !ok || string(value) != "complete" {
+		t.Fatalf("resolved value = %#v, want string complete", got.Value)
+	}
+}
+
+func TestObjectResolverAcceptsIndirectStreamLengthWithReaderAtError(t *testing.T) {
+	readErr := errors.New("unused ReaderAt tail unavailable")
+	data := []byte("1 0 obj\n<< /Length 2 0 R >>\nstream\nhello\nendstream\nendobj\n2 0 obj 5 endobj")
+	offset2 := bytes.Index(data, []byte("2 0 obj"))
+	resolver, err := NewObjectResolver(dataAndErrorReaderAt{data: data, err: readErr}, int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			1: {Kind: XRefInUse, Offset: 0},
+			2: {Kind: XRefInUse, Offset: uint64(offset2)},
+		},
+	}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := resolver.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatalf("stream with complete indirect length should resolve: %v", err)
+	}
+	stream, ok := got.Value.(Stream)
+	if !ok {
+		t.Fatalf("resolved value = %T, want Stream", got.Value)
+	}
+	if string(stream.Data) != "hello" {
+		t.Fatalf("stream payload = %q, want hello", stream.Data)
+	}
+}
