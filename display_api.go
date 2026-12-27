@@ -40,6 +40,22 @@ func (d *Document) BuildPageDisplayListForDisplay(pageIndex int, opts ContentPar
 	return displayListFromPathsWithTransform(paths, tolerance, maxSegmentsPerPath, transform)
 }
 
+// flattenedSegmentCount includes explicit polyline edges and implicit closure
+// edges. It is used to enforce one aggregate budget across a painted path and
+// all of its captured clipping regions.
+func flattenedSegmentCount(path FlattenedPath) int {
+	count := 0
+	for _, contour := range path.Contours {
+		if len(contour.Points) > 1 {
+			count += len(contour.Points) - 1
+			if contour.Closed && contour.Points[len(contour.Points)-1] != contour.Points[0] {
+				count++
+			}
+		}
+	}
+	return count
+}
+
 func finiteRect(rect geometry.Rect) bool {
 	return finitePoint(rect.Min) && finitePoint(rect.Max) &&
 		rect.Min.X <= rect.Max.X && rect.Min.Y <= rect.Max.Y
@@ -54,9 +70,20 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("display transform must be finite"))
 	}
 	list := &display.List{Commands: make([]display.Command, 0, len(paths))}
+	segmentLimit := maxSegmentsPerPath
+	if segmentLimit == 0 {
+		segmentLimit = 1 << 16
+	}
+	if segmentLimit < 0 {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
+	}
 	for i,path:=range paths {
-		flattened,err:=path.Flatten(tolerance,maxSegmentsPerPath)
+		flattened,err:=path.Flatten(tolerance,segmentLimit)
 		if err!=nil{return nil,wrapError(ErrInvalidInput,"display","BuildPageDisplayList",fmt.Errorf("path %d: %w",i,err))}
+		usedSegments := flattenedSegmentCount(flattened)
+		if usedSegments > segmentLimit {
+			return nil, wrapError(ErrResourceLimit, "display", "BuildPageDisplayList", fmt.Errorf("path %d including active clips exceeds segment limit %d", i, segmentLimit))
+		}
 		contours:=make([]display.Contour,0,len(flattened.Contours))
 		bounds:=geometry.Rect{Min:geometry.Point{X:math.Inf(1),Y:math.Inf(1)},Max:geometry.Point{X:math.Inf(-1),Y:math.Inf(-1)}}
 		hasPoint:=false
@@ -87,8 +114,17 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 		if !hasPoint {continue}
 		activeClips:=make([]display.ClipRegion,0,len(path.ActiveClips))
 		for clipIndex,region:=range path.ActiveClips {
-			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).Flatten(tolerance,maxSegmentsPerPath)
+			remainingSegments := segmentLimit - usedSegments
+			if remainingSegments <= 0 {
+				return nil, wrapError(ErrResourceLimit, "display", "BuildPageDisplayList", fmt.Errorf("path %d including active clips exceeds segment limit %d", i, segmentLimit))
+			}
+			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).Flatten(tolerance,remainingSegments)
 			if clipErr!=nil{return nil,wrapError(ErrInvalidInput,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d: %w",i,clipIndex,clipErr))}
+			clipSegments := flattenedSegmentCount(flatClip)
+			if clipSegments > remainingSegments {
+				return nil, wrapError(ErrResourceLimit, "display", "BuildPageDisplayList", fmt.Errorf("path %d active clip %d exceeds remaining segment budget %d", i, clipIndex, remainingSegments))
+			}
+			usedSegments += clipSegments
 			clipContours:=make([]display.Contour,0,len(flatClip.Contours))
 			for _,contour:=range flatClip.Contours {
 				points:=append([]geometry.Point(nil),contour.Points...)
