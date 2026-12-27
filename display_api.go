@@ -8,14 +8,47 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
+// BuildPageDisplayList builds path commands in PDF default user space.
+// Command.Transform is identity; page rotation, CropBox, and UserUnit are not
+// applied. Use BuildPageDisplayListForDisplay when a display-space transform
+// should be attached to every command.
 func (d *Document) BuildPageDisplayList(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
-	paths,err:=d.TracePagePaths(pageIndex,opts)
-	if err!=nil{return nil,err}
-	return displayListFromPaths(paths,tolerance,maxSegmentsPerPath)
+	paths, err := d.TracePagePaths(pageIndex, opts)
+	if err != nil {
+		return nil, err
+	}
+	return displayListFromPaths(paths, tolerance, maxSegmentsPerPath)
 }
 
-func displayListFromPaths(paths []PathPaint,tolerance float64,maxSegmentsPerPath int)(*display.List,error){
-	list:=&display.List{Commands:make([]display.Command,0,len(paths))}
+// BuildPageDisplayListForDisplay builds the same default-user-space geometry
+// and attaches the page's checked user-to-display transform to each command.
+// Path contours, active clips, and Bounds remain in default user space; a
+// backend must apply Command.Transform exactly once when consuming them.
+func (d *Document) BuildPageDisplayListForDisplay(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
+	page, err := d.Page(pageIndex)
+	if err != nil {
+		return nil, err
+	}
+	transform, err := page.UserToDisplayMatrixChecked()
+	if err != nil {
+		return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayListForDisplay", err)
+	}
+	paths, err := d.TracePagePaths(pageIndex, opts)
+	if err != nil {
+		return nil, err
+	}
+	return displayListFromPathsWithTransform(paths, tolerance, maxSegmentsPerPath, transform)
+}
+
+func displayListFromPaths(paths []PathPaint, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
+	return displayListFromPathsWithTransform(paths, tolerance, maxSegmentsPerPath, geometry.Identity())
+}
+
+func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, maxSegmentsPerPath int, transform geometry.Matrix) (*display.List, error) {
+	if !finiteMatrix(transform) {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("display transform must be finite"))
+	}
+	list := &display.List{Commands: make([]display.Command, 0, len(paths))}
 	for i,path:=range paths {
 		flattened,err:=path.Flatten(tolerance,maxSegmentsPerPath)
 		if err!=nil{return nil,wrapError(ErrInvalidInput,"display","BuildPageDisplayList",fmt.Errorf("path %d: %w",i,err))}
@@ -67,7 +100,7 @@ func displayListFromPaths(paths []PathPaint,tolerance float64,maxSegmentsPerPath
 			bounds.Min.X-=expansion;bounds.Min.Y-=expansion;bounds.Max.X+=expansion;bounds.Max.Y+=expansion
 		}
 		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips,StrokeWidth:path.StrokeStyle.Width,LineCap:path.StrokeStyle.Cap,LineJoin:path.StrokeStyle.Join,MiterLimit:path.StrokeStyle.MiterLimit,DashPattern:append([]float64(nil),path.StrokeStyle.Dash...),DashPhase:path.StrokeStyle.DashPhase}
-		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:geometry.Identity(),Path:pathCopy})
+		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:transform,Path:pathCopy})
 	}
 	return list,nil
 }
