@@ -3646,3 +3646,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Retain a separate pixel-boundary regression asserting 50% coverage on both adjacent rows with 2x2 supersampling.
 - Strengthen the miter-expansion overflow fixture so the finite expansion is large enough to overflow when added to a maximum finite coordinate.
 - Preserve the production rasterizer's supersampling and alpha-compositing behavior.
+
+
+## 150. Separate full-coverage and antialiased-edge stroke assertions
+
+- Give the solid-mask and RGBA compositing fixtures a two-unit stroke so both rows of the 2x2 sample grid are strictly inside the stroke.
+- Keep the one-unit, pixel-boundary fixture as the explicit 50% coverage regression.
+- This isolates paint compositing and full-coverage behavior from antialiasing edge behavior without changing production rasterization.
+- Verify the full suite after the fixture correction; do not infer success from source inspection.
