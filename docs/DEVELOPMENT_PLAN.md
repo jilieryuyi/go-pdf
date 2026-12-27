@@ -5141,3 +5141,15 @@ No source implementation is considered integrated merely because it appears in t
 - Reject snapshots above the configured copy budget before allocation.
 - Add exact-budget acceptance and over-budget rejection tests.
 - Status: implementation, regression test, and documentation committed; runtime Go tests and vet remain to be run.
+
+### 310. Reject inline DecodeParms dictionaries without filters
+
+- Treat a dictionary-valued inline-image `/DecodeParms` as invalid unless a
+  corresponding `/Filter` is declared; accept both full and abbreviated keys
+  through the existing normalization path.
+- Return a descriptive parse error before indexing per-filter parameter
+  storage, avoiding a panic on malformed content.
+- Preserve null DecodeParms as a no-op when no filter exists.
+- Add regression coverage for both `DecodeParms` and `DP` spellings.
+- Status: implementation, regression tests, and architecture documentation
+  committed; runtime Go verification remains pending.
