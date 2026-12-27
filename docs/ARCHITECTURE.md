@@ -1118,3 +1118,6 @@ Dash lengths and phase remain defined in source user space. For hairlines with a
 
 
 Hairline conversion also has a dedicated Go fuzz target. It varies bounded source contours, affine transforms, optional dash state, and active clips; successful conversions must retain finite target-space geometry, normalize the stroke width to one target unit, consume dash state before transformation, preserve clip metadata, and leave source geometry unchanged. The target uses a fixed geometry budget; adding it does not imply that a fuzz campaign has been executed.
+
+
+Stroke join triangle classification uses a scale-normalized orientation determinant rather than multiplying raw coordinate differences. This prevents finite large-coordinate geometry from overflowing cross products and being misclassified as inside a join triangle. When coordinate subtraction itself overflows, the predicate scales the original coordinates before computing normalized differences. The result is used only for sign classification, so it remains independent of triangle winding.
