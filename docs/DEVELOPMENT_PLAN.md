@@ -3399,3 +3399,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve the sentinel through bounded object-stream decompression and compressed-member parsing.
 - Keep malformed `/N`, `/First`, member offsets, and unsupported filters classified as syntax errors rather than resource exhaustion.
 - Add regression tests for member-count and decoded-byte budget exhaustion.
+
+
+## 122. Preserve cross-reference resource-limit classification
+
+- Classify classic xref table entry ceilings and xref-stream entry/decode ceilings with `syntax.ErrResourceLimit`.
+- Classify aggregate entries across `/Prev` revisions and maximum revision-chain depth as resource exhaustion.
+- Preserve the sentinel through `ParseXRefAt`, hybrid xref parsing, and `ParseXRefChain` wrappers.
+- Add regression tests for classic tables, xref streams, aggregate revision entries, and revision-count ceilings.
+- Keep malformed xref offsets, cycles, record syntax, and unsupported filters distinct from resource limits.
