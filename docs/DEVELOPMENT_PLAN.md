@@ -4228,3 +4228,15 @@ No source implementation is considered integrated merely because it appears in t
 - Add `ExpandTrueTypeGlyphWithMetrics` to resolve the unique `USE_MY_METRICS` component, including nested inheritance; retain the composite's own `hmtx` metric when no component is marked and reject multiple marked components.
 - Status: metric-aware API, bounded inheritance resolver, and regression fixtures committed; local execution remains unavailable in the GitHub-only editing session.
 - Status: implementation and focused fixtures committed; this change's Go test execution has not been run in the current remote-editing session.
+
+
+
+### 207. TrueType fractional composite outline precision
+
+- Add a separate float64 point/glyph representation; retain the existing int16 expansion API unchanged.
+- Preserve fractional coordinates across nested F2Dot14 component transforms, scaled offsets, and point matching.
+- Apply `ROUND_XY_TO_GRID` only to XY component placement offsets; do not round transformed outline points at each nesting level.
+- Convert precise glyphs directly to the shared quadratic `TrueTypePath` representation, preserving fractional control and implied midpoint coordinates.
+- Retain recursion, component, point, contour, glyph-byte, and instruction budgets; reject non-finite and excessive coordinates.
+- Tests cover nested half-scale transforms, legacy integer API compatibility, fractional path controls, and budget/input failures.
+- Status: implementation and regression tests committed; this GitHub-only editing session has not executed Go tests.
