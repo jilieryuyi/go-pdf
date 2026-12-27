@@ -37,19 +37,8 @@ func ExpandTrueTypeGlyphWithMetrics(
 	if err != nil {
 		return nil, TrueTypeGlyphMetric{}, err
 	}
-	maxDepth := opts.MaxDepth
-	if maxDepth <= 0 {
-		maxDepth = defaultTrueTypeMaxCompositeDepth
-	}
-	maxGlyphBytes := opts.MaxGlyphBytes
-	if maxGlyphBytes <= 0 {
-		maxGlyphBytes = defaultTrueTypeMaxGlyphBytes
-	}
-	maxComponents := opts.MaxComponentsPerGlyph
-	if maxComponents <= 0 {
-		maxComponents = defaultTrueTypeMaxComponents
-	}
-	metric, err := resolveTrueTypeGlyphMetric(sfnt, loca, metrics, gid, 0, maxDepth, maxGlyphBytes, maxComponents, false, make(map[uint16]bool))
+	opts = normalizeTrueTypeGlyphExpansionOptions(opts)
+	metric, err := resolveTrueTypeGlyphMetric(sfnt, loca, metrics, gid, 0, opts, false, make(map[uint16]bool))
 	if err != nil {
 		return nil, TrueTypeGlyphMetric{}, err
 	}
@@ -82,11 +71,12 @@ func resolveTrueTypeGlyphMetric(
 	loca *TrueTypeLoca,
 	metrics *TrueTypeMetrics,
 	gid uint16,
-	depth, maxDepth, maxGlyphBytes, maxComponents int,
+	depth int,
+	opts TrueTypeGlyphExpansionOptions,
 	precise bool,
 	active map[uint16]bool,
 ) (TrueTypeGlyphMetric, error) {
-	phantoms, xMin, err := resolveTrueTypeHorizontalPhantoms(sfnt, loca, metrics, gid, depth, maxDepth, maxGlyphBytes, maxComponents, precise, active)
+	phantoms, xMin, err := resolveTrueTypeHorizontalPhantoms(sfnt, loca, metrics, gid, depth, opts, precise, active)
 	if err != nil {
 		return TrueTypeGlyphMetric{}, err
 	}
@@ -109,7 +99,8 @@ func resolveTrueTypeHorizontalPhantoms(
 	loca *TrueTypeLoca,
 	metrics *TrueTypeMetrics,
 	gid uint16,
-	depth, maxDepth, maxGlyphBytes, maxComponents int,
+	depth int,
+	opts TrueTypeGlyphExpansionOptions,
 	precise bool,
 	active map[uint16]bool,
 ) (trueTypeHorizontalPhantoms, int16, error) {
@@ -134,7 +125,7 @@ func resolveTrueTypeHorizontalPhantoms(
 	if glyphLength == 0 {
 		return trueTypeOwnHorizontalPhantoms(0, ownMetric), 0, nil
 	}
-	if glyphLength < 10 || glyphLength > int64(maxGlyphBytes) {
+	if glyphLength < 10 || glyphLength > int64(opts.MaxGlyphBytes) {
 		return trueTypeHorizontalPhantoms{}, 0, fmt.Errorf("TrueType glyph %d length %d is outside allowed range", gid, glyphLength)
 	}
 	header, err := sfnt.ReadTableRange("glyf", int64(start), 10, 10)
@@ -145,7 +136,7 @@ func resolveTrueTypeHorizontalPhantoms(
 	if int16(uint16(header[0])<<8|uint16(header[1])) != -1 {
 		return trueTypeOwnHorizontalPhantoms(xMin, ownMetric), xMin, nil
 	}
-	composite, err := ParseTrueTypeCompositeGlyph(sfnt, loca, gid, TrueTypeCompositeOptions{MaxGlyphBytes:maxGlyphBytes, MaxComponents:maxComponents})
+	composite, err := ParseTrueTypeCompositeGlyph(sfnt, loca, gid, TrueTypeCompositeOptions{MaxGlyphBytes:opts.MaxGlyphBytes, MaxComponents:opts.MaxComponentsPerGlyph, MaxInstructionBytes:opts.MaxInstructionBytes})
 	if err != nil {
 		return trueTypeHorizontalPhantoms{}, 0, err
 	}
@@ -173,7 +164,7 @@ func resolveTrueTypeHorizontalPhantoms(
 	if selected.ArgsAreXY {
 		dx, dy = trueTypeComponentXYOffset(*selected)
 	} else {
-		dx, dy, err = resolveTrueTypePointAttachmentOffset(sfnt, loca, gid, composite.Components, selectedIndex, depth, maxDepth, maxGlyphBytes, maxComponents, precise, active)
+		dx, dy, err = resolveTrueTypePointAttachmentOffset(sfnt, loca, gid, composite.Components, selectedIndex, depth, opts, precise, active)
 		if err != nil {
 			return trueTypeHorizontalPhantoms{}, 0, fmt.Errorf("resolve TrueType glyph %d USE_MY_METRICS point attachment: %w", gid, err)
 		}
@@ -203,7 +194,8 @@ func resolveTrueTypePointAttachmentOffset(
 	loca *TrueTypeLoca,
 	parentGID uint16,
 	components []TrueTypeCompositeComponent,
-	selectedIndex, depth, maxDepth, maxGlyphBytes, maxComponents int,
+	selectedIndex, depth int,
+	opts TrueTypeGlyphExpansionOptions,
 	precise bool,
 	active map[uint16]bool,
 ) (float64, float64, error) {
@@ -211,14 +203,14 @@ func resolveTrueTypePointAttachmentOffset(
 		return 0, 0, fmt.Errorf("selected component index %d is out of range", selectedIndex)
 	}
 	opts := TrueTypeGlyphExpansionOptions{
-		MaxGlyphBytes: maxGlyphBytes,
-		MaxPoints: defaultTrueTypeMaxPoints,
-		MaxContours: defaultTrueTypeMaxContours,
-		MaxInstructionBytes: defaultTrueTypeMaxInstructions,
-		MaxComponentsPerGlyph: maxComponents,
-		MaxDepth: maxDepth,
-		MaxTotalComponents: defaultTrueTypeMaxTotalComponents,
-		MaxTotalPoints: defaultTrueTypeMaxPoints,
+		MaxGlyphBytes: opts.MaxGlyphBytes,
+		MaxPoints: opts.MaxPoints,
+		MaxContours: opts.MaxContours,
+		MaxInstructionBytes: opts.MaxInstructionBytes,
+		MaxComponentsPerGlyph: opts.MaxComponentsPerGlyph,
+		MaxDepth: opts.MaxDepth,
+		MaxTotalComponents: opts.MaxTotalComponents,
+		MaxTotalPoints: opts.MaxTotalPoints,
 	}
 	if precise {
 		state := trueTypePreciseExpansionState{sfnt: sfnt, loca: loca, opts: opts, active: active}

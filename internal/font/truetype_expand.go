@@ -32,14 +32,7 @@ func ExpandTrueTypeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTy
 	if sfnt == nil || loca == nil {
 		return nil, fmt.Errorf("TrueType glyph expansion requires SFNT and loca")
 	}
-	if opts.MaxGlyphBytes <= 0 { opts.MaxGlyphBytes = defaultTrueTypeMaxGlyphBytes }
-	if opts.MaxPoints <= 0 { opts.MaxPoints = defaultTrueTypeMaxPoints }
-	if opts.MaxContours <= 0 { opts.MaxContours = defaultTrueTypeMaxContours }
-	if opts.MaxInstructionBytes <= 0 { opts.MaxInstructionBytes = defaultTrueTypeMaxInstructions }
-	if opts.MaxComponentsPerGlyph <= 0 { opts.MaxComponentsPerGlyph = defaultTrueTypeMaxComponents }
-	if opts.MaxDepth <= 0 { opts.MaxDepth = defaultTrueTypeMaxCompositeDepth }
-	if opts.MaxTotalComponents <= 0 { opts.MaxTotalComponents = defaultTrueTypeMaxTotalComponents }
-	if opts.MaxTotalPoints <= 0 { opts.MaxTotalPoints = defaultTrueTypeMaxPoints }
+	opts = normalizeTrueTypeGlyphExpansionOptions(opts)
 
 	state := trueTypeExpansionState{
 		sfnt: sfnt,
@@ -48,6 +41,18 @@ func ExpandTrueTypeGlyph(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTy
 		active: make(map[uint16]bool),
 	}
 	return state.expand(gid, 0)
+}
+
+func normalizeTrueTypeGlyphExpansionOptions(opts TrueTypeGlyphExpansionOptions) TrueTypeGlyphExpansionOptions {
+	if opts.MaxGlyphBytes <= 0 { opts.MaxGlyphBytes = defaultTrueTypeMaxGlyphBytes }
+	if opts.MaxPoints <= 0 { opts.MaxPoints = defaultTrueTypeMaxPoints }
+	if opts.MaxContours <= 0 { opts.MaxContours = defaultTrueTypeMaxContours }
+	if opts.MaxInstructionBytes <= 0 { opts.MaxInstructionBytes = defaultTrueTypeMaxInstructions }
+	if opts.MaxComponentsPerGlyph <= 0 { opts.MaxComponentsPerGlyph = defaultTrueTypeMaxComponents }
+	if opts.MaxDepth <= 0 { opts.MaxDepth = defaultTrueTypeMaxCompositeDepth }
+	if opts.MaxTotalComponents <= 0 { opts.MaxTotalComponents = defaultTrueTypeMaxTotalComponents }
+	if opts.MaxTotalPoints <= 0 { opts.MaxTotalPoints = defaultTrueTypeMaxPoints }
+	return opts
 }
 
 type trueTypeExpansionState struct {

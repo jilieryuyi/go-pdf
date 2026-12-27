@@ -5025,3 +5025,11 @@ No source implementation is considered integrated merely because it appears in t
 - Reuse the integer and precise component placement paths so phantom-point translation matches each outline expansion mode; cover both APIs with scaled point-attachment regressions.
 - Status: XY-offset and point-attachment inheritance implemented with regression coverage; runtime verification not performed in this editing environment.
 
+
+
+### 297. Preserve caller resource budgets during TrueType metric inheritance
+
+- Normalize glyph expansion limits once and reuse the same effective options for outline expansion and USE_MY_METRICS Phantom Point resolution.
+- Pass MaxGlyphBytes, MaxPoints, MaxContours, MaxInstructionBytes, MaxComponentsPerGlyph, MaxDepth, MaxTotalComponents, and MaxTotalPoints through recursive metric and point-attachment expansion.
+- Prevent the metric pass from silently replacing caller-supplied aggregate limits with global defaults when it reconstructs preceding components to calculate point-attachment offsets.
+- Status: shared option normalization and complete metric-path budget propagation implemented; runtime verification pending.
