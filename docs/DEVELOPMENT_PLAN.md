@@ -3374,3 +3374,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve resource-limit errors through nested /Kids traversal and the OpenPDF boundary instead of reclassifying them as malformed PDF input.
 - Keep genuine page-tree structural errors classified as ErrMalformedPDF.
 - Add a nested-page-tree regression fixture proving the configured recursion ceiling is surfaced as ErrResourceLimit.
+
+
+## 119. Validate page-tree parent links and declared counts
+
+- In strict mode, require each non-root page-tree node to be an indirect child reference with a /Parent reference matching the containing /Kids node.
+- Reject /Parent on the root page-tree node.
+- Validate that each /Pages node has a non-negative integer /Count matching its actual descendant leaf-page count.
+- Preserve tolerant traversal in compatibility and repair modes while retaining all resource limits.
+- Add regression tests for missing and incorrect parents, missing and incorrect counts, and direct /Kids entries.
