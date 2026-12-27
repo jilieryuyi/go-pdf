@@ -179,7 +179,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 			return err
 		}
 		remaining := geometryLimit - geometryElements
-		if remaining <= 0 {
+		if remaining < 0 {
 			return fmt.Errorf("stroke raster geometry budget exceeded")
 		}
 		// The segmentation-local budget includes dash metadata as well as
