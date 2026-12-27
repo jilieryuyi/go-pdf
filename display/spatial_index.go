@@ -29,6 +29,7 @@ type spatialNode struct {
 type SpatialIndex struct {
 	nodes []spatialNode
 	root int
+	commandCount int
 }
 
 // NewSpatialIndex builds a balanced bounding-volume hierarchy over command
@@ -37,6 +38,7 @@ func NewSpatialIndex(list *List, maxNodes int) (*SpatialIndex, error) {
 	if maxNodes <= 0 { maxNodes = DefaultMaxSpatialIndexNodes }
 	index := &SpatialIndex{root: -1}
 	if list == nil || len(list.Commands) == 0 { return index, nil }
+	index.commandCount = len(list.Commands)
 	if len(list.Commands) > maxNodes/2+maxNodes%2 {
 		return nil, fmt.Errorf("%w: %d commands exceed node limit %d", ErrSpatialIndexResourceLimit, len(list.Commands), maxNodes)
 	}
@@ -95,6 +97,55 @@ func (s *SpatialIndex) build(indices []int, bounds []geometry.Rect, start, end i
 	right:=s.build(indices,bounds,middle,end)
 	s.nodes[nodeIndex].left,s.nodes[nodeIndex].right=left,right
 	return nodeIndex
+}
+
+
+
+// NewTargetSpatialIndex builds an immutable index over command bounds after
+// applying each command's own transform. The resulting bounds are expressed
+// in target coordinates, allowing raster tiles to query candidates without
+// assuming that every DisplayList command shares one transform.
+func NewTargetSpatialIndex(list *List, maxNodes int) (*SpatialIndex, error) {
+	if list == nil || len(list.Commands) == 0 {
+		return &SpatialIndex{root: -1}, nil
+	}
+	transformed := &List{Commands: make([]Command, len(list.Commands))}
+	for i, command := range list.Commands {
+		bounds, err := transformSpatialBounds(command.Bounds, command.Transform)
+		if err != nil {
+			return nil, fmt.Errorf("display command %d target bounds: %w", i, err)
+		}
+		transformed.Commands[i].Bounds = bounds
+	}
+	return NewSpatialIndex(transformed, maxNodes)
+}
+
+func transformSpatialBounds(bounds geometry.Rect, transform geometry.Matrix) (geometry.Rect, error) {
+	if !finiteSpatialRect(bounds) {
+		return geometry.Rect{}, fmt.Errorf("invalid source bounds")
+	}
+	corners := [...]geometry.Point{
+		bounds.Min,
+		{X: bounds.Max.X, Y: bounds.Min.Y},
+		bounds.Max,
+		{X: bounds.Min.X, Y: bounds.Max.Y},
+	}
+	first := transform.Transform(corners[0])
+	if !finiteSpatialPoint(first) {
+		return geometry.Rect{}, fmt.Errorf("transformed bounds are not finite")
+	}
+	result := geometry.Rect{Min: first, Max: first}
+	for _, corner := range corners[1:] {
+		point := transform.Transform(corner)
+		if !finiteSpatialPoint(point) {
+			return geometry.Rect{}, fmt.Errorf("transformed bounds are not finite")
+		}
+		if point.X < result.Min.X { result.Min.X = point.X }
+		if point.Y < result.Min.Y { result.Min.Y = point.Y }
+		if point.X > result.Max.X { result.Max.X = point.X }
+		if point.Y > result.Max.Y { result.Max.Y = point.Y }
+	}
+	return result, nil
 }
 
 // QueryTransformed maps a target-space viewport back into the command
