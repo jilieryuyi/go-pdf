@@ -121,8 +121,17 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 	}
 	dictionary, ok := resolvedMetadata.(syntax.Dictionary)
 	if !ok { return nil, wrapError(ErrMalformedPDF, "image-dictionary", "DecodePageImageXObject", fmt.Errorf("resolved image metadata is %T, not a dictionary", resolvedMetadata)) }
-	filters, err := contentFilters(nil, dictionary["Filter"], dictionary["DecodeParms"])
+	filterValue, paramsValue := dictionary["Filter"], dictionary["DecodeParms"]
+	if filterValue == nil && paramsValue != nil {
+		if _, isNull := paramsValue.(syntax.Null); !isNull {
+			return nil, wrapError(ErrMalformedPDF, "image-filter", "DecodePageImageXObject", fmt.Errorf("/DecodeParms requires /Filter"))
+		}
+	}
+	filters, err := contentFilters(nil, filterValue, paramsValue)
 	if err != nil { return nil, wrapError(ErrUnsupported, "image-filter", "DecodePageImageXObject", err) }
+	if err := validateImageDecodeParameters(filters, paramsValue); err != nil {
+		return nil, wrapError(ErrMalformedPDF, "image-filter", "DecodePageImageXObject", err)
+	}
 
 	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
 		MaxPixels: opts.MaxPixels, MaxSampleBytes: opts.MaxSampleBytes,
@@ -147,4 +156,39 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-pixels", "DecodePageImageXObject", err) }
 	if err := ctx.Err(); err != nil { return nil, err }
 	return &DecodedImage{Width: spec.Width, Height: spec.Height, Pixels: pixels}, nil
+}
+
+func validateImageDecodeParameters(filters []content.Filter, value syntax.Object) error {
+	if value == nil { return nil }
+	var parameters []syntax.Object
+	switch item := value.(type) {
+	case syntax.Null:
+		return nil
+	case syntax.Dictionary:
+		parameters = []syntax.Object{item}
+	case syntax.Array:
+		parameters = item
+	default:
+		return fmt.Errorf("/DecodeParms must be a dictionary, array, or null")
+	}
+	if len(parameters) == 0 { return nil }
+	if len(parameters) != len(filters) {
+		return fmt.Errorf("/DecodeParms has %d entries for %d filters", len(parameters), len(filters))
+	}
+	for index, raw := range parameters {
+		if _, ok := raw.(syntax.Null); ok { continue }
+		dict, ok := raw.(syntax.Dictionary)
+		if !ok { return fmt.Errorf("/DecodeParms[%d] must be a dictionary or null", index) }
+		for key := range dict {
+			allowed := false
+			switch filters[index].Name {
+			case "FlateDecode", "Fl":
+				switch key { case "Predictor", "Colors", "Columns", "BitsPerComponent": allowed = true }
+			case "LZWDecode", "LZW":
+				switch key { case "Predictor", "Colors", "Columns", "BitsPerComponent", "EarlyChange": allowed = true }
+			}
+			if !allowed { return fmt.Errorf("unsupported /DecodeParms key %q for filter %q", key, filters[index].Name) }
+		}
+	}
+	return nil
 }
