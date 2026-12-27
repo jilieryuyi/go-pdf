@@ -38,13 +38,17 @@ type GlyphPathOptions struct {
 // tolerance and segment budget. Use FlattenWithOptions when the glyph is
 // stroked and its active PDF graphics-state style must be carried to the path.
 func (g *Glyph) Flatten(tolerance float64, maxSegments int) (*Path, error) {
-	return g.FlattenWithOptions(GlyphPathOptions{Tolerance: tolerance, MaxSegments: maxSegments})
+	return g.flattenWithOptions(GlyphPathOptions{Tolerance: tolerance, MaxSegments: maxSegments}, false)
 }
 
 // FlattenWithOptions converts a glyph outline to a rasterizer-ready Path.
 // The supplied stroke state is copied, never aliased, and is required only
 // when Glyph.Stroke is true.
 func (g *Glyph) FlattenWithOptions(options GlyphPathOptions) (*Path, error) {
+	return g.flattenWithOptions(options, true)
+}
+
+func (g *Glyph) flattenWithOptions(options GlyphPathOptions, requireStrokeStyle bool) (*Path, error) {
 	tolerance, maxSegments := options.Tolerance, options.MaxSegments
 	if g == nil {
 		return nil, fmt.Errorf("glyph is nil")
@@ -55,7 +59,7 @@ func (g *Glyph) FlattenWithOptions(options GlyphPathOptions) (*Path, error) {
 	if maxSegments <= 0 {
 		maxSegments = DefaultMaxGlyphPathSegments
 	}
-	if g.Stroke {
+	if g.Stroke && requireStrokeStyle {
 		if !finiteGlyphPathValue(options.StrokeWidth) || options.StrokeWidth <= 0 {
 			return nil, fmt.Errorf("glyph stroke width must be finite and positive")
 		}
