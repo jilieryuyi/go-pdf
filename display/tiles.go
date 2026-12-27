@@ -81,3 +81,30 @@ func PlanTiles(width, height int, options TileOptions) ([]Tile, error) {
 	}
 	return tiles, nil
 }
+
+
+// CommandIndicesForTile returns DisplayList indices whose individually
+// transformed command bounds intersect tile's target-space pixel rectangle.
+// index must have been built from the same immutable List snapshot using
+// NewTargetSpatialIndex. The result is in original command order and is
+// bounded by maxResults; exact path/clip visibility remains a backend task.
+func CommandIndicesForTile(list *List, index *SpatialIndex, tile Tile, maxResults int) ([]int, error) {
+	if list == nil || index == nil {
+		return nil, fmt.Errorf("display list and target spatial index must not be nil")
+	}
+	if index.commandCount != len(list.Commands) {
+		return nil, fmt.Errorf("target spatial index does not match display list length")
+	}
+	if tile.X < 0 || tile.Y < 0 || tile.Width <= 0 || tile.Height <= 0 {
+		return nil, fmt.Errorf("tile has invalid target rectangle")
+	}
+	maxInt := int(^uint(0) >> 1)
+	if tile.X > maxInt-tile.Width || tile.Y > maxInt-tile.Height {
+		return nil, fmt.Errorf("tile target rectangle overflows int")
+	}
+	viewport := geometry.Rect{
+		Min: geometry.Point{X: float64(tile.X), Y: float64(tile.Y)},
+		Max: geometry.Point{X: float64(tile.X + tile.Width), Y: float64(tile.Y + tile.Height)},
+	}
+	return index.QueryWithLimit(viewport, maxResults)
+}
