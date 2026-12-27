@@ -196,3 +196,24 @@ func TestContainsPathCoincidentContoursFollowFillRule(t *testing.T) {
 		t.Fatal("two coincident contours should cancel under even-odd regardless of direction")
 	}
 }
+
+
+func TestContainsPathBoundaryStableUnderAffineRoundoff(t *testing.T) {
+	// The shear matrix {A:1,B:1,C:1,D:2,E:1,F:1} maps the
+	// source edge y=2 to target y=x+2. Inverse-mapping the target
+	// sample below produces y=1.9999999999999996, while explicitly
+	// transforming the edge keeps it at y=2.
+	contour := []Point{{0, 0}, {2, 0}, {2, 2}, {0, 2}}
+	sample := Point{X: 0.8333333333333339, Y: 1.9999999999999996}
+	for _, rule := range []FillRule{FillRuleNonZero, FillRuleEvenOdd} {
+		if !ContainsPath([][]Point{contour}, sample, rule) {
+			t.Fatalf("inverse-mapped boundary sample was excluded under fill rule %d", rule)
+		}
+	}
+	// The tolerance is only for floating-point roundoff, not geometric
+	// expansion: a representably separated point remains outside.
+	outside := Point{X: 0.5, Y: 2 + 1e-12}
+	if ContainsPath([][]Point{contour}, outside, FillRuleNonZero) {
+		t.Fatal("point separated from boundary by 1e-12 was included")
+	}
+}
