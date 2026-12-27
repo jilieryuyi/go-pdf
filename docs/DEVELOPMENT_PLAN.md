@@ -3028,3 +3028,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Remove the unused `context` import from `document.go`; cancellation remains handled through `OpenOptions.Context` in the existing implementation, without requiring a package-level import in this file.
 - Pass the conditional `/Filter /FlateDecode` fragment to the Object Stream test fixture's `fmt.Sprintf` call. This fixes the unused local and ensures compressed fixtures actually declare their Flate filter.
 - Regression reported by the full-package compiler; repository CI must confirm the complete suite after these fixes.
+
+
+## 80. Document random-access boundary regression coverage
+
+- Added a regression test for negative and beyond-source offsets, asserting the stable `ErrInvalidInput` classification.
+- Added coverage for a zero-length read at the exact end of the source, preserving the `io.ReaderAt` contract.
+- Reformatted `document.go` to make lifecycle locking, ownership, and EOF handling auditable; behavior is otherwise unchanged.
+- Full-suite CI remains queued on the current GitHub runner and must be observed before claiming test success.
