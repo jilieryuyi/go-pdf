@@ -102,7 +102,7 @@ func TestParseTrueTypeLocaRejectsMalformedOffsets(t *testing.T) {
 
 func TestTrueTypeLocaRejectsMissingTablesAndNilInputs(t *testing.T) {
 	if _, err := ParseTrueTypeLoca(nil, nil); err == nil { t.Fatal("expected nil input rejection") }
-	data, metrics := makeLocaFixture(0, []byte{0,0,0,2,0,2,0,5}, 12)
+	data, _ := makeLocaFixture(0, []byte{0,0,0,2,0,2,0,5}, 12)
 	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil { t.Fatal(err) }
 	if _, err := ParseTrueTypeLoca(sfnt, nil); err == nil { t.Fatal("expected nil metrics rejection") }
