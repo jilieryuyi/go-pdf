@@ -142,3 +142,33 @@ func TestObjectStreamFlateFirstUsesDecodedOffset(t *testing.T) {
 		t.Fatalf("decoded member = %#v, want 42", value)
 	}
 }
+
+func TestReadObjectStreamBoundedCapsBackingCapacity(t *testing.T) {
+	payload := strings.Repeat("x", 48<<10)
+	got, err := readObjectStreamBounded(strings.NewReader(payload), 64<<10)
+	if err != nil {
+		t.Fatalf("read bounded object stream: %v", err)
+	}
+	if string(got) != payload {
+		t.Fatalf("decoded payload length = %d, want %d", len(got), len(payload))
+	}
+	if cap(got) > 64<<10 {
+		t.Fatalf("decoded capacity = %d, exceeds 64 KiB budget", cap(got))
+	}
+}
+
+func TestReadObjectStreamBoundedRejectsBudgetOverflow(t *testing.T) {
+	if _, err := readObjectStreamBounded(strings.NewReader("four"), 3); err == nil {
+		t.Fatal("expected decoded-byte budget error")
+	}
+}
+
+func TestReadObjectStreamBoundedAllowsEmptyPayload(t *testing.T) {
+	got, err := readObjectStreamBounded(strings.NewReader(""), 0)
+	if err != nil {
+		t.Fatalf("read empty object stream: %v", err)
+	}
+	if len(got) != 0 || cap(got) != 0 {
+		t.Fatalf("empty decoded payload len/cap = %d/%d, want 0/0", len(got), cap(got))
+	}
+}
