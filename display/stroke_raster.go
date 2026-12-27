@@ -615,13 +615,23 @@ func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join
 		// segment normals. The segment rectangles already cover the inner side;
 		// using a full disk here incorrectly fattens the inside of the bend.
 		q := geometry.Point{X: p.X - v.X, Y: p.Y - v.Y}
-		if q.X*q.X+q.Y*q.Y > r*r {
+		// Squared distances overflow for perfectly finite large coordinates
+		// (and can turn Inf > Inf into a false result). Hypot scales its
+		// operands internally and also rejects an unrepresentable delta.
+		if math.Hypot(q.X, q.Y) > r {
 			return false
 		}
+		qScale := math.Max(math.Abs(q.X), math.Abs(q.Y))
+		if qScale == 0 {
+			return true
+		}
+		qx, qy := q.X/qScale, q.Y/qScale
 		n1 := geometry.Point{X: outerSign * -prev.dy, Y: outerSign * prev.dx}
 		n2 := geometry.Point{X: outerSign * -next.dy, Y: outerSign * next.dx}
-		c1 := n1.X*q.Y - n1.Y*q.X
-		c2 := q.X*n2.Y - q.Y*n2.X
+		// Only the signs of these cross products are needed for sector
+		// membership. Normalize q first so the products cannot overflow.
+		c1 := n1.X*qy - n1.Y*qx
+		c2 := qx*n2.Y - qy*n2.X
 		if cross > 0 {
 			return c1 >= 0 && c2 >= 0
 		}
