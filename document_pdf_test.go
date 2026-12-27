@@ -157,11 +157,11 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	decoded, err := doc.DecodePageContentStream(0, 0, 64)
 	if err != nil { t.Fatal(err) }
 	if string(decoded) != "q Q" { t.Fatalf("decoded content = %q, want %q", decoded, "q Q") }
-	allDecoded, err := doc.DecodePageContents(0, 64)
+	allDecoded, err := doc.DecodePageContents(0, 256)
 	if err != nil { t.Fatal(err) }
 	if string(allDecoded) != "q Q\\nq 2 w 1 J 2 j 5 M [3 2] 1 d /RelativeColorimetric ri 25 i true SA 1 0 0 1 10 20 cm Q" { t.Fatalf("decoded page contents = %q", allDecoded) }
 	if _, err := doc.DecodePageContents(0, 3); err == nil { t.Fatal("expected page decoded-byte budget error") }
-	operations, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 64})
+	operations, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 256})
 	if err != nil { t.Fatal(err) }
 	if len(operations) != 13 || operations[0].Name != "q" || operations[1].Name != "Q" || operations[2].Name != "q" || operations[11].Name != "cm" || operations[12].Name != "Q" {
 		t.Fatalf("parsed page operations = %#v", operations)
@@ -190,7 +190,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	if state.RenderingIntent != "RelativeColorimetric" || state.Flatness != 25 || !state.StrokeAdjustment {
 		t.Fatalf("rendering state was not interpreted: %#v", state)
 	}
-	if _, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 64, MaxGraphicsStateDepth: -1}); err == nil {
+	if _, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 256, MaxGraphicsStateDepth: -1}); err == nil {
 		t.Fatal("expected negative graphics-state depth error")
 	}
 	if _, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 2}); err == nil {
