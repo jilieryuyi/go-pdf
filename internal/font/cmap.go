@@ -139,10 +139,7 @@ func (c *CMap) LookupCID(code []byte) (uint32, bool) {
 }
 
 func codeOffset(code, low string) uint64 {
-	var n uint64
-	for i := 0; i < len(code); i++ { n = n<<8 | uint64(code[i]-low[i]) }
-	// Bytewise subtraction is not equivalent to big-endian integer subtraction
-	// when a borrow is required; recompute with a fixed-width accumulator.
+	// Fixed-width big-endian subtraction preserves borrows across bytes.
 	var a, b uint64
 	for i := 0; i < len(code); i++ { a = a<<8 | uint64(code[i]); b = b<<8 | uint64(low[i]) }
 	return a-b
