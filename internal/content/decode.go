@@ -58,6 +58,8 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 		case "ASCII85Decode", "A85":
 			stageRelease, err = reserveDecodedBuffer(reserve, filterOutputReservation(filter, current, maxOutputBytes))
 			if err == nil { decoded, err = decodeASCII85(current, maxOutputBytes) }
+		case "RunLengthDecode", "RL":
+			decoded, stageRelease, err = decodeRunLengthWithBudget(current, maxOutputBytes, reserve)
 		default:
 			return nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
 		}
@@ -174,6 +176,69 @@ func reserveDecodedBuffer(reserve func(int64) (func(), error), size int64) (func
 	if err != nil { return nil, err }
 	if release == nil { return nil, fmt.Errorf("decoded buffer reservation returned nil release function") }
 	return release, nil
+}
+
+// decodeRunLengthWithBudget validates the complete packet stream before allocating.
+// The validation pass computes the exact output size, so malformed or oversized
+// streams fail without growing an attacker-controlled output buffer.
+func decodeRunLengthWithBudget(data []byte, limit int64, reserve func(int64) (func(), error)) ([]byte, func(), error) {
+	var outputSize int64
+	ended := false
+	for offset := 0; offset < len(data); {
+		control := data[offset]
+		offset++
+		switch {
+		case control == 128:
+			ended = true
+		case control <= 127:
+			count := int64(control) + 1
+			if count > int64(len(data)-offset) {
+				return nil, nil, fmt.Errorf("literal run declares %d bytes with only %d remaining", count, len(data)-offset)
+			}
+			if count > limit-outputSize {
+				return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", limit)
+			}
+			outputSize += count
+			offset += int(count)
+		default:
+			if offset >= len(data) {
+				return nil, nil, fmt.Errorf("repeat run is missing its value byte")
+			}
+			count := 257 - int64(control)
+			if count > limit-outputSize {
+				return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", limit)
+			}
+			outputSize += count
+			offset++
+		}
+		if ended { break }
+	}
+	if !ended { return nil, nil, fmt.Errorf("RunLength stream is missing EOD marker") }
+	if outputSize > int64(int(^uint(0)>>1)) {
+		return nil, nil, fmt.Errorf("decoded data exceeds platform allocation limits")
+	}
+	release, err := reserveDecodedBuffer(reserve, outputSize)
+	if err != nil { return nil, nil, err }
+	out := make([]byte, 0, int(outputSize))
+	for offset := 0; offset < len(data); {
+		control := data[offset]
+		offset++
+		switch {
+		case control == 128:
+			return out, release, nil
+		case control <= 127:
+			count := int(control) + 1
+			out = append(out, data[offset:offset+count]...)
+			offset += count
+		default:
+			value := data[offset]
+			offset++
+			count := 257 - int(control)
+			for i := 0; i < count; i++ { out = append(out, value) }
+		}
+	}
+	if release != nil { release() }
+	return nil, nil, fmt.Errorf("RunLength stream is missing EOD marker")
 }
 
 func decodeASCIIHex(data []byte, limit int64) ([]byte, error) {
