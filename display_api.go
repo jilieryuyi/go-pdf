@@ -1,0 +1,39 @@
+package pdf
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/jilieryuyi/go-pdf/display"
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+// BuildPageDisplayList creates a backend-neutral list of flattened vector path
+// commands for a page. maxSegmentsPerPath bounds each command independently.
+func (d *Document) BuildPageDisplayList(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
+	paths,err:=d.TracePagePaths(pageIndex,opts)
+	if err!=nil{return nil,err}
+	list:=&display.List{Commands:make([]display.Command,0,len(paths))}
+	for i,path:=range paths {
+		flattened,err:=path.Flatten(tolerance,maxSegmentsPerPath)
+		if err!=nil{return nil,wrapError(ErrInvalidInput,"display","BuildPageDisplayList",fmt.Errorf("path %d: %w",i,err))}
+		contours:=make([]display.Contour,0,len(flattened.Contours))
+		bounds:=geometry.Rect{Min:geometry.Point{X:math.Inf(1),Y:math.Inf(1)},Max:geometry.Point{X:math.Inf(-1),Y:math.Inf(-1)}}
+		hasPoint:=false
+		for _,contour:=range flattened.Contours {
+			points:=append([]geometry.Point(nil),contour.Points...)
+			if len(points)==0{continue}
+			contours=append(contours,display.Contour{Points:points,Closed:contour.Closed})
+			for _,point:=range points {
+				if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d contains a non-finite point",i))}
+				if point.X<bounds.Min.X{bounds.Min.X=point.X};if point.Y<bounds.Min.Y{bounds.Min.Y=point.Y}
+				if point.X>bounds.Max.X{bounds.Max.X=point.X};if point.Y>bounds.Max.Y{bounds.Max.Y=point.Y}
+				hasPoint=true
+			}
+		}
+		if !hasPoint {continue}
+		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd}
+		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:geometry.Identity(),Path:pathCopy})
+	}
+	return list,nil
+}
