@@ -3408,3 +3408,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve the sentinel through `ParseXRefAt`, hybrid xref parsing, and `ParseXRefChain` wrappers.
 - Add regression tests for classic tables, xref streams, aggregate revision entries, and revision-count ceilings.
 - Keep malformed xref offsets, cycles, record syntax, and unsupported filters distinct from resource limits.
+
+
+## 123. Complete page geometry metadata
+
+- Preserve inherited MediaBox, CropBox, and Rotate behavior and expose a stable page display-size calculation.
+- Clip effective CropBox to MediaBox; reject an empty intersection.
+- Parse page-local /UserUnit (not inheritable), defaulting to 1 and enforcing finite values greater than 0 and no greater than 75000.
+- Compute display dimensions in points using CropBox, UserUnit, and 90/270-degree rotation swapping.
+- Add tests for CropBox intersection, UserUnit validation/defaults, page-dictionary integration, and rotated display dimensions.
