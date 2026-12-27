@@ -55,7 +55,7 @@ func TestValidateTrueTypeGlyphProfileRejectsSimpleGlyphMaxima(t *testing.T) {
 		{name: "maxContours", offset: 8, value: 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, sfnt, metrics, loca := makeGlyphProfileFixture(t, simpleGlyphFixture(), tc.offset, tc.value)
+			_, _, sfnt, metrics, loca := makeGlyphProfileFixture(t, simpleGlyphFixture(), tc.offset, tc.value)
 			if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
 				t.Fatalf("expected actual simple-glyph %s to exceed maxp value %d", tc.name, tc.value)
 			}
@@ -65,7 +65,7 @@ func TestValidateTrueTypeGlyphProfileRejectsSimpleGlyphMaxima(t *testing.T) {
 
 func TestValidateTrueTypeGlyphProfileRejectsCompositeComponentMaximum(t *testing.T) {
 	glyph := compositeGlyphFixture(0, 1, []byte{0, 0}, nil, nil)
-	sfnt, metrics, loca := makeGlyphProfileFixture(t, glyph, 28, 0)
+	_, sfnt, metrics, loca := makeGlyphProfileFixture(t, glyph, 28, 0)
 	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
 		t.Fatal("expected composite component count to exceed maxp maxComponentElements")
 	}
@@ -78,7 +78,7 @@ func TestValidateTrueTypeGlyphProfileRejectsInstructionMaximum(t *testing.T) {
 	binary.BigEndian.PutUint16(withInstructions[12:14], 2)
 	withInstructions[14], withInstructions[15] = 0xAA, 0xBB
 	copy(withInstructions[16:], glyph[14:])
-	sfnt, metrics, loca := makeGlyphProfileFixture(t, withInstructions, 26, 1)
+	_, sfnt, metrics, loca := makeGlyphProfileFixture(t, withInstructions, 26, 1)
 	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
 		t.Fatal("expected simple glyph instruction bytes to exceed maxp maxSizeOfInstructions")
 	}
@@ -90,14 +90,14 @@ func TestValidateTrueTypeGlyphProfileRejectsInstructionMaximum(t *testing.T) {
 		nil,
 		[]byte{0xAA, 0xBB},
 	)
-	_, sfnt, metrics, loca = makeGlyphProfileFixture(t, composite, 26, 1)
+	_, _, sfnt, metrics, loca = makeGlyphProfileFixture(t, composite, 26, 1)
 	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err == nil {
 		t.Fatal("expected composite glyph instruction bytes to exceed maxp maxSizeOfInstructions")
 	}
 }
 
 func TestValidateTrueTypeGlyphProfileAcceptsDeclaredMaxima(t *testing.T) {
-	sfnt, metrics, loca := makeGlyphProfileFixture(t, simpleGlyphFixture(), 6, 2)
+	_, sfnt, metrics, loca := makeGlyphProfileFixture(t, simpleGlyphFixture(), 6, 2)
 	if err := ValidateTrueTypeGlyphProfile(sfnt, metrics, loca); err != nil {
 		t.Fatalf("glyph data within maxp maxima rejected: %v", err)
 	}
