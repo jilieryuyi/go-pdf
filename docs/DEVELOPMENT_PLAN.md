@@ -4140,3 +4140,13 @@ No source implementation is considered integrated merely because it appears in t
 - Reject invalid q/Q operands, underflow, unbalanced saves, and stack-depth overflow.
 - Add integration tests proving text-state values restore while the text pen position continues forward.
 - Status: implemented; graphics CTM and full painting integration remain separate follow-up work.
+
+
+### 199. Text tracing with the current transformation matrix
+
+- Interpret \`cm\` in the text tracer and keep CTM independent from text and text-line matrices.
+- Save and restore CTM through the existing bounded \`q\`/\`Q\` graphics-state stack.
+- Expose both user-space and CTM-transformed glyph origins and advances in each text event.
+- Reject non-finite CTM concatenation and transformed glyph coordinates.
+- Add integration coverage for CTM scale/translation composition and CTM restoration across \`Q\`.
+- Status: implemented; raster device mapping and actual glyph painting remain separate.
