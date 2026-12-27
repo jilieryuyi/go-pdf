@@ -637,3 +637,41 @@ func TestObjectResolverIndirectLengthDoesNotDeadlockReadBudget(t *testing.T) {
 		t.Fatalf("resolve error = %v, want explicit nested-read budget error", err)
 	}
 }
+
+
+func TestSourceReadSlotLeaseHeldUntilRelease(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("data")), 4, XRefTable{}, ResolverOptions{
+		InitialReadBytes: 4,
+		MaxConcurrentReads: 1,
+		MaxConcurrentReadBytes: 4,
+	})
+	if err != nil { t.Fatal(err) }
+	data, n, readErr, release := resolver.readAtWindowContext(context.Background(), 4, 0, true)
+	if readErr != nil || n != 4 || string(data) != "data" { t.Fatalf("read = %q, %d, %v", data, n, readErr) }
+	_, _, nestedErr, nestedRelease := resolver.readAtWindowContext(context.Background(), 1, 0, false)
+	nestedRelease()
+	if nestedErr == nil || !strings.Contains(nestedErr.Error(), "concurrent read slot") {
+		t.Fatalf("nested read error = %v, want slot exhaustion", nestedErr)
+	}
+	release()
+	_, _, nextErr, nextRelease := resolver.readAtWindowContext(context.Background(), 4, 0, true)
+	if nextErr != nil { t.Fatalf("read slot was not released: %v", nextErr) }
+	nextRelease()
+}
+
+func TestSourceReadLeaseReleaseIsIdempotent(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("data")), 4, XRefTable{}, ResolverOptions{
+		InitialReadBytes: 4,
+		MaxConcurrentReads: 1,
+		MaxConcurrentReadBytes: 4,
+	})
+	if err != nil { t.Fatal(err) }
+	_, _, _, release := resolver.readAtWindowContext(context.Background(), 4, 0, true)
+	release()
+	release()
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 { t.Fatalf("budget after repeated release = %d", used) }
+	if len(resolver.readSlots) != 0 { t.Fatalf("read slots after repeated release = %d", len(resolver.readSlots)) }
+}

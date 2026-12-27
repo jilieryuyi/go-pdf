@@ -279,3 +279,8 @@ read-window budget active while Stream.Data may still alias that buffer.
 Parsed stream payloads are detached into exact-length owned storage before the
 temporary read-window reservation is released, preventing small cached streams
 from retaining oversized progressive read buffers.
+
+The MaxConcurrentReads slot is retained through parsing and stream-payload
+detachment, so it also bounds simultaneous live parse windows rather than only
+the duration of ReaderAt calls. Nested indirect stream-length reads fail fast
+if they cannot acquire an additional slot or byte reservation.

@@ -376,3 +376,11 @@ Indirect stream-length lookups occur while the containing object's read-window
 lease is held. These nested reads use a non-blocking budget reservation: if the
 combined parent and nested windows cannot fit, resolution returns a clear
 budget error instead of waiting forever for memory held by its own parent parse.
+
+
+The concurrent-read slot is held for the same lease lifetime as the aggregate
+buffer budget: through parsing and stream-payload detachment, not merely through
+the synchronous ReaderAt call. This also bounds the number of simultaneous
+parser windows. Nested indirect /Length reads acquire both slot and byte budget
+non-blockingly; inability to acquire either returns an explicit error instead
+of self-deadlocking when the parent parse owns the available capacity.

@@ -206,16 +206,30 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 }
 
 // readAtWindowContext reserves aggregate read memory before allocating the buffer.
+// readAtWindowContext reserves a read slot and aggregate buffer memory until
+// parsing has finished and the caller releases the returned lease.
 func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, offset int64, waitForBudget bool) ([]byte, int, error, func()) {
 	if size <= 0 || size > int64(^uint(0)>>1) {
 		return nil, 0, fmt.Errorf("invalid source read window %d", size), func() {}
 	}
-	select {
-	case r.readSlots <- struct{}{}:
-	case <-ctx.Done():
-		return nil, 0, ctx.Err(), func() {}
+	slotAcquired := false
+	if waitForBudget {
+		select {
+		case r.readSlots <- struct{}{}:
+			slotAcquired = true
+		case <-ctx.Done():
+			return nil, 0, ctx.Err(), func() {}
+		}
+	} else {
+		select {
+		case r.readSlots <- struct{}{}:
+			slotAcquired = true
+		case <-ctx.Done():
+			return nil, 0, ctx.Err(), func() {}
+		default:
+			return nil, 0, fmt.Errorf("nested source read cannot acquire a concurrent read slot"), func() {}
+		}
 	}
-	defer func() { <-r.readSlots }()
 	var budgetErr error
 	if waitForBudget {
 		budgetErr = r.readBudget.acquire(ctx, size)
@@ -223,14 +237,15 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		budgetErr = r.readBudget.tryAcquire(ctx, size)
 	}
 	if budgetErr != nil {
+		if slotAcquired { <-r.readSlots }
 		return nil, 0, budgetErr, func() {}
 	}
-	released := false
+	var once sync.Once
 	release := func() {
-		if !released {
-			released = true
+		once.Do(func() {
 			r.readBudget.release(size)
-		}
+			if slotAcquired { <-r.readSlots }
+		})
 	}
 	if err := ctx.Err(); err != nil {
 		release()

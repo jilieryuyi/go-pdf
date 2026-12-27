@@ -3186,3 +3186,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Make nested indirect /Length reads fail fast when their additional window cannot fit alongside the parent lease, avoiding self-deadlock.
 - Audit Stream.Data ownership: parsed stream payloads may alias the read window, so the cache's retained-byte estimate must not be mistaken for the temporary read-window budget.
 - Run the full suite and race detector before treating this batch as validated.
+
+
+## 98. Bound live resolver parse windows with read-slot leases
+
+- Keep each MaxConcurrentReads slot reserved until the corresponding read window has been parsed and any retained Stream.Data has been detached.
+- Make slot and byte-budget lease release idempotent so all error and cancellation paths can safely release once.
+- Use non-blocking acquisition for nested indirect /Length reads across both the slot semaphore and byte budget, preventing parent-child self-deadlocks at a concurrency limit of one.
+- Add regression tests proving the slot remains occupied through parsing, nested reads fail promptly when no slot is available, and repeated release does not corrupt accounting.
+- Re-run the full suite and race detector.
