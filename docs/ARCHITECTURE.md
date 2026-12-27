@@ -401,3 +401,6 @@ header/member bookkeeping allocations.
 ### Shared in-flight object-stream decompression
 
 Concurrent resolutions of compressed members belonging to the same /ObjStm share one decoded payload and one aggregate-memory reservation. Each user holds a reference until its member parse finishes; the decoded payload and reservation are released after the last user exits. This coalesces concurrent decompression without retaining a long-lived decoded-stream cache.
+
+
+OpenPDF passes its normalized document MaxDecodedBytes limit to both the per-stream and aggregate decoded object-stream budgets. The low-level resolver still rejects an explicitly configured aggregate budget smaller than its per-stream ceiling.

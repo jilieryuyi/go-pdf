@@ -236,3 +236,12 @@ func TestContentFiltersRejectMismatchedDecodeParameters(t *testing.T) {
 	)
 	if err == nil { t.Fatal("expected DecodeParms mismatch error") }
 }
+
+
+func TestOpenPDFUsesCompatibleDecodedObjectStreamBudgets(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatalf("OpenPDF with default limits: %v", err) }
+	defer doc.Close()
+	if doc.pdfState == nil || doc.pdfState.objects == nil { t.Fatal("OpenPDF did not initialize its object resolver") }
+}

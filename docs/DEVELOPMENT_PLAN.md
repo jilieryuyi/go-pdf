@@ -3222,3 +3222,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - When MaxConcurrentDecodedObjectStreamBytes is omitted, default it to the larger of 64 MiB and MaxDecodedObjectStreamBytes.
 - Preserve constructor rejection when callers explicitly configure an aggregate budget below the per-stream ceiling.
 - Add regression tests for a 512 MiB per-stream limit with omitted aggregate setting and for explicit incompatible configuration.
+
+
+## 102. Align OpenPDF object-stream budgets
+
+- Pass the normalized document MaxDecodedBytes limit as both the per-stream decoded object-stream ceiling and aggregate concurrent decoded object-stream budget.
+- Add an OpenPDF regression test to ensure the public document-opening path constructs its resolver with default limits.
+- Preserve strict validation for callers that explicitly configure incompatible low-level resolver budgets.

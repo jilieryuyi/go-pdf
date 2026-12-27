@@ -299,3 +299,6 @@ MaxObjectStreamObjects.
 
 
 Concurrent resolution of different compressed members from the same /ObjStm shares one in-flight decompression result. Its aggregate decoded-memory reservation remains held until every waiting member has completed parsing, after which the shared payload is released.
+
+
+OpenPDF configures both the per-object-stream decoded-byte ceiling and its aggregate concurrent decoded-object-stream budget from the normalized document MaxDecodedBytes limit. This keeps the default 512 MiB document decode ceiling internally compatible while retaining the resolver's validation for explicitly mismatched low-level configurations.
