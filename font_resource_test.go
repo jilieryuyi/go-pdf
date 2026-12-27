@@ -24,6 +24,7 @@ func type0ResourcePDF() []byte {
 		{5, []byte("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ExampleCID /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /W [1 [500]] /CIDToGIDMap 7 0 R >>")},
 		{6, append(append([]byte(fmt.Sprintf("<< /Length %d /Filter /ASCIIHexDecode >>\nstream\n", len(encodedToUnicode))), encodedToUnicode...), []byte("\nendstream")...)},
 		{7, append(append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(gids))), gids...), []byte("\nendstream")...)},
+		{8, func() []byte { content := []byte("BT /FType0 12 Tf 1 0 0 1 10 20 Tm <0001> Tj ET"); return append(append([]byte(fmt.Sprintf("<< /Length %d >>\\nstream\\n", len(content))), content...), []byte("\\nendstream")...) }()},
 	}
 	var out bytes.Buffer
 	out.WriteString("%PDF-1.7\n")
@@ -35,11 +36,11 @@ func type0ResourcePDF() []byte {
 		out.WriteString("\nendobj\n")
 	}
 	xrefOffset := out.Len()
-	out.WriteString("xref\n0 8\n0000000000 65535 f \n")
+	out.WriteString("xref\\n0 9\\n0000000000 65535 f \\n")
 	for i := 1; i < len(offsets); i++ {
 		fmt.Fprintf(&out, "%010d 00000 n \n", offsets[i])
 	}
-	out.WriteString("trailer\n<< /Size 8 /Root 1 0 R >>\n")
+	out.WriteString("trailer\\n<< /Size 9 /Root 1 0 R >>\\n")
 	fmt.Fprintf(&out, "startxref\n%d\n%%%%EOF\n", xrefOffset)
 	return out.Bytes()
 }
