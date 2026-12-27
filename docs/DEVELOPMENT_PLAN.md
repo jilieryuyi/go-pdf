@@ -2799,3 +2799,15 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 新增未压缩/Flate 对象流读取、索引错配、非法头部、解压预算和 generation 拒绝测试。
 - 当前仍不支持对象流的多重 Filter、PNG/TIFF Predictor、LZW 等过滤器；尚未接入 Document.Open/Catalog/Page Tree。
 - GitHub Actions 当前仍在 queued，提交后继续观察 CI；未将未执行的本地测试标记为通过。
+
+
+---
+
+## 58. Hybrid-reference /XRefStm 基础合并
+
+- ParseXRefAt 在读取传统 xref table 后识别 trailer 的 /XRefStm，按绝对文件偏移读取补充 XRef Stream。
+- 将补充流中的条目合并到传统表；传统表已有对象号时保留传统条目，补充流填充缺失条目，支持 type-2 压缩对象索引。
+- 对 /XRefStm 类型、整数性、文件范围、自指偏移及补充流解析错误进行校验。
+- ParseXRefChain 不再把合法 /XRefStm 一律视为不支持。
+- 新增 hybrid table + stream 的合并测试，验证 type-2 和 xref stream 自身条目，以及非法偏移拒绝。
+- 需要后续对照更多 hybrid-reference 样本验证条目冲突优先级；当前合并策略为仅填补传统表缺失项。
