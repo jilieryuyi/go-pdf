@@ -1,0 +1,218 @@
+// Package syntax implements the byte-oriented PDF lexical and syntactic layer.
+package syntax
+
+import (
+	"bytes"
+	"fmt"
+	"strconv"
+)
+
+type TokenKind uint8
+
+const (
+	TokenEOF TokenKind = iota
+	TokenNumber
+	TokenName
+	TokenLiteralString
+	TokenHexString
+	TokenArrayStart
+	TokenArrayEnd
+	TokenDictStart
+	TokenDictEnd
+	TokenKeyword
+)
+
+type Token struct {
+	Kind   TokenKind
+	Raw    []byte
+	Bytes  []byte // decoded bytes for names and strings
+	Number float64
+	Offset int
+	End    int
+}
+
+type LexerOptions struct {
+	MaxTokenBytes int
+}
+
+type Lexer struct {
+	data []byte
+	pos  int
+	opts LexerOptions
+}
+
+func NewLexer(data []byte, opts LexerOptions) *Lexer {
+	if opts.MaxTokenBytes <= 0 { opts.MaxTokenBytes = 16 << 20 }
+	return &Lexer{data:data, opts:opts}
+}
+
+func (l *Lexer) Offset() int { return l.pos }
+
+func (l *Lexer) Next() (Token, error) {
+	l.skipSpaceAndComments()
+	start := l.pos
+	if start >= len(l.data) { return Token{Kind:TokenEOF, Offset:start, End:start}, nil }
+	if err := l.checkTokenStart(start); err != nil { return Token{}, err }
+	c := l.data[l.pos]
+	switch c {
+	case '[': l.pos++; return l.token(TokenArrayStart,start,nil,0),nil
+	case ']': l.pos++; return l.token(TokenArrayEnd,start,nil,0),nil
+	case '(':
+		b, err := l.literalString()
+		if err != nil { return Token{},err }
+		return l.token(TokenLiteralString,start,b,0),nil
+	case '/':
+		l.pos++
+		for l.pos<len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) { l.pos++; if err:=l.checkLength(start); err!=nil{return Token{},err} }
+		raw:=l.data[start:l.pos]
+		decoded,err:=decodeName(raw[1:])
+		if err!=nil{return Token{},fmt.Errorf("PDF name at byte %d: %w",start,err)}
+		return l.token(TokenName,start,decoded,0),nil
+	case '<':
+		if l.pos+1<len(l.data) && l.data[l.pos+1]=='<' { l.pos+=2; return l.token(TokenDictStart,start,nil,0),nil }
+		b,err:=l.hexString()
+		if err!=nil{return Token{},err}
+		return l.token(TokenHexString,start,b,0),nil
+	case '>':
+		if l.pos+1<len(l.data) && l.data[l.pos+1]=='>' { l.pos+=2; return l.token(TokenDictEnd,start,nil,0),nil }
+		return Token{},fmt.Errorf("unexpected '>' at byte %d",start)
+	case ')','{','}':
+		return Token{},fmt.Errorf("unexpected delimiter %q at byte %d",c,start)
+	default:
+		for l.pos<len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) {
+			l.pos++
+			if err:=l.checkLength(start); err!=nil{return Token{},err}
+		}
+		if l.pos==start { return Token{},fmt.Errorf("cannot tokenize byte 0x%02x at %d",c,start) }
+		raw:=l.data[start:l.pos]
+		if isPDFNumber(raw) {
+			n,err:=strconv.ParseFloat(string(raw),64)
+			if err!=nil{return Token{},fmt.Errorf("invalid number at byte %d: %w",start,err)}
+			return l.token(TokenNumber,start,nil,n),nil
+		}
+		return l.token(TokenKeyword,start,nil,0),nil
+	}
+}
+
+func (l *Lexer) token(k TokenKind,start int,b []byte,n float64) Token {
+	return Token{Kind:k,Raw:l.data[start:l.pos],Bytes:b,Number:n,Offset:start,End:l.pos}
+}
+
+func (l *Lexer) skipSpaceAndComments() {
+	for l.pos<len(l.data) {
+		c:=l.data[l.pos]
+		if isWhiteSpace(c) { l.pos++; continue }
+		if c=='%' {
+			for l.pos<len(l.data) && l.data[l.pos]!='\r' && l.data[l.pos]!='\n' { l.pos++ }
+			continue
+		}
+		break
+	}
+}
+
+func (l *Lexer) literalString() ([]byte,error) {
+	start:=l.pos
+	l.pos++
+	out:=make([]byte,0,32)
+	depth:=1
+	for l.pos<len(l.data) {
+		c:=l.data[l.pos]; l.pos++
+		switch c {
+		case '(':
+			depth++; out=append(out,c)
+		case ')':
+			depth--
+			if depth==0 { return out,nil }
+			out=append(out,c)
+		case '\\':
+			if l.pos>=len(l.data) { return nil,fmt.Errorf("unterminated escape in literal string at byte %d",start) }
+			e:=l.data[l.pos]; l.pos++
+			switch e {
+			case 'n': out=append(out,'\n')
+			case 'r': out=append(out,'\r')
+			case 't': out=append(out,'\t')
+			case 'b': out=append(out,'\b')
+			case 'f': out=append(out,'\f')
+			case '(',')','\\': out=append(out,e)
+			case '\n': // line continuation: consume no bytes
+			case '\r': if l.pos<len(l.data) && l.data[l.pos]=='\n' { l.pos++ }
+			default:
+				if e>='0' && e<='7' {
+					v:=int(e-'0')
+					for i:=0;i<2 && l.pos<len(l.data) && l.data[l.pos]>='0' && l.data[l.pos]<='7';i++ { v=v*8+int(l.data[l.pos]-'0'); l.pos++ }
+					out=append(out,byte(v))
+				} else { out=append(out,e) }
+			}
+		default: out=append(out,c)
+		}
+		if l.pos-start>l.opts.MaxTokenBytes { return nil,fmt.Errorf("literal string exceeds token limit at byte %d",start) }
+	}
+	return nil,fmt.Errorf("unterminated literal string at byte %d",start)
+}
+
+func (l *Lexer) hexString() ([]byte,error) {
+	start:=l.pos
+	l.pos++
+	nibbles:=make([]byte,0,32)
+	for l.pos<len(l.data) {
+		c:=l.data[l.pos]; l.pos++
+		if c=='>' {
+			if len(nibbles)%2==1 { nibbles=append(nibbles,0) }
+			out:=make([]byte,len(nibbles)/2)
+			for i:=range out { out[i]=nibbles[i*2]<<4|nibbles[i*2+1] }
+			return out,nil
+		}
+		if isWhiteSpace(c) { continue }
+		v,ok:=hexValue(c)
+		if !ok { return nil,fmt.Errorf("invalid hex string byte 0x%02x at %d",c,l.pos-1) }
+		nibbles=append(nibbles,v)
+		if l.pos-start>l.opts.MaxTokenBytes { return nil,fmt.Errorf("hex string exceeds token limit at byte %d",start) }
+	}
+	return nil,fmt.Errorf("unterminated hex string at byte %d",start)
+}
+
+func decodeName(src []byte) ([]byte,error) {
+	out:=make([]byte,0,len(src))
+	for i:=0;i<len(src);i++ {
+		if src[i]!='#' { out=append(out,src[i]); continue }
+		if i+2>=len(src) { return nil,fmt.Errorf("incomplete #xx escape") }
+		a,ok1:=hexValue(src[i+1]); b,ok2:=hexValue(src[i+2])
+		if !ok1 || !ok2 { return nil,fmt.Errorf("invalid #xx escape") }
+		out=append(out,a<<4|b); i+=2
+	}
+	return out,nil
+}
+
+func isPDFNumber(b []byte) bool {
+	if len(b)==0 { return false }
+	i:=0
+	if b[i]=='+' || b[i]=='-' { i++; if i==len(b){return false} }
+	digits:=0
+	for i<len(b) && b[i]>='0' && b[i]<='9' { i++; digits++ }
+	if i<len(b) && b[i]=='.' {
+		i++
+		for i<len(b) && b[i]>='0' && b[i]<='9' { i++; digits++ }
+	}
+	return i==len(b) && digits>0
+}
+
+func isWhiteSpace(c byte) bool {
+	switch c { case 0,9,10,12,13,32: return true }; return false
+}
+func isDelimiterOrSpace(c byte) bool {
+	if isWhiteSpace(c) { return true }
+	switch c { case '(',')','<','>','[',']','{','}','/','%': return true }; return false
+}
+func hexValue(c byte) (byte,bool) {
+	switch { case c>='0'&&c<='9': return c-'0',true; case c>='a'&&c<='f': return c-'a'+10,true; case c>='A'&&c<='F': return c-'A'+10,true }; return 0,false
+}
+func (l *Lexer) checkLength(start int) error { if l.pos-start>l.opts.MaxTokenBytes { return fmt.Errorf("token exceeds limit at byte %d",start) }; return nil }
+func (l *Lexer) checkTokenStart(start int) error {
+	if l.opts.MaxTokenBytes<=0 { return nil }
+	if start<0 || start>len(l.data) { return fmt.Errorf("invalid lexer position") }
+	return nil
+}
+
+// EqualBytes compares a decoded token payload without converting arbitrary PDF
+// bytes to UTF-8.
+func (t Token) EqualBytes(v []byte) bool { return bytes.Equal(t.Bytes,v) }
