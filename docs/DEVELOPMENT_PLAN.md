@@ -4609,3 +4609,11 @@ No source implementation is considered integrated merely because it appears in t
 - Strengthen stroke dash fuzzing with a metamorphic invariant: adding an integer multiple of the complete dash period must preserve generated on-runs, closed flags, and every output coordinate.
 - Use bounded binary-fraction dash lengths and phases so the periodic comparison does not conflate the invariant with unrelated decimal-rounding differences.
 - Status: metamorphic assertion committed; full Go suite and dedicated fuzz run await verification.
+
+
+### 249. Verify dash invariance under zero-length edge insertion
+
+- Extend the bounded stroke dash fuzz target by duplicating every input vertex, thereby inserting zero-length edges without changing the represented path.
+- Require exact equality of successful dash runs, closed flags, and generated coordinates between original and duplicated paths.
+- Treat a new precision or budget error on the equivalent duplicated path as a regression.
+- Status: metamorphic assertion committed; full Go suite and dedicated fuzz run await verification.
