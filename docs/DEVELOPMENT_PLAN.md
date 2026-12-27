@@ -4373,3 +4373,6 @@ No source implementation is considered integrated merely because it appears in t
 - Status: implementation and focused unit tests committed; full Go suite not run in this editing session.
 
 - Add `Glyph.FlattenCapturedStroke` as the direct adapter from DisplayList glyph metadata to the existing path rasterizer, avoiding manual reconstruction of stroke options.
+
+- Compatibility follow-up: the legacy `Glyph.Flatten` entry point supplies PDF default stroke parameters so pre-existing callers that only set the Stroke paint flag continue to receive a valid paintable path. Explicit options and captured-state APIs remain strict.
+
