@@ -509,3 +509,8 @@ Object-stream member-count ceilings and decoded-byte ceilings are reported with 
 ## Cross-reference resource-limit classification
 
 Classic xref entry ceilings, xref-stream entry and decoded-data ceilings, aggregate revision-chain entry ceilings, and revision-count ceilings report `syntax.ErrResourceLimit`. The sentinel remains discoverable through xref section and revision-chain wrapping; malformed offsets, cycles, invalid records, and unsupported filters remain syntax errors.
+
+
+## Page geometry and visible dimensions
+
+OpenPDF resolves inherited /MediaBox, /CropBox, and /Rotate values through the page tree. The effective CropBox is clipped to the MediaBox intersection; an empty intersection is invalid. /Rotate is normalized to the range 0–359 and must be a multiple of 90 degrees. /UserUnit is page-local (not inherited), defaults to 1, and must be finite and within the PDF-defined range (greater than 0 and at most 75000). PageInfo.DisplaySize reports visible dimensions in points after CropBox, UserUnit, and rotation are applied.
