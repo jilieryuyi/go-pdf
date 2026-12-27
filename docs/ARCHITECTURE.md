@@ -34,6 +34,11 @@ Foundation: IO, Limits, Errors, Diagnostics
 
 ## 当前能力边界
 
+### Stroke join geometry predicates
+
+`display.pointInStrokeJoin` evaluates joins from the two finite, non-zero segment direction vectors and the join vertex. Cached segment endpoints and lengths are not prerequisites for this geometric predicate; this keeps direction-only queries valid while rasterized segments still obtain normalized directions from the segment constructor. Round joins test the bounded outer circular sector, and miter joins retain the bounded bevel fallback when the miter limit is exceeded.
+
+
 `Open`/`OpenFile` 保留仅建立随机访问源句柄的既有语义；`OpenPDF`/`OpenPDFFile`
 才执行 PDF 结构解析。内容操作符解析和部分图形语义追踪已经落地，但这不等于完整
 PDF 内容解释器或可用渲染器。当前 DisplayList 可承载部分路径语义，尚不代表 PNG、
