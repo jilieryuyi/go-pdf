@@ -110,3 +110,8 @@ consumption of large Stream payloads.
 ### Compressed object streams
 
 The XRef-backed resolver resolves type-2 compressed entries from /ObjStm containers. It validates /N, /First, the xref member index and object number, and supports unfiltered or single /FlateDecode streams with a configurable decoded-byte budget (64 MiB by default). Predictors other than 1 and additional filter chains are rejected explicitly. Compressed members have no standalone source byte range and report Offset and End as -1.
+
+
+### Compressed object streams
+
+The XRef-backed resolver resolves type-2 compressed entries from /ObjStm containers. It validates /N, /First, the xref member index and object number, and supports unfiltered or single /FlateDecode streams with a configurable decoded-byte budget (64 MiB by default). Predictors other than 1 and additional filter chains are rejected explicitly. Compressed members have no standalone source byte range and report Offset and End as -1.

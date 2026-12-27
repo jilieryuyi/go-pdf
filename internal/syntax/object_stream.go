@@ -10,68 +10,144 @@ import (
 
 // ObjectStreamOptions bounds decompression and member parsing for an /ObjStm.
 type ObjectStreamOptions struct {
-	Parser ParserOptions
-	MaxObjects int
+	Parser          ParserOptions
+	MaxObjects      int
 	MaxDecodedBytes int64
 }
 
 // parseObjectStream extracts one member and verifies its xref index and object number.
 func parseObjectStream(stream Stream, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
-	if opts.MaxObjects <= 0 { opts.MaxObjects = 100000 }
-	if opts.MaxDecodedBytes <= 0 { opts.MaxDecodedBytes = 64 << 20 }
+	if opts.MaxObjects <= 0 {
+		opts.MaxObjects = 100000
+	}
+	if opts.MaxDecodedBytes <= 0 {
+		opts.MaxDecodedBytes = 64 << 20
+	}
 	typ, ok := stream.Dictionary["Type"].(Name)
-	if !ok || !bytes.Equal(typ, []byte("ObjStm")) { return nil, fmt.Errorf("object stream must have /Type /ObjStm") }
+	if !ok || !bytes.Equal(typ, []byte("ObjStm")) {
+		return nil, fmt.Errorf("object stream must have /Type /ObjStm")
+	}
 	n, ok := objectStreamInteger(stream.Dictionary, "N")
-	if !ok || n == 0 || n > uint64(opts.MaxObjects) { return nil, fmt.Errorf("invalid object stream /N or object budget exceeded") }
+	if !ok || n == 0 || n > uint64(opts.MaxObjects) {
+		return nil, fmt.Errorf("invalid object stream /N or object budget exceeded")
+	}
 	first, ok := objectStreamInteger(stream.Dictionary, "First")
-	if !ok || first > uint64(len(stream.Data)) { return nil, fmt.Errorf("invalid object stream /First") }
+	if !ok || first > uint64(len(stream.Data)) {
+		return nil, fmt.Errorf("invalid object stream /First")
+	}
 	decoded, err := decodeObjectStreamData(stream, opts.MaxDecodedBytes)
-	if err != nil { return nil, err }
-	if first > uint64(len(decoded)) { return nil, fmt.Errorf("object stream /First exceeds decoded data") }
+	if err != nil {
+		return nil, err
+	}
+	if first > uint64(len(decoded)) {
+		return nil, fmt.Errorf("object stream /First exceeds decoded data")
+	}
+
 	header := NewLexer(decoded[:int(first)], opts.Parser.Lexer)
 	numbers := make([]uint32, int(n))
 	offsets := make([]uint64, int(n))
 	for i := 0; i < int(n); i++ {
-		nt, err := header.Next(); if err != nil { return nil, fmt.Errorf("object stream header number %d: %w", i, err) }
-		ot, err := header.Next(); if err != nil { return nil, fmt.Errorf("object stream header offset %d: %w", i, err) }
-		if !isIntegerToken(nt) || nt.Number <= 0 || nt.Number > math.MaxUint32 { return nil, fmt.Errorf("invalid object stream member number at index %d", i) }
-		if !isIntegerToken(ot) || ot.Number < 0 || ot.Number > float64(math.MaxUint32) { return nil, fmt.Errorf("invalid object stream member offset at index %d", i) }
-		numbers[i], offsets[i] = uint32(nt.Number), uint64(ot.Number)
-		if i > 0 && offsets[i] <= offsets[i-1] { return nil, fmt.Errorf("object stream member offsets are not strictly increasing") }
-		if offsets[i] > uint64(len(decoded))-first { return nil, fmt.Errorf("object stream member offset exceeds decoded data") }
+		numberToken, err := header.Next()
+		if err != nil {
+			return nil, fmt.Errorf("object stream header number %d: %w", i, err)
+		}
+		offsetToken, err := header.Next()
+		if err != nil {
+			return nil, fmt.Errorf("object stream header offset %d: %w", i, err)
+		}
+		if !isIntegerToken(numberToken) || numberToken.Number <= 0 || numberToken.Number > math.MaxUint32 {
+			return nil, fmt.Errorf("invalid object stream member number at index %d", i)
+		}
+		if !isIntegerToken(offsetToken) || offsetToken.Number < 0 || offsetToken.Number > float64(math.MaxUint32) {
+			return nil, fmt.Errorf("invalid object stream member offset at index %d", i)
+		}
+		numbers[i] = uint32(numberToken.Number)
+		offsets[i] = uint64(offsetToken.Number)
+		if i > 0 && offsets[i] <= offsets[i-1] {
+			return nil, fmt.Errorf("object stream member offsets are not strictly increasing")
+		}
+		if offsets[i] > uint64(len(decoded))-first {
+			return nil, fmt.Errorf("object stream member offset exceeds decoded data")
+		}
 	}
-	trailing, err := header.Next(); if err != nil { return nil, fmt.Errorf("object stream header trailer: %w", err) }
-	if trailing.Kind != TokenEOF { return nil, fmt.Errorf("object stream header contains more than /N pairs") }
-	if expectedIndex >= uint32(n) { return nil, fmt.Errorf("object stream index %d exceeds /N %d", expectedIndex, n) }
+	trailing, err := header.Next()
+	if err != nil {
+		return nil, fmt.Errorf("object stream header trailer: %w", err)
+	}
+	if trailing.Kind != TokenEOF {
+		return nil, fmt.Errorf("object stream header contains more than /N pairs")
+	}
+	if expectedIndex >= uint32(n) {
+		return nil, fmt.Errorf("object stream index %d exceeds /N %d", expectedIndex, n)
+	}
 	index := int(expectedIndex)
-	if numbers[index] != expectedNumber { return nil, fmt.Errorf("object stream index %d contains object %d, want %d", index, numbers[index], expectedNumber) }
+	if numbers[index] != expectedNumber {
+		return nil, fmt.Errorf("object stream index %d contains object %d, want %d", index, numbers[index], expectedNumber)
+	}
+
 	start := first + offsets[index]
 	end := uint64(len(decoded))
-	if index+1 < len(offsets) { end = first + offsets[index+1] }
-	if start >= end || end > uint64(len(decoded)) { return nil, fmt.Errorf("invalid object stream member range") }
+	if index+1 < len(offsets) {
+		end = first + offsets[index+1]
+	}
+	if start >= end || end > uint64(len(decoded)) {
+		return nil, fmt.Errorf("invalid object stream member range")
+	}
 	value, err := ParseObject(decoded[int(start):int(end)], opts.Parser)
-	if err != nil { return nil, fmt.Errorf("parse compressed object %d: %w", expectedNumber, err) }
+	if err != nil {
+		return nil, fmt.Errorf("parse compressed object %d: %w", expectedNumber, err)
+	}
 	return value, nil
 }
 
 func objectStreamInteger(dict Dictionary, key string) (uint64, bool) {
 	value, ok := dict[key].(Number)
-	if !ok || value < 0 || math.Trunc(float64(value)) != float64(value) || float64(value) > float64(math.MaxUint32) { return 0, false }
+	if !ok || value < 0 || math.Trunc(float64(value)) != float64(value) || float64(value) > float64(math.MaxUint32) {
+		return 0, false
+	}
 	return uint64(value), true
 }
 
 func decodeObjectStreamData(stream Stream, maxBytes int64) ([]byte, error) {
 	filter, exists := stream.Dictionary["Filter"]
-	if !exists { if int64(len(stream.Data)) > maxBytes { return nil, fmt.Errorf("object stream exceeds decoded byte budget") }; return stream.Data, nil }
-	name, ok := filter.(Name)
-	if !ok || !bytes.Equal(name, []byte("FlateDecode")) { return nil, fmt.Errorf("object stream supports only a single /FlateDecode filter") }
-	if params, exists := stream.Dictionary["DecodeParms"]; exists {
-		dict, ok := params.(Dictionary); if !ok { return nil, fmt.Errorf("object stream /DecodeParms must be a dictionary") }
-		if predictor, exists := dict["Predictor"]; exists { number, ok := predictor.(Number); if !ok || number != 1 { return nil, fmt.Errorf("object stream predictors other than 1 are unsupported") } }
+	if !exists {
+		if int64(len(stream.Data)) > maxBytes {
+			return nil, fmt.Errorf("object stream exceeds decoded byte budget")
+		}
+		return stream.Data, nil
 	}
-	reader, err := zlib.NewReader(bytes.NewReader(stream.Data)); if err != nil { return nil, fmt.Errorf("open object stream FlateDecode: %w", err) }
+	name, ok := filter.(Name)
+	if !ok || !bytes.Equal(name, []byte("FlateDecode")) {
+		return nil, fmt.Errorf("object stream supports only a single /FlateDecode filter")
+	}
+	if params, exists := stream.Dictionary["DecodeParms"]; exists {
+		dict, ok := params.(Dictionary)
+		if !ok {
+			return nil, fmt.Errorf("object stream /DecodeParms must be a dictionary")
+		}
+		if predictor, exists := dict["Predictor"]; exists {
+			number, ok := predictor.(Number)
+			if !ok || number != 1 {
+				return nil, fmt.Errorf("object stream predictors other than 1 are unsupported")
+			}
+		}
+	}
+	reader, err := zlib.NewReader(bytes.NewReader(stream.Data))
+	if err != nil {
+		return nil, fmt.Errorf("open object stream FlateDecode: %w", err)
+	}
 	defer reader.Close()
-	decoded, err := io.ReadAll(io.LimitReader(reader, maxBytes+1)); if err != nil { return nil, fmt.Errorf("decode object stream: %w", err) }
-	if int64(len(decoded)) > maxBytes { return nil, fmt.Errorf("decoded object stream exceeds %d-byte budget", maxBytes) }
+
+	limit := maxBytes
+	if limit < math.MaxInt64 {
+		limit++
+	}
+	decoded, err := io.ReadAll(io.LimitReader(reader, limit))
+	if err != nil {
+		return nil, fmt.Errorf("decode object stream: %w", err)
+	}
+	if int64(len(decoded)) > maxBytes {
+		return nil, fmt.Errorf("decoded object stream exceeds %d-byte budget", maxBytes)
+	}
 	return decoded, nil
 }
