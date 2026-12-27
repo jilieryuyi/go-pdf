@@ -1,6 +1,11 @@
 package font
 
-import "testing"
+import (
+	"math"
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
 
 func TestCIDFontMetricsUnifiesHorizontalAndVerticalDefaults(t *testing.T) {
 	metrics := NewCIDFontMetrics(nil, nil)
@@ -87,14 +92,6 @@ func TestNewType0FontRejectsMissingRequiredComponents(t *testing.T) {
 		t.Fatal("expected nil metrics rejection")
 	}
 }
-package font
-
-import (
-	"math"
-	"testing"
-
-	"github.com/jilieryuyi/go-pdf/internal/syntax"
-)
 
 func type0Fixture(t *testing.T, width float64, vertical bool, gidMap *CIDToGIDMap) *Type0Font {
 	t.Helper()
