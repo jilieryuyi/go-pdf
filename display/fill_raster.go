@@ -1,0 +1,80 @@
+package display
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+const (
+	DefaultFillSamplesPerAxis = 4
+	DefaultMaxFillSampleEvaluations = 64 << 20
+)
+
+// FillRasterOptions bounds supersampling work for one tile. SamplesPerAxis
+// selects an N×N regular grid per pixel; non-positive values use 4×4.
+// MaxSampleEvaluations bounds the total point-in-path evaluations.
+type FillRasterOptions struct {
+	SamplesPerAxis int
+	MaxSampleEvaluations int
+}
+
+// RasterizePathFillMask writes an 8-bit coverage mask for one filled path.
+// dst must contain exactly tile.Width*tile.Height bytes in row-major order.
+// Tile coordinates and the path transform use the same target coordinate
+// system; path geometry and active clips remain in default user space.
+// This function rasterizes fill coverage only: stroke expansion, color,
+// compositing, and final pixel format are backend responsibilities.
+func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, options FillRasterOptions, dst []byte) error {
+	if tile.X < 0 || tile.Y < 0 || tile.Width <= 0 || tile.Height <= 0 {
+		return fmt.Errorf("tile has invalid target rectangle")
+	}
+	maxInt := int(^uint(0) >> 1)
+	if tile.X > maxInt-tile.Width || tile.Y > maxInt-tile.Height {
+		return fmt.Errorf("tile target rectangle overflows int")
+	}
+	if tile.Width > maxInt/tile.Height {
+		return fmt.Errorf("tile pixel count overflows int")
+	}
+	pixels := tile.Width * tile.Height
+	if len(dst) != pixels {
+		return fmt.Errorf("fill mask length %d does not match tile pixel count %d", len(dst), pixels)
+	}
+	samples := options.SamplesPerAxis
+	if samples <= 0 { samples = DefaultFillSamplesPerAxis }
+	if samples > 8 {
+		return fmt.Errorf("samples per axis %d exceeds maximum 8", samples)
+	}
+	maxEvaluations := options.MaxSampleEvaluations
+	if maxEvaluations <= 0 { maxEvaluations = DefaultMaxFillSampleEvaluations }
+	if samples > maxInt/samples || pixels > maxEvaluations/(samples*samples) {
+		return fmt.Errorf("fill raster sample evaluation budget exceeded")
+	}
+	inverse, ok := transform.Inverse()
+	if !ok { return fmt.Errorf("path-to-target transform is not invertible") }
+	clear(dst)
+	if path == nil || !path.Fill { return nil }
+
+	sampleCount := samples * samples
+	for y := 0; y < tile.Height; y++ {
+		for x := 0; x < tile.Width; x++ {
+			covered := 0
+			for sy := 0; sy < samples; sy++ {
+				for sx := 0; sx < samples; sx++ {
+					target := geometry.Point{
+						X: float64(tile.X+x) + (float64(sx)+0.5)/float64(samples),
+						Y: float64(tile.Y+y) + (float64(sy)+0.5)/float64(samples),
+					}
+					user := inverse.Transform(target)
+					if math.IsNaN(user.X) || math.IsNaN(user.Y) || math.IsInf(user.X, 0) || math.IsInf(user.Y, 0) {
+						return fmt.Errorf("inverse-transformed fill sample is not finite")
+					}
+					if path.ContainsVisibleFillPoint(user) { covered++ }
+				}
+			}
+			dst[y*tile.Width+x] = uint8((covered*255 + sampleCount/2) / sampleCount)
+		}
+	}
+	return nil
+}
