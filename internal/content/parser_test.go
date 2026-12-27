@@ -1,6 +1,7 @@
 package content
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
@@ -27,9 +28,68 @@ func TestParseNestedContentOperands(t *testing.T) {
 	if _, ok := dict["Flags"].(syntax.Array); !ok { t.Fatalf("Flags = %T", dict["Flags"]) }
 }
 
-func TestParseRejectsDanglingOperandsAndInlineImages(t *testing.T) {
+func TestParseRejectsDanglingOperandsAndMalformedInlineImages(t *testing.T) {
 	if _, err := Parse([]byte("1 2 3"), Options{}); err == nil { t.Fatal("expected dangling operands error") }
-	if _, err := Parse([]byte("BI /W 1 /H 1 ID x EI"), Options{}); err == nil { t.Fatal("expected inline image rejection") }
+	for _, input := range []string{
+		"BI /W 1 /H 1 IDx",
+		"BI /W 1 /H 1 ID",
+		"BI /W ID",
+		"BI /W 1 /W 2 ID x EI",
+	} {
+		if _, err := Parse([]byte(input), Options{}); err == nil {
+			t.Errorf("expected malformed inline image rejection for %q", input)
+		}
+	}
+}
+
+func TestParseInlineImagePreservesBinaryAndResumesOperators(t *testing.T) {
+	input := append([]byte("q BI /W 2 /H 1 /BPC 8 /CS /RGB ID\r\n"), []byte{0x00, 0xff, 'E', 'I', 'x', 0x80}...)
+	input = append(input, []byte("\r\nEI Q")...)
+	operations, err := Parse(input, Options{})
+	if err != nil { t.Fatal(err) }
+	if len(operations) != 3 || operations[0].Name != "q" || operations[1].Name != "BI" || operations[2].Name != "Q" {
+		t.Fatalf("operations = %#v", operations)
+	}
+	image := operations[1]
+	if image.Offset != 2 { t.Fatalf("inline image offset = %d, want 2", image.Offset) }
+	if got, want := image.InlineImageData, []byte{0x00, 0xff, 'E', 'I', 'x', 0x80}; !bytes.Equal(got, want) {
+		t.Fatalf("inline image bytes = %v, want %v", got, want)
+	}
+	if len(image.InlineImageDictionary) != 4 {
+		t.Fatalf("inline image dictionary = %#v", image.InlineImageDictionary)
+	}
+	if width, ok := image.InlineImageDictionary["W"].(syntax.Number); !ok || width != 2 {
+		t.Fatalf("inline image width = %#v", image.InlineImageDictionary["W"])
+	}
+}
+
+func TestParseInlineImageAllowsEmptyDataAndMultipleImages(t *testing.T) {
+	operations, err := Parse([]byte("BI /W 0 ID\nEI BI /W 0 ID\nEI q"), Options{})
+	if err != nil { t.Fatal(err) }
+	if len(operations) != 3 || operations[0].Name != "BI" || operations[1].Name != "BI" || operations[2].Name != "q" {
+		t.Fatalf("operations = %#v", operations)
+	}
+	if len(operations[0].InlineImageData) != 0 || len(operations[1].InlineImageData) != 0 {
+		t.Fatal("empty inline image data should be preserved as empty")
+	}
+}
+
+func TestParseInlineImageEnforcesDataBudget(t *testing.T) {
+	if _, err := Parse([]byte("BI /W 4 ID\n1234\nEI"), Options{MaxInlineImageBytes: 3}); err == nil {
+		t.Fatal("expected inline image byte budget error")
+	}
+	if _, err := Parse([]byte("BI /W 4 ID\n1234\nEI"), Options{MaxInlineImageBytes: 4}); err != nil {
+		t.Fatalf("exact inline image byte budget should be accepted: %v", err)
+	}
+}
+
+func TestParseInlineImageRejectsMissingSeparatorAndTerminator(t *testing.T) {
+	if _, err := Parse([]byte("BI /W 1 IDx"), Options{}); err == nil {
+		t.Fatal("expected ID separator or ID operator error")
+	}
+	if _, err := Parse([]byte("BI /W 1 ID\nabc"), Options{}); err == nil {
+		t.Fatal("expected missing EI terminator error")
+	}
 }
 
 func TestParseEnforcesOperationAndNestingBudgets(t *testing.T) {
