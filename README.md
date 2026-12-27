@@ -163,3 +163,11 @@ Page content arrays can be decoded and joined with a newline separator using
 Document.DecodePageContents. Its byte budget applies to the final concatenated
 sequence; decoding remains stream-by-stream rather than loading all encoded
 streams into one intermediate buffer.
+
+### Public page content operations
+
+Document.ParsePageContents provides the first public bridge from a parsed page
+to decoded content operators. It returns operator names, operand values, and
+source offsets using public recursive ContentValue types. Decode, token,
+nesting, operand, object, and operation budgets can be configured through
+ContentParseOptions. Inline images remain explicitly unsupported.
