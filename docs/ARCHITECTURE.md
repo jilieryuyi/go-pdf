@@ -793,3 +793,9 @@ a pixel boundary can correctly produce partial coverage in each adjacent row;
 tests that require full coverage place the centerline through the pixel center.
 A dedicated regression test preserves the half-coverage boundary case so
 antialiasing behavior is not weakened to satisfy a fixture-coordinate mistake.
+
+
+Full-coverage stroke tests use a stroke width that contains the complete
+supersampling footprint of the asserted pixel. Edge coverage remains tested
+separately with a one-unit stroke centered on a pixel boundary, where a 2x2
+sample grid intentionally produces 50% coverage in each adjacent row.
