@@ -1325,3 +1325,13 @@ the closing seam are concatenated in traversal order so the seam remains an
 interior join rather than becoming two artificial end caps. A run covering the
 entire closed perimeter is emitted as a closed contour with the duplicate
 terminal point removed.
+
+### Type 0 quote text-showing operators
+
+`TracePageText` interprets both quote text-showing operators in addition to
+`Tj` and `TJ`. The single-quote operator advances the text line by the active
+leading before decoding its string. The double-quote operator first updates
+word and character spacing, then performs the same line advance and string
+show. Operand shape and finite spacing/matrix state are validated before
+glyph events are emitted. The interpreter remains a Type 0-only tracing path;
+simple-font resource assembly and glyph painting are separate capabilities.
