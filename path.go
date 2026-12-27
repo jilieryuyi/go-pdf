@@ -196,7 +196,10 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 			stroke:=op.Name=="S"||op.Name=="s"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			fill:=op.Name=="f"||op.Name=="F"||op.Name=="f*"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			evenOdd:=op.Name=="f*"||op.Name=="B*"||op.Name=="b*"
-			if pendingClip { activeClips=append(activeClips,PathClipRegion{Segments:append([]PathSegment(nil),segments...),EvenOdd:pendingEvenOdd}) }
+			clipSeeded := pendingClip && len(activeClips) == 0
+			if clipSeeded {
+				activeClips = append(activeClips, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
+			}
 			if len(segments)>0||pendingClip {
 				paintStrokeStyle:=cloneStrokeStyle(strokeStyle)
 				scale:=matrixMaxScale(ctm)
@@ -211,6 +214,9 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 					ActiveClips:cloneClipRegions(activeClips),StrokeStyle:paintStrokeStyle,
 					Operator:op.Name,Offset:op.Offset,
 				})
+			}
+			if pendingClip && !clipSeeded {
+				activeClips = append(activeClips, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
 			}
 			segments=segments[:0];hasCurrent,hasSubpath=false,false;pendingClip,pendingEvenOdd=false,false
 		}
