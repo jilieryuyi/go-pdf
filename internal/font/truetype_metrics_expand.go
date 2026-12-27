@@ -108,8 +108,8 @@ func resolveTrueTypeHorizontalPhantoms(
 	if !ok {
 		return trueTypeHorizontalPhantoms{}, 0, fmt.Errorf("TrueType glyph ID %d has no horizontal metric", gid)
 	}
-	if depth > maxDepth {
-		return trueTypeHorizontalPhantoms{}, 0, fmt.Errorf("TrueType metric inheritance exceeds depth limit %d", maxDepth)
+	if depth > opts.MaxDepth {
+		return trueTypeHorizontalPhantoms{}, 0, fmt.Errorf("TrueType metric inheritance exceeds depth limit %d", opts.MaxDepth)
 	}
 	if active[gid] {
 		return trueTypeHorizontalPhantoms{}, 0, fmt.Errorf("TrueType metric inheritance cycle detected at GID %d", gid)
@@ -156,7 +156,7 @@ func resolveTrueTypeHorizontalPhantoms(
 	if selected == nil {
 		return trueTypeOwnHorizontalPhantoms(xMin, ownMetric), xMin, nil
 	}
-	child, _, err := resolveTrueTypeHorizontalPhantoms(sfnt, loca, metrics, selected.GlyphID, depth+1, maxDepth, maxGlyphBytes, maxComponents, precise, active)
+	child, _, err := resolveTrueTypeHorizontalPhantoms(sfnt, loca, metrics, selected.GlyphID, depth+1, opts, precise, active)
 	if err != nil {
 		return trueTypeHorizontalPhantoms{}, 0, err
 	}
@@ -202,16 +202,7 @@ func resolveTrueTypePointAttachmentOffset(
 	if selectedIndex < 0 || selectedIndex >= len(components) {
 		return 0, 0, fmt.Errorf("selected component index %d is out of range", selectedIndex)
 	}
-	opts := TrueTypeGlyphExpansionOptions{
-		MaxGlyphBytes: opts.MaxGlyphBytes,
-		MaxPoints: opts.MaxPoints,
-		MaxContours: opts.MaxContours,
-		MaxInstructionBytes: opts.MaxInstructionBytes,
-		MaxComponentsPerGlyph: opts.MaxComponentsPerGlyph,
-		MaxDepth: opts.MaxDepth,
-		MaxTotalComponents: opts.MaxTotalComponents,
-		MaxTotalPoints: opts.MaxTotalPoints,
-	}
+	
 	if precise {
 		state := trueTypePreciseExpansionState{sfnt: sfnt, loca: loca, opts: opts, active: active}
 		var parentPoints []TrueTypePreciseGlyphPoint
