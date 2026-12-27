@@ -954,3 +954,15 @@ exactly the required bounded offset array, and rejects truncated, descending,
 or out-of-range offsets. `GlyphRange` returns half-open byte ranges into
 `glyf`; equal offsets represent an empty glyph. Actual `glyf` outline
 decoding and composite component resolution remain subsequent work.
+
+
+## TrueType simple glyph decoding
+
+The font package reads a glyph's exact `glyf` byte range through
+`SFNT.ReadTableRange`, avoiding allocation of the complete outline table.
+`ParseTrueTypeGlyph` decodes simple glyph headers, bounding boxes, contour
+end-point indices, bounded instructions, repeated point flags, and signed or
+short-vector X/Y coordinate deltas. It returns design-unit points with their
+on-curve state and inclusive contour endpoints. Empty `loca` ranges produce
+empty glyph records. Composite glyphs are deliberately rejected until their
+component transforms and recursion limits are implemented.
