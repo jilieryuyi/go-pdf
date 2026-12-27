@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"errors"
 	"fmt"
 	"math"
 
@@ -79,7 +80,11 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 	}
 	for i,path:=range paths {
 		flattened,err:=path.Flatten(tolerance,segmentLimit)
-		if err!=nil{return nil,wrapError(ErrInvalidInput,"display","BuildPageDisplayList",fmt.Errorf("path %d: %w",i,err))}
+		if err!=nil {
+			kind := ErrInvalidInput
+			if errors.Is(err, ErrResourceLimit) { kind = ErrResourceLimit }
+			return nil,wrapError(kind,"display","BuildPageDisplayList",fmt.Errorf("path %d: %w",i,err))
+		}
 		usedSegments := flattenedSegmentCount(flattened)
 		if usedSegments > segmentLimit {
 			return nil, wrapError(ErrResourceLimit, "display", "BuildPageDisplayList", fmt.Errorf("path %d including active clips exceeds segment limit %d", i, segmentLimit))
@@ -115,11 +120,18 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 		activeClips:=make([]display.ClipRegion,0,len(path.ActiveClips))
 		for clipIndex,region:=range path.ActiveClips {
 			remainingSegments := segmentLimit - usedSegments
-			if remainingSegments <= 0 {
-				return nil, wrapError(ErrResourceLimit, "display", "BuildPageDisplayList", fmt.Errorf("path %d including active clips exceeds segment limit %d", i, segmentLimit))
+			clipLimit := remainingSegments
+			if clipLimit == 0 {
+				// Permit an empty clip when the budget is exactly exhausted;
+				// any generated edge is rejected by the aggregate check below.
+				clipLimit = 1
 			}
-			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).Flatten(tolerance,remainingSegments)
-			if clipErr!=nil{return nil,wrapError(ErrInvalidInput,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d: %w",i,clipIndex,clipErr))}
+			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).Flatten(tolerance,clipLimit)
+			if clipErr!=nil {
+				kind := ErrInvalidInput
+				if errors.Is(clipErr, ErrResourceLimit) { kind = ErrResourceLimit }
+				return nil,wrapError(kind,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d: %w",i,clipIndex,clipErr))
+			}
 			clipSegments := flattenedSegmentCount(flatClip)
 			if clipSegments > remainingSegments {
 				return nil, wrapError(ErrResourceLimit, "display", "BuildPageDisplayList", fmt.Errorf("path %d active clip %d exceeds remaining segment budget %d", i, clipIndex, remainingSegments))
