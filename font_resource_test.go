@@ -175,3 +175,34 @@ func TestDocumentTracePageTextHorizontalSpacingAndRenderingMode(t *testing.T) {
 		t.Fatalf("advance/rendering mode = %+v/%d, want x=5.6/mode=2", events[0].Advance, events[0].RenderingMode)
 	}
 }
+
+func TestDocumentTracePageTextGraphicsStateRestoresTextParameters(t *testing.T) {
+	data := type0ResourcePDF("BT /FType0 12 Tf 1 Tc q 5 Tc <0001> Tj Q <0001> Tj ET")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	events, err := doc.TracePageText(0, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 2 { t.Fatalf("got %d glyph events, want 2", len(events)) }
+	if math.Abs(events[0].Advance.X-11) > 1e-9 || math.Abs(events[1].Advance.X-7) > 1e-9 {
+		t.Fatalf("advances = %+v, %+v; want 11 and 7", events[0].Advance, events[1].Advance)
+	}
+	if math.Abs(events[1].Origin.X-11) > 1e-9 {
+		t.Fatalf("second text origin = %+v, want x=11; q/Q must not restore text matrix", events[1].Origin)
+	}
+}
+
+func TestDocumentTracePageTextGraphicsStateStackValidation(t *testing.T) {
+	for _, content := range []string{
+		"Q",
+		"q",
+		"q q Q Q",
+	} {
+		data := type0ResourcePDF(content)
+		doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+		if err != nil { t.Fatal(err) }
+		_, traceErr := doc.TracePageText(0, PageTextOptions{Content:ContentParseOptions{MaxGraphicsStateDepth:1}})
+		doc.Close()
+		if traceErr == nil { t.Errorf("TracePageText(%q) succeeded, want stack validation error", content) }
+	}
+}
