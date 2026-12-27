@@ -2,12 +2,94 @@ package syntax
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 )
+
+type blockingReaderAt struct {
+	started chan struct{}
+	release chan struct{}
+	data []byte
+}
+
+func (r *blockingReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	select {
+	case r.started <- struct{}{}:
+	default:
+	}
+	<-r.release
+	return bytes.NewReader(r.data).ReadAt(p, off)
+}
+
+func TestObjectResolverResolveContextCancellation(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	xref := XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}
+	reader := &blockingReaderAt{started: make(chan struct{}, 1), release: make(chan struct{}), data: data}
+	resolver, err := NewObjectResolver(reader, int64(len(data)), xref, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	leaderDone := make(chan error, 1)
+	go func() {
+		_, err := resolver.ResolveContext(context.Background(), Reference{ObjectNumber: 7})
+		leaderDone <- err
+	}()
+	<-reader.started
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := resolver.ResolveContext(ctx, Reference{ObjectNumber: 7}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled waiter error = %v, want context.Canceled", err)
+	}
+	if _, err := resolver.ResolveContext(nil, Reference{ObjectNumber: 7}); err == nil || !strings.Contains(err.Error(), "nil context") {
+		t.Fatalf("nil context error = %v", err)
+	}
+	close(reader.release)
+	if err := <-leaderDone; err != nil {
+		t.Fatal(err)
+	}
+	if resolver.CachedObjects() != 1 {
+		t.Fatalf("cached objects = %d, want 1", resolver.CachedObjects())
+	}
+}
+
+func TestObjectResolverDoesNotCacheCanceledRead(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	xref := XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}
+	reader := &blockingReaderAt{started: make(chan struct{}, 1), release: make(chan struct{}), data: data}
+	resolver, err := NewObjectResolver(reader, int64(len(data)), xref, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, err := resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
+		done <- err
+	}()
+	<-reader.started
+	cancel()
+	close(reader.release)
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled leader error = %v, want context.Canceled", err)
+	}
+	if resolver.CachedObjects() != 0 {
+		t.Fatalf("canceled object was cached: %d", resolver.CachedObjects())
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err != nil {
+		t.Fatalf("retry after cancellation: %v", err)
+	}
+}
 
 func TestObjectResolverReadsAndCachesObject(t *testing.T) {
 	data := []byte("7 2 obj\n<< /Type /Example /Value 42 >>\nendobj\n")
