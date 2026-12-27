@@ -206,6 +206,19 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		if paintErr != nil {
 			return nil, wrapError(ErrUnsupported, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d: %w", eventIndex, paintErr))
 		}
+		if event.RenderingMode == 3 {
+			// Invisible text contributes searchable/selectable text metadata but
+			// does not paint. It must not require an embedded outline program.
+			glyph := &display.Glyph{
+				FontResource: event.FontResource, Code: append([]byte(nil), event.Glyph.Code...),
+				CID: event.Glyph.CID, GID: event.Glyph.GID, Unicode: event.Glyph.Unicode, HasUnicode: event.Glyph.HasUnicode,
+				FontSize: event.FontSize, WritingMode: event.WritingMode, RenderingMode: event.RenderingMode,
+				Fill: false, Stroke: false,
+			}
+			origin := event.DeviceGlyphOrigin
+			list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: origin, Max: origin}, Transform: pageTransform, Glyph: glyph})
+			continue
+		}
 		resource := resources[event.FontResource]
 		if resource == nil {
 			resource, err = d.PageType0Font(pageIndex, event.FontResource, opts.Font)
