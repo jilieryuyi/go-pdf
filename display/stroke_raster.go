@@ -146,7 +146,8 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		}
 		if total==0 { return fmt.Errorf("dash pattern must contain a positive length") }
 		var err error
-		contours,closedFlags,err=strokeDashContours(contours,closedFlags,path.DashPattern,path.DashPhase,geometryLimit)
+		if geometryElements>=geometryLimit { return fmt.Errorf("stroke raster geometry budget exceeded") }
+		contours,closedFlags,err=strokeDashContours(contours,closedFlags,path.DashPattern,path.DashPhase,geometryLimit-geometryElements)
 		if err!=nil { return err }
 	}
 	segments:=make([][]strokeSegment,len(contours))
@@ -338,7 +339,15 @@ func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []floa
 			current=append(current,p)
 			return nil
 		}
-		finishRun:=func() { if len(current)>1 { runs=append(runs,current) }; current=nil }
+		finishRun:=func() error {
+			if len(current)>1 {
+				if used>=maxElements { return fmt.Errorf("stroke dash geometry budget exceeded") }
+				used++ // temporary run descriptor
+				runs=append(runs,current)
+			}
+			current=nil
+			return nil
+		}
 		edgeCount:=len(points)-1
 		if closed[ci] { edgeCount++ }
 		for edge:=0;edge<edgeCount;edge++ {
@@ -367,11 +376,11 @@ func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []floa
 				if reachesDashBoundary {
 					wasOn:=state.on
 					state.advance()
-					if wasOn&&!state.on { finishRun() }
+					if wasOn&&!state.on { if err:=finishRun();err!=nil{return nil,nil,err} }
 				} else { state.remaining-=step }
 			}
 		}
-		finishRun()
+		if err:=finishRun();err!=nil{return nil,nil,err}
 		if len(runs)==0 { continue }
 		if closed[ci]&&len(runs)==1&&samePoint(runs[0][0],runs[0][len(runs[0])-1]) {
 			runs[0]=runs[0][:len(runs[0])-1]
