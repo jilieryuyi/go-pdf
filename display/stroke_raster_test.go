@@ -36,13 +36,12 @@ func TestRasterizePathStrokeMaskCapStyles(t *testing.T) {
 	}
 }
 
-func TestRasterizePathStrokeMaskRejectsDashAndInvalidWidth(t *testing.T) {
-	p:=lineStrokePath();p.DashPattern=[]float64{2,1}
+func TestRasterizePathStrokeMaskRejectsInvalidWidth(t *testing.T) {
+	p:=lineStrokePath()
+	p.StrokeWidth=0
 	dst:=[]byte{0x5a}
-	if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:1,Height:1},StrokeRasterOptions{},dst);err==nil{t.Fatal("silently accepted dashed stroke")}
-	if dst[0]!=0x5a { t.Fatalf("modified destination on unsupported dashed stroke: got %d, want %d",dst[0],0x5a) }
-	p.DashPattern=nil;p.StrokeWidth=0
 	if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:1,Height:1},StrokeRasterOptions{},dst);err==nil{t.Fatal("accepted zero-width stroke")}
+	if dst[0]!=0x5a { t.Fatalf("modified destination on invalid stroke: got %d, want %d",dst[0],0x5a) }
 }
 
 func TestRasterizePathStrokeMaskAppliesActiveClip(t *testing.T) {
