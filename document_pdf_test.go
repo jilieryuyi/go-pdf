@@ -682,3 +682,55 @@ func TestPageUserToDeviceMatrixRejectsGeometryAndTransformOverflow(t *testing.T)
 		t.Fatal("expected overflowing device transform to be rejected")
 	}
 }
+
+
+func TestPageInfoCheckedCoordinateTransforms(t *testing.T) {
+	valid := PageInfo{
+		MediaBox: [4]float64{0, 0, 612, 792},
+		CropBox: [4]float64{10, 20, 610, 780},
+		Rotate: 90,
+		UserUnit: 2,
+	}
+	checked, err := valid.UserToDisplayMatrixChecked()
+	if err != nil {
+		t.Fatalf("UserToDisplayMatrixChecked: %v", err)
+	}
+	if legacy := valid.UserToDisplayMatrix(); checked != legacy {
+		t.Fatalf("checked matrix = %#v, legacy matrix = %#v", checked, legacy)
+	}
+	inverse, ok := valid.DisplayToUserMatrix()
+	if !ok {
+		t.Fatal("valid page transform should be invertible")
+	}
+	point := geometry.Point{X: 10, Y: 20}
+	if got := inverse.Transform(checked.Transform(point)); math.Abs(got.X-point.X) > 1e-9 || math.Abs(got.Y-point.Y) > 1e-9 {
+		t.Fatalf("checked transform round trip = %+v, want %+v", got, point)
+	}
+	invalid := valid
+	invalid.Rotate = 450
+	if _, err := invalid.UserToDisplayMatrixChecked(); err == nil {
+		t.Fatal("expected non-normalized rotation to be rejected")
+	}
+	if _, ok := invalid.DisplayToUserMatrix(); ok {
+		t.Fatal("invalid page geometry must not expose an inverse transform")
+	}
+	invalid = valid
+	invalid.CropBox[0] = math.NaN()
+	if _, err := invalid.UserToDisplayMatrixChecked(); err == nil {
+		t.Fatal("expected non-finite crop coordinate to be rejected")
+	}
+}
+
+func TestPageInfoValidateRejectsUnnormalizedRotations(t *testing.T) {
+	page := PageInfo{
+		MediaBox: [4]float64{0, 0, 100, 200},
+		CropBox: [4]float64{0, 0, 100, 200},
+		UserUnit: 1,
+	}
+	for _, rotation := range []int{-90, 360, 450} {
+		page.Rotate = rotation
+		if err := page.Validate(); err == nil {
+			t.Errorf("Validate() accepted rotation %d", rotation)
+		}
+	}
+}
