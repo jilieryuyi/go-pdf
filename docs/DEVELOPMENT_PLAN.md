@@ -4851,3 +4851,12 @@ No source implementation is considered integrated merely because it appears in t
 - Read only the exact hmtx metric payload derived from validated maxp and hhea metadata through ReadTableRange.
 - Add exact-limit/over-limit tests, trailing hmtx suffix coverage, and a bounded whole-program parser fuzz target.
 - Status: implementation, regression tests, fuzz target, and architecture documentation committed; runtime tests reported by the user as passing before this batch, not rerun in the editing environment.
+
+
+### 277. Validate glyph bounding boxes against the font-wide head bounds
+
+- Add a bounded pass over the loca index when constructing an embedded TrueType program.
+- Read only each non-empty glyph's ten-byte header; reject truncated headers, inverted glyph bounds, and glyph bounds outside the global head rectangle.
+- Include composite glyph headers without requiring component expansion, and skip empty glyphs.
+- Add regressions for valid containment, xMin/xMax violations, and truncated glyph headers.
+- Status: implementation, integration, tests, and architecture documentation committed; runtime tests reported by the user as passing before this batch, not rerun in the editing environment.
