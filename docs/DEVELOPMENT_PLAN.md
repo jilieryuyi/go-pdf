@@ -3492,3 +3492,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve budget state across Save/Restore and release discarded snapshot references on Restore to avoid retaining large backing arrays.
 - Expose a stable resource-limit sentinel and test aggregate rejection, failed-push atomicity, empty contours, Restore reuse, and Reset reuse.
 - Run the full test suite, race detector, and vet; CI results must be checked separately.
+
+
+## 133. Correct DisplayList resource-limit classification
+
+- Replace invalid `errors.Is` comparisons against the string-backed `ErrorCode` constant with the repository's `IsCode` helper.
+- Apply the same correction to regression tests, preventing test code from repeating the compile-time type error.
+- Preserve wrapped resource-limit classification for both primary paths and active clipping paths.
+- Re-run validation in CI; local execution status must be reported separately.

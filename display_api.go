@@ -1,7 +1,6 @@
 package pdf
 
 import (
-	"errors"
 	"fmt"
 	"math"
 
@@ -82,7 +81,7 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 		flattened,err:=path.Flatten(tolerance,segmentLimit)
 		if err!=nil {
 			kind := ErrInvalidInput
-			if errors.Is(err, ErrResourceLimit) { kind = ErrResourceLimit }
+			if IsCode(err, ErrResourceLimit) { kind = ErrResourceLimit }
 			return nil,wrapError(kind,"display","BuildPageDisplayList",fmt.Errorf("path %d: %w",i,err))
 		}
 		usedSegments := flattenedSegmentCount(flattened)
@@ -129,7 +128,7 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).Flatten(tolerance,clipLimit)
 			if clipErr!=nil {
 				kind := ErrInvalidInput
-				if errors.Is(clipErr, ErrResourceLimit) { kind = ErrResourceLimit }
+				if IsCode(clipErr, ErrResourceLimit) { kind = ErrResourceLimit }
 				return nil,wrapError(kind,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d: %w",i,clipIndex,clipErr))
 			}
 			clipSegments := flattenedSegmentCount(flatClip)

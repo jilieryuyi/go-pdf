@@ -600,3 +600,12 @@ limit. Save/Restore snapshots and restores the accounting state, and Restore
 clears discarded path pointers so truncated backing arrays do not retain
 large point buffers. Resource-ceiling failures are discoverable through
 `display.ErrClipResourceLimit`.
+
+
+### Stable PDF error classification
+
+`ErrorCode` values are classifications, not Go errors. Use `IsCode(err,
+ErrResourceLimit)` to inspect a wrapped PDF error tree; use `errors.Is` only
+with an `error` sentinel. DisplayList path flattening and aggregate path/clip
+budget checks follow this distinction so resource-limit causes remain
+discoverable through contextual `*Error` wrappers.
