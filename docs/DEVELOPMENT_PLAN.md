@@ -2866,7 +2866,7 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 支持 Number、Name、String、Boolean、Null、嵌套 Array 和 Dictionary 操作数；保留未知操作符，便于后续兼容扩展。
 - 设置 Token 字节数、对象嵌套深度、单操作操作数数量和总操作数数量上限；拒绝悬空操作数、重复字典键和结构不完整的对象。
 - 遇到 BI 内联图像时明确返回不支持错误，避免把任意二进制图像数据错误地当成普通词法 token。
-- 当前 parser 接收已解码字节，不负责 Filter 解码、多个 Contents 流连接、图形状态解释或绘制；新增单元测试覆盖基本操作、嵌套操作数、边界和拒绝路径。
+- parser 核心接收已解码字节；公共 `Document.ParsePageContents` 已组合 Filter 解码、多个 Contents 流连接与操作符解析。图形状态解释和绘制仍未实现；新增单元测试覆盖基本操作、嵌套操作数、边界和拒绝路径。
 - 测试仍需由可用 Go 环境执行；GitHub Actions 当前排队未启动。
 
 ---
