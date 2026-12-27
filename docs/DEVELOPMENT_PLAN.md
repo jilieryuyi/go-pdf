@@ -2917,3 +2917,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - [x] q/Q 保存和恢复完整图形状态，并复制虚线数组避免状态别名。
 - [ ] 解析 ExtGState 资源并应用 `gs`。
 - [ ] 实现路径构造、裁剪与绘制。
+
+
+---
+
+## 69. CI 工作目录路径错误修正
+
+- 根据用户反馈的 `path 不存在或不是目录`，复核 GitHub Actions 工作流。发现 Workspace preflight 显式依赖 `runner.temp`，测试与 vet 又分别覆盖 `working-directory`；这类显式路径覆盖没有必要，并增加了 Runner 工作目录初始化不一致时的失败面。
+- 移除所有 `working-directory` 覆盖，让 checkout、preflight、gofmt、go test 和 go vet 使用 GitHub Actions 为作业提供的默认工作区。
+- 保留 preflight 对 `GITHUB_WORKSPACE`、`go.mod` 和 Git 仓库根目录的检查；若路径仍异常，日志将直接给出真实 workspace 路径，而不再依赖临时目录。
+- 本次变更已触发新的 push CI；必须以新运行的 job 日志为准确认修复效果。GitHub API 可读取仓库和文件不代表 Runner 测试已通过。
