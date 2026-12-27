@@ -272,3 +272,29 @@ func TestDecodeObjectStreamDataContextRejectsCanceledContext(t *testing.T) {
 		t.Fatalf("decode error = %v, want context.Canceled", err)
 	}
 }
+
+
+func TestObjectStreamBudgetErrorsPreserveResourceLimit(t *testing.T) {
+	t.Run("member count", func(t *testing.T) {
+		stream := Stream{Dictionary: Dictionary{
+			"Type": Name("ObjStm"), "N": Number(2), "First": Number(8),
+		}, Data: []byte("5 0 6 4 null true")}
+		_, err := parseObjectStreamDecoded(stream, stream.Data, 5, 0, ObjectStreamOptions{MaxObjects: 1, MaxDecodedBytes: 64})
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("parse error = %v, want ErrResourceLimit", err)
+		}
+	})
+	t.Run("decoded bytes", func(t *testing.T) {
+		stream := Stream{Dictionary: Dictionary{"Type": Name("ObjStm")}, Data: []byte("payload")}
+		_, err := decodeObjectStreamDataContext(context.Background(), stream, 3)
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("decode error = %v, want ErrResourceLimit", err)
+		}
+	})
+	t.Run("bounded reader", func(t *testing.T) {
+		_, err := readObjectStreamBounded(strings.NewReader("four"), 3)
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("bounded read error = %v, want ErrResourceLimit", err)
+		}
+	})
+}
