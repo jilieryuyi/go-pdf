@@ -20,7 +20,32 @@ const (
 // non-positive value selects DefaultMaxGlyphPathSegments. The returned Path
 // preserves the glyph's fill/stroke intent. Stroke style remains the caller's
 // graphics-state responsibility and must be populated before stroke rasterizing.
+// GlyphPathOptions controls curve flattening and the PDF stroke state copied
+// onto the resulting Path. Stroke fields are validated and copied only when
+// the glyph requests stroking; fill-only glyphs do not depend on stroke state.
+type GlyphPathOptions struct {
+	Tolerance float64
+	MaxSegments int
+	StrokeWidth float64
+	LineCap int
+	LineJoin int
+	MiterLimit float64
+	DashPattern []float64
+	DashPhase float64
+}
+
+// Flatten converts a quadratic glyph outline into a path using the requested
+// tolerance and segment budget. Use FlattenWithOptions when the glyph is
+// stroked and its active PDF graphics-state style must be carried to the path.
 func (g *Glyph) Flatten(tolerance float64, maxSegments int) (*Path, error) {
+	return g.FlattenWithOptions(GlyphPathOptions{Tolerance: tolerance, MaxSegments: maxSegments})
+}
+
+// FlattenWithOptions converts a glyph outline to a rasterizer-ready Path.
+// The supplied stroke state is copied, never aliased, and is required only
+// when Glyph.Stroke is true.
+func (g *Glyph) FlattenWithOptions(options GlyphPathOptions) (*Path, error) {
+	tolerance, maxSegments := options.Tolerance, options.MaxSegments
 	if g == nil {
 		return nil, fmt.Errorf("glyph is nil")
 	}
@@ -30,8 +55,49 @@ func (g *Glyph) Flatten(tolerance float64, maxSegments int) (*Path, error) {
 	if maxSegments <= 0 {
 		maxSegments = DefaultMaxGlyphPathSegments
 	}
+	if g.Stroke {
+		if !finiteGlyphPathValue(options.StrokeWidth) || options.StrokeWidth <= 0 {
+			return nil, fmt.Errorf("glyph stroke width must be finite and positive")
+		}
+		if options.LineCap < LineCapButt || options.LineCap > LineCapSquare {
+			return nil, fmt.Errorf("invalid glyph stroke line cap %d", options.LineCap)
+		}
+		if options.LineJoin < LineJoinMiter || options.LineJoin > LineJoinBevel {
+			return nil, fmt.Errorf("invalid glyph stroke line join %d", options.LineJoin)
+		}
+		if !finiteGlyphPathValue(options.MiterLimit) || options.MiterLimit < 0 {
+			return nil, fmt.Errorf("invalid glyph stroke miter limit")
+		}
+		if !finiteGlyphPathValue(options.DashPhase) {
+			return nil, fmt.Errorf("glyph stroke dash phase must be finite")
+		}
+		if len(options.DashPattern)%2 != 0 {
+			return nil, fmt.Errorf("glyph stroke dash pattern must have an even number of entries")
+		}
+		var dashTotal float64
+		for _, dash := range options.DashPattern {
+			if !finiteGlyphPathValue(dash) || dash < 0 {
+				return nil, fmt.Errorf("glyph stroke dash entries must be finite and non-negative")
+			}
+			dashTotal += dash
+			if !finiteGlyphPathValue(dashTotal) {
+				return nil, fmt.Errorf("glyph stroke dash pattern length overflows")
+			}
+		}
+		if len(options.DashPattern) > 0 && dashTotal <= 0 {
+			return nil, fmt.Errorf("glyph stroke dash pattern must contain a positive length")
+		}
+	}
 
-	result := &Path{Fill: g.Fill, Stroke: g.Stroke}
+	result := &Path{
+		Fill: g.Fill, Stroke: g.Stroke,
+		StrokeWidth: options.StrokeWidth,
+		LineCap: options.LineCap,
+		LineJoin: options.LineJoin,
+		MiterLimit: options.MiterLimit,
+		DashPattern: append([]float64(nil), options.DashPattern...),
+		DashPhase: options.DashPhase,
+	}
 	var current geometry.Point
 	var active bool
 	used := 0
