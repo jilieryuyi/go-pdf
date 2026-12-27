@@ -2,6 +2,9 @@ package syntax
 
 import (
 	"bytes"
+	"context"
+	"errors"
+	"io"
 	"compress/zlib"
 	"fmt"
 	"strings"
@@ -196,5 +199,40 @@ func TestObjectStreamHeaderScanKeepsRequestedMemberWithoutIndexArrays(t *testing
 	}
 	if value != Boolean(true) {
 		t.Fatalf("second member = %#v, want true", value)
+	}
+}
+
+type cancelAfterReadReader struct {
+	cancel context.CancelFunc
+	read   bool
+}
+
+func (r *cancelAfterReadReader) Read(p []byte) (int, error) {
+	if r.read {
+		return 0, io.EOF
+	}
+	r.read = true
+	n := copy(p, []byte("decoded payload"))
+	r.cancel()
+	return n, nil
+}
+
+func TestReadObjectStreamBoundedObservesCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	reader := &cancelAfterReadReader{cancel: cancel}
+	if _, err := readObjectStreamBoundedContext(ctx, reader, 1024); !errors.Is(err, context.Canceled) {
+		t.Fatalf("bounded decode error = %v, want context.Canceled", err)
+	}
+	if !reader.read {
+		t.Fatal("reader was not consumed before cancellation")
+	}
+}
+
+func TestDecodeObjectStreamDataContextRejectsCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	stream := Stream{Data: []byte("payload")}
+	if _, err := decodeObjectStreamDataContext(ctx, stream, 1024); !errors.Is(err, context.Canceled) {
+		t.Fatalf("decode error = %v, want context.Canceled", err)
 	}
 }
