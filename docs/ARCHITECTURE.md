@@ -843,3 +843,9 @@ one generated segment per retained vertex and resolve the seam with modular
 indices; open contours resolve only interior vertices between adjacent segments.
 An inconsistent point/segment relationship is reported as an error instead of
 causing an index panic during rasterization.
+
+
+The rasterizer traverses closed and open joins in separate branches. Closed joins
+use only cyclic segment indices and are skipped for a single undirected segment;
+open joins are limited to interior vertices with an existing successor segment.
+This prevents topology-specific indexing from leaking across the two cases.
