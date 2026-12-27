@@ -109,12 +109,25 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			if supplementOffset == offset {
 				return XRefTable{}, fmt.Errorf("hybrid /XRefStm points to its own xref table")
 			}
-			supplement, err := ParseXRefAt(src, size, supplementOffset, opts)
+			// /XRefStm must point directly to an XRef stream. Do not call
+			// ParseXRefAt recursively here: nested classic tables could create
+			// an attacker-controlled recursion chain.
+			remaining := size - int64(supplementOffset)
+			readSize := opts.MaxSectionBytes
+			if remaining < readSize {
+				readSize = remaining
+			}
+			supplementData := make([]byte, int(readSize))
+			n, readErr := src.ReadAt(supplementData, int64(supplementOffset))
+			if readErr != nil && readErr != io.EOF {
+				return XRefTable{}, fmt.Errorf("read hybrid /XRefStm at %d: %w", supplementOffset, readErr)
+			}
+			if n < len(supplementData) && readErr == nil {
+				return XRefTable{}, io.ErrUnexpectedEOF
+			}
+			supplement, err := ParseXRefStream(supplementData[:n], opts.Table)
 			if err != nil {
 				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
-			}
-			if supplement.TrailerOffset != 0 {
-				return XRefTable{}, fmt.Errorf("trailer /XRefStm must point to an XRef stream")
 			}
 			for objectNumber, entry := range supplement.Entries {
 				if _, exists := table.Entries[objectNumber]; !exists {
