@@ -32,7 +32,20 @@ func ParseInlineFilters(dictionary syntax.Dictionary) ([]content.Filter, error) 
 		values[canonical] = value
 	}
 	filterValue, hasFilter := values["Filter"]
-	if !hasFilter { return nil, nil }
+	paramsValue, hasParams := values["DecodeParms"]
+	if !hasFilter {
+		if hasParams {
+			switch value := paramsValue.(type) {
+			case syntax.Null:
+				// A null DecodeParms value is a no-op when there is no filter.
+			case syntax.Dictionary, syntax.Array:
+				return nil, fmt.Errorf("inline image DecodeParms requires a Filter")
+			default:
+				return nil, fmt.Errorf("inline image DecodeParms must be a dictionary, null, or array")
+			}
+		}
+		return nil, nil
+	}
 	var names []syntax.Name
 	switch value := filterValue.(type) {
 	case syntax.Name:
@@ -53,7 +66,6 @@ func ParseInlineFilters(dictionary syntax.Dictionary) ([]content.Filter, error) 
 		if err != nil { return nil, fmt.Errorf("inline image Filter[%d]: %w", index, err) }
 		filters[index].Name = canonical
 	}
-	paramsValue, hasParams := values["DecodeParms"]
 	if !hasParams { return filters, nil }
 	params := make([]syntax.Object, len(filters))
 	switch value := paramsValue.(type) {
