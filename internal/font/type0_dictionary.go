@@ -76,6 +76,9 @@ func ParseType0FontDictionary(dict syntax.Dictionary, opts Type0FontDictionaryOp
 			return nil, err
 		}
 		toUnicode, err = ParseCMap(data, opts.CMap)
+		if err == nil && toUnicode.BaseName() != "" {
+			err = fmt.Errorf("ToUnicode CMap usecmap base %q is unresolved", toUnicode.BaseName())
+		}
 		if err != nil {
 			return nil, fmt.Errorf("parse ToUnicode CMap: %w", err)
 		}
