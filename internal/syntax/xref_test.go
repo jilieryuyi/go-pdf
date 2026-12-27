@@ -3,6 +3,7 @@ package syntax
 import (
 	"bytes"
 	"compress/zlib"
+	"errors"
 	"fmt"
 	"testing"
 )
@@ -117,4 +118,32 @@ func TestParseXRefAtRecognizesXRefStream(t *testing.T) {
 	if got.Offset != offset {
 		t.Fatalf("xref offset=%d, want %d", got.Offset, offset)
 	}
+}
+
+
+func TestXRefBudgetErrorsPreserveResourceLimit(t *testing.T) {
+	t.Run("classic entries", func(t *testing.T) {
+		src := []byte("xref\n0 2\n0000000000 65535 f\n0000000001 00000 n\ntrailer << /Size 2 >>")
+		_, err := ParseXRefTable(src, XRefOptions{MaxEntries: 1})
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("classic xref error = %v, want ErrResourceLimit", err)
+		}
+	})
+	t.Run("stream entries", func(t *testing.T) {
+		raw := []byte{1, 0, 0, 0, 42, 0, 0, 1, 0, 0, 0, 43, 0, 0}
+		src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 2 /W [1 4 2] /Length %d >> stream\n", len(raw)))
+		src = append(src, raw...)
+		src = append(src, []byte("\nendstream endobj")...)
+		_, err := ParseXRefStream(src, XRefOptions{MaxEntries: 1})
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("xref stream error = %v, want ErrResourceLimit", err)
+		}
+	})
+	t.Run("revision chain", func(t *testing.T) {
+		data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\n")
+		_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{MaxRevisions: 1})
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("revision chain error = %v, want ErrResourceLimit", err)
+		}
+	})
 }
