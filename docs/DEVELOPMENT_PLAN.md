@@ -2856,3 +2856,15 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 新增 `PageContentStreamInfo` 和 `PageContentStream`，逐个暴露编码后原始内容流的长度、Filter 名称和字节副本；不在该 API 中隐式解码或拼接内容流，避免一次性加载整页内容。
 - 新增测试覆盖资源继承、内容流读取和返回值防御性复制。
 - 尚未运行 gofmt、go test、race、vet；GitHub Actions 目前仍需等待 Runner 启动。
+
+
+---
+
+## 63. Bounded content-stream operator parser
+
+- 新增 `internal/content`，复用 syntax Lexer 将已解码内容流解析为有序 Operator 记录，保留操作符名称、操作数对象和源字节偏移。
+- 支持 Number、Name、String、Boolean、Null、嵌套 Array 和 Dictionary 操作数；保留未知操作符，便于后续兼容扩展。
+- 设置 Token 字节数、对象嵌套深度、单操作操作数数量和总操作数数量上限；拒绝悬空操作数、重复字典键和结构不完整的对象。
+- 遇到 BI 内联图像时明确返回不支持错误，避免把任意二进制图像数据错误地当成普通词法 token。
+- 当前 parser 接收已解码字节，不负责 Filter 解码、多个 Contents 流连接、图形状态解释或绘制；新增单元测试覆盖基本操作、嵌套操作数、边界和拒绝路径。
+- 测试仍需由可用 Go 环境执行；GitHub Actions 当前排队未启动。
