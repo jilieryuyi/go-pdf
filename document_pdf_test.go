@@ -521,6 +521,13 @@ func TestPageInfoDisplaySizeAppliesCropUserUnitAndRotation(t *testing.T) {
 
 func TestOpenPDFReadsPageLocalUserUnit(t *testing.T) {
 	data := minimalPDFForOpenTestWithUserUnit(2)
+	xrefOffset, err := syntax.LocateStartXRef(bytes.NewReader(data), int64(len(data)), 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if xrefOffset+4 > uint64(len(data)) || string(data[int(xrefOffset):int(xrefOffset+4)]) != "xref" {
+		t.Fatalf("startxref offset %d does not point to classic xref table", xrefOffset)
+	}
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -578,8 +585,8 @@ func TestPageCoordinateTransforms(t *testing.T) {
 		{0, geometry.Point{X: 610, Y: 20}, geometry.Point{X: 1200, Y: 1600}},
 		{90, geometry.Point{X: 10, Y: 20}, geometry.Point{X: 0, Y: 0}},
 		{90, geometry.Point{X: 610, Y: 820}, geometry.Point{X: 1600, Y: 1200}},
-		{180, geometry.Point{X: 610, Y: 820}, geometry.Point{X: 0, Y: 0}},
-		{180, geometry.Point{X: 10, Y: 20}, geometry.Point{X: 1200, Y: 1600}},
+		{180, geometry.Point{X: 610, Y: 820}, geometry.Point{X: 0, Y: 1600}},
+		{180, geometry.Point{X: 10, Y: 20}, geometry.Point{X: 1200, Y: 0}},
 		{270, geometry.Point{X: 610, Y: 820}, geometry.Point{X: 0, Y: 0}},
 		{270, geometry.Point{X: 10, Y: 20}, geometry.Point{X: 1600, Y: 1200}},
 	}
