@@ -1407,3 +1407,12 @@ segment. Format 12 validates its reserved field, exact group payload length,
 bounded group count, ordered scalar-value ranges, and excludes UTF-16 surrogate
 code points. These checks reject malformed mappings before glyph lookup and
 keep Format 12 allocation bounded independently of the source table size.
+
+## Simple-font ToUnicode decode ownership
+
+A parsed `SimpleFontResource` retains its document-resolved `/ToUnicode` CMap.
+`DecodeCodes` uses that retained map whenever the caller does not supply an
+explicit CMap, so resource-level parsing and text decoding cannot silently
+diverge. An explicit argument remains an intentional per-call override.
+Unicode lookup still falls back to the effective glyph-name encoding only when
+the selected ToUnicode map has no mapping for the source byte.
