@@ -204,3 +204,12 @@ passes encoded bytes to the content parser.
 Document.DecodePageContents decodes each stream in a page's Contents array in
 order and inserts a newline between streams. The total concatenated output is
 bounded by the caller's byte budget; each stream is decoded independently.
+
+## Public page content operation API
+
+Document.ParsePageContents composes bounded Contents-array decoding with the
+content operator parser and converts internal syntax objects into public
+ContentValue records. The public representation preserves raw Name/String bytes
+and supports nested arrays and dictionaries without exposing internal package
+types. ContentParseOptions controls decoded bytes, token size, nesting, operand,
+object, and operation limits.
