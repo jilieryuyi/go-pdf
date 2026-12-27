@@ -11,12 +11,12 @@ import (
 )
 
 func TestPathPaintFlattenImplicitlyClosesFillContours(t *testing.T) {
-	path:=PathPaint{Fill:true,Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{1,2}}},{Kind:PathLine,Points:[3]geometry.Point{{5,2}}}}}
+	path:=PathPaint{Fill:true,Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{X: 1, Y: 2}}},{Kind:PathLine,Points:[3]geometry.Point{{X: 5, Y: 2}}}}}
 	got,err:=path.Flatten(0.1,10);if err!=nil{t.Fatal(err)}
 	if len(got.Contours)!=1||!got.Contours[0].Closed{t.Fatalf("fill contour was not implicitly closed: %#v",got)}
 }
 func TestDisplayListFromPathsBuildsBoundsAndPaintSemantics(t *testing.T) {
-	paths:=[]PathPaint{{Stroke:true,Fill:true,EvenOdd:true,Clip:true,ClipEvenOdd:true,Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{2,3}}},{Kind:PathLine,Points:[3]geometry.Point{{12,23}}}}}}
+	paths:=[]PathPaint{{Stroke:true,Fill:true,EvenOdd:true,Clip:true,ClipEvenOdd:true,Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{X: 2, Y: 3}}},{Kind:PathLine,Points:[3]geometry.Point{{X: 12, Y: 23}}}}}}
 	got,err:=displayListFromPaths(paths,0.1,10);if err!=nil{t.Fatal(err)}
 	if got.Len()!=1{t.Fatalf("command count = %d",got.Len())}
 	cmd:=got.Commands[0]
@@ -26,16 +26,16 @@ func TestDisplayListFromPathsBuildsBoundsAndPaintSemantics(t *testing.T) {
 	if !cmd.Path.Contours[0].Closed{t.Fatal("clipping contour must be implicitly closed")}
 }
 func TestDisplayListFromPathsRejectsInvalidFlattenOptions(t *testing.T) {
-	paths:=[]PathPaint{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{0,0}}}}}}
+	paths:=[]PathPaint{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{X: 0, Y: 0}}}}}}
 	if _,err:=displayListFromPaths(paths,0,10);err==nil{t.Fatal("expected invalid tolerance error")}
 }
 func TestDisplayListBoundsIncludeBezierControlHull(t *testing.T) {
-	path:=PathPaint{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{0,0}}},{Kind:PathCurve,Points:[3]geometry.Point{{0,10},{10,10},{10,0}}}}}
+	path:=PathPaint{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{X: 0, Y: 0}}},{Kind:PathCurve,Points:[3]geometry.Point{{X: 0, Y: 10},{X: 10, Y: 10},{X: 10, Y: 0}}}}}
 	got,err:=displayListFromPaths([]PathPaint{path},0.5,1024);if err!=nil{t.Fatal(err)}
 	if got.Commands[0].Bounds.Max.Y!=10{t.Fatalf("curve control hull not included in bounds: %#v",got.Commands[0].Bounds)}
 }
 func TestDisplayListAppliesCumulativeClipPointQueries(t *testing.T) {
-	paths:=[]PathPaint{{Fill:true,Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{0,0}}},{Kind:PathLine,Points:[3]geometry.Point{{20,0}}},{Kind:PathLine,Points:[3]geometry.Point{{20,20}}},{Kind:PathLine,Points:[3]geometry.Point{{0,20}}},{Kind:PathClose}},ActiveClips:[]PathClipRegion{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{0,0}}},{Kind:PathLine,Points:[3]geometry.Point{{10,0}}},{Kind:PathLine,Points:[3]geometry.Point{{10,10}}},{Kind:PathLine,Points:[3]geometry.Point{{0,10}}},{Kind:PathClose}}}}}}
+	paths:=[]PathPaint{{Fill:true,Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{X: 0, Y: 0}}},{Kind:PathLine,Points:[3]geometry.Point{{X: 20, Y: 0}}},{Kind:PathLine,Points:[3]geometry.Point{{X: 20, Y: 20}}},{Kind:PathLine,Points:[3]geometry.Point{{X: 0, Y: 20}}},{Kind:PathClose}},ActiveClips:[]PathClipRegion{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{X: 0, Y: 0}}},{Kind:PathLine,Points:[3]geometry.Point{{X: 10, Y: 0}}},{Kind:PathLine,Points:[3]geometry.Point{{X: 10, Y: 10}}},{Kind:PathLine,Points:[3]geometry.Point{{X: 0, Y: 10}}},{Kind:PathClose}}}}}}
 	list,err:=displayListFromPaths(paths,0.1,100);if err!=nil{t.Fatal(err)}
 	path:=list.Commands[0].Path
 	if len(path.ActiveClips)!=1{t.Fatalf("active clip count=%d",len(path.ActiveClips))}
@@ -43,7 +43,7 @@ func TestDisplayListAppliesCumulativeClipPointQueries(t *testing.T) {
 	if path.ContainsVisibleFillPoint(geometry.Point{X: 15, Y: 15}){t.Fatal("point outside active clip must be clipped")}
 }
 func TestDisplayListExpandsBoundsForStrokeAndPreservesStyle(t *testing.T) {
-	path:=PathPaint{Stroke:true,StrokeStyle:StrokeStyle{Width:4,Cap:1,Join:0,MiterLimit:3,Dash:[]float64{2,1},DashPhase:1},Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{0,0}}},{Kind:PathLine,Points:[3]geometry.Point{{10,0}}}}}
+	path:=PathPaint{Stroke:true,StrokeStyle:StrokeStyle{Width:4,Cap:1,Join:0,MiterLimit:3,Dash:[]float64{2,1},DashPhase:1},Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{{X: 0, Y: 0}}},{Kind:PathLine,Points:[3]geometry.Point{{X: 10, Y: 0}}}}}
 	list,err:=displayListFromPaths([]PathPaint{path},0.1,100);if err!=nil{t.Fatal(err)}
 	cmd:=list.Commands[0]
 	if cmd.Bounds.Min!=(geometry.Point{X: -6, Y: -6})||cmd.Bounds.Max!=(geometry.Point{X: 16, Y: 6}){t.Fatalf("stroke-expanded bounds=%#v",cmd.Bounds)}
@@ -87,7 +87,7 @@ func TestDisplayListFromPathsAttachesPageTransformWithoutMutatingGeometry(t *tes
 	}
 	got := command.Transform.Transform(command.Path.Contours[0].Points[0])
 	if got != (geometry.Point{X: 0, Y: 40}) {
-		t.Fatalf("display point = %#v, want {0, 40}", got)
+		t.Fatalf("display point = %#v, want {X: 0, Y: 40}", got)
 	}
 }
 
@@ -179,7 +179,7 @@ func TestPageGlyphOutlineTransformComposesTextAndGraphicsMatrices(t *testing.T) 
 	point := geometry.Point{X: 4, Y: 6}
 	transformed := geometry.Point{X: got.A*point.X + got.C*point.Y + got.E, Y: got.B*point.X + got.D*point.Y + got.F}
 	if transformed != (geometry.Point{X: 5, Y: 25}) {
-		t.Fatalf("transformed outline point = %#v, want {5,25}", transformed)
+		t.Fatalf("transformed outline point = %#v, want {X: 5, Y: 25}", transformed)
 	}
 }
 
