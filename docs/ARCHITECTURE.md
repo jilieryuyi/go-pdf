@@ -1200,3 +1200,6 @@ intersection overflow/underflow while preserving boundary-inclusive behavior.
 
 
 The fill orientation predicate normalizes all finite input coordinates by their largest magnitude before subtraction, then normalizes the resulting deltas before evaluating the determinant. The zero-area contour predicate uses the same coordinate-first strategy. This avoids overflow for opposite-sign finite extremes and retains scale-relative handling of tiny geometry.
+
+
+The fill predicate uses half-open Y intervals for scan-ray crossings: horizontal edges contribute no crossing, and a vertex shared by two edges is counted by at most one edge. Self-intersections are evaluated by the selected PDF fill rule (winding number for NonZero, crossing parity for EvenOdd). Boundary points, including self-intersection points, remain inside by the documented boundary-inclusive contract.
