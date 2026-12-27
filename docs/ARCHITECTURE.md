@@ -223,3 +223,8 @@ The initial page-scoped interpreter applies `q` (save), `Q` (restore), and `cm`
 (matrix concatenation). Each event records the post-operation CTM and stack depth.
 The stack is bounded independently through `MaxGraphicsStateDepth`. Path construction,
 clipping, text state, and painting operators remain later stages.
+
+
+The graphics-state interpreter tracks line width, cap/join styles, miter limit, dash
+pattern and phase, rendering intent, flatness, and stroke adjustment in addition to CTM.
+The full state (including a defensive copy of the dash array) is saved/restored by q/Q.
