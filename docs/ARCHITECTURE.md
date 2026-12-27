@@ -571,3 +571,5 @@ default user space to a backend target space. The compatibility
 `BuildPageDisplayListForDisplay` attaches the checked page transform. A
 backend must apply the command transform once, not rewrite the stored geometry
 and then apply it again.
+
+`DisplayToUserMatrix` preserves the legacy direct-inverse behavior; untrusted page geometry should use `DisplayToUserMatrixChecked`, which validates the page and reports inversion errors explicitly.
