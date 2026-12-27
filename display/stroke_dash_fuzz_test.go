@@ -60,6 +60,10 @@ func FuzzStrokeDashContoursProducesFiniteBoundedRuns(f *testing.F) {
 			t.Fatalf("run topology mismatch: %d runs, %d closed flags", len(runs), len(runClosed))
 		}
 
+		hasClosedSource := false
+		for _, isClosed := range closed {
+			hasClosedSource = hasClosedSource || isClosed
+		}
 		elements := 0
 		for i, run := range runs {
 			elements++ // returned contour descriptor
@@ -71,7 +75,7 @@ func FuzzStrokeDashContoursProducesFiniteBoundedRuns(f *testing.F) {
 				t.Fatalf("run %d has fewer than two points: %#v", i, run)
 			}
 			if runClosed[i] {
-				if !closedSourceHasClosedRun(contours, closed, run) {
+				if !hasClosedSource {
 					t.Fatalf("run %d is closed although no source contour is closed", i)
 				}
 				if samePoint(run[0], run[len(run)-1]) {
@@ -89,13 +93,4 @@ func FuzzStrokeDashContoursProducesFiniteBoundedRuns(f *testing.F) {
 			}
 		}
 	})
-}
-
-func closedSourceHasClosedRun(contours [][]geometry.Point, closed []bool, _ []geometry.Point) bool {
-	for i := range contours {
-		if closed[i] {
-			return true
-		}
-	}
-	return false
 }
