@@ -14,7 +14,7 @@ func TestTrueTypeCMapFormat4MapsBMPCharacters(t *testing.T) {
 	binary.BigEndian.PutUint16(data[16:18],0xffff)
 	binary.BigEndian.PutUint16(data[20:22],65)
 	binary.BigEndian.PutUint16(data[22:24],0xffff)
-	binary.BigEndian.PutUint16(data[24:26],uint16(int16(-64)))
+	binary.BigEndian.PutUint16(data[24:26],0xffc0)
 	binary.BigEndian.PutUint16(data[26:28],1)
 	cmap,err:=parseTrueTypeCMap4(data)
 	if err!=nil {t.Fatal(err)}
