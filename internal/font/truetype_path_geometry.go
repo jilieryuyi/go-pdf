@@ -74,11 +74,12 @@ func transformTrueTypePathPoint(point TrueTypePathPoint, m TrueTypePathTransform
 }
 
 func transformTrueTypeCoordinate(a, x, c, y, offset float64) float64 {
-	fused := math.FMA(a, x, math.FMA(c, y, offset))
-	if isFiniteTrueType(fused) {
-		return fused
-	}
-	const precision = 256
+	// Compute the complete affine coordinate before rounding. A nested FMA
+	// rounds the inner product-plus-offset first and can discard its residual
+	// even when the final result is finite (for example, equal large products
+	// with opposite signs). The full float64 exponent span, including exact
+	// products of subnormals and maximum finite values, fits in this precision.
+	const precision = 4352
 	var ax, cy, sum, translation big.Float
 	ax.SetPrec(precision).SetFloat64(a)
 	ax.Mul(&ax, new(big.Float).SetPrec(precision).SetFloat64(x))
