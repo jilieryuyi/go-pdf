@@ -904,3 +904,8 @@ The public document API now exposes `Document.PageType0Font` and its context-awa
 ## Type 0 page text interpretation
 
 \`Document.TracePageText\` interprets text objects for Type 0 page fonts and emits glyph records with decoded character identity, Unicode when available, CID/GID, user-space origin, transformed advance, writing mode, font size, and source operator offset. It implements \`BT\`/\`ET\`, \`Tf\`, \`Tc\`, \`Tw\`, \`Tz\`, \`TL\`, \`Ts\`, \`Tr\`, \`Tm\`, \`Td\`, \`TD\`, \`T*\`, \`Tj\`, and \`TJ\`. The interpreter is an extraction/layout primitive; it does not yet load embedded font outlines, apply text rendering modes to painting, or rasterize glyphs.
+
+
+### Vertical Type 0 glyph placement
+
+The text tracer keeps the text pen origin distinct from the vertical glyph origin derived from the CIDFont \`/W2\` or \`/DW2\` metrics. It applies vertical displacement and character spacing in the vertical direction, preserves the current text rendering mode on each glyph event, and checks transformed glyph coordinates for non-finite overflow. Horizontal spacing and horizontal scaling remain applied in horizontal writing mode.
