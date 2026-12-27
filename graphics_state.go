@@ -47,7 +47,7 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 	if maxDepth == 0 { maxDepth = 256 }
 	if maxDepth < 0 { return nil, wrapError(ErrInvalidInput, "graphics", "TracePageGraphicsState", fmt.Errorf("graphics-state depth cannot be negative")) }
 
-	state := graphicsState{ctm: geometry.Identity(), lineWidth: 1, miterLimit: 10}
+	state := graphicsState{ctm: geometry.Identity(), lineWidth: 1, miterLimit: 10, renderingIntent: "RelativeColorimetric", flatness: 1}
 	stack := make([]graphicsState, 0)
 	events := make([]GraphicsStateEvent, 0)
 	for _, operation := range operations {
@@ -111,7 +111,13 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 			state.dashPattern, state.dashPhase = pattern, phase
 		case "ri":
 			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentName { return nil, graphicsError(operation, "rendering intent requires one name") }
-			state.renderingIntent = string(operation.Operands[0].Bytes)
+			intent := string(operation.Operands[0].Bytes)
+			switch intent {
+			case "AbsoluteColorimetric", "RelativeColorimetric", "Saturation", "Perceptual":
+				state.renderingIntent = intent
+			default:
+				return nil, graphicsError(operation, "unsupported rendering intent")
+			}
 		case "i":
 			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
 			if values[0] < 0 || values[0] > 100 { return nil, graphicsError(operation, "flatness must be between 0 and 100") }
