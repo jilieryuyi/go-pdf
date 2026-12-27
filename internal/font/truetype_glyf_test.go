@@ -179,27 +179,22 @@ func TestParseTrueTypeGlyphRejectsMalformedSimpleGlyph(t *testing.T) {
 
 
 func TestParseTrueTypeGlyphRejectsTruncatedCoordinate(t *testing.T) {
-	data, metrics := makeLocaFixture(0, []byte{0,0,0,10,0,10,0,10}, 20)
+	// Short loca stores half-offsets: GID 0 spans 18 bytes while the
+	// glyph header and coordinate payload require the full 20-byte fixture.
+	data, metrics := makeLocaFixture(0, []byte{0, 0, 0, 9, 0, 10, 0, 10}, 20)
+	writeGlyphTableFixture(t, data, simpleGlyphFixture())
 	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	glyfTable, ok := sfnt.Table("glyf")
-	if !ok {
-		t.Fatal("glyf table missing from fixture")
-	}
-	copy(data[glyfTable.Offset:glyfTable.Offset+20], simpleGlyphFixture())
-	locaTable, ok := sfnt.Table("loca")
-	if !ok {
-		t.Fatal("loca table missing from fixture")
-	}
-	// Short loca stores half-offsets. Shorten only GID 0's end boundary;
-	// preserve subsequent boundaries so the index remains monotonic.
-	binary.BigEndian.PutUint16(data[locaTable.Offset+2:locaTable.Offset+4], 9)
-	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
-	if err != nil { t.Fatal(err) }
 	loca, err := ParseTrueTypeLoca(sfnt, metrics)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	start, end, ok := loca.GlyphRange(0)
+	if !ok || start != 0 || end != 18 {
+		t.Fatalf("truncated fixture glyph range = %d,%d,%v; want 0,18,true", start, end, ok)
+	}
 	if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{}); err == nil {
 		t.Fatal("expected truncated coordinate rejection")
 	}
