@@ -19,6 +19,7 @@ type Document struct {
 	closed bool
 	budget *Budget
 	mode ParseMode
+	pdfState *pdfState
 }
 
 // Open opens a random-access PDF source without reading the entire file.
