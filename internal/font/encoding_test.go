@@ -25,8 +25,15 @@ func TestGlyphNamePredefinedEncodings(t *testing.T) {
 }
 
 func TestGlyphNameUndefinedAndUnknown(t *testing.T) {
-	if got, ok := GlyphName(Standard, 0x80); ok || got != "" {
-		t.Fatalf("undefined Standard slot = %q, %v; want empty, false", got, ok)
+	for _, code := range []byte{0x80, 0x81, 0x8d, 0x8f, 0x90, 0x9d} {
+		if got, ok := GlyphName(Standard, code); ok || got != "" {
+			t.Fatalf("undefined Standard slot %#02x = %q, %v; want empty, false", code, got, ok)
+		}
+	}
+	for _, code := range []byte{0x81, 0x8d, 0x8f, 0x90, 0x9d} {
+		if got, ok := GlyphName(WinAnsi, code); ok || got != "" {
+			t.Fatalf("undefined WinAnsi slot %#02x = %q, %v; want empty, false", code, got, ok)
+		}
 	}
 	if got, ok := GlyphName(Encoding(255), 0x41); ok || got != "" {
 		t.Fatalf("unknown encoding = %q, %v; want empty, false", got, ok)
