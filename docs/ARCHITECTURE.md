@@ -1203,3 +1203,6 @@ The fill orientation predicate normalizes all finite input coordinates by their 
 
 
 The fill predicate uses half-open Y intervals for scan-ray crossings: horizontal edges contribute no crossing, and a vertex shared by two edges is counted by at most one edge. Self-intersections are evaluated by the selected PDF fill rule (winding number for NonZero, crossing parity for EvenOdd). Boundary points, including self-intersection points, remain inside by the documented boundary-inclusive contract.
+
+
+Fill rasterization passes fill and active-clip contours through the same boundary-inclusive point-in-path predicate. Repeated consecutive or closing vertices do not alter the represented polygon coverage; zero-area active clips contain no points and therefore exclude all fill samples. Geometry budgets are charged against original source descriptors and points before any polygon views are built.
