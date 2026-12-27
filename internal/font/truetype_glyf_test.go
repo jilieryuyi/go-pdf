@@ -176,7 +176,10 @@ func TestParseTrueTypeGlyphRejectsTruncatedCoordinate(t *testing.T) {
 	glyfOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12 + 8)
 	copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
 	locaOffset := uint32(12 + 6*16 + 54 + 32 + 36 + 12)
-	binary.BigEndian.PutUint16(data[locaOffset+2:locaOffset+4], 9) // glyph ends at byte 18
+	// Keep all following loca boundaries monotonic while shortening GID 0.
+	for offset := locaOffset + 2; offset < locaOffset+16; offset += 2 {
+		binary.BigEndian.PutUint16(data[offset:offset+2], 9)
+	}
 	sfnt, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil { t.Fatal(err) }
 	loca, err := ParseTrueTypeLoca(sfnt, metrics)
@@ -199,7 +202,13 @@ func TestParseTrueTypeGlyphRejectsCompositeAndBudgets(t *testing.T) {
 	if _, err := ParseTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphOptions{}); err == nil { t.Fatal("expected composite glyph to be deferred") }
 
 	data, metrics = makeLocaFixture(0, []byte{0,10,10,10,10,10,10,10}, 20)
-	copy(data[glyfOffset:glyfOffset+20], simpleGlyphFixture())
+	// Resolve the table offset from the parsed directory instead of duplicating
+	// the fixture's table-layout arithmetic.
+	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
+	if err != nil { t.Fatal(err) }
+	glyfTable, ok := sfnt.Table("glyf")
+	if !ok { t.Fatal("glyf table missing from fixture") }
+	copy(data[glyfTable.Offset:glyfTable.Offset+20], simpleGlyphFixture())
 	sfnt, err = ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{})
 	if err != nil { t.Fatal(err) }
 	loca, err = ParseTrueTypeLoca(sfnt, metrics)
