@@ -228,11 +228,17 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		bounds, ok := transformed.Bounds()
 		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
 		if !ok { bounds = font.TrueTypePathBounds{MinX:event.DeviceGlyphOrigin.X, MinY:event.DeviceGlyphOrigin.Y, MaxX:event.DeviceGlyphOrigin.X, MaxY:event.DeviceGlyphOrigin.Y} }
+		strokeWidth, dashPattern, dashPhase, strokeStateErr := pageGlyphStrokeStyle(event)
+		if strokeStateErr != nil {
+			return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d stroke state: %w", eventIndex, strokeStateErr))
+		}
 		glyph := &display.Glyph{
 			FontResource: event.FontResource, Code: append([]byte(nil), event.Glyph.Code...),
 			CID: event.Glyph.CID, GID: event.Glyph.GID, Unicode: event.Glyph.Unicode, HasUnicode: event.Glyph.HasUnicode,
 			FontSize: event.FontSize, WritingMode: event.WritingMode, RenderingMode: event.RenderingMode,
 			Fill: fill, Stroke: stroke,
+			StrokeWidth: strokeWidth, LineCap: event.LineCap, LineJoin: event.LineJoin,
+			MiterLimit: event.MiterLimit, DashPattern: dashPattern, DashPhase: dashPhase,
 			Segments: make([]display.GlyphSegment, len(transformed.Segments)),
 		}
 		for i, segment := range transformed.Segments {
@@ -244,6 +250,28 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 	return list, nil
 }
 
+
+// pageGlyphStrokeStyle maps the active PDF line state into the page-user-space
+// coordinate system used by the transformed glyph outline.
+func pageGlyphStrokeStyle(event TextGlyphEvent) (float64, []float64, float64, error) {
+	scale := matrixMaxScale(event.CTM)
+	if !finite(scale) || scale < 0 {
+		return 0, nil, 0, fmt.Errorf("graphics CTM has an invalid stroke scale")
+	}
+	width := event.StrokeWidth * scale
+	phase := event.DashPhase * scale
+	if !finite(width) || !finite(phase) {
+		return 0, nil, 0, fmt.Errorf("transformed stroke width or dash phase overflows")
+	}
+	dash := make([]float64, len(event.DashPattern))
+	for i, value := range event.DashPattern {
+		dash[i] = value * scale
+		if !finite(dash[i]) {
+			return 0, nil, 0, fmt.Errorf("transformed dash entry %d overflows", i)
+		}
+	}
+	return width, dash, phase, nil
+}
 
 func appendInvisibleTextCommand(list *display.List, event TextGlyphEvent, pageTransform geometry.Matrix) {
 	glyph := &display.Glyph{
