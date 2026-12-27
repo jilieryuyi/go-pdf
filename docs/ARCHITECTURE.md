@@ -1706,3 +1706,26 @@ this structurally inconsistent combination with an error before indexing the
 per-filter parameter slice. A null DecodeParms value remains a no-op when no
 filter is present. This keeps malformed input on the normal error path rather
 than allowing a runtime panic.
+
+### Page Image XObject decoding
+
+`Document.DecodePageImageXObject` resolves a named page `/XObject`
+resource to an indirect stream, verifies `/Subtype /Image`, and decodes the
+currently supported Flate, LZW, RunLength, ASCIIHex, and ASCII85 filter chain
+using the document's decoded-byte reservation. It resolves only the image
+metadata fields needed by the current pixel pipeline; it deliberately does not
+expand unrelated entries such as `/SMask` into memory. Reference traversal,
+metadata copies, encoded stream bytes, sample bytes, and final RGBA bytes have
+separate caller-configurable limits. The returned RGBA slice is caller-owned.
+
+The current XObject path supports DeviceGray, DeviceRGB, DeviceCMYK, and
+Indexed sample conversion. It explicitly rejects image masks, color-key or
+explicit `/Mask`, soft-mask `/SMask`, named resource color spaces, and
+unsupported codecs rather than silently rendering incomplete transparency or
+color. It returns decoded pixels but does not yet interpret the content-stream
+`Do` operator, image placement matrix, interpolation, or emit a
+`KindImage` display command; those remain the next integration boundary.
+
+The shared stream DecodeParms parser now also honors LZW `/EarlyChange`
+(only 0 or 1), matching the existing LZW decoder option rather than silently
+using the default when a file explicitly selects the alternate value.
