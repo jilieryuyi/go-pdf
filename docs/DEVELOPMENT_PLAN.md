@@ -3971,3 +3971,15 @@ No source implementation is considered integrated merely because it appears in t
 - 当前数据源按 Unicode 码点反向列出字形名，转换后按 glyph name 排序；数据中名称唯一、码点均为有效 Unicode scalar。此表不声称覆盖 Adobe Glyph List For New Fonts 的全部多码点别名；多码点序列由 `uni` 与下划线算法表达。
 - 验收：标准名称、Zapf 名称、后缀、复合名称、BMP/补充平面算法名称、代理项异常和资源边界测试；完整测试与 CI 验证后标记完成。
 - 状态：实现已提交；等待完整测试和 CI 验证。
+
+
+## 184. CMap 基础解析与紧凑映射模型
+
+- 在 `internal/font` 建立独立 CMap 层，不依赖字体对象或渲染器；以 PDF 字节代码为键，明确区分 codespace、Unicode 映射和 CID 映射。
+- 首批支持 codespacerange、bfchar、bfrange（顺序目标与数组目标）、cidchar、cidrange；UTF-16BE 目标校验代理项，拒绝奇数字节长度、孤立代理项及越界 CID。
+- 区间映射保留为有序范围记录，不按范围长度展开 map；仅 bfrange 显式数组按 MaxArrayItems 展开。输入、条目数、源代码长度、数组长度均设上限。
+- 提供 codespace 匹配、最长代码读取、Unicode 查找、CID 查找及防御性 codespace 副本；未知代码和未命中映射显式返回 false。
+- usecmap 目前仅记录 BaseName，不隐式解析外部/预定义基表；递归解析、基表合并、垂直 CMap 语义和预定义 CMap 数据列为后续阶段，避免不受控递归和错误宣称完整支持。
+- 迁移来源仅用于核对语法行为；实现为本项目独立代码，不复制参考仓库 CMap 对象模型。当前阶段不引入新的第三方数据集或依赖。
+- 验收覆盖单/双字节 codespace、最长匹配、bfchar/bfrange、CID 映射、补充平面 Unicode、畸形代理项、重叠范围、块计数不匹配和资源上限。
+- 状态：实现已提交；待完整测试与 CI 验证。
