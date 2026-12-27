@@ -4502,3 +4502,12 @@ No source implementation is considered integrated merely because it appears in t
 - Add fill-contour and active-clip regressions that verify destination failure atomicity.
 - Add a bounded fuzz target for finite contour geometry, optional active clips, and deterministic repeat rasterization.
 - Status: implementation, regression tests, fuzz target, and documentation committed. Go execution remains pending in a Go-enabled checkout.
+
+
+### 236. Ignore zero-area fill contours
+
+- Make point-in-path skip contours with fewer than three non-collinear vertices, including collinear contours with three or more entries and contours made only from repeated vertices.
+- Scale coordinate differences before cross-product tests to avoid overflow while detecting non-degenerate geometry.
+- Preserve boundary-inclusive behavior for non-degenerate contours and both PDF fill rules.
+- Add geometry-level tests for collinear/repeated contours and large finite non-degenerate input, plus a display raster regression.
+- Status: implementation, tests, and documentation committed. The user's full-suite pass report predates this batch; Go execution remains pending.
