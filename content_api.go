@@ -52,7 +52,8 @@ type ContentOperation struct {
 // Inline images are rejected until a binary-aware inline-image parser exists.
 func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([]ContentOperation, error) {
 	maxDecoded := opts.MaxDecodedBytes
-	if maxDecoded <= 0 { maxDecoded = 64 << 20 }
+	if maxDecoded < 0 { return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("decoded-byte budget cannot be negative")) }
+	if maxDecoded == 0 { maxDecoded = 64 << 20 }
 	decoded, err := d.DecodePageContents(pageIndex, maxDecoded)
 	if err != nil { return nil, err }
 	operations, err := content.Parse(decoded, content.Options{
