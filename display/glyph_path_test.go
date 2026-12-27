@@ -91,3 +91,79 @@ func TestGlyphFlattenSupportsMultipleContours(t *testing.T) {
 		t.Fatalf("multi-contour result = %#v", path.Contours)
 	}
 }
+
+func TestGlyphFlattenWithOptionsCarriesStrokeGraphicsState(t *testing.T) {
+	glyph := &Glyph{Stroke: true, Segments: []GlyphSegment{
+		{Kind: GlyphMove, End: geometry.Point{X: 0, Y: 0}},
+		{Kind: GlyphLine, End: geometry.Point{X: 10, Y: 0}},
+		{Kind: GlyphClose},
+	}}
+	dash := []float64{3, 2}
+	path, err := glyph.FlattenWithOptions(GlyphPathOptions{
+		Tolerance: 0.1, MaxSegments: 16,
+		StrokeWidth: 2.5, LineCap: LineCapRound, LineJoin: LineJoinBevel,
+		MiterLimit: 4, DashPattern: dash, DashPhase: 1.25,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !path.Stroke || path.StrokeWidth != 2.5 || path.LineCap != LineCapRound ||
+		path.LineJoin != LineJoinBevel || path.MiterLimit != 4 || path.DashPhase != 1.25 {
+		t.Fatalf("stroke graphics state was not preserved: %#v", path)
+	}
+	if len(path.DashPattern) != 2 || path.DashPattern[0] != 3 || path.DashPattern[1] != 2 {
+		t.Fatalf("dash pattern was not copied: %v", path.DashPattern)
+	}
+	dash[0] = 99
+	if path.DashPattern[0] != 3 {
+		t.Fatal("flattened path retained caller-owned dash storage")
+	}
+}
+
+func TestGlyphFlattenWithOptionsRejectsInvalidStrokeState(t *testing.T) {
+	glyph := &Glyph{Stroke: true, Segments: []GlyphSegment{
+		{Kind: GlyphMove, End: geometry.Point{X: 0, Y: 0}},
+		{Kind: GlyphLine, End: geometry.Point{X: 1, Y: 0}},
+		{Kind: GlyphClose},
+	}}
+	tests := []struct {
+		name string
+		mutate func(*GlyphPathOptions)
+	}{
+		{"zero width", func(o *GlyphPathOptions) { o.StrokeWidth = 0 }},
+		{"negative width", func(o *GlyphPathOptions) { o.StrokeWidth = -1 }},
+		{"invalid cap", func(o *GlyphPathOptions) { o.LineCap = 99 }},
+		{"invalid join", func(o *GlyphPathOptions) { o.LineJoin = 99 }},
+		{"negative miter", func(o *GlyphPathOptions) { o.MiterLimit = -1 }},
+		{"nan dash phase", func(o *GlyphPathOptions) { o.DashPhase = math.NaN() }},
+		{"odd dash count", func(o *GlyphPathOptions) { o.DashPattern = []float64{1} }},
+		{"negative dash", func(o *GlyphPathOptions) { o.DashPattern = []float64{1, -1} }},
+		{"zero dash period", func(o *GlyphPathOptions) { o.DashPattern = []float64{0, 0} }},
+		{"infinite dash", func(o *GlyphPathOptions) { o.DashPattern = []float64{1, math.Inf(1)} }},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			options := GlyphPathOptions{Tolerance: 0.1, MaxSegments: 16, StrokeWidth: 1}
+			test.mutate(&options)
+			if _, err := glyph.FlattenWithOptions(options); err == nil {
+				t.Fatal("expected invalid stroke state to be rejected")
+			}
+		})
+	}
+}
+
+func TestGlyphFlattenWithOptionsDoesNotRequireStrokeStateForFillOnlyGlyph(t *testing.T) {
+	glyph := &Glyph{Fill: true, Segments: []GlyphSegment{
+		{Kind: GlyphMove, End: geometry.Point{X: 0, Y: 0}},
+		{Kind: GlyphLine, End: geometry.Point{X: 1, Y: 0}},
+		{Kind: GlyphClose},
+	}}
+	path, err := glyph.FlattenWithOptions(GlyphPathOptions{Tolerance: 0.1, MaxSegments: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !path.Fill || path.Stroke || path.StrokeWidth != 0 {
+		t.Fatalf("unexpected fill-only path state: %#v", path)
+	}
+}
+
