@@ -123,7 +123,7 @@ make check
 - `ParseIndirectObjectPrefix` 可从一个有界输入窗口解析单个间接对象，允许窗口中存在后续对象字节；原有 `ParseIndirectObject` 继续保持严格的尾随 token 检查。
 - `ObjectResolver` 根据合并后的传统 XRef 表，经 `io.ReaderAt` 读取对象，校验对象号和 generation 与 XRef entry 一致。
 - 单对象读取默认最多 16 MiB，缓存默认最多 4096 个对象；XRef entry map 在构造时复制，避免调用方随后修改索引影响解析器。
-- 当前缓存对象按只读约定返回；Stream.Data 指向解析器持有的读取窗口。
+- 当前缓存对象按只读约定返回；Resolver 在释放读取窗口预算前，将 Stream.Data 复制到长度精确的独立切片，避免缓存对象引用临时读取窗口。
 - 对象读取尚未连接 `Document.Open`；间接 /Length、超大 Stream 分块读取、对象流和 XRef Stream 仍待实现。
 
 
@@ -141,8 +141,8 @@ make check
 - `ResolverOptions.InitialReadBytes` 默认 4 KiB；解析窗口不足时按倍数增长，最大不超过 `MaxObjectBytes`（默认 16 MiB）及文件剩余长度。
 - 小对象在首次窗口内完成解析，不再为每个对象固定分配 16 MiB。
 - 每次扩容重新从对象绝对偏移调用 ReaderAt，成功后才缓存结果；失败窗口不会进入缓存。
-- Stream 的解析仍由声明的直接 `/Length` 决定边界，渐进窗口扩容后保留完整原始 Stream.Data，并将对象和 Stream 偏移转换为文件绝对偏移。
-- 窗口是有界缓冲策略，不等同于大型 Stream 的分块消费或零拷贝；解析期间的累计分配和最终 Stream.Data 常驻仍需后续优化。
+- Stream 的解析仍由声明的直接 `/Length` 决定边界；解析成功后将完整原始 Stream.Data 复制到长度精确的独立切片，再释放临时读取窗口，并将对象和 Stream 偏移转换为文件绝对偏移。
+- 窗口是有界缓冲策略，不等同于大型 Stream 的分块消费或零拷贝；复制期间读取窗口与 Stream payload 会短暂同时驻留，前者由并发读取预算约束，后者由对象缓存预算约束。
 
 
 ## Phase 1：Stream 数据绝对偏移一致性修复
@@ -350,7 +350,7 @@ allocation; it does not limit independent parsing work after each read returns.
 ResolverOptions.MaxConcurrentReadBytes defaults to 64 MiB and caps the aggregate
 size of buffers allocated for simultaneous source ReaderAt calls. The resolver
 reserves the requested window before allocating its buffer and releases the
-reservation after the synchronous read completes. The option is capped at 1 GiB;
+reservation only after parsing and detaching any retained Stream.Data. The option is capped at 1 GiB;
 a configured initial read window larger than the budget is rejected during
 construction, and a later progressive window that cannot fit the budget fails
 explicitly. This budget covers active source-I/O buffers; parsed objects and
