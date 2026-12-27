@@ -4191,3 +4191,14 @@ No source implementation is considered integrated merely because it appears in t
 - Enforce per-glyph byte, contour, point and instruction budgets; reject malformed flags, truncated streams, invalid endpoints and coordinate overflow.
 - Defer composite component resolution, transformations, recursion/cycle checks and path conversion to later stages.
 - Status: implementation and regression fixtures committed; local Go test execution remains pending.
+
+
+### 204. TrueType simple contour to quadratic path conversion
+
+- Normalize each simple glyph contour into independent move/line/quadratic/close path commands.
+- Apply TrueType contour start selection: first on-curve point, otherwise last on-curve point, otherwise the implied midpoint of the first and last off-curve points.
+- Insert implied on-curve midpoints between consecutive off-curve points, including wraparound at the contour boundary.
+- Preserve quadratic control points and half-unit implied coordinates without prematurely converting to cubic curves.
+- Validate contour endpoint ordering, point assignment, empty glyphs, single-point contours, and multiple contours.
+- Keep composite glyphs explicitly unsupported until bounded component expansion and transform semantics are implemented.
+- Status: implemented with focused contour conversion regression tests; renderer integration remains future work.
