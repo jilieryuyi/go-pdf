@@ -32,6 +32,11 @@ func TrueTypePreciseGlyphPath(glyph *TrueTypePreciseGlyph) (*TrueTypePath, error
 	if glyph.NumberOfContours < 0 || len(glyph.ContourEnds) != int(glyph.NumberOfContours) {
 		return nil, fmt.Errorf("TrueType precise glyph contour metadata does not match contour count")
 	}
+	for pointIndex, point := range glyph.Points {
+		if !isFiniteTrueType(point.X) || !isFiniteTrueType(point.Y) {
+			return nil, fmt.Errorf("TrueType precise point %d has a non-finite coordinate", pointIndex)
+		}
+	}
 	path := &TrueTypePath{Segments: make([]TrueTypePathSegment, 0, len(glyph.Points)+len(glyph.ContourEnds))}
 	start := 0
 	for contourIndex, endValue := range glyph.ContourEnds {
