@@ -453,7 +453,7 @@ func setContentFilterParam(filter *content.Filter, dict syntax.Dictionary, key s
 	raw, exists := dict[key]
 	if !exists { return nil }
 	number, ok := raw.(syntax.Number)
-	if !ok || math.Trunc(float64(number)) != float64(number) || number < 0 || number > syntax.Number(maxIntValue()) {
+	if !ok || math.Trunc(float64(number)) != float64(number) || number < 0 || number >= syntax.Number(maxIntValue()) {
 		return fmt.Errorf("DecodeParms /%s must be a non-negative integer", key)
 	}
 	switch key {
