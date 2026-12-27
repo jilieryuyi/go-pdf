@@ -3707,3 +3707,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Treat the degenerate closed contour as one undirected stroked edge with no endpoint caps and no artificial 180-degree joins.
 - Preserve cap-style independence for Butt, Round, and ProjectingSquare.
 - Keep the raster-level regression that exercises all three cap styles and verify the complete test suite.
+
+
+## 158. Bound closed-contour join iteration by generated segments
+
+- Iterate closed joins by the actual generated segment count rather than raw point count.
+- Ensure a closed two-point contour (represented by one undirected segment) has no synthetic joins and cannot index beyond the segment slice.
+- Preserve seam joins for ordinary closed contours with three or more points.
+- Keep regression coverage for the two-point cap-free contour and the multi-segment closed seam join.
