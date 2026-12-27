@@ -6,6 +6,7 @@ import (
 
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
 // BuildPageDisplayList builds path commands in PDF default user space.
@@ -168,4 +169,83 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:transform,Path:pathCopy})
 	}
 	return list,nil
+}
+
+
+// BuildPageTextDisplayList resolves Type 0 FontFile2 outlines for every traced
+// glyph and emits vector-preserving glyph commands in page user space. The
+// CTM and text matrix are baked into each outline exactly once. maxSegments
+// bounds the aggregate number of outline commands for the page; zero selects
+// a conservative default.
+func (d *Document) BuildPageTextDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int) (*display.List, error) {
+	return d.buildPageTextDisplayList(pageIndex, opts, expansion, maxSegments, geometry.Identity())
+}
+
+// BuildPageTextDisplayListForDisplay is the display-space counterpart. Glyph
+// outlines remain in page user space and Command.Transform carries the
+// checked page CropBox/Rotate/UserUnit transform.
+func (d *Document) BuildPageTextDisplayListForDisplay(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int) (*display.List, error) {
+	page, err := d.Page(pageIndex)
+	if err != nil { return nil, err }
+	transform, err := page.UserToDisplayMatrixChecked()
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayListForDisplay", err) }
+	return d.buildPageTextDisplayList(pageIndex, opts, expansion, maxSegments, transform)
+}
+
+func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix) (*display.List, error) {
+	if maxSegments < 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildPageTextDisplayList", fmt.Errorf("maximum glyph segment count cannot be negative")) }
+	if maxSegments == 0 { maxSegments = 1 << 20 }
+	if !finiteMatrix(pageTransform) { return nil, wrapError(ErrInvalidInput, "display", "BuildPageTextDisplayList", fmt.Errorf("page transform must be finite")) }
+	events, err := d.TracePageText(pageIndex, opts)
+	if err != nil { return nil, err }
+	list := &display.List{Commands: make([]display.Command, 0, len(events))}
+	resources := make(map[string]*font.Type0FontResource)
+	usedSegments := 0
+	for eventIndex, event := range events {
+		resource := resources[event.FontResource]
+		if resource == nil {
+			resource, err = d.PageType0Font(pageIndex, event.FontResource, opts.Font)
+			if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d font /%s: %w", eventIndex, event.FontResource, err)) }
+			resources[event.FontResource] = resource
+		}
+		resolved, _, resolveErr := resource.ResolveTrueTypeGlyph(event.Glyph.Code, event.FontSize, font.TrueTypePathPoint{}, expansion)
+		if resolveErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d CID %d: %w", eventIndex, event.Glyph.CID, resolveErr)) }
+		if resolved.Outline == nil || resolved.Outline.Path == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
+		segments := resolved.Outline.Path.Segments
+		if len(segments) > maxSegments-usedSegments { return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d", maxSegments)) }
+		usedSegments += len(segments)
+		combined := event.CTM.Mul(event.TextMatrix)
+		horizontalScale := 1.0
+		if event.WritingMode == 0 { horizontalScale = optsHorizontalScale(event) }
+		matrix := font.TrueTypePathTransform{
+			A: combined.A * horizontalScale, B: combined.B * horizontalScale,
+			C: combined.C, D: combined.D,
+			E: event.DeviceGlyphOrigin.X, F: event.DeviceGlyphOrigin.Y,
+		}
+		transformed, transformErr := resolved.Outline.Path.Transform(matrix)
+		if transformErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d transform: %w", eventIndex, transformErr)) }
+		bounds, ok := transformed.Bounds()
+		if !ok { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
+		glyph := &display.Glyph{
+			FontResource: event.FontResource, Code: append([]byte(nil), event.Glyph.Code...),
+			CID: event.Glyph.CID, GID: event.Glyph.GID, Unicode: event.Glyph.Unicode, HasUnicode: event.Glyph.HasUnicode,
+			FontSize: event.FontSize, WritingMode: event.WritingMode, RenderingMode: event.RenderingMode,
+			Fill: event.RenderingMode == 0 || event.RenderingMode == 2 || event.RenderingMode == 4 || event.RenderingMode == 6,
+			Stroke: event.RenderingMode == 1 || event.RenderingMode == 2 || event.RenderingMode == 5 || event.RenderingMode == 6,
+			Segments: make([]display.GlyphSegment, len(transformed.Segments)),
+		}
+		for i, segment := range transformed.Segments {
+			kind := display.GlyphSegmentKind(segment.Kind)
+			glyph.Segments[i] = display.GlyphSegment{Kind: kind, Control: geometry.Point{X: segment.Control.X, Y: segment.Control.Y}, End: geometry.Point{X: segment.End.X, Y: segment.End.Y}}
+		}
+		list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}, Transform: pageTransform, Glyph: glyph})
+	}
+	return list, nil
+}
+
+// TextTrace currently exposes the effective text matrix and CTM. Horizontal
+// scaling is retained separately on the event so outline geometry can apply
+// Tz without changing the text displacement a second time.
+func optsHorizontalScale(event TextGlyphEvent) float64 {
+	return event.HorizontalScale
 }
