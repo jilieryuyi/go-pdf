@@ -237,7 +237,7 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 		return IndirectObject{}, err
 	}
 	if endobj.Kind != TokenKeyword || string(endobj.Raw) != "endobj" {
-		return IndirectObject{}, fmt.Errorf("expected endobj at byte %d", endobj.Offset)
+		return IndirectObject{}, fmt.Errorf("expected endobj at byte %d: got kind=%d raw=%q", endobj.Offset, endobj.Kind, endobj.Raw)
 	}
 	if requireEOF {
 		eof, err := p.next()
