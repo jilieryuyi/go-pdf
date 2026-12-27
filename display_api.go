@@ -365,7 +365,11 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		}
 		list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}, Transform: pageTransform, Glyph: glyph, ContentOffset: event.Offset})
 		if glyph.Clip {
-			flattenedClip, clipErr := glyph.Flatten(0.1, maxSegments-usedClipSegments)
+			remainingClipSegments := maxSegments - usedClipSegments
+			if remainingClipSegments <= 0 {
+				return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
+			}
+			flattenedClip, clipErr := glyph.Flatten(0.1, remainingClipSegments)
 			if clipErr != nil {
 				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d text clip outline: %w", eventIndex, clipErr))
 			}
