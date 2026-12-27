@@ -4202,3 +4202,14 @@ No source implementation is considered integrated merely because it appears in t
 - Validate contour endpoint ordering, point assignment, empty glyphs, single-point contours, and multiple contours.
 - Keep composite glyphs explicitly unsupported until bounded component expansion and transform semantics are implemented.
 - Status: implemented with focused contour conversion regression tests; renderer integration remains future work.
+
+
+### 205. TrueType composite component record decoding
+
+- Parse component GID, continuation and instruction flags, and byte/word argument encodings.
+- Distinguish signed XY offsets from unsigned parent/child point indices.
+- Decode uniform scale, independent X/Y scale, and 2×2 F2Dot14 transforms.
+- Validate reserved/conflicting flags, component GID bounds, truncated arguments/transforms/instructions, and trailing data.
+- Bound glyph bytes, component records, and instruction bytes.
+- Preserve flags and raw placement semantics for the subsequent outline-expansion stage.
+- Status: component record parsing is implemented with focused tests; recursive expansion, point matching, transforms on actual points, and cycle/depth budgets remain future work.
