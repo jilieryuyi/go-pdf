@@ -499,3 +499,8 @@ OpenPDF uses OpenOptions.Mode when validating page-tree relationships. In Strict
 ## Parser resource-limit classification
 
 The syntax parser exposes `syntax.ErrResourceLimit` for configured parser budgets (nesting depth, object count, array elements, dictionary entries, and stream bytes). Wrapping layers preserve this sentinel. `OpenPDF` maps it to the public `ErrResourceLimit` code instead of reporting malformed input; syntax errors remain `ErrMalformedPDF`.
+
+
+## Object-stream resource-limit classification
+
+Object-stream member-count ceilings and decoded-byte ceilings are reported with `syntax.ErrResourceLimit`. The sentinel is preserved through bounded decompression and compressed-object parsing so callers can distinguish configured resource exhaustion from malformed object-stream metadata or unsupported filters.
