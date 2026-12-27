@@ -46,7 +46,7 @@ func (p *Parser) parse(depth int) (Object,error) {
 			second,e:=p.peek(0); if e!=nil{return nil,e}
 			third,e:=p.peek(1); if e!=nil{return nil,e}
 			if second.Kind==TokenNumber && third.Kind==TokenKeyword && string(third.Raw)=="R" && isIntegerToken(second) {
-				if tok.Number<0 || tok.Number>math.MaxUint32 || second.Number<0 || second.Number>math.MaxUint16 {
+				if tok.Number<=0 || tok.Number>math.MaxUint32 || second.Number<0 || second.Number>math.MaxUint16 {
 					return nil,fmt.Errorf("indirect reference out of range at byte %d",tok.Offset)
 				}
 				_,_=p.next(); _,_=p.next()
