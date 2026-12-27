@@ -4224,5 +4224,7 @@ No source implementation is considered integrated merely because it appears in t
 - Detect active-chain cycles and enforce independent recursion-depth, total component-instance, total point, per-glyph point/contour, glyph-byte, and instruction-byte budgets.
 - Reject invalid point matches and transformed coordinates outside the supported int16 design-unit representation.
 - Make expanded composite output directly consumable by the existing quadratic path converter.
-- Defer fractional transformed point retention, TrueType hint execution, USE_MY_METRICS integration, and direct PDF renderer painting. Composite glyph trailing alignment is restricted to a single zero byte, with positive and negative fixtures.
+- Defer fractional transformed point retention, TrueType hint execution, and direct PDF renderer painting. Composite glyph trailing alignment is restricted to a single zero byte, with positive and negative fixtures.
+- Add `ExpandTrueTypeGlyphWithMetrics` to resolve the unique `USE_MY_METRICS` component, including nested inheritance; retain the composite's own `hmtx` metric when no component is marked and reject multiple marked components.
+- Status: metric-aware API, bounded inheritance resolver, and regression fixtures committed; local execution remains unavailable in the GitHub-only editing session.
 - Status: implementation and focused fixtures committed; this change's Go test execution has not been run in the current remote-editing session.
