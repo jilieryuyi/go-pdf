@@ -45,21 +45,23 @@ func ContainsPath(contours [][]Point, p Point, rule FillRule) bool {
 			if pointOnSegment(p, a, b) {
 				return true
 			}
+			orientation := orientationSign(a, b, p)
 			if rule == FillRuleEvenOdd {
-				if (a.Y > p.Y) != (b.Y > p.Y) {
-					x := a.X + (p.Y-a.Y)*(b.X-a.X)/(b.Y-a.Y)
-					if x > p.X {
-						inside = !inside
-					}
+				// For a Y-straddling edge, the ray intersection lies to the
+				// right of p exactly when orientation has the same sign as
+				// the edge's Y direction. Avoid constructing the intersection
+				// coordinate, which can overflow for large finite geometry.
+				if (a.Y > p.Y) != (b.Y > p.Y) &&
+					((b.Y > a.Y && orientation > 0) || (b.Y < a.Y && orientation < 0)) {
+					inside = !inside
 				}
 				continue
 			}
-			cross := (b.X-a.X)*(p.Y-a.Y) - (p.X-a.X)*(b.Y-a.Y)
 			if a.Y <= p.Y {
-				if b.Y > p.Y && cross > 0 {
+				if b.Y > p.Y && orientation > 0 {
 					winding++
 				}
-			} else if b.Y <= p.Y && cross < 0 {
+			} else if b.Y <= p.Y && orientation < 0 {
 				winding--
 			}
 		}
@@ -71,12 +73,46 @@ func ContainsPath(contours [][]Point, p Point, rule FillRule) bool {
 }
 
 func pointOnSegment(p, a, b Point) bool {
-	cross := (p.X-a.X)*(b.Y-a.Y) - (p.Y-a.Y)*(b.X-a.X)
-	if cross != 0 {
+	if orientationSign(a, b, p) != 0 {
 		return false
 	}
 	return p.X >= math.Min(a.X,b.X) && p.X <= math.Max(a.X,b.X) &&
 		p.Y >= math.Min(a.Y,b.Y) && p.Y <= math.Max(a.Y,b.Y)
+}
+
+// orientationSign returns the sign of the oriented area (b-a)×(p-a).
+// Scaling coordinate differences before the determinant keeps both very
+// large and very small finite segments away from overflow and underflow.
+func orientationSign(a, b, p Point) int {
+	dx1, dy1 := b.X-a.X, b.Y-a.Y
+	dx2, dy2 := p.X-a.X, p.Y-a.Y
+	if math.IsInf(dx1, 0) || math.IsInf(dy1, 0) ||
+		math.IsInf(dx2, 0) || math.IsInf(dy2, 0) {
+		scale := math.Max(math.Max(math.Abs(a.X), math.Abs(a.Y)),
+			math.Max(math.Max(math.Abs(b.X), math.Abs(b.Y)),
+				math.Max(math.Abs(p.X), math.Abs(p.Y))))
+		if scale == 0 {
+			return 0
+		}
+		ax, ay := a.X/scale, a.Y/scale
+		dx1, dy1 = b.X/scale-ax, b.Y/scale-ay
+		dx2, dy2 = p.X/scale-ax, p.Y/scale-ay
+	}
+	deltaScale := math.Max(math.Max(math.Abs(dx1), math.Abs(dy1)),
+		math.Max(math.Abs(dx2), math.Abs(dy2)))
+	if deltaScale == 0 {
+		return 0
+	}
+	dx1, dy1 = dx1/deltaScale, dy1/deltaScale
+	dx2, dy2 = dx2/deltaScale, dy2/deltaScale
+	determinant := math.FMA(dx1, dy2, -dy1*dx2)
+	if determinant > 0 {
+		return 1
+	}
+	if determinant < 0 {
+		return -1
+	}
+	return 0
 }
 
 
