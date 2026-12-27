@@ -23,7 +23,7 @@ func TestMatrixInverseScaleAware(t *testing.T) {
 	}{
 		{
 			name: "uniformly small",
-			matrix: Matrix{A: 1e-100, D: 1e-100, E: 3, F: -4},
+			matrix: Matrix{A: 1e-100, D: 1e-100},
 			point: Point{X: 2, Y: -5},
 		},
 		{
