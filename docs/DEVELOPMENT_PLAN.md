@@ -3356,3 +3356,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Continue reserving Predictor output before allocation and release the reservation on all failure paths.
 - Add regression coverage proving parent-budget rejection occurs before Flate decoding begins.
 - Review the conservative reservation tradeoff against concurrent small-page workloads and keep per-call output limits distinct from document-wide transient capacity.
+
+
+## 117. Enforce document concurrency limits for page-content decoding
+
+- Acquire a document-scoped task slot before entering page-content decode operations, using the existing MaxConcurrentTasks budget.
+- Release the slot on every return path and ensure cancellation while waiting does not consume or leak a slot.
+- Preserve the existing synchronous API as a compatibility wrapper and add Context variants for callers that need cancellation while waiting for admission.
+- Acquire the slot before the Document read lock so queued tasks do not prevent Document.Close from obtaining exclusive lifecycle access.
+- Document that cancellation is admission-time only: once a synchronous decode has acquired its slot and started, the operation runs to completion.
+- Add tests for pre-canceled contexts, timed-out waiters, legacy API compatibility, and slot accounting after completion.
