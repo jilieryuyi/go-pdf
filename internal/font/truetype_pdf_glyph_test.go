@@ -88,3 +88,40 @@ func TestTrueTypePreciseGlyphToPDFRejectsMetricOverflow(t *testing.T) {
 		t.Fatal("expected non-finite converted metric rejection")
 	}
 }
+
+
+func TestTrueTypeFontProgramGlyphToPDFResolvesOutlineAndMetric(t *testing.T) {
+	sfnt, loca := makeExpansionFixture(t, simpleGlyphFixture(), nil, nil)
+	metrics := &TrueTypeMetrics{
+		Head: TrueTypeHead{UnitsPerEm: 1000},
+		Maxp: TrueTypeMaxp{NumGlyphs: 2},
+		long: []TrueTypeGlyphMetric{{AdvanceWidth: 500, LeftSideBearing: 25}},
+		bearings: []int16{10},
+	}
+	program := &TrueTypeFontProgram{SFNT: sfnt, Loca: loca, Metrics: metrics}
+	got, err := program.GlyphToPDF(0, 12, TrueTypePathPoint{X: 20, Y: 30}, TrueTypeGlyphExpansionOptions{})
+	if err != nil { t.Fatal(err) }
+	if got == nil || got.Path == nil || len(got.Path.Segments) == 0 {
+		t.Fatalf("resolved PDF glyph has no outline: %+v", got)
+	}
+	if math.Abs(got.AdvanceWidth-6) > 1e-12 || math.Abs(got.LeftSideBearing-0.3) > 1e-12 {
+		t.Fatalf("resolved PDF metrics = advance %v, bearing %v; want 6, 0.3", got.AdvanceWidth, got.LeftSideBearing)
+	}
+	if got.Path.Segments[0].End.X < 20 || got.Path.Segments[0].End.Y < 30 {
+		t.Fatalf("resolved outline was not translated to baseline: %+v", got.Path.Segments[0])
+	}
+}
+
+func TestTrueTypeFontProgramGlyphToPDFRejectsMissingIndexesAndInvalidGID(t *testing.T) {
+	if _, err := (*TrueTypeFontProgram)(nil).GlyphToPDF(0, 12, TrueTypePathPoint{}, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected nil program rejection")
+	}
+	sfnt, loca := makeExpansionFixture(t, simpleGlyphFixture(), nil, nil)
+	program := &TrueTypeFontProgram{
+		SFNT: sfnt, Loca: loca,
+		Metrics: &TrueTypeMetrics{Head: TrueTypeHead{UnitsPerEm: 1000}, Maxp: TrueTypeMaxp{NumGlyphs: 1}, long: []TrueTypeGlyphMetric{{AdvanceWidth: 500}}},
+	}
+	if _, err := program.GlyphToPDF(9, 12, TrueTypePathPoint{}, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected out-of-range GID rejection")
+	}
+}

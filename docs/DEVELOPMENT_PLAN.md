@@ -4761,3 +4761,11 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve unmapped/multi-scalar characters as explicitly lacking a GID; do not guess from the 8-bit character code.
 - Add cmap format 4/12 lookup and malformed-table regression tests.
 - Status: implementation and focused tests committed; full suite awaits execution.
+
+
+### 266. Resolve embedded TrueType glyph IDs into PDF-space outlines
+
+- Add a single font-program entry point that expands a GID (including bounded composite expansion), resolves the effective horizontal metric including USE_MY_METRICS, and converts the precise quadratic outline plus metrics into PDF user-space units at a supplied baseline.
+- Keep outline and advance scaling tied to unitsPerEm and font size; reject incomplete programs, invalid GIDs, malformed outlines, and non-finite transformations through existing validation paths.
+- Add integration-level font-package tests covering resolved contours, baseline translation, metric scaling, and invalid GIDs.
+- Status: implemented and committed; full suite awaits execution.

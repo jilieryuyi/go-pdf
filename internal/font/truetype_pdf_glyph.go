@@ -63,3 +63,28 @@ func TrueTypePreciseGlyphToPDF(
 		LeftSideBearing: leftSideBearing,
 	}, nil
 }
+
+
+// GlyphToPDF expands one glyph ID, resolves its effective horizontal metric,
+// and converts its outline into PDF user-space coordinates. Composite glyphs
+// are expanded with the same bounded precise-coordinate path used by the
+// lower-level outline APIs.
+func (p *TrueTypeFontProgram) GlyphToPDF(
+	gid uint16,
+	fontSize float64,
+	baseline TrueTypePathPoint,
+	opts TrueTypeGlyphExpansionOptions,
+) (*TrueTypePDFGlyph, error) {
+	if p == nil || p.SFNT == nil || p.Loca == nil || p.Metrics == nil {
+		return nil, fmt.Errorf("TrueType PDF glyph resolution requires a complete font program")
+	}
+	glyph, metric, err := ExpandTrueTypeGlyphPreciseWithMetrics(p.SFNT, p.Loca, p.Metrics, gid, opts)
+	if err != nil {
+		return nil, fmt.Errorf("expand TrueType glyph %d: %w", gid, err)
+	}
+	result, err := TrueTypePreciseGlyphToPDF(glyph, metric, p.Metrics.Head.UnitsPerEm, fontSize, baseline)
+	if err != nil {
+		return nil, fmt.Errorf("convert TrueType glyph %d to PDF: %w", gid, err)
+	}
+	return result, nil
+}
