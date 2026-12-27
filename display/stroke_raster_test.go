@@ -72,6 +72,36 @@ func TestRasterizePathStrokeMaskHairlineUsesTargetSpaceAndTransformsClips(t *tes
 	}
 }
 
+func TestTransformHairlinePathKeepsDashLengthsInUserSpace(t *testing.T) {
+	p:=lineStrokePath()
+	p.StrokeWidth=0
+	p.DashPattern=[]float64{1,1}
+	transform:=geometry.Matrix{A:2,D:3,E:10,F:20}
+	got,err:=transformHairlinePath(p,transform,DefaultMaxStrokeGeometryElements)
+	if err!=nil { t.Fatal(err) }
+	if len(got.DashPattern)!=0 || len(got.Contours)!=2 {
+		t.Fatalf("hairline dash conversion = %#v, want two pre-split runs",got)
+	}
+	want:=[][2]float64{{12,14},{16,18}}
+	for i, contour:=range got.Contours {
+		if len(contour.Points)!=2 || contour.Points[0].X!=want[i][0] || contour.Points[1].X!=want[i][1] {
+			t.Fatalf("dash run %d = %#v, want x=[%v,%v]",i,contour.Points,want[i][0],want[i][1])
+		}
+	}
+}
+
+func TestRasterizePathStrokeMaskStillRejectsNegativeAndNonFiniteWidths(t *testing.T) {
+	for _,width:=range []float64{-1,math.NaN(),math.Inf(1)} {
+		p:=lineStrokePath()
+		p.StrokeWidth=width
+		dst:=[]byte{0x5a}
+		if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:1,Height:1},StrokeRasterOptions{},dst);err==nil {
+			t.Fatalf("accepted invalid stroke width %v",width)
+		}
+		if dst[0]!=0x5a { t.Fatalf("invalid width %v modified destination",width) }
+	}
+}
+
 func TestTransformHairlinePathRejectsGeometryBudgetAndNonFinitePoints(t *testing.T) {
 	p:=lineStrokePath()
 	if _,err:=transformHairlinePath(p,geometry.Identity(),1);err==nil {
