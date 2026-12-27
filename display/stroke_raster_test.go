@@ -111,6 +111,11 @@ func TestTransformHairlinePathRejectsGeometryBudgetAndNonFinitePoints(t *testing
 	if _,err:=transformHairlinePath(p,geometry.Identity(),DefaultMaxStrokeGeometryElements);err==nil {
 		t.Fatal("accepted non-finite transformed hairline geometry")
 	}
+	p.Contours[0].Points[0].X=1
+	invalidTransform:=geometry.Matrix{A:math.NaN(),D:1}
+	if _,err:=transformHairlinePath(p,invalidTransform,DefaultMaxStrokeGeometryElements);err==nil {
+		t.Fatal("accepted non-finite hairline transform coefficients")
+	}
 }
 
 func TestRasterizePathStrokeMaskAppliesActiveClip(t *testing.T) {
