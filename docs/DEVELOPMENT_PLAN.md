@@ -5169,3 +5169,10 @@ No source implementation is considered integrated merely because it appears in t
   architecture documentation committed; runtime Go verification remains pending.
 - Remaining integration: interpret `Do` placement/CTM and emit operator-ordered
   `KindImage` commands in the page DisplayList.
+
+### 312. Correct PNG predictor regression fixture
+
+- Keep the three-pixel RGB image width, `/Colors 3`, and `/Columns 3` consistent; the encoded fixed-PNG-predictor row contains nine sample bytes.
+- Preserve strict predictor row-length validation; do not weaken malformed-row rejection to accommodate an inconsistent fixture.
+- Verify expected Sub-filter reconstruction and decoded sample length in `TestDecodeInlineSamplesFlateAndPNGDecodeParms`.
+- Status: fixture and architecture note committed; user-side `go test ./...` and `go test -race ./...` rerun required. The reported `go vet ./...` passed, but it does not execute tests.
