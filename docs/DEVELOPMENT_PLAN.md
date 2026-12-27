@@ -4833,3 +4833,12 @@ No source implementation is considered integrated merely because it appears in t
 - Keep `MaxTableBytes` configurable without allowing a caller-supplied large limit to turn a 32-bit length conversion into a wrapped or negative slice allocation.
 - Add focused tests for valid lengths, negative lengths, and simulated 32-bit address-space overflow.
 - Status: implementation, regression tests, and architecture documentation committed; full-suite execution was not available in the editing environment.
+
+
+### 275. Reject overlapping SFNT table ranges
+
+- Validate physical table intervals after per-record file/directory bounds checks.
+- Reject partial overlap and identical non-empty ranges while preserving adjacent tables and zero-length records.
+- Keep tag-sorted public directory and lookup behavior unchanged by sorting a temporary copy for physical validation.
+- Add regression coverage for overlap rejection and valid adjacency/empty ranges.
+- Status: implementation, tests, and architecture documentation committed; runtime test execution unavailable in this editing environment.
