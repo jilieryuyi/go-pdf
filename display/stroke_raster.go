@@ -104,12 +104,23 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 	for i,clip:=range path.ActiveClips { clipPolygons[i]=rasterPolygonContours(clip.Contours) }
 	// Charge each sample for segment, join, and clip predicates rather than
 	// merely counting samples; this bounds work for paths with many vertices.
-	operationsPerSample:=len(path.ActiveClips)
-	for i,points:=range contours {
-		if len(points)>1 { operationsPerSample+=len(segments[i]) }
-		if len(points)>2 {
-			if closedFlags[i] { operationsPerSample+=len(points) } else { operationsPerSample+=len(points)-2 }
+	operationsPerSample:=0
+	for _,clip:=range path.ActiveClips {
+		for _,contour:=range clip.Contours {
+			if len(contour.Points)>=3 {
+				if operationsPerSample>maxInt-len(contour.Points) { return fmt.Errorf("stroke raster sample evaluation budget exceeded") }
+				operationsPerSample+=len(contour.Points)
+			}
 		}
+	}
+	for i,points:=range contours {
+		work:=0
+		if len(points)>1 { work+=len(segments[i]) }
+		if len(points)>2 {
+			if closedFlags[i] { work+=len(points) } else { work+=len(points)-2 }
+		}
+		if operationsPerSample>maxInt-work { return fmt.Errorf("stroke raster sample evaluation budget exceeded") }
+		operationsPerSample+=work
 	}
 	if operationsPerSample<1 { operationsPerSample=1 }
 	if samples*samples>maxInt/operationsPerSample || pixels>budget/(samples*samples*operationsPerSample) {
