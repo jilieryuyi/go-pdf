@@ -10,6 +10,9 @@ import (
 const (
 	DefaultFillSamplesPerAxis = 4
 	DefaultMaxFillSampleEvaluations = 64 << 20
+	// DefaultMaxFillPointEvaluations bounds worst-case source-point visits
+	// across all samples in one tile.
+	DefaultMaxFillPointEvaluations = 64 << 20
 	// DefaultMaxFillGeometryElements bounds retained contour descriptors and
 	// source points visited by fill and active-clip predicates.
 	DefaultMaxFillGeometryElements = 1 << 18
@@ -17,12 +20,14 @@ const (
 
 // FillRasterOptions bounds supersampling work and path complexity for one tile.
 // SamplesPerAxis selects an N×N regular grid per pixel; non-positive values use 4×4.
-// MaxSampleEvaluations bounds total point-in-path evaluations.
+// MaxSampleEvaluations bounds total point-in-path predicate invocations.
+// MaxPointEvaluations bounds worst-case source-point visits across all samples.
 // MaxGeometryElements bounds contour descriptors and source points traversed;
 // non-positive values use DefaultMaxFillGeometryElements.
 type FillRasterOptions struct {
 	SamplesPerAxis int
 	MaxSampleEvaluations int
+	MaxPointEvaluations int
 	MaxGeometryElements int
 }
 
@@ -94,6 +99,7 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 	geometryLimit := options.MaxGeometryElements
 	if geometryLimit <= 0 { geometryLimit = DefaultMaxFillGeometryElements }
 	geometryElements := 0
+	pointElements := 0
 	reserveGeometry := func(count int) error {
 		if count < 0 || count > geometryLimit-geometryElements {
 			return fmt.Errorf("fill raster geometry budget exceeded")
@@ -105,6 +111,7 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 		for _, contour := range contours {
 			if err := reserveGeometry(1); err != nil { return err } // descriptor
 			if err := reserveGeometry(len(contour.Points)); err != nil { return err }
+			pointElements += len(contour.Points) // bounded by geometryLimit above
 		}
 		return nil
 	}
@@ -112,6 +119,14 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 	if err := reserveGeometry(len(path.ActiveClips)); err != nil { return err }
 	for _, clip := range path.ActiveClips {
 		if err := chargeContours(clip.Contours); err != nil { return err }
+	}
+	maxPointEvaluations := options.MaxPointEvaluations
+	if maxPointEvaluations <= 0 { maxPointEvaluations = DefaultMaxFillPointEvaluations }
+	sampleCount := samples * samples
+	if pointElements > 0 &&
+		(pixels > maxPointEvaluations/sampleCount ||
+			pointElements > maxPointEvaluations/(pixels*sampleCount)) {
+		return fmt.Errorf("fill raster point evaluation budget exceeded")
 	}
 
 	clear(dst)
