@@ -33,3 +33,21 @@ func TestReadAtPastEOFReturnsEOF(t *testing.T) {
 	n, err := doc.ReadAt(buf, 0)
 	if n != 3 || err != io.EOF { t.Fatalf("expected partial read with EOF, got n=%d err=%v", n, err) }
 }
+
+
+func TestDocumentReadAtValidatesOffsetsAndEmptyReads(t *testing.T) {
+	doc, err := Open(bytes.NewReader([]byte("abc")), 3, OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	if n, err := doc.ReadAt(nil, 3); n != 0 || err != nil {
+		t.Fatalf("empty read at EOF = (%d, %v), want (0, nil)", n, err)
+	}
+	for _, off := range []int64{-1, 4} {
+		if _, err := doc.ReadAt(make([]byte, 1), off); !IsCode(err, ErrInvalidInput) {
+			t.Errorf("ReadAt offset %d error = %v, want ErrInvalidInput", off, err)
+		}
+	}
+}
