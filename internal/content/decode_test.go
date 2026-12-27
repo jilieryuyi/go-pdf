@@ -148,7 +148,7 @@ func TestDecodeLZWHonorsEarlyChange(t *testing.T) {
 	for _, earlyChange := range []int{0, 1} {
 		t.Run(fmt.Sprintf("EarlyChange=%d", earlyChange), func(t *testing.T) {
 			codes := []int{256}
-			want := make([]byte, 700)
+			want := make([]byte, 5000)
 			for i := range want {
 				want[i] = byte(i % 251)
 				codes = append(codes, int(want[i]))
@@ -160,6 +160,19 @@ func TestDecodeLZWHonorsEarlyChange(t *testing.T) {
 			if !bytes.Equal(got, want) { t.Fatalf("decoded %d bytes, want %d", len(got), len(want)) }
 		})
 	}
+}
+
+func TestDecodeLZWKwKwKAndClearCode(t *testing.T) {
+	// Code 258 is the next dictionary entry and exercises the KwKwK case.
+	kwkwk := packPDFLZWCodes([]int{256, 'A', 258, 257}, 1)
+	got, err := Decode(kwkwk, []Filter{{Name: "LZWDecode"}}, 8)
+	if err != nil { t.Fatal(err) }
+	if string(got) != "AAA" { t.Fatalf("KwKwK output = %q, want AAA", got) }
+
+	cleared := packPDFLZWCodes([]int{256, 'A', 'B', 256, 'C', 257}, 1)
+	got, err = Decode(cleared, []Filter{{Name: "LZWDecode"}}, 8)
+	if err != nil { t.Fatal(err) }
+	if string(got) != "ABC" { t.Fatalf("output after clear = %q, want ABC", got) }
 }
 
 func TestDecodeLZWDefaultEarlyChangeAndPredictor(t *testing.T) {
@@ -192,7 +205,7 @@ func TestDecodeLZWRejectsInvalidParametersAndStreams(t *testing.T) {
 
 func TestDecodeLZWReleasesBudgetReservations(t *testing.T) {
 	codes := []int{256}
-	for i := 0; i < 700; i++ { codes = append(codes, i%251) }
+	for i := 0; i < 5000; i++ { codes = append(codes, i%251) }
 	codes = append(codes, 257)
 	input := packPDFLZWCodes(codes, 1)
 	var used int64
@@ -200,9 +213,9 @@ func TestDecodeLZWReleasesBudgetReservations(t *testing.T) {
 		used += size
 		return func() { used -= size }, nil
 	}
-	got, err := DecodeWithBudget(input, []Filter{{Name: "LZWDecode"}}, 700, reserve)
+	got, err := DecodeWithBudget(input, []Filter{{Name: "LZWDecode"}}, 5000, reserve)
 	if err != nil { t.Fatal(err) }
-	if len(got) != 700 { t.Fatalf("decoded length = %d, want 700", len(got)) }
+	if len(got) != 5000 { t.Fatalf("decoded length = %d, want 5000", len(got)) }
 	if used != 0 { t.Fatalf("budget leaked %d bytes", used) }
 }
 
