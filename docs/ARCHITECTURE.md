@@ -1396,3 +1396,14 @@ CMap parser. The parsed CMap is retained on `SimpleFontResource.ToUnicode`
 and is consulted before glyph-name Unicode fallback when tracing simple-font
 text. A malformed non-stream value, invalid filter chain, oversized decoded
 program, or malformed CMap is reported rather than silently ignored.
+
+
+## TrueType Unicode cmap validation boundary
+
+TrueType Unicode cmap parsing accepts supported Format 4 and Format 12 subtables
+only when their encoding-record offsets lie beyond the cmap record array.
+Format 4 validates word-aligned glyph-array offsets and the canonical terminal
+segment. Format 12 validates its reserved field, exact group payload length,
+bounded group count, ordered scalar-value ranges, and excludes UTF-16 surrogate
+code points. These checks reject malformed mappings before glyph lookup and
+keep Format 12 allocation bounded independently of the source table size.
