@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"compress/zlib"
 	"fmt"
-	"testing"
 	"strings"
+	"testing"
 )
 
 func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
