@@ -359,3 +359,48 @@ func TestRasterizePathStrokeMaskRejectsInvalidDashParametersAtomically(t *testin
 		})
 	}
 }
+
+func TestStrokeDashContoursPreservesOriginalVertexInsideOnRun(t *testing.T) {
+	contours := [][]geometry.Point{{{X: 0, Y: 0}, {X: 5, Y: 0}, {X: 10, Y: 0}}}
+	runs, closed, err := strokeDashContours(contours, []bool{false}, []float64{6, 4}, 0, DefaultMaxStrokeGeometryElements)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(runs) != 1 || len(closed) != 1 || closed[0] {
+		t.Fatalf("got runs=%d closed=%v, want one open run", len(runs), closed)
+	}
+	want := []geometry.Point{{X: 0, Y: 0}, {X: 5, Y: 0}, {X: 6, Y: 0}}
+	if len(runs[0]) != len(want) {
+		t.Fatalf("dash run has %d points, want %d: %#v", len(runs[0]), len(want), runs[0])
+	}
+	for i := range want {
+		if !samePoint(runs[0][i], want[i]) {
+			t.Fatalf("dash point %d = %#v, want %#v", i, runs[0][i], want[i])
+		}
+	}
+}
+
+func TestStrokeDashContoursMergesOnlyTheClosedSeamOnRun(t *testing.T) {
+	contours := [][]geometry.Point{{{X: 0, Y: 0}, {X: 4, Y: 0}, {X: 4, Y: 4}, {X: 0, Y: 4}}}
+	runs, closed, err := strokeDashContours(contours, []bool{true}, []float64{3, 2}, 1, DefaultMaxStrokeGeometryElements)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(runs) != 3 || len(closed) != 3 {
+		t.Fatalf("got %d runs, want 3 seam-aware runs", len(runs))
+	}
+	for i, isClosed := range closed {
+		if isClosed {
+			t.Fatalf("dash run %d was marked closed; separated dash runs must retain caps", i)
+		}
+	}
+	wantSeamRun := []geometry.Point{{X: 0, Y: 1}, {X: 0, Y: 0}, {X: 2, Y: 0}}
+	if len(runs[0]) != len(wantSeamRun) {
+		t.Fatalf("merged seam run has %d points, want %d: %#v", len(runs[0]), len(wantSeamRun), runs[0])
+	}
+	for i := range wantSeamRun {
+		if !samePoint(runs[0][i], wantSeamRun[i]) {
+			t.Fatalf("merged seam point %d = %#v, want %#v", i, runs[0][i], wantSeamRun[i])
+		}
+	}
+}
