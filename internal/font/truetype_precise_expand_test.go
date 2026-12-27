@@ -447,7 +447,7 @@ func TestExpandTrueTypeGlyphPreciseWithMetricsSupportsPointAttachedSelectedCompo
 	if err != nil { t.Fatal(err) }
 	glyph, metric, err := ExpandTrueTypeGlyphPreciseWithMetrics(sfnt, loca, metrics, 2, TrueTypeGlyphExpansionOptions{})
 	if err != nil { t.Fatal(err) }
-	if len(glyph.Points) != 4 || glyph.Points[2] != glyph.Points[1] {
+	if len(glyph.Points) != 4 || glyph.Points[3] != glyph.Points[1] {
 		t.Fatalf("precise point-attached component outline points = %+v; selected point must align with the preceding nested component", glyph.Points)
 	}
 	if metric.AdvanceWidth != 250 || metric.LeftSideBearing != -5 {

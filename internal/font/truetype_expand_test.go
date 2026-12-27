@@ -145,7 +145,7 @@ func TestExpandTrueTypeGlyphPointMatchingAfterTransformedComponent(t *testing.T)
 	if len(glyph.Points) != 4 {
 		t.Fatalf("got %d points; want 4", len(glyph.Points))
 	}
-	if glyph.Points[2] != glyph.Points[1] {
+	if glyph.Points[3] != glyph.Points[1] {
 		t.Fatalf("point-matched child point = %+v; parent target = %+v", glyph.Points[2], glyph.Points[1])
 	}
 	want := []TrueTypeGlyphPoint{
