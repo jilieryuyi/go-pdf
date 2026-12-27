@@ -148,3 +148,45 @@ func TestCheckedSFNTAllocationLength(t *testing.T) {
 		t.Fatal("expected negative allocation length to fail")
 	}
 }
+
+ 
+func TestParseSFNTRejectsOverlappingTableRanges(t *testing.T) {
+	tests := []struct {
+		name string
+		records []SFNTTable
+	}{
+		{
+			name: "partial overlap",
+			records: []SFNTTable{
+				{Tag: "head", Offset: 44, Length: 8},
+				{Tag: "maxp", Offset: 48, Length: 8},
+			},
+		},
+		{
+			name: "same non-empty range",
+			records: []SFNTTable{
+				{Tag: "head", Offset: 44, Length: 4},
+				{Tag: "maxp", Offset: 44, Length: 4},
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			data := makeTestSFNT(0x00010000, test.records...)
+			if _, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{}); err == nil {
+				t.Fatal("expected overlapping table ranges to be rejected")
+			}
+		})
+	}
+}
+
+func TestParseSFNTAllowsAdjacentAndEmptyTableRanges(t *testing.T) {
+	data := makeTestSFNT(0x00010000,
+		SFNTTable{Tag: "head", Offset: 44, Length: 4},
+		SFNTTable{Tag: "maxp", Offset: 48, Length: 4},
+		SFNTTable{Tag: "name", Offset: 52, Length: 0},
+	)
+	if _, err := ParseSFNT(bytes.NewReader(data), int64(len(data)), SFNTOptions{}); err != nil {
+		t.Fatalf("adjacent and empty table ranges should be valid: %v", err)
+	}
+}
