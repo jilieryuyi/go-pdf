@@ -609,7 +609,6 @@ func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Ref
 	}
 	r.mu.Unlock()
 	if call.err != nil {
-		if call.reserved { r.decodedObjectStreamBudget.release(reservation); call.reserved = false }
 		r.releaseDecodedObjectStream(key, call)
 		return nil, func(){}, call.err
 	}

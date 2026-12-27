@@ -17,6 +17,8 @@ type ObjectStreamOptions struct {
 
 // parseObjectStream extracts one member and verifies its xref index and object number.
 func parseObjectStream(stream Stream, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
+	if opts.MaxObjects <= 0 { opts.MaxObjects = 100000 }
+	if opts.MaxDecodedBytes <= 0 { opts.MaxDecodedBytes = 64 << 20 }
 	decoded, err := decodeObjectStreamData(stream, opts.MaxDecodedBytes)
 	if err != nil { return nil, err }
 	return parseObjectStreamDecoded(stream, decoded, expectedNumber, expectedIndex, opts)

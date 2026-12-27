@@ -265,11 +265,11 @@ after a source read completes.
 
 ResolverOptions.MaxConcurrentReadBytes defaults to 64 MiB and limits the
 aggregate allocation size of buffers used by simultaneous ReaderAt calls.
-The resolver reserves bytes before allocating a read buffer and releases the
-reservation after the synchronous source read. Values above 1 GiB are rejected.
-This is separate from MaxConcurrentReads (default 64) and MaxObjectBytes
-(default 16 MiB); parsed objects and retained streams remain subject to their
-own cache and object budgets.
+The resolver reserves bytes before allocating a read buffer and retains the
+reservation through parsing and stream-payload detachment. Values above 1 GiB
+are rejected. This is separate from MaxConcurrentReads (default 64) and
+MaxObjectBytes (default 16 MiB); parsed objects and retained streams remain
+subject to their own cache and object budgets.
 
 
 The aggregate source-read reservation covers both the synchronous ReaderAt call
