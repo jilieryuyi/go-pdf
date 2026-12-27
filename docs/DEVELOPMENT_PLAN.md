@@ -3382,4 +3382,4 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Reject /Parent on the root page-tree node.
 - Validate that each /Pages node has a non-negative integer /Count matching its actual descendant leaf-page count.
 - Preserve tolerant traversal in compatibility and repair modes while retaining all resource limits.
-- Add regression tests for missing and incorrect parents, missing and incorrect counts, and direct /Kids entries.
+- Add regression tests for missing and incorrect parents and missing or incorrect counts.
