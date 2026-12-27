@@ -4170,3 +4170,13 @@ No source implementation is considered integrated merely because it appears in t
 - Resolve per-GID advance widths and left side bearings, including the shared final advance width rule.
 - Test malformed headers, invalid counts, truncated metric arrays, and out-of-range GIDs.
 - Status: implemented; `loca` and `glyf` outline parsing remain future work.
+
+
+### 202. TrueType loca glyph offset index
+
+- Decode short `loca` offsets as unsigned 16-bit values multiplied by two and long offsets as unsigned 32-bit values.
+- Derive the required boundary count from validated `maxp.numGlyphs`; use `head.indexToLocFormat` to select the representation.
+- Require the companion `glyf` table and validate monotonic offsets and the final range against its declared length.
+- Expose immutable half-open per-GID byte ranges; equal offsets identify empty glyphs.
+- Test both formats, empty glyphs, truncated arrays, descending offsets, out-of-range offsets, and GID bounds.
+- Status: implemented; simple and composite `glyf` outline decoding remains future work.
