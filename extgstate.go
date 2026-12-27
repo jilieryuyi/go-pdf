@@ -25,6 +25,8 @@ type ExtGStateAttributes struct {
 	OverprintMode int
 	AlphaIsShape bool
 	TextKnockout bool
+	// Present identifies entries explicitly supplied by the resource; absent entries preserve current state.
+	Present map[string]bool
 	RenderingIntent string
 	Flatness float64
 	StrokeAdjustment bool
@@ -57,10 +59,10 @@ func (d *Document) PageExtGState(pageIndex int, name string) (ExtGStateAttribute
 }
 
 func parseExtGState(dict syntax.Dictionary, objects *syntax.ObjectResolver) (ExtGStateAttributes, error) {
-	a := ExtGStateAttributes{LineWidth:1, MiterLimit:10, StrokeAlpha:1, FillAlpha:1, BlendModes:[]string{"Normal"}, TextKnockout:true, RenderingIntent:"RelativeColorimetric", Flatness:1}
+	a := ExtGStateAttributes{Present: make(map[string]bool), LineWidth:1, MiterLimit:10, StrokeAlpha:1, FillAlpha:1, BlendModes:[]string{"Normal"}, TextKnockout:true, RenderingIntent:"RelativeColorimetric", Flatness:1}
 	resolve := func(v syntax.Object) (syntax.Object,error) { return resolvePDFValue(objects,v) }
 	number := func(key string, dst *float64, min,max float64) error {
-		raw,ok:=dict[key]; if !ok{return nil}; v,err:=resolve(raw); if err!=nil{return err}
+		raw,ok:=dict[key]; if !ok{return nil}; a.Present[key]=true; v,err:=resolve(raw); if err!=nil{return err}
 		n,ok:=v.(syntax.Number); if !ok || !finite(float64(n)) || float64(n)<min || float64(n)>max{return fmt.Errorf("/%s must be a finite number in [%g,%g]",key,min,max)}
 		*dst=float64(n); return nil
 	}
@@ -69,7 +71,7 @@ func parseExtGState(dict syntax.Dictionary, objects *syntax.ObjectResolver) (Ext
 		if _,ok:=dict[key];ok {if math.Trunc(n)!=n{return fmt.Errorf("/%s must be an integer",key)};*dst=int(n)};return nil
 	}
 	boolean := func(key string,dst *bool) error {
-		raw,ok:=dict[key];if !ok{return nil};v,err:=resolve(raw);if err!=nil{return err};b,ok:=v.(syntax.Boolean);if !ok{return fmt.Errorf("/%s must be boolean",key)};*dst=bool(b);return nil
+		raw,ok:=dict[key];if !ok{return nil};a.Present[key]=true;v,err:=resolve(raw);if err!=nil{return err};b,ok:=v.(syntax.Boolean);if !ok{return fmt.Errorf("/%s must be boolean",key)};*dst=bool(b);return nil
 	}
 	if err:=number("LW",&a.LineWidth,0,math.MaxFloat64);err!=nil{return a,err}
 	if err:=integer("LC",&a.LineCap,0,2);err!=nil{return a,err}
@@ -81,12 +83,13 @@ func parseExtGState(dict syntax.Dictionary, objects *syntax.ObjectResolver) (Ext
 	if err:=integer("OPM",&a.OverprintMode,0,1);err!=nil{return a,err}
 	if err:=boolean("OP",&a.OverprintStroke);err!=nil{return a,err}
 	a.OverprintFill=a.OverprintStroke
-	if raw,ok:=dict["op"];ok {v,err:=resolve(raw);if err!=nil{return a,err};b,ok:=v.(syntax.Boolean);if !ok{return a,fmt.Errorf("/op must be boolean")};a.OverprintFill=bool(b)}
+	if raw,ok:=dict["op"];ok {a.Present["op"]=true;v,err:=resolve(raw);if err!=nil{return a,err};b,ok:=v.(syntax.Boolean);if !ok{return a,fmt.Errorf("/op must be boolean")};a.OverprintFill=bool(b)}
 	if err:=boolean("AIS",&a.AlphaIsShape);err!=nil{return a,err}
 	if err:=boolean("TK",&a.TextKnockout);err!=nil{return a,err}
 	if err:=boolean("SA",&a.StrokeAdjustment);err!=nil{return a,err}
-	if raw,ok:=dict["RI"];ok {v,err:=resolve(raw);if err!=nil{return a,err};n,ok:=v.(syntax.Name);if !ok{return a,fmt.Errorf("/RI must be a name")};a.RenderingIntent=string(n);switch a.RenderingIntent{case "AbsoluteColorimetric","RelativeColorimetric","Saturation","Perceptual":default:return a,fmt.Errorf("unsupported rendering intent /%s",a.RenderingIntent)}}
+	if raw,ok:=dict["RI"];ok {a.Present["RI"]=true;v,err:=resolve(raw);if err!=nil{return a,err};n,ok:=v.(syntax.Name);if !ok{return a,fmt.Errorf("/RI must be a name")};a.RenderingIntent=string(n);switch a.RenderingIntent{case "AbsoluteColorimetric","RelativeColorimetric","Saturation","Perceptual":default:return a,fmt.Errorf("unsupported rendering intent /%s",a.RenderingIntent)}}
 	if raw,ok:=dict["D"];ok {
+		a.Present["D"]=true
 		v,err:=resolve(raw);if err!=nil{return a,err};pair,ok:=v.(syntax.Array);if !ok||len(pair)!=2{return a,fmt.Errorf("/D must be a two-element array")}
 		patternValue,err:=resolve(pair[0]);if err!=nil{return a,err};pattern,ok:=patternValue.(syntax.Array);if !ok{return a,fmt.Errorf("/D dash pattern must be an array")}
 		for _,item:=range pattern {n,ok:=item.(syntax.Number);if !ok||!finite(float64(n))||n<0{return a,fmt.Errorf("/D dash entries must be finite non-negative numbers")};a.DashPattern=append(a.DashPattern,float64(n))}
@@ -95,6 +98,7 @@ func parseExtGState(dict syntax.Dictionary, objects *syntax.ObjectResolver) (Ext
 		phase,ok:=pair[1].(syntax.Number);if !ok||!finite(float64(phase))||phase<0{return a,fmt.Errorf("/D phase must be finite and non-negative")};a.DashPhase=float64(phase)
 	}
 	if raw,ok:=dict["BM"];ok {
+		a.Present["BM"]=true
 		v,err:=resolve(raw);if err!=nil{return a,err}
 		switch x:=v.(type){case syntax.Name:a.BlendModes=[]string{string(x)};case syntax.Array:a.BlendModes=nil;for _,item:=range x{n,ok:=item.(syntax.Name);if !ok{return a,fmt.Errorf("/BM array entries must be names")};a.BlendModes=append(a.BlendModes,string(n))};if len(a.BlendModes)==0{return a,fmt.Errorf("/BM array cannot be empty")};default:return a,fmt.Errorf("/BM must be a name or array of names")}
 		for _,mode:=range a.BlendModes{switch mode{case "Normal","Multiply","Screen","Overlay","Darken","Lighten","ColorDodge","ColorBurn","HardLight","SoftLight","Difference","Exclusion","Hue","Saturation","Color","Luminosity":default:return a,fmt.Errorf("unsupported blend mode /%s",mode)}}
