@@ -32,7 +32,7 @@ func (p *TrueTypePath) Transform(m TrueTypePathTransform) (*TrueTypePath, error)
 		}
 	}
 	result := &TrueTypePath{Segments: make([]TrueTypePathSegment, len(p.Segments))}
-	for _, segment := range p.Segments {
+	for i, segment := range p.Segments {
 		if segment.Kind < TrueTypePathMove || segment.Kind > TrueTypePathClose {
 			return nil, fmt.Errorf("TrueType path segment %d has unknown kind %d", i, segment.Kind)
 		}
@@ -93,7 +93,7 @@ func (p *TrueTypePath) Bounds() (TrueTypePathBounds, bool) {
 		bounds.MaxY = math.Max(bounds.MaxY, point.Y)
 		return true
 	}
-	for i, segment := range p.Segments {
+	for _, segment := range p.Segments {
 		switch segment.Kind {
 		case TrueTypePathMove:
 			if active || !include(segment.End) {
