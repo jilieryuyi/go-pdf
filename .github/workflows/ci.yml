@@ -53,6 +53,11 @@ jobs:
         shell: bash
         run: |
           go test ./...
+      - name: Fuzz stroke dash segmentation (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          go test ./display -run=^$ -fuzz=FuzzStrokeDashContoursProducesFiniteBoundedRuns -fuzztime=10s
       - name: Go vet
         shell: bash
         run: |
