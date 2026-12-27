@@ -1621,3 +1621,8 @@ mathematically distinguish every embedded occurrence from the actual marker.
 The parser documents and tests its boundary rule, rejects missing separators,
 missing terminators, duplicate dictionary keys, and over-budget payloads, and
 does not claim that opaque image bytes have been decoded or rendered.
+
+
+### Content-stream parser adversarial coverage
+
+`internal/content` now has a second fuzz target that feeds arbitrary bounded byte streams through the complete lexer/parser state machine, rather than only generating a framed inline-image payload. Successful parses are checked against configured operation, operand, inline-image data, and inline-image dictionary budgets; all outcomes must leave caller-owned input unchanged. This is fuzz coverage, not a claim of full content-stream semantic interpretation.
