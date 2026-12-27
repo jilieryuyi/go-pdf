@@ -65,3 +65,19 @@ func TestParseCMapRejectsOverlappingRangesAndInvalidUseCMap(t *testing.T) {
 	if _,err:=ParseCMap(data,CMapOptions{});err==nil{t.Fatal("expected overlapping ranges error")}
 	if _,err:=ParseCMap([]byte("usecmap"),CMapOptions{});err==nil{t.Fatal("expected usecmap name error")}
 }
+
+func TestParseCMapMultiByteRangeCarry(t *testing.T) {
+	data := []byte(`2 begincodespacerange <0100> <02ff> <ff00> <ffff> endcodespacerange
+1 beginbfrange <01fe> <0201> <0041> endbfrange
+1 begincidrange <fffe> <ffff> 500 endcidrange`)
+	c, err := ParseCMap(data, CMapOptions{})
+	if err != nil { t.Fatal(err) }
+	for i, want := range []string{"A", "B", "C", "D"} {
+		code := []byte{0x01, byte(0xfe+i)}
+		if i >= 2 { code[0], code[1] = 0x02, byte(i-2) }
+		got, ok := c.LookupUnicode(code)
+		if !ok || got != want { t.Errorf("LookupUnicode(%x) = %q,%v; want %q", code, got, ok, want) }
+	}
+	if got, ok := c.LookupCID([]byte{0xff, 0xfe}); !ok || got != 500 { t.Fatalf("CID at fffe = %d,%v", got, ok) }
+	if got, ok := c.LookupCID([]byte{0xff, 0xff}); !ok || got != 501 { t.Fatalf("CID at ffff = %d,%v", got, ok) }
+}
