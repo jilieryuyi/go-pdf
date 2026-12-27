@@ -784,3 +784,12 @@ point before the destination mask is cleared. This prevents extreme but finite
 PDF coordinates or miter settings from silently producing non-finite segment
 directions or overflowing stroke outlines. Dashed strokes and hairline
 semantics remain explicitly unsupported.
+
+
+## Stroke coverage test semantics
+
+Stroke coverage is measured by regular-grid supersampling. A stroke centered on
+a pixel boundary can correctly produce partial coverage in each adjacent row;
+tests that require full coverage place the centerline through the pixel center.
+A dedicated regression test preserves the half-coverage boundary case so
+antialiasing behavior is not weakened to satisfy a fixture-coordinate mistake.
