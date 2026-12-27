@@ -1364,3 +1364,13 @@ resolution and subtype-specific required-field policy.
 ### Page-level PDF simple-font resource resolution
 
 `Document.PageSimpleFont` and `PageSimpleFontContext` resolve a named simple font from the page's inherited `/Resources /Font` dictionary. The selected font graph is expanded with explicit depth, object, node, and copied-byte limits, so indirect `/Encoding` and `/FontDescriptor` values are resolved before `ParseSimpleFontDictionary` runs. The default encoding is StandardEncoding for Type1/Type3, WinAnsiEncoding for TrueType, and the Symbol or ZapfDingbats vector for those named BaseFonts; callers may override it through `PageSimpleFontOptions`. Resolution participates in the document task budget and supports context cancellation. This API assembles metadata, encoding, and widths; it does not yet trace simple-font text-showing operators or resolve Type3 charprocs.
+
+
+### Simple-font character-code decoding
+
+`SimpleFontResource.DecodeCodes` converts a simple-font byte string into ordered
+glyph records. Each record preserves its source byte and offset, effective
+glyph name when defined, optional Unicode mapping, and text-space width.
+ToUnicode wins over glyph-name fallback; unknown mappings remain explicitly
+unmapped. This is a decoding primitive only: it does not interpret text-showing
+operators, apply text matrices/spacing, or resolve Type 3 CharProcs.

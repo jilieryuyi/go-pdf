@@ -4715,3 +4715,12 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve document task accounting, context cancellation, page-index/resource validation, and structured parse-error classification.
 - Add end-to-end PDF tests for inherited resources, nested references, subtype defaults, explicit overrides, missing resources, and cancellation.
 - Status: implementation and focused tests committed; Go test execution remains to be verified.
+
+
+### 261. Decode simple-font character codes into glyph records
+
+- Add a bounded-by-input-length, allocation-predictable conversion from simple-font byte codes to glyph records containing source code, byte offset, effective glyph name, Unicode mapping, and text-space width.
+- Preserve the PDF mapping precedence: a matching ToUnicode CMap entry wins; otherwise use the effective simple-font encoding's glyph-name Unicode fallback.
+- Keep undefined glyph names and Unicode mappings explicit rather than inventing replacement characters; absent width tables produce the documented zero-width fallback.
+- Add tests for ToUnicode precedence, glyph-name fallback, undefined codes, optional tables, nil resources, and empty input.
+- Status: implementation and focused tests committed; full-suite execution remains to be verified.
