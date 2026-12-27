@@ -3107,3 +3107,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Added a regression test where individually valid referenced objects exceed the combined copy budget.
 - This complements per-object read limits and reference-count/depth limits: a graph with many repeated references can no longer trigger unbounded aggregate duplication merely because each individual object is within its own limit.
 - Callers processing intentionally larger graphs can raise the budget explicitly. The full suite must be run against the resulting commit before considering this change verified.
+
+
+## 90. Bound total nodes visited during reference expansion
+
+- Added `ReferenceResolverOptions.MaxNodes`, defaulting to 1,000,000 visited PDF objects per `ResolveObject` call.
+- Count every visited value, including arrays, dictionaries, references, and primitive values. This complements `MaxObjects` (reference count), `MaxDepth` (nesting), and `MaxCopiedBytes` (aggregate copied payload bytes).
+- Added a regression test proving a container with many primitive children is rejected when its total node count exceeds the configured budget.
+- This prevents object graphs with relatively little copied byte payload but very high structural complexity from consuming unbounded traversal work and allocation.
+- Full `go test ./... -json -timeout=300s` validation remains required for the resulting commits.
