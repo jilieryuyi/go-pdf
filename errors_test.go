@@ -18,3 +18,32 @@ func TestBudgetLimit(t *testing.T) {
 	b.Release("cache_bytes", 4)
 	if err := b.Reserve("cache_bytes", 3); err != nil { t.Fatal(err) }
 }
+
+
+func TestIsCodeFindsNestedSpecificCause(t *testing.T) {
+	cause := &Error{
+		Code: ErrResourceLimit, Stage: "budget", Op: "reserve",
+		Offset: -1, Object: -1, Page: -1,
+		Err: errors.New("read_bytes budget exceeded"),
+	}
+	wrapped := wrapError(ErrMalformedPDF, "catalog", "read object", cause)
+	if !IsCode(wrapped, ErrMalformedPDF) {
+		t.Fatalf("outer error code was not found: %v", wrapped)
+	}
+	if !IsCode(wrapped, ErrResourceLimit) {
+		t.Fatalf("nested resource-limit cause was not found: %v", wrapped)
+	}
+	if IsCode(wrapped, ErrIO) {
+		t.Fatalf("unexpected error code match: %v", wrapped)
+	}
+}
+
+func TestIsCodeFindsCauseInJoinedErrors(t *testing.T) {
+	joined := errors.Join(
+		wrapError(ErrIO, "read", "source", errors.New("read failed")),
+		wrapError(ErrResourceLimit, "budget", "reserve", errors.New("limit exceeded")),
+	)
+	if !IsCode(joined, ErrIO) || !IsCode(joined, ErrResourceLimit) {
+		t.Fatalf("expected both joined error codes to be discoverable: %v", joined)
+	}
+}
