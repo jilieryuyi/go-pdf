@@ -250,3 +250,12 @@ preflight still checks the checkout root and `go.mod` before Go setup.
 
 
 Path display commands retain PDF stroke state (`w`, `J`, `j`, `M`, `d`) across `q`/`Q`, resolve it at paint time, and carry conservative stroke-expanded bounds.
+
+
+### Concurrent source-read budget
+
+`ResolverOptions.MaxConcurrentReads` limits simultaneous source `ReaderAt`
+calls (default 64). Values above 1,024 are rejected at resolver construction
+to keep semaphore allocation bounded. This limit covers ordinary indirect
+object reads and indirect stream-length lookups; parsing remains concurrent
+after a source read completes.

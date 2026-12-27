@@ -550,3 +550,25 @@ func TestObjectResolverCoalescesConcurrentSameReference(t *testing.T) {
 		t.Fatalf("cached objects = %d, want 1", resolver.CachedObjects())
 	}
 }
+
+
+func TestNewObjectResolverRejectsExcessiveConcurrentReadLimit(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		MaxConcurrentReads: maxConcurrentSourceReads + 1,
+	})
+	if err == nil || !strings.Contains(err.Error(), "exceeds hard limit") {
+		t.Fatalf("constructor error = %v, want excessive concurrent-read limit error", err)
+	}
+}
+
+func TestNewObjectResolverDefaultsConcurrentReadLimit(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cap(resolver.readSlots) != 64 {
+		t.Fatalf("default read-slot capacity = %d, want 64", cap(resolver.readSlots))
+	}
+}

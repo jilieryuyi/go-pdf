@@ -3155,3 +3155,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Keep independent object parsing concurrent while preventing unbounded overlapping source reads and their associated temporary read buffers.
 - Added a regression test proving a configured limit of one serializes source reads across independent object resolutions.
 - Run the full suite and race detector, including custom concurrent `ReaderAt` implementations.
+
+
+## 95. Cap resolver source-read semaphore allocation
+
+- Keep `MaxConcurrentReads` defaulting to 64 and enforce a hard maximum of 1,024 during `NewObjectResolver` construction.
+- Reject excessive values with a configuration error before allocating the channel-backed read semaphore. This prevents a malformed or accidental option from triggering an oversized allocation before any PDF is parsed.
+- Add regression tests for the hard-limit rejection and the default semaphore capacity.
+- The limit applies to simultaneous source `ReaderAt` calls; it does not serialize parsing after a read completes.
+- Run `go test ./... -json -timeout=300s`, `go test -race ./...`, and `go vet ./...` before treating this batch as validated.

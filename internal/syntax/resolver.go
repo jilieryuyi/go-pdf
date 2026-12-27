@@ -9,6 +9,8 @@ import (
 	"sync"
 )
 
+const maxConcurrentSourceReads = 1024
+
 // ResolverOptions bounds per-object reads and the number and estimated
 // retained size of parsed objects in the cache.
 type ResolverOptions struct {
@@ -19,7 +21,8 @@ type ResolverOptions struct {
 	MaxCachedBytes              int64
 	MaxObjectStreamObjects      int
 	MaxDecodedObjectStreamBytes int64
-	// MaxConcurrentReads bounds simultaneous source ReaderAt calls. Values <= 0 use 64.
+	// MaxConcurrentReads bounds simultaneous source ReaderAt calls. Values <= 0 use 64;
+	// values above maxConcurrentSourceReads are rejected to prevent oversized semaphore allocation.
 	MaxConcurrentReads int
 }
 
@@ -75,6 +78,9 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	}
 	if opts.MaxConcurrentReads <= 0 {
 		opts.MaxConcurrentReads = 64
+	}
+	if opts.MaxConcurrentReads > maxConcurrentSourceReads {
+		return nil, fmt.Errorf("maximum concurrent source reads %d exceeds hard limit %d", opts.MaxConcurrentReads, maxConcurrentSourceReads)
 	}
 	entries := make(map[uint32]XRefEntry, len(xref.Entries))
 	for number, entry := range xref.Entries {

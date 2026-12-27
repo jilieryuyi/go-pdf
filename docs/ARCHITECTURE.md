@@ -334,3 +334,12 @@ completed. The first clip is included in its own baseline trace snapshot,
 while each subsequent clip path is recorded against the prior active clip
 intersection before extending that intersection. Graphics-state restore
 continues to restore the saved clip set.
+
+
+## Concurrent source-read allocation ceiling
+
+`ResolverOptions.MaxConcurrentReads` defaults to 64 and bounds simultaneous
+`ReaderAt` calls across ordinary objects and indirect stream-length lookups.
+Values above 1,024 are rejected during resolver construction. The ceiling keeps
+a caller-supplied option from causing an unexpectedly large semaphore
+allocation; it does not limit independent parsing work after each read returns.
