@@ -5083,3 +5083,12 @@ No source implementation is considered integrated merely because it appears in t
 - Seed valid operator streams, nested values, empty/multiple inline images, binary payloads, malformed ID framing, and excessive nesting.
 - Keep this as an adversarial parser-state target alongside the focused inline-image payload fuzzer.
 - Status: fuzz target committed; runtime fuzzing and full-suite verification remain pending.
+
+
+### 304. Validate inline-image dimensions and packed sample budgets
+
+- Add an internal image metadata boundary that normalizes inline-image dictionary abbreviations and validates positive integral dimensions, supported sample depths, image-mask constraints, and recognized device/Indexed color spaces.
+- Compute packed row bytes and total uncompressed sample bytes with overflow-safe arithmetic, including sub-byte sample packing.
+- Enforce pixel and sample-byte ceilings before any pixel/sample allocation; explicitly distinguish sample-layout estimates from compressed input length and codec-decoder peak memory.
+- Reject alias collisions, malformed Indexed parameters, unsupported color spaces, and invalid dimensions rather than guessing.
+- Status: metadata validation and focused regression/fuzz tests committed. Codec integration, XObject/resource resolution, color conversion, and pixel decoding remain unimplemented; runtime verification is pending.
