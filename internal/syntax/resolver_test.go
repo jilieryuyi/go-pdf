@@ -1144,3 +1144,20 @@ func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 		t.Fatalf("object cached despite parent budget rejection: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
 	}
 }
+
+
+func TestObjectResolverPreservesParserResourceLimit(t *testing.T) {
+	data := []byte("7 0 obj [[null]] endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			7: {Kind: XRefInUse, Offset: 0},
+		},
+	}, ResolverOptions{Parser: ParserOptions{MaxDepth: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolver.Resolve(Reference{ObjectNumber: 7})
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("Resolve error = %v, want syntax.ErrResourceLimit", err)
+	}
+}
