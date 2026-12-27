@@ -202,3 +202,49 @@ func FuzzPlaceTrueTypePreciseComponentFiniteOrError(f *testing.F) {
 		}
 	})
 }
+
+
+func TestPlaceTrueTypePreciseComponentScaledAndUnscaledOffsets(t *testing.T) {
+	child := []TrueTypePreciseGlyphPoint{{X: 10, Y: 20, OnCurve: true}}
+	tests := []struct {
+		name string
+		flags uint16
+		wantX, wantY float64
+	}{
+		{name: "scaled", flags: trueTypeCompositeScaledOffset, wantX: 28, wantY: 75},
+		{name: "unscaled", flags: trueTypeCompositeUnscaledOffset, wantX: 24, wantY: 65},
+		{name: "default", flags: 0, wantX: 24, wantY: 65},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			component := TrueTypeCompositeComponent{
+				ArgsAreXY: true, Arg1: 4, Arg2: 5, Flags: test.flags,
+				XX: 2, YY: 3,
+			}
+			placed, err := placeTrueTypePreciseComponent(nil, child, component)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(placed) != 1 || math.Abs(placed[0].X-test.wantX) > 1e-9 || math.Abs(placed[0].Y-test.wantY) > 1e-9 {
+				t.Fatalf("placed point = %+v, want (%g,%g)", placed, test.wantX, test.wantY)
+			}
+		})
+	}
+}
+
+func TestPlaceTrueTypePreciseComponentRoundXYToGrid(t *testing.T) {
+	component := TrueTypeCompositeComponent{
+		ArgsAreXY: true, Arg1: 3, Arg2: 5,
+		Flags: trueTypeCompositeScaledOffset | trueTypeCompositeRoundXY,
+		XX: 0.5, YY: 0.5,
+	}
+	placed, err := placeTrueTypePreciseComponent(nil, []TrueTypePreciseGlyphPoint{{X: 2, Y: 3}}, component)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Scaled offset (1.5,2.5) rounds to (2,3), then adds to
+	// the transformed point (1,1.5).
+	if len(placed) != 1 || math.Abs(placed[0].X-3) > 1e-9 || math.Abs(placed[0].Y-5) > 1e-9 {
+		t.Fatalf("ROUND_XY_TO_GRID result = %+v, want (3,5)", placed)
+	}
+}
