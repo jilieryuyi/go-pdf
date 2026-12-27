@@ -373,10 +373,58 @@ func TestStrokeDashContoursMergesClosedSeamRun(t *testing.T) {
 	if len(runs)!=1 || len(closed)!=1 || !closed[0] { t.Fatalf("expected one closed run, got runs=%d closed=%v",len(runs),closed) }
 }
 
-func TestStrokeDashContoursRejectsInvalidPattern(t *testing.T) {
-	path:=&Path{Stroke:true,StrokeWidth:1,DashPattern:[]float64{1},MiterLimit:10}
-	dst:=make([]byte,4)
-	if err:=RasterizePathStrokeMask(path,geometry.Identity(),Tile{Width:2,Height:2},StrokeRasterOptions{},dst); err==nil { t.Fatal("expected odd dash pattern to be rejected") }
+func TestStrokeDashContoursRepeatsOddLengthPDFPattern(t *testing.T) {
+	contours := [][]geometry.Point{{{X: 0, Y: 0}, {X: 12, Y: 0}}}
+	runs, closed, err := strokeDashContours(contours, []bool{false}, []float64{2, 1, 3}, 0, DefaultMaxStrokeGeometryElements)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][]geometry.Point{
+		{{X: 0, Y: 0}, {X: 2, Y: 0}},
+		{{X: 3, Y: 0}, {X: 6, Y: 0}},
+		{{X: 8, Y: 0}, {X: 9, Y: 0}},
+	}
+	if len(runs) != len(want) || len(closed) != len(want) {
+		t.Fatalf("got %d runs and %d closed flags, want %d", len(runs), len(closed), len(want))
+	}
+	for i := range want {
+		if closed[i] || len(runs[i]) != len(want[i]) {
+			t.Fatalf("run %d topology = %#v closed=%v, want open two-point run", i, runs[i], closed[i])
+		}
+		for j := range want[i] {
+			if !samePoint(runs[i][j], want[i][j]) {
+				t.Fatalf("run %d point %d = %#v, want %#v", i, j, runs[i][j], want[i][j])
+			}
+		}
+	}
+}
+
+func TestRasterizePathStrokeMaskAcceptsOddLengthPDFDashPattern(t *testing.T) {
+	path := lineStrokePath()
+	path.Contours[0].Points = []geometry.Point{{X: 0, Y: 2}, {X: 8, Y: 2}}
+	path.DashPattern = []float64{1}
+	dst := make([]byte, 10*5)
+	if err := RasterizePathStrokeMask(path, geometry.Identity(), Tile{Width: 10, Height: 5},
+		StrokeRasterOptions{SamplesPerAxis: 2}, dst); err != nil {
+		t.Fatalf("odd-length PDF dash array rejected: %v", err)
+	}
+	if dst[2*10+0] == 0 || dst[2*10+1] != 0 || dst[2*10+2] == 0 || dst[2*10+3] != 0 {
+		t.Fatalf("single-entry dash array was not repeated as alternating dash/gap pairs: %v", dst[2*10:2*10+8])
+	}
+}
+
+func TestTransformHairlinePathRepeatsOddLengthPDFDashPattern(t *testing.T) {
+	path := lineStrokePath()
+	path.StrokeWidth = 0
+	path.Contours[0].Points = []geometry.Point{{X: 0, Y: 2}, {X: 8, Y: 2}}
+	path.DashPattern = []float64{2, 1, 3}
+	got, err := transformHairlinePath(path, geometry.Identity(), DefaultMaxStrokeGeometryElements)
+	if err != nil {
+		t.Fatalf("odd-length hairline dash array rejected: %v", err)
+	}
+	if len(got.DashPattern) != 0 || len(got.Contours) != 3 {
+		t.Fatalf("hairline conversion produced %d contours and pattern %v, want 3 pre-split runs", len(got.Contours), got.DashPattern)
+	}
 }
 
 func TestRasterizePathStrokeMaskRendersDashGaps(t *testing.T) {
@@ -469,12 +517,12 @@ func TestRasterizePathStrokeMaskRejectsInvalidDashParametersAtomically(t *testin
 		pattern []float64
 		phase float64
 	}{
-		{name: "odd pattern", pattern: []float64{1}},
 		{name: "negative entry", pattern: []float64{1, -1}},
 		{name: "zero period", pattern: []float64{0, 0}},
 		{name: "NaN entry", pattern: []float64{math.NaN(), 1}},
 		{name: "infinite entry", pattern: []float64{math.Inf(1), 1}},
 		{name: "period overflow", pattern: []float64{math.MaxFloat64, math.MaxFloat64}},
+		{name: "odd repeated period overflow", pattern: []float64{math.MaxFloat64}},
 		{name: "NaN phase", pattern: []float64{1, 1}, phase: math.NaN()},
 		{name: "infinite phase", pattern: []float64{1, 1}, phase: math.Inf(1)},
 	}
