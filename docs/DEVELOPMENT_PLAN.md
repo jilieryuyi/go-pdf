@@ -4180,3 +4180,14 @@ No source implementation is considered integrated merely because it appears in t
 - Expose immutable half-open per-GID byte ranges; equal offsets identify empty glyphs.
 - Test both formats, empty glyphs, truncated arrays, descending offsets, out-of-range offsets, and GID bounds.
 - Status: implemented; simple and composite `glyf` outline decoding remains future work.
+
+
+### 203. TrueType simple glyph outline decoding
+
+- Add bounded random-access reads of SFNT table subranges so one glyph can be loaded without allocating the complete `glyf` table.
+- Decode simple glyph headers, bounds, contour endpoint indices, instruction bytes, point flags and repeat runs.
+- Decode X/Y short-vector and signed-word deltas, accumulate checked design-unit coordinates, and retain on-curve flags.
+- Return contour boundaries and points in a stable intermediate representation; recognize empty glyph ranges.
+- Enforce per-glyph byte, contour, point and instruction budgets; reject malformed flags, truncated streams, invalid endpoints and coordinate overflow.
+- Defer composite component resolution, transformations, recursion/cycle checks and path conversion to later stages.
+- Status: implementation and regression fixtures committed; local Go test execution remains pending.
