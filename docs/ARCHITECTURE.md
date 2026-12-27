@@ -282,3 +282,8 @@ Go setup and test execution.
 ## Cumulative clipping state
 
 `TracePagePaths` now retains the cumulative `W`/`W*` clipping regions on each subsequent path. These regions are saved and restored with `q`/`Q` and copied into the page display list as bounded flattened contours. Display paths provide `WithinActiveClip` and `ContainsVisibleFillPoint` point-query helpers. This is not polygon Boolean clipping or a raster mask.
+
+
+## Stroke graphics state and display bounds
+
+The path interpreter now handles PDF `w`, `J`, `j`, `M`, and `d` operators. Raw line state is saved/restored with `q`/`Q`; dash arrays are copied and validated. At paint time the line width, dash lengths, and dash phase are conservatively mapped to page space using the current CTM's largest singular value. DisplayList retains the resolved stroke style and expands bounds conservatively for half-width and miter joins. This is not a complete stroke-outline tessellator or rasterizer.

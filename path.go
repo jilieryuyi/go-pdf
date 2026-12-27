@@ -114,7 +114,7 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 		case "w":
 			if err:=requireNumbers(op,nums,1);err!=nil{return nil,err}
 			if nums[0]<0{return nil,pathError(op,"line width cannot be negative")}
-			strokeStyle.Width=nums[0]*matrixMaxScale(ctm)
+			strokeStyle.Width=nums[0]
 			if !finite(strokeStyle.Width){return nil,pathError(op,"transformed line width is not finite")}
 		case "J":
 			if err:=requireNumbers(op,nums,1);err!=nil{return nil,err}
@@ -133,7 +133,7 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 			pattern:=make([]float64,0,len(op.Operands[0].Array))
 			for _,value:=range op.Operands[0].Array {
 				if value.Kind!=ContentNumber||!finite(value.Number)||value.Number<0{return nil,pathError(op,"dash entries must be finite non-negative numbers")}
-				pattern=append(pattern,value.Number*matrixMaxScale(ctm))
+				pattern=append(pattern,value.Number)
 			}
 			phase:=op.Operands[1].Number
 			if !finite(phase)||phase<0{return nil,pathError(op,"dash phase must be finite and non-negative")}
@@ -144,8 +144,7 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 				if allZero{return nil,pathError(op,"dash pattern cannot contain only zeros")}
 			}
 			strokeStyle.Dash=pattern
-			strokeStyle.DashPhase=phase*matrixMaxScale(ctm)
-			if !finite(strokeStyle.DashPhase){return nil,pathError(op,"transformed dash phase is not finite")}
+			strokeStyle.DashPhase=phase
 		case "cm":
 			if err:=requireNumbers(op,nums,6);err!=nil{return nil,err}
 			next:=ctm.Mul(geometry.Matrix{A:nums[0],B:nums[1],C:nums[2],D:nums[3],E:nums[4],F:nums[5]})
@@ -199,10 +198,17 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 			evenOdd:=op.Name=="f*"||op.Name=="B*"||op.Name=="b*"
 			if pendingClip { activeClips=append(activeClips,PathClipRegion{Segments:append([]PathSegment(nil),segments...),EvenOdd:pendingEvenOdd}) }
 			if len(segments)>0||pendingClip {
+				paintStrokeStyle:=cloneStrokeStyle(strokeStyle)
+				scale:=matrixMaxScale(ctm)
+				paintStrokeStyle.Width*=scale
+				paintStrokeStyle.DashPhase*=scale
+				for i:=range paintStrokeStyle.Dash{paintStrokeStyle.Dash[i]*=scale}
+				if !finite(paintStrokeStyle.Width)||!finite(paintStrokeStyle.DashPhase){return nil,pathError(op,"transformed stroke state is not finite")}
+				for _,value:=range paintStrokeStyle.Dash{if !finite(value){return nil,pathError(op,"transformed dash value is not finite")}}
 				paints=append(paints,PathPaint{
 					Segments:append([]PathSegment(nil),segments...),Stroke:stroke,Fill:fill,
 					EvenOdd:evenOdd,Clip:pendingClip,ClipEvenOdd:pendingEvenOdd,
-					ActiveClips:cloneClipRegions(activeClips),StrokeStyle:cloneStrokeStyle(strokeStyle),
+					ActiveClips:cloneClipRegions(activeClips),StrokeStyle:paintStrokeStyle,
 					Operator:op.Name,Offset:op.Offset,
 				})
 			}

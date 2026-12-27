@@ -247,3 +247,6 @@ GitHub permits only one pending run per concurrency group and replaces an
 older pending run when a newer run arrives. Removing that group prevents rapid
 main-branch commits from cancelling the queued validation run. The workspace
 preflight still checks the checkout root and `go.mod` before Go setup.
+
+
+Path display commands retain PDF stroke state (`w`, `J`, `j`, `M`, `d`) across `q`/`Q`, resolve it at paint time, and carry conservative stroke-expanded bounds.
