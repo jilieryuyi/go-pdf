@@ -442,3 +442,8 @@ Resolver cache estimates traverse PDF Array backing storage through `cap`, not o
 - The shared decoded payload reservation remains held while concurrent member parses use it, and is released when the final in-flight consumer exits.
 - This ownership property is covered by a regression test that mutates the decoded source bytes after parsing and verifies returned Name/String values remain unchanged.
 - This does not bound the total memory of all parsed members retained in the object cache; those values are accounted separately by the cache estimate.
+
+
+## ReaderAt partial-result semantics
+
+The resolver parses the n bytes returned by io.ReaderAt before acting on a non-EOF error. The ReaderAt contract permits useful data to accompany an error when the requested window extends beyond the available range. If the returned prefix contains a complete indirect object (including an indirect stream-length scalar), the object is accepted; the unread tail is irrelevant. If parsing is incomplete, the non-EOF source error is propagated rather than repeatedly enlarging the window. Read-window leases are released on both paths.
