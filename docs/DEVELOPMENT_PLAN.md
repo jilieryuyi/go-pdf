@@ -4403,3 +4403,12 @@ No source implementation is considered integrated merely because it appears in t
 - Verify conversion preserves clip metadata and does not mutate caller-owned source geometry.
 - Keep the conversion's aggregate geometry budget active during fuzzing so pathological dash expansion remains bounded.
 - Status: fuzz target and architecture/development documentation committed; execution of the fuzz campaign requires a Go-enabled checkout.
+
+
+### 225. Stabilize stroke join predicates for large finite coordinates
+
+- Replace unscaled triangle cross products in stroke join hit-testing with a scale-normalized orientation sign.
+- Avoid overflow in both coordinate subtraction and determinant multiplication, including opposite-sign coordinates near the finite float64 limit.
+- Preserve winding-independent point-in-triangle classification and collinear boundary behavior.
+- Add regression coverage for large finite triangles and extreme opposite-sign coordinates.
+- Status: implementation, regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
