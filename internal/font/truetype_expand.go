@@ -1,6 +1,7 @@
 package font
 
 import (
+	"errors"
 	"fmt"
 	"math"
 )
@@ -117,12 +118,11 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 		if err != nil {
 			return nil, fmt.Errorf("place component %d (GID %d) of glyph %d: %w", index, component.GlyphID, gid, err)
 		}
-		if len(placed) > s.opts.MaxTotalPoints-s.totalPoints {
-			return nil, fmt.Errorf("TrueType expansion exceeds total point limit %d", s.opts.MaxTotalPoints)
+		if len(placed) > s.opts.MaxPoints-len(result.Points) {
+			return nil, fmt.Errorf("TrueType expanded glyph exceeds point limit %d", s.opts.MaxPoints)
 		}
 		base := len(result.Points)
 		result.Points = append(result.Points, placed...)
-		s.totalPoints += len(placed)
 		for _, end := range child.ContourEnds {
 			absolute := base + int(end)
 			if absolute > math.MaxUint16 {
@@ -142,7 +142,7 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 }
 
 func isTrueTypeCompositeUnsupported(err error) bool {
-	return err != nil && err.Error() == "TrueType composite glyph outlines are not supported"
+	return errors.Is(err, errTrueTypeCompositeGlyph)
 }
 
 func placeTrueTypeComponent(parent, child []TrueTypeGlyphPoint, component TrueTypeCompositeComponent) ([]TrueTypeGlyphPoint, error) {
