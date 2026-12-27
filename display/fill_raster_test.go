@@ -71,3 +71,12 @@ func TestRasterizePathFillMaskValidatesLimitsAndClearsEmptyPath(t *testing.T) {
 	if err := RasterizePathFillMask(&Path{}, geometry.Identity(), tile, FillRasterOptions{}, dst); err != nil { t.Fatal(err) }
 	for _, value := range dst { if value != 0 { t.Fatalf("empty path left stale coverage: %v",dst) } }
 }
+
+
+func TestRasterizePathFillMaskComputesFractionalCoverage(t *testing.T) {
+	path := squarePath(0.25, 0.25, 0.75, 0.75)
+	dst := make([]byte, 1)
+	if err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:1,Height:1},
+		FillRasterOptions{SamplesPerAxis:4}, dst); err != nil { t.Fatal(err) }
+	if dst[0] != 64 { t.Fatalf("fractional coverage=%d, want 64/255", dst[0]) }
+}
