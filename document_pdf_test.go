@@ -171,6 +171,9 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	if _, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: -1}); err == nil {
 		t.Fatal("expected negative decoded-byte budget error")
 	}
+	if _, err := doc.ParsePageContents(0, ContentParseOptions{MaxDepth: -1}); err == nil {
+		t.Fatal("expected negative parser depth limit error")
+	}
 }
 
 func TestContentFiltersParsesDecodeParameters(t *testing.T) {
