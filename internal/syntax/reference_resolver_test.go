@@ -55,6 +55,40 @@ func TestReferenceResolverExpandsNestedAndRepeatedReferences(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverCopiesStreamData(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj << /Length 3 >> stream\nabc\nendstream endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, ok := got.(Stream)
+	if !ok {
+		t.Fatalf("resolved object has type %T, want syntax.Stream", got)
+	}
+	if string(stream.Data) != "abc" {
+		t.Fatalf("resolved stream data = %q, want %q", stream.Data, "abc")
+	}
+
+	// Mutating the expanded result must not mutate ObjectResolver's cache.
+	stream.Data[0] = 'X'
+	cached, err := objects.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cachedStream, ok := cached.Value.(Stream)
+	if !ok {
+		t.Fatalf("cached object has type %T, want syntax.Stream", cached.Value)
+	}
+	if string(cachedStream.Data) != "abc" {
+		t.Fatalf("cached stream data changed to %q after mutating resolved copy", cachedStream.Data)
+	}
+}
+
 func TestReferenceResolverDetectsCycles(t *testing.T) {
 	objects := resolverForObjects(t,
 		"1 0 obj 2 0 R endobj",
