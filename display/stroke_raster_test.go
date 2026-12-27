@@ -258,6 +258,17 @@ func TestStrokeJoinGeometryRejectsInvalidIndices(t *testing.T) {
 	if _, _, _, ok := strokeJoinGeometry(points, segs[:2], true, 0); ok {
 		t.Fatal("accepted inconsistent closed point/segment counts")
 	}
+	// A closed two-point contour is represented by one undirected segment:
+	// its sole helper slot is valid but resolves to the same segment twice.
+	degeneratePoints := points[:2]
+	degenerateSegs := segs[:1]
+	_, prev, next, ok := strokeJoinGeometry(degeneratePoints, degenerateSegs, true, 0)
+	if !ok || prev != next {
+		t.Fatal("closed two-point contour did not resolve as a no-op join")
+	}
+	if _, _, _, ok := strokeJoinGeometry(degeneratePoints, degenerateSegs, true, 1); ok {
+		t.Fatal("accepted a closed two-point join index beyond its sole slot")
+	}
 	if _, _, _, ok := strokeJoinGeometry(points, segs[:2], false, 1); ok {
 		t.Fatal("accepted open join without a successor segment")
 	}
