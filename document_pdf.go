@@ -7,6 +7,7 @@ import (
 	"math"
 	"sort"
 
+	"github.com/jilieryuyi/go-pdf/internal/content"
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
@@ -329,6 +330,101 @@ func clonePageResourceNames(in PageResourceNames) PageResourceNames {
 		Patterns: append([]string(nil), in.Patterns...),
 		Properties: append([]string(nil), in.Properties...),
 	}
+}
+
+// DecodePageContentStream decodes one page stream with a caller-supplied
+// decoded-byte budget. Only Flate, ASCIIHex, and ASCII85 filters are supported.
+func (d *Document) DecodePageContentStream(pageIndex, streamIndex int, maxDecodedBytes int64) ([]byte, error) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "content", Op: "DecodePageContentStream", Offset: -1, Object: -1, Page: pageIndex} }
+	if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContentStream", fmt.Errorf("document was opened without OpenPDF")) }
+	if maxDecodedBytes <= 0 { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContentStream", fmt.Errorf("decoded-byte budget must be positive")) }
+	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
+	if err != nil { return nil, err }
+	if streamIndex < 0 || streamIndex >= len(refs) { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContentStream", fmt.Errorf("content stream index out of range")) }
+	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", err) }
+	stream, ok := object.Value.(syntax.Stream)
+	if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", fmt.Errorf("page Contents reference is not a stream")) }
+	filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", err) }
+	decoded, err := content.Decode(stream.Data, filters, maxDecodedBytes)
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", err) }
+	return decoded, nil
+}
+
+func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syntax.Object) ([]content.Filter, error) {
+	if filterValue == nil { return nil, nil }
+	resolved, err := resolvePDFValue(objects, filterValue)
+	if err != nil { return nil, err }
+	var names []syntax.Object
+	switch value := resolved.(type) {
+	case syntax.Name:
+		names = []syntax.Object{value}
+	case syntax.Array:
+		names = value
+	default:
+		return nil, fmt.Errorf("stream Filter must be a Name or array of Names")
+	}
+	var params []syntax.Object
+	if paramsValue != nil {
+		resolvedParams, err := resolvePDFValue(objects, paramsValue)
+		if err != nil { return nil, err }
+		switch value := resolvedParams.(type) {
+		case syntax.Null:
+			params = make([]syntax.Object, len(names))
+		case syntax.Dictionary:
+			params = []syntax.Object{value}
+		case syntax.Array:
+			params = value
+		default:
+			return nil, fmt.Errorf("DecodeParms must be a dictionary, array, or null")
+		}
+	}
+	if len(params) != 0 && len(params) != len(names) && !(len(params) == 1 && len(names) == 1) {
+		return nil, fmt.Errorf("DecodeParms array length does not match Filter array")
+	}
+	filters := make([]content.Filter, 0, len(names))
+	for index, rawName := range names {
+		name, ok := rawName.(syntax.Name)
+		if !ok { return nil, fmt.Errorf("Filter[%d] must be a Name", index) }
+		filter := content.Filter{Name: string(name)}
+		if len(params) != 0 && index < len(params) {
+			paramObject := params[index]
+			if ref, ok := paramObject.(syntax.Reference); ok {
+				resolvedParam, err := objects.Resolve(ref)
+				if err != nil { return nil, err }
+				paramObject = resolvedParam.Value
+			}
+			if _, ok := paramObject.(syntax.Null); !ok && paramObject != nil {
+				dict, ok := paramObject.(syntax.Dictionary)
+				if !ok { return nil, fmt.Errorf("DecodeParms[%d] must be a dictionary or null", index) }
+				if err := setContentFilterParam(&filter, dict, "Predictor", 1); err != nil { return nil, err }
+				if err := setContentFilterParam(&filter, dict, "Colors", 1); err != nil { return nil, err }
+				if err := setContentFilterParam(&filter, dict, "Columns", 1); err != nil { return nil, err }
+				if err := setContentFilterParam(&filter, dict, "BitsPerComponent", 1); err != nil { return nil, err }
+			}
+		}
+		filters = append(filters, filter)
+	}
+	return filters, nil
+}
+
+func setContentFilterParam(filter *content.Filter, dict syntax.Dictionary, key string, _ int) error {
+	raw, exists := dict[key]
+	if !exists { return nil }
+	number, ok := raw.(syntax.Number)
+	if !ok || math.Trunc(float64(number)) != float64(number) || number < 0 || number > syntax.Number(maxIntValue()) {
+		return fmt.Errorf("DecodeParms /%s must be a non-negative integer", key)
+	}
+	switch key {
+	case "Predictor": filter.Predictor = int(number)
+	case "Colors": filter.Colors = int(number)
+	case "Columns": filter.Columns = int(number)
+	case "BitsPerComponent": filter.BitsPerComponent = int(number)
+	}
+	return nil
 }
 
 func pageContentRefsAt(state *pdfState, pageIndex int) ([]syntax.Reference, error) {
