@@ -1040,3 +1040,8 @@ Composite `glyf` records accept at most one trailing alignment byte, and that by
 ## Type 0 CID-to-TrueType PDF glyph resolution
 
 `Type0Font.ResolveTrueTypeGlyph` joins the source character code, Encoding CMap, CID, CIDToGIDMap, precise composite outline expansion, and PDF user-space conversion. The PDF CIDFont `/W` or `/DW` width remains authoritative for horizontal text displacement; embedded TrueType `hmtx` is used for the outline's left side bearing and the bounded `USE_MY_METRICS` resolution chain, not as a replacement for the PDF width. Vertical advance and origin values from `/W2` and `/DW2` are converted from PDF text-space units using `fontSize / 1000`. The API returns the consumed source-code length on post-decoding outline failures so callers can retain precise stream diagnostics.
+
+
+## Embedded CIDFontType2 FontFile2 programs
+
+A Type 0 CIDFontType2 resource may retain a bounded embedded TrueType program from its descendant FontDescriptor /FontFile2 stream. The stream is decoded through the document's existing filter/budget callback, copied into owned storage, and validated as a single-face TrueType SFNT. The resource builds the validated head/maxp/hhea/hmtx metrics and loca index lazily over the retained bytes, making precise glyph expansion available through `Type0FontResource.ResolveTrueTypeGlyph`. CIDFontType0, absent FontFile2 programs, unsupported FontFile3/CFF programs, and TTC collections remain explicit boundaries; text decoding and metric tracing continue to work without an embedded outline.
