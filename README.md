@@ -542,3 +542,13 @@ lookup and text extraction are still separate capabilities.
 ### Page simple-font resources
 
 Use `Document.PageSimpleFont(pageIndex, resourceName, PageSimpleFontOptions{})` to resolve a named simple font from inherited page resources. The API resolves indirect font, Encoding, and FontDescriptor objects under explicit traversal and copy budgets, then returns the parsed BaseFont metadata, effective 8-bit encoding, and width table. Defaults are selected by subtype, with Symbol and ZapfDingbats BaseFont exceptions; callers can set `DefaultEncoding` to override the default. `PageSimpleFontContext` provides cancellation. Simple-font text tracing and Type3 charproc rendering are not implied.
+
+
+### Inline-image metadata (partial)
+
+The internal `image` package validates parsed inline-image dimensions, common
+dictionary abbreviations, image-mask constraints, supported sample depths, and
+a limited set of device/Indexed color spaces. It computes packed row/sample
+sizes with pixel and sample-byte ceilings before downstream allocation.
+This is metadata validation only: it does not decode image codecs, resolve
+indirect/named color spaces, or produce pixels.
