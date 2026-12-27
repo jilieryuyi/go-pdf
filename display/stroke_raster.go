@@ -146,7 +146,7 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		}
 		if total==0 { return fmt.Errorf("dash pattern must contain a positive length") }
 		var err error
-		contours,closedFlags,err=strokeDashContours(contours,closedFlags,path.DashPattern,path.DashPhase)
+		contours,closedFlags,err=strokeDashContours(contours,closedFlags,path.DashPattern,path.DashPhase,geometryLimit)
 		if err!=nil { return err }
 	}
 	segments:=make([][]strokeSegment,len(contours))
@@ -312,63 +312,82 @@ func appendStrokeDashPoint(points []geometry.Point,p geometry.Point) []geometry.
 // strokeDashContours splits each subpath into on-runs while carrying dash
 // phase continuously across its vertices. A closed subpath joins the first
 // and last run across its seam when the dash is on at that seam.
-func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []float64,phase float64)([][]geometry.Point,[]bool,error) {
+func strokeDashContours(contours [][]geometry.Point,closed []bool,pattern []float64,phase float64,maxElements int)([][]geometry.Point,[]bool,error) {
+	if len(contours)!=len(closed) { return nil,nil,fmt.Errorf("dash contour topology mismatch") }
+	if maxElements<=0 { return nil,nil,fmt.Errorf("dash geometry budget must be positive") }
 	out:=make([][]geometry.Point,0)
 	outClosed:=make([]bool,0)
+	used:=0
+	appendRun:=func(points []geometry.Point,isClosed bool) error {
+		if len(points)<2 { return nil }
+		if used>=maxElements { return fmt.Errorf("stroke dash geometry budget exceeded") }
+		used++ // derived contour descriptor; points were charged as generated
+		out=append(out,points)
+		outClosed=append(outClosed,isClosed)
+		return nil
+	}
 	for ci,points:=range contours {
 		if len(points)<2 { continue }
 		state:=newStrokeDashState(pattern,phase)
 		runs:=make([][]geometry.Point,0)
 		var current []geometry.Point
+		appendPoint:=func(p geometry.Point) error {
+			if len(current)>0&&samePoint(current[len(current)-1],p) { return nil }
+			if used>=maxElements { return fmt.Errorf("stroke dash geometry budget exceeded") }
+			used++
+			current=append(current,p)
+			return nil
+		}
+		finishRun:=func() { if len(current)>1 { runs=append(runs,current) }; current=nil }
 		edgeCount:=len(points)-1
 		if closed[ci] { edgeCount++ }
 		for edge:=0;edge<edgeCount;edge++ {
 			a,b:=points[edge%len(points)],points[(edge+1)%len(points)]
 			dx,dy:=b.X-a.X,b.Y-a.Y
 			length:=math.Hypot(dx,dy)
+			if math.IsNaN(length)||math.IsInf(length,0) { return nil,nil,fmt.Errorf("dash segment length is not finite") }
 			if length==0 { continue }
 			position:=0.0
 			for position<length {
 				step:=math.Min(state.remaining,length-position)
-				if step<=0 { state.advance(); continue }
-				start:=geometry.Point{X:a.X+dx*(position/length),Y:a.Y+dy*(position/length)}
+				if step<=0||math.IsNaN(step)||math.IsInf(step,0) { return nil,nil,fmt.Errorf("dash state cannot make finite progress") }
+				reachesDashBoundary:=step>=state.remaining
+				startPoint:=geometry.Point{X:a.X+dx*(position/length),Y:a.Y+dy*(position/length)}
 				endPosition:=position+step
-				end:=geometry.Point{X:a.X+dx*(endPosition/length),Y:a.Y+dy*(endPosition/length)}
+				if endPosition<=position { return nil,nil,fmt.Errorf("dash segmentation cannot make floating-point progress") }
+				if endPosition>length { endPosition=length }
+				endPoint:=geometry.Point{X:a.X+dx*(endPosition/length),Y:a.Y+dy*(endPosition/length)}
+				if !finitePoint(startPoint)||!finitePoint(endPoint) { return nil,nil,fmt.Errorf("dash interpolation produced non-finite coordinates") }
 				if state.on {
-					current=appendStrokeDashPoint(current,start)
-					current=appendStrokeDashPoint(current,end)
+					if err:=appendPoint(startPoint);err!=nil{return nil,nil,err}
+					if err:=appendPoint(endPoint);err!=nil{return nil,nil,err}
 				}
 				position=endPosition
-				reachesDashBoundary:=step>=state.remaining
 				if reachesDashBoundary {
 					wasOn:=state.on
 					state.advance()
-					if wasOn && !state.on && len(current)>1 {
-						runs=append(runs,current)
-						current=nil
-					}
-				} else {
-					state.remaining-=step
-				}
+					if wasOn&&!state.on { finishRun() }
+				} else { state.remaining-=step }
 			}
 		}
-		if len(current)>1 { runs=append(runs,current) }
+		finishRun()
 		if len(runs)==0 { continue }
-		if closed[ci] && len(runs)==1 && samePoint(runs[0][0],runs[0][len(runs[0])-1]) {
+		if closed[ci]&&len(runs)==1&&samePoint(runs[0][0],runs[0][len(runs[0])-1]) {
 			runs[0]=runs[0][:len(runs[0])-1]
-			if len(runs[0])>1 { out=append(out,runs[0]); outClosed=append(outClosed,true) }
+			if err:=appendRun(runs[0],true);err!=nil{return nil,nil,err}
 			continue
 		}
-		if closed[ci] && len(runs)>1 && samePoint(runs[0][0],runs[len(runs)-1][len(runs[len(runs)-1])-1]) {
-			last:=runs[len(runs)-1]
+		if closed[ci]&&len(runs)>1&&samePoint(runs[0][0],runs[len(runs)-1][len(runs[len(runs)-1])-1]) {
+			last,first:=runs[len(runs)-1],runs[0]
+			mergedLength:=len(last)+len(first)-1
+			if mergedLength>maxElements-used { return nil,nil,fmt.Errorf("stroke dash geometry budget exceeded") }
 			merged:=append([]geometry.Point(nil),last...)
-			for _,p:=range runs[0][1:] { merged=appendStrokeDashPoint(merged,p) }
+			for _,p:=range first[1:] { merged=appendStrokeDashPoint(merged,p) }
+			used+=len(merged) // account for the seam-merge copy
 			runs[0]=merged
 			runs=runs[:len(runs)-1]
 		}
-		for _,run:=range runs {
-			if len(run)>1 { out=append(out,run); outClosed=append(outClosed,false) }
-		}
+		for _,run:=range runs { if err:=appendRun(run,false);err!=nil{return nil,nil,err} }
 	}
 	return out,outClosed,nil
 }
