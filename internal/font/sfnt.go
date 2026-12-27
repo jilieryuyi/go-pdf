@@ -187,7 +187,11 @@ func (f *SFNT) ReadTable(tag string, maxBytes int64) ([]byte, error) {
 	if int64(table.Length) > limit {
 		return nil, fmt.Errorf("SFNT table %q length %d exceeds read limit %d", tag, table.Length, limit)
 	}
-	data := make([]byte, int(table.Length))
+	allocationLength, err := checkedSFNTAllocationLength(int64(table.Length), int64(int(^uint(0)>>1)))
+	if err != nil {
+		return nil, fmt.Errorf("SFNT table %q: %w", tag, err)
+	}
+	data := make([]byte, allocationLength)
 	if len(data) == 0 {
 		return data, nil
 	}
@@ -228,7 +232,11 @@ func (f *SFNT) ReadTableRange(tag string, offset, length, maxBytes int64) ([]byt
 	if length > limit {
 		return nil, fmt.Errorf("SFNT table %q range length %d exceeds read limit %d", tag, length, limit)
 	}
-	data := make([]byte, int(length))
+	allocationLength, err := checkedSFNTAllocationLength(length, int64(int(^uint(0)>>1)))
+	if err != nil {
+		return nil, fmt.Errorf("SFNT table %q range: %w", tag, err)
+	}
+	data := make([]byte, allocationLength)
 	if len(data) == 0 {
 		return data, nil
 	}
@@ -236,4 +244,17 @@ func (f *SFNT) ReadTableRange(tag string, offset, length, maxBytes int64) ([]byt
 		return nil, fmt.Errorf("read SFNT table %q range: %w", tag, err)
 	}
 	return data, nil
+}
+
+ 
+// checkedSFNTAllocationLength prevents int conversion from wrapping on 32-bit
+// platforms when callers configure table budgets larger than the address space.
+func checkedSFNTAllocationLength(length, maxInt int64) (int, error) {
+	if length < 0 {
+		return 0, fmt.Errorf("negative allocation length %d", length)
+	}
+	if maxInt < 0 || length > maxInt {
+		return 0, fmt.Errorf("allocation length %d exceeds platform int limit %d", length, maxInt)
+	}
+	return int(length), nil
 }
