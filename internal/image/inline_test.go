@@ -139,13 +139,20 @@ func TestParseInlineFiltersRejectsDecodeParmsWithoutFilter(t *testing.T) {
 func TestDecodeInlineSamplesFlateAndPNGDecodeParms(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
-	_, _ = writer.Write([]byte{10, 10, 10, 10, 10, 10, 10, 10, 10})
+	// PNG Sub predictor stores differences from the previous pixel. The first
+	// RGB pixel is literal; the following two RGB pixels have zero deltas.
+	_, _ = writer.Write([]byte{10, 20, 30, 0, 0, 0, 0, 0, 0})
 	if err := writer.Close(); err != nil { t.Fatal(err) }
 	dictionary := syntax.Dictionary{
 		"W": syntax.Number(3), "H": syntax.Number(1), "BPC": syntax.Number(8), "CS": syntax.Name("RGB"),
 		"F": syntax.Name("Fl"), "DP": syntax.Dictionary{
 			"Predictor": syntax.Number(11), "Colors": syntax.Number(3), "Columns": syntax.Number(3), "BitsPerComponent": syntax.Number(8),
 		},
+	}
+	filters, err := ParseInlineFilters(dictionary)
+	if err != nil { t.Fatal(err) }
+	if len(filters) != 1 || filters[0].Predictor != 11 || filters[0].Colors != 3 || filters[0].Columns != 3 || filters[0].BitsPerComponent != 8 {
+		t.Fatalf("parsed predictor parameters = %#v", filters)
 	}
 	var reserved int64
 	spec, samples, err := DecodeInlineSamples(dictionary, encoded.Bytes(), DecodeOptions{ReserveDecodedBytes: func(size int64) (func(), error) {
