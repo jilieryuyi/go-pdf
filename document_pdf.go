@@ -109,6 +109,12 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 	}
 	catalogObject, err := resolvePDFValue(objects, root)
 	if err != nil {
+		// Resource exhaustion is an operational failure, not malformed input.
+		// Preserve that classification at the OpenPDF boundary so callers can
+		// reliably distinguish budget exhaustion from corrupt PDF structure.
+		if IsCode(err, ErrResourceLimit) {
+			return fail(err)
+		}
 		return fail(wrapError(ErrMalformedPDF, "catalog", "OpenPDF", err))
 	}
 	catalog, ok := catalogObject.(syntax.Dictionary)
