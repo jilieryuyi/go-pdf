@@ -168,16 +168,26 @@ func (f *Type0Font) ResolveTrueTypeGlyph(
 		return Type0PDFGlyph{}, consumed, fmt.Errorf("convert Type 0 CID %d GID %d outline: %w", glyph.CID, glyph.GID, err)
 	}
 	widthScale := fontSize / 1000
-	advanceX := glyph.Width * widthScale
-	advanceY := glyph.Vertical.AdvanceY * widthScale
-	originX := glyph.Vertical.OriginX * widthScale
-	originY := glyph.Vertical.OriginY * widthScale
+	var advanceX, advanceY, originX, originY float64
+	if f.IsVertical() {
+		// In vertical writing mode /W2 and /DW2 define the displacement
+		// (0, w1y) and the vertical origin. Horizontal /W metrics do not
+		// participate in text positioning for this glyph.
+		advanceY = glyph.Vertical.AdvanceY * widthScale
+		originX = glyph.Vertical.OriginX * widthScale
+		originY = glyph.Vertical.OriginY * widthScale
+	} else {
+		// Horizontal writing uses /W and /DW: (w0, 0). The default
+		// vertical metrics remain on Type0Glyph for inspection, but must
+		// not move the horizontal text position.
+		advanceX = glyph.Width * widthScale
+	}
 	if !isFiniteTrueType(advanceX) || !isFiniteTrueType(advanceY) ||
 		!isFiniteTrueType(originX) || !isFiniteTrueType(originY) {
 		return Type0PDFGlyph{}, consumed, fmt.Errorf("Type 0 CID %d metric conversion produced a non-finite value", glyph.CID)
 	}
-	// PDF /W and /DW define text displacement. Do not substitute the
-	// embedded TrueType hmtx advance, which may differ from the PDF metric.
+	// PDF /W and /DW define horizontal displacement; /W2 and /DW2 define
+	// vertical displacement. Never substitute the embedded hmtx advance.
 	outline.AdvanceWidth = advanceX
 	return Type0PDFGlyph{
 		Glyph: glyph,
