@@ -4,6 +4,8 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+
+	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
 func TestPlanTilesPartitionsTargetInRowMajorOrder(t *testing.T) {
@@ -58,4 +60,63 @@ func TestPlanTilesRejectsImpossiblePixelBudgetWithoutOverflow(t *testing.T) {
 		MaxTiles: 1, MaxTilePixels: int(^uint(0)>>1),
 	})
 	if !errors.Is(err, ErrTilePlanResourceLimit) { t.Fatalf("overflowing tile dimensions error=%v", err) }
+}
+
+
+func TestCommandIndicesForTileUsesEachCommandTransform(t *testing.T) {
+	list := &List{Commands: []Command{
+		spatialCommand(0, 0, 10, 10),
+		{Bounds: geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 10}},
+			Transform: geometry.Matrix{A: 1, D: 1, E: 100}},
+		{Bounds: geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 10}},
+			Transform: geometry.Matrix{A: 0, B: 1, C: -1, D: 0, E: 30}},
+	}}
+	index, err := NewTargetSpatialIndex(list, 0)
+	if err != nil { t.Fatal(err) }
+
+	cases := []struct {
+		tile Tile
+		want []int
+	}{
+		{Tile{X: 0, Y: 0, Width: 10, Height: 10}, []int{0}},
+		{Tile{X: 100, Y: 0, Width: 10, Height: 10}, []int{1}},
+		{Tile{X: 20, Y: 0, Width: 10, Height: 10}, []int{2}},
+		{Tile{X: 10, Y: 0, Width: 10, Height: 10}, []int{0, 2}},
+	}
+	for _, tc := range cases {
+		got, err := CommandIndicesForTile(list, index, tc.tile, 8)
+		if err != nil { t.Fatalf("tile %+v: %v", tc.tile, err) }
+		if !reflect.DeepEqual(got, tc.want) {
+			t.Fatalf("tile %+v candidates=%v, want %v", tc.tile, got, tc.want)
+		}
+	}
+}
+
+func TestCommandIndicesForTileValidatesSnapshotTileAndLimit(t *testing.T) {
+	list := &List{Commands: []Command{spatialCommand(0, 0, 1, 1)}}
+	index, err := NewTargetSpatialIndex(list, 0)
+	if err != nil { t.Fatal(err) }
+	if _, err := CommandIndicesForTile(list, index, Tile{Width: 1, Height: 1}, 0); err == nil {
+		t.Fatal("accepted zero candidate limit")
+	}
+	if _, err := CommandIndicesForTile(list, index, Tile{X: -1, Width: 1, Height: 1}, 1); err == nil {
+		t.Fatal("accepted negative tile origin")
+	}
+	if _, err := CommandIndicesForTile(list, index, Tile{X: int(^uint(0)>>1), Width: 1, Height: 1}, 1); err == nil {
+		t.Fatal("accepted overflowing tile rectangle")
+	}
+	list.Commands = append(list.Commands, spatialCommand(2, 2, 3, 3))
+	if _, err := CommandIndicesForTile(list, index, Tile{Width: 1, Height: 1}, 1); err == nil {
+		t.Fatal("accepted index built for a different list length")
+	}
+}
+
+func TestNewTargetSpatialIndexRejectsInvalidTransformedBounds(t *testing.T) {
+	list := &List{Commands: []Command{{
+		Bounds: geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 1, Y: 1}},
+		Transform: geometry.Matrix{A: math.Inf(1), D: 1},
+	}}}
+	if _, err := NewTargetSpatialIndex(list, 0); err == nil {
+		t.Fatal("accepted non-finite transformed bounds")
+	}
 }
