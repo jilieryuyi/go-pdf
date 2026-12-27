@@ -1593,3 +1593,11 @@ successful transform preserves segment count, emits only finite coordinates,
 and never mutates its input. Successful bounds results must be finite and
 ordered. Generated paths are capped at 30 segments per fuzz case so malformed
 or adversarial input cannot turn the test itself into an unbounded allocation.
+
+
+## CIDToGIDMap fuzz coverage
+
+The CIDFontType2 CID-to-GID stream parser has a fuzz target covering arbitrary
+big-endian mapping bytes, odd-length rejection, exact and one-byte-short
+resource budgets, lookup boundaries, and source-buffer immutability. Successful
+maps are checked entry-by-entry against the original big-endian stream.

@@ -5041,3 +5041,11 @@ No source implementation is considered integrated merely because it appears in t
 - Assert successful affine transforms preserve segment count, keep all output coordinates finite, and do not mutate the source path.
 - Assert every successful bounds result is finite and ordered; keep each generated fuzz case capped at 30 segments.
 - Status: fuzz target and architecture documentation committed; runtime fuzzing and full-suite verification remain to be run.
+
+
+### 299. Fuzz CIDFontType2 CID-to-GID stream parsing
+
+- Exercise arbitrary CIDToGIDMap byte streams, including empty, odd-length, and arbitrary big-endian entries.
+- Verify successful entries match the source stream exactly and the first CID beyond the map is absent.
+- Verify odd-length streams and one-byte-short resource budgets are rejected, and parsing never mutates caller-owned input.
+- Status: fuzz target and architecture/development documentation committed; runtime fuzzing and full-suite verification remain to be run.
