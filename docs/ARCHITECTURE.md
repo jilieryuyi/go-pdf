@@ -884,3 +884,8 @@ For a `begincidrange` record, the final numeric operand is the CID assigned to t
 ## CIDFont vertical metrics
 
 `internal/font.ParseCIDFontVerticalMetrics` parses resolved CIDFont `/W2` and `/DW2` objects. It supports both `/W2` forms: `firstCID [w1y v1x v1y ...]` and `firstCID lastCID w1y v1x v1y`. The `/DW2` pair is interpreted in specification order as default vertical origin Y followed by default vertical displacement Y; when absent the defaults are origin Y 880 and displacement Y -1000. Per-CID metrics expose displacement Y and vertical origin X/Y. Signed finite metric values are retained, constant ranges remain compact, and explicit entries are bounded by `MaxEntries`. This parser consumes already-resolved syntax objects; font dictionary/reference assembly and text-matrix positioning remain integration work.
+
+ 
+## Type 0 font runtime assembly
+
+`internal/font.Type0Font` is the first unified runtime view over resolved Type 0 font primitives. It joins the Encoding/ToUnicode character map, CIDFont horizontal and vertical metrics, and an optional CIDToGIDMap. Its glyph read operation preserves source code, CID, optional Unicode and optional GID as separate namespaces while returning both horizontal width and vertical origin/displacement. The optional GID map is intentional: CIDFontType0 outlines are not addressed through the TrueType CIDToGIDMap mechanism. `CIDFontMetrics` supplies PDF defaults when either metric table is absent. This is a runtime assembly API, not yet a PDF font-dictionary parser: callers still resolve `/DescendantFonts`, `/Encoding`, `/ToUnicode`, stream filters, and descendant subtype before constructing it.
