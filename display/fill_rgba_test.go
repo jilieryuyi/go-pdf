@@ -8,7 +8,7 @@ import (
 
 func TestRasterizePathFillRGBAProducesExpectedPixels(t *testing.T) {
 	path := squarePath(0, 0, 1, 1)
-	dst := make([]byte, 4*4)
+	dst := make([]byte, 4)
 	mask := make([]byte, 1)
 	err := RasterizePathFillRGBA(dst, mask, path, geometry.Identity(), Tile{Width:1,Height:1},
 		FillRasterOptions{SamplesPerAxis:2}, RGBAColor{R:12,G:34,B:56,A:255})
