@@ -4088,3 +4088,15 @@ No source implementation is considered integrated merely because it appears in t
 - Return both horizontal and vertical metrics per glyph; writing mode is derived from the Encoding CMap.
 - Tests cover Identity-V mapping, ToUnicode, identity GID mapping, default metrics, and a font with no GID map.
 - Status: runtime assembly model, tests, and architecture documentation committed. PDF font dictionary parsing and stream decoding remain subsequent integration tasks.
+
+ 
+## 194. Type 0 PDF font dictionary assembly
+
+- Parse a fully resolved Type 0 font dictionary and validate its Type/Subtype/BaseFont fields.
+- Require exactly one descendant CIDFont and validate descendant Type, CIDFontType0/2 subtype, BaseFont, and CIDSystemInfo.
+- Support Identity-H/V names and bounded Encoding/ToUnicode stream parsing through an explicit stream-decoder callback.
+- Assemble /W, /DW, /W2, /DW2 into the unified metric model.
+- Support CIDFontType2 Identity or stream CIDToGIDMap; default to Identity when omitted. Do not invent GIDs for CIDFontType0.
+- Reject unresolved references and unresolved Encoding usecmap bases; stream decoding and reference expansion remain explicit document-layer responsibilities.
+- Tests cover valid dictionary assembly, stream-backed CMaps and metrics, both descendant subtypes, malformed dictionaries, decoder requirements, and output budgets.
+- Status: parser and tests committed; local execution of the new Go tests is pending.
