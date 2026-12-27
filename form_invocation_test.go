@@ -16,6 +16,7 @@ func formName(value string) ContentValue {
 
 func TestFormXObjectTraceInvocationsComposesMatricesAndRestoresState(t *testing.T) {
 	form := &FormXObject{
+		BBox: geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 20}},
 		Matrix: geometry.Matrix{A: 2, D: 3, E: 5, F: 7},
 		Operations: []ContentOperation{
 			{Name: "Do", Offset: 1, Operands: []ContentValue{formName("First")}},
@@ -38,6 +39,16 @@ func TestFormXObjectTraceInvocationsComposesMatricesAndRestoresState(t *testing.
 	}
 	if got[0].ResourceName != "First" || got[0].Offset != 1 || got[0].CTM != (geometry.Matrix{A: 2, D: 3, E: 105, F: 207}) {
 		t.Fatalf("first invocation = %+v", got[0])
+	}
+	wantBBox := geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 20}}
+	wantClipTransform := geometry.Matrix{A: 2, D: 3, E: 105, F: 207}
+	if got[0].ClipBBox != wantBBox || got[0].ClipTransform != wantClipTransform {
+		t.Fatalf("first invocation clip = bbox %+v transform %+v, want bbox %+v transform %+v", got[0].ClipBBox, got[0].ClipTransform, wantBBox, wantClipTransform)
+	}
+	// The Form invocation clip is fixed at entry; a local cm changes the
+	// child CTM but must not move the enclosing Form's BBox clip.
+	if got[1].ClipTransform != wantClipTransform || got[2].ClipTransform != wantClipTransform {
+		t.Fatalf("Form clip transform changed with local graphics state: %+v %+v", got[1].ClipTransform, got[2].ClipTransform)
 	}
 	if got[1].ResourceName != "Nested" || got[1].Offset != 40 || got[1].CTM != (geometry.Matrix{A: 2, D: 3, E: 127, F: 246}) {
 		t.Fatalf("nested invocation = %+v", got[1])
@@ -75,5 +86,15 @@ func TestFormXObjectTraceInvocationsRejectsNonFiniteMatrices(t *testing.T) {
 	form := &FormXObject{Matrix: geometry.Identity()}
 	if _, err := form.TraceInvocations(geometry.Matrix{A: 1e308, D: 1e308}, 1); err == nil {
 		t.Fatal("expected overflowing matrix composition to fail")
+	}
+}
+
+func TestFormXObjectTraceInvocationsRejectsInvalidBBox(t *testing.T) {
+	form := &FormXObject{
+		BBox: geometry.Rect{Min: geometry.Point{X: 2, Y: 0}, Max: geometry.Point{X: 1, Y: 1}},
+		Matrix: geometry.Identity(),
+	}
+	if _, err := form.TraceInvocations(geometry.Identity(), 1); !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("invalid BBox error = %v, want malformed PDF", err)
 	}
 }

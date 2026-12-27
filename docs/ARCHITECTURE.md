@@ -1780,7 +1780,9 @@ Form-generated commands into the page DisplayList remain separate work.
 A parsed Form snapshot can trace its own `q`, `Q`, `cm`, and `Do`
 operators with `FormXObject.TraceInvocations`. The trace starts from the
 caller's CTM composed with the Form's /Matrix, preserves source offsets and
-resource names, and enforces a graphics-state stack budget. It is deliberately
-a placement trace only: resolving nested resource dictionaries, recursively
-expanding child Forms, applying BBox clipping, and emitting Form display-list
-commands remain separate integration work.
+resource names, and enforces a graphics-state stack budget. Each child
+invocation also carries the enclosing Form's local BBox and the fixed
+invocation-time transform for that clip; subsequent Form-local `cm` operators
+change child placement without moving the enclosing clip. Recursive child
+resource resolution, clip-stack composition across nested Forms, and emitting
+Form display-list commands remain separate integration work.

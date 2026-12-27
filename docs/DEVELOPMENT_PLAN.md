@@ -5238,5 +5238,7 @@ No source implementation is considered integrated merely because it appears in t
 - Compose the invoking CTM with the Form /Matrix before interpreting operators.
 - Preserve nested XObject resource names and source offsets in trace records.
 - Validate operands, finite matrix arithmetic, stack underflow/unbalanced saves, and configurable graphics-state depth.
-- Keep resource resolution, recursive Form expansion, BBox clipping, and DisplayList emission outside this trace-only increment.
-- Status: implementation, focused matrix/order/state/limit regression tests, and architecture documentation committed; runtime Go verification remains pending.
+- Carry the enclosing Form's BBox and its fixed invocation-time transform on every child invocation, independent of later Form-local CTM changes.
+- Validate the BBox before emitting invocation records.
+- Keep resource resolution, recursive Form expansion, nested clip-stack composition, and DisplayList emission outside this trace-only increment.
+- Status: implementation, focused matrix/order/state/limit/BBox regression tests, and architecture documentation committed; runtime Go verification pending.

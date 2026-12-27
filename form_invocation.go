@@ -8,11 +8,16 @@ import (
 )
 
 // FormXObjectInvocation records a nested Do operator in a parsed Form stream.
-// CTM includes the caller transform and the Form's own /Matrix.
+// CTM includes the caller transform, Form /Matrix, and Form-local cm state.
+// ClipBBox is expressed in Form coordinates; ClipTransform maps it into the
+// caller's user space. The pair represents the Form's invocation-time clip,
+// which remains fixed while the Form content changes its CTM.
 type FormXObjectInvocation struct {
-	ResourceName string
-	Offset       int
-	CTM          geometry.Matrix
+	ResourceName  string
+	Offset        int
+	CTM           geometry.Matrix
+	ClipBBox      geometry.Rect
+	ClipTransform geometry.Matrix
 }
 
 // TraceInvocations interprets the Form-local q, Q, cm, and Do operators.
@@ -25,6 +30,9 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 	}
 	if !finiteMatrix(callerCTM) || !finiteMatrix(f.Matrix) {
 		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("caller and Form matrices must be finite"))
+	}
+	if !finiteRect(f.BBox) {
+		return nil, wrapError(ErrMalformedPDF, "form", "TraceInvocations", fmt.Errorf("Form BBox must be finite and ordered"))
 	}
 	if maxGraphicsStateDepth < 0 {
 		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("graphics-state depth cannot be negative"))
@@ -82,6 +90,8 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 				ResourceName: string(operation.Operands[0].Bytes),
 				Offset: operation.Offset,
 				CTM: ctm,
+				ClipBBox: f.BBox,
+				ClipTransform: callerCTM.Mul(f.Matrix),
 			})
 		}
 	}
