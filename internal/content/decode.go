@@ -118,8 +118,11 @@ func readBoundedWithBudget(reader io.Reader, limit int64, reserve func(int64) (f
 		if n > 0 {
 			needed := len(data)+n
 			if needed > cap(data) {
-				newCap := cap(data)*2
-				if newCap < needed { newCap = needed }
+				newCap := needed
+				if cap(data) > 0 && cap(data) <= int(^uint(0)>>1)/2 {
+					newCap = cap(data)*2
+					if newCap < needed { newCap = needed }
+				}
 				if int64(newCap) > maxBytes { newCap = int(maxBytes) }
 				nextRelease, reserveErr := reserveDecodedBuffer(reserve, int64(newCap))
 				if reserveErr != nil { cleanup(); return nil, nil, reserveErr }
