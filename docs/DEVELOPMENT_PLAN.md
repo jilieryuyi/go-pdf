@@ -2879,3 +2879,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 新增 Document.DecodePageContentStream，解析单个流的 Filter/DecodeParms（含多过滤器数组和参数字典），每次仅解码一个页面内容流。
 - 新增解码算法、预算、预测器、DecodeParms 映射和端到端页面内容流测试。
 - 尚未实现 LZW、RunLength、CCITT、DCT/JPX 图像解码；所有新增测试仍待 Go Runner 实际执行。
+
+---
+
+## 65. Page Contents array decoding
+
+- 新增 Document.DecodePageContents，按页面 Contents 顺序逐条解码内容流，并在流之间插入换行分隔符，避免操作符边界意外粘连。
+- 总输出受调用方 maxDecodedBytes 限制；逐流解码，不将所有编码流预先合并为一个大型中间缓冲区。
+- 增加整页内容解码和字节预算测试。
+- 尚未完成内容操作符解析与页面渲染的公共 API 集成；测试尚待 CI Runner 执行。
