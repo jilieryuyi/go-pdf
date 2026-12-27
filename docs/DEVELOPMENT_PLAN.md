@@ -4066,3 +4066,14 @@ No source implementation is considered integrated merely because it appears in t
 - Accept already-resolved syntax objects only. PDF indirect-reference resolution, font dictionary assembly, vertical `/W2` and `/DW2`, and text positioning remain separate integration work.
 - Regression tests cover both /W forms, default behavior, malformed input, overlap, integer overflow, and resource budget boundaries.
 - Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
+
+
+## 192. CIDFont vertical metrics
+
+- Parse `/DW2` as the default vertical origin-Y and vertical displacement-Y pair; absent values use the PDF defaults `880` and `-1000`.
+- Parse both `/W2` forms: `firstCID [w1y v1x v1y ...]` and `firstCID lastCID w1y v1x v1y`.
+- Preserve signed finite values, exposing vertical displacement Y and vertical origin X/Y as a named metric.
+- Keep constant metric ranges compact, sort for binary-search lookup, reject overlaps, malformed triples, CID overflow, and excessive explicit entries.
+- Accept already-resolved syntax objects only. Indirect-reference resolution, font dictionary assembly, vertical text-matrix advancement, and integration with the content interpreter remain subsequent work.
+- Regression tests cover both forms, PDF defaults, signed metrics, malformed data, overlap, overflow, and entry-budget boundaries.
+- Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
