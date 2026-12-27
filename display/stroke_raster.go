@@ -172,24 +172,8 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 		if len(points)>0 { contours=append(contours,points); closedFlags=append(closedFlags,contour.Closed && len(points)>1) }
 	}
 	if len(path.DashPattern) != 0 {
-		if len(path.DashPattern)%2 != 0 {
-			return fmt.Errorf("dash pattern must contain an even number of entries")
-		}
-		if math.IsNaN(path.DashPhase) || math.IsInf(path.DashPhase, 0) {
-			return fmt.Errorf("dash phase must be finite")
-		}
-		var dashPeriod float64
-		for _, length := range path.DashPattern {
-			if length < 0 || math.IsNaN(length) || math.IsInf(length, 0) {
-				return fmt.Errorf("dash entries must be finite and non-negative")
-			}
-			dashPeriod += length
-			if math.IsInf(dashPeriod, 0) {
-				return fmt.Errorf("dash pattern length overflows")
-			}
-		}
-		if dashPeriod <= 0 {
-			return fmt.Errorf("dash pattern must contain a positive length")
+		if _, err := validateStrokeDashPattern(path.DashPattern, path.DashPhase); err != nil {
+			return err
 		}
 		remaining := geometryLimit - geometryElements
 		if remaining <= 0 {
@@ -397,18 +381,9 @@ func transformHairlinePath(source *Path, transform geometry.Matrix, maxElements 
 	sourceContours := source.Contours
 	clearDash := len(source.DashPattern) != 0
 	if clearDash {
-		if len(source.DashPattern)%2 != 0 || math.IsNaN(source.DashPhase) || math.IsInf(source.DashPhase, 0) {
-			return nil, fmt.Errorf("invalid hairline dash pattern or phase")
+		if _, err := validateStrokeDashPattern(source.DashPattern, source.DashPhase); err != nil {
+			return nil, fmt.Errorf("invalid hairline dash pattern: %w", err)
 		}
-		var period float64
-		for _, length := range source.DashPattern {
-			if length < 0 || math.IsNaN(length) || math.IsInf(length, 0) {
-				return nil, fmt.Errorf("invalid hairline dash length")
-			}
-			period += length
-			if math.IsInf(period, 0) { return nil, fmt.Errorf("hairline dash period overflows") }
-		}
-		if period <= 0 { return nil, fmt.Errorf("hairline dash pattern must contain a positive length") }
 		if err := charge(len(sourceContours)); err != nil { return nil, err }
 		normalized := make([][]geometry.Point, 0, len(sourceContours))
 		closed := make([]bool, 0, len(sourceContours))
@@ -456,41 +431,81 @@ func transformHairlinePath(source *Path, transform geometry.Matrix, maxElements 
 
 type strokeDashState struct {
 	pattern []float64
+	count int // logical entry count; odd PDF arrays are repeated once
 	index int
 	remaining float64
 	on bool
 }
 
+// validateStrokeDashPattern validates a PDF dash array and returns its
+// effective period. PDF repeats an odd-length array once so dash/gap parity
+// continues alternating across the repetition boundary.
+func validateStrokeDashPattern(pattern []float64, phase float64) (float64, error) {
+	if len(pattern) == 0 {
+		return 0, fmt.Errorf("dash pattern must not be empty")
+	}
+	if math.IsNaN(phase) || math.IsInf(phase, 0) {
+		return 0, fmt.Errorf("dash phase must be finite")
+	}
+	var period float64
+	for _, length := range pattern {
+		if length < 0 || math.IsNaN(length) || math.IsInf(length, 0) {
+			return 0, fmt.Errorf("dash entries must be finite and non-negative")
+		}
+		period += length
+		if math.IsInf(period, 0) {
+			return 0, fmt.Errorf("dash pattern length overflows")
+		}
+	}
+	if len(pattern)%2 != 0 {
+		period *= 2
+		if math.IsInf(period, 0) {
+			return 0, fmt.Errorf("dash pattern period overflows")
+		}
+	}
+	if period <= 0 {
+		return 0, fmt.Errorf("dash pattern must contain a positive length")
+	}
+	return period, nil
+}
+
 func newStrokeDashState(pattern []float64, phase float64) strokeDashState {
-	var total float64
-	for _,v:=range pattern { total+=v }
-	phase=math.Mod(phase,total)
-	if phase<0 { phase+=total }
-	state:=strokeDashState{pattern:pattern}
+	period, _ := validateStrokeDashPattern(pattern, phase)
+	count := len(pattern)
+	if count%2 != 0 {
+		count *= 2
+	}
+	phase = math.Mod(phase, period)
+	if phase < 0 {
+		phase += period
+	}
+	state := strokeDashState{pattern: pattern, count: count}
 	for {
-		length:=pattern[state.index]
-		if length==0 {
-			state.index=(state.index+1)%len(pattern)
+		length := pattern[state.index%len(pattern)]
+		if length == 0 {
+			state.index = (state.index + 1) % state.count
 			continue
 		}
-		if phase>=length {
-			phase-=length
-			state.index=(state.index+1)%len(pattern)
+		if phase >= length {
+			phase -= length
+			state.index = (state.index + 1) % state.count
 			continue
 		}
-		state.remaining=length-phase
-		state.on=state.index%2==0
+		state.remaining = length - phase
+		state.on = state.index%2 == 0
 		return state
 	}
 }
 
 func (s *strokeDashState) advance() {
 	for {
-		s.index=(s.index+1)%len(s.pattern)
-		length:=s.pattern[s.index]
-		if length==0 { continue }
-		s.remaining=length
-		s.on=s.index%2==0
+		s.index = (s.index + 1) % s.count
+		length := s.pattern[s.index%len(s.pattern)]
+		if length == 0 {
+			continue
+		}
+		s.remaining = length
+		s.on = s.index%2 == 0
 		return
 	}
 }
