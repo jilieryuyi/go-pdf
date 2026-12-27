@@ -3076,3 +3076,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Without a delimiter, the final `endobj` keyword of one fixture and the next object's number can merge into a single lexer keyword (for example, `endobj2`), causing object parsing to fail before cycle/depth/object-budget traversal is exercised.
 - The fixture now represents a valid concatenated PDF object sequence, so cycle and traversal-budget tests validate the reference resolver rather than malformed lexical input.
 - Reconfirmed that the current main progressive object reader requests its configured doubling windows without clamping them to the remaining file length. A report showing a final request of 12305 bytes is therefore not from this implementation revision.
+
+
+## 86. Parser composite-array regression assertion
+
+- Corrected `TestParsePrimitiveAndCompositeObjects` to compare the parsed `Kids` value against the public internal syntax type `Array`, rather than the distinct unnamed slice type `[]Object`.
+- The parser already returned the expected two `Reference` values; `reflect.DeepEqual` correctly treated `syntax.Array` and `[]syntax.Object` as different types. This was a test expectation defect, not a reference-tokenization or object-decoding defect.
+- No production parser behavior or public API was changed. Full test execution is still required to verify the branch after the correction.
