@@ -107,3 +107,11 @@ make check
 - `ParseXRefFile` 提供文件级组合入口，并限制合并后的总 entry 数（默认 2,000,000）。
 - 默认最多 64 个 revision，检测 /Prev 循环；混合引用文件的 `/XRefStm` 明确报不支持。
 - 目前仅支持传统 XRef table；偏移到对象的 ReaderAt 读取、对象身份校验、XRef Stream 仍待实现。
+
+## Phase 1：XRef 驱动的间接对象读取（第七批实现）
+
+- `ParseIndirectObjectPrefix` 可从一个有界输入窗口解析单个间接对象，允许窗口中存在后续对象字节；原有 `ParseIndirectObject` 继续保持严格的尾随 token 检查。
+- `ObjectResolver` 根据合并后的传统 XRef 表，经 `io.ReaderAt` 读取对象，校验对象号和 generation 与 XRef entry 一致。
+- 单对象读取默认最多 16 MiB，缓存默认最多 4096 个对象；XRef entry map 在构造时复制，避免调用方随后修改索引影响解析器。
+- 当前缓存对象按只读约定返回；Stream.Data 指向解析器持有的读取窗口。
+- 对象读取尚未连接 `Document.Open`；间接 /Length、超大 Stream 分块读取、对象流和 XRef Stream 仍待实现。
