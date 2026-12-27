@@ -135,3 +135,16 @@ func TestParseSFNTPropagatesShortRead(t *testing.T) {
 		t.Fatal("expected short table read error")
 	}
 }
+
+ 
+func TestCheckedSFNTAllocationLength(t *testing.T) {
+	if got, err := checkedSFNTAllocationLength(123, 1<<31-1); err != nil || got != 123 {
+		t.Fatalf("checked allocation length = %d, %v; want 123, nil", got, err)
+	}
+	if _, err := checkedSFNTAllocationLength(1<<31, 1<<31-1); err == nil {
+		t.Fatal("expected allocation larger than platform int limit to fail")
+	}
+	if _, err := checkedSFNTAllocationLength(-1, 1<<31-1); err == nil {
+		t.Fatal("expected negative allocation length to fail")
+	}
+}
