@@ -190,3 +190,12 @@ lexer and enforces token, nesting, per-operation operand, and operation-count
 limits. Unknown operators are retained. Inline image sections are rejected
 explicitly rather than allowing arbitrary binary payload to be mis-tokenized.
 Stream filter decoding and semantic operator interpretation remain separate.
+
+## Stream filter decoding
+
+The content layer applies FlateDecode, ASCIIHexDecode, and ASCII85Decode in
+declared filter order, with a strict output budget at every stage. Flate
+predictor handling includes TIFF horizontal differencing and PNG row filters.
+The document API resolves Filter/DecodeParms and exposes bounded per-stream
+decoding. Unsupported filters are explicit errors; no fallback silently
+passes encoded bytes to the content parser.
