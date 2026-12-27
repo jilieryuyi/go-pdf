@@ -180,3 +180,11 @@ The public `Document.TracePageGraphicsState` API currently applies the `q`, `Q`,
 operators, records the current transformation matrix and stack depth, and enforces a
 configurable graphics-state stack limit. Other graphics and text operators are parsed but
 not yet interpreted.
+
+
+### Graphics-state attributes
+
+The graphics-state trace also interprets line width/cap/join, miter limit, dash pattern,
+rendering intent, flatness, and stroke adjustment (`w`, `J`, `j`, `M`, `d`, `ri`,
+`i`, and `SA`). ExtGState resource application (`gs`) and path/text operators remain
+separate follow-up work.
