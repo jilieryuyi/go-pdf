@@ -2522,3 +2522,7 @@ endobj
 **当前 Phase 1 已具备：** Lexer、基础原生对象模型、受限递归 Parser、间接引用值识别、非 Stream 间接对象封装解析。
 
 **当前仍缺少：** Stream 原始数据边界、XRef table/XRef stream、Trailer/Prev 修订链、Object Stream、对象解析器与 Document.ReaderAt 集成，以及真实 PDF 的 Catalog/Page Tree 读取。
+
+### 43.1 Parser 资源预算补充
+
+Parser 增加整棵对象树的 `MaxObjects` 节点预算，默认 2,000,000；每进入一个对象解析节点即计数，超过预算立即失败。该限制与最大递归深度、单数组元素数、单字典条目数和单 Token 字节数共同生效。新增精确预算边界测试。
