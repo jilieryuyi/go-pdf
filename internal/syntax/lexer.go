@@ -231,6 +231,9 @@ func (l *Lexer) ReadInlineImageData(maxBytes int) ([]byte, error) {
 	if maxBytes <= 0 {
 		return nil, fmt.Errorf("inline image byte budget must be positive")
 	}
+	if maxBytes > int(^uint(0)>>1)-2 {
+		return nil, fmt.Errorf("inline image byte budget exceeds platform scan limits")
+	}
 	if l.pos >= len(l.data) || !isWhiteSpace(l.data[l.pos]) {
 		return nil, fmt.Errorf("inline image ID must be followed by a whitespace separator at byte %d", l.pos)
 	}
