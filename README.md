@@ -550,5 +550,8 @@ The internal `image` package validates parsed inline-image dimensions, common
 dictionary abbreviations, image-mask constraints, supported sample depths, and
 a limited set of device/Indexed color spaces. It computes packed row/sample
 sizes with pixel and sample-byte ceilings before downstream allocation.
-This is metadata validation only: it does not decode image codecs, resolve
-indirect/named color spaces, or produce pixels.
+The package also connects supported PDF stream filters (Flate, LZW, RunLength,
+ASCIIHex, and ASCII85) to the existing bounded content decoder, applies
+DecodeParms predictors, and checks exact packed sample length. JPEG-family and
+JBIG2 image codecs, indirect/named color-space resolution, color conversion,
+and pixel rendering remain unsupported.
