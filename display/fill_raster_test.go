@@ -1,6 +1,7 @@
 package display
 
 import (
+	"math"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -149,4 +150,74 @@ func TestRasterizePathFillMaskBoundsAggregatePointTraversal(t *testing.T) {
 		t.Fatalf("exact point-traversal budget rejected: %v", err)
 	}
 	if dst[0] != 255 { t.Fatalf("point-budget fill coverage=%d, want 255", dst[0]) }
+}
+
+
+
+func TestRasterizePathFillMaskRejectsNonFiniteGeometryBeforeMutation(t *testing.T) {
+	cases := []struct {
+		name string
+		value float64
+	}{
+		{name:"nan", value:math.NaN()},
+		{name:"positive_infinity", value:math.Inf(1)},
+		{name:"negative_infinity", value:math.Inf(-1)},
+	}
+	for _, tc := range cases {
+		t.Run("fill_"+tc.name, func(t *testing.T) {
+			path := squarePath(0, 0, 1, 1)
+			path.Contours[0].Points[2].X = tc.value
+			dst := []byte{17}
+			err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:1,Height:1},
+				FillRasterOptions{SamplesPerAxis:1}, dst)
+			if err == nil { t.Fatal("accepted non-finite fill geometry") }
+			if dst[0] != 17 { t.Fatalf("rejected geometry modified destination: %v",dst) }
+		})
+		t.Run("clip_"+tc.name, func(t *testing.T) {
+			path := squarePath(0, 0, 1, 1)
+			path.ActiveClips = []ClipRegion{{Contours: []Contour{{Points: []geometry.Point{
+				{X:0,Y:0},{X:1,Y:0},{X:tc.value,Y:1},{X:0,Y:1},
+			}}}}}
+			dst := []byte{23}
+			err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:1,Height:1},
+				FillRasterOptions{SamplesPerAxis:1}, dst)
+			if err == nil { t.Fatal("accepted non-finite active-clip geometry") }
+			if dst[0] != 23 { t.Fatalf("rejected clip geometry modified destination: %v",dst) }
+		})
+	}
+}
+
+func FuzzRasterizePathFillMaskFiniteGeometry(f *testing.F) {
+	f.Add([]byte{0, 32, 64, 96, 128, 160, 192, 224})
+	f.Add([]byte{255, 0, 255, 0, 127, 128})
+	f.Add([]byte{})
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) > 64 { t.Skip() }
+		pointCount := 3
+		if len(data) > 0 { pointCount += len(data) % 8 }
+		points := make([]geometry.Point, pointCount)
+		for i := range points {
+			var x, y byte
+			if len(data) > 0 {
+				x = data[(2*i)%len(data)]
+				y = data[(2*i+1)%len(data)]
+			}
+			points[i] = geometry.Point{X:float64(int8(x))/16, Y:float64(int8(y))/16}
+		}
+		path := &Path{Fill:true, Contours:[]Contour{{Closed:true, Points:points}}}
+		if len(data) > 1 && data[0]&1 != 0 {
+			path.ActiveClips = []ClipRegion{{Contours:[]Contour{{Closed:true, Points:append([]geometry.Point(nil), points...)}}}}
+		}
+		opts := FillRasterOptions{SamplesPerAxis:1 + len(data)%4}
+		first, second := make([]byte, 4), make([]byte, 4)
+		if err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:2,Height:2}, opts, first); err != nil {
+			t.Fatalf("finite bounded geometry rejected: %v",err)
+		}
+		if err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:2,Height:2}, opts, second); err != nil {
+			t.Fatalf("repeat rasterization failed: %v",err)
+		}
+		for i := range first {
+			if first[i] != second[i] { t.Fatalf("non-deterministic coverage: %v vs %v",first,second) }
+		}
+	})
 }
