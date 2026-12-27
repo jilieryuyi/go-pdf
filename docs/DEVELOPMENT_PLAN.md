@@ -4842,3 +4842,12 @@ No source implementation is considered integrated merely because it appears in t
 - Keep tag-sorted public directory and lookup behavior unchanged by sorting a temporary copy for physical validation.
 - Add regression coverage for overlap rejection and valid adjacency/empty ranges.
 - Status: implementation, tests, and architecture documentation committed; runtime test execution unavailable in this editing environment.
+
+
+### 276. Bound retained TrueType programs and read only required hmtx bytes
+
+- Add SFNTOptions.MaxFontProgramBytes for the owned copy retained by ParseTrueTypeFontProgram, with a 128 MiB default and pre-copy rejection.
+- Keep the whole-program budget distinct from per-table MaxTableBytes and preserve lazy, zero-copy ParseSFNT behavior.
+- Read only the exact hmtx metric payload derived from validated maxp and hhea metadata through ReadTableRange.
+- Add exact-limit/over-limit tests, trailing hmtx suffix coverage, and a bounded whole-program parser fuzz target.
+- Status: implementation, regression tests, fuzz target, and architecture documentation committed; runtime tests reported by the user as passing before this batch, not rerun in the editing environment.
