@@ -4549,3 +4549,12 @@ No source implementation is considered integrated merely because it appears in t
 - Add metamorphic raster tests comparing inverse-mapped source geometry with explicitly transformed fill and clip contours under non-uniform scale, quarter-turn rotation, reflection, and shear.
 - Compare complete supersampled masks to verify fill and active clips share the same user-space sample coordinates across affine transforms.
 - Status: regression tests committed; full Go suite pending execution in a Go-enabled checkout.
+
+
+### 242. Reject non-finite active clipping geometry in stroke rasterization
+
+- Validate every point in every active clipping contour before polygon conversion and before destination-mask mutation.
+- Return a diagnostic identifying the active clip, contour, and point for NaN or positive/negative infinity.
+- Preserve failure atomicity by verifying rejected clipping geometry leaves the caller's destination bytes unchanged.
+- Add table-driven regression coverage for all three non-finite classes.
+- Status: implementation, regression tests, and architecture/development documentation committed; Go test execution remains unverified in this GitHub-only editing session.
