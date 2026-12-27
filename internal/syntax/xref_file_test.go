@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -72,8 +73,8 @@ func TestParseXRefChainEnforcesAggregateEntryBudget(t *testing.T) {
 	newOffset := len(data)
 	newer := fmt.Sprintf("xref\n2 1\n0000000029 00000 n\ntrailer << /Size 3 /Prev %d >>\n", oldOffset)
 	data = append(data, []byte(newer)...)
-	if _, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{MaxTotalEntries: 2}); err == nil {
-		t.Fatal("expected aggregate xref entry budget error")
+	if _, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{MaxTotalEntries: 2}); !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("aggregate xref error = %v, want ErrResourceLimit", err)
 	}
 }
 
