@@ -1296,7 +1296,8 @@ The stroke pipeline accepts finite non-negative dash arrays of either parity. Wh
 the array has an odd number of entries, its logical sequence repeats the source
 array once so dash/gap parity continues alternating across the repetition
 boundary, as required by PDF stroke semantics. The effective repeated period
-is checked for floating-point overflow. Ordinary stroke rasterization and
-hairline pre-splitting share the same validator and phase-state implementation;
-the logical repetition is represented by an index/count pair, avoiding an
-expanded duplicate array allocation.
+is checked for floating-point overflow. The `d` graphics-state operator and `/D` ExtGState parser accept the same
+odd-length semantics and validate the effective period for overflow. Ordinary
+stroke rasterization and hairline pre-splitting share equivalent validation
+and phase-state behavior; the logical repetition is represented by an
+index/count pair, avoiding an expanded duplicate array allocation.
