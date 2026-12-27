@@ -34,6 +34,20 @@ type StrokeRasterOptions struct {
 	MaxGeometryElements int
 }
 
+
+ 
+// rasterPolygonContours prepares immutable polygon views for stroke clipping.
+// Contours with fewer than three vertices cannot enclose an area.
+func rasterPolygonContours(contours []Contour) [][]geometry.Point {
+	polygons := make([][]geometry.Point, 0, len(contours))
+	for _, contour := range contours {
+		if len(contour.Points) >= 3 {
+			polygons = append(polygons, contour.Points)
+		}
+	}
+	return polygons
+}
+
 type strokeSegment struct {
 	a, b geometry.Point
 	length float64
