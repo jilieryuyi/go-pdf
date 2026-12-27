@@ -133,3 +133,20 @@ func TestRasterizePathFillMaskGeometryBudgetIncludesActiveClips(t *testing.T) {
 	}
 	if dst[0] != 255 { t.Fatalf("clipped fill coverage=%d, want 255", dst[0]) }
 }
+
+
+
+func TestRasterizePathFillMaskBoundsAggregatePointTraversal(t *testing.T) {
+	path := squarePath(0, 0, 1, 1)
+	dst := []byte{13}
+	if err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:1, Height:1},
+		FillRasterOptions{SamplesPerAxis:1, MaxPointEvaluations:3}, dst); err == nil {
+		t.Fatal("accepted a point-traversal budget smaller than the contour")
+	}
+	if dst[0] != 13 { t.Fatalf("rejected point traversal modified destination: %v", dst) }
+	if err := RasterizePathFillMask(path, geometry.Identity(), Tile{Width:1, Height:1},
+		FillRasterOptions{SamplesPerAxis:1, MaxPointEvaluations:4}, dst); err != nil {
+		t.Fatalf("exact point-traversal budget rejected: %v", err)
+	}
+	if dst[0] != 255 { t.Fatalf("point-budget fill coverage=%d, want 255", dst[0]) }
+}
