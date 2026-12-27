@@ -40,7 +40,7 @@ func ParseTrueTypeLoca(sfnt *SFNT, metrics *TrueTypeMetrics) (*TrueTypeLoca, err
 	if expected > uint64(^uint(0)>>1) || uint64(locaTable.Length) < expected {
 		return nil, fmt.Errorf("TrueType loca table has %d bytes; need at least %d", locaTable.Length, expected)
 	}
-	data, err := sfnt.ReadTable("loca", int64(expected))
+	data, err := sfnt.ReadTableRange("loca", 0, int64(expected), int64(expected))
 	if err != nil {
 		return nil, fmt.Errorf("read TrueType loca: %w", err)
 	}
