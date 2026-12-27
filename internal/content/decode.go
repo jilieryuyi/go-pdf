@@ -98,15 +98,17 @@ func hexNibble(b byte) (byte, bool) {
 }
 
 func decodeASCII85(data []byte, limit int64) ([]byte, error) {
-	capacity := len(data)
-	if int64(capacity) > limit { capacity = int(limit) }
-	out := make([]byte, capacity)
-	if !bytes.Contains(data, []byte("~>")) { return nil, fmt.Errorf("ASCII85 stream is missing ~> terminator") }
-	n, written, err := ascii85.Decode(out, data, true)
-	if err != nil { return nil, err }
-	for _, b := range data[n:] {
+	terminator := bytes.Index(data, []byte("~>"))
+	if terminator < 0 { return nil, fmt.Errorf("ASCII85 stream is missing ~> terminator") }
+	for _, b := range data[terminator+2:] {
 		if b != 0 && b != 9 && b != 10 && b != 12 && b != 13 && b != 32 { return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator") }
 	}
+	payload := data[:terminator]
+	capacity := len(payload)
+	if int64(capacity) > limit { capacity = int(limit) }
+	out := make([]byte, capacity)
+	_, written, err := ascii85.Decode(out, payload, true)
+	if err != nil { return nil, err }
 	if int64(written) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
 	return out[:written], nil
 }
