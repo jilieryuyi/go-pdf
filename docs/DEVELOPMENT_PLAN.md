@@ -3890,3 +3890,13 @@ Reference implementation: [jilieryuyi/penpilot-source/pdf](https://github.com/ji
 4. Revisit font, image, color/shading, editing, and incremental writer candidates only when their current go-pdf layer is ready.
 
 No source implementation is considered integrated merely because it appears in this inventory; implementation status changes only with code, tests, and verified results.
+
+## 179. Bounded RunLengthDecode support
+
+- Add RunLengthDecode / RL to the existing internal/content.Decode filter chain; do not introduce a parallel decoder package or alter the public API.
+- Use a validation/counting pass before allocation, then reserve the exact decoded output size and perform a single bounded materialization pass. Reject missing EOD markers, truncated literal/repeat packets, platform-size overflow, and output-budget excess.
+- Preserve the existing shared intermediate-buffer reservation lifecycle so chained filters release prior-stage reservations only after the next stage has been safely materialized.
+- Cover literal packets, repeat packets, aliases, malformed streams, exact output limits, and reservation release with focused tests.
+- Treat the reference decoder as a behavior guide, not code to copy: its append-per-byte growth and lack of an output budget are intentionally not retained.
+- Next: implement LZW with explicit EarlyChange semantics and bounded output; do not use unbounded io.ReadAll / bytes.Buffer.ReadFrom from the reference implementation.
+- Validation status: source and tests committed; full Go test suite has not yet been executed in this environment.
