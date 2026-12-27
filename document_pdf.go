@@ -135,11 +135,12 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 		objects: objects,
 		maxNodes: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue()))),
 		maxDepth: opts.Limits.normalized().MaxRecursionDepth,
+		mode: opts.Mode,
 		seen: make(map[syntax.Reference]bool),
 		pageContents: &state.pageContents,
 		pageResources: &state.pageResources,
 	}
-	if err := walker.walk(pagesRoot, inheritedPageAttrs{}, &state.pages, 0); err != nil {
+	if err := walker.walk(pagesRoot, inheritedPageAttrs{}, &state.pages, 0, nil); err != nil {
 		if IsCode(err, ErrResourceLimit) {
 			return fail(err)
 		}
@@ -221,6 +222,7 @@ type pageTreeWalker struct {
 	objects      *syntax.ObjectResolver
 	maxNodes     int
 	maxDepth     int
+	mode         ParseMode
 	nodes        int
 	seen         map[syntax.Reference]bool
 	pageContents *[][]syntax.Reference
@@ -235,7 +237,7 @@ func pageTreeResourceLimitError(kind string, limit int) error {
 	}
 }
 
-func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs, pages *[]PageInfo, depth int) error {
+func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs, pages *[]PageInfo, depth int, expectedParent *syntax.Reference) error {
 	if err := w.ctx.Err(); err != nil {
 		return err
 	}
@@ -249,7 +251,10 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		return pageTreeResourceLimitError("nodes", w.maxNodes)
 	}
 	w.nodes++
+	var nodeRef *syntax.Reference
 	if ref, ok := value.(syntax.Reference); ok {
+		refCopy := ref
+		nodeRef = &refCopy
 		if w.seen[ref] {
 			return fmt.Errorf("duplicate or cyclic page tree reference %d %d", ref.ObjectNumber, ref.Generation)
 		}
@@ -268,6 +273,18 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 	if raw, ok := dict["CropBox"]; ok { inherited.cropBox = raw }
 	if raw, ok := dict["Rotate"]; ok { inherited.rotate = raw }
 	if raw, ok := dict["Resources"]; ok { inherited.resources = raw }
+
+	if w.mode == StrictMode {
+		if expectedParent == nil {
+			if _, exists := dict["Parent"]; exists { return fmt.Errorf("root page tree node must not have /Parent") }
+		} else {
+			parentValue, exists := dict["Parent"]
+			if !exists { return fmt.Errorf("page tree child is missing /Parent") }
+			parentRef, ok := parentValue.(syntax.Reference)
+			if !ok || parentRef != *expectedParent { return fmt.Errorf("page tree /Parent %v does not match containing /Kids parent %v", parentValue, *expectedParent) }
+		}
+		if nodeRef == nil && expectedParent != nil { return fmt.Errorf("page tree child in /Kids must be an indirect reference") }
+	}
 
 	typ, _ := dict["Type"].(syntax.Name)
 	switch string(typ) {
@@ -301,10 +318,19 @@ func (w *pageTreeWalker) walk(value syntax.Object, inherited inheritedPageAttrs,
 		if err != nil { return err }
 		kids, ok := kidsObject.(syntax.Array)
 		if !ok { return fmt.Errorf("Pages /Kids is %T, not an array", kidsObject) }
+		pageStart := len(*pages)
 		for i, kid := range kids {
-			if err := w.walk(kid, inherited, pages, depth+1); err != nil {
+			if err := w.walk(kid, inherited, pages, depth+1, nodeRef); err != nil {
 				return fmt.Errorf("Pages /Kids[%d]: %w", i, err)
 			}
+		}
+		if w.mode == StrictMode {
+			countValue, exists := dict["Count"]
+			if !exists { return fmt.Errorf("Pages node is missing /Count") }
+			count, ok := countValue.(syntax.Number)
+			actual := len(*pages) - pageStart
+			if !ok || count < 0 || math.Trunc(float64(count)) != float64(count) { return fmt.Errorf("Pages /Count must be a non-negative integer, got %v", countValue) }
+			if float64(count) != float64(actual) { return fmt.Errorf("Pages /Count is %v, but subtree contains %d leaf pages", count, actual) }
 		}
 		return nil
 	default:
