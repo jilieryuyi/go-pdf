@@ -1697,3 +1697,12 @@ RGBA image construction also has an explicit allocation boundary:
 `NewRGBAImageWithOptions` enforces a caller-selected maximum byte count for
 the defensive pixel copy. `NewRGBAImage` uses the documented 512 MiB default.
 The budget is checked before allocating the immutable snapshot.
+
+### Inline-image DecodeParms without a filter
+
+A dictionary-valued inline-image `/DecodeParms` (including the `/DP`
+abbreviation) requires a corresponding `/Filter`. The filter parser rejects
+this structurally inconsistent combination with an error before indexing the
+per-filter parameter slice. A null DecodeParms value remains a no-op when no
+filter is present. This keeps malformed input on the normal error path rather
+than allowing a runtime panic.
