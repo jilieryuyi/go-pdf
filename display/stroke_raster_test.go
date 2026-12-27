@@ -1120,3 +1120,73 @@ func TestRasterizePathStrokeMaskRejectsNonFiniteActiveClipBeforeMutation(t *test
 		})
 	}
 }
+
+
+// FuzzRasterizePathStrokeMaskAffineDeterministic exercises bounded stroke
+// geometry, active clipping, and affine sampling while asserting repeatable
+// coverage for the same inputs.
+func FuzzRasterizePathStrokeMaskAffineDeterministic(f *testing.F) {
+	f.Add([]byte{32, 64, 96, 128, 160, 192, 224, 16})
+	f.Add([]byte{255, 0, 127, 1, 128, 64, 32, 240})
+	f.Add([]byte{})
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) > 64 {
+			t.Skip()
+		}
+		at := func(i int) byte {
+			if len(data) == 0 {
+				return 0
+			}
+			return data[i%len(data)]
+		}
+		coordinate := func(i int) float64 {
+			return float64(int8(at(i))) / 64
+		}
+		matrix := geometry.Matrix{
+			A: 0.5 + float64(at(0))/128,
+			B: coordinate(1) / 4,
+			C: coordinate(2) / 4,
+			D: 0.5 + float64(at(3))/128,
+			E: coordinate(4),
+			F: coordinate(5),
+		}
+		if _, ok := matrix.Inverse(); !ok {
+			t.Skip()
+		}
+
+		path := &Path{
+			Stroke: true,
+			StrokeWidth: 0.25 + float64(at(6))/64,
+			LineCap: int(at(1) % 3),
+			LineJoin: int(at(2) % 3),
+			MiterLimit: 2 + float64(at(7))/32,
+			Contours: []Contour{{Points: []geometry.Point{
+				{X: coordinate(8), Y: coordinate(9)},
+				{X: coordinate(10) + 1, Y: coordinate(11)},
+				{X: coordinate(12) + 2, Y: coordinate(13)},
+				{X: coordinate(14) + 3, Y: coordinate(15)},
+			}}},
+			ActiveClips: []ClipRegion{{Contours: []Contour{{Closed: true, Points: []geometry.Point{
+				{X: -2, Y: -2}, {X: 6, Y: -2}, {X: 6, Y: 6}, {X: -2, Y: 6},
+			}}}}},
+		}
+		if at(0)&1 != 0 {
+			path.DashPattern = []float64{0.25 + float64(at(3))/64, 0.25 + float64(at(4))/64}
+			path.DashPhase = float64(at(5)) / 32
+		}
+		tile := Tile{X: 0, Y: 0, Width: 4, Height: 4}
+		options := StrokeRasterOptions{SamplesPerAxis: 2}
+		first, second := make([]byte, tile.Width*tile.Height), make([]byte, tile.Width*tile.Height)
+		if err := RasterizePathStrokeMask(path, matrix, tile, options, first); err != nil {
+			t.Fatalf("rasterize bounded affine stroke: %v", err)
+		}
+		if err := RasterizePathStrokeMask(path, matrix, tile, options, second); err != nil {
+			t.Fatalf("repeat affine stroke rasterization: %v", err)
+		}
+		for i := range first {
+			if first[i] != second[i] {
+				t.Fatalf("non-deterministic affine stroke coverage at byte %d: %v vs %v", i, first, second)
+			}
+		}
+	})
+}
