@@ -43,25 +43,170 @@ type XRefOptions struct {
 // ParseXRefStream parses an indirect /Type /XRef stream object. It supports
 // direct /Length, no filter or one /FlateDecode filter, and Predictor 1.
 func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
- if opts.MaxEntries <= 0 { opts.MaxEntries = 2_000_000 }
- obj, err := ParseIndirectObjectPrefix(data, opts.Parser); if err != nil { return XRefTable{}, fmt.Errorf("parse xref stream: %w", err) }
- stream, ok := obj.Value.(Stream); if !ok { return XRefTable{}, fmt.Errorf("startxref object is not a stream") }
- typ, ok := stream.Dictionary["Type"].(Name); if !ok || !bytes.Equal(typ, []byte("XRef")) { return XRefTable{}, fmt.Errorf("indirect stream is not /Type /XRef") }
- widths, ok := stream.Dictionary["W"].(Array); if !ok || len(widths)!=3 { return XRefTable{}, fmt.Errorf("xref stream /W must contain three integers") }
- var w [3]int; total:=0; for i,v:=range widths { n,ok:=v.(Number); if !ok || n<0 || math.Trunc(float64(n))!=float64(n) || n>8 { return XRefTable{},fmt.Errorf("invalid xref stream /W[%d]",i) }; w[i]=int(n); total+=w[i] }; if total==0 { return XRefTable{},fmt.Errorf("xref stream /W cannot be all zero") }
- size,ok:=stream.Dictionary["Size"].(Number); if !ok || size<0 || math.Trunc(float64(size))!=float64(size) || size>math.MaxUint32 { return XRefTable{},fmt.Errorf("invalid xref stream /Size") }
- index:=[]uint64{0,uint64(size)}; if raw,exists:=stream.Dictionary["Index"]; exists { a,ok:=raw.(Array); if !ok || len(a)==0 || len(a)%2!=0 { return XRefTable{},fmt.Errorf("invalid xref stream /Index") }; index=make([]uint64,len(a)); for i,v:=range a { n,ok:=v.(Number); if !ok || n<0 || math.Trunc(float64(n))!=float64(n) || n>math.MaxUint32 { return XRefTable{},fmt.Errorf("invalid xref stream /Index[%d]",i) }; index[i]=uint64(n) } }
- count:=uint64(0); for i:=0;i<len(index);i+=2 { if index[i]+index[i+1]>uint64(math.MaxUint32)+1 { return XRefTable{},fmt.Errorf("xref stream Index range overflow") }; count+=index[i+1]; if count>uint64(opts.MaxEntries) { return XRefTable{},fmt.Errorf("xref stream entry budget exceeds %d",opts.MaxEntries) } }
- decoded,err:=decodeXRefStreamData(stream,opts); if err!=nil { return XRefTable{},err }; if count>uint64(len(decoded))/uint64(total) || count*uint64(total)!=uint64(len(decoded)) { return XRefTable{},fmt.Errorf("xref stream data length mismatch") }
- result:=XRefTable{Entries:make(map[uint32]XRefEntry,int(count)),Trailer:make(Dictionary),Offset:obj.Offset}; for k,v:=range stream.Dictionary { switch k { case "Type","W","Index","Length","Filter","DecodeParms": continue }; result.Trailer[k]=v }
- pos:=0; for p:=0;p<len(index);p+=2 { for j:=uint64(0);j<index[p+1];j++ { f:=[3]uint64{}; for k:=0;k<3;k++ { if w[k]==0 { if k==0 { f[k]=1 }; continue }; for b:=0;b<w[k];b++ { f[k]=f[k]<<8|uint64(decoded[pos]); pos++ } }; e:=XRefEntry{}; switch f[0] { case 0: if f[2]>math.MaxUint16 { return XRefTable{},fmt.Errorf("free generation overflow") }; e=XRefEntry{Kind:XRefFree,Offset:f[1],Generation:uint16(f[2])}; case 1: if f[2]>math.MaxUint16 { return XRefTable{},fmt.Errorf("generation overflow") }; e=XRefEntry{Kind:XRefInUse,Offset:f[1],Generation:uint16(f[2])}; case 2: if f[1]>math.MaxUint32 || f[2]>math.MaxUint32 { return XRefTable{},fmt.Errorf("compressed entry overflow") }; e=XRefEntry{Kind:XRefCompressed,ObjectStream:uint32(f[1]),ObjectStreamIndex:uint32(f[2])}; default: return XRefTable{},fmt.Errorf("unsupported xref entry type %d",f[0]) }; result.Entries[uint32(index[p]+j)]=e } }
- return result,nil
+	if opts.MaxEntries <= 0 {
+		opts.MaxEntries = 2_000_000
+	}
+	obj, err := ParseIndirectObjectPrefix(data, opts.Parser)
+	if err != nil {
+		return XRefTable{}, fmt.Errorf("parse xref stream: %w", err)
+	}
+	stream, ok := obj.Value.(Stream)
+	if !ok {
+		return XRefTable{}, fmt.Errorf("startxref object is not a stream")
+	}
+	typ, ok := stream.Dictionary["Type"].(Name)
+	if !ok || !bytes.Equal(typ, []byte("XRef")) {
+		return XRefTable{}, fmt.Errorf("indirect stream is not /Type /XRef")
+	}
+	widths, ok := stream.Dictionary["W"].(Array)
+	if !ok || len(widths) != 3 {
+		return XRefTable{}, fmt.Errorf("xref stream /W must contain three integers")
+	}
+	var w [3]int
+	totalWidth := 0
+	for i, value := range widths {
+		number, ok := value.(Number)
+		if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > 8 {
+			return XRefTable{}, fmt.Errorf("invalid xref stream /W[%d]", i)
+		}
+		w[i] = int(number)
+		totalWidth += w[i]
+	}
+	if totalWidth == 0 {
+		return XRefTable{}, fmt.Errorf("xref stream /W cannot be all zero")
+	}
+	size, ok := stream.Dictionary["Size"].(Number)
+	if !ok || size < 0 || math.Trunc(float64(size)) != float64(size) || size > math.MaxUint32 {
+		return XRefTable{}, fmt.Errorf("invalid xref stream /Size")
+	}
+	index := []uint64{0, uint64(size)}
+	if raw, exists := stream.Dictionary["Index"]; exists {
+		values, ok := raw.(Array)
+		if !ok || len(values) == 0 || len(values)%2 != 0 {
+			return XRefTable{}, fmt.Errorf("invalid xref stream /Index")
+		}
+		index = make([]uint64, len(values))
+		for i, value := range values {
+			number, ok := value.(Number)
+			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > math.MaxUint32 {
+				return XRefTable{}, fmt.Errorf("invalid xref stream /Index[%d]", i)
+			}
+			index[i] = uint64(number)
+		}
+	}
+	entryCount := uint64(0)
+	for i := 0; i < len(index); i += 2 {
+		if index[i]+index[i+1] > uint64(math.MaxUint32)+1 {
+			return XRefTable{}, fmt.Errorf("xref stream Index range overflow")
+		}
+		entryCount += index[i+1]
+		if entryCount > uint64(opts.MaxEntries) {
+			return XRefTable{}, fmt.Errorf("xref stream entry budget exceeds %d", opts.MaxEntries)
+		}
+	}
+	decoded, err := decodeXRefStreamData(stream, opts)
+	if err != nil {
+		return XRefTable{}, err
+	}
+	if entryCount > uint64(len(decoded))/uint64(totalWidth) || entryCount*uint64(totalWidth) != uint64(len(decoded)) {
+		return XRefTable{}, fmt.Errorf("xref stream data length mismatch")
+	}
+	result := XRefTable{
+		Entries: make(map[uint32]XRefEntry, int(entryCount)),
+		Trailer: make(Dictionary),
+		Offset:  obj.Offset,
+	}
+	for key, value := range stream.Dictionary {
+		switch key {
+		case "Type", "W", "Index", "Length", "Filter", "DecodeParms":
+			continue
+		}
+		result.Trailer[key] = value
+	}
+	position := 0
+	for pair := 0; pair < len(index); pair += 2 {
+		for item := uint64(0); item < index[pair+1]; item++ {
+			fields := [3]uint64{}
+			for field := 0; field < 3; field++ {
+				if w[field] == 0 {
+					if field == 0 {
+						fields[field] = 1
+					}
+					continue
+				}
+				for b := 0; b < w[field]; b++ {
+					fields[field] = fields[field]<<8 | uint64(decoded[position])
+					position++
+				}
+			}
+			entry := XRefEntry{}
+			switch fields[0] {
+			case 0:
+				if fields[2] > math.MaxUint16 {
+					return XRefTable{}, fmt.Errorf("free generation overflow")
+				}
+				entry = XRefEntry{Kind: XRefFree, Offset: fields[1], Generation: uint16(fields[2])}
+			case 1:
+				if fields[2] > math.MaxUint16 {
+					return XRefTable{}, fmt.Errorf("generation overflow")
+				}
+				entry = XRefEntry{Kind: XRefInUse, Offset: fields[1], Generation: uint16(fields[2])}
+			case 2:
+				if fields[1] > math.MaxUint32 || fields[2] > math.MaxUint32 {
+					return XRefTable{}, fmt.Errorf("compressed entry overflow")
+				}
+				entry = XRefEntry{Kind: XRefCompressed, ObjectStream: uint32(fields[1]), ObjectStreamIndex: uint32(fields[2])}
+			default:
+				return XRefTable{}, fmt.Errorf("unsupported xref entry type %d", fields[0])
+			}
+			result.Entries[uint32(index[pair]+item)] = entry
+		}
+	}
+	return result, nil
 }
 
-func decodeXRefStreamData(s Stream, opts XRefOptions) ([]byte,error) {
- filter,exists:=s.Dictionary["Filter"]; if !exists { return append([]byte(nil),s.Data...),nil }; name,ok:=filter.(Name); if !ok || !bytes.Equal(name,[]byte("FlateDecode")) { return nil,fmt.Errorf("xref stream supports only a single /FlateDecode filter") }
- if p,exists:=s.Dictionary["DecodeParms"]; exists { d,ok:=p.(Dictionary); if !ok { return nil,fmt.Errorf("xref DecodeParms must be a dictionary") }; if v,exists:=d["Predictor"]; exists { n,ok:=v.(Number); if !ok || n!=1 { return nil,fmt.Errorf("xref stream predictors other than 1 are unsupported") } } }
- r,err:=zlib.NewReader(bytes.NewReader(s.Data)); if err!=nil { return nil,fmt.Errorf("open FlateDecode xref stream: %w",err) }; defer r.Close(); limit:=int64(opts.MaxEntries)*24+1; if limit>64<<20 { limit=64<<20 }; out,err:=io.ReadAll(io.LimitReader(r,limit)); if err!=nil { return nil,fmt.Errorf("decode xref stream: %w",err) }; if int64(len(out))>=limit { return nil,fmt.Errorf("decoded xref stream exceeds budget") }; return out,nil
+func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
+	const maxDecodedBytes = int64(64 << 20)
+	limit := maxDecodedBytes
+	if int64(opts.MaxEntries) <= (maxDecodedBytes-1)/24 {
+		limit = int64(opts.MaxEntries)*24 + 1
+	}
+	filter, exists := stream.Dictionary["Filter"]
+	if !exists {
+		if int64(len(stream.Data)) >= limit {
+			return nil, fmt.Errorf("xref stream exceeds decoded data budget")
+		}
+		return append([]byte(nil), stream.Data...), nil
+	}
+	name, ok := filter.(Name)
+	if !ok || !bytes.Equal(name, []byte("FlateDecode")) {
+		return nil, fmt.Errorf("xref stream supports only a single /FlateDecode filter")
+	}
+	if params, exists := stream.Dictionary["DecodeParms"]; exists {
+		dict, ok := params.(Dictionary)
+		if !ok {
+			return nil, fmt.Errorf("xref DecodeParms must be a dictionary")
+		}
+		if predictor, exists := dict["Predictor"]; exists {
+			number, ok := predictor.(Number)
+			if !ok || number != 1 {
+				return nil, fmt.Errorf("xref stream predictors other than 1 are unsupported")
+			}
+		}
+	}
+	reader, err := zlib.NewReader(bytes.NewReader(stream.Data))
+	if err != nil {
+		return nil, fmt.Errorf("open FlateDecode xref stream: %w", err)
+	}
+	defer reader.Close()
+	decoded, err := io.ReadAll(io.LimitReader(reader, limit))
+	if err != nil {
+		return nil, fmt.Errorf("decode xref stream: %w", err)
+	}
+	if int64(len(decoded)) >= limit {
+		return nil, fmt.Errorf("decoded xref stream exceeds budget")
+	}
+	return decoded, nil
 }
 
 // ParseXRefTable parses a traditional xref table beginning at data's first

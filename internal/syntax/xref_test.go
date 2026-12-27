@@ -57,17 +57,64 @@ func TestParseXRefEnforcesEntryBudget(t *testing.T) {
 }
 
 func TestParseXRefStreamBasic(t *testing.T) {
- raw:=[]byte{0,0,255,255,1,0,0,0,123,0,0,0,2,0,0,0,5,0,0,0,1}
- src:=[]byte(fmt.Sprintf("9 0 obj\n<< /Type /XRef /Size 3 /W [1 4 2] /Root 1 0 R /Length %d >>\nstream\n",len(raw))); src=append(src,raw...); src=append(src,[]byte("\nendstream\nendobj")...) 
- got,err:=ParseXRefStream(src,XRefOptions{}); if err!=nil { t.Fatal(err) }
- if got.Entries[0].Kind!=XRefFree || got.Entries[0].Generation!=65535 { t.Fatalf("entry0=%#v",got.Entries[0]) }
- if e:=got.Entries[1]; e.Kind!=XRefInUse || e.Offset!=123 { t.Fatalf("entry1=%#v",e) }
- if e:=got.Entries[2]; e.Kind!=XRefCompressed || e.ObjectStream!=5 || e.ObjectStreamIndex!=1 { t.Fatalf("entry2=%#v",e) }
- if _,ok:=got.Trailer["Root"].(Reference); !ok { t.Fatalf("Root=%#v",got.Trailer["Root"]) }
+	raw := []byte{0, 0, 255, 255, 1, 0, 0, 0, 123, 0, 0, 0, 2, 0, 0, 0, 5, 0, 0, 0, 1}
+	src := []byte(fmt.Sprintf("9 0 obj\n<< /Type /XRef /Size 3 /W [1 4 2] /Root 1 0 R /Length %d >>\nstream\n", len(raw)))
+	src = append(src, raw...)
+	src = append(src, []byte("\nendstream\nendobj")...)
+	got, err := ParseXRefStream(src, XRefOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Entries[0].Kind != XRefFree || got.Entries[0].Generation != 65535 {
+		t.Fatalf("entry0=%#v", got.Entries[0])
+	}
+	if entry := got.Entries[1]; entry.Kind != XRefInUse || entry.Offset != 123 {
+		t.Fatalf("entry1=%#v", entry)
+	}
+	if entry := got.Entries[2]; entry.Kind != XRefCompressed || entry.ObjectStream != 5 || entry.ObjectStreamIndex != 1 {
+		t.Fatalf("entry2=%#v", entry)
+	}
+	if _, ok := got.Trailer["Root"].(Reference); !ok {
+		t.Fatalf("Root=%#v", got.Trailer["Root"])
+	}
 }
 
 func TestParseXRefStreamFlateDecode(t *testing.T) {
- var b bytes.Buffer; zw:=zlib.NewWriter(&b); _,_=zw.Write([]byte{1,0,0,0,42,0,0}); if err:=zw.Close(); err!=nil { t.Fatal(err) }; raw:=b.Bytes()
- src:=[]byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\n",len(raw))); src=append(src,raw...); src=append(src,[]byte("\nendstream endobj")...) 
- got,err:=ParseXRefStream(src,XRefOptions{}); if err!=nil { t.Fatal(err) }; if e:=got.Entries[0]; e.Kind!=XRefInUse || e.Offset!=42 { t.Fatalf("entry=%#v",e) }
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	_, _ = writer.Write([]byte{1, 0, 0, 0, 42, 0, 0})
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	raw := compressed.Bytes()
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\n", len(raw)))
+	src = append(src, raw...)
+	src = append(src, []byte("\nendstream endobj")...)
+	got, err := ParseXRefStream(src, XRefOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entry := got.Entries[0]; entry.Kind != XRefInUse || entry.Offset != 42 {
+		t.Fatalf("entry=%#v", entry)
+	}
+}
+
+func TestParseXRefAtRecognizesXRefStream(t *testing.T) {
+	raw := []byte{1, 0, 0, 0, 42, 0, 0}
+	prefix := []byte("%PDF-1.7\n")
+	offset := len(prefix)
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d >> stream\n", len(raw)))
+	src = append(src, raw...)
+	src = append(src, []byte("\nendstream endobj")...)
+	data := append(prefix, src...)
+	got, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), uint64(offset), XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entry := got.Entries[0]; entry.Kind != XRefInUse || entry.Offset != 42 {
+		t.Fatalf("entry=%#v", entry)
+	}
+	if got.Offset != offset {
+		t.Fatalf("xref offset=%d, want %d", got.Offset, offset)
+	}
 }
