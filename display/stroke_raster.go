@@ -212,15 +212,26 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 						if pointOnStrokeSegment(user,seg,radius,path.LineCap,startCap,endCap) { inside=true; break }
 					}
 					if inside { break }
-					joinCount:=len(points)-2
 					if closed {
-						joinCount=0 // A closed two-point contour is one undirected segment, not a corner.
-						if len(segs)>1 { joinCount=len(segs) }
-					}
-					for ji:=0;ji<joinCount;ji++ {
-						vertex,prev,next,valid:=strokeJoinGeometry(points,segs,closed,ji)
-						if !valid { return fmt.Errorf("invalid stroke join geometry at contour %d join %d",ci,ji) }
-						if pointInStrokeJoin(user,vertex,prev,next,radius,path.LineJoin,path.MiterLimit) { inside=true; break }
+						// Closed joins are indexed only by the actual cyclic segment list.
+						// A one-segment two-point contour has no corner to join.
+						if len(segs)>1 {
+							if len(points)!=len(segs) { return fmt.Errorf("closed stroke contour %d has inconsistent point/segment counts",ci) }
+							for ji:=0;ji<len(segs);ji++ {
+								prevIndex:=(ji+len(segs)-1)%len(segs)
+								vertex:=points[ji]
+								prev,next:=segs[prevIndex],segs[ji]
+								if pointInStrokeJoin(user,vertex,prev,next,radius,path.LineJoin,path.MiterLimit) { inside=true; break }
+							}
+						}
+					} else {
+						// Open joins exist only at interior points; never inspect a
+						// successor vertex until its bounds have been established.
+						for ji:=0;ji+2<=len(points) && ji+1<len(segs);ji++ {
+							vertex:=points[ji+1]
+							prev,next:=segs[ji],segs[ji+1]
+							if pointInStrokeJoin(user,vertex,prev,next,radius,path.LineJoin,path.MiterLimit) { inside=true; break }
+						}
 					}
 					if inside { break }
 				}
