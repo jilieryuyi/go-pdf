@@ -824,7 +824,7 @@ explicitly. Empty contours and empty clip descriptors are charged as well,
 preventing descriptor-only inputs from bypassing the budget. Each derived
 allocation is reserved before it is created, and budget rejection occurs
 before the caller's destination mask is cleared. This budget is independent of
-`MaxSampleEvaluations`, which bounds per-sample geometric predicate work.
+`MaxSampleEvaluations`, which bounds per-sample geometric predicate work. Dash-pattern entries are charged to the same aggregate budget before segmentation; this bounds metadata scanning and zero-entry state transitions as well as generated path geometry.
 
 
 Closed contours containing exactly two distinct points are a degenerate closed
