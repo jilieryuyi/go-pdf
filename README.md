@@ -490,3 +490,6 @@ scaled orientation-sign predicate. Even-odd evaluation compares edge
 orientation and vertical direction instead of constructing an intersection
 coordinate, avoiding avoidable overflow for large finite coordinates and
 underflow for very small finite geometry.
+
+
+Fill orientation and zero-area checks normalize finite coordinates before subtraction, including opposite-sign extreme values. Regression coverage includes both PDF fill rules and coordinates near the floating-point limit.
