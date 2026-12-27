@@ -5230,3 +5230,13 @@ No source implementation is considered integrated merely because it appears in t
 - Keep nested Do execution, Form CTM composition, BBox clipping, recursion and
   cycle limits, and DisplayList emission for the next integration increment.
 - Status: parsing API and focused tests committed; local Go verification pending.
+
+
+### 318. Trace Form XObject invocation placement
+
+- Add a bounded Form-local interpreter for `q`, `Q`, `cm`, and `Do`.
+- Compose the invoking CTM with the Form /Matrix before interpreting operators.
+- Preserve nested XObject resource names and source offsets in trace records.
+- Validate operands, finite matrix arithmetic, stack underflow/unbalanced saves, and configurable graphics-state depth.
+- Keep resource resolution, recursive Form expansion, BBox clipping, and DisplayList emission outside this trace-only increment.
+- Status: implementation, focused matrix/order/state/limit regression tests, and architecture documentation committed; runtime Go verification remains pending.

@@ -1773,3 +1773,14 @@ the content parser's limits, and reports resource names from its own
 inherited. This is a parsing primitive only: nested `Do` execution, Form
 matrix/CTM composition, BBox clipping, recursion/cycle handling, and merging
 Form-generated commands into the page DisplayList remain separate work.
+
+
+### Form XObject invocation tracing
+
+A parsed Form snapshot can trace its own `q`, `Q`, `cm`, and `Do`
+operators with `FormXObject.TraceInvocations`. The trace starts from the
+caller's CTM composed with the Form's /Matrix, preserves source offsets and
+resource names, and enforces a graphics-state stack budget. It is deliberately
+a placement trace only: resolving nested resource dictionaries, recursively
+expanding child Forms, applying BBox clipping, and emitting Form display-list
+commands remain separate integration work.
