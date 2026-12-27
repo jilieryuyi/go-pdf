@@ -120,6 +120,7 @@ func applyDecodeParameters(filter *content.Filter, dictionary syntax.Dictionary)
 		case "EarlyChange":
 			value, err := nonnegativeParameter(raw, key)
 			if err != nil { return err }
+			if value != 0 && value != 1 { return fmt.Errorf("EarlyChange must be 0 or 1") }
 			filter.EarlyChange = &value
 		default:
 			return fmt.Errorf("unsupported DecodeParms key %q", key)
