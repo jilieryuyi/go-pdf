@@ -373,6 +373,7 @@ func (d *Document) DecodePageContentStreamContext(ctx context.Context, pageIndex
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
 	defer releaseTask()
+	if err := ctx.Err(); err != nil { return nil, err }
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "content", Op: "DecodePageContentStream", Offset: -1, Object: -1, Page: pageIndex} }
