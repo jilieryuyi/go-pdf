@@ -23,7 +23,7 @@ func minimalPDFForOpenTestWithUserUnit(userUnit float64) []byte {
 	objects := []string{
 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
 		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] /CropBox [10 20 600 770] /Rotate 90 >>\nendobj\n",
-		"3 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj\n",
+		"3 0 obj\n<< /Type /Page /Parent 2 0 R" + userUnitEntry + " >>\nendobj\n",
 	}
 	var data bytes.Buffer
 	data.WriteString("%PDF-1.7\n")
