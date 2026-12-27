@@ -606,7 +606,7 @@ func pointOnStrokeSegment(p geometry.Point,s strokeSegment,r float64,cap int,sta
 }
 
 func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join int,miterLimit float64) bool {
-	cross:=prev.dx*next.dy-prev.dy*next.dx
+	cross := math.FMA(prev.dx, next.dy, -prev.dy*next.dx)
 	if cross == 0 { return false }
 	outerSign:=1.0
 	if cross>0 { outerSign=-1 }
@@ -640,14 +640,30 @@ func pointInStrokeJoin(p,v geometry.Point,prev,next strokeSegment,r float64,join
 	p1:=geometry.Point{X:v.X+outerSign*(-prev.dy)*r,Y:v.Y+outerSign*prev.dx*r}
 	p2:=geometry.Point{X:v.X+outerSign*(-next.dy)*r,Y:v.Y+outerSign*next.dx*r}
 	if join==LineJoinMiter {
-		denom:=prev.dx*next.dy-prev.dy*next.dx
-		dx,dy:=p2.X-p1.X,p2.Y-p1.Y
-		t:=(dx*next.dy-dy*next.dx)/denom
-		miter:=geometry.Point{X:p1.X+t*prev.dx,Y:p1.Y+t*prev.dy}
 		limit:=miterLimit
 		if limit==0 { limit=10 }
-		if finitePoint(miter)&&math.Hypot(miter.X-v.X,miter.Y-v.Y)<=limit*r {
-			return pointInTriangle(p,v,p1,miter)||pointInTriangle(p,v,miter,p2)
+		// Segment directions are unit length. The miter lies on the
+		// normalized sum-direction bisector and its distance from the vertex
+		// is r * 2/|prev+next|. This avoids dividing two nearly cancelling
+		// line-intersection determinants for almost-reversing segments.
+		sumX, sumY := prev.dx+next.dx, prev.dy+next.dy
+		sumLength := math.Hypot(sumX, sumY)
+		if sumLength > 0 && !math.IsInf(sumLength, 0) && !math.IsNaN(sumLength) {
+			miterRatio := 2 / sumLength
+			if finitePositive(miterRatio) && miterRatio <= limit && r <= math.MaxFloat64/miterRatio {
+				miterDistance := r * miterRatio
+				miterDirection := geometry.Point{
+					X: outerSign * -sumY / sumLength,
+					Y: outerSign * sumX / sumLength,
+				}
+				miter := geometry.Point{
+					X: v.X + miterDirection.X*miterDistance,
+					Y: v.Y + miterDirection.Y*miterDistance,
+				}
+				if finitePoint(miter) {
+					return pointInTriangle(p,v,p1,miter)||pointInTriangle(p,v,miter,p2)
+				}
+			}
 		}
 	}
 	return pointInTriangle(p,v,p1,p2)
