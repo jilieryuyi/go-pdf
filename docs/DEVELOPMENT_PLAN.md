@@ -3136,3 +3136,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - A synchronous `ReaderAt` call or parser operation already in progress cannot be forcibly interrupted; cancellation is observed at the next boundary.
 - Added deterministic tests for canceling an in-flight waiter, canceling the leader during a blocked read, ensuring canceled results are not cached, and successfully retrying after cancellation.
 - Validate with the full test suite and race detector.
+
+
+## 93. Enforce cancellation at object-cache boundaries
+
+- Recheck the request context after acquiring the resolver mutex and before returning a cache hit. A request canceled while waiting for the lock must not report a successful cached lookup.
+- Recheck cancellation while holding the cache mutex immediately before publishing a newly resolved object. This closes the gap between the post-I/O cancellation check and cache insertion.
+- Preserve already-cached entries when a canceled lookup is rejected; cancellation affects the request, not shared valid cache contents.
+- Added a regression test for canceled lookups against an existing cache entry.
+- Run the full suite and race detector to validate the resolver's concurrent cache behavior.
