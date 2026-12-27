@@ -18,13 +18,17 @@ func FuzzStrokeDashContoursProducesFiniteBoundedRuns(f *testing.F) {
 	// Exercise both zero-length on and off entries with a positive period.
 	f.Add([]byte{0, 0, 1, 0, 4, 0, 8, 0, 2, 0, 6, 0, 3, 0, 9, 0})
 	f.Add([]byte{0, 0, 1, 8, 0, 0, 8, 0, 2, 0, 6, 0, 3, 0, 9, 0})
+	// Odd-length PDF arrays are repeated once, including zero entries.
+	f.Add([]byte{2, 0, 1, 0, 4, 0, 8, 0, 2, 0, 6, 0, 3, 0, 9, 0})
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		if len(data) < 4 {
 			return
 		}
 
-		patternEntries := 2 + 2*int(data[0]%3)
+		// Include both even and odd PDF arrays; odd arrays are logically
+		// repeated by the dash-state implementation.
+		patternEntries := 1 + int(data[0]%6)
 		pattern := make([]float64, patternEntries)
 		var period float64
 		for i := range pattern {
