@@ -4371,3 +4371,5 @@ No source implementation is considered integrated merely because it appears in t
 - Convert line width and dash metrics into page-user-space units using the same maximum CTM scale convention as ordinary path tracing.
 - Preserve the captured stroke style on DisplayList Glyph commands for subsequent flattening/raster backends.
 - Status: implementation and focused unit tests committed; full Go suite not run in this editing session.
+
+- Add `Glyph.FlattenCapturedStroke` as the direct adapter from DisplayList glyph metadata to the existing path rasterizer, avoiding manual reconstruction of stroke options.
