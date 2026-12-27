@@ -188,11 +188,11 @@ func TestParseTrueTypeGlyphRejectsTruncatedCoordinate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	loca, err := ParseTrueTypeLoca(sfnt, metrics)
-	if err != nil {
-		t.Fatal(err)
+	parsedLoca, parseErr := ParseTrueTypeLoca(sfnt, metrics)
+	if parseErr != nil {
+		t.Fatal(parseErr)
 	}
-	start, end, ok := loca.GlyphRange(0)
+	start, end, ok := parsedLoca.GlyphRange(0)
 	if !ok || start != 0 || end != 18 {
 		t.Fatalf("truncated fixture glyph range = %d,%d,%v; want 0,18,true", start, end, ok)
 	}
