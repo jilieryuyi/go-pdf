@@ -128,7 +128,14 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 		}
 	}
 	filters, err := contentFilters(nil, filterValue, paramsValue)
-	if err != nil { return nil, wrapError(ErrUnsupported, "image-filter", "DecodePageImageXObject", err) }
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-filter", "DecodePageImageXObject", err) }
+	for _, filter := range filters {
+		switch filter.Name {
+		case "FlateDecode", "Fl", "LZWDecode", "LZW", "RunLengthDecode", "RL", "ASCIIHexDecode", "AHx", "ASCII85Decode", "A85":
+		default:
+			return nil, wrapError(ErrUnsupported, "image-filter", "DecodePageImageXObject", fmt.Errorf("image filter %q is not supported", filter.Name))
+		}
+	}
 	if err := validateImageDecodeParameters(filters, paramsValue); err != nil {
 		return nil, wrapError(ErrMalformedPDF, "image-filter", "DecodePageImageXObject", err)
 	}
