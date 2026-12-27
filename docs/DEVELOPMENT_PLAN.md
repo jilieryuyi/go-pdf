@@ -3730,3 +3730,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Ensure closed joins use matching point/segment counts and never evaluate open-contour indices.
 - Reject inconsistent derived geometry with an error rather than allowing a runtime panic.
 - Keep closed seam and two-point contour regressions.
+
+
+## 161. Separate closed and open stroke join traversal
+
+- Use independent traversal branches for cyclic closed joins and interior open joins.
+- Bound closed joins by the generated segment slice and skip the one-segment degenerate contour.
+- Bound open joins before reading the interior vertex and successor segment.
+- Add direct invalid-index tests for the join geometry helper.
