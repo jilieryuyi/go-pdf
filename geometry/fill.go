@@ -88,64 +88,74 @@ func contourHasArea(contour []Point) bool {
 		return false
 	}
 	origin := contour[0]
+	coordinateScale := 0.0
+	overflowedDifference := false
+	for _, point := range contour {
+		dx, dy := point.X-origin.X, point.Y-origin.Y
+		if math.IsInf(dx, 0) || math.IsInf(dy, 0) {
+			overflowedDifference = true
+		}
+		coordinateScale = math.Max(coordinateScale, math.Abs(point.X))
+		coordinateScale = math.Max(coordinateScale, math.Abs(point.Y))
+	}
+
+	if overflowedDifference {
+		if coordinateScale == 0 {
+			return false
+		}
+		origin = Point{X:origin.X / coordinateScale, Y:origin.Y / coordinateScale}
+		var first Point
+		found := false
+		for _, point := range contour[1:] {
+			point = Point{X:point.X / coordinateScale, Y:point.Y / coordinateScale}
+			delta := Point{X:point.X-origin.X, Y:point.Y-origin.Y}
+			if delta.X != 0 || delta.Y != 0 {
+				first, found = delta, true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+		firstScale := math.Max(math.Abs(first.X), math.Abs(first.Y))
+		first.X, first.Y = first.X/firstScale, first.Y/firstScale
+		for _, point := range contour[1:] {
+			point = Point{X:point.X / coordinateScale, Y:point.Y / coordinateScale}
+			delta := Point{X:point.X-origin.X, Y:point.Y-origin.Y}
+			deltaScale := math.Max(math.Abs(delta.X), math.Abs(delta.Y))
+			if deltaScale == 0 {
+				continue
+			}
+			dx, dy := delta.X/deltaScale, delta.Y/deltaScale
+			if math.FMA(first.X, dy, -first.Y*dx) != 0 {
+				return true
+			}
+		}
+		return false
+	}
+
 	var first Point
 	found := false
 	for _, point := range contour[1:] {
-		dx, dy := point.X-origin.X, point.Y-origin.Y
-		if math.IsInf(dx, 0) || math.IsInf(dy, 0) {
-			// Subtraction overflowed. Normalize the source coordinates first.
-			scale := 0.0
-			for _, candidate := range contour {
-				scale = math.Max(scale, math.Abs(candidate.X))
-				scale = math.Max(scale, math.Abs(candidate.Y))
-			}
-			if scale == 0 {
-				return false
-			}
-			origin = Point{X: origin.X / scale, Y: origin.Y / scale}
-			point = Point{X: point.X / scale, Y: point.Y / scale}
-			dx, dy = point.X-origin.X, point.Y-origin.Y
-			first = Point{X: dx, Y: dy}
-			found = dx != 0 || dy != 0
-			if !found {
-				continue
-			}
-			// Continue in normalized coordinates for all remaining points.
-			for _, candidate := range contour {
-				candidate = Point{X:candidate.X / scale, Y:candidate.Y / scale}
-				cx, cy := candidate.X-origin.X, candidate.Y-origin.Y
-				cross := math.FMA(first.X, cy, -first.Y*cx)
-				if cross != 0 {
-					return true
-				}
-			}
-			return false
-		}
-		if dx != 0 || dy != 0 {
-			first = Point{X: dx, Y: dy}
-			found = true
+		delta := Point{X:point.X-origin.X, Y:point.Y-origin.Y}
+		if delta.X != 0 || delta.Y != 0 {
+			first, found = delta, true
 			break
 		}
 	}
 	if !found {
 		return false
 	}
-	scale := math.Max(math.Abs(first.X), math.Abs(first.Y))
-	first.X /= scale
-	first.Y /= scale
+	firstScale := math.Max(math.Abs(first.X), math.Abs(first.Y))
+	first.X, first.Y = first.X/firstScale, first.Y/firstScale
 	for _, point := range contour[1:] {
-		dx, dy := point.X-origin.X, point.Y-origin.Y
-		if math.IsInf(dx, 0) || math.IsInf(dy, 0) {
-			return true // handled by the normalized-coordinate path above
-		}
-		deltaScale := math.Max(math.Abs(dx), math.Abs(dy))
+		delta := Point{X:point.X-origin.X, Y:point.Y-origin.Y}
+		deltaScale := math.Max(math.Abs(delta.X), math.Abs(delta.Y))
 		if deltaScale == 0 {
 			continue
 		}
-		dx /= deltaScale
-		dy /= deltaScale
-		cross := math.FMA(first.X, dy, -first.Y*dx)
-		if cross != 0 {
+		dx, dy := delta.X/deltaScale, delta.Y/deltaScale
+		if math.FMA(first.X, dy, -first.Y*dx) != 0 {
 			return true
 		}
 	}
