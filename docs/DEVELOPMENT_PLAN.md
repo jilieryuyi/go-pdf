@@ -3462,3 +3462,9 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Keep the existing builder source-compatible and identity-transformed.
 - Reject non-finite command transforms and add tests that prove geometry and clipping coordinates are not transformed twice.
 - Document the backend contract: apply Command.Transform exactly once.
+
+## 129. Preserve inverse-transform API compatibility
+
+- Keep `DisplayToUserMatrix` as the legacy direct inverse operation.
+- Provide `DisplayToUserMatrixChecked` for validated untrusted page geometry.
+- Cover checked forward/inverse round trips at all four normalized page rotations.
