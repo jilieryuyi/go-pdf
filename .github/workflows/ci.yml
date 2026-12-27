@@ -32,11 +32,11 @@ jobs:
           printf 'Initial PWD=%s\n' "$PWD"
           printf 'GITHUB_WORKSPACE=%s\n' "$GITHUB_WORKSPACE"
           if [[ ! -d "$GITHUB_WORKSPACE" ]]; then
-            printf 'ERROR: GITHUB_WORKSPACE is not a directory: %s\\n' "$GITHUB_WORKSPACE"
+            printf 'ERROR: GITHUB_WORKSPACE is not a directory: %s\n' "$GITHUB_WORKSPACE"
             exit 1
           fi
           if [[ ! -f "$GITHUB_WORKSPACE/go.mod" ]]; then
-            printf 'ERROR: go.mod is missing under GITHUB_WORKSPACE: %s\\n' "$GITHUB_WORKSPACE"
+            printf 'ERROR: go.mod is missing under GITHUB_WORKSPACE: %s\n' "$GITHUB_WORKSPACE"
             ls -la "$GITHUB_WORKSPACE"
             exit 1
           fi
