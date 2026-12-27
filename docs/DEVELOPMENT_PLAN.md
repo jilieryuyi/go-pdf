@@ -4695,3 +4695,13 @@ No source implementation is considered integrated merely because it appears in t
 - Expose immutable-by-contract width lookup, explicit-width presence, and the configured default.
 - Add focused tests for range mapping, defaults, byte boundaries, and malformed inputs.
 - Status: implementation and focused tests committed; execution of the Go suite after this batch remains to be verified.
+
+
+### 259. Assemble resolved PDF simple-font dictionaries
+
+- Add a document-independent SimpleFontResource model that combines validated /Subtype and /BaseFont metadata, the effective 8-bit Encoding vector, and the character-width table.
+- Parse optional /Encoding through the existing predefined-name and /Differences parser; require the caller to provide the subtype-specific default when /Encoding is absent.
+- Parse optional /FontDescriptor /MissingWidth together with /FirstChar, /LastChar, and /Widths; keep indirect-reference resolution in the document resource layer.
+- Reject unsupported simple-font subtypes, malformed metadata, invalid descriptor shapes, and incomplete width ranges.
+- Add focused tests for encoding/width composition, caller-supplied defaults, implicit widths, and malformed dictionaries.
+- Status: parser and focused tests committed; Go test execution remains to be verified.
