@@ -103,4 +103,11 @@ func TestTrueTypePathGeometryRejectsInvalidInputs(t *testing.T) {
 	if _, ok := (&TrueTypePath{}).Bounds(); ok {
 		t.Fatal("expected empty path to have no bounds")
 	}
+	if _, ok := (&TrueTypePath{Segments: []TrueTypePathSegment{
+		{Kind: TrueTypePathMove, End: TrueTypePathPoint{0, 0}},
+		{Kind: TrueTypePathQuadratic, Control: TrueTypePathPoint{X: math.NaN(), Y: 1}, End: TrueTypePathPoint{2, 2}},
+		{Kind: TrueTypePathClose},
+	}}).Bounds(); ok {
+		t.Fatal("expected non-finite quadratic control point rejection")
+	}
 }
