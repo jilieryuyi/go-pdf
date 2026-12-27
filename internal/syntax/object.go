@@ -32,3 +32,12 @@ type Reference struct {
 	Generation   uint16
 }
 func (Reference) isPDFObject() {}
+
+// IndirectObject is one numbered PDF object with its source byte range.
+type IndirectObject struct {
+	ObjectNumber uint32
+	Generation   uint16
+	Value        Object
+	Offset       int
+	End          int
+}
