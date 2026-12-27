@@ -17,7 +17,7 @@ func TestPathPaintFlattenPreservesContoursAndClosure(t *testing.T) {
 	got,err:=path.Flatten(0.1,1024)
 	if err!=nil { t.Fatal(err) }
 	if len(got.Contours)!=2 || !got.Contours[0].Closed || got.Contours[1].Closed { t.Fatalf("unexpected contours: %#v",got.Contours) }
-	if len(got.Contours[0].Points)<3 || got.Contours[0].Points[0]!=(geometry.Point{0,0}) || got.Contours[0].Points[len(got.Contours[0].Points)-1]!=(geometry.Point{10,0}) { t.Fatalf("curve points: %#v",got.Contours[0].Points) }
+	if len(got.Contours[0].Points)<3 || got.Contours[0].Points[0]!=(geometry.Point{X: 0, Y: 0}) || got.Contours[0].Points[len(got.Contours[0].Points)-1]!=(geometry.Point{X: 10, Y: 0}) { t.Fatalf("curve points: %#v",got.Contours[0].Points) }
 	if len(got.Contours[1].Points)!=2 { t.Fatalf("second contour points: %#v",got.Contours[1].Points) }
 }
 
