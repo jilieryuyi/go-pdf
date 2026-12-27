@@ -3911,3 +3911,41 @@ No source implementation is considered integrated merely because it appears in t
 - Apply existing Predictor processing after LZW output, as required by PDF DecodeParms.
 - Cover both EarlyChange thresholds through 12-bit dictionary saturation, standard-library interoperability for EarlyChange=0, the KwKwK case, clear-code reset, malformed/truncated streams, EOD enforcement, predictor integration, output limits, and reservation cleanup.
 - Validation status: implementation and focused tests committed; wait for the push-triggered Linux/Windows CI run before marking verified.
+
+
+## 181. 有边界的参考实现迁移阶段与退出条件
+
+本阶段的目标是借鉴 penpilot-source 中对当前引擎有直接价值、且能独立验证的资料和算法；不是将参考仓库整体移植进 go-pdf。迁移工作必须服从现有架构和本计划的核心能力顺序。
+
+### 本阶段纳入迁移范围（按依赖顺序执行）
+
+1. **标准字体编码与 Glyph Name 数据**
+   - 核对并按许可要求迁移 StandardEncoding、WinAnsiEncoding、MacRomanEncoding、MacExpertEncoding 等标准编码向量，以及确有必要的 Glyph Name 到 Unicode 数据。
+   - 明确 Adobe Glyph List 名称、.suffix、uniXXXX / uXXXXX、多码点字形和别名的解析优先级；不得依赖 map 遍历顺序或让别名覆盖规范映射。
+   - 数据表与解析规则分离；采用紧凑、只读的数据表示，避免初始化时构造大量重复字符串或多份反向表。
+   - 测试覆盖标准编码边界、未定义槽位、别名、后缀、非法名称、多码点映射和确定性结果。
+
+2. **CMap 基础能力与预定义映射**
+   - 在字体/文本层需要时，迁移 CMap 解析与查找规则、预定义 CMap 及 CID 到 Unicode 的必要映射数据。
+   - 将 CMap 语法解析与字体语义、CID/GID/Unicode 映射分离；明确 codespace、bfchar/bfrange、cidchar/cidrange、usecmap、垂直写入和继承行为的支持边界。
+   - 对映射范围、递归 usecmap、输入大小和展开条目数设置明确上限；优先保留范围表达，不把大范围无条件展开成逐项 map。
+   - 用规范样例、畸形输入、边界与差分测试验收；未实现的预定义 CMap 不得伪装成完整支持。
+
+### 不纳入本阶段的整体移植承诺
+
+- 不迁移参考仓库的完整字体渲染栈、SFNT/CFF/Type1 解析器或字体子集器；这些属于后续字体引擎建设，必须先确定独立的字体程序解析接口和资源预算。
+- 不迁移完整图像、颜色、Pattern/Shading、表单、注释、签名、结构树、Reader 或 Writer 子系统。
+- CCITT/JBIG2/JPX/DCT 等过滤器仅在本项目对应能力排期且许可、纯 Go、内存上限和安全边界完成评估后单独立项；不因参考实现存在就自动纳入迁移。
+- 对 go-pdf 已有的解析、XRef、ReaderAt、Filter、Predictor、内容操作符、几何和 DisplayList 能力，只做差分验证与缺陷修复，不重复移植。
+
+### 迁移实施与验收门槛
+
+- 每次只推进一个可独立交付的子项；实施前核对源文件级版权/许可和目标代码边界，保留 Apache-2.0 归属声明。
+- 迁移后的代码必须适配 go-pdf 的错误模型、不可变数据约束、纯 Go 目标、资源预算与现有包边界；不保留参考实现中无界展开、隐式全量分配或不确定行为。
+- 每个子项必须具备规范/来源说明、正向测试、畸形输入测试、边界/资源测试及必要的差分测试，并通过完整测试和 CI 后才标记完成。
+- 只有当第 1、2 项中确有必要的表与基础 CMap 能力完成，且许可和覆盖边界有文档记录，才关闭本迁移阶段。若某项经评估不值得迁移，应记录“不迁移及原因”，不为清单完成率而实现。
+- 关闭后不再主动扫描参考仓库寻找下一批可搬运代码；参考仓库仅作为后续开发中的按需规范行为/回归样本来源。
+
+### 迁移阶段之后的主线
+
+迁移阶段关闭后，立即转入 go-pdf 自身的字体与文本引擎建设：先建立字体资源模型、编码链路（字符代码 -> CID/GID -> Unicode 的独立映射）、ToUnicode 与缺失映射诊断，再逐步推进字体度量、字体程序解析、文本布局和提取。后续是否借鉴参考实现，由具体缺口决定，不再以迁移作为阶段目标。
