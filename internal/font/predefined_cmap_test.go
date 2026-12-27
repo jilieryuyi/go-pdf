@@ -20,6 +20,13 @@ func TestParsePredefinedIdentityCMaps(t *testing.T) {
 		if predefined.Vertical != tc.vertical {
 			t.Errorf("%s: Vertical = %v, want %v", tc.name, predefined.Vertical, tc.vertical)
 		}
+		wantMode := 0
+		if tc.vertical {
+			wantMode = 1
+		}
+		if got := predefined.CMap.WritingMode(); got != wantMode {
+			t.Errorf("%s: CMap WritingMode() = %d, want %d", tc.name, got, wantMode)
+		}
 		if got := predefined.CMap.Name(); got != tc.name {
 			t.Errorf("%s: CMap name = %q", tc.name, got)
 		}
