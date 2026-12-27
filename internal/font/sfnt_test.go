@@ -67,7 +67,6 @@ func TestParseSFNTRejectsInvalidDirectoryAndBounds(t *testing.T) {
 		{name: "unsupported flavor", data: makeTestSFNT(0x12345678, SFNTTable{Tag: "head", Offset: 28, Length: 4})},
 		{name: "collection requires dedicated parser", data: makeTestSFNT(0x74746366, SFNTTable{Tag: "head", Offset: 28, Length: 4})},
 		{name: "directory budget", data: valid, opts: SFNTOptions{MaxDirectoryBytes: 12}},
-		{name: "table read budget", data: valid, opts: SFNTOptions{MaxTableBytes: 3}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -75,6 +74,15 @@ func TestParseSFNTRejectsInvalidDirectoryAndBounds(t *testing.T) {
 				t.Fatal("expected parse error")
 			}
 		})
+	}
+
+	if _, err := ParseSFNT(bytes.NewReader(valid), int64(len(valid)), SFNTOptions{MaxTableBytes: 3}); err != nil {
+		t.Fatalf("directory parsing should remain lazy for oversized tables: %v", err)
+	} else {
+		font, _ := ParseSFNT(bytes.NewReader(valid), int64(len(valid)), SFNTOptions{MaxTableBytes: 3})
+		if _, err := font.ReadTable("head", 0); err == nil {
+			t.Fatal("expected table read budget rejection")
+		}
 	}
 }
 
