@@ -31,22 +31,26 @@ type PageInfo struct {
 // must satisfy the PDF limit.
 func (p PageInfo) Validate() error {
 	finite := func(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
-	for name, box := range map[string][4]float64{"MediaBox": p.MediaBox, "CropBox": p.CropBox} {
-		for i, value := range box {
+	boxes := [...]struct {
+		name string
+		box  [4]float64
+	}{{"MediaBox", p.MediaBox}, {"CropBox", p.CropBox}}
+	for _, item := range boxes {
+		for i, value := range item.box {
 			if !finite(value) {
-				return fmt.Errorf("%s coordinate %d is not finite", name, i)
+				return fmt.Errorf("%s coordinate %d is not finite", item.name, i)
 			}
 		}
-		if box[2] <= box[0] || box[3] <= box[1] {
-			return fmt.Errorf("%s has non-positive dimensions", name)
+		if item.box[2] <= item.box[0] || item.box[3] <= item.box[1] {
+			return fmt.Errorf("%s has non-positive dimensions", item.name)
 		}
 	}
 	if p.CropBox[0] < p.MediaBox[0] || p.CropBox[1] < p.MediaBox[1] ||
 		p.CropBox[2] > p.MediaBox[2] || p.CropBox[3] > p.MediaBox[3] {
 		return fmt.Errorf("CropBox is not contained in MediaBox")
 	}
-	if p.Rotate%90 != 0 {
-		return fmt.Errorf("Rotate must be a multiple of 90 degrees")
+	if p.Rotate < 0 || p.Rotate >= 360 || p.Rotate%90 != 0 {
+		return fmt.Errorf("Rotate must be a normalized angle in {0, 90, 180, 270}")
 	}
 	if !finite(p.UserUnit) || p.UserUnit <= 0 || p.UserUnit > 75000 {
 		return fmt.Errorf("UserUnit must be finite and in the range (0, 75000]")
@@ -89,9 +93,30 @@ func (p PageInfo) UserToDisplayMatrix() geometry.Matrix {
 	}
 }
 
+// UserToDisplayMatrixChecked returns the PDF user-space to display-space
+// transform after validating all page geometry and the resulting coefficients.
+// UserToDisplayMatrix remains available for compatibility with existing callers.
+func (p PageInfo) UserToDisplayMatrixChecked() (geometry.Matrix, error) {
+	if err := p.Validate(); err != nil {
+		return geometry.Matrix{}, fmt.Errorf("invalid page geometry: %w", err)
+	}
+	matrix := p.UserToDisplayMatrix()
+	for _, value := range [...]float64{matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F} {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return geometry.Matrix{}, fmt.Errorf("user-to-display transform overflows")
+		}
+	}
+	return matrix, nil
+}
+
 // DisplayToUserMatrix returns the inverse display-to-user transform.
+// Invalid page geometry is reported as a non-invertible transform.
 func (p PageInfo) DisplayToUserMatrix() (geometry.Matrix, bool) {
-	return p.UserToDisplayMatrix().Inverse()
+	matrix, err := p.UserToDisplayMatrixChecked()
+	if err != nil {
+		return geometry.Matrix{}, false
+	}
+	return matrix.Inverse()
 }
 
 // UserToDeviceMatrix maps PDF user-space coordinates to device pixels at dpi.
@@ -107,7 +132,11 @@ func (p PageInfo) UserToDeviceMatrix(dpi float64) (geometry.Matrix, error) {
 	if math.IsInf(scale, 0) || math.IsNaN(scale) {
 		return geometry.Matrix{}, fmt.Errorf("DPI scale overflows")
 	}
-	matrix := geometry.Matrix{A: scale, D: scale}.Mul(p.UserToDisplayMatrix())
+	displayMatrix, err := p.UserToDisplayMatrixChecked()
+	if err != nil {
+		return geometry.Matrix{}, err
+	}
+	matrix := geometry.Matrix{A: scale, D: scale}.Mul(displayMatrix)
 	for _, value := range [...]float64{matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F} {
 		if math.IsNaN(value) || math.IsInf(value, 0) {
 			return geometry.Matrix{}, fmt.Errorf("user-to-device transform overflows")
