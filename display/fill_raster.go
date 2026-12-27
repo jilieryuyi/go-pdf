@@ -136,7 +136,6 @@ func RasterizePathFillMask(path *Path, transform geometry.Matrix, tile Tile, opt
 	for i, clip := range path.ActiveClips {
 		clipContours[i] = rasterPolygonContours(clip.Contours)
 	}
-	sampleCount := samples * samples
 	for y := 0; y < tile.Height; y++ {
 		for x := 0; x < tile.Width; x++ {
 			covered := 0
