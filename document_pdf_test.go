@@ -106,7 +106,7 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 		"4 0 obj\n<< /Length 7 /Filter /ASCIIHexDecode >>\nstream\n712051>\nendstream\nendobj\n",
 		"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
 		"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << >> /Length 0 >>\nstream\n\nendstream\nendobj\n",
-		"7 0 obj\n<< /Length 33 /Filter /ASCIIHexDecode >>\nstream\n3120302030203120313020323020636D>\nendstream\nendobj\n",
+		"7 0 obj\n<< /Length 41 /Filter /ASCIIHexDecode >>\nstream\n71203120302030203120313020323020636D2051>\nendstream\nendobj\n",
 	}
 	var data bytes.Buffer
 	data.WriteString("%PDF-1.7\n")
@@ -157,25 +157,28 @@ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
 	decoded, err := doc.DecodePageContentStream(0, 0, 64)
 	if err != nil { t.Fatal(err) }
 	if string(decoded) != "q Q" { t.Fatalf("decoded content = %q, want %q", decoded, "q Q") }
-	allDecoded, err := doc.DecodePageContents(0, 4)
+	allDecoded, err := doc.DecodePageContents(0, 64)
 	if err != nil { t.Fatal(err) }
 	if string(allDecoded) != "q Q\n" { t.Fatalf("decoded page contents = %q, want %q", allDecoded, "q Q\n") }
 	if _, err := doc.DecodePageContents(0, 3); err == nil { t.Fatal("expected page decoded-byte budget error") }
 	operations, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 64})
 	if err != nil { t.Fatal(err) }
-	if len(operations) != 3 || operations[0].Name != "q" || operations[1].Name != "Q" || operations[2].Name != "cm" {
+	if len(operations) != 5 || operations[0].Name != "q" || operations[1].Name != "Q" || operations[2].Name != "q" || operations[3].Name != "cm" || operations[4].Name != "Q" {
 		t.Fatalf("parsed page operations = %#v", operations)
 	}
 	events, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 64})
 	if err != nil { t.Fatal(err) }
-	if len(events) != 3 || events[0].Operator != "q" || events[0].StackDepth != 1 || events[1].Operator != "Q" || events[1].StackDepth != 0 || events[2].Operator != "cm" {
+	if len(events) != 5 || events[0].Operator != "q" || events[0].StackDepth != 1 || events[1].Operator != "Q" || events[1].StackDepth != 0 || events[2].Operator != "q" || events[2].StackDepth != 1 || events[3].Operator != "cm" || events[3].StackDepth != 1 || events[4].Operator != "Q" || events[4].StackDepth != 0 {
 		t.Fatalf("graphics-state trace = %#v", events)
 	}
 	if events[0].CTM != events[1].CTM || events[1].CTM != (geometry.Identity()) {
 		t.Fatalf("q/Q did not restore the identity CTM: %#v", events)
 	}
-	if events[2].CTM.E != 10 || events[2].CTM.F != 20 {
-		t.Fatalf("cm did not concatenate translation matrix: %#v", events[2].CTM)
+	if events[3].CTM.E != 10 || events[3].CTM.F != 20 {
+		t.Fatalf("cm did not concatenate translation matrix: %#v", events[3].CTM)
+	}
+	if events[4].CTM != (geometry.Identity()) {
+		t.Fatalf("Q did not restore the saved CTM: %#v", events[4].CTM)
 	}
 	if _, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 64, MaxGraphicsStateDepth: -1}); err == nil {
 		t.Fatal("expected negative graphics-state depth error")
