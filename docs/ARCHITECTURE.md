@@ -1641,3 +1641,15 @@ metadata estimate is not a compressed-stream length and does not bound a
 codec's internal peak memory. Indirect color-space resolution, named resource
 lookup, filter decoding, ICC/Cal color spaces, codec decoding, and pixel
 allocation are deliberately not claimed by this layer.
+
+
+### Inline-image filter decoding
+
+The image package now translates inline-image /Filter and /DecodeParms entries
+into the existing bounded content filter chain. It supports the filter names
+already implemented by that layer (Flate, LZW, RunLength, ASCIIHex, and
+ASCII85), applies aligned predictor parameters, caps encoded input and decoded
+sample bytes, and verifies that the final packed sample length matches the
+validated dimensions. This does not decode DCT/JPEG, JPX/JPEG2000, or JBIG2
+image codecs, resolve indirect/named color spaces, convert samples to pixels,
+or perform image rendering.
