@@ -4482,3 +4482,13 @@ No source implementation is considered integrated merely because it appears in t
 - Use `math.Hypot` on the sum of adjacent unit directions; reject an exactly reversing pair with no defined bisector while preserving finite, large ratios for near-reversing directions.
 - Add focused tests for right-angle geometry, near reversal, exact reversal, and finite ratio output.
 - Status: implementation, focused regression tests, and documentation committed; the user's full-suite pass report predates this batch, and this batch has not been executed in a Go-enabled environment.
+
+
+
+### 234. Bound aggregate fill-raster geometry
+
+- Add an independent `MaxGeometryElements` budget for fill contours, active-clip descriptors, clip contours, and their source points.
+- Validate aggregate geometry before allocating per-tile polygon descriptor slices or mutating the destination mask.
+- Keep the sample-evaluation budget independent; both geometry traversal and supersampling work must be bounded.
+- Add exact-limit, over-limit, active-clip aggregation, and destination failure-atomicity regressions.
+- Status: implementation, focused tests, and documentation committed. The user reported the full Go test suite passed before this batch; this batch has not been executed in a Go-enabled environment.
