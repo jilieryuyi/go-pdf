@@ -50,7 +50,7 @@ func TestGlyphNameToUnicodeAdobeNames(t *testing.T) {
 	}{
 		{"A", "A"},
 		{"\"", "\""},
-		{"\"", "\""},
+		{"\\", "\\"},
 		{"Euro", "€"},
 		{"Aacute", "Á"},
 		{"fi", "ﬁ"},
