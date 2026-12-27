@@ -484,3 +484,8 @@ Document-wide content decoding reservations are acquired before allocating each 
 ## Document task admission for page-content decoding
 
 DecodePageContentStream and DecodePageContents acquire a document-scoped task slot governed by MaxConcurrentTasks. The slot is acquired before the Document read lock, so operations waiting for admission do not block Document.Close; once admitted, the read lock protects the resolver and source lifecycle until decoding finishes. The legacy methods use a background context for compatibility. Their Context variants allow callers to cancel while waiting for a slot and check cancellation before document access. Because decoding is synchronous and the underlying filter readers are not context-aware, cancellation does not interrupt a decode after admission; the slot is released when the operation returns.
+
+
+## Page-tree resource-limit error semantics
+
+Page-tree depth, node-count, and leaf-page-count ceilings are operational resource limits, not malformed-document diagnostics. OpenPDF preserves ErrResourceLimit when traversal exceeds these configured ceilings, including when the error is wrapped by a parent /Kids traversal. Structural violations remain classified as ErrMalformedPDF. This distinction lets callers decide whether to retry with a larger budget or reject the input as invalid without parsing error strings.
