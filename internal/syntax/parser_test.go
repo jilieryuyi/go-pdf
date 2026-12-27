@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"errors"
 	"testing"
 )
 
@@ -67,4 +68,18 @@ func TestParseRejectsInvalidReferences(t *testing.T) {
 			t.Errorf("expected reference error for %q", src)
 		}
 	}
+}
+
+
+func TestParseResourceLimitClassification(t *testing.T) {
+	tests := []struct { name, source string; options ParserOptions }{
+		{name: "nesting", source: "[[0]]", options: ParserOptions{MaxDepth: 1}},
+		{name: "array elements", source: "[1 2]", options: ParserOptions{MaxArrayElements: 1}},
+		{name: "dictionary entries", source: "<< /A 1 /B 2 >>", options: ParserOptions{MaxDictEntries: 1}},
+		{name: "object count", source: "[1 2]", options: ParserOptions{MaxObjects: 2}},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+		_, err := ParseObject([]byte(tt.source), tt.options)
+		if !errors.Is(err, ErrResourceLimit) { t.Fatalf("ParseObject error = %v, want ErrResourceLimit", err) }
+	}) }
 }
