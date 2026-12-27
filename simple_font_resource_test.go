@@ -301,7 +301,7 @@ func TestDocumentPageSimpleFontLoadsEmbeddedTrueTypeProgram(t *testing.T) {
 	resource, err := doc.PageSimpleFont(0, "FSimple", PageSimpleFontOptions{})
 	if err != nil { t.Fatal(err) }
 	if resource.TrueTypeProgram == nil { t.Fatal("expected embedded TrueType program") }
-	if resource.TrueTypeProgram.SFNT.Flavor() != 0x00010000 || resource.TrueTypeProgram.Metrics.Maxp.NumGlyphs != 1 || resource.TrueTypeProgram.Loca.GlyphCount() != 1 {
+	if resource.TrueTypeProgram.SFNT.Flavor() != 0x00010000 || resource.TrueTypeProgram.Metrics.Maxp.NumGlyphs != 2 || resource.TrueTypeProgram.Loca.GlyphCount() != 2 {
 		t.Fatalf("unexpected embedded TrueType indexes: %+v", resource.TrueTypeProgram)
 	}
 }
