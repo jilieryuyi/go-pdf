@@ -189,7 +189,7 @@ func TestObjectResolverRejectsFreeMissingAndOversized(t *testing.T) {
 }
 
 func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
-	data := []byte("1 0 obj (a) endobj\n2 0 obj (b) endobj\n3 0 obj (c) endobj")
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj\n3 0 obj null endobj")
 	offset1 := strings.Index(string(data), "1 0 obj")
 	offset2 := strings.Index(string(data), "2 0 obj")
 	offset3 := strings.Index(string(data), "3 0 obj")
@@ -200,7 +200,7 @@ func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
 	}}
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
 		MaxCachedObjects: 10,
-		MaxCachedBytes:   200,
+		MaxCachedBytes:   160,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -209,7 +209,7 @@ func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
 		if _, err := resolver.Resolve(Reference{ObjectNumber: number}); err != nil {
 			t.Fatalf("resolve %d: %v", number, err)
 		}
-		if resolver.CachedBytes() > 200 {
+		if resolver.CachedBytes() > 160 {
 			t.Fatalf("cache bytes %d exceed budget", resolver.CachedBytes())
 		}
 	}
@@ -893,7 +893,7 @@ func TestObjectResolverDoesNotRetainOversizedBackingArray(t *testing.T) {
 }
 
 func TestEstimateArraySizeIncludesReferencesBeyondLength(t *testing.T) {
-	array := make(Array, 2, 4)
+	array := make(Array, 4)
 	array[0] = Null{}
 	retained := make(Name, 3, 2048)
 	array[2] = retained
