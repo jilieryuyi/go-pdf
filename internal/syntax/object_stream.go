@@ -2,8 +2,8 @@ package syntax
 
 import (
 	"bytes"
-	"context"
 	"compress/zlib"
+	"context"
 	"fmt"
 	"io"
 	"math"
