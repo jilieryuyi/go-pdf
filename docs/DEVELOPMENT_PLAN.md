@@ -3543,3 +3543,13 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve existing unbounded methods for source compatibility.
 - Avoid preallocating result capacity equal to an untrusted caller-supplied limit.
 - Test exact-limit success, overflow, zero-limit rejection, and transformed-query behavior.
+
+
+## 139. Add bounded raster tile planning
+
+- Partition a raster target into deterministic, non-overlapping row-major pixel tiles.
+- Bound each tile's pixel area independently from the total tile-count ceiling.
+- Validate dimensions and calculate tile counts without integer overflow.
+- Check the tile-count ceiling before allocating the descriptor slice.
+- Keep planning separate from pixel-buffer allocation and worker scheduling.
+- Test edge tiles, exact limits, invalid dimensions, and overflow boundaries.
