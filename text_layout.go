@@ -61,7 +61,7 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 				return nil, pageTextError(op, "Tf requires a font resource name and numeric size")
 			}
 			size := op.Operands[1].Number
-			if !finite(size) || size <= 0 { return nil, pageTextError(op, "font size must be finite and positive") }
+			if !finite(size) { return nil, pageTextError(op, "font size must be finite") }
 			name := string(op.Operands[0].Bytes)
 			resource, err := d.PageType0Font(pageIndex, name, opts.Font)
 			if err != nil { return nil, pageTextError(op, err.Error()) }
@@ -76,7 +76,6 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			case "Tc": state.charSpace = value
 			case "Tw": state.wordSpace = value
 			case "Tz":
-				if value < 0 { return nil, pageTextError(op, "horizontal scaling cannot be negative") }
 				state.horizontalScale = value / 100
 			case "TL": state.leading = value
 			case "Ts": state.rise = value
@@ -94,11 +93,13 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			values, err := textNumbers(op, 2); if err != nil { return nil, err }
 			if op.Name == "TD" { state.leading = -values[1] }
 			state.lineMatrix = state.lineMatrix.Mul(geometry.Matrix{A:1, D:1, E:values[0], F:values[1]})
+			if !finiteMatrix(state.lineMatrix) { return nil, pageTextError(op, "text line matrix overflows") }
 			state.textMatrix = state.lineMatrix
 		case "T*":
 			if !inText { return nil, pageTextError(op, "T* outside a text object") }
 			if len(op.Operands) != 0 { return nil, pageTextError(op, "T* must not have operands") }
 			state.lineMatrix = state.lineMatrix.Mul(geometry.Matrix{A:1, D:1, F:-state.leading})
+			if !finiteMatrix(state.lineMatrix) { return nil, pageTextError(op, "text line matrix overflows") }
 			state.textMatrix = state.lineMatrix
 		case "Tj":
 			if !inText { return nil, pageTextError(op, "Tj outside a text object") }
@@ -113,13 +114,14 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 					if err := appendPageTextGlyphs(&events, &state, op, item.Bytes, maxGlyphs); err != nil { return nil, err }
 				case ContentNumber:
 					if !finite(item.Number) { return nil, pageTextError(op, "TJ adjustment must be finite") }
-					if state.font == nil || state.fontSize <= 0 { return nil, pageTextError(op, "TJ adjustment requires a selected font") }
+					if state.font == nil { return nil, pageTextError(op, "TJ adjustment requires a selected font") }
 					adjustment := -item.Number / 1000 * state.fontSize
 					if state.font.IsVertical() {
 						state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, F:adjustment})
 					} else {
 						state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:adjustment*state.horizontalScale})
 					}
+					if !finiteMatrix(state.textMatrix) { return nil, pageTextError(op, "TJ adjustment overflows text matrix") }
 				default:
 					return nil, pageTextError(op, "TJ array may contain only strings and numbers")
 				}
@@ -145,7 +147,7 @@ type pageTextState struct {
 }
 
 func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op ContentOperation, data []byte, max int) error {
-	if state.font == nil || state.fontSize <= 0 { return pageTextError(op, "text showing requires a selected Type 0 font") }
+	if state.font == nil { return pageTextError(op, "text showing requires a selected Type 0 font") }
 	for offset := 0; offset < len(data); {
 		if len(*events) >= max { return pageTextError(op, fmt.Sprintf("glyph event limit exceeds %d", max)) }
 		glyph, consumed, ok := state.font.ReadGlyph(data[offset:])
@@ -159,6 +161,7 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 			dx = (glyph.Width/1000*state.fontSize + state.charSpace) * state.horizontalScale
 			if len(glyph.Code) == 1 && glyph.Code[0] == 0x20 { dx += state.wordSpace * state.horizontalScale }
 		}
+		if !finite(dx) || !finite(dy) { return pageTextError(op, "glyph advance is not finite") }
 		next := state.textMatrix.Transform(geometry.Point{X:dx, Y:dy})
 		advance := geometry.Point{X:next.X-state.textMatrix.Transform(geometry.Point{}).X, Y:next.Y-state.textMatrix.Transform(geometry.Point{}).Y}
 		*events = append(*events, TextGlyphEvent{
@@ -167,6 +170,7 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 			WritingMode:state.font.WritingMode(), Offset:op.Offset,
 		})
 		state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:dx, F:dy})
+		if !finiteMatrix(state.textMatrix) { return pageTextError(op, "glyph advance overflows text matrix") }
 		offset += consumed
 	}
 	return nil
