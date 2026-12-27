@@ -164,6 +164,32 @@ func TestExpandTrueTypeGlyphPointMatchingAfterTransformedComponent(t *testing.T)
 	}
 }
 
+func TestExpandTrueTypeGlyphCountsRepeatedNestedReferencesAgainstBudgets(t *testing.T) {
+	child := simpleGlyphFixture()
+	nested := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)
+	first := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 1, []byte{0, 0, 0, 0}, nil)
+	second := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 1, []byte{0, 0, 0, 0}, nil)
+	parent := append(first, second[10:]...)
+	sfnt, loca := makeExpansionFixture(t, child, nested, parent)
+
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{MaxTotalComponents: 3}); err == nil {
+		t.Fatal("expected repeated nested references to consume four component slots")
+	}
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{MaxTotalComponents: 4, MaxTotalPoints: 4}); err != nil {
+		t.Fatalf("exact aggregate component and point budgets rejected expansion: %v", err)
+	}
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{MaxTotalComponents: 4, MaxTotalPoints: 3}); err == nil {
+		t.Fatal("expected repeated leaf expansion to consume four point slots")
+	}
+	glyph, err := ExpandTrueTypeGlyph(sfnt, loca, 2, TrueTypeGlyphExpansionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(glyph.Points) != 4 {
+		t.Fatalf("got %d expanded points; want 4", len(glyph.Points))
+	}
+}
+
 func TestExpandTrueTypeGlyphCountsEmptyComponentsInTotalBudget(t *testing.T) {
 	child := simpleGlyphFixture()
 	first := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY|trueTypeCompositeMore, 0, []byte{0, 0, 0, 0}, nil)

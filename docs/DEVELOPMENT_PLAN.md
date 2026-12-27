@@ -4970,3 +4970,11 @@ No source implementation is considered integrated merely because it appears in t
 - Verify every component record consumes the global MaxTotalComponents budget, even when expanding that component contributes no points or contours.
 - Verify the exact budget boundary succeeds and one fewer component slot fails consistently across both expansion APIs.
 - Status: integer and precise component-budget regressions and plan entry committed; runtime verification reported separately.
+
+### 291. Account for repeated nested glyph references in aggregate budgets
+
+- Add integer and precise expansion regressions where a parent references the same composite child twice and each child references the same simple leaf.
+- Verify component accounting counts every traversed component occurrence rather than deduplicating glyph IDs.
+- Verify leaf points are charged for each expansion occurrence, with exact aggregate component/point limits accepted and one-below limits rejected.
+- Confirm both APIs produce the expected flattened point count.
+- Status: repeated-reference budget regressions and plan entry committed; runtime verification reported separately.
