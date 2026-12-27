@@ -4457,3 +4457,12 @@ No source implementation is considered integrated merely because it appears in t
 - Prevent NaN sample deltas or radii from bypassing ordered comparisons and being treated as covered geometry.
 - Add regressions for NaN/Inf samples, invalid radii, zero-length segments, and the smallest representable non-zero segment.
 - Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
+
+
+### 231. Enforce stroke contour-to-segment topology invariants
+
+- Extract segment construction into `newStrokeSegment`, with explicit finite endpoint, delta, length, and direction validation.
+- Treat a zero-length edge reaching segment construction as an invariant violation rather than silently skipping it and potentially desynchronizing contour vertices from segment indices.
+- Preserve valid subnormal non-zero edges.
+- Add regressions for zero-length construction and raster coverage equivalence after repeated-vertex normalization on open and closed contours.
+- Status: implementation, focused regression tests, and documentation committed; the user reported the full Go test suite passed before this batch, but this batch has not been executed in a Go-enabled environment.
