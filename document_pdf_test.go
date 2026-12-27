@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
 func minimalPDFForOpenTest() []byte {
