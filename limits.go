@@ -43,22 +43,24 @@ func (l Limits) normalized() Limits {
 
 // Budget tracks cumulative and currently-held resources safely across goroutines.
 type Budget struct {
-	limits    Limits
-	mu        sync.Mutex
-	used      map[string]int64
-	taskSlots chan struct{}
+	limits       Limits
+	mu           sync.Mutex
+	used         map[string]int64
+	taskMu       sync.Mutex
+	activeTasks  int
+	taskChanged  chan struct{}
 }
 
 func NewBudget(limits Limits) *Budget {
 	normalized := limits.normalized()
 	return &Budget{
-		limits:    normalized,
-		used:      make(map[string]int64),
-		taskSlots: make(chan struct{}, normalized.MaxConcurrentTasks),
+		limits:      normalized,
+		used:        make(map[string]int64),
+		taskChanged: make(chan struct{}),
 	}
 }
 
- 
+
 // AcquireTask acquires one document-scoped concurrent-work slot.
 // The returned release function is safe to call more than once. Waiting honors
 // ctx cancellation; callers should defer the release function after success.
@@ -66,27 +68,51 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "budget", "AcquireTask", fmt.Errorf("nil context"))
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	select {
-	case b.taskSlots <- struct{}{}:
+
+	for {
 		if err := ctx.Err(); err != nil {
-			<-b.taskSlots
 			return nil, err
 		}
-		var once sync.Once
-		return func() {
-			once.Do(func() { <-b.taskSlots })
-		}, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
+
+		b.taskMu.Lock()
+		if b.activeTasks < b.limits.MaxConcurrentTasks {
+			b.activeTasks++
+			b.taskMu.Unlock()
+
+			// Do not hand out a slot if cancellation raced with admission.
+			if err := ctx.Err(); err != nil {
+				b.releaseTask()
+				return nil, err
+			}
+			var once sync.Once
+			return func() {
+				once.Do(b.releaseTask)
+			}, nil
+		}
+		changed := b.taskChanged
+		b.taskMu.Unlock()
+
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-changed:
+		}
 	}
+}
+
+func (b *Budget) releaseTask() {
+	b.taskMu.Lock()
+	b.activeTasks--
+	close(b.taskChanged)
+	b.taskChanged = make(chan struct{})
+	b.taskMu.Unlock()
 }
 
 // ActiveTasks reports the number of currently acquired document task slots.
 func (b *Budget) ActiveTasks() int {
-	return len(b.taskSlots)
+	b.taskMu.Lock()
+	defer b.taskMu.Unlock()
+	return b.activeTasks
 }
 
 func (b *Budget) limit(kind string) int64 {
