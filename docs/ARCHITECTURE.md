@@ -1256,3 +1256,9 @@ Stroke active clipping converts validated contour slices into polygon views
 through a stroke-owned helper. This keeps the stroke rasterizer independent
 from fill-raster implementation details and prevents fill-only cleanup from
 removing a helper still required by stroke clipping.
+
+
+The stroke rasterizer now builds active-clip polygon views locally at the
+conversion site. This deliberately avoids a package helper dependency for a
+small operation and preserves the rule that contours with fewer than three
+points enclose no clipping area.
