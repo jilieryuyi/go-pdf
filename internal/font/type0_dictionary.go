@@ -100,6 +100,9 @@ func ParseType0FontDictionary(dict syntax.Dictionary, opts Type0FontDictionaryOp
 	if subtype != "CIDFontType0" && subtype != "CIDFontType2" {
 		return nil, fmt.Errorf("unsupported descendant CIDFont subtype %q", subtype)
 	}
+	if err := requireName(descendant["Type"], "Font", "descendant /Type"); err != nil {
+		return nil, err
+	}
 	if _, err := requiredName(descendant["BaseFont"], "descendant /BaseFont"); err != nil {
 		return nil, err
 	}
@@ -170,6 +173,9 @@ func parseType0Encoding(value syntax.Object, opts Type0FontDictionaryOptions) (*
 		if err != nil {
 			return nil, fmt.Errorf("parse Encoding CMap: %w", err)
 		}
+		if cmap.BaseName() != "" {
+			return nil, fmt.Errorf("Encoding CMap usecmap base %q is unresolved", cmap.BaseName())
+		}
 		if len(cmap.cids) == 0 && len(cmap.cidRanges) == 0 {
 			return nil, fmt.Errorf("Encoding CMap has no CID mappings")
 		}
@@ -207,7 +213,7 @@ func parseCIDSystemInfo(value syntax.Object) (CIDSystemInfo, error) {
 		return CIDSystemInfo{}, fmt.Errorf("CIDSystemInfo /Ordering must be a non-empty string")
 	}
 	supplement, ok := dict["Supplement"].(syntax.Number)
-	if !ok || supplement < 0 || supplement != syntax.Number(uint32(supplement)) || supplement > 4294967295 {
+	if !ok || supplement < 0 || supplement > 4294967295 || supplement != syntax.Number(uint32(supplement)) {
 		return CIDSystemInfo{}, fmt.Errorf("CIDSystemInfo /Supplement must be a non-negative uint32 integer")
 	}
 	return CIDSystemInfo{Registry: string(registry), Ordering: string(ordering), Supplement: uint32(supplement)}, nil
