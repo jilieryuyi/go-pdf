@@ -542,7 +542,9 @@ func estimateObjectSize(object Object) int64 {
 		// Account for the full backing array: retaining a short slice can keep
 		// a much larger parser allocation alive.
 		size := addSaturated(24, saturatedMul(int64(cap(value)), 16))
-		for _, item := range value {
+		// A shortened slice can still retain references in its backing-array
+		// tail. Account for every slot up to capacity, not only visible elements.
+		for _, item := range value[:cap(value)] {
 			size = addSaturated(size, estimateObjectSize(item))
 		}
 		return size
