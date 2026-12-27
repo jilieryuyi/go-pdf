@@ -1229,3 +1229,14 @@ NaN and positive/negative infinity are rejected with the clip, contour, and
 point indices. This mirrors fill-raster preflight and preserves failure
 atomicity: malformed clipping geometry cannot silently influence stroke
 coverage or partially overwrite a caller's mask.
+
+
+### Affine fill-raster metamorphic fuzzing
+
+The fill-raster affine fuzz target compares two independently prepared inputs:
+source-space fill and active-clip contours rasterized with an affine transform,
+and the same contours explicitly transformed before identity-space rasterizing.
+It varies all six affine coefficients, skips singular or numerically unsupported
+matrices, and compares every output mask byte. This continuously checks that
+fill and clipping geometry share one target-space transform path rather than
+drifting through separate coordinate conversions.
