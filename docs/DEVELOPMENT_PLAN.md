@@ -3315,3 +3315,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve Reserve/Release for cumulative counters and existing callers.
 - Cover independent concurrent leases, repeated release, invalid resource names, negative amounts, and limit rejection.
 - Document that lease accounting coordinates participating modules but does not measure Go runtime overhead or automatically govern allocations.
+
+
+## 113. Share document resource budgets with resolver allocations
+
+- Add a document-wide MaxReadBytes limit for simultaneous random-access read windows.
+- Allow ObjectResolver to acquire parent-budget leases for source read windows and decoded object-stream payloads while retaining its local admission limits.
+- Wire OpenPDF resolver allocations into the owning Document Budget; keep temporary read bytes and decoded payload bytes as distinct resource classes.
+- Hold shared decoded-payload leases until the final concurrent consumer releases the single-flight payload.
+- Cover parent-budget rejection, read-window cleanup, shared decoded-payload lifetime, and document-level enforcement.
