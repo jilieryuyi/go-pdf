@@ -277,3 +277,62 @@ func TestRasterizePathFillMaskDegenerateActiveClipRejectsAllCoverage(t *testing.
 		t.Fatalf("degenerate active clip left fill coverage %d, want 0",dst[0])
 	}
 }
+
+
+func TestRasterizePathFillMaskAffineTransformKeepsFillAndClipAligned(t *testing.T) {
+	base := squarePath(0,0,2,2)
+	base.ActiveClips = []ClipRegion{{Contours:[]Contour{{Closed:true,Points:[]geometry.Point{
+		{X:0,Y:0},{X:1,Y:0},{X:1,Y:2},{X:0,Y:2},
+	}}}}}
+	transforms := []struct {
+		name string
+		matrix geometry.Matrix
+		tile Tile
+	}{
+		{name:"non_uniform_scale",matrix:geometry.Matrix{A:2,D:1,E:1,F:1},tile:Tile{X:1,Y:1,Width:4,Height:2}},
+		{name:"quarter_turn",matrix:geometry.Matrix{A:0,B:1,C:-1,D:0,E:5,F:1},tile:Tile{X:1,Y:1,Width:2,Height:4}},
+		{name:"reflection",matrix:geometry.Matrix{A:-1,D:1,E:5,F:1},tile:Tile{X:1,Y:1,Width:4,Height:2}},
+		{name:"shear",matrix:geometry.Matrix{A:1,B:1,C:1,D:2,E:1,F:1},tile:Tile{X:1,Y:1,Width:6,Height:6}},
+	}
+	transformPath := func(source *Path, matrix geometry.Matrix) *Path {
+		out := *source
+		out.Contours = make([]Contour,len(source.Contours))
+		for i, contour := range source.Contours {
+			out.Contours[i] = contour
+			out.Contours[i].Points = make([]geometry.Point,len(contour.Points))
+			for j, point := range contour.Points {
+				out.Contours[i].Points[j] = matrix.Transform(point)
+			}
+		}
+		out.ActiveClips = make([]ClipRegion,len(source.ActiveClips))
+		for i, clip := range source.ActiveClips {
+			out.ActiveClips[i] = clip
+			out.ActiveClips[i].Contours = make([]Contour,len(clip.Contours))
+			for j, contour := range clip.Contours {
+				out.ActiveClips[i].Contours[j] = contour
+				out.ActiveClips[i].Contours[j].Points = make([]geometry.Point,len(contour.Points))
+				for k, point := range contour.Points {
+					out.ActiveClips[i].Contours[j].Points[k] = matrix.Transform(point)
+				}
+			}
+		}
+		return &out
+	}
+	for _, tc := range transforms {
+		t.Run(tc.name,func(t *testing.T) {
+			got,want := make([]byte,tc.tile.Width*tc.tile.Height),make([]byte,tc.tile.Width*tc.tile.Height)
+			options := FillRasterOptions{SamplesPerAxis:3}
+			if err := RasterizePathFillMask(base,tc.matrix,tc.tile,options,got); err != nil {
+				t.Fatalf("rasterize transformed source path: %v",err)
+			}
+			if err := RasterizePathFillMask(transformPath(base,tc.matrix),geometry.Identity(),tc.tile,options,want); err != nil {
+				t.Fatalf("rasterize explicitly transformed path: %v",err)
+			}
+			for i := range got {
+				if got[i] != want[i] {
+					t.Fatalf("fill/clip transform mismatch at mask index %d: inverse-mapped=%v explicit=%v",i,got,want)
+				}
+			}
+		})
+	}
+}
