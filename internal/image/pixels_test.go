@@ -65,3 +65,27 @@ func TestConvertInlineSamplesRejectsImageMaskWithoutPaintColor(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if _, err := ConvertInlineSamples(spec, dict, []byte{0}, PixelOptions{}); err == nil { t.Fatal("expected image-mask paint color error") }
 }
+
+func TestConvertInlineSamplesRejectsForgedComponentLayout(t *testing.T) {
+	dict := syntax.Dictionary{"W": syntax.Number(1), "H": syntax.Number(1), "BPC": syntax.Number(8), "CS": syntax.Name("RGB")}
+	spec, err := InspectInlineImage(dict, InlineOptions{})
+	if err != nil { t.Fatal(err) }
+	spec.Components = 1
+	if _, err := ConvertInlineSamples(spec, dict, []byte{1, 2, 3}, PixelOptions{}); err == nil {
+		t.Fatal("expected component layout validation error")
+	}
+}
+
+func FuzzConvertInlineSamples(f *testing.F) {
+	f.Add(uint8(2), uint8(1), uint8(8), []byte{0, 127})
+	f.Add(uint8(9), uint8(2), uint8(1), []byte{0xff, 0x80, 0x00, 0x00})
+	f.Add(uint8(3), uint8(2), uint8(4), []byte{0x12, 0x30, 0x45, 0x60})
+	f.Fuzz(func(t *testing.T, width, height, bits uint8, samples []byte) {
+		if width == 0 || width > 32 || height == 0 || height > 32 || len(samples) > 4096 { t.Skip() }
+		if bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16 { t.Skip() }
+		dict := syntax.Dictionary{"W": syntax.Number(width), "H": syntax.Number(height), "BPC": syntax.Number(bits), "CS": syntax.Name("G")}
+		spec, err := InspectInlineImage(dict, InlineOptions{MaxPixels: 1024, MaxSampleBytes: 4096})
+		if err != nil { t.Fatal(err) }
+		_, _ = ConvertInlineSamples(spec, dict, samples, PixelOptions{MaxPixelBytes: 4096})
+	})
+}
