@@ -92,8 +92,8 @@ func CommandIndicesForTile(list *List, index *SpatialIndex, tile Tile, maxResult
 	if list == nil || index == nil {
 		return nil, fmt.Errorf("display list and target spatial index must not be nil")
 	}
-	if index.commandCount != len(list.Commands) {
-		return nil, fmt.Errorf("target spatial index does not match display list length")
+	if !index.targetSpace || index.source != list || index.commandCount != len(list.Commands) {
+		return nil, fmt.Errorf("target spatial index does not match the display list snapshot")
 	}
 	if tile.X < 0 || tile.Y < 0 || tile.Width <= 0 || tile.Height <= 0 {
 		return nil, fmt.Errorf("tile has invalid target rectangle")
