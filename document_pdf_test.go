@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -461,5 +462,54 @@ func TestOpenPDFStrictPageTreeParentAndCountValidation(t *testing.T) {
 			}
 			_ = doc.Close()
 		})
+	}
+}
+
+
+func TestPageUserUnitValidation(t *testing.T) {
+	tests := []struct {
+		name string
+		value syntax.Object
+		want float64
+		wantErr bool
+	}{
+		{name: "default", value: nil, want: 1},
+		{name: "one", value: syntax.Number(1), want: 1},
+		{name: "scaled", value: syntax.Number(2.5), want: 2.5},
+		{name: "maximum", value: syntax.Number(75000), want: 75000},
+		{name: "zero", value: syntax.Number(0), wantErr: true},
+		{name: "negative", value: syntax.Number(-1), wantErr: true},
+		{name: "too large", value: syntax.Number(75001), wantErr: true},
+		{name: "not a number", value: syntax.Name("Large"), wantErr: true},
+		{name: "infinity", value: syntax.Number(math.Inf(1)), wantErr: true},
+		{name: "nan", value: syntax.Number(math.NaN()), wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := pageUserUnit(nil, tt.value)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("pageUserUnit() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if err == nil && got != tt.want {
+				t.Fatalf("pageUserUnit() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPageInfoDisplaySizeAppliesCropUserUnitAndRotation(t *testing.T) {
+	page := PageInfo{
+		CropBox: [4]float64{10, 20, 610, 820},
+		Rotate: 90,
+		UserUnit: 2,
+	}
+	width, height := page.DisplaySize()
+	if width != 1600 || height != 1200 {
+		t.Fatalf("DisplaySize() = (%v, %v), want (1600, 1200)", width, height)
+	}
+	page.Rotate = 180
+	width, height = page.DisplaySize()
+	if width != 1200 || height != 1600 {
+		t.Fatalf("DisplaySize() at 180 degrees = (%v, %v), want (1200, 1600)", width, height)
 	}
 }
