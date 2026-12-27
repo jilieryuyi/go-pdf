@@ -501,3 +501,50 @@ func TestExpandTrueTypeGlyphPreciseWithMetricsPointAttachmentRetainsFractionalPh
 	}
 }
 
+
+func FuzzTrueTypePreciseContourPathMaintainsClosedFiniteSegments(f *testing.F) {
+	f.Add([]byte{0, 0, 1, 0, 2, 1, 3, 0})
+	f.Add([]byte{1, 1})
+	f.Add([]byte{0, 0, 0, 0, 0, 0})
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) > 128 {
+			data = data[:128]
+		}
+		pointCount := len(data)/2
+		if pointCount == 0 {
+			pointCount = 1
+		}
+		points := make([]TrueTypePreciseGlyphPoint, pointCount)
+		for i := range points {
+			var xByte, yByte byte
+			if len(data) >= 2*i+2 {
+				xByte, yByte = data[2*i], data[2*i+1]
+			}
+			points[i] = TrueTypePreciseGlyphPoint{
+				X: float64(int8(xByte)) + float64(xByte&0x0f)/16,
+				Y: float64(int8(yByte)) + float64(yByte&0x0f)/16,
+				OnCurve: xByte&0x80 != 0,
+			}
+		}
+		glyph := &TrueTypePreciseGlyph{
+			NumberOfContours: 1,
+			Points: points,
+			ContourEnds: []uint16{uint16(pointCount - 1)},
+		}
+		path, err := TrueTypePreciseGlyphPath(glyph)
+		if err != nil {
+			t.Fatalf("valid finite contour rejected: %v", err)
+		}
+		if len(path.Segments) < 2 || path.Segments[0].Kind != TrueTypePathMove ||
+			path.Segments[len(path.Segments)-1].Kind != TrueTypePathClose {
+			t.Fatalf("contour path is not closed: %+v", path.Segments)
+		}
+		for index, segment := range path.Segments {
+			for _, point := range []TrueTypePathPoint{segment.Control, segment.End} {
+				if !isFiniteTrueType(point.X) || !isFiniteTrueType(point.Y) {
+					t.Fatalf("segment %d contains non-finite coordinates: %+v", index, segment)
+				}
+			}
+		}
+	})
+}
