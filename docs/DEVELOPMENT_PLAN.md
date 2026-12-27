@@ -2905,7 +2905,7 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - [x] 新增页面级 `TracePageGraphicsState`，解释 `q`、`Q)、`cm)。
 - [x] 输出每个受支持操作后的 CTM、字节偏移和图形状态栈深度。
 - [x] 图形状态栈深度独立限额，检查 q/Q 操作数、栈下溢及 cm 六个有限数值操作数。
-- [ ] 增加更多状态操作符（线宽、线帽、线连接、虚线、裁剪）。
+- [x] 增加线宽、线帽、线连接、虚线、渲染意图、平滑度和描边调整。
 - [ ] 接入路径构造和 DisplayList。
 
 
@@ -2915,7 +2915,8 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - [x] 解释虚线数组和相位（`d`），校验数组长度和非零模式。
 - [x] 解释渲染意图、平滑度与描边调整（`ri/i/SA`）。
 - [x] q/Q 保存和恢复完整图形状态，并复制虚线数组避免状态别名。
-- [ ] 解析 ExtGState 资源并应用 `gs`。
+- [x] 解析页面 ExtGState 资源并应用 `gs`，覆盖线属性、CA/ca、BM、OP/op/OPM、AIS、TK、RI、FL、SA；未出现的键保留当前状态。
+- [x] 对 Soft Mask 字典和非恒等 Transfer Function 明确报不支持，不静默忽略。
 - [ ] 实现路径构造、裁剪与绘制。
 
 
@@ -2927,3 +2928,14 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 移除所有 `working-directory` 覆盖，让 checkout、preflight、gofmt、go test 和 go vet 使用 GitHub Actions 为作业提供的默认工作区。
 - 保留 preflight 对 `GITHUB_WORKSPACE`、`go.mod` 和 Git 仓库根目录的检查；若路径仍异常，日志将直接给出真实 workspace 路径，而不再依赖临时目录。
 - 本次变更已触发新的 push CI；必须以新运行的 job 日志为准确认修复效果。GitHub API 可读取仓库和文件不代表 Runner 测试已通过。
+
+
+## 70. ExtGState resource resolution and application
+
+- 在页面树构建阶段保留继承后的资源字典（只读内部引用），不再只保留资源名称清单。
+- 新增 `Document.PageExtGState`，按页面资源作用域解析命名 ExtGState，并校验资源类别、字典类型、数值范围、枚举值和数组结构。
+- `TracePageGraphicsState` 现在解释 `gs`，应用 LW/LC/LJ/ML/D、CA/ca、BM、OP/op/OPM、AIS/TK、RI/FL/SA。
+- 记录 ExtGState 实际提供的键；未提供的键不会重置当前状态，符合图形状态增量更新语义。
+- 对 Soft Mask 字典和非恒等 Transfer Function 明确报错；复杂透明度组尚未实现，不会伪装成已支持。
+- 增加部分键保留、Alpha 范围、线帽、Dash、Blend Mode 和 Soft Mask 拒绝测试。
+- DisplayList/渲染后端尚未消费这些状态；路径、裁剪和绘制操作符仍是下一阶段工作。
