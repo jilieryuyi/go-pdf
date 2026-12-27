@@ -145,13 +145,22 @@ func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOption
 			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentName { return nil, graphicsError(operation, "gs requires one ExtGState resource name") }
 			attrs, err := d.PageExtGState(pageIndex, string(operation.Operands[0].Bytes))
 			if err != nil { return nil, graphicsError(operation, err.Error()) }
-			state.lineWidth, state.lineCap, state.lineJoin, state.miterLimit = attrs.LineWidth, attrs.LineCap, attrs.LineJoin, attrs.MiterLimit
-			state.dashPattern, state.dashPhase = append([]float64(nil), attrs.DashPattern...), attrs.DashPhase
-			state.strokeAlpha, state.fillAlpha = attrs.StrokeAlpha, attrs.FillAlpha
-			state.blendModes = append([]string(nil), attrs.BlendModes...)
-			state.overprintStroke, state.overprintFill, state.overprintMode = attrs.OverprintStroke, attrs.OverprintFill, attrs.OverprintMode
-			state.alphaIsShape, state.textKnockout = attrs.AlphaIsShape, attrs.TextKnockout
-			state.renderingIntent, state.flatness, state.strokeAdjustment = attrs.RenderingIntent, attrs.Flatness, attrs.StrokeAdjustment
+			if attrs.Present["LW"] { state.lineWidth = attrs.LineWidth }
+			if attrs.Present["LC"] { state.lineCap = attrs.LineCap }
+			if attrs.Present["LJ"] { state.lineJoin = attrs.LineJoin }
+			if attrs.Present["ML"] { state.miterLimit = attrs.MiterLimit }
+			if attrs.Present["D"] { state.dashPattern, state.dashPhase = append([]float64(nil), attrs.DashPattern...), attrs.DashPhase }
+			if attrs.Present["CA"] { state.strokeAlpha = attrs.StrokeAlpha }
+			if attrs.Present["ca"] { state.fillAlpha = attrs.FillAlpha }
+			if attrs.Present["BM"] { state.blendModes = append([]string(nil), attrs.BlendModes...) }
+			if attrs.Present["OP"] { state.overprintStroke = attrs.OverprintStroke; state.overprintFill = attrs.OverprintFill }
+			if attrs.Present["op"] { state.overprintFill = attrs.OverprintFill }
+			if attrs.Present["OPM"] { state.overprintMode = attrs.OverprintMode }
+			if attrs.Present["AIS"] { state.alphaIsShape = attrs.AlphaIsShape }
+			if attrs.Present["TK"] { state.textKnockout = attrs.TextKnockout }
+			if attrs.Present["RI"] { state.renderingIntent = attrs.RenderingIntent }
+			if attrs.Present["FL"] { state.flatness = attrs.Flatness }
+			if attrs.Present["SA"] { state.strokeAdjustment = attrs.StrokeAdjustment }
 		default:
 			continue
 		}
