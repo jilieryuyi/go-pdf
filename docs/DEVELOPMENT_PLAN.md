@@ -3683,3 +3683,10 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Preserve the closed flag for contours with two distinct points instead of silently treating them as open.
 - Ensure closed two-point contours do not acquire endpoint caps for Butt, Round, or ProjectingSquare cap settings.
 - Add raster-level regression coverage for all cap styles.
+
+
+## 155. Verify closed-contour seam joins
+
+- Add a raster-level regression for the join at the first vertex of a closed contour.
+- Choose a sample in the outer round-join sector that neither adjacent segment body covers, proving the closing seam is included.
+- Preserve open-contour cap behavior and existing closed-contour indexing.
