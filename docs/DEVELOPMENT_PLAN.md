@@ -3098,3 +3098,12 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Added a regression test that resolves a stream, mutates the returned bytes, and verifies the cached `ObjectResolver` stream remains unchanged.
 - Clarified that streams parsed directly may alias their source buffer, while streams returned by `ReferenceResolver` own independent data bytes.
 - This protects cache integrity without changing the raw-stream parsing or zero-copy object-cache path. Full test execution remains required for the new commit.
+
+
+## 89. Bound aggregate byte copies during reference expansion
+
+- Added `ReferenceResolverOptions.MaxCopiedBytes`, defaulting to 64 MiB per `ResolveObject` call.
+- The resolver accounts for bytes copied from Stream, Name, and String values and rejects expansion before a copy would exceed the aggregate budget.
+- Added a regression test where individually valid referenced objects exceed the combined copy budget.
+- This complements per-object read limits and reference-count/depth limits: a graph with many repeated references can no longer trigger unbounded aggregate duplication merely because each individual object is within its own limit.
+- Callers processing intentionally larger graphs can raise the budget explicitly. The full suite must be run against the resulting commit before considering this change verified.
