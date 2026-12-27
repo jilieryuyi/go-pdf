@@ -1280,3 +1280,11 @@ The stroke dash fuzz target checks that adding two complete dash periods
 preserves the exact segmented on-runs, their open/closed topology, and every
 generated coordinate. Its bounded binary-fraction inputs keep this
 metamorphic comparison exact.
+
+
+### Zero-length edge invariance
+
+The stroke dash fuzz target duplicates every generated input vertex and
+requires the resulting segmentation to remain exactly unchanged. Inserting
+zero-length edges must neither consume dash phase nor alter run topology or
+coordinates; it must also not turn a successful segmentation into an error.
