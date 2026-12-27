@@ -65,7 +65,7 @@ func trueTypePreciseContourPath(points []TrueTypePreciseGlyphPoint) ([]TrueTypeP
 		return TrueTypePathPoint{X:p.X, Y:p.Y}
 	}
 	midpoint := func(a,b TrueTypePreciseGlyphPoint) TrueTypePathPoint {
-		return TrueTypePathPoint{X:(a.X+b.X)/2, Y:(a.Y+b.Y)/2}
+		return TrueTypePathPoint{X:a.X/2 + b.X/2, Y:a.Y/2 + b.Y/2}
 	}
 	first,last := points[0],points[len(points)-1]
 	startPoint := TrueTypePathPoint{}
