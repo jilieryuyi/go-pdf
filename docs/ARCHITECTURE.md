@@ -1206,3 +1206,6 @@ The fill predicate uses half-open Y intervals for scan-ray crossings: horizontal
 
 
 Fill rasterization passes fill and active-clip contours through the same boundary-inclusive point-in-path predicate. Repeated consecutive or closing vertices do not alter the represented polygon coverage; zero-area active clips contain no points and therefore exclude all fill samples. Geometry budgets are charged against original source descriptors and points before any polygon views are built.
+
+
+The fill rasterizer inverse-maps each target-space sample once into path user space, then evaluates both the fill contours and every active clipping region at that same point. This keeps fill and clip coordinate spaces aligned for arbitrary invertible affine transforms, including non-uniform scale, rotation, reflection, and shear.
