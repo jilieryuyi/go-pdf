@@ -73,11 +73,37 @@ func ContainsPath(contours [][]Point, p Point, rule FillRule) bool {
 }
 
 func pointOnSegment(p, a, b Point) bool {
-	if orientationSign(a, b, p) != 0 {
+	// Affine inverse mapping and explicit forward transformation can place
+	// the same mathematical boundary sample a few ULPs apart. Use a small
+	// scale-relative roundoff envelope here (not in the winding predicate),
+	// so boundary inclusion remains stable without broadly dilating edges.
+	scale := math.Max(math.Max(math.Abs(a.X), math.Abs(a.Y)),
+		math.Max(math.Max(math.Abs(b.X), math.Abs(b.Y)),
+			math.Max(math.Abs(p.X), math.Abs(p.Y))))
+	if scale == 0 {
+		return true
+	}
+	ax, ay := a.X/scale, a.Y/scale
+	dx1, dy1 := b.X/scale-ax, b.Y/scale-ay
+	dx2, dy2 := p.X/scale-ax, p.Y/scale-ay
+	deltaScale := math.Max(math.Max(math.Abs(dx1), math.Abs(dy1)),
+		math.Max(math.Abs(dx2), math.Abs(dy2)))
+	if deltaScale == 0 {
+		return true
+	}
+	dx1, dy1 = dx1/deltaScale, dy1/deltaScale
+	dx2, dy2 = dx2/deltaScale, dy2/deltaScale
+	determinant := math.FMA(dx1, dy2, -dy1*dx2)
+	errorBound := 8 * (math.Nextafter(1, 2) - 1) *
+		(math.Abs(dx1*dy2) + math.Abs(dy1*dx2))
+	if math.Abs(determinant) > errorBound {
 		return false
 	}
-	return p.X >= math.Min(a.X,b.X) && p.X <= math.Max(a.X,b.X) &&
-		p.Y >= math.Min(a.Y,b.Y) && p.Y <= math.Max(a.Y,b.Y)
+	const tolerance = 8 * (math.Nextafter(1, 2) - 1)
+	return p.X/scale >= math.Min(a.X/scale, b.X/scale)-tolerance &&
+		p.X/scale <= math.Max(a.X/scale, b.X/scale)+tolerance &&
+		p.Y/scale >= math.Min(a.Y/scale, b.Y/scale)-tolerance &&
+		p.Y/scale <= math.Max(a.Y/scale, b.Y/scale)+tolerance
 }
 
 // orientationSign returns the sign of the oriented area (b-a)×(p-a).
