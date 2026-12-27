@@ -26,7 +26,7 @@ func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
 	if compressed {
 		filter = " /Filter /FlateDecode"
 	}
-	object := []byte(fmt.Sprintf("10 0 obj\n<< /Type /ObjStm /N 2 /First 8 /Length %d%s >>\nstream\n", len(memberData)))
+	object := []byte(fmt.Sprintf("10 0 obj\n<< /Type /ObjStm /N 2 /First 8 /Length %d%s >>\nstream\n", len(memberData), filter))
 	object = append(object, memberData...)
 	object = append(object, []byte("\nendstream\nendobj")...)
 	return object, XRefTable{Entries: map[uint32]XRefEntry{
