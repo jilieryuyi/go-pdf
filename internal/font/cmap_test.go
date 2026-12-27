@@ -81,3 +81,46 @@ func TestParseCMapMultiByteRangeCarry(t *testing.T) {
 	if got, ok := c.LookupCID([]byte{0xff, 0xfe}); !ok || got != 500 { t.Fatalf("CID at fffe = %d,%v", got, ok) }
 	if got, ok := c.LookupCID([]byte{0xff, 0xff}); !ok || got != 501 { t.Fatalf("CID at ffff = %d,%v", got, ok) }
 }
+
+
+func TestParseCMapWritingMode(t *testing.T) {
+	for _, tt := range []struct {
+		name       string
+		program    string
+		want       int
+		wantErr    bool
+	}{
+		{name: "default horizontal", want: 0},
+		{name: "explicit horizontal", program: "/WMode 0 def", want: 0},
+		{name: "vertical", program: "/WMode 1 def", want: 1},
+		{name: "unsupported mode", program: "/WMode 2 def", wantErr: true},
+		{name: "negative mode", program: "/WMode -1 def", wantErr: true},
+		{name: "fractional mode", program: "/WMode 1.5 def", wantErr: true},
+		{name: "missing def", program: "/WMode 1", wantErr: true},
+		{name: "duplicate mode", program: "/WMode 0 def /WMode 1 def", wantErr: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			data := []byte("1 begincodespacerange <00> <ff> endcodespacerange " + tt.program)
+			cmap, err := ParseCMap(data, CMapOptions{})
+			if tt.wantErr {
+				if err == nil {
+					t.Fatal("expected malformed WMode to be rejected")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := cmap.WritingMode(); got != tt.want {
+				t.Fatalf("WritingMode() = %d, want %d", got, tt.want)
+			}
+			if got := cmap.IsVertical(); got != (tt.want == 1) {
+				t.Fatalf("IsVertical() = %v, want %v", got, tt.want == 1)
+			}
+		})
+	}
+	var nilCMap *CMap
+	if nilCMap.WritingMode() != 0 || nilCMap.IsVertical() {
+		t.Fatal("nil CMap must report default horizontal writing mode")
+	}
+}
