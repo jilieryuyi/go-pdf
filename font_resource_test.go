@@ -1,0 +1,70 @@
+package pdf
+
+import (
+	"bytes"
+	"fmt"
+	"testing"
+)
+
+func type0ResourcePDF() []byte {
+	toUnicode := []byte(`1 begincodespacerange <0000> <ffff> endcodespacerange
+1 beginbfchar <0001> <0041> endbfchar`)
+	gids := []byte{0, 0, 0, 5}
+	objects := []struct{ number int; body []byte }{
+		{1, []byte("<< /Type /Catalog /Pages 2 0 R >>")},
+		{2, []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] /Resources << /Font << /FType0 4 0 R >> >> >>")},
+		{3, []byte("<< /Type /Page /Parent 2 0 R >>")},
+		{4, []byte("<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H /ToUnicode 6 0 R /DescendantFonts [5 0 R] >>")},
+		{5, []byte("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ExampleCID /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /W [1 [500]] /CIDToGIDMap 7 0 R >>")},
+		{6, append(append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(toUnicode))), toUnicode...), []byte("\nendstream")...)},
+		{7, append(append([]byte(fmt.Sprintf("<< /Length %d >>\nstream\n", len(gids))), gids...), []byte("\nendstream")...)},
+	}
+	var out bytes.Buffer
+	out.WriteString("%PDF-1.7\n")
+	offsets := make([]int, 8)
+	for _, object := range objects {
+		offsets[object.number] = out.Len()
+		fmt.Fprintf(&out, "%d 0 obj\n", object.number)
+		out.Write(object.body)
+		out.WriteString("\nendobj\n")
+	}
+	xrefOffset := out.Len()
+	out.WriteString("xref\n0 8\n0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		fmt.Fprintf(&out, "%010d 00000 n \n", offsets[i])
+	}
+	out.WriteString("trailer\n<< /Size 8 /Root 1 0 R >>\n")
+	fmt.Fprintf(&out, "startxref\n%d\n%%%%EOF\n", xrefOffset)
+	return out.Bytes()
+}
+
+func TestDocumentPageType0FontResolvesPageResourceGraph(t *testing.T) {
+	data := type0ResourcePDF()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	resource, err := doc.PageType0Font(0, "FType0", PageType0FontOptions{})
+	if err != nil { t.Fatal(err) }
+	if resource.BaseFont != "Example" || resource.DescendantSubtype != "CIDFontType2" {
+		t.Fatalf("unexpected resource metadata: %+v", resource)
+	}
+	glyph, consumed, ok := resource.Font.ReadGlyph([]byte{0, 1})
+	if !ok || consumed != 2 || glyph.CID != 1 || glyph.Width != 500 ||
+		!glyph.HasUnicode || glyph.Unicode != "A" || !glyph.HasGID || glyph.GID != 5 {
+		t.Fatalf("unexpected glyph: %+v consumed=%d ok=%v", glyph, consumed, ok)
+	}
+}
+
+func TestDocumentPageType0FontRejectsMissingAndNonType0Resources(t *testing.T) {
+	data := type0ResourcePDF()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.PageType0Font(0, "Missing", PageType0FontOptions{}); err == nil {
+		t.Fatal("expected missing resource error")
+	}
+	if _, err := doc.PageType0Font(1, "FType0", PageType0FontOptions{}); err == nil {
+		t.Fatal("expected page index error")
+	}
+}
