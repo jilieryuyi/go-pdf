@@ -4273,3 +4273,14 @@ No source implementation is considered integrated merely because it appears in t
 - Return the consumed source-code length when outline resolution fails after successful character decoding.
 - Add tests for horizontal PDF widths differing from hmtx, vertical metrics, missing GID mappings, invalid sizes, and nil inputs.
 - Status: implementation and focused tests committed; full-suite execution has not been performed in this GitHub-only editing session.
+
+
+### 211. Embedded CIDFontType2 FontFile2 program integration
+
+- Parse the descendant FontDescriptor /FontFile2 stream through the existing bounded stream decoder.
+- Retain an owned copy and validate the payload as a single-face TrueType SFNT.
+- Build the bounded TrueType horizontal metrics and loca indexes needed for precise glyph expansion.
+- Expose the parsed program from Type0FontResource and provide a resource-level ResolveTrueTypeGlyph convenience API.
+- Keep CIDFontType0, missing FontFile2, CFF/FontFile3, and TTC collection support as explicit separate boundaries; do not block text decoding when outlines are unavailable.
+- Test valid embedded program indexing, ownership isolation, malformed SFNT, and SFNT directory budget enforcement.
+- Status: implementation and focused tests committed; execution awaits the repository test run.
