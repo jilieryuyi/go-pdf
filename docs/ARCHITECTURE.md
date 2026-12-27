@@ -1731,3 +1731,11 @@ The shared stream DecodeParms parser now also honors LZW `/EarlyChange`
 using the default when a file explicitly selects the alternate value.
 
 PNG predictor row validation uses the DecodeParms geometry (`Colors × Columns × BitsPerComponent`) rather than the image dictionary dimensions. Fixed PNG predictors 10–14 consume rows without per-row filter bytes; predictor 15 consumes one selector byte per row. Regression fixtures must keep the image width and DecodeParms `/Columns` consistent, and malformed partial rows remain rejected.
+
+Inline-image filter parsing validates `/DecodeParms` before returning for an
+absent `/Filter`: dictionary and array parameters without a filter are
+malformed, while a null value remains a no-op. PNG predictors 10–14 select a
+fixed row filter and therefore have no per-row selector byte; predictor 15
+carries a selector byte on each row. Sub-filter test fixtures encode byte
+deltas from the prior pixel (using `Colors × BitsPerComponent` to determine
+bytes per pixel), not already reconstructed sample bytes.
