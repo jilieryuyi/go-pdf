@@ -83,3 +83,37 @@ func TestSimpleFontDecodeCodesResolvesTrueTypeGlyphID(t *testing.T) {
 	got:=resource.DecodeCodes([]byte{'A'},nil)
 	if len(got)!=1||!got[0].HasGlyphID||got[0].GlyphID!=1 {t.Fatalf("decoded TrueType glyph = %+v; want GID 1",got)}
 }
+
+func TestSimpleFontDecodeCodesUsesRetainedToUnicodeByDefault(t *testing.T) {
+	resource, err := ParseSimpleFontDictionary(syntax.Dictionary{
+		"Type": syntax.Name("Font"),
+		"Subtype": syntax.Name("Type1"),
+		"BaseFont": syntax.Name("Example"),
+		"Encoding": syntax.Name("WinAnsiEncoding"),
+	}, Standard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resource.ToUnicode, err = ParseCMap([]byte(`1 begincodespacerange <00> <ff> endcodespacerange
+1 beginbfchar <41> <03a9> endbfchar`), CMapOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := resource.DecodeCodes([]byte{'A'}, nil)
+	if len(got) != 1 || !got[0].HasUnicode || got[0].Unicode != "Ω" {
+		t.Fatalf("DecodeCodes did not use the resource's retained ToUnicode map: %+v", got)
+	}
+
+	// An explicitly supplied map remains an override for callers that need
+	// to decode the same font bytes under a different mapping context.
+	override, err := ParseCMap([]byte(`1 begincodespacerange <00> <ff> endcodespacerange
+1 beginbfchar <41> <0058> endbfchar`), CMapOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = resource.DecodeCodes([]byte{'A'}, override)
+	if len(got) != 1 || !got[0].HasUnicode || got[0].Unicode != "X" {
+		t.Fatalf("explicit ToUnicode argument did not override retained map: %+v", got)
+	}
+}
