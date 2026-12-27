@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"context"
 	"compress/zlib"
 	"fmt"
 	"io"
@@ -138,6 +139,18 @@ func objectStreamInteger(dict Dictionary, key string) (uint64, bool) {
 }
 
 func decodeObjectStreamData(stream Stream, maxBytes int64) ([]byte, error) {
+	return decodeObjectStreamDataContext(context.Background(), stream, maxBytes)
+}
+
+// decodeObjectStreamDataContext decodes an object stream while observing
+// cancellation between bounded output reads.
+func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes int64) ([]byte, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	filter, exists := stream.Dictionary["Filter"]
 	if !exists {
 		if int64(len(stream.Data)) > maxBytes {
@@ -167,7 +180,7 @@ func decodeObjectStreamData(stream Stream, maxBytes int64) ([]byte, error) {
 	}
 	defer reader.Close()
 
-	decoded, err := readObjectStreamBounded(reader, maxBytes)
+	decoded, err := readObjectStreamBoundedContext(ctx, reader, maxBytes)
 	if err != nil {
 		return nil, fmt.Errorf("decode object stream: %w", err)
 	}
@@ -179,6 +192,13 @@ func decodeObjectStreamData(stream Stream, maxBytes int64) ([]byte, error) {
 // backing array beyond the reader limit, which would make the configured
 // decoded-byte ceiling an inaccurate memory bound.
 func readObjectStreamBounded(reader io.Reader, maxBytes int64) ([]byte, error) {
+	return readObjectStreamBoundedContext(context.Background(), reader, maxBytes)
+}
+
+func readObjectStreamBoundedContext(ctx context.Context, reader io.Reader, maxBytes int64) ([]byte, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
 	if maxBytes < 0 || maxBytes > int64(^uint(0)>>1) {
 		return nil, fmt.Errorf("invalid decoded object stream budget %d", maxBytes)
 	}
@@ -190,7 +210,13 @@ func readObjectStreamBounded(reader io.Reader, maxBytes int64) ([]byte, error) {
 	decoded := make([]byte, 0, int(capacity))
 	var chunk [chunkSize]byte
 	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		n, readErr := reader.Read(chunk[:])
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		if n > 0 {
 			if int64(len(decoded)) > maxBytes-int64(n) {
 				return nil, fmt.Errorf("decoded object stream exceeds %d-byte budget", maxBytes)
