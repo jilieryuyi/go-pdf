@@ -513,3 +513,24 @@ func TestPageInfoDisplaySizeAppliesCropUserUnitAndRotation(t *testing.T) {
 		t.Fatalf("DisplaySize() at 180 degrees = (%v, %v), want (1200, 1600)", width, height)
 	}
 }
+
+
+func TestOpenPDFReadsPageLocalUserUnit(t *testing.T) {
+	data := bytes.Replace(minimalPDFForOpenTest(), []byte("/Parent 2 0 R >>"), []byte("/Parent 2 0 R /UserUnit 2 >>"), 1)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	pages := doc.Pages()
+	if len(pages) != 1 {
+		t.Fatalf("page count = %d, want 1", len(pages))
+	}
+	if pages[0].UserUnit != 2 {
+		t.Fatalf("UserUnit = %v, want 2", pages[0].UserUnit)
+	}
+	width, height := pages[0].DisplaySize()
+	if width != 1500 || height != 1180 {
+		t.Fatalf("DisplaySize() = (%v, %v), want (1500, 1180)", width, height)
+	}
+}
