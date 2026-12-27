@@ -52,3 +52,28 @@ func TestRasterizePathStrokeMaskValidatesBuffersAndTransform(t *testing.T) {
 	if err:=RasterizePathStrokeMask(p,geometry.Matrix{},Tile{Width:1,Height:1},StrokeRasterOptions{},make([]byte,1));err==nil{t.Fatal("accepted singular transform")}
 	if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:2,Height:2},StrokeRasterOptions{},make([]byte,3));err==nil{t.Fatal("accepted short mask")}
 }
+
+func TestRasterizePathStrokeMaskJoinStyles(t *testing.T) {
+	path := &Path{Stroke:true,StrokeWidth:2,LineCap:LineCapButt,LineJoin:LineJoinMiter,MiterLimit:10,
+		Contours:[]Contour{{Points:[]geometry.Point{{X:1,Y:1},{X:3,Y:1},{X:3,Y:3}}}}}
+	render := func(join int) []byte {
+		path.LineJoin=join
+		dst:=make([]byte,5*5)
+		if err:=RasterizePathStrokeMask(path,geometry.Identity(),Tile{Width:5,Height:5},StrokeRasterOptions{SamplesPerAxis:4},dst);err!=nil{t.Fatal(err)}
+		return dst
+	}
+	miter:=render(LineJoinMiter)
+	bevel:=render(LineJoinBevel)
+	round:=render(LineJoinRound)
+	// The outer miter wedge reaches farther than the bevel and round joins.
+	if miter[0*5+3] <= bevel[0*5+3] { t.Fatalf("miter coverage=%d, bevel=%d",miter[3],bevel[3]) }
+	if round[0*5+3] != 0 { t.Fatalf("round join unexpectedly covers distant outer corner: %d",round[3]) }
+}
+
+func TestRasterizePathStrokeMaskBudgetIncludesPathComplexity(t *testing.T) {
+	p:=lineStrokePath()
+	p.Contours[0].Points=[]geometry.Point{{X:0,Y:0},{X:1,Y:0},{X:1,Y:1},{X:2,Y:1}}
+	if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:1,Height:1},StrokeRasterOptions{SamplesPerAxis:1,MaxSampleEvaluations:1},make([]byte,1));err==nil {
+		t.Fatal("accepted sample budget that ignores segment and join work")
+	}
+}
