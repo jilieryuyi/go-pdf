@@ -849,3 +849,12 @@ The rasterizer traverses closed and open joins in separate branches. Closed join
 use only cyclic segment indices and are skipped for a single undirected segment;
 open joins are limited to interior vertices with an existing successor segment.
 This prevents topology-specific indexing from leaking across the two cases.
+
+
+### Stroke dash segmentation
+
+The display stroke rasterizer validates PDF dash arrays and phases, normalizes
+phase modulo the pattern period, and splits each subpath into on-runs. Dash
+state continues across segment vertices; closed paths merge on-runs across the
+closing seam so only actual dash boundaries receive line caps. Original path
+vertices within an on-run retain the configured line-join behavior.
