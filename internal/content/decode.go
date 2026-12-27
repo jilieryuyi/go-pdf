@@ -121,8 +121,15 @@ func applyPredictor(data []byte, filter Filter) ([]byte, error) {
 	if bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16 { return nil, fmt.Errorf("unsupported BitsPerComponent %d", bits) }
 	maxInt64 := int64(^uint64(0) >> 1)
 	maxInt := int64(int(^uint(0) >> 1))
-	if int64(colors) > maxInt64/int64(columns) || int64(colors)*int64(columns) > maxInt64/int64(bits) || int64(colors)*int64(columns)*int64(bits) > maxInt*8 {
+	if int64(colors) > maxInt64/int64(columns) || int64(colors)*int64(columns) > maxInt64/int64(bits) {
 		return nil, fmt.Errorf("predictor row dimensions overflow")
+	}
+	samples := int64(colors)*int64(columns)
+	rowBits := samples*int64(bits)
+	rowBytesCheck := rowBits/8
+	if rowBits%8 != 0 { rowBytesCheck++ }
+	if rowBytesCheck > maxInt || samples > maxInt {
+		return nil, fmt.Errorf("predictor row dimensions exceed platform limits")
 	}
 	if predictor == 2 { return decodeTIFFPredictor(data, colors, columns, bits) }
 	if predictor < 10 || predictor > 15 { return nil, fmt.Errorf("unsupported Predictor %d", predictor) }
