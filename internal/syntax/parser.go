@@ -10,18 +10,21 @@ type ParserOptions struct {
 	MaxDepth         int
 	MaxArrayElements int
 	MaxDictEntries   int
+	MaxObjects       int
 }
 
 type Parser struct {
 	lexer *Lexer
 	opts  ParserOptions
 	buf   []Token
+	objects int
 }
 
 func NewParser(data []byte, opts ParserOptions) *Parser {
 	if opts.MaxDepth <= 0 { opts.MaxDepth = 128 }
 	if opts.MaxArrayElements <= 0 { opts.MaxArrayElements = 1 << 20 }
 	if opts.MaxDictEntries <= 0 { opts.MaxDictEntries = 1 << 20 }
+	if opts.MaxObjects <= 0 { opts.MaxObjects = 2_000_000 }
 	return &Parser{lexer:NewLexer(data,opts.Lexer),opts:opts}
 }
 
@@ -37,6 +40,8 @@ func ParseObject(data []byte, opts ParserOptions) (Object,error) {
 }
 
 func (p *Parser) parse(depth int) (Object,error) {
+	p.objects++
+	if p.objects > p.opts.MaxObjects { return nil, fmt.Errorf("PDF object count exceeds limit %d", p.opts.MaxObjects) }
 	if depth>p.opts.MaxDepth{return nil,fmt.Errorf("PDF object nesting exceeds limit %d",p.opts.MaxDepth)}
 	tok,err:=p.next()
 	if err!=nil{return nil,err}
