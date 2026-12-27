@@ -135,7 +135,7 @@ func ParseSimpleEncoding(value syntax.Object, defaultBase Encoding) (*SimpleEnco
 					if len(differences) == 0 || int(differences[len(differences)-1].FirstCode)+len(differences[len(differences)-1].GlyphNames) != code {
 						differences = append(differences, EncodingDifference{FirstCode: byte(code)})
 					}
-					differences[len(differences)-1].GlyphNames = append(differences[len(differences)-1].GlyphNames, string(name))
+					differences[len(differences)-1].GlyphNames = append(differences[len(differences)-1].GlyphNames, string(item))
 					code++
 					expectGlyphName = false
 				default:
