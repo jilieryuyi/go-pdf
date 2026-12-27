@@ -81,9 +81,13 @@ func TestParseXRefChainEnforcesAggregateEntryBudget(t *testing.T) {
 func TestParseHybridXRefAddsCompressedEntries(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	classicOffset := len(prefix)
-	classic := []byte("xref\n0 2\n0000000000 65535 f\n0000000009 00000 n\n")
-	data := append(prefix, classic...)
-	streamOffset := len(data)
+	classicTable := "xref\n0 2\n0000000000 65535 f\n0000000009 00000 n\n"
+	// Keep the placeholder and actual /XRefStm fields at the same width so
+	// the computed stream offset remains stable.
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 4 /Root 1 0 R /XRefStm %010d >>\n", 0)
+	streamOffset := len(prefix) + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer\n<< /Size 4 /Root 1 0 R /XRefStm %010d >>\n", streamOffset)
+	data := append(prefix, []byte(classicTable+trailer)...)
 	// Two seven-byte records: object 2 is compressed in object stream 10;
 	// object 3 is the xref stream object itself.
 	records := []byte{2, 0, 0, 0, 10, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
@@ -91,8 +95,6 @@ func TestParseHybridXRefAddsCompressedEntries(t *testing.T) {
 	data = append(data, []byte(streamObject)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
-	trailer := fmt.Sprintf("trailer\n<< /Size 4 /Root 1 0 R /XRefStm %d >>\n", streamOffset)
-	data = append(data, []byte(trailer)...)
 	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", classicOffset))...)
 
 	got, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
