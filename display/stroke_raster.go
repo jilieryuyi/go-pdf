@@ -213,7 +213,10 @@ func RasterizePathStrokeMask(path *Path, transform geometry.Matrix, tile Tile, o
 					}
 					if inside { break }
 					joinCount:=len(points)-2
-					if closed { joinCount=len(segs) }
+					if closed {
+						joinCount=0 // A closed two-point contour is one undirected segment, not a corner.
+						if len(segs)>1 { joinCount=len(segs) }
+					}
 					for ji:=0;ji<joinCount;ji++ {
 						vertex,prev,next,valid:=strokeJoinGeometry(points,segs,closed,ji)
 						if !valid { return fmt.Errorf("invalid stroke join geometry at contour %d join %d",ci,ji) }
