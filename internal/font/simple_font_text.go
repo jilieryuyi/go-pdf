@@ -10,6 +10,8 @@ type SimpleFontGlyph struct {
 	HasGlyphName bool
 	Unicode      string
 	HasUnicode   bool
+	GlyphID      uint16
+	HasGlyphID   bool
 	Width        float64
 }
 
@@ -26,6 +28,12 @@ func (r *SimpleFontResource) DecodeCodes(codes []byte, toUnicode *CMap) []Simple
 		if r.Encoding != nil {
 			glyph.GlyphName, glyph.HasGlyphName = r.Encoding.GlyphName(code)
 			glyph.Unicode, glyph.HasUnicode = r.Encoding.LookupUnicode(code, toUnicode)
+		}
+		if r.TrueTypeProgram != nil && glyph.HasUnicode {
+			runes := []rune(glyph.Unicode)
+			if len(runes) == 1 {
+				glyph.GlyphID, glyph.HasGlyphID = r.TrueTypeProgram.GlyphIDForUnicode(runes[0])
+			}
 		}
 		if r.Widths != nil {
 			glyph.Width = r.Widths.Width(code)

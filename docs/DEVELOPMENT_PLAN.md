@@ -4752,3 +4752,12 @@ No source implementation is considered integrated merely because it appears in t
 - Reject /FontFile2 on non-TrueType simple fonts, non-stream values, malformed SFNT programs, and decoded payloads exceeding the configured limit.
 - Add PDF-level integration tests for successful loading, malformed programs, and subtype mismatches.
 - Status: implementation, integration regressions, and development-plan entry committed; new tests await execution.
+
+
+### 265. Resolve embedded TrueType Unicode cmap entries to glyph IDs
+
+- Parse supported Unicode cmap formats 4 and 12 from embedded SFNT data with strict directory, length, segment, and group bounds.
+- Expose Unicode-scalar-to-GID lookup on TrueType font programs and attach the resolved GID to simple-font decoded glyphs when ToUnicode or glyph-name fallback yields one Unicode scalar.
+- Preserve unmapped/multi-scalar characters as explicitly lacking a GID; do not guess from the 8-bit character code.
+- Add cmap format 4/12 lookup and malformed-table regression tests.
+- Status: implementation and focused tests committed; full suite awaits execution.

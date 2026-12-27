@@ -71,3 +71,15 @@ func TestSimpleFontResourceDecodeCodesHandlesMissingOptionalTables(t *testing.T)
 		t.Fatalf("empty input returned %#v, want nil", got)
 	}
 }
+
+
+func TestSimpleFontDecodeCodesResolvesTrueTypeGlyphID(t *testing.T) {
+	resource,err:=ParseSimpleFontDictionary(syntax.Dictionary{
+		"Type":syntax.Name("Font"),"Subtype":syntax.Name("TrueType"),"BaseFont":syntax.Name("Example"),
+		"Encoding":syntax.Name("WinAnsiEncoding"),"FirstChar":syntax.Number(65),"LastChar":syntax.Number(65),"Widths":syntax.Array{syntax.Number(500)},
+	},WinAnsi)
+	if err!=nil {t.Fatal(err)}
+	resource.TrueTypeProgram=&TrueTypeFontProgram{CMap:&TrueTypeCMap{format4:[]trueTypeCMap4Segment{{start:65,end:65,delta:-64}}}}
+	got:=resource.DecodeCodes([]byte{'A'},nil)
+	if len(got)!=1||!got[0].HasGlyphID||got[0].GlyphID!=1 {t.Fatalf("decoded TrueType glyph = %+v; want GID 1",got)}
+}
