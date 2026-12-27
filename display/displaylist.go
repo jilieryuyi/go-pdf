@@ -24,6 +24,40 @@ type Command struct {
 	Transform geometry.Matrix
 	SourceObject int64
 	Path *Path
+	Glyph *Glyph
+}
+
+// Glyph stores one resolved outline in page user space. Quadratic segments are
+// preserved so vector backends do not need to approximate glyph curves.
+type Glyph struct {
+	FontResource string
+	Code []byte
+	CID uint32
+	GID uint16
+	Unicode string
+	HasUnicode bool
+	FontSize float64
+	WritingMode int
+	RenderingMode int
+	Fill bool
+	Stroke bool
+	Segments []GlyphSegment
+}
+
+// GlyphSegment is a move, line, quadratic Bézier, or close command.
+type GlyphSegment struct {
+	Kind GlyphSegmentKind
+	Control geometry.Point
+	End geometry.Point
+}
+
+type GlyphSegmentKind uint8
+
+const (
+	GlyphMove GlyphSegmentKind = iota + 1
+	GlyphLine
+	GlyphQuadratic
+	GlyphClose
 }
 
 // Path stores flattened default-user-space contours and their PDF paint semantics.
