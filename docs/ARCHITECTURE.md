@@ -759,9 +759,11 @@ caps, Miter/Round/Bevel joins, miter limits, and the captured active clipping
 intersection. Stroke width and geometry are measured in default user space,
 so non-uniform affine transforms are handled by testing in that space.
 
-Dashed strokes are explicitly rejected until end-to-end dash rasterization is integrated and covered by the public rasterizer tests.
-Zero-width PDF hairlines, exact PDF stroke adjustment, dash phase/pattern
-semantics, and full conformance edge cases are not yet implemented. The
+Dashed strokes are segmented into bounded on-runs before stroke coverage evaluation.
+Dash phase is normalized over the finite positive pattern period, and generated
+geometry is charged against the aggregate stroke geometry budget. Zero-width PDF
+hairlines, exact PDF stroke adjustment, and full conformance edge cases are not
+yet implemented. The
 sample-work budget accounts for path segment, join, and clip predicates;
 this bounds adversarial high-vertex paths as well as large tiles.
 
@@ -782,7 +784,7 @@ caller-supplied finite coordinates. Segment deltas and lengths must remain
 finite, and the maximum cap/join expansion is checked against every source
 point before the destination mask is cleared. This prevents extreme but finite
 PDF coordinates or miter settings from silently producing non-finite segment
-directions or overflowing stroke outlines. Dashed strokes and hairline
+directions or overflowing stroke outlines. Zero-width hairline
 semantics remain explicitly unsupported.
 
 
