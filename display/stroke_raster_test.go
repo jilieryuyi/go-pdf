@@ -914,8 +914,8 @@ func TestPointOnStrokeSegmentPreservesOrdinaryCapBoundaries(t *testing.T) {
 		{"butt_before_start", geometry.Point{X: -0.1, Y: 0}, LineCapButt, false},
 		{"square_extension", geometry.Point{X: -0.5, Y: 0}, LineCapSquare, true},
 		{"square_beyond_extension", geometry.Point{X: -0.6, Y: 0}, LineCapSquare, false},
-		{"round_corner", geometry.Point{X: -0.6, Y: 0.6}, LineCapRound, true},
-		{"round_outside", geometry.Point{X: -0.8, Y: 0.8}, LineCapRound, false},
+		{"round_corner", geometry.Point{X: -0.3, Y: 0.3}, LineCapRound, true},
+		{"round_outside", geometry.Point{X: -0.4, Y: 0.4}, LineCapRound, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
