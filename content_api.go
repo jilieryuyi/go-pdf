@@ -43,7 +43,9 @@ type ContentValue struct {
 	Dictionary map[string]ContentValue
 }
 
-// ContentOperation contains an operator and its preceding operands.
+// ContentOperation contains an operator and its preceding operands. For BI, the
+// inline-image dictionary and opaque image bytes are populated; the payload is
+// not decoded into pixels by this parser.
 type ContentOperation struct {
 	Name string
 	Operands []ContentValue
