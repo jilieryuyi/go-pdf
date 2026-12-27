@@ -385,3 +385,6 @@ Use `Document.PageType0Font(pageIndex, resourceName, opts)` to resolve a named T
 ### Type 0 text tracing
 
 \`Document.TracePageText(pageIndex, PageTextOptions{})\` interprets common PDF text operators for Type 0 page fonts and returns glyph records with Unicode (when available), CID/GID, user-space positions, and text advances. This is a text extraction/layout primitive, not a complete glyph renderer.
+
+
+Vertical Type 0 text events also expose \`GlyphOrigin\` (from the CID vertical origin metrics) separately from the text pen \`Origin\`, plus the active \`RenderingMode\`. Vertical character spacing is included in the vertical displacement.
