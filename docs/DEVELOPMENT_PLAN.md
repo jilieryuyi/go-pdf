@@ -3060,3 +3060,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Corrected the XRef stream test's first 7-byte record for `/W [1 4 2]`: type 0, next-free-object field 0, generation 65535. The previous byte sequence shifted the final byte of the first record into the next field, so the test was testing a malformed fixture rather than a parser defect.
 - Corrected the stream-boundary negative fixture. A stream with declared `/Length 3`, payload `abc`, and the required EOL before `endstream` is valid PDF syntax; the old test incorrectly expected rejection. The replacement fixture uses a non-EOL byte immediately after the declared payload, which must be rejected.
 - Re-verified that `Document.ReadAt` on the current main branch already returns `(0, nil)` for an empty buffer at EOF after validating document state and offset. The reported EOF result therefore came from a test run against a revision without that fix; verify the tested commit SHA against the current branch before attributing it to current source.
+
+
+## 84. Progressive object reads may extend beyond declared EOF
+
+- Removed the file-size clamp from the resolver's progressive ReaderAt window. Window sizes now follow the configured sequence (for example 4 KiB, 8 KiB, 16 KiB) while remaining bounded by `MaxObjectBytes`.
+- A ReaderAt request may extend beyond the declared source EOF. A conforming ReaderAt returns the available bytes and `io.EOF`; the resolver first attempts to parse those returned bytes, allowing a complete final object to succeed without an unnecessary short-window retry.
+- If parsing still needs bytes and the read ended at EOF, resolution fails with the parser error. The maximum object read budget remains enforced.
+- Confirmed current main contains the corrected malformed-stream fixture (`abcX` after the declared payload) and the correctly aligned 7-byte XRef records. Reports still showing the old fixtures are from a revision preceding commits `d8d25c9` and `784a60a`.
