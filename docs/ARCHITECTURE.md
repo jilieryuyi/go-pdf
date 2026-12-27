@@ -999,3 +999,8 @@ per-glyph points/contours, glyph bytes, and instruction bytes. Transformed
 coordinates are rounded to the integer design-unit representation currently
 used by `TrueTypeGlyphPoint`; retaining fractional transformed coordinates and
 executing TrueType hint instructions are not part of this stage.
+
+
+## TrueType outline path edge-case validation
+
+TrueTypeGlyphPath has regression coverage for single-point on-curve and off-curve contours, coincident points, empty glyphs, multiple contours, and malformed contour endpoint metadata. FuzzTrueTypeGlyphPath exercises bounded arbitrary point/contour metadata and checks that successful results contain balanced, well-formed contour command sequences with a segment count bounded by the input geometry. Fuzz execution remains part of the validation workflow; adding the target does not imply a fuzz campaign has already been run.
