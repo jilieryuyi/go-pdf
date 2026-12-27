@@ -1208,6 +1208,15 @@ The fill predicate uses half-open Y intervals for scan-ray crossings: horizontal
 Fill rasterization passes fill and active-clip contours through the same boundary-inclusive point-in-path predicate. Repeated consecutive or closing vertices do not alter the represented polygon coverage; zero-area active clips contain no points and therefore exclude all fill samples. Geometry budgets are charged against original source descriptors and points before any polygon views are built.
 
 
+
+
+Affine inverse mapping can place a mathematically boundary-aligned sample a few
+floating-point ULPs to either side of the source edge. Polygon boundary
+classification therefore uses a small scale-relative roundoff envelope for
+the edge determinant and segment bounds. The winding-number and even-odd
+crossing predicates remain exact-sign tests; the tolerance applies only to
+the documented boundary-inclusive edge check.
+
 The fill rasterizer inverse-maps each target-space sample once into path user space, then evaluates both the fill contours and every active clipping region at that same point. This keeps fill and clip coordinate spaces aligned for arbitrary invertible affine transforms, including non-uniform scale, rotation, reflection, and shear.
 
 
