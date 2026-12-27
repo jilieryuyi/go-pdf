@@ -31,6 +31,7 @@ type TextGlyphEvent struct {
 	DeviceAdvance geometry.Point
 	TextMatrix geometry.Matrix
 	WritingMode int
+	HorizontalScale float64
 	RenderingMode int
 	Offset int
 }
@@ -249,7 +250,7 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 			FontResource:state.fontName, FontSize:state.fontSize, Glyph:glyph,
 			Origin:origin, GlyphOrigin:glyphOrigin, Advance:advance, CTM:state.ctm,
 			DeviceOrigin:deviceOrigin, DeviceGlyphOrigin:deviceGlyphOrigin, DeviceAdvance:deviceAdvance, TextMatrix:state.textMatrix,
-			WritingMode:state.font.WritingMode(), RenderingMode:state.renderingMode, Offset:op.Offset,
+			WritingMode:state.font.WritingMode(), HorizontalScale:state.horizontalScale, RenderingMode:state.renderingMode, Offset:op.Offset,
 		})
 		state.textMatrix = state.textMatrix.Mul(geometry.Matrix{A:1, D:1, E:dx, F:dy})
 		if !finiteMatrix(state.textMatrix) { return pageTextError(op, "glyph advance overflows text matrix") }
