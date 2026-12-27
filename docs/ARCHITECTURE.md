@@ -1691,3 +1691,9 @@ transform invertibility, and transformed sample coordinates are validated
 before writes. This is a backend-neutral display primitive; PDF content-stream
 operator/resource resolution and automatic image-command emission are still
 separate integration work.
+
+
+RGBA image construction also has an explicit allocation boundary:
+`NewRGBAImageWithOptions` enforces a caller-selected maximum byte count for
+the defensive pixel copy. `NewRGBAImage` uses the documented 512 MiB default.
+The budget is checked before allocating the immutable snapshot.
