@@ -112,8 +112,10 @@ func TestCIDFontCMapUsesCIDAndToUnicodeRanges(t *testing.T) {
 		t.Fatalf("Decode = %d bytes, %d glyphs; want 6 bytes, 3 glyphs", consumed, len(glyphs))
 	}
 	for i, glyph := range glyphs {
-		if glyph.CID != uint32(41+i) || glyph.Unicode != string(rune('a'+i)) || !glyph.HasUnicode {
-			t.Errorf("glyph %d = %#v; want CID %d and Unicode %q", i, glyph, 41+i, string(rune('a'+i)))
+		// cidrange's final operand is the CID assigned to the first source code.
+		wantCID := uint32(40 + i)
+		if glyph.CID != wantCID || glyph.Unicode != string(rune('a'+i)) || !glyph.HasUnicode {
+			t.Errorf("glyph %d = %#v; want CID %d and Unicode %q", i, glyph, wantCID, string(rune('a'+i)))
 		}
 	}
 }
