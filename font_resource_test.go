@@ -158,7 +158,7 @@ func TestDocumentTracePageTextVerticalOriginAdvanceAndSpacing(t *testing.T) {
 	if math.Abs(event.GlyphOrigin.X-13) > 1e-9 || math.Abs(event.GlyphOrigin.Y-28.4) > 1e-9 {
 		t.Fatalf("vertical glyph origin = %+v, want (13,28.4)", event.GlyphOrigin)
 	}
-	if math.Abs(event.Advance.X) > 1e-9 || math.Abs(event.Advance.Y+7.8) > 1e-9 {
+	if math.Abs(event.Advance.X) > 1e-9 || math.Abs(event.Advance.Y+9.8) > 1e-9 {
 		t.Fatalf("vertical advance = %+v, want (0,-9.8)", event.Advance)
 	}
 }
