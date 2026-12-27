@@ -113,6 +113,9 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			if err != nil {
 				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
 			}
+			if supplement.TrailerOffset != 0 {
+				return XRefTable{}, fmt.Errorf("trailer /XRefStm must point to an XRef stream")
+			}
 			for objectNumber, entry := range supplement.Entries {
 				if _, exists := table.Entries[objectNumber]; !exists {
 					table.Entries[objectNumber] = entry
