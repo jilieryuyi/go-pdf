@@ -3835,3 +3835,9 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Compare a closed dashed contour whose on-run crosses the closing seam against explicit equivalent open on-runs.
 - Apply the same active clip to both paths and require identical per-pixel coverage.
 - Exercise seam-run continuity, endpoint caps, join handling, and clip rejection in one integration regression.
+
+## 176. Stroke raster traversal-cost accounting
+
+- Include per-sample traversal of normalized path contours, active clip descriptors, and clip contour descriptors in the operation budget.
+- Cover degenerate one-point path contours and empty active clips, which still incur loop and predicate-dispatch work.
+- Preserve overflow-safe budget accumulation before destination mutation.
