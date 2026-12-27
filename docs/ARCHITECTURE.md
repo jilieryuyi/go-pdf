@@ -151,3 +151,8 @@ xref indices, and caps decoded bytes. This is not yet a complete PDF document
 open path: additional stream filters,
 predictors, Catalog/Page Tree construction and page inheritance remain
 separate implementation tasks.
+
+
+## Hybrid XRef supplement recursion boundary
+
+A classic trailer's `/XRefStm` target is read as a bounded byte window and parsed directly with the XRef Stream parser. It is not dispatched recursively through the general XRef section reader. This prevents nested classic sections from extending a recursive hybrid-reference chain. Classic table entries retain precedence when the supplemental stream repeats an object number.
