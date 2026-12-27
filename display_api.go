@@ -201,6 +201,10 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 	list := &display.List{Commands: make([]display.Command, 0, len(events))}
 	resources := make(map[string]*font.Type0FontResource)
 	usedSegments := 0
+	usedClipSegments := 0
+	var textClipContours []display.Contour
+	var textClipBounds geometry.Rect
+	hasTextClipBounds := false
 	for eventIndex, event := range events {
 		fill, stroke, paintErr := glyphPaintForRenderingMode(event.RenderingMode)
 		if paintErr != nil {
@@ -236,7 +240,7 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 			FontResource: event.FontResource, Code: append([]byte(nil), event.Glyph.Code...),
 			CID: event.Glyph.CID, GID: event.Glyph.GID, Unicode: event.Glyph.Unicode, HasUnicode: event.Glyph.HasUnicode,
 			FontSize: event.FontSize, WritingMode: event.WritingMode, RenderingMode: event.RenderingMode,
-			Fill: fill, Stroke: stroke,
+			Fill: fill, Stroke: stroke, Clip: event.RenderingMode >= 4,
 			StrokeWidth: strokeWidth, LineCap: event.LineCap, LineJoin: event.LineJoin,
 			MiterLimit: event.MiterLimit, DashPattern: dashPattern, DashPhase: dashPhase,
 			Segments: make([]display.GlyphSegment, len(transformed.Segments)),
@@ -246,10 +250,65 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 			glyph.Segments[i] = display.GlyphSegment{Kind: kind, Control: geometry.Point{X: segment.Control.X, Y: segment.Control.Y}, End: geometry.Point{X: segment.End.X, Y: segment.End.Y}}
 		}
 		list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}, Transform: pageTransform, Glyph: glyph})
+		if glyph.Clip {
+			flattenedClip, clipErr := glyph.Flatten(0.1, maxSegments-usedClipSegments)
+			if clipErr != nil {
+				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d text clip outline: %w", eventIndex, clipErr))
+			}
+			clipEdges := displayContourSegmentCount(flattenedClip.Contours)
+			if clipEdges > maxSegments-usedClipSegments {
+				return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
+			}
+			usedClipSegments += clipEdges
+			for _, contour := range flattenedClip.Contours {
+				textClipContours = append(textClipContours, display.Contour{Points: append([]geometry.Point(nil), contour.Points...), Closed: true})
+			}
+			if !hasTextClipBounds {
+				textClipBounds = geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}
+				hasTextClipBounds = true
+			} else {
+				if bounds.MinX < textClipBounds.Min.X { textClipBounds.Min.X = bounds.MinX }
+				if bounds.MinY < textClipBounds.Min.Y { textClipBounds.Min.Y = bounds.MinY }
+				if bounds.MaxX > textClipBounds.Max.X { textClipBounds.Max.X = bounds.MaxX }
+				if bounds.MaxY > textClipBounds.Max.Y { textClipBounds.Max.Y = bounds.MaxY }
+			}
+		}
+		if event.TextObjectID > 0 && (eventIndex == len(events)-1 || events[eventIndex+1].TextObjectID != event.TextObjectID) {
+			if len(textClipContours) > 0 {
+				appendTextClipCommand(list, textClipContours, textClipBounds, pageTransform)
+			}
+			textClipContours = nil
+			hasTextClipBounds = false
+		}
 	}
 	return list, nil
 }
 
+
+// displayContourSegmentCount counts explicit edges and the implicit close
+// edge for each flattened text glyph contour.
+func displayContourSegmentCount(contours []display.Contour) int {
+	count := 0
+	for _, contour := range contours {
+		if len(contour.Points) > 1 {
+			count += len(contour.Points)-1
+			if contour.Closed && contour.Points[len(contour.Points)-1] != contour.Points[0] {
+				count++
+			}
+		}
+	}
+	return count
+}
+
+// appendTextClipCommand applies the union of the glyph outlines accumulated
+// during one BT/ET object as a deferred clipping path.
+func appendTextClipCommand(list *display.List, contours []display.Contour, bounds geometry.Rect, transform geometry.Matrix) {
+	if len(contours) == 0 {
+		return
+	}
+	path := &display.Path{Contours: contours, Clip: true}
+	list.Append(display.Command{Kind: display.KindPath, Bounds: bounds, Transform: transform, Path: path})
+}
 
 // pageGlyphStrokeStyle maps the active PDF line state into the page-user-space
 // coordinate system used by the transformed glyph outline.
@@ -284,21 +343,19 @@ func appendInvisibleTextCommand(list *display.List, event TextGlyphEvent, pageTr
 	list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: origin, Max: origin}, Transform: pageTransform, Glyph: glyph})
 }
 
-// glyphPaintForRenderingMode converts the four directly paintable PDF text
-// modes. Modes 4-7 also modify the text clipping path, which the current
-// DisplayList cannot represent and therefore must not silently discard.
+// glyphPaintForRenderingMode returns the paint component of PDF text
+// rendering modes. Modes 4-7 additionally set Glyph.Clip and emit a deferred
+// clipping-path command at the end of their BT/ET text object.
 func glyphPaintForRenderingMode(mode int) (fill, stroke bool, err error) {
 	switch mode {
-	case 0:
+	case 0, 4:
 		return true, false, nil
-	case 1:
+	case 1, 5:
 		return false, true, nil
-	case 2:
+	case 2, 6:
 		return true, true, nil
-	case 3:
+	case 3, 7:
 		return false, false, nil
-	case 4, 5, 6, 7:
-		return false, false, fmt.Errorf("text rendering mode %d requires text clipping, which is not represented by the display list", mode)
 	default:
 		return false, false, fmt.Errorf("invalid text rendering mode %d", mode)
 	}
