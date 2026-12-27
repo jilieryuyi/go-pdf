@@ -48,6 +48,20 @@ func (g *Glyph) FlattenWithOptions(options GlyphPathOptions) (*Path, error) {
 	return g.flattenWithOptions(options, true)
 }
 
+// FlattenCapturedStroke converts the glyph using the stroke style captured
+// from the PDF graphics state when the glyph was traced into the display list.
+// It is the direct bridge from DisplayList glyph metadata to the path rasterizer.
+func (g *Glyph) FlattenCapturedStroke(tolerance float64, maxSegments int) (*Path, error) {
+	if g == nil {
+		return nil, fmt.Errorf("glyph is nil")
+	}
+	return g.FlattenWithOptions(GlyphPathOptions{
+		Tolerance: tolerance, MaxSegments: maxSegments,
+		StrokeWidth: g.StrokeWidth, LineCap: g.LineCap, LineJoin: g.LineJoin,
+		MiterLimit: g.MiterLimit, DashPattern: g.DashPattern, DashPhase: g.DashPhase,
+	})
+}
+
 func (g *Glyph) flattenWithOptions(options GlyphPathOptions, requireStrokeStyle bool) (*Path, error) {
 	tolerance, maxSegments := options.Tolerance, options.MaxSegments
 	if g == nil {
