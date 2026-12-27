@@ -303,3 +303,13 @@ func TestStrokeDashContoursRejectsInvalidPattern(t *testing.T) {
 	dst:=make([]byte,4)
 	if err:=RasterizePathStrokeMask(path,geometry.Identity(),Tile{Width:2,Height:2},StrokeRasterOptions{},dst); err==nil { t.Fatal("expected odd dash pattern to be rejected") }
 }
+
+func TestRasterizePathStrokeMaskRendersDashGaps(t *testing.T) {
+	p:=lineStrokePath()
+	p.Contours[0].Points=[]geometry.Point{{X:1,Y:2},{X:9,Y:2}}
+	p.DashPattern=[]float64{2,2}
+	dst:=make([]byte,12*5)
+	if err:=RasterizePathStrokeMask(p,geometry.Identity(),Tile{Width:12,Height:5},StrokeRasterOptions{SamplesPerAxis:2},dst);err!=nil { t.Fatal(err) }
+	covered:=func(x int)bool{return dst[2*12+x]>0}
+	if !covered(1) || covered(3) || !covered(5) || covered(7) { t.Fatalf("unexpected dash coverage: x1=%v x3=%v x5=%v x7=%v",covered(1),covered(3),covered(5),covered(7)) }
+}
