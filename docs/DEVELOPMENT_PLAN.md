@@ -3333,3 +3333,16 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - Release the exact cache lease on LRU eviction and release all remaining leases when the resolver/document closes.
 - Keep resolver-local count/byte cache bounds as an additional limit.
 - Cover eviction, parent-budget rejection, idempotent resolver close, and Document.Close cleanup.
+
+
+## 115. Account page-content filter-chain intermediate buffers
+
+- Add a budget-aware content decoder that reserves document-wide decoded-byte leases for each filter output while it remains an intermediate in a multi-filter chain.
+- Keep the prior stage's lease alive while the next stage is produced, then release it as soon as the previous buffer is no longer retained.
+- Account for the simultaneous compressed-filter output and PNG/TIFF Predictor output buffers; reserve predictor output capacity before allocating the predictor result.
+- Release all acquired leases on unsupported filters, malformed input, budget rejection, predictor failure, and successful return.
+- Wire OpenPDF page-content decoding to the owning Document Budget so concurrent page decodes share the same decoded-byte ceiling.
+- Preserve ErrResourceLimit classification when the parent budget rejects an intermediate buffer.
+- Keep the returned final []byte caller-owned and bounded by the API's MaxDecodedBytes argument; transient leases cover decoder-owned pipeline buffers only and do not claim to account for caller-retained output after return.
+- Add tests for multi-filter overlap, Predictor overlap, parent-budget rejection, and cleanup after failure.
+- Validate with the full test suite, race detector, and vet.
