@@ -41,3 +41,13 @@ type IndirectObject struct {
 	Offset       int
 	End          int
 }
+
+// Stream stores the decoded PDF stream dictionary and its original encoded
+// bytes. Data aliases the ParseIndirectObject input; callers must treat it as
+// read-only for the lifetime of the source buffer.
+type Stream struct {
+	Dictionary Dictionary
+	Data       []byte
+	DataOffset int
+}
+func (Stream) isPDFObject() {}
