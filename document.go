@@ -70,8 +70,13 @@ func (d *Document) ReadAt(p []byte, off int64) (int, error) {
 	defer d.mu.RUnlock()
 	if d.closed { return 0, &Error{Code:ErrClosed, Stage:"io", Op:"ReadAt", Offset:off, Object:-1, Page:-1} }
 	if off < 0 || off > d.size { return 0, wrapError(ErrInvalidInput, "io", "ReadAt", fmt.Errorf("offset out of range")) }
-	if int64(len(p)) > d.size-off { p = p[:d.size-off] }
+	requested := len(p)
+	available := d.size - off
+	shortAtEOF := int64(requested) > available
+	if shortAtEOF { p = p[:available] }
 	n, err := d.source.ReadAt(p, off)
 	if err != nil && err != io.EOF { return n, wrapError(ErrIO, "io", "ReadAt", err) }
+	if shortAtEOF && n == len(p) { return n, io.EOF }
+	if n < len(p) && err == nil { return n, io.EOF }
 	return n, err
 }
