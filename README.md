@@ -310,3 +310,5 @@ This does not include temporary allocations used internally by individual
 filter stages.
 
 Object-stream Flate decoding accumulates output in bounded chunks and caps the decoded payload slice capacity at the configured decoded-byte budget. This avoids possible backing-array over-allocation by io.ReadAll over a limited reader. The limit applies to the retained decoded payload; decoder internals and member-header bookkeeping are separate allocations.
+
+Object-stream header parsing validates whether `/N` can fit inside `/First` before scanning, then retains only the requested member and its successor offset rather than allocating full member-number and offset arrays. Duplicate object numbers, offset ordering, and header completeness remain validated.
