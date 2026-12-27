@@ -38,3 +38,17 @@ func TestClipStackRejectsInvalidPushAndDepth(t *testing.T) {
 	if err:=stack.Push(clip);err==nil{t.Fatal("clip depth limit ignored")}
 	if (*ClipStack)(nil).ContainsPoint(geometry.Point{}) { t.Fatal("nil stack must not contain points") }
 }
+
+func TestClipStackSaveRestore(t *testing.T) {
+	stack:=NewClipStack(4)
+	outer:=&Path{Clip:true,Contours:[]Contour{{Points:[]geometry.Point{{0,0},{10,0},{10,10},{0,10}}}}}
+	inner:=&Path{Clip:true,Contours:[]Contour{{Points:[]geometry.Point{{2,2},{8,2},{8,8},{2,8}}}}}
+	if err:=stack.Push(outer);err!=nil{t.Fatal(err)}
+	if err:=stack.Save();err!=nil{t.Fatal(err)}
+	if err:=stack.Push(inner);err!=nil{t.Fatal(err)}
+	if stack.Len()!=2{t.Fatalf("depth=%d, want 2",stack.Len())}
+	if err:=stack.Restore();err!=nil{t.Fatal(err)}
+	if stack.Len()!=1{t.Fatalf("restored depth=%d, want 1",stack.Len())}
+	if !stack.ContainsPoint(geometry.Point{1,1}){t.Fatal("restored outer clip should include point")}
+	if err:=stack.Restore();err==nil{t.Fatal("restore underflow should fail")}
+}
