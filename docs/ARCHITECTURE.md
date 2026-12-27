@@ -260,3 +260,12 @@ implements PDF nonzero-winding and even-odd rules with implicit contour closure.
 Boundary points are classified as inside. The display path exposes separate
 fill and pending-clip containment helpers. This evaluates a single path only;
 intersecting successive clip regions remains a renderer/state-stack operation.
+
+
+## Clip stack
+
+`display.ClipStack` stores immutable snapshots of pending clip paths and
+evaluates their intersection by requiring a point to be contained by every
+active path. It supports bounded `Save`/`Restore` nesting to model the clip
+portion of PDF `q`/`Q` state. This is a query-time intersection model; it does
+not construct a merged polygon or raster clip mask.

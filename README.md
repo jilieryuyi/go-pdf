@@ -228,3 +228,13 @@ implicitly closes contours, and treats points on edges as inside.
 The backend-neutral `display.Path` exposes `ContainsFillPoint` and
 `ContainsClipPoint` helpers for evaluating one path's fill or pending clip.
 Clip intersection with the previously active clip stack is not performed here.
+
+
+### Clip stack and nested graphics state
+
+The display package provides `display.ClipStack` to evaluate the intersection
+of successive flattened clipping paths. It snapshots pushed paths, bounds both
+clip depth and save depth, and supports `Save`/`Restore` for PDF graphics-state
+nesting. An empty stack represents the unrestricted initial clip. This is a
+point-query representation over polygonal contours, not a raster mask or a
+general-purpose polygon boolean output.
