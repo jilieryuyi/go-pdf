@@ -4320,3 +4320,11 @@ No source implementation is considered integrated merely because it appears in t
 - Verify quadratic outline control and endpoint coordinates survive the backend-neutral display model without flattening.
 - Pin the segment-kind ordering to the normalized TrueType path command sequence so future enum edits cannot silently reinterpret outlines.
 - Status: focused regression tests and architecture note committed; full-suite execution remains unverified in this GitHub-only editing session.
+
+
+### 216. Rotated glyph horizontal-scale transform regression
+
+- Define the transform order explicitly: glyph-local horizontal scaling precedes text-matrix and graphics-CTM composition.
+- Cover a 90-degree text rotation where the local horizontal axis maps into device Y, requiring the composed `B` coefficient to carry the horizontal scale.
+- Correct the transformed-point expectation to match the affine composition and retain the separate vertical-writing scale regression.
+- Status: corrected focused regression and architecture contract committed; full Go test execution remains unverified in this GitHub-only editing session.
