@@ -320,6 +320,13 @@ func finitePositive(v float64) bool { return v>0&&!math.IsNaN(v)&&!math.IsInf(v,
  // to the other contour topology. It also guards derived-geometry invariants.
 func strokeJoinGeometry(points []geometry.Point, segs []strokeSegment, closed bool, index int) (geometry.Point, strokeSegment, strokeSegment, bool) {
 	if closed {
+		// A closed contour reduced to two distinct points has one undirected
+		// segment and therefore no join. Treat its sole slot as a valid no-op
+		// so older callers cannot turn this degenerate topology into an error.
+		if len(points) == 2 && len(segs) == 1 {
+			if index != 0 { return geometry.Point{}, strokeSegment{}, strokeSegment{}, false }
+			return points[0], segs[0], segs[0], true
+		}
 		if index < 0 || index >= len(segs) || len(points) != len(segs) || len(segs) == 0 {
 			return geometry.Point{}, strokeSegment{}, strokeSegment{}, false
 		}
