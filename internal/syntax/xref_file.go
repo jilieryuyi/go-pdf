@@ -102,7 +102,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	if first.Kind == TokenKeyword && string(first.Raw) == "xref" {
 		if raw, exists := table.Trailer["XRefStm"]; exists {
 			number, ok := raw.(Number)
-			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number >= float64(size) {
+			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || float64(number) >= float64(size) {
 				return XRefTable{}, fmt.Errorf("invalid trailer /XRefStm offset")
 			}
 			supplementOffset := uint64(number)
