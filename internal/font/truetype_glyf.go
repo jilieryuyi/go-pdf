@@ -184,7 +184,7 @@ func decodeTrueTypeCoordinates(data []byte, cursor *int, flags []byte, shortMask
 		if flag&shortMask != 0 {
 			if *cursor >= len(data) { return nil, fmt.Errorf("short coordinate is truncated") }
 			value := int32(data[*cursor])
-			*cursor++
+			(*cursor)++
 			if flag&sameMask == 0 { value = -value }
 			deltas[i] = value
 			continue
