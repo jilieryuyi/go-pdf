@@ -261,3 +261,26 @@ func TestExpandTrueTypeGlyphWithMetricsRejectsMultipleFlagsAndNilInputs(t *testi
 		t.Fatal("expected nil metrics rejection")
 	}
 }
+
+
+func TestExpandTrueTypeGlyphRejectsOutOfBoundsSimpleOutline(t *testing.T) {
+	glyph := simpleGlyphFixture()
+	binary.BigEndian.PutUint16(glyph[2:4], 1)
+	sfnt, loca := makeExpansionFixture(t, glyph, nil, nil)
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected simple outline outside its declared bbox to be rejected")
+	}
+}
+
+func TestExpandTrueTypeGlyphRejectsOutOfBoundsCompositeOutline(t *testing.T) {
+	child := simpleGlyphFixture()
+	parent := compositeRecord(trueTypeCompositeArgWords|trueTypeCompositeArgsXY, 0, []byte{0, 0, 0, 0}, nil)
+	binary.BigEndian.PutUint16(parent[2:4], 0)
+	binary.BigEndian.PutUint16(parent[4:6], 0)
+	binary.BigEndian.PutUint16(parent[6:8], 9)
+	binary.BigEndian.PutUint16(parent[8:10], 10)
+	sfnt, loca := makeExpansionFixture(t, child, parent, nil)
+	if _, err := ExpandTrueTypeGlyph(sfnt, loca, 1, TrueTypeGlyphExpansionOptions{}); err == nil {
+		t.Fatal("expected transformed composite outline outside its declared bbox to be rejected")
+	}
+}
