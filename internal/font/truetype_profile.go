@@ -5,10 +5,9 @@ import (
 	"fmt"
 )
 
-// ValidateTrueTypeGlyphProfile checks decoded simple-glyph maxima and direct
-// composite component maxima against the resource declarations in maxp 1.0.
-// Composite expansion is intentionally not implied: expanded composite point,
-// contour, and recursion-depth maxima require component graph resolution.
+// ValidateTrueTypeGlyphProfile checks decoded simple-glyph maxima, direct
+// composite component maxima, and recursively expanded composite outlines
+// against the resource declarations in maxp 1.0.
 func ValidateTrueTypeGlyphProfile(sfnt *SFNT, metrics *TrueTypeMetrics, loca *TrueTypeLoca) error {
 	if sfnt == nil || metrics == nil || loca == nil {
 		return fmt.Errorf("TrueType glyph profile validation requires SFNT, metrics, and loca")
