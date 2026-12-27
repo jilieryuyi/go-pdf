@@ -238,3 +238,12 @@ clip depth and save depth, and supports `Save`/`Restore` for PDF graphics-state
 nesting. An empty stack represents the unrestricted initial clip. This is a
 point-query representation over polygonal contours, not a raster mask or a
 general-purpose polygon boolean output.
+
+
+### CI queue behavior
+
+The workflow intentionally does not define a GitHub Actions concurrency group.
+GitHub permits only one pending run per concurrency group and replaces an
+older pending run when a newer run arrives. Removing that group prevents rapid
+main-branch commits from cancelling the queued validation run. The workspace
+preflight still checks the checkout root and `go.mod` before Go setup.

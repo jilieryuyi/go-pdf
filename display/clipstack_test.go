@@ -52,3 +52,20 @@ func TestClipStackSaveRestore(t *testing.T) {
 	if !stack.ContainsPoint(geometry.Point{1,1}){t.Fatal("restored outer clip should include point")}
 	if err:=stack.Restore();err==nil{t.Fatal("restore underflow should fail")}
 }
+
+func TestClipStackRejectsNonFiniteQueryEvenWhenUnrestricted(t *testing.T) {
+	stack:=NewClipStack(0)
+	for _,point:=range []geometry.Point{
+		{X:math.NaN(),Y:0},
+		{X:0,Y:math.NaN()},
+		{X:math.Inf(1),Y:0},
+		{X:0,Y:math.Inf(-1)},
+	} {
+		if stack.ContainsPoint(point) {
+			t.Fatalf("unrestricted clip accepted non-finite point: %#v",point)
+		}
+	}
+	if !stack.ContainsPoint(geometry.Point{X:1,Y:-1}) {
+		t.Fatal("unrestricted clip rejected finite point")
+	}
+}

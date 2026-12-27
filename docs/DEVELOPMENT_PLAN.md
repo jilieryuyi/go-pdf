@@ -2997,3 +2997,11 @@ Entry 记录对象号、free/in-use 类型、文件偏移和 generation。Traile
 - 推入时深拷贝轮廓点，避免上游修改 Path 后污染已建立的裁剪状态。
 - 该实现是点查询层的交集语义，不生成多边形布尔运算结果，也不生成位图裁剪蒙版。
 - 新增测试覆盖连续交集、状态保存恢复、快照隔离、深度上限和无效输入。
+
+
+## 76. CI pending-run cancellation and clip input validation
+
+- 移除 CI concurrency group。GitHub 对每个 concurrency group 只保留一个 pending run，新 push 会替换旧 pending run；当前持续提交模式下，这会让验证任务长期得不到执行机会。
+- 保留 push、pull_request 和 workflow_dispatch 触发方式；保留 checkout 后的 workspace/go.mod preflight。
+- 修复 `ClipStack.ContainsPoint`：即使裁剪栈为空（无限制区域），NaN/Inf 查询点也必须拒绝，不能被错误视为有效覆盖。
+- 新增非有限查询点测试。

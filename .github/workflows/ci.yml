@@ -9,11 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: go-pdf-ci-${{ github.ref }}
-  # Do not cancel the active main-branch validation when another small commit lands.
-  cancel-in-progress: false
-
 jobs:
   test:
     strategy:

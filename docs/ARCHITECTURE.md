@@ -269,3 +269,11 @@ evaluates their intersection by requiring a point to be contained by every
 active path. It supports bounded `Save`/`Restore` nesting to model the clip
 portion of PDF `q`/`Q` state. This is a query-time intersection model; it does
 not construct a merged polygon or raster clip mask.
+
+
+## CI scheduling
+
+The CI workflow avoids a concurrency group because GitHub concurrency retains
+only one pending run per group; newer pushes can replace earlier pending runs.
+Workspace validation is performed in the checked-out repository root before
+Go setup and test execution.

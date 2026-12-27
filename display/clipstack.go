@@ -2,6 +2,7 @@ package display
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
@@ -42,7 +43,7 @@ func (s *ClipStack) Push(path *Path) error {
 // ContainsPoint reports whether point lies inside every active clipping path.
 // An empty stack represents the initial infinite clipping region.
 func (s *ClipStack) ContainsPoint(point geometry.Point) bool {
-	if s==nil { return false }
+	if s==nil || math.IsNaN(point.X) || math.IsNaN(point.Y) || math.IsInf(point.X, 0) || math.IsInf(point.Y, 0) { return false }
 	for _,path:=range s.paths {
 		if !path.ContainsClipPoint(point) { return false }
 	}
