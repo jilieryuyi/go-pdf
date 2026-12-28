@@ -1,3 +1,10 @@
+### 417. Keep malformed /Mask values distinct from unsupported mask streams
+
+- Remove the raw-value preflight that treated every non-array/non-reference `/Mask` as an unsupported explicit mask stream.
+- Resolve and classify `/Mask` after bounded metadata expansion: arrays/null remain supported, actual mask streams return `ErrUnsupported` unless superseded by `/SMask`, and invalid scalar/name/object values return `ErrMalformedPDF`.
+- Add regression coverage for numeric, name, and string `/Mask` values.
+- Status: implementation and regression tests committed; runtime verification remains blocked by the user's incomplete Windows Go SDK installation.
+
 ### 416. Classify indirect explicit image-mask streams correctly
 
 - Resolve the image dictionary's indirect `/Mask` value and distinguish an actual image-mask stream from a malformed non-stream value.
