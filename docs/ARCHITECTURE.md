@@ -2687,3 +2687,11 @@ retry instead of inheriting the producer's context cancellation. The decoded
 buffer and aggregate/external byte reservations remain owned until the final
 consumer releases its reference; the final release removes the in-flight entry
 and returns each reservation exactly once.
+
+### Resolver Close is terminal for new work
+
+After `ObjectResolver.Close` publishes the closed state, subsequent
+`Resolve` and `ResolveContext` calls fail with
+`ErrObjectResolverClosed`. Calls admitted before Close are not canceled or
+joined and may complete for their existing callers, but their results are not
+cached. Close remains idempotent.
