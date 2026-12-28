@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
-)
+
+	"strings")
 
 func TestParseContentOperations(t *testing.T) {
 	operations, err := Parse([]byte("q 1 0 0 1 12 34 cm /F1 12 Tf (hello) Tj Q"), Options{})
@@ -209,5 +210,27 @@ func TestParseTransfersOperandSlicesWithoutAliasingOperations(t *testing.T) {
 	}
 	if operations[2].Operands != nil {
 		t.Fatalf("operand-free operation operands = %#v, want nil", operations[2].Operands)
+	}
+}
+
+func TestParseEnforcesOperandLimitBeforeConstructingNextOperand(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+	}{
+		{name: "number", input: "1 2 Tj"},
+		{name: "boolean", input: "true false Tj"},
+		{name: "null", input: "null null Tj"},
+		{name: "nested array", input: "[1 2] Tj"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Parse([]byte(tc.input), Options{MaxOperands: 1, MaxObjects: 1})
+			if err == nil {
+				t.Fatalf("Parse(%q) succeeded beyond MaxOperands=1", tc.input)
+			}
+			if !strings.Contains(err.Error(), "content operand limit") {
+				t.Fatalf("error = %v, want content operand limit to be checked before object construction", err)
+			}
+		})
 	}
 }
