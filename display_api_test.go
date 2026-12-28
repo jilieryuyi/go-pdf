@@ -464,6 +464,38 @@ func TestApplyCombinedClipStateTracksETAndGraphicsRestore(t *testing.T) {
 	}
 }
 
+func TestApplyCombinedClipStateRestoresPageTraceClipsAcrossGraphicsState(t *testing.T) {
+	triangleAt := func(x float64) []PathSegment {
+		return []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: x, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: x + 10, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: x + 10, Y: 10}}},
+			{Kind: PathClose},
+		}
+	}
+	commands := []display.Command{{
+		Kind: display.KindText, ContentOffset: 60, Glyph: &display.Glyph{},
+	}}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 20},
+		{Name: "Q", Offset: 50},
+	}
+	pagePaths := []PathPaint{
+		{Offset: 10, Clip: true, Segments: triangleAt(0)},
+		{Offset: 30, Clip: true, Segments: triangleAt(20)},
+	}
+	if err := applyCombinedClipState(commands, operations, pagePaths, 8, 16); err != nil {
+		t.Fatalf("replay page clipping state: %v", err)
+	}
+	clips := commands[0].Glyph.ActiveClips
+	if len(clips) != 1 {
+		t.Fatalf("post-Q page clip count = %d, want restored outer clip only", len(clips))
+	}
+	if len(clips[0].Contours) != 1 || clips[0].Contours[0].Points[0].X != 0 {
+		t.Fatalf("Q did not restore the pre-q page clip: %+v", clips[0])
+	}
+}
+
 func TestMergePageDisplayListsOrdersTextClipAtTextObjectEnd(t *testing.T) {
 	pathBeforeText := &display.List{Commands: []display.Command{
 		{Kind: display.KindPath, ContentOffset: 5},
