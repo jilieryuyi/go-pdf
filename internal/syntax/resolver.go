@@ -585,7 +585,15 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			// error for the unused remainder of the requested window.
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation { return 0, fmt.Errorf("stream length object identity mismatch") }
 			number, ok := object.Value.(Number)
-			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || float64(number) >= float64(math.MaxInt64) || float64(number) > float64(r.opts.MaxObjectBytes) { return 0, fmt.Errorf("stream length reference must resolve to an integer within %d bytes", r.opts.MaxObjectBytes) }
+			numericLength := float64(number)
+			if !ok || number < 0 || math.Trunc(numericLength) != numericLength || numericLength >= float64(math.MaxInt64) {
+				return 0, fmt.Errorf("stream length reference must resolve to an integer within %d bytes", r.opts.MaxObjectBytes)
+			}
+			// Compare integer values, not float64-converted limits: limits above
+			// 2^53 may round upward and otherwise admit a length beyond the budget.
+			if int64(number) > r.opts.MaxObjectBytes {
+				return 0, fmt.Errorf("stream length reference must resolve to an integer within %d bytes", r.opts.MaxObjectBytes)
+			}
 			return number, nil
 		}
 		if readErr != nil && readErr != io.EOF {
