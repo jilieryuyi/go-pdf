@@ -468,16 +468,16 @@ func TestConsumeFormDecodedByteBudgetAggregatesSiblingAndNestedForms(t *testing.
 }
 
 func TestConsumeFormDecodedByteBudgetRejectsInvalidAndOverflowingCounts(t *testing.T) {
-	if _, err := consumeFormDecodedByteBudget(0, -1, 10); !IsCode(err, ErrInvalidInput) {
+	if _, err := consumeFormDecodedByteBudget(0, -1, 10, "BuildPageFormImageDisplayList"); !IsCode(err, ErrInvalidInput) {
 		t.Fatalf("negative decoded bytes error = %v, want ErrInvalidInput", err)
 	}
-	if _, err := consumeFormDecodedByteBudget(0, 1, -1); !IsCode(err, ErrInvalidInput) {
+	if _, err := consumeFormDecodedByteBudget(0, 1, -1, "BuildPageFormImageDisplayList"); !IsCode(err, ErrInvalidInput) {
 		t.Fatalf("negative budget error = %v, want ErrInvalidInput", err)
 	}
-	if _, err := consumeFormDecodedByteBudget(10, 1, 10); !IsCode(err, ErrResourceLimit) {
+	if _, err := consumeFormDecodedByteBudget(10, 1, 10, "BuildPageFormImageDisplayList"); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("over-limit prior usage error = %v, want ErrResourceLimit", err)
 	}
-	if _, err := consumeFormDecodedByteBudget(1<<63-2, 10, 1<<63-1); !IsCode(err, ErrResourceLimit) {
+	if _, err := consumeFormDecodedByteBudget(1<<63-2, 10, 1<<63-1, "BuildPageFormImageDisplayList"); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("overflowing addition error = %v, want ErrResourceLimit", err)
 	}
 }
