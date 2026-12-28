@@ -696,3 +696,25 @@ func TestParseHybridXRefSupplementOverridesOlderFreeTombstone(t *testing.T) {
 		t.Fatalf("merged xref offset = %d, want newest classic offset %d", got.Offset, newestOffset)
 	}
 }
+
+
+func TestParseHybridXRefRejectsSupplementOffsetOutsideFile(t *testing.T) {
+	classic := "xref\n0 1\n0000000000 65535 f\n"
+	placeholder := "trailer << /Size 3 /XRefStm 0000000000 >>\n"
+	streamOffset := len(classic) + len(placeholder)
+	trailer := fmt.Sprintf("trailer << /Size 3 /XRefStm %010d >>\n", streamOffset)
+	data := append([]byte(classic), []byte(trailer)...)
+
+	// Object 1 is supplied only by the hybrid stream. Its type-1 offset is
+	// deliberately beyond EOF and must be checked after supplement merging.
+	records := []byte{1, 0xff, 0xff, 0xff, 0x00, 0, 0}
+	stream := fmt.Sprintf("2 0 obj\n<< /Type /XRef /Size 3 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+	if err == nil || !strings.Contains(err.Error(), "outside file size") {
+		t.Fatalf("hybrid supplemental active offset error = %v, want out-of-file offset rejection", err)
+	}
+}
