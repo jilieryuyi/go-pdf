@@ -657,3 +657,16 @@ per-build aggregate limit; zero selects the 512 MiB default. The combined page
 builder shares one aggregate budget between page-level images and recursively
 expanded Form images. This bounds retained image payloads in the resulting list;
 it does not claim to bound every temporary allocation made by an image codec.
+
+
+### Form XObject text tracing
+
+Use `Document.TraceFormText(form, callerCTM, PageTextOptions{})` to interpret
+text-state and text-show operators in a parsed Form stream. Font lookup uses
+the Form's effective resource scope, including inherited resources when the
+Form omits `/Resources`. The returned glyph events retain Form-local text
+coordinates and expose a CTM/device position composed with the caller transform
+and Form `/Matrix`. This API traces glyph placement; it does not yet emit Form
+glyph outlines into the recursive combined DisplayList or resolve Form-local
+stroke graphics-state snapshots.
+
