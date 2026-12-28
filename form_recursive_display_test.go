@@ -1,5 +1,6 @@
 package pdf
 
+// Regression coverage for recursive Form path expansion and combined display assembly.
 import (
 	"bytes"
 	"context"
