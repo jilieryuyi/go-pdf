@@ -268,6 +268,15 @@ future graphics/display backend and must consume the semantic trace without
 reinterpreting PDF content bytes.
 
 
+## DisplayList option validation boundary
+
+DisplayList conversion validates the flattening tolerance and segment limit
+before inspecting or filtering individual paths. Invalid caller options
+therefore return `ErrInvalidInput` consistently for empty inputs, clip-only
+paths, and ordinary paint paths; path filtering cannot accidentally suppress
+an option error. Per-path flattening and aggregate path/clip segment budgets
+remain enforced after this upfront validation.
+
 ## Adaptive path geometry and display-list bridge
 
 The geometry package provides bounded adaptive cubic Bézier flattening using
