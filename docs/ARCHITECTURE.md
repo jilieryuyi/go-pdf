@@ -2949,3 +2949,15 @@ and its generation number must be 65535. Enforce this invariant for both
 classic table records and XRef stream type-0/type-1 records so malformed files
 cannot expose object zero as an ordinary indirect object or alter its reserved
 generation.
+
+
+### Compressed-object generation semantics
+
+An XRef stream type-2 entry identifies an object by its object-stream number
+and member index; it has no independent generation field. The in-memory
+`XRefEntry` representation therefore keeps `Generation` at zero for
+compressed entries. The resolver rejects manually constructed or otherwise
+malformed tables that attach a nonzero generation to a compressed entry, in
+addition to requiring every reference to a compressed object to use generation
+zero. This prevents an invalid table representation from being treated as a
+valid compressed-object identity.
