@@ -2663,7 +2663,7 @@ the current in-flight resolve has not yet been published. The returned release
 callback runs only after publication or cache detachment, also without the
 mutex held, and may re-enter resolver methods. A panic in one detached cache
 release callback does not prevent the resolver from attempting the remaining
-releases in that batch; after the batch, the first panic is propagated.
+releases in that batch; after the batch, the first panic is propagated. If the cache reservation callback panics before publication, the resolver removes the in-flight entry, wakes waiters with a resolution-panic error, releases any lease already acquired, and then propagates the original panic to the initiating caller.
 
 ### Object Stream metadata preflight defaults
 
