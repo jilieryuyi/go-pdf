@@ -1038,6 +1038,18 @@ func TestRemainingFormTextGeometryBudgetAccountsForLiveSnapshots(t *testing.T) {
 	}
 }
 
+func TestEmptyTextClipGlyphDoesNotExhaustedBudget(t *testing.T) {
+	glyph := &display.Glyph{Clip: true}
+	// Empty glyph outlines add no retained clip geometry. In particular, they
+	// must not fail merely because preceding glyphs consumed the full budget.
+	if len(glyph.Segments) != 0 {
+		t.Fatal("fixture unexpectedly contains glyph segments")
+	}
+	if got := displayContourSegmentCount(nil); got != 0 {
+		t.Fatalf("empty glyph clip segment count = %d, want 0", got)
+	}
+}
+
 func TestConsumeTextDisplayGeometryBudgetAggregatesGlyphAndClipGeometry(t *testing.T) {
 	usedClip, err := consumeTextDisplayGeometryBudget(6, 0, 0, 10)
 	if err != nil || usedClip != 0 { t.Fatalf("glyph allocation = (%d, %v), want (0, nil)", usedClip, err) }

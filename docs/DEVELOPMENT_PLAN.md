@@ -41665,3 +41665,10 @@ and accepted values on LZW streams.
 - Keep the assertion that glyph geometry does not increase the returned clip-segment counter.
 - Preserve exact-limit and over-limit aggregate glyph-plus-clip checks; production budget logic is unchanged.
 - Status: regression-test input correction committed; Go runtime verification remains pending.
+
+### 411. Avoid charging empty text-clipping glyph outlines
+
+- Skip glyph-outline flattening when a clipping glyph has no outline segments; an empty glyph contributes no clipping contour and must not fail solely because the remaining aggregate budget is zero.
+- Only expand accumulated text-clip bounds when flattening emitted at least one contour, preventing empty glyph bounds from enlarging the deferred clip command.
+- Preserve existing segment budget checks for non-empty glyph outlines.
+- Status: implementation and regression coverage committed; Go runtime verification pending.

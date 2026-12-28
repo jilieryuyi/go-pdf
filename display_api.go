@@ -790,7 +790,7 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 			glyph.Segments[i] = display.GlyphSegment{Kind: kind, Control: geometry.Point{X: segment.Control.X, Y: segment.Control.Y}, End: geometry.Point{X: segment.End.X, Y: segment.End.Y}}
 		}
 		list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}, Transform: pageTransform, Glyph: glyph, ContentOffset: event.Offset})
-		if glyph.Clip {
+		if glyph.Clip && len(glyph.Segments) > 0 {
 			remainingClipSegments := maxSegments - usedSegments - usedClipSegments
 			if remainingClipSegments <= 0 {
 				return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
@@ -807,14 +807,16 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 			for _, contour := range flattenedClip.Contours {
 				textClipContours = append(textClipContours, display.Contour{Points: append([]geometry.Point(nil), contour.Points...), Closed: true})
 			}
-			if !hasTextClipBounds {
-				textClipBounds = geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}
-				hasTextClipBounds = true
-			} else {
-				if bounds.MinX < textClipBounds.Min.X { textClipBounds.Min.X = bounds.MinX }
-				if bounds.MinY < textClipBounds.Min.Y { textClipBounds.Min.Y = bounds.MinY }
-				if bounds.MaxX > textClipBounds.Max.X { textClipBounds.Max.X = bounds.MaxX }
-				if bounds.MaxY > textClipBounds.Max.Y { textClipBounds.Max.Y = bounds.MaxY }
+			if len(flattenedClip.Contours) > 0 {
+				if !hasTextClipBounds {
+					textClipBounds = geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}
+					hasTextClipBounds = true
+				} else {
+					if bounds.MinX < textClipBounds.Min.X { textClipBounds.Min.X = bounds.MinX }
+					if bounds.MinY < textClipBounds.Min.Y { textClipBounds.Min.Y = bounds.MinY }
+					if bounds.MaxX > textClipBounds.Max.X { textClipBounds.Max.X = bounds.MaxX }
+					if bounds.MaxY > textClipBounds.Max.Y { textClipBounds.Max.Y = bounds.MaxY }
+				}
 			}
 		}
 		if event.TextObjectID > 0 && (eventIndex == len(events)-1 || events[eventIndex+1].TextObjectID != event.TextObjectID) {
