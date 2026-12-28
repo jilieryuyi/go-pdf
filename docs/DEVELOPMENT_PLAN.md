@@ -5791,3 +5791,11 @@ and accepted values on LZW streams.
 - Update focused tests to model page clipping with `PathPaint` clip events, matching the production replay contract where clip-only paths need not be visible paint commands.
 - Preserve Form-local image clips while prepending replayed page clips and retain segment-budget coverage.
 - Status: source and regression-test updates committed; runtime Go verification remains pending in this session.
+
+
+### 384. Stabilize recursive Form traversal regressions
+
+- Align cancellation checkpoint assertions with the current post-trace checks in recursive Form image traversal.
+- Correct the nested-Do path test to count only painted paths; a clipping-only parent path is retained as graphics state, not emitted as a paint command.
+- Keep explicit assertions that nested paths inherit the parent BBox and q-scoped path clip, and that Q restores the parent clip before the next invocation.
+- Status: regression tests and documentation committed; runtime `go test -race ./...` verification remains pending.
