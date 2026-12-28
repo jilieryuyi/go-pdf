@@ -1,3 +1,11 @@
+### 460. Prevent canceled Object Stream producers from poisoning live waiters
+
+- Distinguish producer-context cancellation from ordinary decode and external-budget failures.
+- Let a waiter with a live context retry after the shared producer is canceled, rather than inheriting another caller's cancellation.
+- Preserve waiter cancellation and shared decoded-payload reservation accounting.
+- Add a deterministic concurrent regression covering producer cancellation, waiter retry, and final budget release.
+- Status: implementation, regression test, and architecture documentation committed; Go runtime verification pending.
+
 ### 459. Apply the default object-stream member budget in resolver preflight
 
 - Normalize an unset or non-positive MaxObjectStreamObjects value to the same 100,000-member default used by the standalone object-stream parser.
