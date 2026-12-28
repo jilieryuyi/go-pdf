@@ -2908,3 +2908,16 @@ exact decimal value from the source token. The parser validates that the token
 is an integer, then uses `strconv.ParseUint` on its raw bytes rather than
 converting the float64-backed token number. This preserves offsets above 2^53
 and the full uint64 range while rejecting decimal values beyond `MaxUint64`.
+
+
+### Trailer XRef offset precision
+
+Trailer `/Prev` and `/XRefStm` offsets are represented by the parser's
+float64-backed `Number` type. Integers above 2^53-1 cannot be reliably
+recovered from that representation: a decimal such as 9007199254740993 may
+already have rounded to 9007199254740992. The XRef file reader therefore
+rejects trailer offsets above 2^53-1 before converting them to uint64 or using
+them as file positions. This conservative bound prevents a rounded offset from
+redirecting revision-chain or hybrid-stream reads. Classic XRef entry offsets
+remain independently parsed from their raw decimal tokens and retain uint64
+precision.
