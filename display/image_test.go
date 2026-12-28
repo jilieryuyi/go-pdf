@@ -137,3 +137,24 @@ func TestNewRGBAImageFromOwnedPixelsValidatesBeforeTransfer(t *testing.T) {
 	if _, err := NewRGBAImageFromOwnedPixels(1, 1, input, RGBAImageOptions{}); err == nil { t.Fatal("short pixel storage accepted") }
 	if input[0] != 1 { t.Fatal("input unexpectedly changed on validation failure") }
 }
+
+
+func TestNewRGBAImageFromOwnedPixelsCompactsOversizedBackingArray(t *testing.T) {
+	backing := make([]byte, 64)
+	copy(backing, []byte{10, 20, 30, 255})
+	input := backing[:4]
+	image, err := NewRGBAImageFromOwnedPixels(1, 1, input, RGBAImageOptions{MaxBytes: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if &image.pixels[0] == &input[0] {
+		t.Fatal("owned constructor retained an oversized backing array")
+	}
+	backing[0] = 99
+	if image.pixels[0] != 10 {
+		t.Fatalf("image retained caller backing storage: first pixel byte = %d", image.pixels[0])
+	}
+	if cap(image.pixels) > len(image.pixels) {
+		t.Fatalf("retained pixel capacity = %d, length = %d", cap(image.pixels), len(image.pixels))
+	}
+}

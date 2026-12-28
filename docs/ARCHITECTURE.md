@@ -2053,3 +2053,13 @@ values. This avoids a second full-size pixel allocation during command
 construction. The general NewRGBAImage constructors continue to make
 defensive copies; the explicit NewRGBAImageFromOwnedPixels API requires the
 caller to relinquish all access after a successful transfer.
+
+
+### RGBA image ownership-transfer retention bound
+
+The ownership-transfer constructor preserves zero-copy behavior when the input
+slice capacity equals its pixel length. If a caller supplies a short slice view
+into a larger backing array, the constructor compacts the visible RGBA payload
+before retaining it. This prevents a small image from pinning an arbitrarily
+large caller allocation outside the configured pixel-byte budget. Validation
+errors leave caller ownership unchanged.

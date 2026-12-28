@@ -1,3 +1,10 @@
+### 364. Bound backing-array retention in owned RGBA images
+
+- Preserve zero-copy ownership transfer when the input slice capacity exactly matches its RGBA payload length.
+- Compact short slice views backed by larger arrays before retaining them, so the configured byte budget bounds retained pixel storage.
+- Keep validation-before-transfer semantics and cover oversized backing arrays with a regression test.
+- Status: implementation, regression test, and architecture notes committed; runtime Go verification unavailable in the remote editing environment.
+
 ### 363. Transfer decoded RGBA storage into immutable display images
 
 - Add an explicit ownership-transfer constructor to avoid copying a full decoded RGBA buffer when creating a retained DisplayList image.

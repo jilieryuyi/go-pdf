@@ -61,7 +61,10 @@ func newRGBAImage(width, height int, pixels []byte, options RGBAImageOptions, co
 	if want > maxBytes {
 		return nil, fmt.Errorf("RGBA image needs %d bytes, budget is %d", want, maxBytes)
 	}
-	if copyPixels {
+	// A short view can retain a much larger backing array. Compact such
+	// inputs before ownership transfer so MaxBytes also bounds retained
+	// pixel storage rather than only the visible slice length.
+	if copyPixels || cap(pixels) != len(pixels) {
 		pixels = append([]byte(nil), pixels...)
 	}
 	return &RGBAImage{width: width, height: height, pixels: pixels}, nil
