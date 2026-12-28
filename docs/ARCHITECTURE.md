@@ -1,3 +1,7 @@
+### Clipped image rasterization working set
+
+Image rasterization converts each command's immutable clip contours into polygon views and resolves the corresponding fill rule once before scanning the tile. The per-pixel loop reuses those prepared views for every sample, avoiding temporary contour-slice allocations proportional to tile pixel count. Each clip region is still tested independently, preserving intersection semantics and each region's even-odd or nonzero fill rule.
+
 ### Explicit image-mask lease and cancellation safety
 
 The decoded stencil-mask sample buffer holds a `decoded_bytes` lease only for the duration of the mask application. The lease is released on successful application and on later validation failures (including invalid `/Decode` arrays). Wrapped context cancellation/deadline errors are preserved rather than being reclassified as malformed PDF input.
