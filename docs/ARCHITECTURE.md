@@ -1887,3 +1887,10 @@ captured BBox and Form-local clip regions are retained and intersected with
 the page-level clip stack. This integration remains path-only for Form
 contents: nested Form images and text are not yet emitted, and ordinary
 ancestor Form path clips are not yet propagated through nested `Do` calls.
+
+
+The display command exposes `PreserveActiveClips` for producers whose clip
+stack has already been captured in a nested graphics context. Combined-list
+clip replay uses this marker to add page clips without discarding or duplicating
+the Form-local clip stack; ordinary page path commands continue to use the
+page replay as their authoritative clip snapshot.
