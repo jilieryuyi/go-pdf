@@ -246,14 +246,14 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 	}
 	rgba, err := display.NewRGBAImageWithOptions(decoded.Width, decoded.Height, decoded.Pixels, display.RGBAImageOptions{MaxBytes: display.DefaultMaxRGBAImageBytes})
 	if err != nil {
-		return display.Command{}, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", err)
+		return display.Command{}, false, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", err)
 	}
 	pixelToUser := ctm.Mul(geometry.Matrix{A: 1 / float64(decoded.Width), D: -1 / float64(decoded.Height), F: 1})
 	if !finiteMatrix(pixelToUser) {
-		return display.Command{}, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("image transform is non-finite"))
+		return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("image transform is non-finite"))
 	}
 	if _, ok := pixelToUser.Inverse(); !ok {
-		return display.Command{}, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("singular image transform has no drawable area"))
+		return display.Command{}, false, nil
 	}
 	corners := [...]geometry.Point{
 		pixelToUser.Transform(geometry.Point{}),
@@ -264,7 +264,7 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 	bounds := geometry.Rect{Min: geometry.Point{X: math.Inf(1), Y: math.Inf(1)}, Max: geometry.Point{X: math.Inf(-1), Y: math.Inf(-1)}}
 	for _, point := range corners {
 		if !finitePoint(point) {
-			return display.Command{}, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("image bounds are non-finite"))
+			return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("image bounds are non-finite"))
 		}
 		bounds.Min.X = math.Min(bounds.Min.X, point.X)
 		bounds.Min.Y = math.Min(bounds.Min.Y, point.Y)
