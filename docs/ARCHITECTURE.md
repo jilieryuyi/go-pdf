@@ -2796,3 +2796,10 @@ Type-2 XRef entries identify the containing object stream by object number.
 Object zero is reserved as the free-list head and cannot be an in-use `/ObjStm`
 container, so the XRef stream parser rejects this impossible reference before
 the resolver attempts to load the compressed member.
+
+### Compressed objects cannot use themselves as object-stream containers
+
+A type-2 XRef entry whose object number equals its `/ObjStm` container number
+would cause recursive resolution to wait on the same in-flight object call.
+The resolver rejects this self-reference before looking up or resolving the
+container, returning a malformed-reference error instead of deadlocking.
