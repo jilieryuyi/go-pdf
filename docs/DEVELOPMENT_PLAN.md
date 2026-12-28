@@ -1,3 +1,12 @@
+### 410. Validate soft mask subtype semantics
+
+- Resolve the `/SMask` `/S` entry through the bounded metadata resolver.
+- Accept the default or explicit `/Alpha` subtype for the implemented grayscale alpha path.
+- Reject `/Luminosity` rather than incorrectly treating luminosity samples as alpha values.
+- Add end-to-end PDF regressions for explicit `/Alpha` acceptance and `/Luminosity` rejection.
+- Correct the architecture capability summary so it no longer contradicts the implemented soft-mask support.
+- Status: implementation, regression tests, and architecture correction committed; Go test execution remains blocked by the Windows standard-library and cache failures reported by the user.
+
 ### 409. Decode bounded grayscale Image XObject soft masks
 
 - Resolve `/SMask` indirect image streams without copying the encoded stream into the metadata graph.
