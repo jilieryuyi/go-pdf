@@ -1178,6 +1178,48 @@ func TestDecodedObjectStreamUsesSharedParentBudgetLease(t *testing.T) {
 }
 
 
+func TestObjectResolverCacheReservationCallbacksCanReenter(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	var resolver *ObjectResolver
+	var err error
+	resolver, err = NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			_ = resolver.CachedObjects()
+			return func() {
+				_ = resolver.CachedBytes()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		done <- resolveErr
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("Resolve: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("Resolve deadlocked in cache reservation callback")
+	}
+	closed := make(chan error, 1)
+	go func() { closed <- resolver.Close() }()
+	select {
+	case err := <-closed:
+		if err != nil {
+			t.Fatalf("Close: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("Close deadlocked in cache release callback")
+	}
+}
+
 func TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
 	offset1 := strings.Index(string(data), "1 0 obj")
