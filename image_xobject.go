@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 
@@ -616,7 +617,7 @@ func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream
 		if result == nil || IsCode(result, ErrMalformedPDF) || IsCode(result, ErrResourceLimit) || IsCode(result, ErrUnsupported) {
 			return
 		}
-		if ctxErr := ctx.Err(); ctxErr != nil && result == ctxErr {
+		if ctxErr := ctx.Err(); ctxErr != nil && errors.Is(result, ctxErr) {
 			return
 		}
 		result = wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", result)
