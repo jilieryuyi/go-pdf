@@ -368,3 +368,20 @@ func TestObjectResolverValidatesObjectStreamMetadataBeforeDecode(t *testing.T) {
 		t.Fatalf("resolve compressed object error = %v, want metadata error before FlateDecode", err)
 	}
 }
+
+
+func TestObjectResolverRejectsNonZeroObjectStreamGeneration(t *testing.T) {
+	data, xref := makeObjectStreamPDF(t, false)
+	entry := xref.Entries[10]
+	entry.Generation = 1
+	xref.Entries[10] = entry
+
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolver.Resolve(Reference{ObjectNumber: 5})
+	if err == nil || !strings.Contains(err.Error(), "object stream 10 must have generation zero") {
+		t.Fatalf("resolve compressed object error = %v, want object-stream generation-zero error", err)
+	}
+}

@@ -1,3 +1,10 @@
+### 458. Require generation-zero object-stream containers
+
+- Reject type-2 xref entries whose referenced in-use /ObjStm container has a nonzero generation.
+- Perform the check before resolving or reading the container; type-2 entries do not carry a container generation and PDF object-stream containers use generation zero.
+- Add a resolver regression proving nonzero-generation containers are rejected before object-body parsing.
+- Status: implementation, regression test, and architecture documentation committed; Go runtime verification pending.
+
 ### 457. Preflight object-stream metadata before decompression
 
 - Validate /Type /ObjStm, positive /N, /First, member-count budget, requested type-2 member index, and minimum header feasibility before decoding an object stream.
