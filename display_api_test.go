@@ -1000,6 +1000,38 @@ func TestApplyCombinedClipStateReleasesRestoredGraphicsSnapshotBudget(t *testing
 	}
 }
 
+func TestApplyCombinedClipStateSharesBudgetBetweenActiveAndSavedClips(t *testing.T) {
+	triangle := []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		{Kind: PathClose},
+	}
+	line := []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 20, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 30, Y: 0}}},
+	}
+	pageClips := []PathPaint{
+		{Offset: 1, Clip: true, Segments: triangle},
+		{Offset: 20, Clip: true, Segments: line},
+	}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 10},
+		{Name: "Q", Offset: 30},
+	}
+	commands := []display.Command{{Kind: display.KindImage, ContentOffset: 40}}
+
+	// While q is active, the saved triangle (3 edges) and the current
+	// triangle-plus-line clip stack (5 edges) coexist. Each category is
+	// individually within 5, but their combined peak of 8 must be rejected.
+	if err := applyCombinedClipState(commands, operations, pageClips, 8, 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("active plus saved clip peak = %v, want ErrResourceLimit", err)
+	}
+	if len(commands[0].ActiveClips) != 0 {
+		t.Fatalf("over-budget image was assigned %d active clips", len(commands[0].ActiveClips))
+	}
+}
+
 func TestApplyCombinedClipStateChargesGraphicsStackClipCopies(t *testing.T) {
 	triangle := []PathSegment{
 		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
