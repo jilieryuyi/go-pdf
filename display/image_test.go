@@ -176,3 +176,64 @@ func TestNewRGBAImageFromOwnedPixelsRequiresDedicatedAllocation(t *testing.T) {
 		t.Fatalf("visible capacity = %d, want %d", cap(image.pixels), len(image.pixels))
 	}
 }
+
+
+func TestRasterizeImageRGBAWithClipsPrecomputesIntersectionAndFillRules(t *testing.T) {
+	image, err := NewRGBAImage(3, 1, []byte{
+		255, 0, 0, 255,
+		0, 255, 0, 255,
+		0, 0, 255, 255,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rect := func(x0, x1 float64) Contour {
+		return Contour{Closed: true, Points: []geometry.Point{
+			{X: x0, Y: 0}, {X: x1, Y: 0}, {X: x1, Y: 1}, {X: x0, Y: 1},
+		}}
+	}
+	clips := []ClipRegion{
+		{
+			Contours: []Contour{rect(0, 3), rect(1, 2)},
+			EvenOdd: true,
+		},
+		{
+			Contours: []Contour{rect(0, 3)},
+		},
+	}
+	dst := make([]byte, 3*4)
+	if err := RasterizeImageRGBAWithClips(dst, image, geometry.Identity(), Tile{Width: 3, Height: 1}, clips, geometry.Identity()); err != nil {
+		t.Fatal(err)
+	}
+	want := []byte{
+		255, 0, 0, 255,
+		0, 0, 0, 0,
+		0, 0, 255, 255,
+	}
+	if !bytes.Equal(dst, want) {
+		t.Fatalf("clipped pixels = %v, want %v", dst, want)
+	}
+}
+
+func BenchmarkRasterizeImageRGBAWithClips(b *testing.B) {
+	pixels := make([]byte, 128*128*4)
+	for i := 3; i < len(pixels); i += 4 {
+		pixels[i] = 255
+	}
+	image, err := NewRGBAImage(128, 128, pixels)
+	if err != nil {
+		b.Fatal(err)
+	}
+	clip := ClipRegion{Contours: []Contour{{
+		Closed: true,
+		Points: []geometry.Point{{X: 8, Y: 8}, {X: 120, Y: 8}, {X: 120, Y: 120}, {X: 8, Y: 120}},
+	}}}
+	dst := make([]byte, len(pixels))
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if err := RasterizeImageRGBAWithClips(dst, image, geometry.Identity(), Tile{Width: 128, Height: 128}, []ClipRegion{clip}, geometry.Identity()); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
