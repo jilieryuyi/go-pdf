@@ -41657,3 +41657,11 @@ and accepted values on LZW streams.
 - Keep the separate fixture in the following aggregate-budget test local to that test; no test relies on another function's local variables.
 - Preserve the expected retained segment count and all production behavior.
 - Status: compile-time fixture-scope correction committed; Go runtime verification remains pending because this GitHub editing session does not execute the repository's Go toolchain.
+
+
+### 410. Correct text geometry budget test argument ordering
+
+- Pass the six retained glyph segments through `usedGlyph`, not `added`, which represents newly retained clip segments.
+- Keep the assertion that glyph geometry does not increase the returned clip-segment counter.
+- Preserve exact-limit and over-limit aggregate glyph-plus-clip checks; production budget logic is unchanged.
+- Status: regression-test input correction committed; Go runtime verification remains pending.

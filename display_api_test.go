@@ -1039,7 +1039,7 @@ func TestRemainingFormTextGeometryBudgetAccountsForLiveSnapshots(t *testing.T) {
 }
 
 func TestConsumeTextDisplayGeometryBudgetAggregatesGlyphAndClipGeometry(t *testing.T) {
-	usedClip, err := consumeTextDisplayGeometryBudget(0, 0, 6, 10)
+	usedClip, err := consumeTextDisplayGeometryBudget(6, 0, 0, 10)
 	if err != nil || usedClip != 0 { t.Fatalf("glyph allocation = (%d, %v), want (0, nil)", usedClip, err) }
 	usedClip, err = consumeTextDisplayGeometryBudget(6, usedClip, 4, 10)
 	if err != nil || usedClip != 4 { t.Fatalf("clip allocation at exact aggregate budget = (%d, %v), want (4, nil)", usedClip, err) }
