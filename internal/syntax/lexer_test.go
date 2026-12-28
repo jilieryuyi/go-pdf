@@ -1,10 +1,10 @@
 package syntax
 
 import (
+	"bytes"
 	"reflect"
 	"testing"
-
-	"bytes")
+)
 
 func TestLexerPDFTokens(t *testing.T) {
 	src:=[]byte("% comment\r\n1 -2.5 /A#20B [ true null << /K (a\\n(b)\\053) >> ]")
