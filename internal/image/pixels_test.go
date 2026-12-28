@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"testing"
+	"time"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
@@ -134,5 +135,40 @@ func TestConvertInlineSamplesContextRejectsCancellation(t *testing.T) {
 	}
 	if _, err := ConvertInlineSamplesContext(nil, spec, dict, []byte{127}, PixelOptions{}); err == nil {
 		t.Fatal("expected nil context to be rejected")
+	}
+}
+
+type cancelAfterErrChecksContext struct {
+	checks int
+	cancelAt int
+}
+
+func (c *cancelAfterErrChecksContext) Deadline() (time.Time, bool) { return time.Time{}, false }
+func (c *cancelAfterErrChecksContext) Done() <-chan struct{} { return nil }
+func (c *cancelAfterErrChecksContext) Err() error {
+	c.checks++
+	if c.checks >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+func (c *cancelAfterErrChecksContext) Value(any) any { return nil }
+
+func TestConvertInlineSamplesContextStopsDuringConversion(t *testing.T) {
+	dict := syntax.Dictionary{"W": syntax.Number(8), "H": syntax.Number(2), "BPC": syntax.Number(8), "CS": syntax.Name("G")}
+	spec, err := InspectInlineImage(dict, InlineOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := &cancelAfterErrChecksContext{cancelAt: 3}
+	pixels, err := ConvertInlineSamplesContext(ctx, spec, dict, make([]byte, 16), PixelOptions{})
+	if err != context.Canceled {
+		t.Fatalf("conversion error = %v, want context.Canceled", err)
+	}
+	if pixels != nil {
+		t.Fatalf("pixels = %d bytes, want nil after cancellation", len(pixels))
+	}
+	if ctx.checks != 3 {
+		t.Fatalf("context checked %d times, want cancellation at third checkpoint", ctx.checks)
 	}
 }
