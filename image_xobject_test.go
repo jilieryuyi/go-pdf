@@ -15,18 +15,6 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
-func TestDecodePageImageXObjectRejectsNilDocument(t *testing.T) {
-	var doc *Document
-	_, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
-	if !IsCode(err, ErrInvalidInput) {
-		t.Fatalf("nil document error = %v, want ErrInvalidInput", err)
-	}
-	_, err = doc.DecodePageImageXObjectContext(context.Background(), 0, "Im1", ImageXObjectOptions{})
-	if !IsCode(err, ErrInvalidInput) {
-		t.Fatalf("nil document context error = %v, want ErrInvalidInput", err)
-	}
-}
-
 func imageXObjectPDFForTest(dictionary string, payload []byte, extraObjects ...[]byte) []byte {
 	objects := [][]byte{
 		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),

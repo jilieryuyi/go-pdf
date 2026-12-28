@@ -72,16 +72,29 @@ func OpenFile(path string, opts OpenOptions) (*Document, error) {
 
 // Size returns the source size in bytes.
 func (d *Document) Size() int64 {
+	if d == nil {
+		return 0
+	}
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	return d.size
 }
 
 // Budget exposes the document's resource accounting for diagnostics and extensions.
-func (d *Document) Budget() *Budget { return d.budget }
+// Budget returns the document's resource accounting for diagnostics and extensions.
+// It returns nil when called on a nil Document.
+func (d *Document) Budget() *Budget {
+	if d == nil {
+		return nil
+	}
+	return d.budget
+}
 
 // Close releases resources owned by the document. It is safe to call repeatedly.
 func (d *Document) Close() error {
+	if d == nil {
+		return wrapError(ErrInvalidInput, "document", "Document.Close", fmt.Errorf("nil document"))
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.closed {
@@ -101,6 +114,9 @@ func (d *Document) Close() error {
 
 // ReadAt performs a bounded random-access read from the underlying source.
 func (d *Document) ReadAt(p []byte, off int64) (int, error) {
+	if d == nil {
+		return 0, wrapError(ErrInvalidInput, "io", "ReadAt", fmt.Errorf("nil document"))
+	}
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed {
