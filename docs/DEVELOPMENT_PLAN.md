@@ -1,3 +1,12 @@
+### 450. Correct nested-array operand-budget regression coverage
+
+- Distinguish the top-level operand count from the per-array element count.
+- Configure MaxObjects to admit the array and its first element so the second element reaches the intended MaxOperands boundary.
+- Assert that the array-element limit is returned before aggregate object-budget exhaustion.
+- Status: regression test and explanatory documentation committed; runtime Go verification pending.
+
+
+
 ### 449. Bound PDF hexadecimal-string scanning and reduce decode allocations
 
 - Count all source bytes in hexadecimal strings, including ignored PDF whitespace, against MaxTokenBytes.
