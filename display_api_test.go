@@ -10,6 +10,20 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
+func TestValidateDisplayListFlattenOptions(t *testing.T) {
+	for _, tolerance := range []float64{0, -1, math.NaN(), math.Inf(1), math.Inf(-1)} {
+		if err := validateDisplayListFlattenOptions(tolerance, 10, "test"); err == nil || !IsCode(err, ErrInvalidInput) {
+			t.Errorf("tolerance %v: error = %v, want ErrInvalidInput", tolerance, err)
+		}
+	}
+	if err := validateDisplayListFlattenOptions(0.1, -1, "test"); err == nil || !IsCode(err, ErrInvalidInput) {
+		t.Errorf("negative segment limit error = %v, want ErrInvalidInput", err)
+	}
+	if err := validateDisplayListFlattenOptions(0.1, 0, "test"); err != nil {
+		t.Errorf("zero segment limit should select the default: %v", err)
+	}
+}
+
 func TestPathPaintFlattenImplicitlyClosesFillContours(t *testing.T) {
 	path:=PathPaint{Fill:true,Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{geometry.Point{X: 1, Y: 2}}},{Kind:PathLine,Points:[3]geometry.Point{geometry.Point{X: 5, Y: 2}}}}}
 	got,err:=path.Flatten(0.1,10);if err!=nil{t.Fatal(err)}
