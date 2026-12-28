@@ -1,3 +1,10 @@
+### 371. ASCII85 zero-shorthand output budgeting
+
+ASCII85's `z` shorthand expands one input token to four zero bytes. Output
+capacity and decoded-buffer reservations now account for that expansion,
+including tuple boundaries around shorthand tokens and ignored whitespace.
+A regression test decodes multiple shorthand tokens under an exact output
+budget and verifies that the reservation is released.
 ### 370. Image XObject decode cancellation precedence
 
 The shared Image XObject stream decoder now rechecks the caller context when

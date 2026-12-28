@@ -28,6 +28,27 @@ func TestDecodeASCII85(t *testing.T) {
 	if !bytes.Equal(got, input) { t.Fatalf("decoded = %q", got) }
 }
 
+func TestDecodeASCII85ZeroShorthandExpandsWithinBudget(t *testing.T) {
+	input := []byte("z z~>")
+	var used, peak int64
+	reserve := func(size int64) (func(), error) {
+		used += size
+		if used > peak { peak = used }
+		return func() { used -= size }, nil
+	}
+	got, err := DecodeWithBudget(input, []Filter{{Name: "ASCII85Decode"}}, 8, reserve)
+	if err != nil { t.Fatalf("DecodeWithBudget returned error: %v", err) }
+	if !bytes.Equal(got, make([]byte, 8)) {
+		t.Fatalf("decoded = %v, want eight zero bytes", got)
+	}
+	if peak != 8 {
+		t.Fatalf("peak reserved = %d, want exact eight-byte output capacity", peak)
+	}
+	if used != 0 {
+		t.Fatalf("reserved after decode = %d, want 0", used)
+	}
+}
+
 func TestDecodeFlateAndBudget(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)

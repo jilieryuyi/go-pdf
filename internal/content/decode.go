@@ -178,14 +178,9 @@ func filterOutputReservation(filter Filter, input []byte, limit int64) int64 {
 		if capacity > limit && capacity-limit > 1 { capacity = limit+1 }
 		return capacity
 	case "ASCII85Decode", "A85":
-		payloadLen := len(input)
-		if terminator := bytes.Index(input, []byte("~>")); terminator >= 0 { payloadLen = terminator }
-		capacity := int64(payloadLen)
-		if capacity > limit {
-			maxInt := int64(int(^uint(0) >> 1))
-			if limit <= maxInt-4 { capacity = limit+4 } else { capacity = limit }
-		}
-		return capacity
+		payload := input
+		if terminator := bytes.Index(input, []byte("~>")); terminator >= 0 { payload = input[:terminator] }
+		return ascii85OutputCapacity(payload, limit)
 	default:
 		return 0
 	}
@@ -298,6 +293,40 @@ func hexNibble(b byte) (byte, bool) {
 	}
 }
 
+// ascii85OutputCapacity computes a safe output upper bound, including the
+// four-byte "z" shorthand. A shorthand token terminates the current tuple,
+// so ordinary encoded runs are bounded independently on either side of it.
+func ascii85OutputCapacity(payload []byte, limit int64) int64 {
+	maxInt := int64(int(^uint(0) >> 1))
+	var capacity, run int64
+	add := func(n int64) {
+		if n > maxInt-capacity { capacity = maxInt } else { capacity += n }
+	}
+	flushRun := func() {
+		add((run / 5) * 4)
+		remainder := run % 5
+		if remainder > 1 { add(remainder - 1) }
+		run = 0
+	}
+	for _, b := range payload {
+		switch b {
+		case 0, 9, 10, 12, 13, 32:
+			continue
+		case 'z':
+			flushRun()
+			add(4)
+		default:
+			run++
+		}
+	}
+	flushRun()
+	if capacity > limit {
+		if limit <= maxInt-4 { return limit + 4 }
+		return maxInt
+	}
+	return capacity
+}
+
 func decodeASCII85(data []byte, limit int64) ([]byte, error) {
 	terminator := bytes.Index(data, []byte("~>"))
 	if terminator < 0 { return nil, fmt.Errorf("ASCII85 stream is missing ~> terminator") }
@@ -305,12 +334,8 @@ func decodeASCII85(data []byte, limit int64) ([]byte, error) {
 		if b != 0 && b != 9 && b != 10 && b != 12 && b != 13 && b != 32 { return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator") }
 	}
 	payload := data[:terminator]
-	capacity := len(payload)
-	maxInt := int(^uint(0) >> 1)
-	if int64(capacity) > limit {
-		if limit <= int64(maxInt-4) { capacity = int(limit) + 4 } else { capacity = int(limit) }
-	}
-	out := make([]byte, capacity)
+	capacity := ascii85OutputCapacity(payload, limit)
+	out := make([]byte, int(capacity))
 	written, consumed, err := ascii85.Decode(out, payload, true)
 	if err != nil { return nil, err }
 	if int64(written) > limit || consumed < len(payload) {

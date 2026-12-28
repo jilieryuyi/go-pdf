@@ -2108,3 +2108,13 @@ after RGBA sample conversion, including their error paths. Cancellation takes
 precedence over a simultaneous malformed-stream or pixel-conversion error.
 When a decoded-sample lease has already been returned, the cancellation path
 releases it before exiting.
+
+
+### ASCII85 shorthand capacity and budget accounting
+
+ASCII85 output capacity is calculated from encoded tuples and the four-byte
+`z` shorthand rather than from encoded input length. Whitespace is ignored,
+and each shorthand token closes the current tuple. The same upper bound drives
+the decoded-buffer reservation and actual output allocation, so valid shorthand
+streams are not rejected by an undersized buffer and their expanded output is
+covered by the byte budget.
