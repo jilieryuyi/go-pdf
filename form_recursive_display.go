@@ -111,9 +111,8 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 			if err := ctx.Err(); err != nil { return err }
 			if item.command != nil {
 				command := *item.command
-				// Child content offsets are local to each Form stream. Use
-				// the page-level invocation offset for cross-stream merging;
-				// stable append order retains the Form's internal paint order.
+				// Keep the page invocation offset for page-level graphics-state
+				// replay and store the complete Form-local ancestry separately.
 				command.ContentOffset = rootOffset
 				command.PaintOrder = appendPaintOrder(orderPrefix, item.offset)
 				command.PreserveActiveClips = true
