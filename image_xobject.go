@@ -393,6 +393,9 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 		if err := ctx.Err(); err != nil { return err }
 		row := samples[int64(y)*spec.RowBytes : int64(y+1)*spec.RowBytes]
 		for x := 0; x < spec.Width; x++ {
+			if x&4095 == 0 {
+				if err := ctx.Err(); err != nil { return err }
+			}
 			var sample uint32
 			if spec.BitsPerComponent == 8 { sample = uint32(row[x]) } else {
 				offset := x*2
