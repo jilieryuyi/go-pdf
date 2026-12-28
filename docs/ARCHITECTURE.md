@@ -1951,7 +1951,10 @@ spacing, positioning, text-show, and TJ adjustment operators as page text
 tracing. Glyph events preserve Form-local text coordinates while their CTM and
 device-space fields include the invocation transform.
 
-The current Form API is a glyph-layout primitive. It does not yet expand nested
-Form text recursively, merge Form glyph commands into the combined
-path/image/text PaintOrder, or derive Form-local stroke style from graphics
-operators.
+Form text glyph events now receive line-graphics-state snapshots from a
+Form-stream interpreter. It tracks q/Q restoration, cm, line width, line cap,
+line join, miter limit, and dash array/phase, using the PDF initial graphics
+state defaults. This makes Form glyph stroke metadata reflect supported local
+operators instead of always using defaults. Form-local /ExtGState resource
+resolution (gs), recursive nested-Form text expansion, and glyph-outline
+emission into the combined path/image/text PaintOrder are not yet implemented.
