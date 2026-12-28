@@ -815,6 +815,36 @@ func TestApplyCombinedClipStateBoundsAccumulatedActiveClips(t *testing.T) {
 	}
 }
 
+
+func TestApplyCombinedClipStateReleasesRestoredGraphicsSnapshotBudget(t *testing.T) {
+	triangle := []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		{Kind: PathClose},
+	}
+	pageClips := []PathPaint{{Offset: 1, Clip: true, Segments: triangle}}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 10}, {Name: "Q", Offset: 11},
+		{Name: "q", Offset: 12}, {Name: "Q", Offset: 13},
+	}
+	commands := []display.Command{
+		{Kind: display.KindImage, ContentOffset: 20},
+		{Kind: display.KindImage, ContentOffset: 21},
+	}
+	// Each q-stack snapshot is live only until its matching Q. With a budget
+	// for one retained snapshot plus one command snapshot, sequential pairs
+	// must not accumulate historical q-stack charges.
+	if err := applyCombinedClipState(commands, operations, pageClips, 8, 6); err != nil {
+		t.Fatalf("sequential q/Q snapshots exhausted released budget: %v", err)
+	}
+	for i := range commands {
+		if got := len(commands[i].ActiveClips); got != 1 {
+			t.Fatalf("command %d clip count = %d, want 1", i, got)
+		}
+	}
+}
+
 func TestApplyCombinedClipStateChargesGraphicsStackClipCopies(t *testing.T) {
 	triangle := []PathSegment{
 		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
