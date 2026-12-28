@@ -1,3 +1,10 @@
+### 402. Preflight inherited Form clips before path interpretation copies them
+
+- Check inherited clip segments plus the current Form BBox against the tracker geometry ceiling before path tracing clones baseline graphics state.
+- Combine clip descriptors without copying segment buffers, leaving one owned clone inside the path interpreter.
+- Add a regression proving oversized inherited geometry is rejected before replay.
+- Status: implementation and regression committed; runtime verification remains blocked by Windows Go cache file access errors reported by the user.
+
 ### 401. Validate inherited Form clip budgets before copying segment buffers
 
 - Combine inherited clip descriptors by reference when preparing a Form's initial clip set.

@@ -451,6 +451,16 @@ func TestPathClipRegionReferencesWithDoesNotCloneSegmentBuffers(t *testing.T) {
 	}
 }
 
+func TestFormTraceRejectsOversizedInheritedClipGeometryBeforeReplay(t *testing.T) {
+	form := &FormXObject{
+		BBox: geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 10}},
+	}
+	inherited := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget-4)}}
+	if _, err := form.tracePathsWithClips(geometry.Identity(), inherited, 8); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("oversized inherited clip error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestPathClipStateTrackerRejectsOversizedInitialGeometry(t *testing.T) {
 	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget+1)}}
 	if _, err := newPathClipStateTracker(nil, nil, 8, initial); !IsCode(err, ErrResourceLimit) {

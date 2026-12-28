@@ -31,8 +31,14 @@ func (f *FormXObject) tracePathsWithClips(callerCTM geometry.Matrix, inherited [
 	if err != nil {
 		return nil, err
 	}
-	clips := cloneClipRegions(inherited)
-	clips = append(clips, bboxClip)
+	// Validate inherited geometry before the interpreter clones its baseline
+	// graphics state. Combining descriptors here avoids a second deep copy;
+	// tracePathOperationsWithState takes the single owned copy it needs.
+	clips := pathClipRegionReferencesWith(inherited, bboxClip)
+	initialSegments, fits := pathClipRegionSegmentCount(clips)
+	if !fits || initialSegments > pathClipTrackerGeometryBudget {
+		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("initial clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget))
+	}
 	return tracePathOperationsWithState(f.Operations, maxGraphicsStateDepth, initialCTM, clips)
 }
 
