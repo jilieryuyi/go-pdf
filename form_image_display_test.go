@@ -58,8 +58,8 @@ func TestBuildPageFormImageDisplayListResolvesScopedImageAndBBoxClip(t *testing.
 			t.Fatalf("clip point %d = %+v, want %+v", i, got[i], want[i])
 		}
 	}
-	if command.ContentOffset != 0 {
-		t.Fatalf("Form image page invocation offset = %d, want 0", command.ContentOffset)
+	if command.ContentOffset != len("/Fm1 ") {
+		t.Fatalf("Form image page invocation offset = %d, want %d (Do operator offset)", command.ContentOffset, len("/Fm1 "))
 	}
 }
 
