@@ -68,6 +68,15 @@ func displayListFromPaths(paths []PathPaint, tolerance float64, maxSegmentsPerPa
 }
 
 func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, maxSegmentsPerPath int, transform geometry.Matrix) (*display.List, error) {
+	// Validate caller options before inspecting paths. In particular, an empty
+	// input or a clip-only path must not turn invalid flattening options into
+	// an apparent success merely because no paint command is emitted.
+	if math.IsNaN(tolerance) || math.IsInf(tolerance, 0) || tolerance <= 0 {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("flattening tolerance must be finite and positive"))
+	}
+	if maxSegmentsPerPath < 0 {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
+	}
 	if !finiteMatrix(transform) {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("display transform must be finite"))
 	}
