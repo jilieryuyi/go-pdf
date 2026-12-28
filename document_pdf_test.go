@@ -43,6 +43,39 @@ func minimalPDFForOpenTestWithUserUnit(userUnit float64) []byte {
 	return data.Bytes()
 }
 
+func TestDocumentPDFAPIsRejectNilReceiver(t *testing.T) {
+	var doc *Document
+	ctx := context.Background()
+
+	if _, err := doc.PageCount(); !IsCode(err, ErrInvalidInput) {
+		t.Errorf("PageCount error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.Page(0); !IsCode(err, ErrInvalidInput) {
+		t.Errorf("Page error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.PageContentStreamInfo(0, 0); !IsCode(err, ErrInvalidInput) {
+		t.Errorf("PageContentStreamInfo error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.PageContentStream(0, 0); !IsCode(err, ErrInvalidInput) {
+		t.Errorf("PageContentStream error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.DecodePageContentStream(0, 0, 1024); !IsCode(err, ErrInvalidInput) {
+		t.Errorf("DecodePageContentStream error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.DecodePageContentStreamContext(ctx, 0, 0, 1024); !IsCode(err, ErrInvalidInput) {
+		t.Errorf("DecodePageContentStreamContext error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.DecodePageContents(0, 1024); !IsCode(err, ErrInvalidInput) {
+		t.Errorf("DecodePageContents error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.DecodePageContentsContext(ctx, 0, 1024); !IsCode(err, ErrInvalidInput) {
+		t.Errorf("DecodePageContentsContext error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.ParsePageContents(0, ContentParseOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Errorf("ParsePageContents error = %v, want ErrInvalidInput", err)
+	}
+}
+
 func TestOpenPDFBuildsCatalogAndInheritedPageGeometry(t *testing.T) {
 	data := minimalPDFForOpenTest()
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})

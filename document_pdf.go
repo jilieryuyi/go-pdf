@@ -309,6 +309,7 @@ func OpenPDFFile(path string, opts OpenOptions) (*Document, error) {
 
 // PageCount returns the number of leaf pages in a parsed PDF.
 func (d *Document) PageCount() (int, error) {
+	if d == nil { return 0, nilDocumentError("pages", "PageCount") }
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed {
@@ -322,6 +323,7 @@ func (d *Document) PageCount() (int, error) {
 
 // Page returns immutable page geometry for the zero-based page index.
 func (d *Document) Page(index int) (PageInfo, error) {
+	if d == nil { return PageInfo{}, nilDocumentError("pages", "Page") }
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed {
@@ -494,6 +496,7 @@ type PageContentStreamInfo struct {
 
 // PageContentStreamInfo returns metadata for one encoded page content stream.
 func (d *Document) PageContentStreamInfo(pageIndex, streamIndex int) (PageContentStreamInfo, error) {
+	if d == nil { return PageContentStreamInfo{}, nilDocumentError("content", "PageContentStreamInfo") }
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed { return PageContentStreamInfo{}, &Error{Code: ErrClosed, Stage: "content", Op: "PageContentStreamInfo", Offset: -1, Object: -1, Page: pageIndex} }
@@ -515,6 +518,7 @@ func (d *Document) PageContentStreamInfo(pageIndex, streamIndex int) (PageConten
 // PageContentStream returns encoded bytes for one page content stream.
 // It deliberately returns a copy and does not silently decode filters.
 func (d *Document) PageContentStream(pageIndex, streamIndex int) ([]byte, error) {
+	if d == nil { return nil, nilDocumentError("content", "PageContentStream") }
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "content", Op: "PageContentStream", Offset: -1, Object: -1, Page: pageIndex} }
@@ -552,6 +556,7 @@ func (d *Document) DecodePageContentStream(pageIndex, streamIndex int, maxDecode
 // Context cancellation is honored while waiting for a document concurrency slot and
 // immediately before document access; an admitted synchronous decode is not preempted.
 func (d *Document) DecodePageContentStreamContext(ctx context.Context, pageIndex, streamIndex int, maxDecodedBytes int64) ([]byte, error) {
+	if d == nil { return nil, nilDocumentError("content", "DecodePageContentStream") }
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
 	defer releaseTask()
@@ -588,6 +593,7 @@ func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]b
 // Context cancellation is honored while waiting for a document concurrency slot and
 // immediately before document access; an admitted synchronous decode is not preempted.
 func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int, maxDecodedBytes int64) ([]byte, error) {
+	if d == nil { return nil, nilDocumentError("content", "DecodePageContents") }
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
 	defer releaseTask()

@@ -2411,3 +2411,10 @@ panicking. Size returns zero and Budget returns nil because their signatures
 cannot return errors; Close and ReadAt return structured ErrInvalidInput errors.
 This policy complements operation APIs that already reject nil receivers and
 keeps invalid caller state out of document locks and resource accounting.
+
+### Nil-receiver validation for page and content APIs
+
+Public page metadata, encoded content access, decoded content access, and
+content parsing methods reject a nil *Document with structured ErrInvalidInput
+before touching the document lock or task budget. Context-free decode methods
+inherit the same validation through their context-aware implementations.

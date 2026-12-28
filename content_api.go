@@ -56,6 +56,7 @@ type ContentOperation struct {
 
 // ParsePageContents decodes and parses a page's complete Contents sequence.
 func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([]ContentOperation, error) {
+	if d == nil { return nil, nilDocumentError("content", "ParsePageContents") }
 	maxDecoded := opts.MaxDecodedBytes
 	if maxDecoded < 0 { return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("decoded-byte budget cannot be negative")) }
 	if maxDecoded == 0 { maxDecoded = 64 << 20 }

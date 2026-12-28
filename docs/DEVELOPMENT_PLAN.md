@@ -1,3 +1,12 @@
+### 433. Reject nil Document in page and content APIs
+
+- Guard page count and page metadata access before locking the receiver.
+- Guard encoded content metadata/byte access and both context-aware decode entry points before touching document state or task budgets.
+- Guard ParsePageContents and add a nil-receiver regression spanning all public page/content APIs.
+- Centralize the structured ErrInvalidInput construction for nil Document receivers.
+- Status: implementation, regression, and architecture note committed; runtime Go verification is not available through the GitHub source-editing environment.
+
+
 ### 432. Make Document lifecycle methods nil-receiver safe
 
 - Guard Size and Budget, returning zero and nil respectively because their signatures cannot report errors.
