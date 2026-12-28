@@ -271,6 +271,73 @@ func TestBuildPageCombinedDisplayListCarriesPathClipIntoImage(t *testing.T) {
 }
 
 
+// formTestDictionaryWithLength inserts /Length inside the root dictionary.
+// It recognizes nested dictionaries and literal strings so nested >> tokens
+// cannot be mistaken for the root dictionary terminator.
+func formTestDictionaryWithLength(source string, length int) string {
+	data := bytes.TrimSpace([]byte(source))
+	depth, literalDepth := 0, 0
+	escaped := false
+	rootClose := -1
+	for i := 0; i < len(data); i++ {
+		ch := data[i]
+		if literalDepth > 0 {
+			if escaped {
+				escaped = false
+				continue
+			}
+			if ch == '\\' {
+				escaped = true
+				continue
+			}
+			if ch == '(' {
+				literalDepth++
+			} else if ch == ')' {
+				literalDepth--
+			}
+			continue
+		}
+		if ch == '(' {
+			literalDepth = 1
+			continue
+		}
+		if ch == '<' && i+1 < len(data) && data[i+1] == '<' {
+			depth++
+			i++
+			continue
+		}
+		if ch == '>' && i+1 < len(data) && data[i+1] == '>' {
+			depth--
+			if depth == 0 {
+				rootClose = i
+			}
+			i++
+		}
+	}
+	if rootClose >= 0 && len(bytes.TrimSpace(data[rootClose+2:])) == 0 {
+		return string(data[:rootClose]) + fmt.Sprintf(" /Length %d >>", length)
+	}
+	return string(data) + fmt.Sprintf(" /Length %d >>", length)
+}
+
+func TestFormTestDictionaryWithLengthHandlesNestedDictionaries(t *testing.T) {
+	complete := "<< /Type /XObject /Resources << /Font << /F1 8 0 R >> >> >>"
+	wantComplete := "<< /Type /XObject /Resources << /Font << /F1 8 0 R >> >> /Length 12 >>"
+	if got := formTestDictionaryWithLength(complete, 12); got != wantComplete {
+		t.Fatalf("complete dictionary = %q, want %q", got, wantComplete)
+	}
+	prefix := "<< /Type /XObject /Resources << /XObject << /Inner 6 0 R >> >>"
+	wantPrefix := prefix + " /Length 12 >>"
+	if got := formTestDictionaryWithLength(prefix, 12); got != wantPrefix {
+		t.Fatalf("open dictionary prefix = %q, want %q", got, wantPrefix)
+	}
+	withString := "<< /Type /XObject /Note (literal >> marker) >>"
+	wantString := "<< /Type /XObject /Note (literal >> marker) /Length 12 >>"
+	if got := formTestDictionaryWithLength(withString, 12); got != wantString {
+		t.Fatalf("dictionary with literal string = %q, want %q", got, wantString)
+	}
+}
+
 func formXObjectPDFForTest(formDictionary string, formPayload []byte) []byte {
 	return formXObjectPDFForTestWithChildObject(formDictionary, formPayload, []byte("6 0 obj\n<< /Type /XObject /Subtype /Image /Length 0 >>\nstream\n\nendstream\nendobj\n"))
 }
@@ -283,15 +350,8 @@ func formXObjectPDFForTestWithChildObject(formDictionary string, formPayload []b
 		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>\nendobj\n"),
 	}
 	formStream := bytes.NewBuffer(nil)
-	// Callers may provide either an open Form dictionary prefix (the
-	// historical helper convention) or a complete dictionary. Insert
-	// /Length before the root closing delimiter in both cases.
-	dictionary := bytes.TrimSpace([]byte(formDictionary))
-	if bytes.Count(dictionary, []byte("<<")) == bytes.Count(dictionary, []byte(">>")) &&
-		bytes.HasSuffix(dictionary, []byte(">>")) {
-		dictionary = bytes.TrimSpace(bytes.TrimSuffix(dictionary, []byte(">>")))
-	}
-	fmt.Fprintf(formStream, "4 0 obj\n%s /Length %d >>\nstream\n", dictionary, len(formPayload))
+	dictionary := formTestDictionaryWithLength(formDictionary, len(formPayload))
+	fmt.Fprintf(formStream, "4 0 obj\n%s\nstream\n", dictionary)
 	formStream.Write(formPayload)
 	formStream.WriteString("\nendstream\nendobj\n")
 	contentStream := bytes.NewBuffer(nil)
