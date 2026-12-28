@@ -77,16 +77,26 @@ func (d *Document) TracePagePaths(pageIndex int, opts ContentParseOptions) ([]Pa
 }
 
 func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPaint, error) {
+	return tracePathOperationsWithState(operations, maxDepth, geometry.Identity(), nil)
+}
+
+// tracePathOperationsWithState starts a content stream with the caller's CTM
+// and inherited clip intersection. The initial clip is part of the baseline
+// graphics state and therefore survives every balanced q/Q pair.
+func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, initialCTM geometry.Matrix, initialClips []PathClipRegion) ([]PathPaint, error) {
+	if !finiteMatrix(initialCTM) {
+		return nil, wrapError(ErrInvalidInput, "path", "TracePagePaths", fmt.Errorf("initial CTM must be finite"))
+	}
 	if maxDepth == 0 { maxDepth = 256 }
 	if maxDepth < 0 { return nil, wrapError(ErrInvalidInput, "path", "TracePagePaths", fmt.Errorf("graphics-state depth cannot be negative")) }
-	ctm := geometry.Identity()
+	ctm := initialCTM
 	type savedState struct {
 		ctm geometry.Matrix
 		clips []PathClipRegion
 		stroke StrokeStyle
 	}
 	stack := make([]savedState, 0)
-	activeClips := make([]PathClipRegion, 0)
+	activeClips := cloneClipRegions(initialClips)
 	strokeStyle := StrokeStyle{Width: 1, MiterLimit: 10}
 	segments := make([]PathSegment, 0)
 	var current, subpath geometry.Point
