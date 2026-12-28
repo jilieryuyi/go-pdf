@@ -354,7 +354,9 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state depth cannot be negative"))
 	}
 	active := make([]display.ClipRegion, 0)
+	activeClipSegments := 0
 	stack := make([][]display.ClipRegion, 0)
+	stackClipSegments := make([]int, 0)
 	// Clipping geometry is copied into each command snapshot and each q-stack
 	// entry. Bound those retained copies while replaying, before they can grow
 	// quadratically and before the final DisplayList validation runs.
@@ -375,6 +377,16 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	if clipSegmentLimit < 0 {
 		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
 	}
+	appendActiveClip := func(region display.ClipRegion) error {
+		count := displayClipRegionsSegmentCount([]display.ClipRegion{region})
+		if count > clipSegmentLimit-activeClipSegments {
+			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
+				fmt.Errorf("active clipping geometry exceeds segment limit %d", clipSegmentLimit))
+		}
+		active = append(active, region)
+		activeClipSegments += count
+		return nil
+	}
 	opIndex := 0
 	pathIndex := 0
 	for commandIndex := range commands {
@@ -388,7 +400,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				if path.Clip {
 					contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
 					if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
-					active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
+					if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil { return err }
 				}
 				pathIndex++
 			}
@@ -399,12 +411,15 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				}
 				if err := reserveSnapshot(active); err != nil { return err }
 				stack = append(stack, cloneDisplayClipRegions(active))
+				stackClipSegments = append(stackClipSegments, activeClipSegments)
 			case "Q":
 				if len(stack) == 0 {
 					return wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state stack underflow at byte %d", op.Offset))
 				}
 				active = stack[len(stack)-1]
+				activeClipSegments = stackClipSegments[len(stackClipSegments)-1]
 				stack = stack[:len(stack)-1]
+				stackClipSegments = stackClipSegments[:len(stackClipSegments)-1]
 			}
 			opIndex++
 		}
@@ -416,7 +431,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 			if path.Clip {
 				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
 				if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
-				active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
+			if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil { return err }
 			}
 			pathIndex++
 		}
@@ -452,10 +467,10 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				// path separately; when that event is present at this exact
 				// offset, do not push the same region a second time.
 				if command.Path.Clip && !pageClipTraceAtCommand {
-					active = append(active, display.ClipRegion{
+					if err := appendActiveClip(display.ClipRegion{
 						Contours: cloneDisplayContours(command.Path.Contours),
 						EvenOdd: command.Path.ClipEvenOdd,
-					})
+					}); err != nil { return err }
 				}
 			}
 		case display.KindImage:
