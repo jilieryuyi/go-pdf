@@ -2899,3 +2899,12 @@ underflow that `strconv.ParseFloat` can otherwise round silently to zero. A
 literal signed zero remains valid, as does the largest finite float64 value.
 This prevents out-of-range input from silently changing into a different
 numeric value before syntax and resource-limit validation.
+
+
+### Classic XRef offset integer precision
+
+Classic cross-reference offsets are stored as `uint64` and must retain the
+exact decimal value from the source token. The parser validates that the token
+is an integer, then uses `strconv.ParseUint` on its raw bytes rather than
+converting the float64-backed token number. This preserves offsets above 2^53
+and the full uint64 range while rejecting decimal values beyond `MaxUint64`.
