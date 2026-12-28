@@ -666,7 +666,8 @@ text-state and text-show operators in a parsed Form stream. Font lookup uses
 the Form's effective resource scope, including inherited resources when the
 Form omits `/Resources`. The returned glyph events retain Form-local text
 coordinates and expose a CTM/device position composed with the caller transform
-and Form `/Matrix`. This API traces glyph placement; it does not yet emit Form
-glyph outlines into the recursive combined DisplayList or resolve Form-local
-stroke graphics-state snapshots.
+and Form `/Matrix`. Form text tracing also captures the supported Form-local line graphics
+state operators q/Q, cm, w, J, j, M, and d on each glyph event, including
+restored state after Q. Form-local /ExtGState resource resolution and recursive
+Form glyph-outline emission into the combined DisplayList remain separate work.
 
