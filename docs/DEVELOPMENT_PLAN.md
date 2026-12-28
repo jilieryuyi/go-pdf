@@ -42373,3 +42373,11 @@ and accepted values on LZW streams.
 - Prohibit synchronous Resolve/ResolveContext calls from the reservation callback: it executes before the current in-flight resolve is published.
 - Distinguish the returned release callback, which runs after publication or cache detachment and may re-enter resolver methods.
 - Status: API and architecture documentation clarified; Go runtime verification is not applicable to this comment/documentation-only change.
+
+
+### 469. Verify resolver release callbacks can re-enter during Close
+
+- Extend the callback reentrancy regression so a release callback synchronously calls Resolve and Close on the resolver that is already closing.
+- Assert the nested Resolve returns ErrObjectResolverClosed, nested Close is idempotent, and the cache remains empty after the callback.
+- Keep the timeout guard so invoking release callbacks under the resolver mutex is detected as a deadlock.
+- Status: regression test and development-plan entry committed; runtime Go verification remains pending in Go 1.26 CI.
