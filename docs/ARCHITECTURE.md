@@ -2471,3 +2471,13 @@ Document lock: Close can mark the handle closed and release the underlying
 object resources. When the queued operation is later admitted, it must recheck
 the closed state under the Document lock and return ErrClosed. The simple-font
 regression test covers this ordering and verifies that the task slot is released.
+
+### Resolver ownership during PDF open
+
+During `OpenPDF`, the newly constructed object resolver remains locally owned
+until the validated Catalog and page tree are published in `Document.pdfState`.
+Every failure after resolver construction closes the resolver before closing
+the temporary Document. This releases resolver cache entries and their
+document-budget leases even when parsing fails before `pdfState` becomes
+reachable from the Document. On success, ownership transfers to `pdfState`
+and the ordinary `Document.Close` lifecycle closes it.
