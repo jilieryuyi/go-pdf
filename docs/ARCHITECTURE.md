@@ -2815,3 +2815,13 @@ ends. This prevents malformed overlapping metadata from triggering unnecessary
 Flate decompression. The existing duplicate-object check remains in the entry
 materialization loop as defense in depth. Empty intervals do not overlap any
 object-number range.
+
+
+### Encoded XRef stream input budget
+
+Before parsing an XRef stream indirect object, the parser options are
+normalized to cap the declared encoded stream payload at 64 MiB plus 64 KiB
+for DEFLATE framing overhead. A smaller caller-supplied `MaxStreamBytes`
+remains authoritative. This limit is applied by the indirect-object parser
+before it materializes the stream payload, independently of the decoded-byte
+budget enforced by the XRef stream filter decoder.
