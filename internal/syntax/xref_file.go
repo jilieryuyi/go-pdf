@@ -177,6 +177,12 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFileOptions) (XRefTable, error) {
 	if opts.MaxRevisions <= 0 { opts.MaxRevisions = 64 }
 	if opts.MaxTotalEntries <= 0 { opts.MaxTotalEntries = 2_000_000 }
+	// A revision cannot contribute more entries than the entire chain is
+	// allowed to retain. Push the aggregate ceiling into each section parser
+	// so oversized sections are rejected before their entry maps are built.
+	if opts.Table.MaxEntries <= 0 || opts.Table.MaxEntries > opts.MaxTotalEntries {
+		opts.Table.MaxEntries = opts.MaxTotalEntries
+	}
 	merged := XRefTable{Entries: make(map[uint32]XRefEntry), Trailer: make(Dictionary)}
 	seen := make(map[uint64]bool)
 	var current uint64 = startOffset
