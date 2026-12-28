@@ -42369,7 +42369,7 @@ and accepted values on LZW streams.
 
 ### 468. Define cache reservation callback reentrancy boundaries
 
-- Clarify that cache reservation and release callbacks run without the resolver mutex held and may re-enter cache inspection methods.
-- Explicitly prohibit synchronous Resolve/ResolveContext calls from these callbacks: reservation executes before the current in-flight resolve is published, so resolving the same reference would wait on the callback itself.
-- Keep this as a documented callback contract; do not imply arbitrary resolver-operation reentrancy is supported.
+- Clarify that the reservation callback runs without the resolver mutex held and may re-enter cache inspection methods.
+- Prohibit synchronous Resolve/ResolveContext calls from the reservation callback: it executes before the current in-flight resolve is published.
+- Distinguish the returned release callback, which runs after publication or cache detachment and may re-enter resolver methods.
 - Status: API and architecture documentation clarified; Go runtime verification is not applicable to this comment/documentation-only change.
