@@ -285,9 +285,7 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 	delete(r.inflight, ref)
 	close(call.done)
 	r.mu.Unlock()
-	for _, release := range releases {
-		release()
-	}
+	runCacheReservationReleases(releases)
 	return object, resolveErr
 }
 
@@ -557,6 +555,29 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		if next > remaining { next = remaining }
 		if next <= window { return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr) }
 		window = next
+	}
+}
+
+// runCacheReservationReleases attempts every detached cache lease release.
+// A faulty external callback must not prevent the remaining leases from being returned.
+// The first panic is rethrown after all callbacks have had a chance to run.
+func runCacheReservationReleases(releases []func()) {
+	var firstPanic any
+	for _, release := range releases {
+		if release == nil {
+			continue
+		}
+		func() {
+			defer func() {
+				if recovered := recover(); recovered != nil && firstPanic == nil {
+					firstPanic = recovered
+				}
+			}()
+			release()
+		}()
+	}
+	if firstPanic != nil {
+		panic(firstPanic)
 	}
 }
 
