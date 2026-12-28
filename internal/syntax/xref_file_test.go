@@ -98,6 +98,14 @@ func TestParseXRefChainRejectsPrevCycle(t *testing.T) {
 	}
 }
 
+func TestParseXRefChainRejectsForwardPrevOffset(t *testing.T) {
+	data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 1 >>\n")
+	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+	if err == nil || !strings.Contains(err.Error(), "/Prev offset 1 must be earlier than current xref offset 0") {
+		t.Fatalf("forward /Prev error = %v, want backward-offset validation", err)
+	}
+}
+
 func TestLocateStartXRefRejectsMissingAndOutOfRange(t *testing.T) {
 	for _, src := range []string{
 		"%PDF-1.7\n%%EOF",
