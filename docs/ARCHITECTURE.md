@@ -1838,3 +1838,19 @@ nearest enclosing clip to preserve source compatibility. This avoids losing
 an outer Form's clipping constraint when a nested Form is invoked. Consumers
 must apply all entries as an intersection; the trace API still does not emit
 paint commands or perform clipping itself.
+
+
+### Form-local vector path DisplayList foundation
+
+The path interpreter can now start from an explicit caller CTM and inherited
+clip intersection. The original page path API continues to start from identity.
+A parsed Form can use this entry point through `TracePaths`: the initial
+transform is caller CTM multiplied by the Form `/Matrix`, and the transformed
+Form `/BBox` is installed as an inherited clip before interpreting operators.
+Because it is part of the baseline graphics state, balanced `q/Q` saves and
+restores retain the BBox constraint.
+
+`FormXObject.BuildPathDisplayList` emits only vector path commands from that
+Form stream. It does not recursively expand nested XObjects, emit text, or
+merge Form commands into the page's combined DisplayList; those remain explicit
+follow-on integration tasks.
