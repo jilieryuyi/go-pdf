@@ -363,7 +363,7 @@ func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
 func TestTracePathOperationsBoundsInProgressPathGeometry(t *testing.T) {
 	operations := make([]ContentOperation, pathClipTrackerGeometryBudget+1)
 	for i := range operations {
-		operations[i] = ContentOperation{Name: "m", Operands: []ContentOperand{
+		operations[i] = ContentOperation{Name: "m", Operands: []ContentValue{
 			{Kind: ContentNumber, Number: float64(i)},
 			{Kind: ContentNumber, Number: 0},
 		}, Offset: i}
@@ -377,8 +377,8 @@ func TestTracePathOperationsBoundsRetainedPaintPathGeometry(t *testing.T) {
 	operations := make([]ContentOperation, 0, 3*(pathClipTrackerGeometryBudget/2))
 	for i := 0; i < pathClipTrackerGeometryBudget/2+1; i++ {
 		operations = append(operations,
-			ContentOperation{Name: "m", Operands: []ContentOperand{{Kind: ContentNumber, Number: float64(i)}, {Kind: ContentNumber, Number: 0}}},
-			ContentOperation{Name: "l", Operands: []ContentOperand{{Kind: ContentNumber, Number: float64(i + 1)}, {Kind: ContentNumber, Number: 1}}},
+			ContentOperation{Name: "m", Operands: []ContentValue{{Kind: ContentNumber, Number: float64(i)}, {Kind: ContentNumber, Number: 0}}},
+			ContentOperation{Name: "l", Operands: []ContentValue{{Kind: ContentNumber, Number: float64(i + 1)}, {Kind: ContentNumber, Number: 1}}},
 			ContentOperation{Name: "S", Offset: i * 3},
 		)
 	}
@@ -390,11 +390,11 @@ func TestTracePathOperationsBoundsRetainedPaintPathGeometry(t *testing.T) {
 func TestTracePathOperationsBoundsAggregatePaintClipSnapshots(t *testing.T) {
 	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2)}}
 	operations := []ContentOperation{
-		{Name: "m", Operands: []ContentOperand{{Kind: ContentNumber, Number: 0}, {Kind: ContentNumber, Number: 0}}},
-		{Name: "l", Operands: []ContentOperand{{Kind: ContentNumber, Number: 1}, {Kind: ContentNumber, Number: 1}}},
+		{Name: "m", Operands: []ContentValue{{Kind: ContentNumber, Number: 0}, {Kind: ContentNumber, Number: 0}}},
+		{Name: "l", Operands: []ContentValue{{Kind: ContentNumber, Number: 1}, {Kind: ContentNumber, Number: 1}}},
 		{Name: "S", Offset: 2},
-		{Name: "m", Operands: []ContentOperand{{Kind: ContentNumber, Number: 2}, {Kind: ContentNumber, Number: 2}}},
-		{Name: "l", Operands: []ContentOperand{{Kind: ContentNumber, Number: 3}, {Kind: ContentNumber, Number: 3}}},
+		{Name: "m", Operands: []ContentValue{{Kind: ContentNumber, Number: 2}, {Kind: ContentNumber, Number: 2}}},
+		{Name: "l", Operands: []ContentValue{{Kind: ContentNumber, Number: 3}, {Kind: ContentNumber, Number: 3}}},
 		{Name: "S", Offset: 5},
 	}
 	if _, err := tracePathOperationsWithState(operations, 8, geometry.Identity(), initial); !IsCode(err, ErrResourceLimit) {
