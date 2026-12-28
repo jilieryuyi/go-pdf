@@ -2789,3 +2789,10 @@ An XRef stream that declares `/DecodeParms` without `/Filter` is rejected.
 Decode parameters have no decoder to configure in that form; silently
 ignoring them would accept malformed stream metadata. This matches the
 object-stream decoder's filter/parameter pairing validation.
+
+### Compressed XRef entries cannot name object zero as their container
+
+Type-2 XRef entries identify the containing object stream by object number.
+Object zero is reserved as the free-list head and cannot be an in-use `/ObjStm`
+container, so the XRef stream parser rejects this impossible reference before
+the resolver attempts to load the compressed member.
