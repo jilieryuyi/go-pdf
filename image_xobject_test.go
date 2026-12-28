@@ -192,8 +192,8 @@ func TestDecodePageImageXObjectRejectsLimitsAndWrongSubtype(t *testing.T) {
 	masked := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 5 0 R", payload)
 	maskedDoc, err := OpenPDF(bytes.NewReader(masked), int64(len(masked)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
-	if _, err := maskedDoc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrUnsupported) {
-		t.Fatalf("soft-mask error = %v, want ErrUnsupported", err)
+	if _, err := maskedDoc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("dangling soft-mask reference error = %v, want ErrMalformedPDF", err)
 	}
 	_ = maskedDoc.Close()
 
