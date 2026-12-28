@@ -204,6 +204,44 @@ func TestDecodePageImageXObjectExplicitMaskStreamAppliesBinaryCoverage(t *testin
 	}
 }
 
+func TestDecodePageImageXObjectExplicitMaskStreamFlateDecode(t *testing.T) {
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write([]byte{0x80}); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	maskPayload := compressed.Bytes()
+	maskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(maskStream, "5 0 obj\\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 1 /Height 1 /BitsPerComponent 1 /Filter /FlateDecode /Length %d >>\\nstream\\n", len(maskPayload))
+	maskStream.Write(maskPayload)
+	maskStream.WriteString("\\nendstream\\nendobj\\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 5 0 R", []byte{0x12, 0x80, 0xf0}, maskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	if got := decoded.Pixels[3]; got != 0 { t.Fatalf("Flate explicit mask alpha = %d, want 0", got) }
+}
+
+func TestDecodePageImageXObjectExplicitMaskStreamEncodedBudget(t *testing.T) {
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write([]byte{0x00}); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	maskPayload := compressed.Bytes()
+	maskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(maskStream, "5 0 obj\\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 1 /Height 1 /BitsPerComponent 1 /Filter /FlateDecode /Length %d >>\\nstream\\n", len(maskPayload))
+	maskStream.Write(maskPayload)
+	maskStream.WriteString("\\nendstream\\nendobj\\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 5 0 R", []byte{0x12, 0x80, 0xf0}, maskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{MaxEncodedBytes: 3}); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("explicit mask encoded budget error = %v, want ErrResourceLimit (mask encoded bytes %d)", err, len(maskPayload))
+	}
+}
+
 func TestDecodePageImageXObjectExplicitMaskStreamRejectsDimensionMismatch(t *testing.T) {
 	maskStream := []byte("5 0 obj\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 2 /Height 1 /BitsPerComponent 1 /Length 1 >>\nstream\n\x00\nendstream\nendobj\n")
 	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 5 0 R", []byte{0x12, 0x80, 0xf0}, maskStream)
