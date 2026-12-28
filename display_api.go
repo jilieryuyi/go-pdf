@@ -10,11 +10,26 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
+// validateDisplayListFlattenOptions rejects invalid caller budgets before any
+// page parsing or path tracing work is started.
+func validateDisplayListFlattenOptions(tolerance float64, maxSegmentsPerPath int, op string) error {
+	if math.IsNaN(tolerance) || math.IsInf(tolerance, 0) || tolerance <= 0 {
+		return wrapError(ErrInvalidInput, "display", op, fmt.Errorf("flattening tolerance must be finite and positive"))
+	}
+	if maxSegmentsPerPath < 0 {
+		return wrapError(ErrInvalidInput, "display", op, fmt.Errorf("maximum segment count cannot be negative"))
+	}
+	return nil
+}
+
 // BuildPageDisplayList builds path commands in PDF default user space.
 // Command.Transform is identity; page rotation, CropBox, and UserUnit are not
 // applied. Use BuildPageDisplayListForDisplay when a display-space transform
 // should be attached to every command.
 func (d *Document) BuildPageDisplayList(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
+	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageDisplayList"); err != nil {
+		return nil, err
+	}
 	paths, err := d.TracePagePaths(pageIndex, opts)
 	if err != nil {
 		return nil, err
@@ -27,6 +42,9 @@ func (d *Document) BuildPageDisplayList(pageIndex int, opts ContentParseOptions,
 // Path contours, active clips, and Bounds remain in default user space; a
 // backend must apply Command.Transform exactly once when consuming them.
 func (d *Document) BuildPageDisplayListForDisplay(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
+	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageDisplayListForDisplay"); err != nil {
+		return nil, err
+	}
 	page, err := d.Page(pageIndex)
 	if err != nil {
 		return nil, err
@@ -68,14 +86,10 @@ func displayListFromPaths(paths []PathPaint, tolerance float64, maxSegmentsPerPa
 }
 
 func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, maxSegmentsPerPath int, transform geometry.Matrix) (*display.List, error) {
-	// Validate caller options before inspecting paths. In particular, an empty
-	// input or a clip-only path must not turn invalid flattening options into
-	// an apparent success merely because no paint command is emitted.
-	if math.IsNaN(tolerance) || math.IsInf(tolerance, 0) || tolerance <= 0 {
-		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("flattening tolerance must be finite and positive"))
-	}
-	if maxSegmentsPerPath < 0 {
-		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
+	// Keep this lower-level guard because callers inside the package can
+	// bypass the public page builders and supply synthetic path collections.
+	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageDisplayList"); err != nil {
+		return nil, err
 	}
 	if !finiteMatrix(transform) {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("display transform must be finite"))
