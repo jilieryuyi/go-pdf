@@ -122,6 +122,10 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	if opts.InitialReadBytes > opts.MaxConcurrentReadBytes {
 		return nil, fmt.Errorf("initial read window %d exceeds concurrent source read byte budget %d", opts.InitialReadBytes, opts.MaxConcurrentReadBytes)
 	}
+	if opts.MaxObjectStreamObjects <= 0 {
+		// Keep resolver preflight consistent with the standalone object-stream parser.
+		opts.MaxObjectStreamObjects = 100000
+	}
 	if opts.MaxDecodedObjectStreamBytes <= 0 {
 		opts.MaxDecodedObjectStreamBytes = 64 << 20
 	}
