@@ -598,3 +598,12 @@ Each entry carries the Form's local `/BBox` and the fixed transform captured
 at invocation. The legacy `ClipBBox` and `ClipTransform` fields continue to
 describe the nearest enclosing clip. This metadata preserves the constraints
 needed by a future recursive painter; it does not itself rasterize or clip.
+
+
+### Form vector path groundwork
+
+Parsed Form XObjects can trace their own vector paths with the caller CTM and
+Form `/Matrix` composed once, while the transformed Form `/BBox` remains an
+active clip across graphics-state saves and restores. A path-only Form
+DisplayList builder is available; nested XObjects, text, and page-level
+recursive DisplayList integration remain separate unfinished work.
