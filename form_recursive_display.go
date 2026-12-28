@@ -170,7 +170,7 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 	}
 	activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
 	if !fits || activeSegments > pathClipTrackerGeometryBudget-tracker.retainedSegments-tracker.snapshotSegments {
-		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("outstanding clipping snapshots exceed segment budget %d at byte %d", pathClipTrackerGeometryBudget, offset))
+		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("outstanding clipping snapshots exceed segment budget %d at byte %d (active=%d retained=%d snapshots=%d)", pathClipTrackerGeometryBudget, offset, activeSegments, tracker.retainedSegments, tracker.snapshotSegments))
 	}
 	snapshot := cloneClipRegions(tracker.active)
 	if activeSegments > 0 {
