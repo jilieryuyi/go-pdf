@@ -2660,3 +2660,11 @@ checks, cache insertion, and in-flight completion are then serialized under
 the mutex. Eviction and Close detach entries under the mutex and release their
 parent reservations afterward, allowing callbacks to safely re-enter resolver
 inspection methods.
+
+### Object Stream metadata preflight defaults
+
+Object Stream metadata preflight normalizes its own options before checking
+/N and decoded-byte limits. Callers therefore receive the same bounded
+defaults whether they enter through the resolver, the standalone parser, or
+the metadata validation helper directly. Explicit positive limits remain
+authoritative, so resource-limit enforcement is not weakened.
