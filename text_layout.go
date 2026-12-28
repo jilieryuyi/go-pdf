@@ -31,7 +31,7 @@ type PageTextOptions struct {
 	MaxGlyphs int
 }
 
-// TextGlyphEvent describes one shown Type 0 glyph in page user space.
+// TextGlyphEvent describes one shown glyph in the source content stream's user space.
 // Advance is the glyph's text displacement transformed by the current text matrix.
 type TextGlyphEvent struct {
 	// SimpleGlyph is populated for 8-bit simple-font text; Glyph remains the Type 0 record.
@@ -75,6 +75,15 @@ func (d *Document) TraceFormText(form *FormXObject, callerCTM geometry.Matrix, o
 	}
 	if form.owner != d {
 		return nil, wrapError(ErrInvalidInput, "text", "TraceFormText", fmt.Errorf("Form XObject does not belong to this document"))
+	}
+	d.mu.RLock()
+	closed, hasPDFState := d.closed, d.pdfState != nil
+	d.mu.RUnlock()
+	if closed {
+		return nil, &Error{Code: ErrClosed, Stage: "text", Op: "TraceFormText", Offset: -1, Object: -1, Page: -1}
+	}
+	if !hasPDFState {
+		return nil, wrapError(ErrInvalidInput, "text", "TraceFormText", fmt.Errorf("document was opened without OpenPDF"))
 	}
 	initialCTM := callerCTM.Mul(form.Matrix)
 	if !finiteMatrix(initialCTM) {
