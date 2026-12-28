@@ -815,8 +815,8 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 					} else {
 						if bounds.MinX < textClipBounds.Min.X { textClipBounds.Min.X = bounds.MinX }
 						if bounds.MinY < textClipBounds.Min.Y { textClipBounds.Min.Y = bounds.MinY }
-						if bounds.MaxX > textClipBounds.Max.X { textClipBounds.Max.X = bounds.Max.X }
-						if bounds.MaxY > textClipBounds.Max.Y { textClipBounds.Max.Y = bounds.Max.Y }
+						if bounds.MaxX > textClipBounds.Max.X { textClipBounds.Max.X = bounds.MaxX }
+						if bounds.MaxY > textClipBounds.Max.Y { textClipBounds.Max.Y = bounds.MaxY }
 					}
 				}
 			}
