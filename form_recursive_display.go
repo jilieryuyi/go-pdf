@@ -173,7 +173,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		rootOpts := opts
 		if remaining := maxDecoded-usedDecoded; rootOpts.MaxDecodedBytes == 0 || int64(rootOpts.MaxDecodedBytes) > remaining {
 			if remaining <= 0 { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded)) }
-			rootOpts.MaxDecodedBytes = int(remaining)
+			rootOpts.MaxDecodedBytes = remaining
 		}
 		child, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, rootOpts, "BuildPageFormPathDisplayList")
 		if err != nil { return nil, err }
