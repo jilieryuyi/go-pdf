@@ -5943,6 +5943,24 @@ and accepted values on LZW streams.
 ### 401. Limit temporary Form text builds by the remaining page-tree budget
 
 - Pass each recursive Form text builder only the geometry allowance remaining after previously emitted glyphs, retained clip snapshots, and active ancestor working clips.
+- Preflight a command's own retained clips and inherited ancestor clip copies before deep-cloning those copies.
+- Keep exact aggregate accounting for glyph outlines, deferred text clips, Form BBox snapshots, and per-command inherited clips.
+- Add focused tests for remaining-budget calculation at exact, exhausted, over-limit, and invalid-count boundaries.
+- Status: implementation and regression test committed; Go runtime verification remains pending in a Go-enabled checkout.
+
+
+### 402. Preflight repeated Form BBox clip snapshots before cloning
+
+- Count the complete existing Form text DisplayList geometry and the number of paint commands that will own a BBox snapshot.
+- Reject the aggregate BBox-copy cost before deep-cloning any per-command clip snapshot.
+- Keep the final aggregate validator as a postcondition and use overflow-safe retained-segment counting.
+- Add focused tests for complete retained-geometry counting and nil-list behavior.
+- Status: implementation and regression test committed; architecture note pending; Go runtime verification remains pending in a Go-enabled checkout.
+
+
+### 401. Limit temporary Form text builds by the remaining page-tree budget
+
+- Pass each recursive Form text builder only the geometry allowance remaining after previously emitted glyphs, retained clip snapshots, and active ancestor working clips.
 - Preflight a command's own retained clips and inherited ancestor clip copies before deep-cloning those copies into the command.
 - Keep exact aggregate accounting for glyph outlines, deferred text clips, Form BBox snapshots, and per-command inherited clips.
 - Add focused tests for remaining-budget calculation at exact, exhausted, over-limit, and invalid-count boundaries.
