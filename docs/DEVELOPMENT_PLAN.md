@@ -42666,3 +42666,10 @@ and accepted values on LZW streams.
 - Remove the two accidental trailing bytes that caused a stream-data-length mismatch before the out-of-file offset validator could run.
 - Preserve the intentionally large active-object offset and assert that `ParseXRefAt` reaches the file-boundary validation.
 - Status: fixture correction and development-plan entry committed; local Go verification pending.
+
+### 498. Parse `startxref` as a line-level keyword
+
+- Stop accepting arbitrary `startxref` substrings embedded in another token or in a trailing comment; recognize only a line-level keyword with a whitespace separator before its decimal offset.
+- Search earlier candidates when a later substring is malformed, so a harmless trailing comment mentioning `startxref` does not hide the real final pointer.
+- Add regressions for embedded keywords, missing separators, comment-contained decoys, and recovery of the valid preceding marker.
+- Status: implementation and regression tests committed; local Go verification pending.
