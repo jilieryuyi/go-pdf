@@ -117,6 +117,22 @@ func TestBuildPageFormImageDisplayListEnforcesDepthAndObjectBudgets(t *testing.T
 	}
 }
 
+func TestBuildPageFormImageDisplayListChecksCancellationBeforeTracing(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err = doc.BuildPageFormImageDisplayListContext(ctx, -1, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
+	if err != context.Canceled {
+		t.Fatalf("pre-canceled request error = %v, want context.Canceled before page tracing", err)
+	}
+}
+
 func TestBuildPageFormImageDisplayListHonorsCancellation(t *testing.T) {
 	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})

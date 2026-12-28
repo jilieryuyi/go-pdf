@@ -2006,3 +2006,13 @@ individual early guards, while the shared traversal counter prevents nested
 Forms from multiplying the glyph-outline budget. This counter covers glyph
 outline segments; the combined DisplayList aggregate budget separately covers
 retained paths and active clipping contours.
+
+
+### Recursive Form image cancellation boundary
+
+The cancellable recursive Form image DisplayList builder checks the caller context
+before page XObject tracing, after tracing completes, throughout recursive
+invocation traversal, and before returning a successful list. The underlying
+page invocation tracer is not itself context-aware, so cancellation during that
+stage is observed immediately after it returns; it is not an interruptible
+parser operation.

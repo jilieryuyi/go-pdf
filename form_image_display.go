@@ -19,6 +19,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context"))
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if maxDepth < 0 || maxObjects < 0 || contentOpts.MaxDecodedBytes < 0 {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form limits and decoded-byte budget cannot be negative"))
 	}
@@ -38,6 +41,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		maxDecoded = 64 << 20
 	}
 	roots, err := d.TracePageImageXObjectInvocations(pageIndex, contentOpts)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -208,6 +214,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		if err := walk(form, ref, root.CTM, nil, 1, root.Offset, []int{root.Offset}); err != nil {
 			return nil, err
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

@@ -1,3 +1,11 @@
+### 358. Honor cancellation around recursive Form image tracing
+
+- Check a caller context before starting page XObject tracing, then check it again immediately after the non-context-aware trace returns so cancellation is not masked by a tracing error.
+- Check cancellation before successful return, including empty Form/image traversal results.
+- Add a regression proving an already-canceled request exits before page-index tracing/validation.
+- Keep cancellation errors unwrapped as the standard context sentinel.
+- Status: implementation and regression test committed; runtime Go verification pending.
+
 ### 357. Share glyph-outline segment budget across recursive Form traversal
 
 - Add one traversal-wide glyph segment counter for page-invoked Form XObjects.
