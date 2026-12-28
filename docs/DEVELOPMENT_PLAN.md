@@ -1,10 +1,18 @@
-### 413. Validate soft-mask Matte metadata before compositing support
+### 414. Restore soft-mask Matte colors before device color conversion
+
+- Decode the parent image's source samples and `/Decode` component mapping, then reverse `C' = M + α(C - M)` using the matching grayscale soft-mask alpha.
+- Perform restoration in DeviceGray, DeviceRGB, and DeviceCMYK component space before final RGBA8 quantization; do not reconstruct colors from already-quantized output pixels.
+- Support packed 1/2/4/8/16-bit parent samples and preserve the existing bounded sample buffers and cancellation checks.
+- For zero alpha, emit deterministic black RGB with zero alpha and never divide by zero; clamp restored components to the normalized device-component range.
+- Add end-to-end coverage for Gray, RGB, CMYK, 16-bit RGB, and zero-alpha behavior.
+- Status: implementation and regression tests committed; Go execution is pending a healthy local toolchain/cache.
+
+### 413. Validate soft-mask Matte metadata before compositing support (completed)
 
 - Validate non-null `/Matte` as an array whose component count matches the supported parent DeviceGray, DeviceRGB, or DeviceCMYK color space.
-- Reject non-number, non-finite, negative, and greater-than-one components before any pixel output is accepted.
-- Explicitly reject Matte validation for color spaces whose component semantics are not implemented by this bounded image path.
-- Keep valid Matte arrays explicitly unsupported until unpremultiplication can run on decoded source components before color conversion and 8-bit quantization; do not approximate using final RGBA bytes.
-- Add unit coverage for valid arrays, malformed lengths/types, out-of-range values, and unsupported color spaces.
+- Reject non-number, non-finite, negative, and greater-than-one components before pixel processing.
+- Keep Indexed and other unsupported color spaces explicitly rejected.
+- This metadata-validation stage was completed first; source-component restoration is implemented in milestone 414.
 
 ### 412. Cover soft-mask Decode mapping and compressed streams
 
