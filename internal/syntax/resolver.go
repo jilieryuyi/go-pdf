@@ -739,6 +739,13 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	if !ok {
 		return IndirectObject{}, fmt.Errorf("object stream %d is not a stream", entry.ObjectStream)
 	}
+	if _, _, err := validateObjectStreamMetadata(stream, entry.ObjectStreamIndex, ObjectStreamOptions{
+		Parser: r.opts.Parser,
+		MaxObjects: r.opts.MaxObjectStreamObjects,
+		MaxDecodedBytes: r.opts.MaxDecodedObjectStreamBytes,
+	}); err != nil {
+		return IndirectObject{}, fmt.Errorf("validate object stream %d metadata: %w", entry.ObjectStream, err)
+	}
 	decoded, release, err := r.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, stream)
 	if err != nil { return IndirectObject{}, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err) }
 	defer release()

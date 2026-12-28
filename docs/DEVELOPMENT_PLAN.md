@@ -1,3 +1,11 @@
+### 457. Preflight object-stream metadata before decompression
+
+- Validate /Type /ObjStm, positive /N, /First, member-count budget, requested type-2 member index, and minimum header feasibility before decoding an object stream.
+- Apply the same preflight in the resolver path so malformed object-stream declarations cannot force unnecessary Flate work before rejection.
+- Keep decoded-length, header-pair, offset-order, duplicate-number, and expected-object-number checks after decoding.
+- Add direct-parser and resolver regressions proving metadata errors take precedence over invalid/hostile compressed payloads.
+- Status: implementation, regression tests, and architecture documentation committed; Go runtime verification pending.
+
 ### 456. Correct stream length numeric comparisons
 
 - Convert the named PDF Number value explicitly to float64 for platform-int and remaining-buffer bounds checks.

@@ -2620,3 +2620,6 @@ PDF stream /Length values use the syntax Number type. Convert explicitly to
 float64 before comparing against platform integer and remaining-window bounds;
 perform these checks before converting the validated value to int. This keeps
 the MaxInt rounding guard portable while preserving the named numeric type.
+
+
+Object-stream metadata is validated before Flate decoding: /ObjStm type, positive /N, /First, the configured member-count budget, and the requested type-2 xref member index are checked before allocating decoded bytes. After decoding, the parser validates /First against the actual decoded length and verifies the complete member header and object-number/index association.

@@ -20,9 +20,41 @@ type ObjectStreamOptions struct {
 func parseObjectStream(stream Stream, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
 	if opts.MaxObjects <= 0 { opts.MaxObjects = 100000 }
 	if opts.MaxDecodedBytes <= 0 { opts.MaxDecodedBytes = 64 << 20 }
+	if _, _, err := validateObjectStreamMetadata(stream, expectedIndex, opts); err != nil {
+		return nil, err
+	}
 	decoded, err := decodeObjectStreamData(stream, opts.MaxDecodedBytes)
 	if err != nil { return nil, err }
 	return parseObjectStreamDecoded(stream, decoded, expectedNumber, expectedIndex, opts)
+}
+
+// validateObjectStreamMetadata rejects invalid /ObjStm declarations before
+// allocating decoded stream data. The decoded /First boundary is checked later.
+func validateObjectStreamMetadata(stream Stream, expectedIndex uint32, opts ObjectStreamOptions) (uint64, uint64, error) {
+	typ, ok := stream.Dictionary["Type"].(Name)
+	if !ok || !bytes.Equal(typ, []byte("ObjStm")) {
+		return 0, 0, fmt.Errorf("object stream must have /Type /ObjStm")
+	}
+	n, ok := objectStreamInteger(stream.Dictionary, "N")
+	if !ok || n == 0 {
+		return 0, 0, fmt.Errorf("invalid object stream /N")
+	}
+	if n > uint64(opts.MaxObjects) {
+		return 0, 0, fmt.Errorf("%w: object stream /N %d exceeds object budget %d", ErrResourceLimit, n, opts.MaxObjects)
+	}
+	first, ok := objectStreamInteger(stream.Dictionary, "First")
+	if !ok {
+		return 0, 0, fmt.Errorf("invalid object stream /First")
+	}
+	if uint64(expectedIndex) >= n {
+		return 0, 0, fmt.Errorf("object stream index %d exceeds /N %d", expectedIndex, n)
+	}
+	// Each member needs at least two one-byte integer tokens and a separator.
+	// Reject impossible declarations before decompression or per-member work.
+	if n > (first+1)/4 {
+		return 0, 0, fmt.Errorf("object stream /N %d cannot fit in /First %d bytes", n, first)
+	}
+	return n, first, nil
 }
 
 func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
@@ -32,34 +64,13 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 	if opts.MaxDecodedBytes <= 0 {
 		opts.MaxDecodedBytes = 64 << 20
 	}
-	typ, ok := stream.Dictionary["Type"].(Name)
-	if !ok || !bytes.Equal(typ, []byte("ObjStm")) {
-		return nil, fmt.Errorf("object stream must have /Type /ObjStm")
-	}
-	n, ok := objectStreamInteger(stream.Dictionary, "N")
-	if !ok || n == 0 {
-		return nil, fmt.Errorf("invalid object stream /N")
-	}
-	if n > uint64(opts.MaxObjects) {
-		return nil, fmt.Errorf("%w: object stream /N %d exceeds object budget %d", ErrResourceLimit, n, opts.MaxObjects)
-	}
-	first, ok := objectStreamInteger(stream.Dictionary, "First")
-	if !ok {
-		return nil, fmt.Errorf("invalid object stream /First")
+	n, first, err := validateObjectStreamMetadata(stream, expectedIndex, opts)
+	if err != nil {
+		return nil, err
 	}
 	if int64(len(decoded)) > opts.MaxDecodedBytes { return nil, fmt.Errorf("%w: decoded object stream exceeds %d-byte budget", ErrResourceLimit, opts.MaxDecodedBytes) }
 	if first > uint64(len(decoded)) {
 		return nil, fmt.Errorf("object stream /First exceeds decoded data")
-	}
-
-	if uint64(expectedIndex) >= n {
-		return nil, fmt.Errorf("object stream index %d exceeds /N %d", expectedIndex, n)
-	}
-	// Every member requires at least two one-byte integer tokens and the
-	// whitespace separating them. Reject impossible /N values before creating
-	// any per-member bookkeeping from attacker-controlled metadata.
-	if n > (first+1)/4 {
-		return nil, fmt.Errorf("object stream /N %d cannot fit in /First %d bytes", n, first)
 	}
 
 	header := NewLexer(decoded[:int(first)], opts.Parser.Lexer)

@@ -332,3 +332,39 @@ func TestObjectStreamRejectsLZWDecodeParmsOnFlateFilter(t *testing.T) {
 		t.Fatalf("decode error = %v, want EarlyChange/filter compatibility error", err)
 	}
 }
+
+
+func TestParseObjectStreamValidatesMetadataBeforeDecode(t *testing.T) {
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type": Name("Wrong!"),
+			"N": Number(1),
+			"First": Number(4),
+			"Filter": Name("UnsupportedDecode"),
+		},
+		Data: []byte("not a valid compressed stream"),
+	}
+	_, err := parseObjectStream(stream, 5, 0, ObjectStreamOptions{})
+	if err == nil || !strings.Contains(err.Error(), "/Type /ObjStm") {
+		t.Fatalf("parse invalid object stream error = %v, want metadata error before filter/decode", err)
+	}
+}
+
+func TestObjectResolverValidatesObjectStreamMetadataBeforeDecode(t *testing.T) {
+	data, xref := makeObjectStreamPDF(t, true)
+	data = bytes.Replace(data, []byte("/ObjStm"), []byte("/Wrong!"), 1)
+	streamStart := bytes.Index(data, []byte("stream\\n"))
+	if streamStart < 0 {
+		t.Fatal("object stream marker not found")
+	}
+	data[streamStart+len("stream\\n")] ^= 0xff
+
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolver.Resolve(Reference{ObjectNumber: 5})
+	if err == nil || !strings.Contains(err.Error(), "/Type /ObjStm") {
+		t.Fatalf("resolve compressed object error = %v, want metadata error before FlateDecode", err)
+	}
+}
