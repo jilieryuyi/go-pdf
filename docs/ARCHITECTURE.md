@@ -2695,3 +2695,13 @@ After `ObjectResolver.Close` publishes the closed state, subsequent
 `ErrObjectResolverClosed`. Calls admitted before Close are not canceled or
 joined and may complete for their existing callers, but their results are not
 cached. Close remains idempotent.
+
+
+### Idempotent shared Object Stream release handles
+
+Each successful acquisition of a shared decoded Object Stream returns its own
+idempotent release handle. Repeated invocation of one consumer's handle cannot
+decrement the shared reference count more than once, release the aggregate or
+parent-document decoded-byte reservation while another consumer still uses the
+buffer, or detach the shared in-flight entry prematurely. The final distinct
+consumer still releases the shared buffer reservation exactly once.
