@@ -2280,3 +2280,6 @@ The quadratic glyph flattener returns the `ErrGlyphSegmentLimit` sentinel direct
 
 
 Form-image expansion applies a traversal-wide clip-snapshot budget. Before emitting an image command, it bounds the flattened working clip geometry and the command-owned deep copy together; the retained charge is carried across sibling and nested Form invocations. This prevents each image from independently consuming the full clip allowance.
+
+
+Recursive Form path expansion enforces a traversal-wide retained-geometry segment ceiling. Each emitted path command is charged for both its painted contours and all active clipping contours before it is appended, preventing sibling and nested Forms from multiplying an otherwise per-path limit.
