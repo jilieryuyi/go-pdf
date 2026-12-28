@@ -154,6 +154,44 @@ func TestParseXRefAtAndPrevChain(t *testing.T) {
 	if got.Offset != newOffset { t.Fatalf("merged offset = %d, want %d", got.Offset, newOffset) }
 }
 
+func TestParseXRefAtRejectsOffsetsBeforeSectionStart(t *testing.T) {
+	t.Run("classic table", func(t *testing.T) {
+		data := []byte(" \nxref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+		_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+		if err == nil || !strings.Contains(err.Error(), "does not point to the section start") {
+			t.Fatalf("classic leading-whitespace offset error = %v", err)
+		}
+	})
+
+	t.Run("xref stream", func(t *testing.T) {
+		records := []byte{0, 0, 255}
+		stream := fmt.Sprintf(" \n1 0 obj\n<< /Type /XRef /Size 2 /W [1 1 1] /Index [0 1] /Length %d >>\nstream\n", len(records))
+		data := append([]byte(stream), records...)
+		data = append(data, []byte("\nendstream\nendobj\n")...)
+		_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+		if err == nil || !strings.Contains(err.Error(), "does not point to the section start") {
+			t.Fatalf("XRef stream leading-whitespace offset error = %v", err)
+		}
+	})
+
+	t.Run("hybrid supplement", func(t *testing.T) {
+		classic := "xref\n0 1\n0000000000 65535 f\n"
+		placeholder := fmt.Sprintf("trailer << /Size 11 /XRefStm %010d >>\n", 0)
+		supplementOffset := len(classic) + len(placeholder)
+		trailer := fmt.Sprintf("trailer << /Size 11 /XRefStm %010d >>\n", supplementOffset)
+		data := []byte(classic + trailer)
+		records := []byte{2, 0, 0, 0, 10, 0, 0}
+		stream := fmt.Sprintf(" 3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+		data = append(data, []byte(stream)...)
+		data = append(data, records...)
+		data = append(data, []byte("\nendstream\nendobj\n")...)
+		_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+		if err == nil || !strings.Contains(err.Error(), "hybrid /XRefStm offset") {
+			t.Fatalf("hybrid leading-whitespace offset error = %v", err)
+		}
+	})
+}
+
 func TestParseHybridXRefChainFollowsClassicPrev(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
