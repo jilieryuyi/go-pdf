@@ -5744,3 +5744,11 @@ and accepted values on LZW streams.
 - Keep the existing Predictor=1-only object-stream policy and perform parameter compatibility checks before opening zlib.
 - Add focused regressions for both invalid dictionary combinations.
 - Status: implementation, regression tests, and architecture documentation committed; Go runtime verification remains pending in this session.
+
+
+### 378. Fuzz object-stream header and member parsing
+
+- Add a bounded Go fuzz target for attacker-controlled object-stream bytes and /N, /First, and requested-index metadata.
+- Seed valid single- and multi-member streams plus empty and impossible headers.
+- Cap fuzz input, object count, and decoded-byte budget to focus on parser correctness and panic resistance.
+- Status: fuzz target and architecture documentation committed; execute `go test ./internal/syntax -run=^$ -fuzz=FuzzParseObjectStreamDecoded` locally for extended fuzzing.

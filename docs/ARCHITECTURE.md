@@ -2170,3 +2170,11 @@ Object streams reject /DecodeParms when no /Filter is present and reject
 the LZW-only /EarlyChange key when the supported filter is /FlateDecode.
 These dictionary-level compatibility checks run before opening the decompressor,
 so malformed or misplaced parameters cannot trigger stream decoding.
+
+
+### Object-stream header fuzz coverage
+
+A bounded fuzz target exercises attacker-controlled /N, /First, header tokens,
+member offsets, and selected member indexes through the object-stream parser.
+The target caps both input size and declared object count so fuzzing focuses on
+parser robustness without turning the harness into an unbounded allocation test.
