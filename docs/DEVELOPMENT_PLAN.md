@@ -1,3 +1,10 @@
+### 462. Fix indirect stream length variable shadowing
+
+- Rename the floating-point stream-length conversion local so it cannot collide with the existing PDF dictionary /Length value in the enclosing scope.
+- Keep the MaxInt and available-source-window checks before converting to int.
+- Add a regression that parses an indirect stream with a direct /Length and verifies its exact payload.
+- Status: compiler fix, regression test, and plan entry committed; Go runtime verification pending.
+
 ### 461. Normalize Object Stream limits at every resolver call site
 
 - Centralize ObjectStreamOptions construction so metadata preflight and member parsing cannot receive zero limits from a partially initialized resolver.
