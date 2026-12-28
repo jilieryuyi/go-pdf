@@ -655,3 +655,44 @@ func TestParseXRefChainPreservesIntermediateFreeTombstone(t *testing.T) {
 		t.Fatalf("merged xref offset = %d, want newest offset %d", got.Offset, newestOffset)
 	}
 }
+
+
+func TestParseHybridXRefSupplementOverridesOlderFreeTombstone(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 3\n0000000000 65535 f\n0000000009 00000 n\n0000000020 00000 n\ntrailer << /Size 4 >>\n"
+	data := append(prefix, []byte(old)...)
+
+	middleOffset := len(data)
+	middle := fmt.Sprintf("xref\n2 1\n0000000000 00001 f\ntrailer << /Size 4 /Prev %d >>\n", oldOffset)
+	data = append(data, []byte(middle)...)
+
+	newestOffset := len(data)
+	classicTable := "xref\n0 1\n0000000000 65535 f\n"
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 4 /Prev %010d /XRefStm %010d >>\n", middleOffset, 0)
+	streamOffset := newestOffset + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer\n<< /Size 4 /Prev %010d /XRefStm %010d >>\n", middleOffset, streamOffset)
+	data = append(data, []byte(classicTable+trailer)...)
+
+	// The middle revision frees object 2. The newest classic table omits it,
+	// so its same-revision supplement must be consulted before the older
+	// tombstone and may define object 2 as compressed.
+	records := []byte{2, 0, 0, 0, 10, 0, 0}
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(streamObject)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", newestOffset))...)
+
+	got, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry, ok := got.Entries[2]
+	if !ok || entry.Kind != XRefCompressed || entry.ObjectStream != 10 || entry.ObjectStreamIndex != 0 {
+		t.Fatalf("object 2 after hybrid revision = %#v, present=%v; want newest compressed supplement entry", entry, ok)
+	}
+	if got.Offset != newestOffset {
+		t.Fatalf("merged xref offset = %d, want newest classic offset %d", got.Offset, newestOffset)
+	}
+}
