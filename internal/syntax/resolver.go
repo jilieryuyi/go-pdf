@@ -178,6 +178,13 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 // waiting for concurrent work and between bounded read/parse attempts. A
 // synchronous ReaderAt call already in progress cannot be interrupted.
 func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (IndirectObject, error) {
+	return r.resolveContext(ctx, ref, false)
+}
+
+// resolveContext admits nested work on behalf of an operation that was already
+// admitted before Close. Such work may finish, but the closed check below still
+// prevents it from starting a new top-level operation.
+func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admitted bool) (IndirectObject, error) {
 	if ctx == nil {
 		return IndirectObject{}, fmt.Errorf("nil context")
 	}
@@ -189,7 +196,7 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 		r.mu.Unlock()
 		return IndirectObject{}, err
 	}
-	if r.closed {
+	if r.closed && !admitted {
 		r.mu.Unlock()
 		return IndirectObject{}, ErrObjectResolverClosed
 	}
@@ -815,7 +822,7 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	if streamEntry.Generation != 0 {
 		return IndirectObject{}, fmt.Errorf("object stream %d must have generation zero, got %d", entry.ObjectStream, streamEntry.Generation)
 	}
-	streamObject, err := r.ResolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation})
+	streamObject, err := r.resolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, true)
 	if err != nil {
 		return IndirectObject{}, fmt.Errorf("resolve object stream %d: %w", entry.ObjectStream, err)
 	}
