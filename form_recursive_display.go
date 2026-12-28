@@ -168,8 +168,8 @@ func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, 
 	if maxDepth < 0 {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("graphics-state depth cannot be negative"))
 	}
-	_, fits := pathClipRegionSegmentCount(initial)
-	if !fits {
+	initialSegments, fits := pathClipRegionSegmentCount(initial)
+	if !fits || initialSegments > pathClipTrackerGeometryBudget {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("initial clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget))
 	}
 	return &pathClipStateTracker{

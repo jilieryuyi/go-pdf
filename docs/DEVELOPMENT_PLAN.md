@@ -1,3 +1,10 @@
+### 399. Enforce the initial Form clip geometry budget before cloning
+
+- Reject initial clip geometry whose aggregate segment count exceeds the tracker budget, not only arithmetic overflow.
+- Keep the regression that supplies one segment over the limit and verifies ErrResourceLimit.
+- Perform the check before cloneClipRegions so oversized caller-owned geometry is never duplicated into tracker state.
+- Status: implementation and existing regression committed; runtime verification is blocked by the reported incomplete Windows Go standard-library installation.
+
 ### 398. Cover oversized initial Form path clipping geometry
 
 - Add a regression proving the path clip tracker rejects an initial clipping region larger than its geometry budget before cloning it into tracker state.
