@@ -1,3 +1,10 @@
+### 425. Precompute image clip geometry before rasterization
+
+- Convert each active clip's contour list and fill rule once per image command, before entering the destination-pixel loops.
+- Remove per-pixel temporary slice allocation from clipped image rasterization while preserving clip intersection and even-odd/nonzero semantics.
+- Add a regression covering multiple intersecting clip regions and an even-odd hole, plus an allocation-reporting benchmark.
+- Status: implementation, regression, and benchmark committed; local Go execution remains blocked by missing Windows GOCACHE archive files.
+
 ### 424. Verify explicit image-mask lease cleanup
 
 - Assert `decoded_bytes` returns to zero after a successful Flate stencil-mask decode.
