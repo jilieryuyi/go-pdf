@@ -143,10 +143,18 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 					return XRefTable{}, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, uint64(classicSize))
 				}
 			}
+			maxEntries := opts.Table.MaxEntries
+			if maxEntries <= 0 {
+				maxEntries = 2_000_000
+			}
 			for objectNumber, entry := range supplement.Entries {
-				if _, exists := table.Entries[objectNumber]; !exists {
-					table.Entries[objectNumber] = entry
+				if _, exists := table.Entries[objectNumber]; exists {
+					continue
 				}
+				if len(table.Entries) >= maxEntries {
+					return XRefTable{}, fmt.Errorf("%w: hybrid xref entry budget exceeds %d", ErrResourceLimit, maxEntries)
+				}
+				table.Entries[objectNumber] = entry
 			}
 		}
 	}
