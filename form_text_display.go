@@ -49,6 +49,7 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 	usedDecoded, objectCount := int64(0), 0
 	usedGlyphSegments := 0
 	usedClipSegments := 0
+	activeWorkingClipSegments := 0
 	clipBudget := maxSegments
 	if clipBudget == 0 { clipBudget = 1 << 20 }
 	visited := make(map[syntax.Reference]bool)
@@ -79,8 +80,17 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
 		formInitialClips := append(cloneClipRegions(inherited), formBBox)
-		inheritedDisplayClips, err := displayClipRegionsFromPathClips(inherited, 0.1, 1<<16)
+		// The flattened inherited clip list is a temporary working snapshot
+		// kept alive while this Form's commands and nested invocations are
+		// processed. Bound and charge it in addition to command-owned copies.
+		availableClipSegments := clipBudget - usedGlyphSegments - usedClipSegments - activeWorkingClipSegments
+		if availableClipSegments < 1 { availableClipSegments = 1 }
+		inheritedDisplayClips, err := displayClipRegionsFromPathClips(inherited, 0.1, availableClipSegments)
 		if err != nil { return err }
+		workingClipSegments := displayClipRegionsSegmentCount(inheritedDisplayClips)
+		activeWorkingClipSegments, err = consumeFormTextClipSnapshotBudget(usedGlyphSegments, usedClipSegments, activeWorkingClipSegments, workingClipSegments, clipBudget)
+		if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree working clip snapshots exceed segment budget %d: %w", clipBudget, err)) }
+		defer func() { activeWorkingClipSegments -= workingClipSegments }()
 		// BuildFormTextDisplayList resolves fonts through Document methods
 		// that acquire the read lock themselves. Drop this traversal's read
 		// lock around that call to avoid recursive RWMutex read-lock deadlocks
@@ -133,7 +143,7 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 				// together with all nested Form clip snapshots against one tree-wide
 				// budget before appending the command to the output list.
 				clipCount := formTextCommandRetainedClipSegmentCount(command)
-				usedClipSegments, err = consumeTextDisplayGeometryBudget(usedGlyphSegments, usedClipSegments, clipCount, clipBudget)
+				usedClipSegments, err = consumeFormTextClipSnapshotBudget(usedGlyphSegments, usedClipSegments, activeWorkingClipSegments, clipCount, clipBudget)
 				if err != nil {
 					return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree retained clip geometry exceeds segment budget %d: %w", clipBudget, err))
 				}
@@ -236,4 +246,22 @@ func formTextCommandRetainedClipSegmentCount(command display.Command) int {
 		count += displayClipRegionsSegmentCount(command.ActiveClips)
 	}
 	return count
+}
+
+
+// consumeFormTextClipSnapshotBudget accounts for emitted command snapshots,
+// active per-Form flattened working snapshots, and the next retained addition.
+func consumeFormTextClipSnapshotBudget(usedGlyph, emittedClips, workingClips, added, limit int) (int, error) {
+	if workingClips < 0 {
+		return emittedClips, wrapError(ErrInvalidInput, "display", "FormTextClipBudget", fmt.Errorf("working clip segment count cannot be negative"))
+	}
+	workingTotal, err := consumeTextDisplayGeometryBudget(usedGlyph, emittedClips, workingClips, limit)
+	if err != nil {
+		return emittedClips, err
+	}
+	total, err := consumeTextDisplayGeometryBudget(usedGlyph, workingTotal, added, limit)
+	if err != nil {
+		return emittedClips, err
+	}
+	return total - workingClips, nil
 }
