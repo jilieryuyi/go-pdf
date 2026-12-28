@@ -62,7 +62,7 @@ func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, 
 		switch filter.Name {
 		case "FlateDecode", "Fl":
 			reader, openErr := zlib.NewReader(bytes.NewReader(current))
-			if openErr != nil { return nil, fmt.Errorf("filter %d FlateDecode: %w", index, openErr) }
+			if openErr != nil { return nil, nil, fmt.Errorf("filter %d FlateDecode: %w", index, openErr) }
 			decoded, stageRelease, err = readBoundedWithBudget(reader, maxOutputBytes, reserve)
 			closeErr := reader.Close()
 			if err == nil { err = closeErr }
@@ -81,31 +81,31 @@ func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, 
 			reader, err = newLZWReader(current, earlyChange)
 			if err == nil { decoded, stageRelease, err = readBoundedWithBudget(reader, maxOutputBytes, reserve) }
 		default:
-			return nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
+			return nil, nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
 		}
 		if err != nil {
 			if stageRelease != nil { stageRelease() }
-			return nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err)
+			return nil, nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err)
 		}
 		previousRelease := currentRelease
 		current, currentRelease = decoded, stageRelease
 		if previousRelease != nil { previousRelease() }
 		if filter.Predictor > 1 {
 			if filter.Name != "FlateDecode" && filter.Name != "Fl" && filter.Name != "LZWDecode" && filter.Name != "LZW" {
-				return nil, fmt.Errorf("predictor is only supported with FlateDecode or LZWDecode, got %q", filter.Name)
+				return nil, nil, fmt.Errorf("predictor is only supported with FlateDecode or LZWDecode, got %q", filter.Name)
 			}
 			// PNG and TIFF predictor output cannot exceed the input byte count.
 			// Reserve before allocating the second, simultaneously-live buffer.
 			predictorRelease, reserveErr := reserveDecodedBuffer(reserve, int64(len(current)))
-			if reserveErr != nil { return nil, fmt.Errorf("filter %d predictor buffer: %w", index, reserveErr) }
+			if reserveErr != nil { return nil, nil, fmt.Errorf("filter %d predictor buffer: %w", index, reserveErr) }
 			predicted, predictorErr := applyPredictor(current, filter)
 			if predictorErr != nil {
 				if predictorRelease != nil { predictorRelease() }
-				return nil, fmt.Errorf("filter %d predictor: %w", index, predictorErr)
+				return nil, nil, fmt.Errorf("filter %d predictor: %w", index, predictorErr)
 			}
 			if int64(len(predicted)) > maxOutputBytes {
 				if predictorRelease != nil { predictorRelease() }
-				return nil, fmt.Errorf("predicted data exceeds decoded-byte budget %d", maxOutputBytes)
+				return nil, nil, fmt.Errorf("predicted data exceeds decoded-byte budget %d", maxOutputBytes)
 			}
 			previousRelease := currentRelease
 			current, currentRelease = predicted, predictorRelease
