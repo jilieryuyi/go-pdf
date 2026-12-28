@@ -749,6 +749,26 @@ func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
 	}
 }
 
+func TestFormBBoxSnapshotBudgetFits(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		used, bbox, copies, limit int
+		want bool
+	}{
+		{name: "exact", used: 4, bbox: 2, copies: 3, limit: 10, want: true},
+		{name: "one over", used: 4, bbox: 3, copies: 3, limit: 10, want: false},
+		{name: "no copies", used: 10, bbox: 100, copies: 0, limit: 10, want: true},
+		{name: "used over", used: 11, bbox: 0, copies: 1, limit: 10, want: false},
+		{name: "negative", used: 0, bbox: -1, copies: 1, limit: 10, want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := formBBoxSnapshotBudgetFits(tc.used, tc.bbox, tc.copies, tc.limit); got != tc.want {
+				t.Fatalf("formBBoxSnapshotBudgetFits(%d, %d, %d, %d) = %v, want %v", tc.used, tc.bbox, tc.copies, tc.limit, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestDisplayListRetainedGeometrySegmentCount(t *testing.T) {
 	list := &display.List{Commands: []display.Command{
 		{Kind: display.KindText, Glyph: &display.Glyph{Segments: make([]display.GlyphSegment, 3), ActiveClips: []display.ClipRegion{{Contours: cloneDisplayContours(triangle)}}}},
