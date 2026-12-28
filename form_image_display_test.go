@@ -198,8 +198,12 @@ func formXObjectPDFForTest(formDictionary string, formPayload []byte) []byte {
 }
 
 func formXObjectPDFForTestWithChildObject(formDictionary string, formPayload, childObject []byte) []byte {
+	dictionary := strings.TrimSpace(formDictionary)
+	if strings.Count(dictionary, "<<") == strings.Count(dictionary, ">>") {
+		dictionary = strings.TrimSuffix(dictionary, ">>")
+	}
 	form := bytes.NewBuffer(nil)
-	fmt.Fprintf(form, "4 0 obj\n%s\n/Length %d >>\nstream\n", strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(formDictionary), ">>")), len(formPayload))
+	fmt.Fprintf(form, "4 0 obj\n%s\n/Length %d >>\nstream\n", dictionary, len(formPayload))
 	form.Write(formPayload)
 	form.WriteString("\nendstream\nendobj\n")
 
