@@ -427,6 +427,24 @@ func TestObjectStreamBudgetErrorsPreserveResourceLimit(t *testing.T) {
 			t.Fatalf("decode error = %v, want ErrResourceLimit", err)
 		}
 	})
+	t.Run("Flate decoded bytes", func(t *testing.T) {
+		var encoded bytes.Buffer
+		writer := zlib.NewWriter(&encoded)
+		if _, err := writer.Write([]byte("payload exceeds budget")); err != nil {
+			t.Fatal(err)
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		stream := Stream{
+			Dictionary: Dictionary{"Filter": Name("FlateDecode")},
+			Data:       encoded.Bytes(),
+		}
+		_, err := decodeObjectStreamDataContext(context.Background(), stream, 3)
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("Flate decode error = %v, want ErrResourceLimit", err)
+		}
+	})
 	t.Run("bounded reader", func(t *testing.T) {
 		_, err := readObjectStreamBounded(strings.NewReader("four"), 3)
 		if !errors.Is(err, ErrResourceLimit) {
