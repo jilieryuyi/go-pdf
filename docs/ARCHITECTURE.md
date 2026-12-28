@@ -2538,3 +2538,11 @@ construction prevents an operand that cannot be retained from consuming
 additional object allocations and parser work. Nested array elements and
 dictionary entries continue to use their own per-container MaxOperands bound,
 while MaxObjects remains the aggregate bound across all parsed values and keys.
+
+### Nested content-container budget enforcement order
+
+Array element and dictionary entry limits are checked before parsing or charging
+the next child object. The same ordering applies to inline-image dictionary
+entries. This ensures a container that has reached its MaxOperands bound fails
+at that boundary instead of performing another recursive parse or reporting a
+secondary aggregate MaxObjects exhaustion first.
