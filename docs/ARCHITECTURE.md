@@ -2626,3 +2626,10 @@ Object-stream metadata is validated before Flate decoding: /ObjStm type, positiv
 
 
 Type-2 cross-reference entries identify their containing object stream by object number without a generation field. The resolver therefore requires the referenced /ObjStm to be an in-use generation-zero indirect object before resolving or decoding it; it does not silently follow a nonzero-generation container reference.
+
+## Object-stream resolver defaults
+
+The object resolver applies the same 100,000-member default as the standalone
+object-stream parser when `MaxObjectStreamObjects` is unset or non-positive.
+This default is applied before metadata preflight so a zero-value
+`ResolverOptions` does not reject every non-empty compressed object stream.
