@@ -2016,3 +2016,12 @@ invocation traversal, and before returning a successful list. The underlying
 page invocation tracer is not itself context-aware, so cancellation during that
 stage is observed immediately after it returns; it is not an interruptible
 parser operation.
+
+
+### Recursive Form decoded-byte accounting
+
+Every parsed Form stream contributes its decoded stream size to one traversal-wide
+budget. Accounting validates non-negative values and checks the increment against
+remaining capacity before addition, so integer overflow cannot wrap the total
+below the configured limit. Child parsing also receives the remaining budget as
+an early decode bound.

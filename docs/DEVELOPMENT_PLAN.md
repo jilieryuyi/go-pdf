@@ -1,3 +1,11 @@
+### 359. Make recursive Form decoded-byte accounting overflow-safe
+
+- Centralize traversal-wide decoded-byte accounting for every parsed Form stream.
+- Reject negative counts and limits as invalid input.
+- Check additions using remaining capacity before addition, preventing signed integer overflow from bypassing the aggregate limit.
+- Add exact-boundary, over-budget, invalid-input, and overflow regression tests.
+- Status: implementation and regression tests committed; runtime Go verification pending.
+
 ### 358. Honor cancellation around recursive Form image tracing
 
 - Check a caller context before starting page XObject tracing, then check it again immediately after the non-context-aware trace returns so cancellation is not masked by a tracing error.
