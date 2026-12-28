@@ -634,3 +634,13 @@ func TestAppendTrueTypeComponentPointsMatchesCompatibilityPlacement(t *testing.T
 	}
 }
 
+
+func TestTransformTrueTypeComponentPointsInPlaceMatchesPlacement(t *testing.T) {
+	child:=[]TrueTypeGlyphPoint{{X:3,Y:4,OnCurve:true},{X:-2,Y:5}}
+	component:=TrueTypeCompositeComponent{ArgsAreXY:true,Arg1:7,Arg2:-3,XX:1.5,XY:0.25,YX:-0.5,YY:2}
+	want,err:=placeTrueTypeComponent(nil,child,component);if err!=nil { t.Fatal(err) }
+	got:=append([]TrueTypeGlyphPoint(nil),child...)
+	if err:=transformTrueTypeComponentPointsInPlace(got,component);err!=nil { t.Fatal(err) }
+	for i:=range want { if got[i]!=want[i] { t.Fatalf("point %d = %+v, want %+v",i,got[i],want[i]) } }
+}
+
