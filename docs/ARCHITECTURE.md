@@ -2277,3 +2277,6 @@ Glyph quadratic flattening reports every segment-budget exhaustion through `disp
 
 
 The quadratic glyph flattener returns the `ErrGlyphSegmentLimit` sentinel directly when its remaining leaf budget is exhausted. The owning glyph segment adds the segment index with `%w`, preserving both contextual diagnostics and reliable `errors.Is` classification.
+
+
+Form-image expansion applies a traversal-wide clip-snapshot budget. Before emitting an image command, it bounds the flattened working clip geometry and the command-owned deep copy together; the retained charge is carried across sibling and nested Form invocations. This prevents each image from independently consuming the full clip allowance.
