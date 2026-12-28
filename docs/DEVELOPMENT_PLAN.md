@@ -1,3 +1,12 @@
+### 444. Count content dictionary keys in the aggregate object budget
+
+- Charge each validated name key in nested content dictionaries against MaxObjects.
+- Charge each validated name key in inline-image dictionaries against MaxObjects.
+- Add over-budget and exact-boundary regression tests for both dictionary forms.
+- Status: implementation, regression tests, and architecture documentation committed; runtime Go verification pending.
+
+
+
 ### 443. Avoid duplicate byte copies when exposing parsed content operands
 
 - Confirm the syntax parser already copies name and string token bytes from the caller's input.
