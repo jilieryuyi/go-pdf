@@ -17,6 +17,14 @@ type blockingReaderAt struct {
 	data []byte
 }
 
+type panicReaderAt struct {
+	value any
+}
+
+func (r panicReaderAt) ReadAt([]byte, int64) (int, error) {
+	panic(r.value)
+}
+
 // resolverWaiterContext signals when ResolveContext has completed its
 // second context check, which occurs while it holds the resolver mutex and
 // immediately before it inspects the in-flight map.
@@ -1930,6 +1938,30 @@ func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing
 		resolver.readBudget.mu.Unlock()
 		if remaining != 0 || len(resolver.readSlots) != 0 {
 			t.Fatalf("read reservations after release panic = (%d bytes, %d slots), want (0, 0)", remaining, len(resolver.readSlots))
+		}
+	})
+
+	t.Run("ReaderAt panic", func(t *testing.T) {
+		resolver, err := NewObjectResolver(panicReaderAt{value: "ReaderAt panic"}, 64, XRefTable{}, ResolverOptions{
+			InitialReadBytes: 32,
+			MaxConcurrentReadBytes: 64,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		func() {
+			defer func() {
+				if got := recover(); got != "ReaderAt panic" {
+					t.Fatalf("ReaderAt panic = %v, want original ReaderAt panic", got)
+				}
+			}()
+			_, _, _, _ = resolver.readAtWindowContext(context.Background(), 32, 0, true)
+		}()
+		resolver.readBudget.mu.Lock()
+		remaining := resolver.readBudget.used
+		resolver.readBudget.mu.Unlock()
+		if remaining != 0 || len(resolver.readSlots) != 0 {
+			t.Fatalf("read reservations after ReaderAt panic = (%d bytes, %d slots), want (0, 0)", remaining, len(resolver.readSlots))
 		}
 	})
 }
