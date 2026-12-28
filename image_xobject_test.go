@@ -267,6 +267,9 @@ func TestDecodePageImageXObjectExplicitMaskRejectsInvalidDecodeArray(t *testing.
 			if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrMalformedPDF) {
 				t.Fatalf("invalid /Decode %s error = %v, want ErrMalformedPDF", decode, err)
 			}
+			if used := doc.Budget().Used("decoded_bytes"); used != 0 {
+				t.Fatalf("decoded_bytes budget after invalid /Decode = %d, want 0", used)
+			}
 		})
 	}
 }
