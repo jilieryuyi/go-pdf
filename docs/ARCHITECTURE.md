@@ -2099,3 +2099,12 @@ the recursive image builder rechecks the caller context before consuming results
 or returning operation errors. If cancellation races with malformed input or a
 resource failure, the caller receives the context error rather than a misleading
 parse/decode classification.
+
+
+### Image XObject cancellation during decode failures
+
+The shared Image XObject decoder checks cancellation after filter decoding and
+after RGBA sample conversion, including their error paths. Cancellation takes
+precedence over a simultaneous malformed-stream or pixel-conversion error.
+When a decoded-sample lease has already been returned, the cancellation path
+releases it before exiting.

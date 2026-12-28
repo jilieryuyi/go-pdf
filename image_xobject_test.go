@@ -126,6 +126,20 @@ func TestTracePageImageXObjectInvocationsRejectsMalformedStateAndDo(t *testing.T
 	}
 }
 
+func TestImageDecodeContextErrorPrefersCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	parseErr := fmt.Errorf("synthetic image decode failure")
+	if got := imageDecodeContextError(ctx, parseErr); got != context.Canceled {
+		t.Fatalf("error = %v, want context.Canceled to take precedence", got)
+	}
+
+	ctx = context.Background()
+	if got := imageDecodeContextError(ctx, parseErr); got != parseErr {
+		t.Fatalf("error = %v, want original decode error", got)
+	}
+}
+
 func TestDecodePageImageXObjectRGB(t *testing.T) {
 	payload := []byte{0x12, 0x80, 0xf0}
 	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8", payload)

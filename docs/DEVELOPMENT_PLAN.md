@@ -1,3 +1,10 @@
+### 370. Image XObject decode cancellation precedence
+
+The shared Image XObject stream decoder now rechecks the caller context when
+filter decoding or sample-to-RGBA conversion returns an error. A cancellation
+that races with malformed image data is returned in preference to the decode
+classification. If cancellation is observed after the decoded-sample lease has
+been transferred, the lease is explicitly released before returning.
 ### 369. Recursive Form image cancellation precedence after resource work
 
 The recursive Form image builder now checks cancellation immediately after

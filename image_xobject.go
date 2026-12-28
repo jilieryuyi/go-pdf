@@ -159,6 +159,13 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 // decodeImageXObjectStreamContext decodes an already-resolved Image XObject.
 // Keeping resource lookup outside this helper lets page and nested-Form
 // resource scopes share identical validation, decoding, and memory budgets.
+func imageDecodeContextError(ctx context.Context, err error) error {
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+	return err
+}
+
 func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream syntax.Stream, ref syntax.Reference, pageIndex int, resourceName string, opts ImageXObjectOptions) (*DecodedImage, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "image", "DecodePageImageXObject", fmt.Errorf("nil context"))
@@ -237,6 +244,12 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	samples, releaseSamples, err := content.DecodeWithBudgetLease(stream.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", size)
 	})
+	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
+		if releaseSamples != nil {
+			releaseSamples()
+		}
+		return nil, ctxErr
+	}
 	if err != nil {
 		if IsCode(err, ErrResourceLimit) { return nil, err }
 		return nil, wrapError(ErrMalformedPDF, "image-decode", "DecodePageImageXObject", err)
@@ -250,8 +263,10 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 		return nil, &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Offset: int64(stream.DataOffset), Object: int64(ref.ObjectNumber), Page: pageIndex, Err: fmt.Errorf("RGBA image dimensions exceed byte budget %d", pixelLimit)}
 	}
 	pixels, err := pdfimage.ConvertInlineSamples(spec, dictionary, samples, pdfimage.PixelOptions{MaxPixelBytes: pixelLimit})
+	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
+		return nil, ctxErr
+	}
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-pixels", "DecodePageImageXObject", err) }
-	if err := ctx.Err(); err != nil { return nil, err }
 	return &DecodedImage{Width: spec.Width, Height: spec.Height, Pixels: pixels}, nil
 }
 
