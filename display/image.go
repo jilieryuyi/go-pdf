@@ -162,16 +162,27 @@ func rasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix,
 			clipRules[i] = pathFillRule(clip.EvenOdd)
 		}
 	}
-	firstTarget := geometry.Point{X: float64(tile.X) + 0.5, Y: float64(tile.Y) + 0.5}
+	// The transformed image rectangle is a conservative target-space
+	// envelope. Restrict raster work to its intersection with this tile;
+	// inverse sampling below remains the exact coverage test for rotated or
+	// sheared images.
+	x0, y0, x1, y1, err := imageTileSampleBounds(image, transform, tile)
+	if err != nil {
+		return err
+	}
+	if x0 >= x1 || y0 >= y1 {
+		return nil
+	}
+	firstTarget := geometry.Point{X: float64(tile.X+x0) + 0.5, Y: float64(tile.Y+y0) + 0.5}
 	imageRowStart := inverse.Transform(firstTarget)
 	clipRowStart := geometry.Point{}
 	if len(clips) != 0 {
 		clipRowStart = inverseClip.Transform(firstTarget)
 	}
-	for y := 0; y < tile.Height; y++ {
+	for y := y0; y < y1; y++ {
 		source := imageRowStart
 		userPoint := clipRowStart
-		for x := 0; x < tile.Width; x++ {
+		for x := x0; x < x1; x++ {
 			visible := true
 			if len(clips) != 0 {
 				for i := range clipPolygons {
@@ -208,6 +219,50 @@ func rasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix,
 		}
 	}
 	return nil
+}
+
+
+// imageTileSampleBounds returns a conservative range of tile-local pixel
+// indices whose centers may intersect the transformed image's axis-aligned
+// envelope. The one-pixel expansion absorbs floating-point boundary rounding;
+// inverse sampling remains authoritative for actual image coverage.
+func imageTileSampleBounds(image *RGBAImage, transform geometry.Matrix, tile Tile) (x0, y0, x1, y1 int, err error) {
+	corners := [...]geometry.Point{
+		{X: 0, Y: 0},
+		{X: float64(image.width), Y: 0},
+		{X: float64(image.width), Y: float64(image.height)},
+		{X: 0, Y: float64(image.height)},
+	}
+	first := transform.Transform(corners[0])
+	if !finiteImagePoint(first) {
+		return 0, 0, 0, 0, fmt.Errorf("transformed image bounds are not finite")
+	}
+	minX, maxX := first.X, first.X
+	minY, maxY := first.Y, first.Y
+	for _, corner := range corners[1:] {
+		point := transform.Transform(corner)
+		if !finiteImagePoint(point) {
+			return 0, 0, 0, 0, fmt.Errorf("transformed image bounds are not finite")
+		}
+		if point.X < minX { minX = point.X }
+		if point.X > maxX { maxX = point.X }
+		if point.Y < minY { minY = point.Y }
+		if point.Y > maxY { maxY = point.Y }
+	}
+	lowerX := math.Floor(minX-float64(tile.X)-0.5)-1
+	upperX := math.Ceil(maxX-float64(tile.X)-0.5)+1
+	lowerY := math.Floor(minY-float64(tile.Y)-0.5)-1
+	upperY := math.Ceil(maxY-float64(tile.Y)-0.5)+1
+	lowerX = math.Max(0, math.Min(float64(tile.Width), lowerX))
+	upperX = math.Max(0, math.Min(float64(tile.Width), upperX))
+	lowerY = math.Max(0, math.Min(float64(tile.Height), lowerY))
+	upperY = math.Max(0, math.Min(float64(tile.Height), upperY))
+	return int(lowerX), int(lowerY), int(upperX), int(upperY), nil
+}
+
+func finiteImagePoint(point geometry.Point) bool {
+	return !math.IsNaN(point.X) && !math.IsNaN(point.Y) &&
+		!math.IsInf(point.X, 0) && !math.IsInf(point.Y, 0)
 }
 
 func compositePixelOver(dst, source []byte) {
