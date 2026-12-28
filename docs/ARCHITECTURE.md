@@ -1914,3 +1914,12 @@ Form path and image commands now carry hierarchical source-offset keys. Parent
 commands before and after nested `Do` invocations therefore sort around child
 commands in their actual execution order. Form-local text emission remains
 unsupported, and this is not yet a complete Form content interpreter.
+
+
+### Aggregate image budget regression boundary
+
+The Form image DisplayList regression suite verifies cumulative accounting across
+multiple `Do` invocations of the same Image XObject: two retained 1×1 RGBA
+commands require eight bytes, a seven-byte budget fails, and an eight-byte
+budget succeeds. This checks invocation-level retained payload accounting,
+not transient codec memory.
