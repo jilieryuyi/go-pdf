@@ -1,3 +1,11 @@
+### 413. Validate soft-mask Matte metadata before compositing support
+
+- Validate non-null `/Matte` as an array whose component count matches the supported parent DeviceGray, DeviceRGB, or DeviceCMYK color space.
+- Reject non-number, non-finite, negative, and greater-than-one components before any pixel output is accepted.
+- Explicitly reject Matte validation for color spaces whose component semantics are not implemented by this bounded image path.
+- Keep valid Matte arrays explicitly unsupported until unpremultiplication can run on decoded source components before color conversion and 8-bit quantization; do not approximate using final RGBA bytes.
+- Add unit coverage for valid arrays, malformed lengths/types, out-of-range values, and unsupported color spaces.
+
 ### 412. Cover soft-mask Decode mapping and compressed streams
 
 - Add an end-to-end regression for reversed /Decode [1 0] mapping, verifying normalized sample conversion and alpha rounding.
