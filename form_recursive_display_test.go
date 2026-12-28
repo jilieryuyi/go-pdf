@@ -367,31 +367,29 @@ func TestPathClipStateTrackerBoundsSavedGeometryBeforeClone(t *testing.T) {
 }
 
 func TestPathClipStateTrackerReleasesSavedGeometryOnQ(t *testing.T) {
-	// Leave enough room for the active state, saved q copy, and returned
-	// snapshot. One segment above a quarter-budget makes a missing Q release
-	// exceed the ceiling, while the correctly released state remains below it.
-	initialSegments := pathClipTrackerGeometryBudget/4 + 1
+	// The returned snapshot is a third copy if Q fails to release the
+	// discarded active state. A little over one third of the budget makes
+	// that incorrect accounting fail, while the restored state fits.
+	initialSegments := pathClipTrackerGeometryBudget/3 + 1
 	initial := []PathClipRegion{{Segments: make([]PathSegment, initialSegments)}}
 	operations := []ContentOperation{
 		{Name: "q", Offset: 1},
 		{Name: "Q", Offset: 2},
-		{Name: "q", Offset: 3},
 	}
 	tracker, err := newPathClipStateTracker(operations, nil, 8, initial)
 	if err != nil {
 		t.Fatal(err)
 	}
-	snapshot, err := tracker.SnapshotAt(4)
+	snapshot, err := tracker.SnapshotAt(3)
 	if err != nil {
 		t.Fatalf("clip geometry should fit after Q releases the previous active copy: %v", err)
 	}
 	defer tracker.ReleaseSnapshot(snapshot)
-	if len(tracker.stack) != 1 {
-		t.Fatalf("stack length = %d, want one final saved state", len(tracker.stack))
+	if len(tracker.stack) != 0 {
+		t.Fatalf("stack length = %d, want empty stack after Q", len(tracker.stack))
 	}
-	wantRetained := initialSegments * 2
-	if tracker.retainedSegments != wantRetained {
-		t.Fatalf("retained segments = %d, want %d", tracker.retainedSegments, wantRetained)
+	if tracker.retainedSegments != initialSegments {
+		t.Fatalf("retained segments = %d, want %d", tracker.retainedSegments, initialSegments)
 	}
 }
 
