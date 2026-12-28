@@ -1,3 +1,10 @@
+### 474. Compare indirect stream lengths against byte budgets as integers
+
+- Avoid float64 rounding when comparing a resolved PDF `/Length` against `MaxObjectBytes`: limits above 2^53 can round upward and admit a representable length that exceeds the configured integer budget.
+- After validating that the parsed number is a non-negative integral value below the int64 conversion boundary, compare its int64 value directly with the int64 budget.
+- Add a regression with a budget of 2^53+3 and a declared length of 2^53+4.
+- Status: implementation, regression test, and documentation committed; full repository tests remain unverified in the available environment.
+
 ### 473. Reject indirect stream lengths at the int64 float boundary
 
 - Harden indirect `/Length` resolution against float64 rounding of `math.MaxInt64` to 2^63: reject values at or above that unrepresentable integer boundary before returning a length to the stream parser.
