@@ -1,3 +1,10 @@
+### 412. Cover soft-mask Decode mapping and compressed streams
+
+- Add an end-to-end regression for reversed /Decode [1 0] mapping, verifying normalized sample conversion and alpha rounding.
+- Add an end-to-end FlateDecode soft-mask stream regression.
+- Keep decoded output constrained by the existing sample-byte budget lease and exact decoded-length check.
+- Status: tests committed; local execution remains blocked by the missing Go standard-library packages and damaged/unavailable build-cache artifacts reported by the user.
+
 ### 411. Enforce Image XObject soft-mask dictionary restrictions
 
 - Correct the prior milestone's mistaken treatment of /S: that key belongs to a transparency soft-mask dictionary, not the subsidiary Image XObject dictionary used by an image's /SMask.
