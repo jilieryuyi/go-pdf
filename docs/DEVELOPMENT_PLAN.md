@@ -42402,3 +42402,10 @@ and accepted values on LZW streams.
 - On panic before publication, remove the matching in-flight entry, publish a descriptive error to waiters, close the completion channel, and release any untransferred cache lease while preserving the original panic.
 - Add a regression proving the initiating caller still observes the panic and a concurrent waiter is unblocked.
 - Status: implementation, regression test, architecture note, and plan entry committed; Go 1.26 runtime verification pending CI.
+
+### 473. Make resolver panic waiter regression deterministic
+
+- Replace the fixed sleep in the cache-reservation panic regression with an observable context-check handshake.
+- Reacquire the resolver mutex after the waiter reaches its in-flight lookup, proving it has joined the published call before releasing the panicking producer.
+- Keep the regression bounded with an explicit timeout and preserve assertions for panic propagation, waiter release, cache emptiness, and in-flight cleanup.
+- Status: deterministic test and plan entry committed; Go 1.26 runtime verification pending.
