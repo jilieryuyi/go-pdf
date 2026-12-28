@@ -34,7 +34,7 @@ Foundation: IO, Limits, Errors, Diagnostics
 依赖只能由上层指向下层。Syntax 不得依赖渲染；渲染后端不得直接修改 PDF 对象；编辑通过对象模型和事务提交变更。
 
 ## 当前已落地的能力
-- Image XObject 支持 PDF 色键 `/Mask` 数组：按原始打包样本值（应用 `/Decode` 变换前）逐像素匹配所有分量区间，并原位将匹配像素 Alpha 设为 0；支持 1/2/4/8/16 位样本及间接数组引用，验证范围长度、整数边界和顺序。显式图像遮罩流仍未实现并明确报不支持。
+- Image XObject 支持 PDF 色键 `/Mask` 数组：按原始打包样本值（应用 `/Decode` 变换前）逐像素匹配所有分量区间，并原位将匹配像素 Alpha 设为 0；支持 1/2/4/8/16 位样本及间接数组引用，验证范围长度、整数边界和顺序。显式图像遮罩流（包括间接引用）目前仍未实现，明确返回 `ErrUnsupported`；若 `/Mask` 间接引用解析为非数组、非流对象，则返回 `ErrMalformedPDF`。
 - Image XObject 支持受限的 `/SMask` 灰度 Alpha 遮罩：解析间接图像流引用，要求遮罩与主图尺寸一致、色彩空间为 DeviceGray、位深为 8 或 16；应用遮罩 `/Decode` 映射后写入目标 RGBA Alpha 通道。遮罩解码复用解码字节预算、编码输入限制、引用深度/节点限制和取消检查。对于父图像为 DeviceGray、DeviceRGB 或 DeviceCMYK 的非空 `/Matte`，使用父图像原始打包样本和 `/Decode` 映射，在色彩转换与 8 位量化前按 `C = M + (C' - M) / α` 恢复颜色分量；Alpha 为零时将不可见 RGB 确定为黑色并避免除零。父图像同时存在 `/Mask` 色键与有效 `/SMask` 时，按规范由 `/SMask` 覆盖 `/Mask`，不先应用色键 Alpha。仍拒绝嵌套 `/Mask` 或 `/SMask`、`/ImageMask true` 及非灰度/不同尺寸软遮罩；Indexed 等非设备色彩空间的 Matte 暂不支持。
 - Image XObject 的 Indexed 色彩空间支持间接 Lookup Stream：先由有界引用解析器解析流对象，再按 `/hival` 与基础色彩空间计算精确调色板长度，使用过滤器解码预算限制输出并拒绝长度不匹配；调色板规范化后复用统一像素转换路径。
 - Combined DisplayList 的活动裁剪几何与保留快照分别受段数上限约束：活动几何限制当前裁剪栈大小；`q` 栈快照和命令快照按实际深拷贝生命周期共用保留副本预算，`Q` 恢复后释放对应栈快照额度。所有预算增量均在复制前使用减法边界检查，避免整数溢出。
