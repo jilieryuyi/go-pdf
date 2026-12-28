@@ -260,6 +260,31 @@ func TestBuildPageCombinedDisplayListIncludesImageXObjects(t *testing.T) {
 }
 
 
+func TestBuildPageCombinedDisplayListRestoresImageClipAfterGraphicsState(t *testing.T) {
+	data := imageInvocationPDFForTest("q 0 0 5 5 re W n /Im1 Do Q /Im1 Do")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 100)
+	if err != nil { t.Fatal(err) }
+	images := make([]display.Command, 0, 2)
+	for _, command := range list.Commands {
+		if command.Kind == display.KindImage {
+			images = append(images, command)
+		}
+	}
+	if len(images) != 2 {
+		t.Fatalf("image command count = %d, want 2", len(images))
+	}
+	if len(images[0].ActiveClips) != 1 {
+		t.Fatalf("first image active clip count = %d, want 1", len(images[0].ActiveClips))
+	}
+	if len(images[1].ActiveClips) != 0 {
+		t.Fatalf("second image active clip count = %d, want 0 after Q", len(images[1].ActiveClips))
+	}
+}
+
 func TestBuildPageCombinedDisplayListCarriesPathClipIntoImage(t *testing.T) {
 	data := imageInvocationPDFForTest("0 0 5 5 re W n /Im1 Do")
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
