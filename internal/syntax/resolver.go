@@ -229,7 +229,6 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 
 	var object IndirectObject
 	var cacheRelease func()
-	completed := false
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			if !completed {
@@ -858,7 +857,6 @@ retry:
 		delete(r.decodedObjectStreams, key)
 	}
 	r.mu.Unlock()
-	completed = true
 	if call.err != nil {
 		r.releaseDecodedObjectStream(key, call)
 		return nil, func(){}, call.err
@@ -879,22 +877,22 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 	r.mu.Lock()
 	call.refs--
 	last := call.refs == 0
+	releaseBudget := last && call.reserved
 	var releaseExternal func()
 	if last && r.decodedObjectStreams[key] == call { delete(r.decodedObjectStreams, key) }
-	if last && call.reserved {
+	if releaseBudget {
 		call.reserved = false
 		releaseExternal = call.releaseExternal
 		call.releaseExternal = nil
 	}
 	r.mu.Unlock()
-	if last && releaseExternal != nil {
+	if releaseBudget {
 		// The parent callback runs outside the mutex, but its panic must not
 		// leak the resolver's own aggregate decoded-byte reservation.
 		defer r.decodedObjectStreamBudget.release(r.opts.MaxDecodedObjectStreamBytes)
-		releaseExternal()
-	} else if last && call.reserved == false {
-		// The reservation may have been acquired without a parent callback.
-		r.decodedObjectStreamBudget.release(r.opts.MaxDecodedObjectStreamBytes)
+		if releaseExternal != nil {
+			releaseExternal()
+		}
 	}
 }
 
