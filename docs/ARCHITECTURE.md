@@ -2799,7 +2799,8 @@ the resolver attempts to load the compressed member.
 
 ### Compressed objects cannot use themselves as object-stream containers
 
-A type-2 XRef entry whose object number equals its `/ObjStm` container number
-would cause recursive resolution to wait on the same in-flight object call.
-The resolver rejects this self-reference before looking up or resolving the
-container, returning a malformed-reference error instead of deadlocking.
+A type-2 XRef entry cannot name its own object number as the `/ObjStm`
+container. The resolver gives this malformed self-reference an explicit
+diagnostic before the general check that requires every container to be a
+normal in-use object. This keeps the invalid relationship clear at the
+resolution boundary.
