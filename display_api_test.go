@@ -795,6 +795,26 @@ func TestApplyCombinedClipStateBoundsRetainedClipSnapshotsDuringReplay(t *testin
 	}
 }
 
+func TestApplyCombinedClipStateBoundsAccumulatedActiveClips(t *testing.T) {
+	triangle := []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		{Kind: PathClose},
+	}
+	pageClips := []PathPaint{
+		{Offset: 1, Clip: true, Segments: triangle},
+		{Offset: 2, Clip: true, Segments: triangle},
+	}
+	commands := []display.Command{{Kind: display.KindImage, ContentOffset: 10}}
+	if err := applyCombinedClipState(commands, nil, pageClips, 8, 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("accumulated active clips error = %v, want ErrResourceLimit", err)
+	}
+	if len(commands[0].ActiveClips) != 0 {
+		t.Fatalf("over-budget image was assigned %d active clips", len(commands[0].ActiveClips))
+	}
+}
+
 func TestApplyCombinedClipStateChargesGraphicsStackClipCopies(t *testing.T) {
 	triangle := []PathSegment{
 		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
