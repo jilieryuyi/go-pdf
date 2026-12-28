@@ -5496,3 +5496,11 @@ No source implementation is considered integrated merely because it appears in t
 - Add focused regression cases for nested dictionaries, open prefixes, and literal strings containing `>>`.
 - Keep the production path-display filters for non-painting `W n` paths in both generic conversion and recursive Form event merging.
 - Status: fixture helper and regression tests committed; Go runtime verification remains pending because this environment cannot run a checkout.
+
+### 347. Complete PDF lexical boundaries in Form test dictionary helper
+
+- Extend the nesting-aware root-dictionary scan to ignore PDF comments through end-of-line.
+- Ignore hexadecimal strings so embedded angle-bracket bytes cannot affect dictionary depth.
+- Preserve literal-string nesting and escaped-character handling.
+- Add regressions for comment text containing a fake dictionary close and hex strings containing encoded delimiter bytes.
+- Status: implementation and focused regression cases committed; runtime verification remains pending because this environment cannot resolve github.com for a Go checkout.
