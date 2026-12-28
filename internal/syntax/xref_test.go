@@ -126,20 +126,23 @@ func TestParseXRefStreamBasic(t *testing.T) {
 func TestParseXRefStreamFlateDecode(t *testing.T) {
 	var compressed bytes.Buffer
 	writer := zlib.NewWriter(&compressed)
-	_, _ = writer.Write([]byte{1, 0, 0, 0, 42, 0, 0})
+	_, _ = writer.Write([]byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 0, 0, 0})
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
 	raw := compressed.Bytes()
-	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\n", len(raw)))
+	src := []byte(fmt.Sprintf("1 0 obj << /Type /XRef /Size 2 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\n", len(raw)))
 	src = append(src, raw...)
 	src = append(src, []byte("\nendstream endobj")...)
 	got, err := ParseXRefStream(src, XRefOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if entry := got.Entries[0]; entry.Kind != XRefInUse || entry.Offset != 42 {
-		t.Fatalf("entry=%#v", entry)
+	if entry := got.Entries[0]; entry.Kind != XRefFree || entry.Generation != 65535 {
+		t.Fatalf("reserved entry=%#v", entry)
+	}
+	if entry := got.Entries[1]; entry.Kind != XRefInUse || entry.Offset != 0 {
+		t.Fatalf("stream object entry=%#v", entry)
 	}
 }
 
@@ -182,10 +185,10 @@ func TestParseXRefStreamRejectsCorruptFlateChecksum(t *testing.T) {
 }
 
 func TestParseXRefAtRecognizesXRefStream(t *testing.T) {
-	raw := []byte{1, 0, 0, 0, 42, 0, 0}
+	raw := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 0, 0, 9}
 	prefix := []byte("%PDF-1.7\n")
 	offset := len(prefix)
-	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d >> stream\n", len(raw)))
+	src := []byte(fmt.Sprintf("1 0 obj << /Type /XRef /Size 2 /W [1 4 2] /Length %d >> stream\n", len(raw)))
 	src = append(src, raw...)
 	src = append(src, []byte("\nendstream endobj")...)
 	data := append(prefix, src...)
@@ -193,8 +196,11 @@ func TestParseXRefAtRecognizesXRefStream(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if entry := got.Entries[0]; entry.Kind != XRefInUse || entry.Offset != 42 {
-		t.Fatalf("entry=%#v", entry)
+	if entry := got.Entries[0]; entry.Kind != XRefFree || entry.Generation != 65535 {
+		t.Fatalf("reserved entry=%#v", entry)
+	}
+	if entry := got.Entries[1]; entry.Kind != XRefInUse || entry.Offset != uint64(offset) {
+		t.Fatalf("stream object entry=%#v", entry)
 	}
 	if got.Offset != offset {
 		t.Fatalf("xref offset=%d, want %d", got.Offset, offset)
