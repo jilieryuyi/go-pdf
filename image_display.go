@@ -56,6 +56,12 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 	}
 	usedPixelBytes := int64(0)
 	invocations, err := d.TracePageImageXObjectInvocations(pageIndex, contentOpts)
+	// Tracing is not context-aware. Recheck immediately afterward so a
+	// cancellation during parsing is not hidden by a trace error or an empty
+	// invocation list.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
 	if err != nil {
 		return nil, err
 	}

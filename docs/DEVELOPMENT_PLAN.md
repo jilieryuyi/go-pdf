@@ -1,3 +1,10 @@
+### 367. Recheck page-image cancellation after non-cancellable tracing
+
+- Recheck the request context immediately after page XObject invocation tracing, which does not accept a context.
+- Ensure cancellation during tracing takes precedence over a trace error or an empty invocation result.
+- Add a deterministic context test that cancels on the post-trace check.
+- Status: implementation, regression test, and architecture note committed; runtime Go verification unavailable in the remote editing environment.
+
 ### 366. Stop canceled page-image display builds before content tracing
 
 - Check the context immediately after nil validation and before content-stream tracing, so pre-canceled image DisplayList requests do not parse page contents or allocate invocation state.

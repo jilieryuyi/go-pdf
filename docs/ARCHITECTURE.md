@@ -2076,3 +2076,8 @@ callers with arbitrary slices should use the defensive-copy constructor.
 Page-level image DisplayList construction checks its context before tracing page
 content. A pre-canceled request therefore returns the context error without
 parsing content streams or allocating the image-invocation list.
+
+
+Page image DisplayList construction rechecks cancellation after its synchronous,
+non-context-aware XObject invocation trace. This prevents cancellation during
+that phase from being hidden by a trace error or an empty result.
