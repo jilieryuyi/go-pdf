@@ -5267,3 +5267,11 @@ No source implementation is considered integrated merely because it appears in t
 - Add an internal child-Form parser that resolves names through the parent Form's private /Resources scope and applies PDF resource inheritance.
 - Add a nested-Form fixture proving that a child Form resolves and parses through its parent's resource dictionary.
 - Status: shared stream parser, child-Form parsing primitive, focused regression test, and architecture documentation committed; runtime Go verification pending.
+
+
+### 322. Correct Form budget classification and matrix overflow regression
+
+- Reject unfiltered Form streams whose already-decoded bytes exceed MaxDecodedBytes before copying.
+- Preserve the resource-limit error classification at the Form parsing boundary.
+- Correct the matrix regression fixture to compose a finite large caller matrix with a scale of two, producing a real floating-point overflow rather than multiplying by identity.
+- Status: source and regression fixture committed; runtime Go verification pending.

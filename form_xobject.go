@@ -171,6 +171,12 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 	if err != nil {
 		return nil, classifyContentDecodeError(op, err)
 	}
+	// An unfiltered stream is already its decoded representation. Check this
+	// before copying it so the Form API reports a resource limit directly and
+	// does not depend on downstream decoder error wrapping.
+	if len(filters) == 0 && int64(len(stream.Data)) > maxDecoded {
+		return nil, wrapError(ErrResourceLimit, "content", op, fmt.Errorf("%w: input exceeds decoded-byte budget %d", content.ErrDecodedByteLimit, maxDecoded))
+	}
 	decoded, err := content.DecodeWithBudget(stream.Data, filters, maxDecoded, func(n int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", n)
 	})

@@ -83,7 +83,7 @@ func TestFormXObjectTraceInvocationsRejectsMalformedStateAndLimits(t *testing.T)
 }
 
 func TestFormXObjectTraceInvocationsRejectsNonFiniteMatrices(t *testing.T) {
-	form := &FormXObject{Matrix: geometry.Identity()}
+	form := &FormXObject{Matrix: geometry.Matrix{A: 2, D: 2}}
 	if _, err := form.TraceInvocations(geometry.Matrix{A: 1e308, D: 1e308}, 1); err == nil {
 		t.Fatal("expected overflowing matrix composition to fail")
 	}
