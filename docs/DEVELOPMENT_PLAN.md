@@ -1,3 +1,10 @@
+### 385. Prevent integer overflow in DisplayList geometry accounting
+
+- Centralize contour-edge counting and use saturating integer addition for flattened paths, DisplayList contours, and clip-region snapshots.
+- Treat negative intermediate counts and arithmetic overflow as the maximum integer so the existing resource-budget checks reject the geometry instead of undercounting it.
+- Add boundary regressions for exact maximum, overflow, negative inputs, and implicit contour closure.
+- Status: implementation, regression tests, and architecture note committed; runtime Go verification is not available in the remote GitHub editing environment.
+
 ### 384. Apply one default segment ceiling across combined DisplayList builders
 
 - Resolve the combined page-list default once (65,536 segments) and pass the same effective limit to path, text, Form path, Form image clip-state, and Form text builders.
