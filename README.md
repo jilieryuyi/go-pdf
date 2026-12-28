@@ -72,8 +72,7 @@ these APIs resolve the XRef/trailer, Catalog, and Page Tree and expose inherited
 MediaBox, CropBox, and Rotate values through `Page`. Content-stream execution and general resource decoding remain partial. A named
 page Image XObject can be decoded to bounded RGBA pixels for supported filters
 and device/Indexed color spaces, including color-key `/Mask` transparency and
-8/16-bit DeviceGray `/SMask` alpha images; explicit mask streams, `/Matte`, and
-luminosity masks remain unsupported. Image placement and
+8/16-bit DeviceGray `/SMask` alpha images; explicit mask streams and non-null `/Matte` remain unsupported. Image placement and
 DisplayList emission are not yet implemented. Document modification is not yet implemented.
 
 ## Development
