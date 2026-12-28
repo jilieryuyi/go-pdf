@@ -77,7 +77,16 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 		formInitialClips := append(cloneClipRegions(inherited), formBBox)
 		inheritedDisplayClips, err := displayClipRegionsFromPathClips(inherited, 0.1, 1<<16)
 		if err != nil { return err }
+		// BuildFormTextDisplayList resolves fonts through Document methods
+		// that acquire the read lock themselves. Drop this traversal's read
+		// lock around that call to avoid recursive RWMutex read-lock deadlocks
+		// when a writer is waiting.
+		d.mu.RUnlock()
 		local, err := d.BuildFormTextDisplayList(form, caller, opts, expansion, maxSegments)
+		d.mu.RLock()
+		if d.closed {
+			return &Error{Code: ErrClosed, Stage: "display", Op: "BuildPageFormTextDisplayList", Offset: -1, Object: -1, Page: pageIndex}
+		}
 		if err != nil { return err }
 		invocations, err := form.TraceInvocations(caller, opts.Content.MaxGraphicsStateDepth)
 		if err != nil { return err }
