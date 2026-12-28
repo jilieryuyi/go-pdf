@@ -173,3 +173,42 @@ func TestParseXRefStreamRejectsIndexBeyondSize(t *testing.T) {
 		t.Fatal("expected /Index range beyond /Size to be rejected")
 	}
 }
+
+
+func TestParseXRefTableRejectsEntriesBeyondTrailerSize(t *testing.T) {
+	cases := []struct {
+		name string
+		src  string
+	}{
+		{
+			name: "first object outside empty namespace",
+			src:  "xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 0 >>",
+		},
+		{
+			name: "subsection starts at size",
+			src:  "xref\\n0 1\\n0000000000 65535 f\\n1 1\\n0000000001 00000 n\\ntrailer << /Size 1 >>",
+		},
+		{
+			name: "invalid fractional size",
+			src:  "xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1.5 >>",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := ParseXRefTable([]byte(tc.src), XRefOptions{}); err == nil {
+				t.Fatal("expected classic xref /Size validation error")
+			}
+		})
+	}
+}
+
+func TestParseXRefTableAcceptsEntriesWithinTrailerSize(t *testing.T) {
+	src := []byte("xref\\n0 2\\n0000000000 65535 f\\n0000000001 00000 n\\ntrailer << /Size 2 >>")
+	got, err := ParseXRefTable(src, XRefOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Entries) != 2 {
+		t.Fatalf("entry count = %d, want 2", len(got.Entries))
+	}
+}

@@ -2594,3 +2594,12 @@ from assigning multiple conflicting records to one object identity.
 XRef stream /Index ranges must also end at or before the stream's /Size value.
 Checking this before decoding/materializing entries prevents malformed metadata
 from introducing object numbers outside the declared cross-reference namespace.
+
+
+## Classic XRef table namespace integrity
+
+When a classic trailer supplies /Size, every subsection object number must be
+strictly below that declared namespace bound. A malformed, fractional, negative,
+or oversized /Size is rejected, as is any table entry at or beyond /Size. The
+low-level table parser keeps /Size optional for compatibility with callers that
+intentionally parse partial table fragments.

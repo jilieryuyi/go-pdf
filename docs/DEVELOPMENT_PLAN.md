@@ -1,3 +1,11 @@
+### 454. Bound classic XRef table entries by trailer /Size
+
+- Validate a supplied classic trailer /Size as a non-negative integer within the supported object-number range.
+- Reject subsection entries whose object numbers are greater than or equal to /Size, matching the namespace bound already enforced for XRef streams.
+- Preserve parsing of partial classic table fragments that omit /Size.
+- Add malformed-boundary and valid-in-range regression tests.
+- Status: implementation, regression tests, and architecture documentation committed; runtime Go verification pending.
+
 ### 453. Bound XRef stream /Index ranges by /Size
 
 - Validate every /Index half-open range against /Size, in addition to the uint32 object-number limit.

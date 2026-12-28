@@ -249,6 +249,22 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 				return XRefTable{}, fmt.Errorf("trailer at byte %d must be a dictionary", tok.Offset)
 			}
 			result.Trailer = trailer
+			// When /Size is present, every classic-table object number must
+			// belong to the declared cross-reference namespace. Keep the key
+			// optional here for compatibility with callers parsing partial
+			// table fragments, but reject malformed values and out-of-range
+			// subsection records.
+			if rawSize, exists := trailer["Size"]; exists {
+				size, ok := rawSize.(Number)
+				if !ok || size < 0 || math.Trunc(float64(size)) != float64(size) || size > math.MaxUint32 {
+					return XRefTable{}, fmt.Errorf("invalid trailer /Size")
+				}
+				for objectNumber := range result.Entries {
+					if uint64(objectNumber) >= uint64(size) {
+						return XRefTable{}, fmt.Errorf("xref object number %d exceeds trailer /Size %d", objectNumber, uint64(size))
+					}
+				}
+			}
 			return result, nil
 		}
 		if !isIntegerToken(tok) || tok.Number < 0 || tok.Number > math.MaxUint32 {
