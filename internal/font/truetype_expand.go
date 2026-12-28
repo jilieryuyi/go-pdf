@@ -77,7 +77,7 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 	s.active[gid] = true
 	defer delete(s.active, gid)
 
-		pointCount, compositeGlyph, preflightErr := trueTypeSimpleGlyphPointCount(s.sfnt, s.loca, gid, TrueTypeGlyphOptions{
+	pointCount, compositeGlyph, preflightErr := trueTypeSimpleGlyphPointCount(s.sfnt, s.loca, gid, TrueTypeGlyphOptions{
 		MaxGlyphBytes: s.opts.MaxGlyphBytes, MaxPoints: s.opts.MaxPoints, MaxContours: s.opts.MaxContours,
 	})
 	if preflightErr != nil { return nil, preflightErr }
