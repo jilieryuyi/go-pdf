@@ -1,3 +1,7 @@
+### Conservative scan-bound verification
+
+The image scan envelope is regression-checked against direct inverse sampling for fractional scaling and translation, rotation, shear, reflection, negative scaling, and combined affine transforms. The test asserts that every tile pixel whose inverse sample lies inside the image is included in the bounded scan range. Non-finite transformed corners are rejected before raster writes. A benchmark covers a small image placed inside a larger tile to make the avoided full-tile scan cost observable.
+
 ### Image raster scan bounds
 
 Before scanning a tile, the image rasterizer transforms the four image-edge corners and computes a conservative target-space axis-aligned envelope. It intersects that envelope with the tile's pixel-center domain and scans only the resulting tile-local range, expanded by one pixel to avoid excluding boundary samples due to floating-point rounding. The inverse image transform remains the authoritative per-sample coverage test, so the envelope is safe for rotated and sheared images. A disjoint envelope returns without modifying the destination tile.
