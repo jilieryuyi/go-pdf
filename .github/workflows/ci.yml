@@ -53,6 +53,11 @@ jobs:
         shell: bash
         run: |
           go test ./...
+      - name: Go race tests (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          go test -race ./... -timeout=60s
       - name: Fuzz stroke dash segmentation (Linux)
         if: matrix.os == 'ubuntu-latest'
         shell: bash
