@@ -5353,3 +5353,11 @@ No source implementation is considered integrated merely because it appears in t
 - Verify root and nested Form commands survive combined-list assembly and retain page-invocation ordering metadata.
 - Keep Form-local image/text expansion and ordinary ancestor path clipping across nested Do boundaries as explicit remaining work.
 - Status: implementation and focused integration regression committed; runtime Go verification pending.
+
+
+### 332. Resolve duplicate Form path method declarations
+
+- Keep the public `FormXObject.TracePaths` and `BuildPathDisplayList` declarations in `form_path_display.go` as the single API definitions.
+- Retain the recursive implementation's private `tracePathsWithClips` helper for ancestor BBox clip propagation.
+- Delegate the public TracePaths method to that helper with an empty inherited clip stack, so single-Form and recursive Form paths share one implementation.
+- Status: duplicate declarations removed and source-level declaration count checked; Go build/test verification pending.
