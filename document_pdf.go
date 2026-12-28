@@ -187,7 +187,16 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Keep the resolver locally owned until pdfState is published. Several
+	// validation steps below can fail after the resolver has retained cached
+	// objects and their budget leases; Document.Close cannot release those
+	// resources until the resolver is attached to pdfState.
+	var objects *syntax.ObjectResolver
 	fail := func(err error) (*Document, error) {
+		if objects != nil {
+			_ = objects.Close()
+			objects = nil
+		}
 		_ = doc.Close()
 		return nil, err
 	}
@@ -213,7 +222,7 @@ func OpenPDF(r io.ReaderAt, size int64, opts OpenOptions) (*Document, error) {
 	if err != nil {
 		return fail(classifyOpenPDFParseError("xref", "OpenPDF", err))
 	}
-	objects, err := syntax.NewObjectResolver(r, size, xref, syntax.ResolverOptions{
+	objects, err = syntax.NewObjectResolver(r, size, xref, syntax.ResolverOptions{
 		Parser: syntax.ParserOptions{
 			MaxDepth: opts.Limits.normalized().MaxRecursionDepth,
 			MaxObjects: int(minInt64(opts.Limits.normalized().MaxObjects, int64(maxIntValue()))),
