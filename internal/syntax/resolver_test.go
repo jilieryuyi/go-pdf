@@ -863,6 +863,53 @@ func TestDecodedObjectStreamConcurrentUsersShareReservation(t *testing.T) {
 }
 
 
+func TestObjectResolverClosePreservesActiveDecodedObjectStreamLeases(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := Reference{ObjectNumber: 17}
+	stream := Stream{Data: []byte("payload")}
+	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close with active decoded stream consumers: %v", err)
+	}
+	assertBudget := func(want int64) {
+		t.Helper()
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		got := resolver.decodedObjectStreamBudget.used
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		if got != want {
+			t.Fatalf("decoded budget = %d, want %d", got, want)
+		}
+	}
+	assertBudget(8)
+
+	releaseFirst()
+	assertBudget(8)
+	releaseSecond()
+	assertBudget(0)
+
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after final release = %d, want 0", remainingCalls)
+	}
+}
+
+
 func TestNewObjectResolverDefaultsAggregateDecodedBudgetToPerStreamLimit(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
