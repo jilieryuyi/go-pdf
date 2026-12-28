@@ -9,8 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"testing"
 	"sync"
+	"testing"
 )
 
 func TestDecodeASCIIHex(t *testing.T) {
