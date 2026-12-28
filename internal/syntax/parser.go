@@ -200,7 +200,14 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 		if lengthNumber < 0 || math.Trunc(float64(lengthNumber)) != float64(lengthNumber) {
 			return IndirectObject{}, fmt.Errorf("stream /Length must resolve to a non-negative integer at byte %d", next.Offset)
 		}
-		if float64(lengthNumber) > float64(p.opts.MaxStreamBytes) {
+		numericLength := float64(lengthNumber)
+		maxInt := int(^uint(0) >> 1)
+		if numericLength >= float64(maxInt) {
+			return IndirectObject{}, fmt.Errorf("stream data truncated at byte %d", next.Offset)
+		}
+		// PDF numbers are float64-backed, but stream limits are integer byte
+		// budgets. Compare only after proving the value is safely convertible.
+		if int64(lengthNumber) > int64(p.opts.MaxStreamBytes) {
 			return IndirectObject{}, fmt.Errorf("%w: stream length exceeds limit %d at byte %d", ErrResourceLimit, p.opts.MaxStreamBytes, next.Offset)
 		}
 		// Consume the stream keyword, then require the EOL that introduces data.
@@ -219,9 +226,7 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 		// Check the source window before converting the PDF number to int.
 		// float64(MaxInt) rounds up on 64-bit platforms, so a direct int
 		// conversion at that boundary can wrap to a negative value.
-		maxInt := int(^uint(0) >> 1)
-		numericLength := float64(lengthNumber)
-		if numericLength >= float64(maxInt) || numericLength > float64(len(data)-dataStart) {
+		if numericLength > float64(len(data)-dataStart) {
 			return IndirectObject{}, fmt.Errorf("stream data truncated at byte %d", dataStart)
 		}
 		length := int(numericLength)
