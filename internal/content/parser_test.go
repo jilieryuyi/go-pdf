@@ -105,3 +105,37 @@ func TestParseEnforcesTotalObjectBudget(t *testing.T) {
 		t.Fatal("expected total content object budget error")
 	}
 }
+
+func TestParseCountsDictionaryKeysAgainstTotalObjectBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		maxObjects int
+	}{
+		{name: "nested dictionary", input: "<< /A 1 >> DP", maxObjects: 2},
+		{name: "inline image dictionary", input: "BI /W 1 ID\nEI", maxObjects: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := Parse([]byte(tc.input), Options{MaxObjects: tc.maxObjects}); err == nil {
+				t.Fatalf("Parse(%q) succeeded with MaxObjects=%d; dictionary key must consume the object budget", tc.input, tc.maxObjects)
+			}
+		})
+	}
+}
+
+func TestParseAcceptsDictionaryAtExactTotalObjectBudget(t *testing.T) {
+	operations, err := Parse([]byte("<< /A 1 >> DP"), Options{MaxObjects: 3})
+	if err != nil {
+		t.Fatalf("Parse at exact dictionary object budget: %v", err)
+	}
+	if len(operations) != 1 || operations[0].Name != "DP" {
+		t.Fatalf("operations = %#v", operations)
+	}
+	inline, err := Parse([]byte("BI /W 1 ID\nEI"), Options{MaxObjects: 2})
+	if err != nil {
+		t.Fatalf("inline image at exact object budget: %v", err)
+	}
+	if len(inline) != 1 || inline[0].Name != "BI" {
+		t.Fatalf("inline image operations = %#v", inline)
+	}
+}
