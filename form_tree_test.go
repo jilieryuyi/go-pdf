@@ -84,87 +84,44 @@ func TestTracePageXObjectTreeRejectsNegativeDecodedBudgetBeforeTracing(t *testin
 
 func TestTracePageXObjectTreePreservesAllAncestorFormClips(t *testing.T) {
 	objects := [][]byte{
-		[]byte("1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
-endobj
-"),
-		[]byte("2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 20 20] /Resources << /XObject << /Outer 4 0 R >> >> >>
-endobj
-"),
-		[]byte("3 0 obj
-<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>
-endobj
-"),
+		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+		[]byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 20 20] /Resources << /XObject << /Outer 4 0 R >> >> >>\nendobj\n"),
+		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>\nendobj\n"),
 	}
 	outerPayload := []byte("/Inner Do")
 	outer := bytes.NewBuffer(nil)
-	fmt.Fprintf(outer, "4 0 obj
-<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >> /Length %d >>
-stream
-", len(outerPayload))
+	fmt.Fprintf(outer, "4 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >> /Length %d >>\nstream\n", len(outerPayload))
 	outer.Write(outerPayload)
-	outer.WriteString("
-endstream
-endobj
-")
+	outer.WriteString("\nendstream\nendobj\n")
 	pagePayload := []byte("/Outer Do")
 	page := bytes.NewBuffer(nil)
-	fmt.Fprintf(page, "5 0 obj
-<< /Length %d >>
-stream
-", len(pagePayload))
+	fmt.Fprintf(page, "5 0 obj\n<< /Length %d >>\nstream\n", len(pagePayload))
 	page.Write(pagePayload)
-	page.WriteString("
-endstream
-endobj
-")
+	page.WriteString("\nendstream\nendobj\n")
 	innerPayload := []byte("/Leaf Do")
 	inner := bytes.NewBuffer(nil)
-	fmt.Fprintf(inner, "6 0 obj
-<< /Type /XObject /Subtype /Form /BBox [1 1 4 4] /Matrix [2 0 0 2 5 6] /Resources << /XObject << /Leaf 7 0 R >> >> /Length %d >>
-stream
-", len(innerPayload))
+	fmt.Fprintf(inner, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [1 1 4 4] /Matrix [2 0 0 2 5 6] /Resources << /XObject << /Leaf 7 0 R >> >> /Length %d >>\nstream\n", len(innerPayload))
 	inner.Write(innerPayload)
-	inner.WriteString("
-endstream
-endobj
-")
-	leaf := []byte("7 0 obj
-<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 3 >>
-stream
-")
+	inner.WriteString("\nendstream\nendobj\n")
+	leaf := []byte("7 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 3 >>\nstream\n")
 	leaf = append(leaf, 1, 2, 3)
-	leaf = append(leaf, []byte("
-endstream
-endobj
-")...)
+	leaf = append(leaf, []byte("\nendstream\nendobj\n")...)
 	objects = append(objects, outer.Bytes(), page.Bytes(), inner.Bytes(), leaf)
 
 	var data bytes.Buffer
-	data.WriteString("%PDF-1.7
-")
+	data.WriteString("%PDF-1.7\n")
 	offsets := make([]int, len(objects)+1)
 	for i, object := range objects {
 		offsets[i+1] = data.Len()
 		data.Write(object)
 	}
 	xrefOffset := data.Len()
-	fmt.Fprintf(&data, "xref
-0 %d
-", len(offsets))
-	data.WriteString("0000000000 65535 f 
-")
+	fmt.Fprintf(&data, "xref\n0 %d\n", len(offsets))
+	data.WriteString("0000000000 65535 f \n")
 	for i := 1; i < len(offsets); i++ {
-		fmt.Fprintf(&data, "%010d 00000 n 
-", offsets[i])
+		fmt.Fprintf(&data, "%010d 00000 n \n", offsets[i])
 	}
-	fmt.Fprintf(&data, "trailer
-<< /Size %d /Root 1 0 R >>
-startxref
-%d
-%%%%EOF
-", len(offsets), xrefOffset)
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), xrefOffset)
 
 	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
 	if err != nil {
