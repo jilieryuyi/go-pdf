@@ -267,8 +267,10 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 		} else {
 			object, resolveErr = r.readCompressedObject(ctx, ref, entry)
 		}
+	case entry.Kind == XRefFree:
+		resolveErr = fmt.Errorf("object %d is free in xref at generation %d (reference generation %d is stale)", ref.ObjectNumber, entry.Generation, ref.Generation)
 	case entry.Kind != XRefInUse:
-		resolveErr = fmt.Errorf("object %d is free in xref", ref.ObjectNumber)
+		resolveErr = fmt.Errorf("object %d has unsupported xref entry kind %d", ref.ObjectNumber, entry.Kind)
 	case entry.Generation != ref.Generation:
 		resolveErr = fmt.Errorf("object %d generation mismatch: xref=%d reference=%d", ref.ObjectNumber, entry.Generation, ref.Generation)
 	case entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 || entry.Offset > uint64(^uint(0)>>1):
