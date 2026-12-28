@@ -18,10 +18,10 @@ func formImageContextError(ctx context.Context, err error) error {
 }
 
 // BuildPageFormImageDisplayListContext recursively emits Image XObjects
-// invoked from page-level and nested Form XObjects. Form /BBox clips are
-// captured in page user space from outermost to innermost. Ordinary path
-// clipping operators inside Form streams are not yet included by this
-// image-only builder.
+// invoked from page-level and nested Form XObjects. Form /BBox clips and
+// completed Form-local W/W* path clips are captured in page user space from
+// outermost to innermost and attached to each image at its invocation offset.
+// Page-level clipping is replayed separately by the combined DisplayList API.
 func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context"))
