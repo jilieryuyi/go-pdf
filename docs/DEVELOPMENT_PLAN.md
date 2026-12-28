@@ -42485,3 +42485,10 @@ and accepted values on LZW streams.
 - Add a bounded-time resolver regression for this malformed relationship.
 - The existing container-kind validation already rejected this relationship; this task makes the invariant explicit and diagnostic rather than claiming a previously accepted deadlock path.
 - Status: explicit guard, regression test, architecture documentation, and plan clarification committed; local Go 1.26 execution remains pending.
+
+### 484. Lock hybrid XRef table-versus-stream precedence
+
+- Add a hybrid-reference regression where the classic table and its `/XRefStm` supplement both define the same object number with conflicting entry kinds.
+- Verify the classic table entry remains authoritative within that revision, while supplemental-only compressed entries continue to be imported.
+- This records the PDF hybrid-reference lookup precedence and protects the merge behavior from accidental reversal.
+- Status: regression test committed; local Go 1.26 execution remains pending.
