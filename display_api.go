@@ -469,7 +469,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	retainedClipSegments := 0
 	reserveSnapshot := func(regions []display.ClipRegion) error {
 		count := displayClipRegionsSegmentCount(regions)
-		if !clipSegmentBudgetFits(activeClipSegments, retainedClipSegments, count, clipSegmentLimit) {
+		if !clipSegmentBudgetFits(0, retainedClipSegments, count, clipSegmentLimit) {
 			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
 				fmt.Errorf("active clipping geometry and retained snapshots exceed segment limit %d", clipSegmentLimit))
 		}
@@ -481,7 +481,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	}
 	appendActiveClip := func(region display.ClipRegion) error {
 		count := displayClipRegionsSegmentCount([]display.ClipRegion{region})
-		if !clipSegmentBudgetFits(activeClipSegments, retainedClipSegments, count, clipSegmentLimit) {
+		if count < 0 || count > clipSegmentLimit-activeClipSegments {
 			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
 				fmt.Errorf("active clipping geometry and retained snapshots exceed segment limit %d", clipSegmentLimit))
 		}
