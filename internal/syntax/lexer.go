@@ -122,7 +122,15 @@ func (l *Lexer) literalString() ([]byte,error) {
 			depth++; out=append(out,c)
 		case ')':
 			depth--
-			if depth==0 { return out,nil }
+			if depth==0 {
+				// The closing delimiter is part of the source token too. Check
+				// before returning so empty strings and boundary-sized strings
+				// cannot bypass MaxTokenBytes.
+				if l.pos-start>l.opts.MaxTokenBytes {
+					return nil,fmt.Errorf("literal string exceeds token limit at byte %d",start)
+				}
+				return out,nil
+			}
 			out=append(out,c)
 		case '\\':
 			if l.pos>=len(l.data) { return nil,fmt.Errorf("unterminated escape in literal string at byte %d",start) }
