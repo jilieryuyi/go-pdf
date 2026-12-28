@@ -50,12 +50,15 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 			word := string(token.Raw)
 			switch word {
 			case "true":
+				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands = append(operands, syntax.Boolean(true))
 			case "false":
+				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands = append(operands, syntax.Boolean(false))
 			case "null":
+				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands = append(operands, syntax.Null{})
 			case "BI":
@@ -74,9 +77,9 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 				operands = nil
 			}
 		default:
+			if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 			value, err := p.value(token, 0)
 			if err != nil { return nil, err }
-			if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d", opts.MaxOperands) }
 			operands = append(operands, value)
 		}
 	}
