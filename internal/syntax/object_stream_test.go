@@ -357,7 +357,7 @@ func TestObjectResolverValidatesObjectStreamMetadataBeforeDecode(t *testing.T) {
 	if streamStart < 0 {
 		t.Fatal("object stream marker not found")
 	}
-	data[streamStart+len("stream\\n")] ^= 0xff
+	data[streamStart+len("stream\n")] ^= 0xff
 
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{})
 	if err != nil {
