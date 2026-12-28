@@ -42623,3 +42623,10 @@ and accepted values on LZW streams.
 - Ensure references cannot resolve a Free tombstone, and report both the tombstone and reference generations for stale-reference diagnostics.
 - Add boundary and stale-reference regressions; document generation ownership.
 - Status: resolver diagnostics, boundary regression, architecture documentation, and plan entry committed; local Go execution pending.
+
+### 492. Reject empty ranges for unrequested object-stream members
+
+- Validate every object-stream member offset against the decoded data region, requiring each offset to identify a non-empty member range.
+- Reject a final member whose offset equals the end of the decoded payload even when the current XRef lookup requests an earlier valid member.
+- Add a regression proving malformed trailing members cannot be hidden by resolving a different member.
+- Status: parser guard, regression test, architecture note, and plan entry committed; runtime Go verification pending.
