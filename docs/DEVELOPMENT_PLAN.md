@@ -1,3 +1,10 @@
+### 379. Fuzz bounded object-stream decoding
+
+- Add a dedicated fuzz target for the object-stream decode boundary, complementing the existing decoded-header/member parser fuzz target.
+- Exercise unfiltered bytes, FlateDecode input, unsupported filters, and invalid DecodeParms/Filter combinations.
+- Cap encoded input and decoded output at 64 KiB to keep malformed-input exploration resource-bounded.
+- Status: fuzz target and architecture documentation committed; runtime fuzzing is not claimed in this remote editing session.
+
 ### 373. ASCII85 whitespace validation
 
 ASCII85 accepts only horizontal tab, line feed, form feed, carriage return,
