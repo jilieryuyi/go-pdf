@@ -914,6 +914,22 @@ func TestDisplayClipRegionsSegmentCountIncludesClosedEdges(t *testing.T) {
 	}
 }
 
+func TestConsumeTextDisplayGeometryBudgetAggregatesGlyphAndClipGeometry(t *testing.T) {
+	usedClip, err := consumeTextDisplayGeometryBudget(0, 0, 6, 10)
+	if err != nil || usedClip != 0 { t.Fatalf("glyph allocation = (%d, %v), want (0, nil)", usedClip, err) }
+	usedClip, err = consumeTextDisplayGeometryBudget(6, usedClip, 4, 10)
+	if err != nil || usedClip != 4 { t.Fatalf("clip allocation at exact aggregate budget = (%d, %v), want (4, nil)", usedClip, err) }
+	if _, err := consumeTextDisplayGeometryBudget(6, usedClip, 1, 10); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-over aggregate geometry error = %v, want ErrResourceLimit", err)
+	}
+	if _, err := consumeTextDisplayGeometryBudget(7, 0, 4, 10); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("combined glyph/clip geometry over budget error = %v, want ErrResourceLimit", err)
+	}
+	if _, err := consumeTextDisplayGeometryBudget(-1, 0, 1, 10); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative retained geometry error = %v, want ErrInvalidInput", err)
+	}
+}
+
 func TestConsumeFormGlyphSegmentBudgetSharesLimitAcrossNestedForms(t *testing.T) {
 	used, err := consumeFormGlyphSegmentBudget(0, 3, 5)
 	if err != nil { t.Fatalf("first Form allocation: %v", err) }
