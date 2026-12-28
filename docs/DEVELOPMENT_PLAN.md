@@ -5298,3 +5298,12 @@ No source implementation is considered integrated merely because it appears in t
 - Stop mutating serialized PDF bytes after xref offsets and startxref have been generated.
 - Add a fixture helper that accepts the complete child XObject object bytes, so the child Form is present when object offsets and xref entries are built.
 - Status: fixture repair committed; runtime Go verification pending.
+
+
+### 326. Preserve Form invocation BBox clips in recursive XObject traces
+
+- Extend each recursive XObject invocation record with the enclosing Form's /BBox and the fixed invocation-time transform that maps the BBox into caller user space.
+- Propagate the clip context independently of later Form-local CTM changes; page-root invocations carry an empty clip and identity transform.
+- Reject negative decoded-byte budgets before starting page-content tracing.
+- Add regression coverage for nested image clip metadata, root clip defaults, and invalid budget classification.
+- Status: implementation, regression tests, and documentation committed. Runtime Go test/race/vet verification remains pending.
