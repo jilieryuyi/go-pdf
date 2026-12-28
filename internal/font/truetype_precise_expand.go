@@ -177,10 +177,10 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 		s.totalComponents++
 		child,err:=s.expand(component.GlyphID,depth+1)
 		if err!=nil { return nil,fmt.Errorf("expand precise component %d (GID %d) of glyph %d: %w",index,component.GlyphID,gid,err) }
-		placed,err:=placeTrueTypePreciseComponent(result.Points,child.Points,component)
+		if len(child.Points)>s.opts.MaxPoints-len(result.Points) { return nil,fmt.Errorf("TrueType precise glyph exceeds point limit %d",s.opts.MaxPoints) }
+		base:=len(result.Points)
+		result.Points,err=appendTrueTypePreciseComponentPoints(result.Points,child.Points,component)
 		if err!=nil { return nil,fmt.Errorf("place precise component %d (GID %d) of glyph %d: %w",index,component.GlyphID,gid,err) }
-		if len(placed)>s.opts.MaxPoints-len(result.Points) { return nil,fmt.Errorf("TrueType precise glyph exceeds point limit %d",s.opts.MaxPoints) }
-		base:=len(result.Points); result.Points=append(result.Points,placed...)
 		for _,end:=range child.ContourEnds {
 			absolute:=base+int(end)
 			if absolute>math.MaxUint16 { return nil,fmt.Errorf("TrueType precise contour endpoint exceeds uint16") }
@@ -210,6 +210,31 @@ func validateTrueTypePreciseGlyphBounds(glyph *TrueTypePreciseGlyph) error {
 		}
 	}
 	return nil
+}
+
+// appendTrueTypePreciseComponentPoints writes transformed points directly
+// into dst, avoiding component-sized transformed and placed scratch slices.
+func appendTrueTypePreciseComponentPoints(dst, child []TrueTypePreciseGlyphPoint, component TrueTypeCompositeComponent) ([]TrueTypePreciseGlyphPoint, error) {
+	if len(child) == 0 { return dst, nil }
+	dx,dy:=0.0,0.0
+	if component.ArgsAreXY {
+		dx,dy=trueTypeComponentXYOffset(component)
+	} else {
+		pi,ci:=int(component.ParentPoint),int(component.ComponentPoint)
+		if pi>=len(dst)||ci>=len(child) { return nil,fmt.Errorf("point-matching indices parent=%d child=%d exceed available points %d/%d",pi,ci,len(dst),len(child)) }
+		p:=child[ci]
+		x:=p.X*component.XX+p.Y*component.XY
+		y:=p.X*component.YX+p.Y*component.YY
+		if !isFiniteTrueType(x)||!isFiniteTrueType(y)||math.Abs(x)>1<<30||math.Abs(y)>1<<30 { return nil,fmt.Errorf("component transform produced an invalid or excessive coordinate") }
+		dx=dst[pi].X-x; dy=dst[pi].Y-y
+	}
+	for i,p:=range child {
+		x:=p.X*component.XX+p.Y*component.XY+dx
+		y:=p.X*component.YX+p.Y*component.YY+dy
+		if !isFiniteTrueType(x)||!isFiniteTrueType(y)||math.Abs(x)>1<<30||math.Abs(y)>1<<30 { return nil,fmt.Errorf("placed point %d has invalid or excessive coordinate",i) }
+		dst=append(dst,TrueTypePreciseGlyphPoint{X:x,Y:y,OnCurve:p.OnCurve})
+	}
+	return dst,nil
 }
 
 func placeTrueTypePreciseComponent(parent,child []TrueTypePreciseGlyphPoint,component TrueTypeCompositeComponent) ([]TrueTypePreciseGlyphPoint,error) {
