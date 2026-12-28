@@ -624,8 +624,6 @@ func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream
 		name, ok := typeValue.(syntax.Name)
 		if !ok || string(name) != "XObject" { return fmt.Errorf("explicit /Mask /Type, when present, must be /XObject") }
 	}
-	imageMask, ok := dictionary["ImageMask"].(syntax.Boolean)
-	if !ok || !bool(imageMask) { return fmt.Errorf("explicit /Mask stream must set /ImageMask true") }
 	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
 		MaxPixels: opts.MaxPixels, MaxSampleBytes: opts.MaxSampleBytes,
 	})
