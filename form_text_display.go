@@ -93,12 +93,28 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 		}
 		activeWorkingClipSegments += workingClipSegments
 		defer func() { activeWorkingClipSegments -= workingClipSegments }()
+		// Bound this Form's temporary text list by the page-tree budget still
+		// available after previously emitted glyphs, clip snapshots, and active
+		// ancestor working snapshots. The standalone builder otherwise applies
+		// its own full default to every recursive Form before the tree-wide
+		// accounting below can reject the result.
+		remainingBuildSegments, err := remainingFormTextGeometryBudget(usedGlyphSegments, usedClipSegments, activeWorkingClipSegments, clipBudget)
+		if err != nil {
+			return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree has no remaining text geometry budget: %w", err))
+		}
+		// Zero means "use default" to the public builder; use a one-segment
+		// sentinel when the tree is exactly at budget so empty Forms still work.
+		// Any actual geometry is checked against the exact remaining budget
+		// before it is retained in the page result.
+		if remainingBuildSegments == 0 {
+			remainingBuildSegments = 1
+		}
 		// BuildFormTextDisplayList resolves fonts through Document methods
 		// that acquire the read lock themselves. Drop this traversal's read
 		// lock around that call to avoid recursive RWMutex read-lock deadlocks
 		// when a writer is waiting.
 		d.mu.RUnlock()
-		local, err := d.BuildFormTextDisplayList(form, caller, opts, expansion, maxSegments)
+		local, err := d.BuildFormTextDisplayList(form, caller, opts, expansion, remainingBuildSegments)
 		d.mu.RLock()
 		if d.closed {
 			return &Error{Code: ErrClosed, Stage: "display", Op: "BuildPageFormTextDisplayList", Offset: -1, Object: -1, Page: pageIndex}
@@ -128,27 +144,48 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 				command.PaintOrder = appendPaintOrder(orderPrefix, item.offset)
 				command.Transform = pageTransform
 				command.PreserveActiveClips = true
+
+				// Preflight all geometry charges before cloning inherited clips.
+				// The local Form builder already accounts for its own BBox and
+				// text-clip snapshots; this traversal adds ancestor clip copies
+				// owned by each emitted command.
+				nextGlyphSegments := usedGlyphSegments
+				inheritedClipSegments := 0
+				switch command.Kind {
+				case display.KindText:
+					if command.Glyph != nil {
+						nextGlyphSegments, err = consumeFormGlyphSegmentBudget(usedGlyphSegments, len(command.Glyph.Segments), maxSegments)
+						if err != nil { return err }
+						inheritedClipSegments = displayClipRegionsSegmentCount(inheritedDisplayClips)
+					}
+				case display.KindPath:
+					if command.Path != nil {
+						inheritedClipSegments = displayClipRegionsSegmentCount(inheritedDisplayClips)
+					}
+				}
+				nextClipSegments, err := consumeFormTextClipSnapshotBudget(nextGlyphSegments, usedClipSegments, activeWorkingClipSegments, formTextCommandRetainedClipSegmentCount(command), clipBudget)
+				if err != nil {
+					return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree retained clip geometry exceeds segment budget %d: %w", clipBudget, err))
+				}
+				nextClipSegments, err = consumeFormTextClipSnapshotBudget(nextGlyphSegments, nextClipSegments, activeWorkingClipSegments, inheritedClipSegments, clipBudget)
+				if err != nil {
+					return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree inherited clip snapshots exceed segment budget %d: %w", clipBudget, err))
+				}
+
+				// Only after both checks succeed do we deep-copy the ancestor
+				// clips into this command's independently retained snapshot.
 				switch command.Kind {
 				case display.KindText:
 					if command.Glyph != nil {
 						command.Glyph.ActiveClips = append(cloneDisplayClipRegions(inheritedDisplayClips), cloneDisplayClipRegions(command.Glyph.ActiveClips)...)
-						usedGlyphSegments, err = consumeFormGlyphSegmentBudget(usedGlyphSegments, len(command.Glyph.Segments), maxSegments)
-						if err != nil { return err }
 					}
 				case display.KindPath:
 					if command.Path != nil {
 						command.Path.ActiveClips = append(cloneDisplayClipRegions(inheritedDisplayClips), cloneDisplayClipRegions(command.Path.ActiveClips)...)
 					}
 				}
-				// Each emitted command owns its active-clip snapshots. Text clip
-				// paths also retain their flattened contours, so charge those
-				// together with all nested Form clip snapshots against one tree-wide
-				// budget before appending the command to the output list.
-				clipCount := formTextCommandRetainedClipSegmentCount(command)
-				usedClipSegments, err = consumeFormTextClipSnapshotBudget(usedGlyphSegments, usedClipSegments, activeWorkingClipSegments, clipCount, clipBudget)
-				if err != nil {
-					return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree retained clip geometry exceeds segment budget %d: %w", clipBudget, err))
-				}
+				usedGlyphSegments = nextGlyphSegments
+				usedClipSegments = nextClipSegments
 				out.Append(command)
 				continue
 			}
@@ -250,6 +287,19 @@ func formTextCommandRetainedClipSegmentCount(command display.Command) int {
 	return count
 }
 
+
+// remainingFormTextGeometryBudget returns the page-tree allowance available
+// to the next temporary Form text list after all currently live geometry.
+func remainingFormTextGeometryBudget(usedGlyph, emittedClips, workingClips, limit int) (int, error) {
+	if workingClips < 0 {
+		return 0, wrapError(ErrInvalidInput, "display", "FormTextBuildBudget", fmt.Errorf("working clip segment count cannot be negative"))
+	}
+	usedClips, err := consumeTextDisplayGeometryBudget(usedGlyph, emittedClips, workingClips, limit)
+	if err != nil {
+		return 0, err
+	}
+	return limit - usedGlyph - usedClips, nil
+}
 
 // consumeFormTextClipSnapshotBudget accounts for emitted command snapshots,
 // active per-Form flattened working snapshots, and the next retained addition.
