@@ -69,7 +69,7 @@ func (d *Document) PageType0FontContext(ctx context.Context, pageIndex int, reso
 func (d *Document) type0FontFromResourcesLocked(ctx context.Context, resources syntax.Dictionary, resourceName string, opts PageType0FontOptions, op string) (*font.Type0FontResource, error) {
 	rawFonts, exists := resources["Font"]
 	if !exists {
-		return nil, wrapError(ErrInvalidInput, "font", op, fmt.Errorf("page has no /Font resources"))
+		return nil, wrapError(ErrInvalidInput, "font", op, fmt.Errorf("resource scope has no /Font resources"))
 	}
 	fontsObject, err := resolvePDFValue(d.pdfState.objects, rawFonts)
 	if err != nil {
