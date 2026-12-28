@@ -5807,3 +5807,11 @@ and accepted values on LZW streams.
 - Add `make race-main` as the supported entry point. The caller's existing worktree and uncommitted changes are preserved.
 - Print the exact tested commit before running Go tests so failure reports can be tied to a reproducible source revision.
 - Status: clean-worktree verification runner committed; execution still requires a Go-enabled checkout with GitHub access.
+
+
+### 386. Add clean-main standard test entry point
+
+- Add `scripts/test-main.sh` to fetch `origin/main`, create a detached temporary worktree, print the exact commit, and run `go test ./... -json -timeout=300s`.
+- Add `make test-main` so standard verification does not depend on a potentially dirty or stale caller worktree.
+- Preserve the caller's local changes and clean up the temporary worktree on exit.
+- Status: runner and Makefile target committed; runtime test execution requires a Go-enabled checkout with GitHub access.
