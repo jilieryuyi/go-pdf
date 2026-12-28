@@ -42733,3 +42733,11 @@ and accepted values on LZW streams.
 - Add a three-revision incremental-update regression where the oldest revision has an in-use object, the middle revision frees it, and the newest revision updates an unrelated object.
 - Verify newest-to-oldest merging retains the intermediate free tombstone instead of reviving the older object, while preserving the newest revision's entry and offset.
 - Status: regression test committed; local Go 1.26 verification pending.
+
+
+### 507. Apply hybrid supplements before older revision tombstones
+
+- Add a three-revision regression where the oldest revision defines an active object, the middle classic revision frees it, and the newest hybrid revision omits it from the classic table but defines it as compressed in the same-revision /XRefStm supplement.
+- Verify the newest revision's supplemental entry wins over the older free tombstone, because the supplement is part of the current revision and must be merged before following /Prev.
+- Preserve the separate rule that an explicit Free entry in the current classic table takes precedence over a conflicting same-revision supplement.
+- Status: regression test and development-plan entry committed; local Go 1.26 verification pending.
