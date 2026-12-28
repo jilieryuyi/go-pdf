@@ -255,8 +255,11 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				// Form commands arrive with their own BBox and Form-local
 				// clipping stack already captured. Preserve it while adding
 				// the page-level clipping intersection.
-				formClips := cloneDisplayClipRegions(command.Path.ActiveClips)
-				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), formClips...)
+				var inheritedClips []display.ClipRegion
+				if command.PreserveActiveClips {
+					inheritedClips = cloneDisplayClipRegions(command.Path.ActiveClips)
+				}
+				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
 				if command.Path.Clip {
 					active = append(active, display.ClipRegion{
 						Contours: cloneDisplayContours(command.Path.Contours),
