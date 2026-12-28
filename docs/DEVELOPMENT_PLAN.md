@@ -1,3 +1,10 @@
+### 466. Verify decoded Object Stream producer cancellation handoff
+
+- Block the producer at the external decoded-byte reservation boundary and attach a second consumer to the same in-flight decode.
+- Cancel the producer and verify the waiting consumer retries as the next producer rather than inheriting the canceled result.
+- Assert exactly-once external lease release and zero retained aggregate decoded-byte budget / in-flight entries after both callers finish.
+- Status: deterministic regression test and lifecycle documentation committed; Go runtime verification pending.
+
 ### 465. Verify Close against in-flight object resolution
 
 - Exercise Close while ReaderAt is deliberately blocked in an active Resolve.
