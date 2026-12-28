@@ -42657,4 +42657,5 @@ and accepted values on LZW streams.
 - Validate every merged classic, XRef-stream, and hybrid entry of kind type 1 in `ParseXRefAt` against the actual source size; an active indirect-object offset must identify a byte within the file.
 - Do not apply this byte-offset check to free entries, whose offset field is a free-list object-number link, or type-2 entries, whose fields identify an object-stream member.
 - Add classic-table and XRef-stream regressions for active-object offsets beyond EOF.
-- Status: bounded file-level validation and regressions committed; local Go 1.26 execution pending.
+- Corrected the regression fixture strings to contain actual PDF newline bytes rather than literal backslash-n sequences after the initial tests exposed malformed test input.
+- Status: fixture correction committed; local Go 1.26 execution pending.
