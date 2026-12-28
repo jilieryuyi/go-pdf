@@ -41616,3 +41616,12 @@ and accepted values on LZW streams.
 - Preserve point-matching, XY offsets, matrix transforms, finite-coordinate and int16 checks.
 - Add compatibility regression tests comparing direct append output with the existing placement helpers.
 - Status: implementation and regression tests committed; Go runtime verification pending.
+
+
+### 405. Preflight composite contour growth and transfer parser-owned metadata
+
+- Reject a component's contour contribution against the remaining contour and int16 limits before transforming/appending its points.
+- Transfer freshly parsed contour-end and instruction slices into precise glyph results instead of copying them unnecessarily.
+- Transfer freshly parsed composite instruction buffers into the returned glyph in both expansion modes.
+- Keep child point-count preflight ahead of point transformation and preserve component order/point attachment semantics.
+- Status: implementation committed; Go runtime verification pending.
