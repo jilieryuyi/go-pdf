@@ -2994,3 +2994,13 @@ a malformed unrequested final member could be silently accepted.
 ### Reference expansion direct-container depth budget
 
 `ReferenceResolver` applies `MaxDepth` to direct Array, Dictionary, and Stream nesting as well as indirect-reference expansion. This bounds caller-constructed cyclic object graphs that bypass the syntax parser's own nesting checks. The node-count budget remains an independent aggregate bound; it is not used as a substitute for recursion-depth protection.
+
+
+### Required XRef revision namespace size
+
+A complete XRef revision chain requires a valid trailer or XRef stream /Size
+in every revision. /Size defines that revision's object-number namespace and
+is also required to validate monotonic namespace growth across incremental
+updates. The lower-level classic-table parser may still parse isolated partial
+table fragments without /Size; the complete file/revision-chain entry point
+must not treat such fragments as complete PDF revisions.
