@@ -2,7 +2,9 @@ package syntax
 
 import (
 	"bytes"
+	"math"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -92,5 +94,37 @@ func TestLexerLiteralStringCountsCompleteSourceTokenAgainstLimit(t *testing.T) {
 				t.Fatalf("token = %#v, want complete literal string spanning %d source bytes", token, len(tc.input))
 			}
 		})
+	}
+}
+
+func TestLexerRejectsPDFNumbersOutsideFloat64Range(t *testing.T) {
+	for _, input := range []string{
+		"1" + strings.Repeat("0", 309),
+		"0." + strings.Repeat("0", 400) + "1",
+		"-0." + strings.Repeat("0", 400) + "1",
+	} {
+		lexer := NewLexer([]byte(input), LexerOptions{})
+		if token, err := lexer.Next(); err == nil {
+			t.Errorf("Next() accepted out-of-range number %q as %#v", input, token)
+		}
+	}
+
+	// The largest finite float64 is still a valid representable result.
+	maxFinite := "17976931348623157" + strings.Repeat("0", 292)
+	lexer := NewLexer([]byte(maxFinite), LexerOptions{})
+	token, err := lexer.Next()
+	if err != nil {
+		t.Fatalf("Next() rejected largest finite float64 decimal: %v", err)
+	}
+	if token.Kind != TokenNumber || token.Number != math.MaxFloat64 {
+		t.Fatalf("largest finite token = %#v, want TokenNumber(math.MaxFloat64)", token)
+	}
+
+	// A literal zero remains valid; only non-zero values rounded down to zero
+	// are rejected.
+	lexer = NewLexer([]byte("-0.000"), LexerOptions{})
+	token, err = lexer.Next()
+	if err != nil || token.Kind != TokenNumber || token.Number != 0 {
+		t.Fatalf("zero token = %#v, err = %v", token, err)
 	}
 }
