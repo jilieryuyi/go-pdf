@@ -5343,3 +5343,13 @@ No source implementation is considered integrated merely because it appears in t
 - Bound recursion depth, Form count, cumulative decoded Form bytes, and per-path flattening; detect cyclic Form references and honor context cancellation.
 - Keep Image XObject and text painting explicitly outside this path-only API. Path clips established by ordinary clipping operators in an ancestor Form are not yet propagated across Do boundaries.
 - Status: implementation and focused nested ordering/clip/limit tests committed; runtime Go verification pending.
+
+
+### 331. Merge recursive Form paths into page Combined DisplayList
+
+- Anchor every path emitted by a Form subtree to its root page `Do` offset while retaining stable hierarchical paint order inside the subtree.
+- Include recursive Form path commands in `BuildPageCombinedDisplayList` and its display-space counterpart.
+- Preserve Form BBox and Form-local active clips when replaying page-level q/Q and path clipping state.
+- Verify root and nested Form commands survive combined-list assembly and retain page-invocation ordering metadata.
+- Keep Form-local image/text expansion and ordinary ancestor path clipping across nested Do boundaries as explicit remaining work.
+- Status: implementation and focused integration regression committed; runtime Go verification pending.
