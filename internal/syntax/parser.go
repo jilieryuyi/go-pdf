@@ -220,11 +220,11 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 		// float64(MaxInt) rounds up on 64-bit platforms, so a direct int
 		// conversion at that boundary can wrap to a negative value.
 		maxInt := int(^uint(0) >> 1)
-		lengthValue := float64(lengthNumber)
-		if lengthValue >= float64(maxInt) || lengthValue > float64(len(data)-dataStart) {
+		numericLength := float64(lengthNumber)
+		if numericLength >= float64(maxInt) || numericLength > float64(len(data)-dataStart) {
 			return IndirectObject{}, fmt.Errorf("stream data truncated at byte %d", dataStart)
 		}
-		length := int(lengthValue)
+		length := int(numericLength)
 		if length > len(data)-dataStart { return IndirectObject{}, fmt.Errorf("stream data truncated at byte %d", dataStart) }
 		dataEnd := dataStart + length
 		markerStart := dataEnd
