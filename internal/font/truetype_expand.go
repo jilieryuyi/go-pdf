@@ -139,16 +139,26 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 			return nil, fmt.Errorf("TrueType expansion exceeds contour limit %d", s.opts.MaxContours)
 		}
 		base := len(result.Points)
-		result.Points, err = appendTrueTypeComponentPoints(result.Points, child.Points, component)
+		if base == 0 && len(result.ContourEnds) == 0 {
+			// The first component can donate its freshly expanded buffers to the
+			// parent. Transform in place instead of copying the entire child.
+			result.Points = child.Points
+			result.ContourEnds = child.ContourEnds
+			err = transformTrueTypeComponentPointsInPlace(result.Points, component)
+		} else {
+			result.Points, err = appendTrueTypeComponentPoints(result.Points, child.Points, component)
+			if err == nil {
+				for _, end := range child.ContourEnds {
+					absolute := base + int(end)
+					if absolute > math.MaxUint16 {
+						return nil, fmt.Errorf("TrueType expanded contour endpoint exceeds uint16")
+					}
+					result.ContourEnds = append(result.ContourEnds, uint16(absolute))
+				}
+			}
+		}
 		if err != nil {
 			return nil, fmt.Errorf("place component %d (GID %d) of glyph %d: %w", index, component.GlyphID, gid, err)
-		}
-		for _, end := range child.ContourEnds {
-			absolute := base + int(end)
-			if absolute > math.MaxUint16 {
-				return nil, fmt.Errorf("TrueType expanded contour endpoint exceeds uint16")
-			}
-			result.ContourEnds = append(result.ContourEnds, uint16(absolute))
 		}
 		if len(result.ContourEnds) > s.opts.MaxContours || len(result.ContourEnds) > math.MaxInt16 {
 			return nil, fmt.Errorf("TrueType expansion exceeds contour limit %d", s.opts.MaxContours)
@@ -171,6 +181,23 @@ func isTrueTypeCompositeUnsupported(err error) bool {
 // appendTrueTypeComponentPoints transforms directly into dst. Unlike the
 // compatibility helper below, it does not allocate separate transformed and
 // placed slices, avoiding two component-sized temporary arrays per nesting level.
+// transformTrueTypeComponentPointsInPlace applies the first component's
+// transform to a donated child buffer, avoiding a full parent-sized copy.
+func transformTrueTypeComponentPointsInPlace(points []TrueTypeGlyphPoint, component TrueTypeCompositeComponent) error {
+	if !component.ArgsAreXY {
+		return fmt.Errorf("first component cannot use point attachment without parent points")
+	}
+	dx,dy:=trueTypeComponentXYOffset(component)
+	for i,p:=range points {
+		x:=math.Round(float64(p.X)*component.XX+float64(p.Y)*component.XY+dx)
+		y:=math.Round(float64(p.X)*component.YX+float64(p.Y)*component.YY+dy)
+		if !isFiniteTrueType(x)||!isFiniteTrueType(y) { return fmt.Errorf("component transform produced a non-finite coordinate") }
+		if x<math.MinInt16||x>math.MaxInt16||y<math.MinInt16||y>math.MaxInt16 { return fmt.Errorf("transformed point %d exceeds int16 design-unit range",i) }
+		points[i]=TrueTypeGlyphPoint{X:int16(x),Y:int16(y),OnCurve:p.OnCurve}
+	}
+	return nil
+}
+
 func appendTrueTypeComponentPoints(dst, child []TrueTypeGlyphPoint, component TrueTypeCompositeComponent) ([]TrueTypeGlyphPoint, error) {
 	if len(child) == 0 {
 		return dst, nil
