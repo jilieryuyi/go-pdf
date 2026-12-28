@@ -2782,3 +2782,10 @@ retained output capacity therefore stays within the decoded-byte ceiling,
 including the one-byte overflow probe used to distinguish an exactly-full
 budget from excess decoded data. Unfiltered streams allocate an exact-length
 copy after the same size check.
+
+### XRef stream decode parameters require a filter
+
+An XRef stream that declares `/DecodeParms` without `/Filter` is rejected.
+Decode parameters have no decoder to configure in that form; silently
+ignoring them would accept malformed stream metadata. This matches the
+object-stream decoder's filter/parameter pairing validation.
