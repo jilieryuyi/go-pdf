@@ -262,7 +262,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	if int64(spec.Width) > pixelLimit/4/int64(spec.Height) {
 		return nil, &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Offset: int64(stream.DataOffset), Object: int64(ref.ObjectNumber), Page: pageIndex, Err: fmt.Errorf("RGBA image dimensions exceed byte budget %d", pixelLimit)}
 	}
-	pixels, err := pdfimage.ConvertInlineSamples(spec, dictionary, samples, pdfimage.PixelOptions{MaxPixelBytes: pixelLimit})
+	pixels, err := pdfimage.ConvertInlineSamplesContext(ctx, spec, dictionary, samples, pdfimage.PixelOptions{MaxPixelBytes: pixelLimit})
 	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
 		return nil, ctxErr
 	}
