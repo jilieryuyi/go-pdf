@@ -42388,3 +42388,10 @@ and accepted values on LZW streams.
 - Close the resolver concurrently and verify it releases the still-cached entry without waiting for the independent eviction callback.
 - Assert both leases are released exactly once, the resolver cache remains empty, and all parent-budget leases are eventually returned after unblocking the eviction callback.
 - Status: deterministic concurrency regression test and plan entry committed; runtime Go 1.26 verification pending CI.
+
+### 471. Complete cache lease release batches when callbacks panic
+
+- Route cache eviction and Close release batches through a shared helper that attempts every detached release callback.
+- Preserve panic visibility by rethrowing the first callback panic after all callbacks in the batch have run.
+- Add a regression with two cached parent-budget leases where the first Close release panics; verify the second lease is still released, cache state remains empty, and repeated Close remains safe.
+- Status: implementation, regression test, architecture note, and plan entry committed; Go 1.26 runtime verification pending CI.
