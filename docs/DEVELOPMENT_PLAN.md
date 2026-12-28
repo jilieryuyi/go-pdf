@@ -1,3 +1,10 @@
+### 456. Correct stream length numeric comparisons
+
+- Convert the named PDF Number value explicitly to float64 for platform-int and remaining-buffer bounds checks.
+- Preserve the pre-conversion MaxInt boundary guard and truncation/negative checks.
+- Validate by compiling and running vet/tests on Go 1.26, including 32-bit and 64-bit portability where available.
+- Status: source and architecture documentation updated; local Go execution pending.
+
 ### 455. Enforce Hybrid XRef namespace consistency
 
 - Require the classic trailer and its /XRefStm stream to declare the same /Size.

@@ -2612,3 +2612,11 @@ must declare an identical /Size. Before merging supplemental entries, the
 parser checks that both sizes are present and equal and that every supplemental
 object number is below that shared bound. Classic table entries retain
 precedence for duplicate object numbers; the supplement fills missing entries.
+
+
+## Stream length numeric conversion
+
+PDF stream /Length values use the syntax Number type. Convert explicitly to
+float64 before comparing against platform integer and remaining-window bounds;
+perform these checks before converting the validated value to int. This keeps
+the MaxInt rounding guard portable while preserving the named numeric type.
