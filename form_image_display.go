@@ -176,16 +176,22 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 					remaining := clipSegmentBudget - usedClipSegments
 					workingLimit := remaining / 2 // flattened working copy + command-owned deep copy
 					if workingLimit <= 0 {
+						clipTracker.ReleaseSnapshot(invocationPathClips)
 						return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form image clip snapshots exceed segment budget %d", clipSegmentBudget))
 					}
 					activeClips, err = displayClipRegionsFromPathClips(invocationPathClips, 0.1, workingLimit)
-					if err != nil { return err }
+					if err != nil {
+						clipTracker.ReleaseSnapshot(invocationPathClips)
+						return err
+					}
 					clipSegments = displayClipRegionsSegmentCount(activeClips)
 					if !formImageClipSnapshotBudgetFits(usedClipSegments, clipSegments, clipSegmentBudget) {
+						clipTracker.ReleaseSnapshot(invocationPathClips)
 						return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form image clip snapshots exceed segment budget %d", clipSegmentBudget))
 					}
 				}
 				command, drawable, err := formImageDisplayCommand(decoded, invocation.CTM, activeClips, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset))
+				clipTracker.ReleaseSnapshot(invocationPathClips)
 				if err != nil {
 					return err
 				}
@@ -217,8 +223,10 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				}
 				invocationPathClips, err := clipTracker.SnapshotAt(invocation.Offset)
 				if err != nil { return err }
-				if err := walk(child, childRef, invocation.CTM, invocationPathClips, depth+1, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset)); err != nil {
-					return err
+				childErr := walk(child, childRef, invocation.CTM, invocationPathClips, depth+1, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset))
+				clipTracker.ReleaseSnapshot(invocationPathClips)
+				if childErr != nil {
+					return childErr
 				}
 			default:
 				return wrapError(ErrUnsupported, "display", "BuildPageFormImageDisplayList", fmt.Errorf("XObject /%s has unsupported subtype /%s", invocation.ResourceName, subtype))
