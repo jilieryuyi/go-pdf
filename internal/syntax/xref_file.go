@@ -63,8 +63,28 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 				break
 			}
 		}
-		if !linePrefixValid || (idx > 0 && !isPDFWhitespace(buf[idx-1])) {
+		if !linePrefixValid {
 			continue
+		}
+		if idx > 0 {
+			if !isPDFWhitespace(buf[idx-1]) {
+				continue
+			}
+		} else if start > 0 {
+			// The marker begins at the bounded tail window. Inspect the byte
+			// immediately before the window so truncation cannot hide an
+			// embedded keyword boundary violation.
+			var previous [1]byte
+			n, readErr := src.ReadAt(previous[:], start-1)
+			if readErr != nil && readErr != io.EOF {
+				return 0, fmt.Errorf("read byte before PDF tail: %w", readErr)
+			}
+			if n != len(previous) {
+				return 0, io.ErrUnexpectedEOF
+			}
+			if !isPDFWhitespace(previous[0]) {
+				continue
+			}
 		}
 		pos := idx + len(marker)
 		if pos >= len(buf) || !isPDFWhitespace(buf[pos]) {
