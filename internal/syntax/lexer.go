@@ -306,13 +306,19 @@ func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([
 	if maxBytes > int(^uint(0)>>1)-2 {
 		return nil, fmt.Errorf("inline image byte budget exceeds platform scan limits")
 	}
-	if l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
+	if allowMissingSeparator {
+		// ASCIIHexDecode and ASCII85Decode permit omitted separators and
+		// arbitrary leading whitespace before their encoded payload.
+		for l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
+			l.pos++
+		}
+	} else if l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
 		if l.data[l.pos] == '\r' && l.pos+1 < len(l.data) && l.data[l.pos+1] == '\n' {
 			l.pos += 2
 		} else {
 			l.pos++
 		}
-	} else if !allowMissingSeparator {
+	} else {
 		return nil, fmt.Errorf("inline image ID must be followed by a whitespace separator at byte %d", l.pos)
 	}
 	start := l.pos
