@@ -191,7 +191,7 @@ func (d *Document) traceTextOperations(operations []ContentOperation, opts PageT
 			}
 		case "Tm":
 			if !inText { return nil, textTraceError(op, traceOp, "Tm outside a text object") }
-			values, err := textNumbers(op, 6); if err != nil { return nil, err }
+			values, err := textNumbersForTrace(op, 6, traceOp); if err != nil { return nil, err }
 			matrix := geometry.Matrix{A:values[0], B:values[1], C:values[2], D:values[3], E:values[4], F:values[5]}
 			state.textMatrix, state.lineMatrix = matrix, matrix
 		case "Td", "TD":
