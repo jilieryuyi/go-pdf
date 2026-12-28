@@ -1854,3 +1854,19 @@ restores retain the BBox constraint.
 Form stream. It does not recursively expand nested XObjects, emit text, or
 merge Form commands into the page's combined DisplayList; those remain explicit
 follow-on integration tasks.
+
+
+### Recursive Form vector path DisplayList
+
+`BuildPageFormPathDisplayList` recursively expands page-invoked Form XObjects
+using each Form's resolved resource scope. Path commands and nested Form
+invocations are merged in source operator order; the returned slice order is
+the authoritative hierarchical paint order, while each command's
+`ContentOffset` remains local to its source content stream. Caller CTMs,
+Form matrices, and Form-local concatenations are composed at each level.
+Ancestor Form `/BBox` clips are copied into descendant path commands.
+
+This API is deliberately path-only. Image XObjects and text are omitted.
+Clipping paths created by ordinary path operators in an ancestor Form are not
+yet propagated through nested `Do` calls, and the builder does not replace
+the page's combined path/text/image DisplayList.
