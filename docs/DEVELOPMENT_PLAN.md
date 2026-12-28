@@ -42395,3 +42395,10 @@ and accepted values on LZW streams.
 - Preserve panic visibility by rethrowing the first callback panic after all callbacks in the batch have run.
 - Add a regression with two cached parent-budget leases where the first Close release panics; verify the second lease is still released, cache state remains empty, and repeated Close remains safe.
 - Status: implementation, regression test, architecture note, and plan entry committed; Go 1.26 runtime verification pending CI.
+
+### 472. Clean up in-flight resolution when cache reservation panics
+
+- Add a panic guard after publishing a new in-flight call so external cache reservation panics cannot strand waiters.
+- On panic before publication, remove the matching in-flight entry, publish a descriptive error to waiters, close the completion channel, and release any untransferred cache lease while preserving the original panic.
+- Add a regression proving the initiating caller still observes the panic and a concurrent waiter is unblocked.
+- Status: implementation, regression test, architecture note, and plan entry committed; Go 1.26 runtime verification pending CI.
