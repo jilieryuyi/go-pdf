@@ -368,6 +368,17 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 		command := &commands[commandIndex]
 		for opIndex < len(operations) && operations[opIndex].Offset <= command.ContentOffset {
 			op := operations[opIndex]
+			// Apply earlier clip events before saving/restoring graphics state;
+			// otherwise a clip created inside q/Q could escape the restore.
+			for pathIndex < len(pagePaths) && pagePaths[pathIndex].Offset < op.Offset {
+				path := pagePaths[pathIndex]
+				if path.Clip {
+					contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
+					if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
+					active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
+				}
+				pathIndex++
+			}
 			switch op.Name {
 			case "q":
 				if len(stack) >= maxDepth {
@@ -380,15 +391,6 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				}
 				active = stack[len(stack)-1]
 				stack = stack[:len(stack)-1]
-			}
-			for pathIndex < len(pagePaths) && pagePaths[pathIndex].Offset < op.Offset {
-				path := pagePaths[pathIndex]
-				if path.Clip {
-					contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
-					if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
-					active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
-				}
-				pathIndex++
 			}
 			opIndex++
 		}
