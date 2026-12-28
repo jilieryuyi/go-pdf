@@ -56,6 +56,9 @@ func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, 
 	keepFinalLease := false
 	defer func() { if !keepFinalLease && currentRelease != nil { currentRelease() } }()
 	for index, filter := range filters {
+		if err := validatePredictor(filter.Predictor); err != nil {
+			return nil, nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err)
+		}
 		var decoded []byte
 		var stageRelease func()
 		var err error
@@ -119,6 +122,18 @@ func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, 
 	return result, release, nil
 }
 
+
+// validatePredictor accepts the PDF default (zero, treated as 1), None,
+// TIFF, and PNG predictors. Rejecting other values before decoding prevents
+// invalid negative or reserved values from silently bypassing predictor logic.
+func validatePredictor(predictor int) error {
+	switch predictor {
+	case 0, 1, 2, 10, 11, 12, 13, 14, 15:
+		return nil
+	default:
+		return fmt.Errorf("unsupported Predictor %d", predictor)
+	}
+}
 
 // readBoundedWithBudget grows the Flate output incrementally. Each new
 // backing array is reserved before allocation while the old array's lease is

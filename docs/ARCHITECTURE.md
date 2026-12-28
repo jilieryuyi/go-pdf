@@ -2136,3 +2136,12 @@ The ASCII85 parser ignores only tab, line feed, form feed, carriage return,
 and space, matching the standard decoder's accepted whitespace set. NUL and
 other control bytes are invalid both in the encoded payload and after the
 required terminator; they must not be silently treated as whitespace.
+
+
+### PDF predictor parameter validation
+
+Every filter stage validates its Predictor parameter before decoding. The
+accepted values are 0 (the API default for Predictor 1), 1, 2, and 10–15.
+Reserved and negative values are rejected instead of being silently treated
+as an unfiltered stream. Predictor transforms remain restricted to Flate and
+LZW stages when a transform above 1 is requested.

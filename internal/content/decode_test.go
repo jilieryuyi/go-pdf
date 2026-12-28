@@ -252,6 +252,29 @@ func TestDecodeLZWDefaultEarlyChangeAndPredictor(t *testing.T) {
 	if !bytes.Equal(got, []byte{10, 20, 30}) { t.Fatalf("predicted output = %v", got) }
 }
 
+func TestDecodeRejectsInvalidPredictorValues(t *testing.T) {
+	encoded := packPDFLZWCodes([]int{256, 'A', 257}, 1)
+	for _, predictor := range []int{-1, 3, 9, 16, 99} {
+		t.Run(fmt.Sprintf("Predictor=%d", predictor), func(t *testing.T) {
+			_, err := Decode(encoded, []Filter{{Name: "LZWDecode", Predictor: predictor}}, 16)
+			if err == nil {
+				t.Fatalf("Decode accepted unsupported Predictor %d", predictor)
+			}
+		})
+	}
+}
+
+func TestDecodeAcceptsDefaultAndNoPredictorValues(t *testing.T) {
+	encoded := packPDFLZWCodes([]int{256, 'A', 257}, 1)
+	for _, predictor := range []int{0, 1} {
+		t.Run(fmt.Sprintf("Predictor=%d", predictor), func(t *testing.T) {
+			got, err := Decode(encoded, []Filter{{Name: "LZWDecode", Predictor: predictor}}, 16)
+			if err != nil { t.Fatalf("Decode rejected Predictor %d: %v", predictor, err) }
+			if string(got) != "A" { t.Fatalf("decoded = %q, want A", got) }
+		})
+	}
+}
+
 func TestDecodeLZWRejectsInvalidParametersAndStreams(t *testing.T) {
 	invalidEarlyChange := 2
 	tests := []struct {

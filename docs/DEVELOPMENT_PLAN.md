@@ -5707,3 +5707,13 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve geometry for paths whose fill/stroke flags are both unset but which are not clipping paths; this maintains the existing helper contract and ensures invalid flatten options are still validated for those paths.
 - Add regression tests for unpainted/unclipped path geometry and explicit clip-only path suppression. The existing Bezier control-hull and invalid-tolerance tests exercise the reported failures directly.
 - Status: source and regression tests committed; runtime test execution must be confirmed separately.
+
+
+### 374. Reject unsupported PDF predictor values
+
+Filter-chain validation now rejects predictor values outside the PDF-supported
+set before decoding a stage. Zero remains the API's default (equivalent to
+Predictor 1); 1, TIFF Predictor 2, and PNG Predictors 10 through 15 remain
+accepted. Negative values and reserved values 3 through 9 or above 15 can no
+longer silently bypass predictor processing. Regression tests cover rejected
+and accepted values on LZW streams.
