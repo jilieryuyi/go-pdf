@@ -215,7 +215,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 				command.PaintOrder = appendPaintOrder(orderPrefix, item.offset)
 				command.PreserveActiveClips = true
 				commandSegments := formDisplayCommandSegmentCount(&command)
-				if commandSegments < 0 || commandSegments > geometryLimit-usedGeometrySegments {
+				if !formDisplayGeometryBudgetFits(usedGeometrySegments, commandSegments, geometryLimit) {
 					return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("recursive Form geometry exceeds aggregate segment limit %d", geometryLimit))
 				}
 				usedGeometrySegments += commandSegments
@@ -335,6 +335,16 @@ func formDisplayCommandSegmentCount(command *display.Command) int {
 }
 
 
+func formDisplayGeometryBudgetFits(used, added, limit int) bool {
+	if used < 0 || added < 0 || limit < 0 || used > limit {
+		return false
+	}
+	return added <= limit-used
+}
+
+
+// formDisplayGeometryBudgetFits checks a cumulative retained-geometry budget
+// without adding potentially overflowing integer values.
 func formDisplayGeometryBudgetFits(used, added, limit int) bool {
 	if used < 0 || added < 0 || limit < 0 || used > limit {
 		return false
