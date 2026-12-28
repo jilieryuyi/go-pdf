@@ -3,7 +3,8 @@ package syntax
 import (
 	"reflect"
 	"testing"
-)
+
+	"bytes")
 
 func TestLexerPDFTokens(t *testing.T) {
 	src:=[]byte("% comment\r\n1 -2.5 /A#20B [ true null << /K (a\\n(b)\\053) >> ]")
@@ -39,5 +40,24 @@ func TestLexerRejectsMalformedStrings(t *testing.T) {
 func TestLexerNumberGrammar(t *testing.T) {
 	for _,tc:=range []struct{s string;ok bool}{{"+1",true},{"-.5",true},{".",false},{"1.",true},{"1e3",false},{"--1",false}} {
 		if isPDFNumber([]byte(tc.s))!=tc.ok {t.Errorf("isPDFNumber(%q)",tc.s)}
+	}
+}
+
+func TestLexerHexStringCountsWhitespaceAgainstTokenLimit(t *testing.T) {
+	input := []byte("<" + string(bytes.Repeat([]byte{' '}, 32)) + ">")
+	lexer := NewLexer(input, LexerOptions{MaxTokenBytes: 8})
+	if _, err := lexer.Next(); err == nil {
+		t.Fatal("expected oversized whitespace-only hex string to exceed token limit")
+	}
+}
+
+func TestLexerHexStringDecodesOddNibbleWithoutIntermediateNibbles(t *testing.T) {
+	lexer := NewLexer([]byte("<ABC>"), LexerOptions{})
+	token, err := lexer.Next()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(token.Bytes, []byte{0xAB, 0xC0}) {
+		t.Fatalf("decoded hex bytes = %x, want abc0", token.Bytes)
 	}
 }
