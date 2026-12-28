@@ -24,6 +24,47 @@ func TestValidateDisplayListFlattenOptions(t *testing.T) {
 	}
 }
 
+func TestCombinedDisplayListBuildersValidateOptionsBeforeDocumentAccess(t *testing.T) {
+	var doc *Document
+	builders := []struct {
+		name string
+		build func(float64, int) error
+	}{
+		{
+			name: "user-space",
+			build: func(tolerance float64, maxSegments int) error {
+				_, err := doc.BuildPageCombinedDisplayList(-1, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, tolerance, maxSegments)
+				return err
+			},
+		},
+		{
+			name: "display-space",
+			build: func(tolerance float64, maxSegments int) error {
+				_, err := doc.BuildPageCombinedDisplayListForDisplay(-1, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, tolerance, maxSegments)
+				return err
+			},
+		},
+	}
+	for _, builder := range builders {
+		t.Run(builder.name, func(t *testing.T) {
+			for _, tc := range []struct {
+				name string
+				tolerance float64
+				maxSegments int
+			}{
+				{name: "zero tolerance", tolerance: 0, maxSegments: 1},
+				{name: "negative segment budget", tolerance: 0.1, maxSegments: -1},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					if err := builder.build(tc.tolerance, tc.maxSegments); !IsCode(err, ErrInvalidInput) {
+						t.Fatalf("error = %v, want ErrInvalidInput before document access", err)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestPathPaintFlattenImplicitlyClosesFillContours(t *testing.T) {
 	path:=PathPaint{Fill:true,Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{geometry.Point{X: 1, Y: 2}}},{Kind:PathLine,Points:[3]geometry.Point{geometry.Point{X: 5, Y: 2}}}}}
 	got,err:=path.Flatten(0.1,10);if err!=nil{t.Fatal(err)}
