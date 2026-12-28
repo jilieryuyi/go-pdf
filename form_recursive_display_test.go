@@ -111,22 +111,59 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
 
 func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *testing.T) {
 	payload := []byte("1 1 m 2 1 l 2 2 l f")
-	data := formXObjectPDFForTest(
-		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] >>",
-		payload,
-	)
-	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	form := bytes.NewBuffer(nil)
+	fmt.Fprintf(form, "4 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Length %d >>\nstream\n", len(payload))
+	form.Write(payload)
+	form.WriteString("\nendstream\nendobj\n")
+	pagePayload := []byte("/Fm1 Do")
+	pageContent := bytes.NewBuffer(nil)
+	fmt.Fprintf(pageContent, "5 0 obj\n<< /Length %d >>\nstream\n", len(pagePayload))
+	pageContent.Write(pagePayload)
+	pageContent.WriteString("\nendstream\nendobj\n")
+	objects := [][]byte{
+		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+		[]byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 20 20] /Resources << /XObject << /Fm1 4 0 R >> >> >>\nendobj\n"),
+		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>\nendobj\n"),
+		form.Bytes(),
+		pageContent.Bytes(),
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.Write(object)
+	}
+	xrefOffset := data.Len()
+	fmt.Fprintf(&data, "xref\n0 %d\n", len(offsets))
+	data.WriteString("0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		fmt.Fprintf(&data, "%010d 00000 n \n", offsets[i])
+	}
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), xrefOffset)
+	
+	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 
 	userList, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	displayList, err := doc.BuildPageFormPathDisplayListForDisplay(0, ContentParseOptions{}, 0.1, 256, 8, 16)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	page, err := doc.Page(0)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	wantTransform, err := page.UserToDisplayMatrixChecked()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if userList.Len() != displayList.Len() || displayList.Len() != 1 {
 		t.Fatalf("user/display command counts = %d/%d, want 1", userList.Len(), displayList.Len())
 	}
