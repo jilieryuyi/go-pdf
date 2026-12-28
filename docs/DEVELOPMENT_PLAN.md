@@ -1,3 +1,10 @@
+### 486. Lock exact uint64 parsing for classic XRef offsets
+
+- Add regression coverage for classic cross-reference offsets above 2^53, the maximum uint64 value, and decimal overflow beyond uint64.
+- Verify that the classic XRef parser preserves the original decimal integer by parsing the token's raw bytes rather than relying on its float64-backed numeric value.
+- Keep the offset field's full uint64 range available while rejecting values outside that range.
+- Status: regression coverage and documentation committed; local project test execution remains unavailable.
+
 ### 485. Reject decimal numbers that silently underflow to float64 zero
 
 - Keep PDF exponent notation outside the PDF number grammar, and reject numeric tokens that `strconv.ParseFloat` silently rounds from a non-zero decimal to zero.
