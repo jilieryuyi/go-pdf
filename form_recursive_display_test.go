@@ -360,6 +360,21 @@ func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
 }
 
 
+func TestTracePathOperationsBoundsAggregatePaintClipSnapshots(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2)}}
+	operations := []ContentOperation{
+		{Name: "m", Operands: []ContentOperand{{Kind: ContentNumber, Number: 0}, {Kind: ContentNumber, Number: 0}}},
+		{Name: "l", Operands: []ContentOperand{{Kind: ContentNumber, Number: 1}, {Kind: ContentNumber, Number: 1}}},
+		{Name: "S", Offset: 2},
+		{Name: "m", Operands: []ContentOperand{{Kind: ContentNumber, Number: 2}, {Kind: ContentNumber, Number: 2}}},
+		{Name: "l", Operands: []ContentOperand{{Kind: ContentNumber, Number: 3}, {Kind: ContentNumber, Number: 3}}},
+		{Name: "S", Offset: 5},
+	}
+	if _, err := tracePathOperationsWithState(operations, 8, geometry.Identity(), initial); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("aggregate paint clip snapshot error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestPathClipGraphicsStateSaveCopiesClipDescriptorsOnly(t *testing.T) {
 	segments := []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 2}}}}
 	active := []PathClipRegion{{Segments: segments}}

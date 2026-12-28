@@ -103,6 +103,7 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 	hasCurrent, hasSubpath := false, false
 	pendingClip, pendingEvenOdd := false, false
 	paints := make([]PathPaint, 0)
+	paintClipSegments := 0
 	for _, op := range operations {
 		nums := make([]float64, len(op.Operands))
 		for i, operand := range op.Operands {
@@ -210,10 +211,17 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 			// consumers, include the first clip in its own baseline snapshot;
 			// later clip paths are recorded against the previously active
 			// intersection and only then extend it.
-			clipsForPaint := cloneClipRegions(activeClips)
+			clipsForPaint := append([]PathClipRegion(nil), activeClips...)
 			if pendingClip && len(clipsForPaint) == 0 {
-				clipsForPaint = append(clipsForPaint, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
+				clipsForPaint = append(clipsForPaint, PathClipRegion{Segments: segments, EvenOdd: pendingEvenOdd})
 			}
+			// Bound all retained paint snapshots before allocating their deep copies.
+			clipSegments, fits := pathClipRegionSegmentCount(clipsForPaint)
+			if !fits || clipSegments > pathClipTrackerGeometryBudget-paintClipSegments {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("paint clip snapshots exceed geometry budget %d", pathClipTrackerGeometryBudget))
+			}
+			paintClipSegments += clipSegments
+			clipsForPaint = cloneClipRegions(clipsForPaint)
 			if len(segments)>0||pendingClip {
 				paintStrokeStyle:=cloneStrokeStyle(strokeStyle)
 				scale:=matrixMaxScale(ctm)

@@ -1,3 +1,10 @@
+### 404. Bound aggregate clip snapshots retained by path paints
+
+- Preflight each paint's cumulative active-clip snapshot geometry before deep-copying it.
+- Reject streams whose retained PathPaint snapshots would exceed the shared geometry ceiling.
+- Add a regression with repeated paints over a large inherited clip set.
+- Status: implementation and regression committed; runtime tests remain blocked by missing Go standard-library build artifacts in the reported Windows environment.
+
 ### 403. Avoid deep-copying immutable clip geometry for q/Q saves
 
 - Save only the active clip descriptor slice when processing q; clip segment buffers are immutable after insertion.
