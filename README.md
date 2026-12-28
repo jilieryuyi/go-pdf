@@ -588,3 +588,13 @@ matrix changes do not alter that clip metadata. Traversal is bounded by
 depth, object count, decoded Form bytes, and context cancellation. This is
 still a resource/placement trace: nested Form painting and recursive
 DisplayList emission are not yet implemented.
+
+
+### Nested Form clipping metadata
+
+Recursive XObject trace records expose the complete enclosing Form clip stack
+in outermost-to-innermost order through `FormXObjectTreeInvocation.Clips`.
+Each entry carries the Form's local `/BBox` and the fixed transform captured
+at invocation. The legacy `ClipBBox` and `ClipTransform` fields continue to
+describe the nearest enclosing clip. This metadata preserves the constraints
+needed by a future recursive painter; it does not itself rasterize or clip.
