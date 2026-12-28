@@ -65,9 +65,6 @@ func formBBoxPathClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion
 	return PathClipRegion{Segments: segments}, nil
 }
 
-// pathClipStateAtOffset replays q/Q and completed clipping paths up to (but
-// excluding) the supplied operator offset. It is used at nested Do boundaries:
-// a Form's ordinary W/W* clipping state is part of the caller graphics state.
 // pathClipStateTracker incrementally replays one Form's graphics-state and
 // clipping events. Callers visit Do operators in content order, so each
 // operation and paint event is consumed at most once per Form.
@@ -143,8 +140,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 	return cloneClipRegions(tracker.active), nil
 }
 
-// pathClipStateAtOffset is the one-shot compatibility helper. Recursive Form
-// expansion uses pathClipStateTracker directly to avoid rescanning the stream.
+// pathClipStateAtOffset replays q/Q and completed clipping paths up to (but
+// excluding) the supplied operator offset. It remains the one-shot helper for
+// callers that do not need multiple snapshots from the same Form.
 func pathClipStateAtOffset(operations []ContentOperation, paints []PathPaint, offset, maxDepth int, initial []PathClipRegion) ([]PathClipRegion, error) {
 	tracker, err := newPathClipStateTracker(operations, paints, maxDepth, initial)
 	if err != nil {
