@@ -140,7 +140,8 @@ func inlineImageAllowsMissingIDSeparator(dictionary syntax.Dictionary) bool {
 		first = value
 	case syntax.Array:
 		if len(value) == 0 { return false }
-		name, ok := value[0].(syntax.Name)
+		// The final filter in the array is applied first during decoding.
+		name, ok := value[len(value)-1].(syntax.Name)
 		if !ok { return false }
 		first = name
 	default:
