@@ -2743,3 +2743,8 @@ Decoded object-stream consumer leases are idempotent under concurrent calls:
 each returned release closure consumes at most one shared reference. The
 aggregate decoded-byte reservation remains held until the final distinct
 consumer releases its lease.
+
+
+Closing an object resolver detaches cached-object leases but does not revoke
+decoded object-stream leases already held by admitted consumers. Their shared
+decoded-byte reservation remains charged until the final consumer releases it.
