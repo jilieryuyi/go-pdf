@@ -5,6 +5,7 @@ import (
 	"compress/zlib"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -229,5 +230,16 @@ func TestParseXRefStreamBoundsFlateDecodedCapacity(t *testing.T) {
 	_, err := ParseXRefStream(src, XRefOptions{MaxEntries: 1})
 	if !errors.Is(err, ErrResourceLimit) {
 		t.Fatalf("decoded xref stream error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestParseXRefStreamRejectsDecodeParmsWithoutFilter(t *testing.T) {
+	raw := []byte{1, 0, 0, 0, 42, 0, 0}
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /DecodeParms << /Predictor 1 >> >> stream\n", len(raw)))
+	src = append(src, raw...)
+	src = append(src, []byte("\nendstream endobj")...)
+	_, err := ParseXRefStream(src, XRefOptions{})
+	if err == nil || !strings.Contains(err.Error(), "/DecodeParms requires a /Filter") {
+		t.Fatalf("parse error = %v, want DecodeParms/Filter pairing error", err)
 	}
 }
