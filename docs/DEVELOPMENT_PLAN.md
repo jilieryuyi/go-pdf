@@ -1,3 +1,10 @@
+### 380. Fix RGBA retained capacity and Form budget compilation regressions
+
+- Compact oversized owned RGBA slices with an exact-length allocation rather than append growth, ensuring the retained capacity equals the pixel length.
+- Keep recursive Form decoded-byte budget propagation in int64 without narrowing conversions.
+- Existing regression coverage includes oversized RGBA backing storage and recursive Form budget paths.
+- Status: fixes and architecture notes committed; Go test execution is not available in this remote GitHub editing session.
+
 ### 379. Fuzz bounded object-stream decoding
 
 - Add a dedicated fuzz target for the object-stream decode boundary, complementing the existing decoded-header/member parser fuzz target.
