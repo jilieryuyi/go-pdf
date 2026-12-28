@@ -22,7 +22,7 @@ type blockingReaderAt struct {
 // immediately before it inspects the in-flight map.
 type resolverWaiterContext struct {
 	context.Context
-	calls int
+	calls     int
 	secondErr chan struct{}
 }
 
