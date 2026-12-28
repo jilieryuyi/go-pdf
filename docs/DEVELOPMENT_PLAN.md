@@ -42747,4 +42747,4 @@ and accepted values on LZW streams.
 
 - Add a hybrid-reference regression where a supplemental-only type-1 entry points beyond the end of the PDF file.
 - Verify the shared active-entry file-offset validator runs after classic/supplement merging and rejects the invalid supplemental offset, while free-list links and compressed-object member fields remain outside byte-offset validation.
-- Status: regression test and development-plan entry committed; local Go 1.26 verification pending.
+- Status: regression test and development-plan entry committed; developer-reported `gofmt`, targeted test, syntax package tests, full `go test ./... -count=1 -timeout=300s`, and `go test -race ./... -timeout=300s` all passed on 2026-12-29.
