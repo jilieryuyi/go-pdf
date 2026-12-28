@@ -42715,3 +42715,9 @@ and accepted values on LZW streams.
 - Add a regression where the newest XRef stream points to an older classic XRef revision whose `/Size` is larger.
 - Verify the cross-format revision chain applies the same object-number namespace monotonicity rule as classic-only chains.
 - Status: regression test and development-plan entry committed; local Go verification pending.
+
+### 504. Cover hybrid XRef revisions with classic /Prev links
+
+- Add an incremental-update fixture whose newest revision is a classic XRef table with an /XRefStm supplement and a /Prev link to an older classic revision.
+- Verify the supplemental compressed entry overrides an older in-use entry, newest classic entries retain precedence, older trailer keys are inherited, and the reported offset remains the newest classic section.
+- Status: regression test and development-plan entry committed; local Go 1.26 verification pending.
