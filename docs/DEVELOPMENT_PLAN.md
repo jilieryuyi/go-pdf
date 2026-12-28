@@ -5423,3 +5423,13 @@ No source implementation is considered integrated merely because it appears in t
 - Add regression coverage for stable lexicographic ordering across parent paths, nested Form content, and image events.
 - Form-local text emission and propagation of ordinary Form-local path clips across nested XObject boundaries remain separate follow-up work.
 - Status: implementation and focused regression committed; Go runtime verification must be performed in a Go-enabled environment.
+
+
+### 340. Propagate ordinary Form path clipping across nested Do boundaries
+
+- Extract Form BBox path-clip construction into a reusable checked helper.
+- Replay Form-local q/Q and completed W/W* clipping paths up to each nested Do operator.
+- Pass the resulting inherited clip intersection into child Form path tracing, preserving parent BBox, parent path clips, and child BBox order.
+- Add a regression where a parent Form establishes a rectangular W n clip before invoking a child Form, and assert all three clip regions reach the child path command.
+- Image commands and Form-local text still need to consume the same inherited ordinary-clip state as the recursive traversal is unified.
+- Status: implementation and focused regression committed; runtime Go verification pending.

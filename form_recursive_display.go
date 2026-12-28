@@ -27,23 +27,77 @@ func (f *FormXObject) tracePathsWithClips(callerCTM geometry.Matrix, inherited [
 	if !finiteFormMatrix(initialCTM) {
 		return nil, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("caller and Form matrix composition overflows"))
 	}
-	bboxClip := PathClipRegion{Segments: []PathSegment{
-		{Kind: PathMove, Points: [3]geometry.Point{initialCTM.Transform(f.BBox.Min)}},
-		{Kind: PathLine, Points: [3]geometry.Point{initialCTM.Transform(geometry.Point{X: f.BBox.Max.X, Y: f.BBox.Min.Y})}},
-		{Kind: PathLine, Points: [3]geometry.Point{initialCTM.Transform(f.BBox.Max)}},
-		{Kind: PathLine, Points: [3]geometry.Point{initialCTM.Transform(geometry.Point{X: f.BBox.Min.X, Y: f.BBox.Max.Y})}},
-		{Kind: PathClose},
-	}}
-	for _, segment := range bboxClip.Segments {
-		for _, point := range segment.Points {
-			if !finitePoint(point) {
-				return nil, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("transformed Form BBox is non-finite"))
-			}
-		}
+	bboxClip, err := formBBoxPathClip(f, callerCTM)
+	if err != nil {
+		return nil, err
 	}
 	clips := cloneClipRegions(inherited)
 	clips = append(clips, bboxClip)
 	return tracePathOperationsWithState(f.Operations, maxGraphicsStateDepth, initialCTM, clips)
+}
+
+// formBBoxPathClip returns the invocation-time Form /BBox as a page-user-space
+// clipping region. The caller transform and Form matrix are composed once.
+func formBBoxPathClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion, error) {
+	if form == nil || !finiteFormMatrix(caller) || !finiteFormMatrix(form.Matrix) || !finiteRect(form.BBox) {
+		return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("invalid Form BBox clip"))
+	}
+	transform := caller.Mul(form.Matrix)
+	if !finiteFormMatrix(transform) {
+		return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("Form BBox clip transform overflows"))
+	}
+	points := []geometry.Point{
+		transform.Transform(form.BBox.Min),
+		transform.Transform(geometry.Point{X: form.BBox.Max.X, Y: form.BBox.Min.Y}),
+		transform.Transform(form.BBox.Max),
+		transform.Transform(geometry.Point{X: form.BBox.Min.X, Y: form.BBox.Max.Y}),
+	}
+	segments := []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{points[0]}}}
+	for _, point := range points[1:] {
+		segments = append(segments, PathSegment{Kind: PathLine, Points: [3]geometry.Point{point}})
+	}
+	segments = append(segments, PathSegment{Kind: PathClose})
+	for _, point := range points {
+		if !finitePoint(point) {
+			return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("transformed Form BBox is non-finite"))
+		}
+	}
+	return PathClipRegion{Segments: segments}, nil
+}
+
+// pathClipStateAtOffset replays q/Q and completed clipping paths up to (but
+// excluding) the supplied operator offset. It is used at nested Do boundaries:
+// a Form's ordinary W/W* clipping state is part of the caller graphics state.
+func pathClipStateAtOffset(operations []ContentOperation, paints []PathPaint, offset, maxDepth int, initial []PathClipRegion) ([]PathClipRegion, error) {
+	if maxDepth == 0 { maxDepth = 256 }
+	if maxDepth < 0 {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("graphics-state depth cannot be negative"))
+	}
+	active := cloneClipRegions(initial)
+	stack := make([][]PathClipRegion, 0)
+	paintIndex := 0
+	for _, operation := range operations {
+		if operation.Offset >= offset { break }
+		switch operation.Name {
+		case "q":
+			if len(stack) >= maxDepth {
+				return nil, pathError(operation, fmt.Sprintf("graphics-state stack exceeds limit %d", maxDepth))
+			}
+			stack = append(stack, cloneClipRegions(active))
+		case "Q":
+			if len(stack) == 0 { return nil, pathError(operation, "graphics-state stack underflow") }
+			active = stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+		}
+		for paintIndex < len(paints) && paints[paintIndex].Offset <= operation.Offset {
+			paint := paints[paintIndex]
+			if paint.Offset == operation.Offset && paint.Clip {
+				active = append(active, PathClipRegion{Segments: append([]PathSegment(nil), paint.Segments...), EvenOdd: paint.ClipEvenOdd})
+			}
+			paintIndex++
+		}
+	}
+	return cloneClipRegions(active), nil
 }
 
 // BuildPageFormPathDisplayListContext recursively emits vector paths from
@@ -97,6 +151,9 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 
 		paths, err := form.tracePathsWithClips(caller, inherited, opts.MaxGraphicsStateDepth)
 		if err != nil { return err }
+		formBBox, err := formBBoxPathClip(form, caller)
+		if err != nil { return err }
+		formInitialClips := append(cloneClipRegions(inherited), formBBox)
 		local, err := displayListFromPaths(paths, tolerance, maxSegmentsPerPath)
 		if err != nil { return err }
 		invocations, err := form.TraceInvocations(caller, opts.MaxGraphicsStateDepth)
@@ -137,10 +194,8 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 			childOpts.MaxDecodedBytes = remaining
 			child, err := d.parseFormXObjectValue(ctx, indirect.Value, form.resources, item.invocation.ResourceName, childOpts, "BuildPageFormPathDisplayList")
 			if err != nil { return err }
-			childInherited := cloneClipRegions(inherited)
-			parentBBox, err := formBBoxClip(form, caller)
+			childInherited, err := pathClipStateAtOffset(form.Operations, paths, item.invocation.Offset, opts.MaxGraphicsStateDepth, formInitialClips)
 			if err != nil { return err }
-			childInherited = append(childInherited, parentBBox)
 			if err := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset, appendPaintOrder(orderPrefix, item.invocation.Offset)); err != nil { return err }
 		}
 		return nil
