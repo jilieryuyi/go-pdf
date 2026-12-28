@@ -1,3 +1,10 @@
+### 430. Validate render tile target rectangles before worker startup
+
+- Reject negative tile origins and target-coordinate end positions that overflow `int` during the renderer's full preflight pass.
+- Ensure malformed externally supplied tile plans fail before any worker goroutine or render callback starts.
+- Add regression cases for negative X/Y and overflowing X/Y extents.
+- Status: implementation and regression committed; runtime Go verification requires a Go-enabled checkout.
+
 ### 429. Randomized affine image scan-bound regression
 
 - Add a deterministic 500-case affine-transform regression using a fixed seed.

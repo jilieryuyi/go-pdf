@@ -39,8 +39,9 @@ type TileRenderFunc func(context.Context, Tile, []byte) error
 // allocations fit MaxBufferBytes without relying on garbage-collector timing.
 // Worker count is also capped by the number of tiles, avoiding idle goroutines
 // and scratch buffers when callers configure more workers than available work.
-// On the first callback error or context cancellation, no new work is
-// dispatched; already-running callbacks receive the canceled context.
+// Every tile's target-space rectangle and buffer size are validated before
+// workers start. On the first callback error or context cancellation, no new
+// work is dispatched; already-running callbacks receive the canceled context.
 func RenderTiles(ctx context.Context, tiles []Tile, options TileRenderOptions, render TileRenderFunc) error {
 	if ctx == nil { return fmt.Errorf("render context must not be nil") }
 	if render == nil { return fmt.Errorf("tile render callback must not be nil") }
@@ -63,6 +64,9 @@ func RenderTiles(ctx context.Context, tiles []Tile, options TileRenderOptions, r
 			return fmt.Errorf("tile %d has non-positive dimensions %dx%d", tile.Index, tile.Width, tile.Height)
 		}
 		maxInt := int(^uint(0) >> 1)
+		if tile.X < 0 || tile.Y < 0 || tile.X > maxInt-tile.Width || tile.Y > maxInt-tile.Height {
+			return fmt.Errorf("tile %d has invalid or overflowing target rectangle", tile.Index)
+		}
 		if tile.Width > maxInt/tile.Height {
 			return fmt.Errorf("%w: tile %d pixel count overflows int", ErrTileRenderResourceLimit, tile.Index)
 		}

@@ -1,3 +1,12 @@
+### Render tile coordinate preflight
+
+The `RenderTiles` API validates every supplied tile's positive dimensions, nonnegative
+target-space origin, representable X/Y end coordinates, and bounded pixel-buffer
+size before starting worker goroutines. This keeps the generic worker API aligned
+with `Tile`'s documented zero-based target offsets and ensures malformed external
+tile plans cannot reach callbacks or overflow downstream coordinate arithmetic.
+
+
 ### Randomized scan-bound regression
 
 A deterministic fixed-seed regression exercises 500 finite invertible affine transforms with varied image dimensions, tile positions, and tile sizes. For every tile pixel whose inverse-transformed center falls inside the source image, the test asserts that the conservative target-space scan rectangle includes that pixel. This supplements named rotation, shear, reflection, and scaling cases with repeatable combinations of affine parameters.

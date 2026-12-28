@@ -68,6 +68,10 @@ func TestRenderTilesRejectsOverflowAndInvalidTiles(t *testing.T) {
 	cases := [][]Tile{
 		{{Index:1, Width:0, Height:1}},
 		{{Index:2, Width:maxInt, Height:2}},
+		{{Index:3, X:-1, Width:1, Height:1}},
+		{{Index:4, Y:-1, Width:1, Height:1}},
+		{{Index:5, X:maxInt, Width:1, Height:1}},
+		{{Index:6, Y:maxInt, Width:1, Height:1}},
 	}
 	for _, tiles := range cases {
 		err := RenderTiles(context.Background(), tiles, TileRenderOptions{}, func(context.Context, Tile, []byte) error { return nil })
