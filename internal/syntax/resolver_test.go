@@ -177,6 +177,27 @@ func TestObjectResolverRejectsIndirectStreamLengthAtInt64FloatBoundary(t *testin
 	}
 }
 
+func TestObjectResolverRejectsIndirectStreamLengthAboveRoundedByteBudget(t *testing.T) {
+	// float64(2^53+3) rounds to 2^53+4. Comparing both sides as float64
+	// would incorrectly admit this representable length above the integer cap.
+	const maxObjectBytes int64 = 9007199254740995
+	data := []byte("8 0 obj 9007199254740996 endobj")
+	resolver, err := NewObjectResolver(
+		bytes.NewReader(data),
+		int64(len(data)),
+		XRefTable{Entries: map[uint32]XRefEntry{
+			8: {Kind: XRefInUse, Offset: 0},
+		}},
+		ResolverOptions{MaxObjectBytes: maxObjectBytes},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.resolveStreamLength(Reference{ObjectNumber: 8}); err == nil {
+		t.Fatal("expected indirect stream length above integer byte budget to be rejected")
+	}
+}
+
 func TestObjectResolverReadsAndCachesObject(t *testing.T) {
 	data := []byte("7 2 obj\n<< /Type /Example /Value 42 >>\nendobj\n")
 	xref := XRefTable{Entries: map[uint32]XRefEntry{
