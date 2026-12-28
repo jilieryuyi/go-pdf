@@ -8,9 +8,16 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
+// FormXObjectClip describes one enclosing Form's invocation-time /BBox clip.
+type FormXObjectClip struct {
+	BBox geometry.Rect
+	Transform geometry.Matrix
+}
+
 // FormXObjectTreeInvocation records a page or nested Form Do invocation.
-// ClipBBox and ClipTransform describe the enclosing Form's invocation-time
-// BBox clip. They are zero/identity for invocations made directly by a page.
+// ClipBBox and ClipTransform describe the nearest enclosing Form clip for
+// compatibility. Clips retains every enclosing Form clip from outermost to
+// innermost so nested Forms cannot discard an ancestor's clipping constraint.
 type FormXObjectTreeInvocation struct {
 	ResourceName  string
 	Subtype       string
@@ -19,6 +26,7 @@ type FormXObjectTreeInvocation struct {
 	CTM           geometry.Matrix
 	ClipBBox      geometry.Rect
 	ClipTransform geometry.Matrix
+	Clips         []FormXObjectClip
 }
 
 // TracePageXObjectTree recursively traces page XObjects through Form-local
@@ -69,8 +77,8 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	objectCount := 0
 	out := make([]FormXObjectTreeInvocation, 0, len(roots))
 
-	var walk func(syntax.Dictionary, string, int, int, geometry.Matrix, int, geometry.Rect, geometry.Matrix) error
-	walk = func(scope syntax.Dictionary, name string, offset, depth int, ctm geometry.Matrix, formStackDepth int, clipBBox geometry.Rect, clipTransform geometry.Matrix) error {
+	var walk func(syntax.Dictionary, string, int, int, geometry.Matrix, int, geometry.Rect, geometry.Matrix, []FormXObjectClip) error
+	walk = func(scope syntax.Dictionary, name string, offset, depth int, ctm geometry.Matrix, formStackDepth int, clipBBox geometry.Rect, clipTransform geometry.Matrix, clips []FormXObjectClip) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -100,6 +108,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		out = append(out, FormXObjectTreeInvocation{
 			ResourceName: name, Subtype: string(subtype), Offset: offset, Depth: depth,
 			CTM: ctm, ClipBBox: clipBBox, ClipTransform: clipTransform,
+			Clips: append([]FormXObjectClip(nil), clips...),
 		})
 		if string(subtype) != "Form" {
 			return nil
@@ -130,8 +139,12 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		if err != nil {
 			return err
 		}
+		childClips := append([]FormXObjectClip(nil), clips...)
+		childClips = append(childClips, FormXObjectClip{
+			BBox: form.BBox, Transform: ctm.Mul(form.Matrix),
+		})
 		for _, child := range children {
-			if err := walk(form.resources, child.ResourceName, child.Offset, depth+1, child.CTM, formStackDepth+1, child.ClipBBox, child.ClipTransform); err != nil {
+			if err := walk(form.resources, child.ResourceName, child.Offset, depth+1, child.CTM, formStackDepth+1, child.ClipBBox, child.ClipTransform, childClips); err != nil {
 				return err
 			}
 		}
@@ -139,7 +152,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	}
 
 	for _, root := range roots {
-		if err := walk(resources, root.ResourceName, root.Offset, 1, root.CTM, 0, geometry.Rect{}, geometry.Identity()); err != nil {
+		if err := walk(resources, root.ResourceName, root.Offset, 1, root.CTM, 0, geometry.Rect{}, geometry.Identity(), nil); err != nil {
 			return nil, err
 		}
 	}
