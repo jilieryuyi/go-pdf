@@ -2162,3 +2162,11 @@ An explicitly supplied /EarlyChange parameter is valid only on LZWDecode/LZW
 stages and must be exactly 0 or 1. The filter-chain validator rejects misplaced
 or out-of-range values before consuming encoded bytes or reserving decoded
 buffers. An omitted parameter retains the PDF default of 1.
+
+
+### Object-stream DecodeParms/filter pairing
+
+Object streams reject /DecodeParms when no /Filter is present and reject
+the LZW-only /EarlyChange key when the supported filter is /FlateDecode.
+These dictionary-level compatibility checks run before opening the decompressor,
+so malformed or misplaced parameters cannot trigger stream decoding.

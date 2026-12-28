@@ -5735,3 +5735,12 @@ and accepted values on LZW streams.
 - Preserve the omitted-parameter default of 1 and both LZW aliases.
 - Add regressions for all supported non-LZW filter names/aliases and negative, reserved, and oversized EarlyChange values; assert rejection precedes decoded-buffer reservations.
 - Status: implementation, regression tests, and architecture documentation committed; runtime Go verification remains pending in this session.
+
+
+### 377. Validate object-stream DecodeParms against Filter
+
+- Reject /DecodeParms when an object stream has no /Filter, rather than silently ignoring a parameter dictionary.
+- Reject the LZW-only /EarlyChange parameter when the supported object-stream filter is /FlateDecode.
+- Keep the existing Predictor=1-only object-stream policy and perform parameter compatibility checks before opening zlib.
+- Add focused regressions for both invalid dictionary combinations.
+- Status: implementation, regression tests, and architecture documentation committed; Go runtime verification remains pending in this session.

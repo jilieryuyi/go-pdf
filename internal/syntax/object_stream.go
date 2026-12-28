@@ -155,7 +155,11 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 		return nil, err
 	}
 	filter, exists := stream.Dictionary["Filter"]
+	params, hasParams := stream.Dictionary["DecodeParms"]
 	if !exists {
+		if hasParams {
+			return nil, fmt.Errorf("object stream /DecodeParms requires a /Filter")
+		}
 		if int64(len(stream.Data)) > maxBytes {
 			return nil, fmt.Errorf("%w: object stream exceeds decoded byte budget %d", ErrResourceLimit, maxBytes)
 		}
@@ -165,10 +169,13 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 	if !ok || !bytes.Equal(name, []byte("FlateDecode")) {
 		return nil, fmt.Errorf("object stream supports only a single /FlateDecode filter")
 	}
-	if params, exists := stream.Dictionary["DecodeParms"]; exists {
+	if hasParams {
 		dict, ok := params.(Dictionary)
 		if !ok {
 			return nil, fmt.Errorf("object stream /DecodeParms must be a dictionary")
+		}
+		if _, exists := dict["EarlyChange"]; exists {
+			return nil, fmt.Errorf("object stream /DecodeParms /EarlyChange requires LZWDecode")
 		}
 		if predictor, exists := dict["Predictor"]; exists {
 			number, ok := predictor.(Number)

@@ -298,3 +298,37 @@ func TestObjectStreamBudgetErrorsPreserveResourceLimit(t *testing.T) {
 		}
 	})
 }
+
+
+func TestObjectStreamRejectsDecodeParmsWithoutFilter(t *testing.T) {
+	stream := Stream{
+		Dictionary: Dictionary{"DecodeParms": Dictionary{"Predictor": Number(1)}},
+		Data:       []byte("5 0 42"),
+	}
+	_, err := decodeObjectStreamDataContext(context.Background(), stream, 1024)
+	if err == nil || !strings.Contains(err.Error(), "/DecodeParms requires a /Filter") {
+		t.Fatalf("decode error = %v, want DecodeParms/Filter pairing error", err)
+	}
+}
+
+func TestObjectStreamRejectsLZWDecodeParmsOnFlateFilter(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("5 0 42")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Filter":      Name("FlateDecode"),
+			"DecodeParms": Dictionary{"EarlyChange": Number(1)},
+		},
+		Data: encoded.Bytes(),
+	}
+	_, err := decodeObjectStreamDataContext(context.Background(), stream, 1024)
+	if err == nil || !strings.Contains(err.Error(), "/EarlyChange requires LZWDecode") {
+		t.Fatalf("decode error = %v, want EarlyChange/filter compatibility error", err)
+	}
+}
