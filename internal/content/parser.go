@@ -105,8 +105,14 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 	for {
 		key, err := p.next()
 		if err != nil { return nil, nil, err }
-		if key.Kind == syntax.TokenKeyword && string(key.Raw) == "ID" {
-			data, err := p.lexer.ReadInlineImageData(p.opts.MaxInlineImageBytes)
+		allowMissingSeparator := inlineImageAllowsMissingIDSeparator(dictionary)
+		isID := key.Kind == syntax.TokenKeyword && string(key.Raw) == "ID"
+		// Unseparated ASCII image data can be lexed as part of the ID keyword.
+		if key.Kind == syntax.TokenKeyword && allowMissingSeparator && len(key.Raw) > 2 && string(key.Raw[:2]) == "ID" {
+			isID = true
+		}
+		if isID {
+			data, err := p.lexer.ReadInlineImageDataAfterID(key, p.opts.MaxInlineImageBytes, allowMissingSeparator)
 			if err != nil { return nil, nil, fmt.Errorf("inline image at byte %d: %w", offset, err) }
 			return dictionary, data, nil
 		}
@@ -124,6 +130,30 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 		value, err := p.value(valueToken, 0)
 		if err != nil { return nil, nil, fmt.Errorf("inline image dictionary key %q: %w", name, err) }
 		dictionary[name] = value
+	}
+}
+
+func inlineImageAllowsMissingIDSeparator(dictionary syntax.Dictionary) bool {
+	// The abbreviated key takes precedence when both forms are present.
+	filter, ok := dictionary["F"]
+	if !ok { filter = dictionary["Filter"] }
+	var first syntax.Name
+	switch value := filter.(type) {
+	case syntax.Name:
+		first = value
+	case syntax.Array:
+		if len(value) == 0 { return false }
+		name, ok := value[0].(syntax.Name)
+		if !ok { return false }
+		first = name
+	default:
+		return false
+	}
+	switch string(first) {
+	case "AHx", "ASCIIHexDecode", "A85", "ASCII85Decode":
+		return true
+	default:
+		return false
 	}
 }
 

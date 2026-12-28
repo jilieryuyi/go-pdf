@@ -42563,3 +42563,12 @@ and accepted values on LZW streams.
 - Verify the classic table entry remains authoritative within that revision, while supplemental-only compressed entries continue to be imported.
 - This records the PDF hybrid-reference lookup precedence and protects the merge behavior from accidental reversal.
 - Status: regression test committed; local Go 1.26 execution remains pending.
+
+
+### 485. Honor ASCII inline-image ID separator exceptions
+
+- Permit an omitted separator after `ID` only when the first filter applied during decoding is ASCIIHexDecode or ASCII85Decode.
+- Honor inline-image `/F` precedence over `/Filter`, filter-name abbreviations, and the first element of filter arrays.
+- Handle payload bytes lexed together with the `ID` keyword without weakening the ordinary lexer path.
+- Preserve inline-image byte-budget and EI-boundary checks; add positive and negative parser regressions.
+- Status: implementation and regression tests committed to a dedicated branch; Go 1.26.5 runtime verification is required before merging.

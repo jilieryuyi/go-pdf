@@ -2908,3 +2908,15 @@ exact decimal value from the source token. The parser validates that the token
 is an integer, then uses `strconv.ParseUint` on its raw bytes rather than
 converting the float64-backed token number. This preserves offsets above 2^53
 and the full uint64 range while rejecting decimal values beyond `MaxUint64`.
+
+
+### Inline image ID separator handling
+
+Inline image parsing recognizes the PDF exception to the usual single-whitespace
+separator after the `ID` operator only when the first filter applied during
+decoding is `ASCIIHexDecode` or `ASCII85Decode`. The abbreviated `/F` key
+takes precedence over `/Filter`, and filter arrays are evaluated in decoding
+order using their first element. Because an unseparated ASCII payload can be
+lexed as part of the `ID` keyword, the lexer has a dedicated entry point that
+validates the original token offset before resuming at the payload boundary.
+The existing inline-image byte budget and `EI` boundary checks remain active.

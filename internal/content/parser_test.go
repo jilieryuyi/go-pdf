@@ -43,6 +43,27 @@ func TestParseRejectsDanglingOperandsAndMalformedInlineImages(t *testing.T) {
 	}
 }
 
+func TestParseInlineImageIDSeparatorFilterExceptions(t *testing.T) {
+	tests := []struct { name, input, wantData string; wantErr bool }{
+		{name: "abbreviated ASCIIHex", input: "BI /F /AHx ID4142> EI", wantData: "4142>"},
+		{name: "full ASCIIHex", input: "BI /Filter /ASCIIHexDecode ID4142> EI", wantData: "4142>"},
+		{name: "abbreviated ASCII85 first filter", input: "BI /F [/A85 /Fl] IDz~> EI", wantData: "z~>"},
+		{name: "full ASCII85 first filter", input: "BI /Filter [/ASCII85Decode /FlateDecode] IDz~> EI", wantData: "z~>"},
+		{name: "abbreviated key takes precedence", input: "BI /F /Fl /Filter /AHx ID x EI", wantErr: true},
+		{name: "later ASCII85 filter is not exception", input: "BI /F [/Fl /A85] IDx EI", wantErr: true},
+		{name: "ordinary filter requires separator", input: "BI /F /Fl IDx EI", wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			operations, err := Parse([]byte(tc.input), Options{})
+			if tc.wantErr { if err == nil { t.Fatalf("Parse(%q) succeeded, want error", tc.input) }; return }
+			if err != nil { t.Fatalf("Parse(%q): %v", tc.input, err) }
+			if len(operations) != 1 || operations[0].Name != "BI" { t.Fatalf("operations = %#v", operations) }
+			if got := string(operations[0].InlineImageData); got != tc.wantData { t.Fatalf("inline image data = %q, want %q", got, tc.wantData) }
+		})
+	}
+}
+
 func TestParseInlineImagePreservesBinaryAndResumesOperators(t *testing.T) {
 	input := append([]byte("q BI /W 2 /H 1 /BPC 8 /CS /RGB ID\r\n"), []byte{0x00, 0xff, 'E', 'I', 'x', 0x80}...)
 	input = append(input, []byte("\r\nEI Q")...)
