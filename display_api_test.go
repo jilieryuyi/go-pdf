@@ -973,6 +973,17 @@ func TestDisplayClipRegionsSegmentCountIncludesClosedEdges(t *testing.T) {
 	}
 }
 
+func TestEffectiveCombinedDisplayListSegmentBudgetUsesSharedDefault(t *testing.T) {
+	if got := effectiveCombinedDisplayListSegmentBudget(0); got != 1<<16 {
+		t.Fatalf("default combined segment budget = %d, want %d", got, 1<<16)
+	}
+	for _, requested := range []int{1, 17, 1 << 20} {
+		if got := effectiveCombinedDisplayListSegmentBudget(requested); got != requested {
+			t.Fatalf("explicit combined segment budget %d became %d", requested, got)
+		}
+	}
+}
+
 func TestConsumeTextDisplayGeometryBudgetAggregatesGlyphAndClipGeometry(t *testing.T) {
 	usedClip, err := consumeTextDisplayGeometryBudget(0, 0, 6, 10)
 	if err != nil || usedClip != 0 { t.Fatalf("glyph allocation = (%d, %v), want (0, nil)", usedClip, err) }
