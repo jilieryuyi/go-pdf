@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/display"
@@ -464,6 +465,17 @@ func TestConsumeFormDecodedByteBudgetAggregatesSiblingAndNestedForms(t *testing.
 	if used != 10 { t.Fatalf("used bytes = %d, want 10", used) }
 	if _, err := consumeFormDecodedByteBudget(used, 1, 10, "BuildPageFormImageDisplayList"); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("one-byte-over budget error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestConsumeFormDecodedByteBudgetPreservesOperation(t *testing.T) {
+	const operation = "BuildPageFormImageDisplayList"
+	_, err := consumeFormDecodedByteBudget(10, 1, 10, operation)
+	if err == nil {
+		t.Fatal("over-budget Form image tree returned nil error")
+	}
+	if !strings.Contains(err.Error(), operation) {
+		t.Fatalf("budget error = %q, want operation %q", err, operation)
 	}
 }
 
