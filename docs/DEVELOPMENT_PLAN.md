@@ -42563,3 +42563,12 @@ and accepted values on LZW streams.
 - Verify the classic table entry remains authoritative within that revision, while supplemental-only compressed entries continue to be imported.
 - This records the PDF hybrid-reference lookup precedence and protects the merge behavior from accidental reversal.
 - Status: regression test committed; local Go 1.26 execution remains pending.
+
+
+### 485. Reject imprecise trailer XRef offsets
+
+- Validate trailer `/Prev` and `/XRefStm` offsets against the maximum safe integer representable by the float64-backed PDF Number type (2^53-1).
+- Reject larger values before converting to uint64 or issuing ReaderAt reads, because the original decimal may already have rounded during parsing.
+- Add regressions using 9007199254740993 for both trailer keys, plus fractional and negative helper cases.
+- Document the conservative bound and distinguish it from classic XRef entry offsets, which preserve raw uint64 decimal precision.
+- Status: implementation and regression tests committed; local execution unavailable in the current environment.
