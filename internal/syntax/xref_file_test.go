@@ -281,3 +281,37 @@ func TestParseXRefChainNewerFreeEntryAndTrailerOverrideOlderRevision(t *testing.
 		t.Fatalf("effective /Root = %#v; want newest revision reference 2 0 R", got.Trailer["Root"])
 	}
 }
+
+
+func TestParseXRefChainFollowsPrevFromXRefStream(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 2\n0000000000 65535 f\n0000000017 00000 n\ntrailer << /Size 4 /Root 1 0 R >>\n"
+	data := append(prefix, []byte(old)...)
+	streamOffset := len(data)
+
+	// The newest revision is an XRef stream. Its /Prev points to the classic
+	// revision, and its /Index contributes object 2 plus the stream object 3.
+	records := []byte{1, 0, 0, 0, 42, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 2] /Prev %d /Length %d >>\nstream\n", oldOffset, len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(streamOffset), XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entry, ok := got.Entries[1]; !ok || entry.Kind != XRefInUse || entry.Offset != 17 {
+		t.Fatalf("inherited classic entry = %#v, present=%v", entry, ok)
+	}
+	if entry, ok := got.Entries[2]; !ok || entry.Kind != XRefInUse || entry.Offset != 42 {
+		t.Fatalf("new XRef stream entry = %#v, present=%v", entry, ok)
+	}
+	if root, ok := got.Trailer["Root"].(Reference); !ok || root.ObjectNumber != 1 {
+		t.Fatalf("inherited /Root = %#v", got.Trailer["Root"])
+	}
+	if got.Offset != streamOffset {
+		t.Fatalf("merged xref offset = %d, want newest stream offset %d", got.Offset, streamOffset)
+	}
+}
