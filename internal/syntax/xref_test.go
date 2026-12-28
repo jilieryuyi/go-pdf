@@ -169,9 +169,9 @@ func TestParseXRefStreamPreflightsOverlappingIndexBeforeDecode(t *testing.T) {
 	// Invalid Flate bytes ensure that the overlap diagnostic wins only when
 	// /Index metadata is rejected before stream decoding is attempted.
 	raw := []byte("not a zlib stream")
-	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Index [0 1 0 1] /Length %d /Filter /FlateDecode >> stream\\n", len(raw)))
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Index [0 1 0 1] /Length %d /Filter /FlateDecode >> stream\n", len(raw)))
 	src = append(src, raw...)
-	src = append(src, []byte("\\nendstream endobj")...)
+	src = append(src, []byte("\nendstream endobj")...)
 	_, err := ParseXRefStream(src, XRefOptions{})
 	if err == nil || !strings.Contains(err.Error(), "overlapping xref stream /Index ranges") {
 		t.Fatalf("parse error = %v, want pre-decode overlapping /Index error", err)
