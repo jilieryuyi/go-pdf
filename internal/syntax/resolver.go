@@ -10,6 +10,8 @@ import (
 	"sync"
 )
 
+var ErrObjectResolverClosed = errors.New("object resolver is closed")
+
 const (
 	maxConcurrentSourceReads = 1024
 	maxConcurrentSourceReadBytes = int64(1 << 30)
@@ -186,6 +188,10 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 	if err := ctx.Err(); err != nil {
 		r.mu.Unlock()
 		return IndirectObject{}, err
+	}
+	if r.closed {
+		r.mu.Unlock()
+		return IndirectObject{}, ErrObjectResolverClosed
 	}
 	if element, ok := r.cache[ref]; ok {
 		r.lru.MoveToFront(element)
