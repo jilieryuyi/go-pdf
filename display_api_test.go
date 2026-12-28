@@ -835,9 +835,9 @@ func TestApplyCombinedClipStateNestedGraphicsSnapshotBudgetTracksLiveStack(t *te
 		{Kind: display.KindImage, ContentOffset: 50},
 		{Kind: display.KindImage, ContentOffset: 70},
 	}
-	// Peak retained geometry is two live q-stack copies plus three command
-	// snapshots: five triangles, each with three flattened edges.
-	if err := applyCombinedClipState(commands, operations, pageClips, 8, 15); err != nil {
+	// Peak retained geometry is two live q-stack copies plus the first
+	// command snapshot: three triangles, each with three flattened edges.
+	if err := applyCombinedClipState(commands, operations, pageClips, 8, 9); err != nil {
 		t.Fatalf("exact nested snapshot budget rejected: %v", err)
 	}
 	for i := range commands {
@@ -850,7 +850,7 @@ func TestApplyCombinedClipStateNestedGraphicsSnapshotBudgetTracksLiveStack(t *te
 		{Kind: display.KindImage, ContentOffset: 50},
 		{Kind: display.KindImage, ContentOffset: 70},
 	}
-	if err := applyCombinedClipState(commands, operations, pageClips, 8, 14); !IsCode(err, ErrResourceLimit) {
+	if err := applyCombinedClipState(commands, operations, pageClips, 8, 8); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("one-under nested snapshot budget error = %v, want ErrResourceLimit", err)
 	}
 }
