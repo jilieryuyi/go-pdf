@@ -300,3 +300,47 @@ func TestBuildPageFormImageDisplayListEnforcesAggregatePixelBudget(t *testing.T)
 		t.Fatalf("aggregate pixel budget error = %v, want resource limit", err)
 	}
 }
+
+
+// TestBuildPageFormImageDisplayListAccountsForRepeatedImageInvocations verifies
+// that each emitted invocation consumes the aggregate retained-pixel budget,
+// even when multiple Do operators reference the same image object.
+func TestBuildPageFormImageDisplayListAccountsForRepeatedImageInvocations(t *testing.T) {
+	image := []byte{0x12, 0x80, 0xf0}
+	imageObject := bytes.NewBuffer(nil)
+	fmt.Fprintf(imageObject, "6 0 obj\\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\\nstream\\n", len(image))
+	imageObject.Write(image)
+	imageObject.WriteString("\\nendstream\\nendobj\\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
+		[]byte("/Inner Do /Inner Do"),
+		imageObject.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	_, err = doc.BuildPageFormImageDisplayList(
+		0, ContentParseOptions{}, ImageXObjectOptions{MaxTotalPixelBytes: 7}, 8, 16,
+	)
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("two 4-byte images with a 7-byte aggregate budget: error = %v, want resource limit", err)
+	}
+
+	list, err := doc.BuildPageFormImageDisplayList(
+		0, ContentParseOptions{}, ImageXObjectOptions{MaxTotalPixelBytes: 8}, 8, 16,
+	)
+	if err != nil {
+		t.Fatalf("two 4-byte images with an 8-byte aggregate budget: %v", err)
+	}
+	if list.Len() != 2 {
+		t.Fatalf("image command count = %d, want 2", list.Len())
+	}
+	for i, command := range list.Commands {
+		if command.Kind != display.KindImage || command.Image == nil {
+			t.Fatalf("command %d = %+v, want retained image", i, command)
+		}
+	}
+}
