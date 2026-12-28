@@ -194,3 +194,31 @@ func TestParseXRefChainAppliesAggregateBudgetBeforeReadingSectionEntries(t *test
 		t.Fatalf("xref chain error = %v, want ErrResourceLimit before truncated-entry error", err)
 	}
 }
+
+func TestParseHybridXRefClassicEntryTakesPrecedenceOverSupplement(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	classicOffset := len(prefix)
+	classicTable := "xref\n0 3\n0000000000 65535 f\n0000000009 00000 n\n0000000042 00000 n\n"
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 4 /XRefStm %010d >>\n", 0)
+	streamOffset := len(prefix) + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer\n<< /Size 4 /XRefStm %010d >>\n", streamOffset)
+	data := append(prefix, []byte(classicTable+trailer)...)
+
+	// The supplement deliberately gives object 2 a conflicting type-2
+	// entry. The classic table's in-use entry must remain authoritative.
+	records := []byte{2, 0, 0, 0, 10, 0, 0}
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(streamObject)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", classicOffset))...)
+
+	got, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry, ok := got.Entries[2]
+	if !ok || entry.Kind != XRefInUse || entry.Offset != 42 || entry.Generation != 0 {
+		t.Fatalf("hybrid duplicate entry = %#v, present=%v; want classic in-use entry at offset 42", entry, ok)
+	}
+}
