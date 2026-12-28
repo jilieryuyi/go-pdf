@@ -5822,3 +5822,10 @@ and accepted values on LZW streams.
 - Rename the page-space contour fixture in `TestApplyCombinedClipStatePreservesFormImageClips` to `pageClipContour`, keeping the `PathPaint` replay event named `pageClip`.
 - Preserve the regression's distinct checks for the page clip geometry and the Form-local clip stack.
 - Status: compile-time name/type collision fixed and committed; Go test execution remains unverified in this session.
+
+
+### 388. Make page-clip regression fixtures unambiguous
+
+- Rename the page-space `PathPaint` fixture in `TestApplyCombinedClipStatePreservesFormImageClips` to `pageClipPaint`, distinct from the page contour fixture.
+- Keep the geometry fixture and the replay event explicitly separate so stale or partially synchronized test edits cannot reintroduce a Go short-declaration/type collision.
+- Status: change committed; execution of Go tests is not available through the GitHub file-editing interface and remains to be verified in a local checkout.
