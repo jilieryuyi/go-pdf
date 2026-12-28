@@ -148,6 +148,33 @@ func TestLocateStartXRefRejectsMissingAndOutOfRange(t *testing.T) {
 	}
 }
 
+func TestParseXRefChainRejectsShrinkingSizeAcrossRevisions(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 3\n0000000000 65535 f\n0000000017 00000 n\n0000000029 00000 n\ntrailer << /Size 3 >>\n"
+	data := append(prefix, []byte(old)...)
+	newOffset := len(data)
+	newer := fmt.Sprintf("xref\n1 1\n0000000017 00000 n\ntrailer << /Size 2 /Prev %d >>\n", oldOffset)
+	data = append(data, []byte(newer)...)
+	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{})
+	if err == nil || !strings.Contains(err.Error(), "older xref revision /Size 3 exceeds newer revision /Size 2") {
+		t.Fatalf("shrinking revision /Size error = %v", err)
+	}
+}
+
+func TestParseXRefChainAllowsNonDecreasingSizeAcrossRevisions(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 2\n0000000000 65535 f\n0000000017 00000 n\ntrailer << /Size 2 >>\n"
+	data := append(prefix, []byte(old)...)
+	newOffset := len(data)
+	newer := fmt.Sprintf("xref\n2 1\n0000000029 00000 n\ntrailer << /Size 3 /Prev %d >>\n", oldOffset)
+	data = append(data, []byte(newer)...)
+	if _, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{}); err != nil {
+		t.Fatalf("non-decreasing revision /Size rejected: %v", err)
+	}
+}
+
 func TestParseXRefChainEnforcesAggregateEntryBudget(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
