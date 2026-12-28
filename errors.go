@@ -37,6 +37,7 @@ func (e *Error) Error() string {
 	if e == nil { return "<nil>" }
 	where := ""
 	if e.Stage != "" { where += " stage=" + e.Stage }
+	if e.Op != "" { where += " operation=" + e.Op }
 	if e.Offset >= 0 { where += fmt.Sprintf(" offset=%d", e.Offset) }
 	if e.Object >= 0 { where += fmt.Sprintf(" object=%d", e.Object) }
 	if e.Page >= 0 { where += fmt.Sprintf(" page=%d", e.Page) }
