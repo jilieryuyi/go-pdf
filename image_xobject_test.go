@@ -913,3 +913,36 @@ func TestDecodePageImageXObjectSoftMaskFlateDecode(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if got, want := decoded.Pixels[3], byte(128); got != want { t.Fatalf("Flate soft mask alpha = %d, want %d", got, want) }
 }
+
+
+func TestValidateImageSoftMaskMatte(t *testing.T) {
+	spec := pdfimage.InlineSpec{ColorSpace: "DeviceRGB", Components: 3}
+	tests := []struct {
+		name string
+		raw syntax.Object
+		wantErr bool
+	}{
+		{name: "valid RGB", raw: syntax.Array{syntax.Number(0), syntax.Number(0.5), syntax.Number(1)}},
+		{name: "wrong component count", raw: syntax.Array{syntax.Number(0), syntax.Number(1)}, wantErr: true},
+		{name: "out of range", raw: syntax.Array{syntax.Number(0), syntax.Number(1.01), syntax.Number(1)}, wantErr: true},
+		{name: "negative", raw: syntax.Array{syntax.Number(0), syntax.Number(-0.01), syntax.Number(1)}, wantErr: true},
+		{name: "non-number", raw: syntax.Array{syntax.Number(0), syntax.Name("Bad"), syntax.Number(1)}, wantErr: true},
+		{name: "not an array", raw: syntax.Number(1), wantErr: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			err := validateImageSoftMaskMatte(test.raw, spec)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("validateImageSoftMaskMatte() error = %v, wantErr %v", err, test.wantErr)
+			}
+		})
+	}
+}
+
+func TestValidateImageSoftMaskMatteRejectsUnsupportedColorSpace(t *testing.T) {
+	spec := pdfimage.InlineSpec{ColorSpace: "Indexed", Components: 1}
+	err := validateImageSoftMaskMatte(syntax.Array{syntax.Number(0)}, spec)
+	if err == nil {
+		t.Fatal("expected unsupported color space error")
+	}
+}
