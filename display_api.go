@@ -232,7 +232,7 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
-	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
+	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, maxSegments); err != nil { return nil, err }
 	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
 	return merged, nil
 }
@@ -261,10 +261,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	}
 	formImages, err := d.BuildPageFormImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
 	if err != nil { return nil, err }
-	page, err := d.Page(pageIndex)
-	if err != nil { return nil, err }
-	pageTransform, err := page.UserToDisplayMatrixChecked()
-	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
+	pageTransform := pageTransformForPaths
 	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, maxSegments, pageTransform)
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
@@ -352,13 +349,20 @@ func validateCombinedDisplayListSegmentBudget(list *display.List, maxSegments in
 // applyCombinedClipState and all emitted clip commands over the
 // merged operator stream. This gives text glyphs the same active path clips
 // as ordinary paths and preserves text-clip lifetime across graphics restores.
-func applyCombinedClipState(commands []display.Command, operations []ContentOperation, pagePaths []PathPaint, maxDepth int) error {
+func applyCombinedClipState(commands []display.Command, operations []ContentOperation, pagePaths []PathPaint, maxDepth, maxSegments int) error {
 	if maxDepth == 0 { maxDepth = 256 }
 	if maxDepth < 0 {
 		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state depth cannot be negative"))
 	}
 	active := make([]display.ClipRegion, 0)
 	stack := make([][]display.ClipRegion, 0)
+	clipSegmentLimit := maxSegments
+	if clipSegmentLimit == 0 {
+		clipSegmentLimit = 1 << 16
+	}
+	if clipSegmentLimit < 0 {
+		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
+	}
 	opIndex := 0
 	pathIndex := 0
 	for commandIndex := range commands {
@@ -381,10 +385,9 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 			for pathIndex < len(pagePaths) && pagePaths[pathIndex].Offset <= op.Offset {
 				path := pagePaths[pathIndex]
 				if path.Clip {
-					active = append(active, display.ClipRegion{
-						Contours: pathSegmentsToDisplayContours(path.Segments),
-						EvenOdd: path.ClipEvenOdd,
-					})
+					contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
+					if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
+					active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
 				}
 				pathIndex++
 			}
@@ -396,10 +399,9 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 		for pathIndex < len(pagePaths) && pagePaths[pathIndex].Offset <= command.ContentOffset {
 			path := pagePaths[pathIndex]
 			if path.Clip {
-				active = append(active, display.ClipRegion{
-					Contours: pathSegmentsToDisplayContours(path.Segments),
-					EvenOdd: path.ClipEvenOdd,
-				})
+				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
+				if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
+				active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
 			}
 			pathIndex++
 		}
@@ -444,10 +446,10 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 }
 
 
-func pathSegmentsToDisplayContours(segments []PathSegment) []display.Contour {
-	flattened, err := (PathPaint{Segments: segments, Fill: true}).Flatten(0.1, 1<<16)
+func pathSegmentsToDisplayContours(segments []PathSegment, maxSegments int) ([]display.Contour, error) {
+	flattened, err := (PathPaint{Segments: segments, Fill: true}).Flatten(0.1, maxSegments)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	contours := make([]display.Contour, 0, len(flattened.Contours))
 	for _, contour := range flattened.Contours {
@@ -456,7 +458,7 @@ func pathSegmentsToDisplayContours(segments []PathSegment) []display.Contour {
 			Closed: true,
 		})
 	}
-	return contours
+	return contours, nil
 }
 
 func cloneDisplayClipRegions(regions []display.ClipRegion) []display.ClipRegion {
