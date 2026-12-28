@@ -2717,3 +2717,10 @@ consumer still releases the shared buffer reservation exactly once.
 ### Deterministic resolver in-flight waiter tests
 
 Concurrency regressions for `ObjectResolver` use observable synchronization rather than fixed sleeps when they need to prove that a waiter has joined an in-flight operation. A test context can signal from the second `Err` check, which occurs while `resolveContext` holds the resolver mutex. Reacquiring that mutex after receiving the signal proves the waiter has completed the protected in-flight lookup before the producer is released. This avoids scheduler-dependent timing assumptions while keeping the test bounded by an explicit timeout.
+
+
+### Resolver resource lease callbacks must be panic-safe
+
+Parent-document reservation callbacks execute outside resolver locks and are treated as untrusted extension points. If a decoded Object Stream reservation callback panics after the shared in-flight entry has been published, the producer must publish a descriptive failure, remove the entry, wake all attached consumers, release its resolver-owned aggregate byte reservation, and re-panic the original value. A final external release callback may also panic; resolver-owned byte accounting must still be returned, and the shared entry must already be detached.
+
+Source-read leases follow the same ownership rule. Once a read slot and local byte budget have been acquired, a panic in the parent reservation callback, the underlying ReaderAt, or the returned release callback must not strand resolver-owned capacity. External release callbacks run outside internal locks, and local capacity is returned with deferred cleanup even when the external callback panics.
