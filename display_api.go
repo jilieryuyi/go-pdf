@@ -795,6 +795,16 @@ func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometr
 			}
 		}
 	}
+	// The Form BBox is copied into every paint command. Revalidate after those
+	// copies are attached so repeated snapshots share the same aggregate limit
+	// as glyph outlines and the other retained clip geometry.
+	budget := maxSegments
+	if budget == 0 {
+		budget = 1 << 20
+	}
+	if err := validateCombinedDisplayListSegmentBudget(list, budget); err != nil {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildFormTextDisplayList", fmt.Errorf("Form BBox clip snapshots exceed aggregate segment budget: %w", err))
+	}
 	return list, nil
 }
 
