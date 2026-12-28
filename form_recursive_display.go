@@ -352,7 +352,9 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 			if err != nil { return err }
 			childInherited, err := clipTracker.SnapshotAt(item.invocation.Offset)
 			if err != nil { return err }
-			if err := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset, appendPaintOrder(orderPrefix, item.invocation.Offset)); err != nil { return err }
+			childErr := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset, appendPaintOrder(orderPrefix, item.invocation.Offset))
+			clipTracker.ReleaseSnapshot(childInherited)
+			if childErr != nil { return childErr }
 		}
 		return nil
 	}
