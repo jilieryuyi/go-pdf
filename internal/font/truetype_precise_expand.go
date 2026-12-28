@@ -160,7 +160,7 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 	if err==nil {
 		if len(glyph.Points)>s.opts.MaxTotalPoints-s.totalPoints { return nil,fmt.Errorf("TrueType precise expansion exceeds total point limit %d",s.opts.MaxTotalPoints) }
 		s.totalPoints+=len(glyph.Points)
-		result:=&TrueTypePreciseGlyph{NumberOfContours:glyph.NumberOfContours,ContourEnds:append([]uint16(nil),glyph.ContourEnds...),XMin:glyph.XMin,YMin:glyph.YMin,XMax:glyph.XMax,YMax:glyph.YMax,Instructions:append([]byte(nil),glyph.Instructions...)}
+		result:=&TrueTypePreciseGlyph{NumberOfContours:glyph.NumberOfContours,ContourEnds:glyph.ContourEnds,XMin:glyph.XMin,YMin:glyph.YMin,XMax:glyph.XMax,YMax:glyph.YMax,Instructions:glyph.Instructions}
 		result.Points=make([]TrueTypePreciseGlyphPoint,len(glyph.Points))
 		for i,p:=range glyph.Points { result.Points[i]=TrueTypePreciseGlyphPoint{X:float64(p.X),Y:float64(p.Y),OnCurve:p.OnCurve} }
 		if err := validateTrueTypePreciseGlyphBounds(result); err != nil {
@@ -171,13 +171,14 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 	if glyph!=nil || !errors.Is(err,errTrueTypeCompositeGlyph) { return nil,err }
 	composite,err:=ParseTrueTypeCompositeGlyph(s.sfnt,s.loca,gid,TrueTypeCompositeOptions{MaxGlyphBytes:s.opts.MaxGlyphBytes,MaxComponents:s.opts.MaxComponentsPerGlyph,MaxInstructionBytes:s.opts.MaxInstructionBytes})
 	if err!=nil { return nil,err }
-	result:=&TrueTypePreciseGlyph{XMin:composite.XMin,YMin:composite.YMin,XMax:composite.XMax,YMax:composite.YMax,Instructions:append([]byte(nil),composite.Instructions...)}
+	result:=&TrueTypePreciseGlyph{XMin:composite.XMin,YMin:composite.YMin,XMax:composite.XMax,YMax:composite.YMax,Instructions:composite.Instructions}
 	for index,component:=range composite.Components {
 		if s.totalComponents>=s.opts.MaxTotalComponents { return nil,fmt.Errorf("TrueType precise expansion exceeds total component limit %d",s.opts.MaxTotalComponents) }
 		s.totalComponents++
 		child,err:=s.expand(component.GlyphID,depth+1)
 		if err!=nil { return nil,fmt.Errorf("expand precise component %d (GID %d) of glyph %d: %w",index,component.GlyphID,gid,err) }
 		if len(child.Points)>s.opts.MaxPoints-len(result.Points) { return nil,fmt.Errorf("TrueType precise glyph exceeds point limit %d",s.opts.MaxPoints) }
+		if len(child.ContourEnds)>s.opts.MaxContours-len(result.ContourEnds) || len(child.ContourEnds)>math.MaxInt16-len(result.ContourEnds) { return nil,fmt.Errorf("TrueType precise expansion exceeds contour limit %d",s.opts.MaxContours) }
 		base:=len(result.Points)
 		result.Points,err=appendTrueTypePreciseComponentPoints(result.Points,child.Points,component)
 		if err!=nil { return nil,fmt.Errorf("place precise component %d (GID %d) of glyph %d: %w",index,component.GlyphID,gid,err) }
