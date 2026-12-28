@@ -5331,4 +5331,15 @@ No source implementation is considered integrated merely because it appears in t
 - Add Form-local path tracing with caller CTM × Form /Matrix composition and an invocation-time /BBox clip that survives balanced q/Q operations.
 - Add a path-only Form DisplayList builder with explicit boundaries: nested XObjects and text are not emitted by this API.
 - Cover matrix composition, transformed BBox corners, inherited clip lifetime, DisplayList clip propagation, and non-finite matrix rejection.
-- Status: implementation and regression tests committed; runtime Go verification pending.
+- Status: implementation and regression tests committed; covered by the user-reported full test, race, and vet passes.
+
+
+### 330. Recursively emit nested Form vector paths
+
+- Add a cancellable page-level builder that expands page-invoked Form XObjects through each Form's own resource scope.
+- Merge each Form's vector path commands with child Form invocations in source operator order, retaining the hierarchical list order even though byte offsets remain local to each content stream.
+- Compose caller CTM, Form /Matrix, and Form-local cm state once for each level.
+- Carry the complete ancestor Form /BBox clip stack into descendant path commands.
+- Bound recursion depth, Form count, cumulative decoded Form bytes, and per-path flattening; detect cyclic Form references and honor context cancellation.
+- Keep Image XObject and text painting explicitly outside this path-only API. Path clips established by ordinary clipping operators in an ancestor Form are not yet propagated across Do boundaries.
+- Status: implementation and focused nested ordering/clip/limit tests committed; runtime Go verification pending.
