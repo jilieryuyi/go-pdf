@@ -5361,3 +5361,11 @@ No source implementation is considered integrated merely because it appears in t
 - Retain the recursive implementation's private `tracePathsWithClips` helper for ancestor BBox clip propagation.
 - Delegate the public TracePaths method to that helper with an empty inherited clip stack, so single-Form and recursive Form paths share one implementation.
 - Status: duplicate declarations removed and source-level declaration count checked; Go build/test verification pending.
+
+
+### 333. Normalize recursive Form test source after illegal backslash report
+
+- Rewrote the recursive Form display test file with normalized LF line endings and trimmed trailing whitespace.
+- Rechecked the package/import header and confirmed there are no backslash characters in its first 15 lines; the import declaration is plain Go syntax.
+- Retained the recursive Form path and Combined DisplayList regression cases.
+- Status: source normalization committed; runtime Go test, race, and vet verification pending.
