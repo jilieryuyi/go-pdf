@@ -5862,3 +5862,12 @@ and accepted values on LZW streams.
 - Keep Windows validation on the ordinary test suite; the race-detector step is explicitly scoped to Ubuntu.
 - This makes race regressions observable on the exact committed `main` revision rather than relying only on developer-local output.
 - Status: CI workflow and development plan updated; validation pending.
+
+
+
+### 393. Ensure clean-main test worktrees are fully removed
+
+- Update both `scripts/test-main.sh` and `scripts/test-main-race.sh` cleanup traps to return to the caller's repository before removing the detached worktree.
+- Git cannot reliably unregister a worktree while the invoking shell's current directory is inside that worktree; previously the cleanup could fall through to deleting the temporary directory while leaving stale worktree metadata.
+- Keep signal handling routed through the EXIT cleanup path and preserve the caller's uncommitted files.
+- Status: both scripts and this development-plan entry committed; shell/runtime verification remains pending in a Go-enabled checkout.
