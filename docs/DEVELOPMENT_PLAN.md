@@ -42441,3 +42441,10 @@ and accepted values on LZW streams.
 - Invoke one decoded-stream consumer's idempotent release closure concurrently from multiple goroutines while a second consumer still owns its lease.
 - Verify the shared reference count is decremented exactly once, the aggregate reservation remains held for the second consumer, and the final release returns the budget to zero.
 - Status: regression test committed; run race-enabled verification after the change.
+
+
+### 478. Preserve active decoded object-stream leases across Close
+
+- Acquire multiple consumer leases for one shared decoded object stream, then close the resolver while those consumers remain active.
+- Verify Close does not prematurely return the shared decoded-byte reservation, intermediate release retains the reservation, and the final consumer release returns the budget and removes the completed call.
+- Status: lifecycle regression test committed; race-enabled runtime verification remains pending.
