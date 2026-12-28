@@ -177,7 +177,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("XObject count exceeds limit %d", maxObjects))
 		}
 		formOpts := contentOpts
-		if remaining := maxDecoded - usedDecoded; formOpts.MaxDecodedBytes == 0 || int64(formOpts.MaxDecodedBytes) > remaining {
+		if remaining := maxDecoded - usedDecoded; formOpts.MaxDecodedBytes == 0 || formOpts.MaxDecodedBytes > remaining {
 			if remaining <= 0 {
 				return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded))
 			}
