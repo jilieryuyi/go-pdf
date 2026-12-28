@@ -541,6 +541,18 @@ single document-independent simple-font resource model. Page-level resource
 lookup and text extraction are still separate capabilities.
 
 
+### Form-scoped font resources
+
+Parsed Form XObjects expose `Document.FormSimpleFont(form, resourceName, opts)`
+and `Document.FormType0Font(form, resourceName, opts)` for resolving fonts
+from the Form's effective `/Resources /Font` dictionary. A Form that omits
+`/Resources` uses its inherited caller scope. Cancellable Context variants are
+available, and a Form snapshot is rejected if passed to a different Document.
+These APIs assemble font resources only; recursive Form text tracing and glyph
+DisplayList emission remain separate work.
+
+
+
 ### Page simple-font resources
 
 Use `Document.PageSimpleFont(pageIndex, resourceName, PageSimpleFontOptions{})` to resolve a named simple font from inherited page resources. The API resolves indirect font, Encoding, and FontDescriptor objects under explicit traversal and copy budgets, then returns the parsed BaseFont metadata, effective 8-bit encoding, and width table. Defaults are selected by subtype, with Symbol and ZapfDingbats BaseFont exceptions; callers can set `DefaultEncoding` to override the default. `PageSimpleFontContext` provides cancellation. Simple-font text tracing and Type3 charproc rendering are not implied.
