@@ -429,7 +429,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
 				// A path's clipping operator takes effect after the path has
 				// been painted. Page traces normally carry the same clip-only
-				// path separately; when that event was consumed at this exact
+				// path separately; when that event is present at this exact
 				// offset, do not push the same region a second time.
 				if command.Path.Clip && !pageClipTraceAtCommand {
 					active = append(active, display.ClipRegion{
