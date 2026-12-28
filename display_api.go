@@ -438,6 +438,7 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 	simpleResources := make(map[string]*font.SimpleFontResource)
 	usedSegments := 0
 	usedClipSegments := 0
+	var err error
 	var textClipContours []display.Contour
 	var textClipBounds geometry.Rect
 	hasTextClipBounds := false
