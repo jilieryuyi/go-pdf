@@ -169,7 +169,7 @@ func TestBuildPageFormImageDisplayListComposesNestedMatricesAndClips(t *testing.
 	}
 }
 
-func TestBuildPageFormImageDisplayListEnforcesCumulativeDecodedByteBudget(t *testing.T) {
+func TestBuildPageFormImageDisplayListEnforcesDecodedByteBudget(t *testing.T) {
 	data := formXObjectPDFForTest(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>",
 		[]byte("q Q"),
