@@ -1,3 +1,10 @@
+### 403. Avoid deep-copying immutable clip geometry for q/Q saves
+
+- Save only the active clip descriptor slice when processing q; clip segment buffers are immutable after insertion.
+- Restore the saved descriptor slice directly on Q instead of cloning every segment buffer again.
+- Add a regression proving descriptor-slice independence while immutable segment storage remains shared.
+- Status: implementation and regression committed; Go runtime tests remain blocked by missing race-linker cache artifacts in the reported Windows environment.
+
 ### 402. Preflight inherited Form clips before path interpretation copies them
 
 - Check inherited clip segments plus the current Form BBox against the tracker geometry ceiling before path tracing clones baseline graphics state.

@@ -112,13 +112,13 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 		case "q":
 			if len(nums)!=0 { return nil,pathError(op,"q must not have operands") }
 			if len(stack)>=maxDepth{return nil,pathError(op,fmt.Sprintf("graphics-state stack exceeds limit %d",maxDepth))}
-			stack=append(stack,savedState{ctm:ctm, clips:cloneClipRegions(activeClips), stroke:cloneStrokeStyle(strokeStyle)})
+			stack=append(stack,savedState{ctm:ctm, clips:append([]PathClipRegion(nil), activeClips...), stroke:cloneStrokeStyle(strokeStyle)})
 		case "Q":
 			if len(nums)!=0 { return nil,pathError(op,"Q must not have operands") }
 			if len(stack)==0 { return nil,pathError(op,"graphics-state stack underflow") }
 			saved:=stack[len(stack)-1]
 			ctm=saved.ctm
-			activeClips=cloneClipRegions(saved.clips)
+			activeClips=saved.clips
 			strokeStyle=cloneStrokeStyle(saved.stroke)
 			stack=stack[:len(stack)-1]
 		case "w":

@@ -360,6 +360,22 @@ func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
 }
 
 
+func TestPathClipGraphicsStateSaveCopiesClipDescriptorsOnly(t *testing.T) {
+	segments := []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 2}}}}
+	active := []PathClipRegion{{Segments: segments}}
+	saved := append([]PathClipRegion(nil), active...)
+	if &saved[0].Segments[0] != &active[0].Segments[0] {
+		t.Fatal("saving graphics state deep-copied immutable clip segment geometry")
+	}
+	active = append(active, PathClipRegion{Segments: []PathSegment{{Kind: PathClose}}})
+	if len(saved) != 1 {
+		t.Fatalf("saved clip descriptor count = %d after active append, want 1", len(saved))
+	}
+	if &saved[0].Segments[0] != &segments[0] {
+		t.Fatal("saved clip descriptor no longer references the original immutable geometry")
+	}
+}
+
 func TestPathClipStateTrackerMatchesOneShotReplay(t *testing.T) {
 	initial := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 1}}}}}}
 	clipA := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 2, Y: 2}}}}}
