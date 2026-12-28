@@ -696,3 +696,27 @@ func TestValidateCombinedDisplayListSegmentBudgetDefaultsAndRejectsNegative(t *t
 		t.Fatalf("negative budget error = %v, want ErrInvalidInput", err)
 	}
 }
+
+func TestCombinedDisplayListSegmentBudgetIncludesReplayedPageClips(t *testing.T) {
+	triangle := []display.Contour{{Points: []geometry.Point{
+		{X: 0, Y: 0}, {X: 10, Y: 0}, {X: 10, Y: 10},
+	}, Closed: true}}
+	commands := []display.Command{
+		{Kind: display.KindPath, ContentOffset: 10, Path: &display.Path{
+			Clip: true, Contours: cloneDisplayContours(triangle),
+		}},
+		{Kind: display.KindImage, ContentOffset: 20},
+	}
+	if err := applyCombinedClipState(commands, nil, 8); err != nil {
+		t.Fatalf("replay page clipping state: %v", err)
+	}
+	// The clipping path contributes three segments, and its retained copy on
+	// the following image command contributes another three.
+	list := &display.List{Commands: commands}
+	if err := validateCombinedDisplayListSegmentBudget(list, 6); err != nil {
+		t.Fatalf("exact budget including replayed page clip rejected: %v", err)
+	}
+	if err := validateCombinedDisplayListSegmentBudget(list, 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("budget excluding one inherited clip segment = %v, want ErrResourceLimit", err)
+	}
+}

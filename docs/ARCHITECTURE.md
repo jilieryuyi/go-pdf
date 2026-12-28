@@ -1987,3 +1987,11 @@ limits; the final check prevents their independent limits from multiplying the
 geometry retained by the merged result. A zero limit selects 65,536 segments.
 This is a retained-output bound, not a guarantee that all intermediate
 allocations across component builders share one reservation pool.
+
+
+### Aggregate budget regression for replayed page clips
+
+The aggregate geometry regression suite covers page clipping paths after graphics
+state replay. The clipping path's own geometry and its retained active-clip
+contour on subsequent image commands both consume the combined segment budget.
+This guards the requirement that clip-state replay precede aggregate validation.

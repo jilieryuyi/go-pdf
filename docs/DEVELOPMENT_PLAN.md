@@ -1,3 +1,11 @@
+### 356. Verify aggregate budgets include replayed page clipping state
+
+- Add a regression where a page clipping path is replayed onto a later image command.
+- Assert that both the clipping path geometry and the retained active-clip copy count toward the aggregate segment budget.
+- Verify exact-budget acceptance and one-under resource-limit rejection.
+- This protects the ordering requirement: replay clipping state before validating the merged DisplayList.
+- Status: regression test and documentation committed; runtime Go verification pending.
+
 ### 355. Enforce an aggregate geometry budget on combined DisplayLists
 
 - Validate the final merged page DisplayList against one shared segment budget spanning page paths, recursively emitted Form paths, glyph outlines, and retained active-clip contours.
