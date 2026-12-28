@@ -185,10 +185,15 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 		}
 	}
 	if rawMask, exists := stream.Dictionary["SMask"]; exists {
-		if name, isNone := rawMask.(syntax.Name); !isNone || string(name) != "None" {
-			if _, isNull := rawMask.(syntax.Null); !isNull {
-				return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("image /SMask soft masks are not yet supported"))
+		switch value := rawMask.(type) {
+		case syntax.Null:
+		case syntax.Name:
+			if string(value) != "None" {
+				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask name must be /None"))
 			}
+		case syntax.Reference:
+		default:
+			return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask must be an indirect image reference, /None, or null"))
 		}
 	}
 	if opts.MaxEncodedBytes <= 0 { opts.MaxEncodedBytes = 64 << 20 }
@@ -211,7 +216,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	// Resolve only fields consumed by this decoder in one bounded traversal.
 	// In particular, do not expand /SMask or unrelated XObject graphs.
 	rawMetadata := make(syntax.Dictionary, 8)
-	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms", "Mask"} {
+	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms", "Mask", "SMask"} {
 		if value, exists := stream.Dictionary[key]; exists { rawMetadata[key] = value }
 	}
 	resolvedMetadata, err := resolver.ResolveObjectContext(ctx, rawMetadata)
@@ -278,10 +283,117 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
 		return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
 	}
+	if rawSoftMask := dictionary["SMask"]; rawSoftMask != nil {
+		if _, isNull := rawSoftMask.(syntax.Null); !isNull {
+			if name, isNone := rawSoftMask.(syntax.Name); !isNone || string(name) != "None" {
+				maskStream, ok := rawSoftMask.(syntax.Stream)
+				if !ok {
+					return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask reference did not resolve to a stream (got %T)", rawSoftMask))
+				}
+				if err := applyImageSoftMask(ctx, d, maskStream, spec, pixels, opts, maxMetadata); err != nil {
+					return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
+				}
+			}
+		}
+	}
 	return &DecodedImage{Width: spec.Width, Height: spec.Height, Pixels: pixels}, nil
 }
 
 
+
+
+// applyImageSoftMask decodes a grayscale /SMask image and applies its samples
+// directly to the destination alpha channel. This first implementation accepts
+// /S /Alpha (or the default), matching dimensions, and 8/16-bit DeviceGray data.
+// It deliberately rejects /Matte and luminosity masks rather than guessing.
+func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, imageSpec pdfimage.InlineSpec, rgba []byte, opts ImageXObjectOptions, maxMetadata int64) error {
+	if subtype, ok := mask.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
+		return fmt.Errorf("/SMask must reference a /Subtype /Image stream")
+	}
+	if subtype, exists := mask.Dictionary["S"]; exists {
+		name, ok := subtype.(syntax.Name)
+		if !ok || string(name) != "Alpha" {
+			return fmt.Errorf("/SMask /S must be /Alpha; luminosity masks are unsupported")
+		}
+	}
+	if matte, exists := mask.Dictionary["Matte"]; exists {
+		if _, isNull := matte.(syntax.Null); !isNull {
+			return fmt.Errorf("/SMask /Matte is not yet supported")
+		}
+	}
+	raw := make(syntax.Dictionary, 7)
+	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "Decode", "Filter", "DecodeParms"} {
+		if value, exists := mask.Dictionary[key]; exists { raw[key] = value }
+	}
+	resolver, err := syntax.NewReferenceResolver(d.pdfState.objects, syntax.ReferenceResolverOptions{
+		MaxDepth: opts.MaxReferenceDepth, MaxObjects: opts.MaxReferences,
+		MaxNodes: opts.MaxObjectNodes, MaxCopiedBytes: maxMetadata,
+	})
+	if err != nil { return err }
+	resolved, err := resolver.ResolveObjectContext(ctx, raw)
+	if err != nil { return fmt.Errorf("resolve /SMask dictionary: %w", err) }
+	dictionary, ok := resolved.(syntax.Dictionary)
+	if !ok { return fmt.Errorf("/SMask metadata resolved to %T", resolved) }
+	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
+		MaxPixels: opts.MaxPixels, MaxSampleBytes: opts.MaxSampleBytes,
+	})
+	if err != nil { return fmt.Errorf("validate /SMask image: %w", err) }
+	if spec.Width != imageSpec.Width || spec.Height != imageSpec.Height {
+		return fmt.Errorf("/SMask dimensions %dx%d do not match image %dx%d", spec.Width, spec.Height, imageSpec.Width, imageSpec.Height)
+	}
+	if spec.ColorSpace != "DeviceGray" || spec.Components != 1 || spec.BitsPerComponent != 8 && spec.BitsPerComponent != 16 {
+		return fmt.Errorf("/SMask must use 8-bit or 16-bit DeviceGray samples")
+	}
+	filterValue, paramsValue := dictionary["Filter"], dictionary["DecodeParms"]
+	if filterValue == nil && paramsValue != nil {
+		if _, isNull := paramsValue.(syntax.Null); !isNull { return fmt.Errorf("/SMask /DecodeParms requires /Filter") }
+	}
+	filters, err := contentFilters(nil, filterValue, paramsValue)
+	if err != nil { return fmt.Errorf("/SMask filters: %w", err) }
+	for _, filter := range filters {
+		switch filter.Name {
+		case "FlateDecode", "Fl", "LZWDecode", "LZW", "RunLengthDecode", "RL", "ASCIIHexDecode", "AHx", "ASCII85Decode", "A85":
+		default: return fmt.Errorf("/SMask filter %q is unsupported", filter.Name)
+		}
+	}
+	if err := validateImageDecodeParameters(filters, paramsValue); err != nil { return fmt.Errorf("/SMask DecodeParms: %w", err) }
+	if int64(len(mask.Data)) > opts.MaxEncodedBytes && opts.MaxEncodedBytes > 0 {
+		return &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Err: fmt.Errorf("/SMask encoded bytes %d exceed limit %d", len(mask.Data), opts.MaxEncodedBytes)}
+	}
+	samples, release, err := content.DecodeWithBudgetLease(mask.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
+		return d.budget.ReserveLease("decoded_bytes", size)
+	})
+	if err != nil { return fmt.Errorf("decode /SMask samples: %w", err) }
+	if release != nil { defer release() }
+	if int64(len(samples)) != spec.SampleBytes { return fmt.Errorf("/SMask decoded sample length %d, expected %d", len(samples), spec.SampleBytes) }
+	decode := []float64{0, 1}
+	if rawDecode := dictionary["Decode"]; rawDecode != nil {
+		array, ok := rawDecode.(syntax.Array)
+		if !ok || len(array) != 2 { return fmt.Errorf("/SMask /Decode must contain two numbers") }
+		for i, value := range array {
+			number, ok := value.(syntax.Number)
+			if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) { return fmt.Errorf("/SMask /Decode[%d] must be finite", i) }
+			decode[i] = float64(number)
+		}
+	}
+	maxSample := float64(255)
+	if spec.BitsPerComponent == 16 { maxSample = 65535 }
+	for y := 0; y < spec.Height; y++ {
+		if err := ctx.Err(); err != nil { return err }
+		row := samples[int64(y)*spec.RowBytes : int64(y+1)*spec.RowBytes]
+		for x := 0; x < spec.Width; x++ {
+			var sample uint32
+			if spec.BitsPerComponent == 8 { sample = uint32(row[x]) } else {
+				offset := x*2
+				sample = uint32(row[offset])<<8 | uint32(row[offset+1])
+			}
+			alpha := decode[0] + float64(sample)/maxSample*(decode[1]-decode[0])
+			if alpha < 0 { alpha = 0 }; if alpha > 1 { alpha = 1 }
+			rgba[(y*spec.Width+x)*4+3] = byte(math.Round(alpha*255))
+		}
+	}
+	return nil
+}
 
 // applyImageColorKeyMask applies a PDF image color-key mask in-place. The
 // ranges are compared against packed source samples before the /Decode array
