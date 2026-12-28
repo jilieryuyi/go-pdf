@@ -201,6 +201,9 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 				return XRefTable{}, fmt.Errorf("unsupported xref entry type %d", fields[0])
 			}
 			objectNumber := uint32(index[pair] + item)
+			if objectNumber == 0 && (entry.Kind != XRefFree || entry.Generation != math.MaxUint16) {
+				return XRefTable{}, fmt.Errorf("xref stream object 0 must be free with generation %d", uint16(math.MaxUint16))
+			}
 			if _, exists := result.Entries[objectNumber]; exists {
 				return XRefTable{}, fmt.Errorf("duplicate xref stream object number %d", objectNumber)
 			}
@@ -370,6 +373,9 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 				return XRefTable{}, fmt.Errorf("invalid xref entry status at byte %d", statusToken.Offset)
 			}
 			objectNumber := uint32(startObject + i)
+			if objectNumber == 0 && (entry.Kind != XRefFree || entry.Generation != math.MaxUint16) {
+				return XRefTable{}, fmt.Errorf("classic xref object 0 must be free with generation %d", uint16(math.MaxUint16))
+			}
 			if _, exists := result.Entries[objectNumber]; exists {
 				return XRefTable{}, fmt.Errorf("duplicate xref object number %d", objectNumber)
 			}
