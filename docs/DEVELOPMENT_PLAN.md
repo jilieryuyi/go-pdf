@@ -5846,3 +5846,11 @@ and accepted values on LZW streams.
 - Keep same-offset clip events deferred until after their matching display command, preserving the rule that a clipping path does not clip its own paint operation.
 - Add a regression with an outer page clip and a nested clip inside q/Q; verify the post-Q glyph retains only the outer clip.
 - Status: implementation, focused regression, and development-plan entry committed; Go runtime verification remains pending.
+
+
+### 391. Assert canonical closed-contour representation for replayed page clips
+
+- The Form-image clip regression now expects a three-vertex triangle with `Closed: true`, matching the canonical contour representation emitted by path flattening.
+- Keep the assertion that the page clip is prepended before the preserved Form-local clip, including independent point-origin checks for both regions.
+- The latest CI run for the previous commit passed the other clipping regressions on Windows and Linux; this assertion correction addresses the sole remaining CI failure.
+- Status: regression assertion and plan update committed; CI verification pending.
