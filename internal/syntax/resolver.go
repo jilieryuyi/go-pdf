@@ -229,6 +229,7 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 
 	var object IndirectObject
 	var cacheRelease func()
+	completed := false
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			if !completed {
@@ -821,7 +822,6 @@ retry:
 	r.decodedObjectStreams[key] = call
 	r.mu.Unlock()
 
-	completed := false
 	published := false
 	defer func() {
 		if recovered := recover(); recovered != nil {
