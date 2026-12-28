@@ -42615,3 +42615,11 @@ and accepted values on LZW streams.
 - Do not require every Free entry to be reachable; preserve incremental-revision tombstones that do not rewrite older free-list links.
 - Add valid-chain and malformed-link regressions; document the deliberate reachability boundary.
 - Status: implementation, regression tests, architecture documentation, and plan entry committed; local Go execution pending.
+
+### 491. Cover object-generation upper bound and stale free references
+
+- Confirmed the syntax resolver has no object allocation/release API; generation increments belong to the writer when emitting a new XRef revision.
+- Preserve exact generation matching for active objects, including generation 65535.
+- Ensure references cannot resolve a Free tombstone, and report both the tombstone and reference generations for stale-reference diagnostics.
+- Add boundary and stale-reference regressions; document generation ownership.
+- Status: resolver diagnostics, boundary regression, architecture documentation, and plan entry committed; local Go execution pending.
