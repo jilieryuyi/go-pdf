@@ -42366,3 +42366,10 @@ and accepted values on LZW streams.
 - Check the closing parenthesis before returning decoded bytes; this closes the bypass for empty strings and strings that exceed the limit only at the final delimiter.
 - Add regressions for empty strings, exact-limit ordinary strings, closing-delimiter overflow, line continuation, and octal escape source length.
 - Status: lexer fix, regression coverage, and architecture documentation committed; runtime Go verification pending.
+
+### 468. Define cache reservation callback reentrancy boundaries
+
+- Clarify that cache reservation and release callbacks run without the resolver mutex held and may re-enter cache inspection methods.
+- Explicitly prohibit synchronous Resolve/ResolveContext calls from these callbacks: reservation executes before the current in-flight resolve is published, so resolving the same reference would wait on the callback itself.
+- Keep this as a documented callback contract; do not imply arbitrary resolver-operation reentrancy is supported.
+- Status: API and architecture documentation clarified; Go runtime verification is not applicable to this comment/documentation-only change.
