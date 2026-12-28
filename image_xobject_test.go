@@ -5,7 +5,6 @@ import (
 	"compress/zlib"
 	"context"
 	"fmt"
-	"strings"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
