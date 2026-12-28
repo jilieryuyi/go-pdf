@@ -630,3 +630,9 @@ clip propagation across nested Form invocations, remain in progress.
 Form subtree commands carry a precomputed-clip marker so combined-list
 assembly can intersect Form-local BBox clips with page clips without replacing
 or duplicating the existing page path clip snapshots.
+
+### Recursive Form image display
+
+`BuildPageFormImageDisplayList` and its cancellable/display-space variants recursively emit Image XObjects referenced by page Forms and nested Forms. Image resources are resolved in each Form's own `/Resources` scope, nested CTMs are composed into page user space, and all enclosing Form `/BBox` clips are retained on the image command. The shared image decoder continues to enforce encoded, sample, pixel, and output limits.
+
+This dedicated API currently emits Form-descendant images only. A unified, correctly interleaved Form path/text/image paint stream and propagation of ordinary Form path clipping across nested `Do` operators remain unfinished.
