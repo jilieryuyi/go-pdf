@@ -42580,3 +42580,11 @@ and accepted values on LZW streams.
 - In the same fixture, give the newest trailer a different /Root; verify the newest value wins.
 - Document newest-to-oldest first-seen semantics for both XRef entries and trailer keys, including free-entry tombstones.
 - Status: regression test and documentation committed; local execution unavailable in the current environment.
+
+
+### 487. Cover XRef stream to classic incremental revision chains
+
+- Add a mixed-format revision fixture whose newest XRef stream contains `/Prev` pointing to an older classic table.
+- Verify newest stream entries win, older entries remain available, older trailer keys are inherited, and the reported offset identifies the newest section.
+- Document that revision traversal is encoding-independent and supports transitions between XRef streams and classic tables.
+- Status: regression test and documentation committed; local execution unavailable in the current environment.
