@@ -5323,3 +5323,12 @@ No source implementation is considered integrated merely because it appears in t
 - Add a regression test that parses the generated fixture's final `startxref` value and verifies it points at the actual classic xref table.
 - Keep child Form object bytes in the fixture object list before offsets and xref entries are calculated; never mutate serialized bytes after xref generation.
 - Status: regression guard committed; runtime Go verification pending.
+
+
+### 329. Trace and emit Form-local vector paths
+
+- Generalize path interpretation to accept an initial CTM and inherited clip intersection while preserving the page-path identity-state entry point.
+- Add Form-local path tracing with caller CTM × Form /Matrix composition and an invocation-time /BBox clip that survives balanced q/Q operations.
+- Add a path-only Form DisplayList builder with explicit boundaries: nested XObjects and text are not emitted by this API.
+- Cover matrix composition, transformed BBox corners, inherited clip lifetime, DisplayList clip propagation, and non-finite matrix rejection.
+- Status: implementation and regression tests committed; runtime Go verification pending.
