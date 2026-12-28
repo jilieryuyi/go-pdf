@@ -231,9 +231,18 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 		object, resolveErr = r.readObject(ctx, ref, entry.Offset)
 	}
 
+	var cacheRelease func()
+	if resolveErr == nil && r.opts.ReserveCachedBytes != nil {
+		retained := estimateIndirectObjectSize(object)
+		if retained <= r.opts.MaxCachedBytes {
+			cacheRelease, _ = r.opts.ReserveCachedBytes(retained)
+		}
+	}
+
+	var releases []func()
 	r.mu.Lock()
-	// Recheck while holding the cache lock so cancellation cannot race with
-	// publishing a newly resolved object into the shared cache.
+	// Check cancellation and publish the cache entry and in-flight result
+	// under one lock. External reservation callbacks run before taking it.
 	if err := ctx.Err(); err != nil {
 		object = IndirectObject{}
 		resolveErr = err
@@ -242,15 +251,24 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 		if element, ok := r.cache[ref]; ok {
 			r.lru.MoveToFront(element)
 			object = element.Value.(cachedObject).object
+		} else if r.closed {
+			// Close won the race; this result remains caller-owned and uncached.
 		} else {
-			r.cacheObject(ref, object)
+			releases = r.cacheObjectLocked(ref, object, cacheRelease)
+			cacheRelease = nil
 		}
+	}
+	if cacheRelease != nil {
+		releases = append(releases, cacheRelease)
 	}
 	call.object = object
 	call.err = resolveErr
 	delete(r.inflight, ref)
 	close(call.done)
 	r.mu.Unlock()
+	for _, release := range releases {
+		release()
+	}
 	return object, resolveErr
 }
 
@@ -523,12 +541,18 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 	}
 }
 
-func (r *ObjectResolver) cacheObject(ref Reference, object IndirectObject) {
+// cacheObjectLocked inserts an object while r.mu is held. It returns
+// reservation releases for the caller to invoke only after dropping r.mu.
+func (r *ObjectResolver) cacheObjectLocked(ref Reference, object IndirectObject, release func()) []func() {
 	retained := estimateIndirectObjectSize(object)
+	var releases []func()
 	// An entry larger than the entire cache budget is returned to the caller
 	// but never retained. This avoids evicting the whole cache for one object.
 	if retained > r.opts.MaxCachedBytes {
-		return
+		if release != nil {
+			releases = append(releases, release)
+		}
+		return releases
 	}
 	for len(r.cache) >= r.opts.MaxCachedObjects || r.cacheBytes > r.opts.MaxCachedBytes-retained {
 		oldest := r.lru.Back()
@@ -539,39 +563,44 @@ func (r *ObjectResolver) cacheObject(ref Reference, object IndirectObject) {
 		delete(r.cache, cached.ref)
 		r.cacheBytes -= cached.size
 		r.lru.Remove(oldest)
-		if cached.release != nil { cached.release() }
-	}
-	var release func()
-	if r.opts.ReserveCachedBytes != nil {
-		var err error
-		release, err = r.opts.ReserveCachedBytes(retained)
-		if err != nil { return } // Caching is optional; resolution itself must still succeed.
-	}
-	if r.closed {
-		if release != nil { release() }
-		return
+		if cached.release != nil {
+			releases = append(releases, cached.release)
+		}
 	}
 	item := cachedObject{ref: ref, object: object, size: retained, release: release}
 	r.cache[ref] = r.lru.PushFront(item)
 	r.cacheBytes += retained
+	return releases
 }
 
 // Close releases retained cache reservations and prevents further cache insertion.
 // It is safe to call repeatedly.
 func (r *ObjectResolver) Close() error {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.closed { return nil }
+	if r.closed {
+		r.mu.Unlock()
+		return nil
+	}
 	r.closed = true
+	releases := make([]func(), 0, len(r.cache))
 	for element := r.lru.Back(); element != nil; {
 		previous := element.Prev()
 		cached := element.Value.(cachedObject)
-		if cached.release != nil { cached.release() }
+		if cached.release != nil {
+			releases = append(releases, cached.release)
+		}
 		element = previous
 	}
 	r.cache = make(map[Reference]*list.Element)
 	r.lru.Init()
 	r.cacheBytes = 0
+	r.mu.Unlock()
+
+	// Reservation callbacks are supplied by the embedding document and may
+	// re-enter the resolver. Never invoke them while holding r.mu.
+	for _, release := range releases {
+		release()
+	}
 	return nil
 }
 
