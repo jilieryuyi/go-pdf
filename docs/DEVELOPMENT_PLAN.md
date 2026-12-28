@@ -41598,3 +41598,12 @@ and accepted values on LZW streams.
 - Keep working snapshots charged alongside emitted command-owned copies and glyph outlines, releasing the temporary charge when recursion unwinds.
 - Add exact-limit, over-limit, and invalid-count coverage for the combined working/emitted snapshot budget.
 - Status: implementation and regression committed; Go test execution remains pending.
+
+
+### 403. Preflight recursive TrueType point totals before outline decoding
+
+- Read only the glyph header and contour endpoint array to determine the exact simple-glyph point count before allocating flags, coordinate deltas, and decoded point slices.
+- Apply the remaining tree-wide point budget in both integer and precise composite expansion paths before full glyph decoding.
+- Preserve existing per-glyph parser validation and composite component handling.
+- Add malformed-payload regression tests proving aggregate point-budget rejection happens before point-flag decoding.
+- Status: implementation and regression tests committed; Go runtime verification pending.
