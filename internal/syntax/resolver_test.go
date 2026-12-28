@@ -17,6 +17,27 @@ type blockingReaderAt struct {
 	data []byte
 }
 
+type gatedErrContext struct {
+	context.Context
+	mu      sync.Mutex
+	calls   int
+	blockAt int
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (c *gatedErrContext) Err() error {
+	c.mu.Lock()
+	c.calls++
+	call := c.calls
+	c.mu.Unlock()
+	if call == c.blockAt {
+		close(c.entered)
+		<-c.release
+	}
+	return c.Context.Err()
+}
+
 func (r *blockingReaderAt) ReadAt(p []byte, off int64) (int, error) {
 	select {
 	case r.started <- struct{}{}:
@@ -1214,6 +1235,56 @@ func TestObjectResolverRejectsNewResolveAfterClose(t *testing.T) {
 	}
 	if err := resolver.Close(); err != nil {
 		t.Fatalf("repeated Close: %v", err)
+	}
+}
+
+func TestObjectResolverAdmittedCompressedResolveContinuesAfterClose(t *testing.T) {
+	data, xref := makeObjectStreamPDF(t, false)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &gatedErrContext{
+		Context: context.Background(),
+		blockAt: 3, // after the outer compressed-object resolve has been admitted
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	done := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(ctx, Reference{ObjectNumber: 5})
+		done <- resolveResult{object: object, err: resolveErr}
+	}()
+
+	select {
+	case <-ctx.entered:
+	case <-time.After(time.Second):
+		t.Fatal("outer compressed-object resolve did not reach nested object-stream admission")
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close during admitted compressed-object resolve: %v", err)
+	}
+	close(ctx.release)
+
+	select {
+	case got := <-done:
+		if got.err != nil {
+			t.Fatalf("admitted compressed-object resolve after Close: %v", got.err)
+		}
+		if got.object.ObjectNumber != 5 || got.object.Value != Number(42) {
+			t.Fatalf("resolved compressed object = (%d, %#v), want (5, 42)", got.object.ObjectNumber, got.object.Value)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("admitted compressed-object resolve did not finish after Close")
+	}
+
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache repopulated after Close: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
 	}
 }
 
