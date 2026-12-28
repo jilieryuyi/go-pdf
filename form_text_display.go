@@ -47,6 +47,7 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 	maxDecoded := opts.Content.MaxDecodedBytes
 	if maxDecoded == 0 { maxDecoded = 64 << 20 }
 	usedDecoded, objectCount := int64(0), 0
+	usedGlyphSegments := 0
 	visited := make(map[syntax.Reference]bool)
 	out := &display.List{}
 
@@ -122,6 +123,10 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 						command.Path.ActiveClips = append(cloneDisplayClipRegions(inheritedDisplayClips), cloneDisplayClipRegions(command.Path.ActiveClips)...)
 					}
 				}
+				if command.Kind == display.KindText && command.Glyph != nil {
+					usedGlyphSegments, err = consumeFormGlyphSegmentBudget(usedGlyphSegments, len(command.Glyph.Segments), maxSegments)
+					if err != nil { return err }
+				}
 				out.Append(command)
 				continue
 			}
@@ -181,4 +186,20 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 		if err := walk(form, ref, root.CTM, nil, 1, root.Offset, []int{root.Offset}); err != nil { return nil, err }
 	}
 	return out, nil
+}
+
+// consumeFormGlyphSegmentBudget enforces one glyph-outline segment budget across
+// every Form visited by a page traversal. Per-Form text builders have their own
+// limits; this shared counter prevents nested Forms from multiplying that limit.
+func consumeFormGlyphSegmentBudget(used, added, maxSegments int) (int, error) {
+	if used < 0 || added < 0 || maxSegments < 0 {
+		return used, wrapError(ErrInvalidInput, "display", "BuildPageFormTextDisplayList", fmt.Errorf("glyph segment counts and limit cannot be negative"))
+	}
+	if maxSegments == 0 {
+		maxSegments = 1 << 20
+	}
+	if used > maxSegments || added > maxSegments-used {
+		return used, wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree glyph outlines exceed segment budget %d", maxSegments))
+	}
+	return used + added, nil
 }

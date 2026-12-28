@@ -1995,3 +1995,14 @@ The aggregate geometry regression suite covers page clipping paths after graphic
 state replay. The clipping path's own geometry and its retained active-clip
 contour on subsequent image commands both consume the combined segment budget.
 This guards the requirement that clip-state replay precede aggregate validation.
+
+
+### Recursive Form glyph-outline budget
+
+Page-invoked Form text expansion keeps a traversal-wide glyph-outline segment
+counter. Each emitted glyph outline, including those produced by nested child
+Forms, consumes the same configured limit. Per-Form builders retain their
+individual early guards, while the shared traversal counter prevents nested
+Forms from multiplying the glyph-outline budget. This counter covers glyph
+outline segments; the combined DisplayList aggregate budget separately covers
+retained paths and active clipping contours.

@@ -1,3 +1,11 @@
+### 357. Share glyph-outline segment budget across recursive Form traversal
+
+- Add one traversal-wide glyph segment counter for page-invoked Form XObjects.
+- Charge each emitted glyph outline against the same counter, including glyphs emitted by nested child Forms.
+- Preserve per-Form builder limits as early allocation guards while preventing each nested Form from independently consuming the full limit.
+- Cover exact aggregate budget, one-over rejection, zero/default limit, and invalid negative inputs.
+- Status: implementation and regression tests committed; runtime Go verification pending.
+
 ### 356. Verify aggregate budgets include replayed page clipping state
 
 - Add a regression where a page clipping path is replayed onto a later image command.

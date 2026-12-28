@@ -720,3 +720,25 @@ func TestCombinedDisplayListSegmentBudgetIncludesReplayedPageClips(t *testing.T)
 		t.Fatalf("budget excluding one inherited clip segment = %v, want ErrResourceLimit", err)
 	}
 }
+
+func TestConsumeFormGlyphSegmentBudgetSharesLimitAcrossNestedForms(t *testing.T) {
+	used, err := consumeFormGlyphSegmentBudget(0, 3, 5)
+	if err != nil { t.Fatalf("first Form allocation: %v", err) }
+	used, err = consumeFormGlyphSegmentBudget(used, 2, 5)
+	if err != nil { t.Fatalf("nested Form exact budget: %v", err) }
+	if used != 5 { t.Fatalf("used segments = %d, want 5", used) }
+	if _, err := consumeFormGlyphSegmentBudget(used, 1, 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-over nested Form budget error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestConsumeFormGlyphSegmentBudgetDefaultsAndRejectsInvalidCounts(t *testing.T) {
+	used, err := consumeFormGlyphSegmentBudget(0, 1, 0)
+	if err != nil || used != 1 { t.Fatalf("default budget result = (%d, %v), want (1, nil)", used, err) }
+	if _, err := consumeFormGlyphSegmentBudget(0, -1, 10); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative segment count error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := consumeFormGlyphSegmentBudget(0, 1, -1); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative limit error = %v, want ErrInvalidInput", err)
+	}
+}
