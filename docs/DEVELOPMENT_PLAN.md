@@ -1,3 +1,11 @@
+### 470. Reject trailing bytes after XRef FlateDecode streams
+
+- Read the bounded decompressor through EOF so the zlib checksum is verified, then inspect the underlying byte reader for bytes left after the single compressed stream.
+- Reject trailing payload bytes instead of silently accepting an ambiguous or concatenated Flate stream.
+- Close the decoder explicitly and preserve read/decode failures before reporting close or trailing-data errors.
+- Add regressions for trailing bytes and corrupted zlib checksums.
+- Status: implementation, regression tests, and architecture documentation committed; full repository tests unavailable because Go 1.23.2 is below the Go 1.26+ requirement and network DNS prevents cloning the repository into the Bash environment.
+
 ### 469. Bound encoded XRef Stream bytes before payload materialization
 
 - Normalize XRef parser options so the indirect-object parser applies a dedicated encoded-stream ceiling before slicing the declared payload.
