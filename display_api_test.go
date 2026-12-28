@@ -984,6 +984,23 @@ func TestEffectiveCombinedDisplayListSegmentBudgetUsesSharedDefault(t *testing.T
 	}
 }
 
+func TestRemainingFormTextGeometryBudgetAccountsForLiveSnapshots(t *testing.T) {
+	remaining, err := remainingFormTextGeometryBudget(4, 2, 1, 10)
+	if err != nil || remaining != 3 {
+		t.Fatalf("remaining budget = (%d, %v), want (3, nil)", remaining, err)
+	}
+	remaining, err = remainingFormTextGeometryBudget(4, 3, 3, 10)
+	if err != nil || remaining != 0 {
+		t.Fatalf("exhausted budget = (%d, %v), want (0, nil)", remaining, err)
+	}
+	if _, err := remainingFormTextGeometryBudget(4, 3, 4, 10); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("over-budget working snapshot error = %v, want ErrResourceLimit", err)
+	}
+	if _, err := remainingFormTextGeometryBudget(0, 0, -1, 10); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative working snapshot error = %v, want ErrInvalidInput", err)
+	}
+}
+
 func TestConsumeTextDisplayGeometryBudgetAggregatesGlyphAndClipGeometry(t *testing.T) {
 	usedClip, err := consumeTextDisplayGeometryBudget(0, 0, 6, 10)
 	if err != nil || usedClip != 0 { t.Fatalf("glyph allocation = (%d, %v), want (0, nil)", usedClip, err) }
