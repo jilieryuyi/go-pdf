@@ -39,6 +39,21 @@ func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
 	}}
 }
 
+func TestValidateObjectStreamMetadataDefaultsZeroBudgets(t *testing.T) {
+	stream := Stream{Dictionary: Dictionary{
+		"Type": Name("ObjStm"),
+		"N": Number(2),
+		"First": Number(8),
+	}, Data: []byte("5 0 6 3 42 [1 2]")}
+	n, first, err := validateObjectStreamMetadata(stream, 0, ObjectStreamOptions{})
+	if err != nil {
+		t.Fatalf("validate metadata with zero-value options: %v", err)
+	}
+	if n != 2 || first != 8 {
+		t.Fatalf("metadata = (N=%d, First=%d), want (2, 8)", n, first)
+	}
+}
+
 func TestObjectResolverDefaultsObjectStreamObjectBudget(t *testing.T) {
 	data, xref := makeObjectStreamPDF(t, false)
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{})
