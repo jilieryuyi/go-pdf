@@ -1,3 +1,10 @@
+### 421. Validate stencil mask decode polarity strictly
+
+- Restrict explicit one-bit image-mask `/Decode` to the PDF-defined `[0 1]` and `[1 0]` mappings.
+- Reject fractional ranges and repeated endpoints instead of clamping arbitrary values into alpha coverage.
+- Add malformed decode-array regression cases.
+- Status: implementation and regression tests committed; Go execution remains unavailable pending SDK repair.
+
 ### 420. Decode explicit image-mask streams for image /Mask
 
 - Decode referenced /Mask image streams as one-bit /ImageMask true images and composite their paint coverage into the parent RGBA alpha channel.
