@@ -3,7 +3,7 @@ package font
 import (
 	"encoding/binary"
 	"math"
-	"testing"
+	"testing"\n\t"strings"
 )
 
 func TestExpandTrueTypeGlyphPrecisePreservesNestedFractions(t *testing.T) {
@@ -596,3 +596,13 @@ func TestTrueTypePreciseGlyphPathMidpointPreservesSubnormalValues(t *testing.T) 
 	}
 }
 
+
+func TestExpandTrueTypeGlyphPrecisePreflightsAggregatePointBudgetBeforeDecode(t *testing.T) {
+	glyph := simpleGlyphFixture()
+	glyph[14] = 0xC1
+	sfnt, loca := makeExpansionFixture(t, glyph, nil, nil)
+	_, err := ExpandTrueTypeGlyphPrecise(sfnt, loca, 0, TrueTypeGlyphExpansionOptions{MaxTotalPoints: 1})
+	if err == nil || !strings.Contains(err.Error(), "total point limit") { t.Fatalf("preflight error = %v; want aggregate point budget rejection before malformed point flags", err) }
+	_, err = ExpandTrueTypeGlyphPrecise(sfnt, loca, 0, TrueTypeGlyphExpansionOptions{MaxTotalPoints: 2})
+	if err == nil || strings.Contains(err.Error(), "total point limit") { t.Fatalf("sufficient aggregate budget should proceed to malformed glyph decoding, got %v", err) }
+}
