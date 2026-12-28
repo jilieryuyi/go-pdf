@@ -2641,3 +2641,12 @@ on that shared decode retain their own contexts: if the producer is canceled,
 a waiter whose context remains active retries the decode rather than inheriting
 the producer's cancellation. Waiter cancellation still releases only its own
 reference to the shared decode reservation.
+
+### Resolver Object Stream limit normalization
+
+Object Stream metadata preflight and decoded-member parsing obtain their
+limits through one resolver helper. The helper preserves explicitly configured
+positive limits and applies the parser's documented defaults when an internal
+or partially initialized resolver carries zero values. This keeps both
+validation phases consistent and prevents a zero member budget from rejecting
+otherwise valid compressed objects.
