@@ -355,9 +355,22 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	}
 	active := make([]display.ClipRegion, 0)
 	stack := make([][]display.ClipRegion, 0)
+	// Clipping geometry is copied into each command snapshot and each q-stack
+	// entry. Bound those retained copies while replaying, before they can grow
+	// quadratically and before the final DisplayList validation runs.
 	clipSegmentLimit := maxSegments
 	if clipSegmentLimit == 0 {
 		clipSegmentLimit = 1 << 16
+	}
+	retainedClipSegments := 0
+	reserveSnapshot := func(regions []display.ClipRegion) error {
+		count := displayClipRegionsSegmentCount(regions)
+		if count < 0 || count > clipSegmentLimit-retainedClipSegments {
+			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
+				fmt.Errorf("retained clipping snapshots exceed segment limit %d", clipSegmentLimit))
+		}
+		retainedClipSegments += count
+		return nil
 	}
 	if clipSegmentLimit < 0 {
 		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
@@ -384,6 +397,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				if len(stack) >= maxDepth {
 					return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state stack exceeds limit %d", maxDepth))
 				}
+				if err := reserveSnapshot(active); err != nil { return err }
 				stack = append(stack, cloneDisplayClipRegions(active))
 			case "Q":
 				if len(stack) == 0 {
@@ -417,7 +431,9 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				if command.PreserveActiveClips {
 					inheritedClips = cloneDisplayClipRegions(command.Glyph.ActiveClips)
 				}
-				command.Glyph.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
+				combinedClips := append(cloneDisplayClipRegions(active), inheritedClips...)
+				if err := reserveSnapshot(combinedClips); err != nil { return err }
+				command.Glyph.ActiveClips = combinedClips
 			}
 		case display.KindPath:
 			if command.Path != nil {
@@ -428,7 +444,9 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				if command.PreserveActiveClips {
 					inheritedClips = cloneDisplayClipRegions(command.Path.ActiveClips)
 				}
-				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
+				combinedClips := append(cloneDisplayClipRegions(active), inheritedClips...)
+				if err := reserveSnapshot(combinedClips); err != nil { return err }
+				command.Path.ActiveClips = combinedClips
 				// A path's clipping operator takes effect after the path has
 				// been painted. Page traces normally carry the same clip-only
 				// path separately; when that event is present at this exact
@@ -448,7 +466,9 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 			if command.PreserveActiveClips {
 				inheritedClips = cloneDisplayClipRegions(command.ActiveClips)
 			}
-			command.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
+			combinedClips := append(cloneDisplayClipRegions(active), inheritedClips...)
+			if err := reserveSnapshot(combinedClips); err != nil { return err }
+			command.ActiveClips = combinedClips
 		}
 		// A trace event at this command's offset is committed only after the
 		// command has captured its pre-clip state.
@@ -479,6 +499,29 @@ func pathSegmentsToDisplayContours(segments []PathSegment, maxSegments int) ([]d
 		})
 	}
 	return contours, nil
+}
+
+// displayClipRegionsSegmentCount returns the aggregate flattened edge count
+// retained by a clip stack. Saturation prevents integer wraparound from
+// turning malformed geometry accounting into a smaller budget charge.
+func displayClipRegionsSegmentCount(regions []display.ClipRegion) int {
+	count := 0
+	for _, region := range regions {
+		for _, contour := range region.Contours {
+			segments := 0
+			if len(contour.Points) > 1 {
+				segments = len(contour.Points) - 1
+				if contour.Closed && contour.Points[len(contour.Points)-1] != contour.Points[0] {
+					segments++
+				}
+			}
+			if segments > int(^uint(0)>>1)-count {
+				return int(^uint(0) >> 1)
+			}
+			count += segments
+		}
+	}
+	return count
 }
 
 func cloneDisplayClipRegions(regions []display.ClipRegion) []display.ClipRegion {
