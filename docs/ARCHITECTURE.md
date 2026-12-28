@@ -2737,3 +2737,9 @@ When both the underlying `ReaderAt` and the parent lease-release callback
 panic during one read, cleanup suppresses the secondary release panic and
 rethrows the original I/O panic. Resolver-owned read capacity is returned in
 either case.
+
+
+Decoded object-stream consumer leases are idempotent under concurrent calls:
+each returned release closure consumes at most one shared reference. The
+aggregate decoded-byte reservation remains held until the final distinct
+consumer releases its lease.
