@@ -2178,3 +2178,12 @@ A bounded fuzz target exercises attacker-controlled /N, /First, header tokens,
 member offsets, and selected member indexes through the object-stream parser.
 The target caps both input size and declared object count so fuzzing focuses on
 parser robustness without turning the harness into an unbounded allocation test.
+
+
+### Object-stream decoder fuzz coverage
+
+A second bounded fuzz target exercises the object-stream decode boundary rather
+than only the decoded member-header parser. It varies unfiltered payloads,
+FlateDecode input, unsupported filters, and invalid DecodeParms/Filter pairings.
+Encoded input and decoded output are each capped at 64 KiB; this keeps fuzzing
+focused on decoder panic resistance and bounded decompression behavior.
