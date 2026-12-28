@@ -42588,3 +42588,12 @@ and accepted values on LZW streams.
 - Verify newest stream entries win, older entries remain available, older trailer keys are inherited, and the reported offset identifies the newest section.
 - Document that revision traversal is encoding-independent and supports transitions between XRef streams and classic tables.
 - Status: regression test and documentation committed; local execution unavailable in the current environment.
+
+
+### 488. Enforce the reserved object-zero XRef invariant
+
+- Require object number 0, whenever present in a classic XRef table or XRef stream, to be free with generation 65535.
+- Add malformed classic-table and XRef-stream regressions for an in-use object zero and a free object zero with a lower generation.
+- Preserve valid free-list-head records and leave sections that omit object zero unaffected.
+- Document the invariant at the XRef parsing boundary.
+- Status: implementation, regression tests, and documentation committed; local execution pending.
