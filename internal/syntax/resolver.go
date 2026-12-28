@@ -260,7 +260,9 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 	case !ok:
 		resolveErr = fmt.Errorf("object %d is absent from xref", ref.ObjectNumber)
 	case entry.Kind == XRefCompressed:
-		if ref.Generation != 0 {
+		if entry.Generation != 0 {
+			resolveErr = fmt.Errorf("compressed object %d has invalid XRef generation %d; compressed entries must store generation zero", ref.ObjectNumber, entry.Generation)
+		} else if ref.Generation != 0 {
 			resolveErr = fmt.Errorf("compressed object %d must have generation zero", ref.ObjectNumber)
 		} else {
 			object, resolveErr = r.readCompressedObject(ctx, ref, entry)
