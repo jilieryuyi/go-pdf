@@ -1,3 +1,10 @@
+### 429. Randomized affine image scan-bound regression
+
+- Add a deterministic 500-case affine-transform regression using a fixed seed.
+- Vary image dimensions, tile origins/sizes, scale, reflection, rotation, and shear; compare every inverse-sampled covered pixel against the conservative scan rectangle.
+- Keep the determinant away from zero to focus the test on ordinary finite, invertible transforms rather than singular-matrix rejection.
+- Status: regression committed; execution remains pending restoration of the local Go build cache and CI completion.
+
 ### 428. Verify conservative image scan bounds under affine transforms
 
 - Add a differential coverage check that compares the bounded scan rectangle with direct inverse sampling for fractional scale/translation, rotation, shear, reflection, negative scale, and combined affine transforms.
