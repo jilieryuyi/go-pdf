@@ -813,21 +813,25 @@ retry:
 	r.mu.Unlock()
 
 	completed := false
+	published := false
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			// A panic from a parent reservation callback must not strand the
-			// published call or its waiters. Publish failure before re-panicking.
-			r.mu.Lock()
-			if current := r.decodedObjectStreams[key]; current == call {
-				call.err = fmt.Errorf("object stream %d decode panicked: %v", key.ObjectNumber, recovered)
-				delete(r.decodedObjectStreams, key)
-				close(call.done)
+			// A panic before publication must wake waiters and return the
+			// producer's lease. Panics from post-publication release callbacks
+			// must not close the already-published channel or release twice.
+			if !published {
+				r.mu.Lock()
+				if current := r.decodedObjectStreams[key]; current == call {
+					call.err = fmt.Errorf("object stream %d decode panicked: %v", key.ObjectNumber, recovered)
+					delete(r.decodedObjectStreams, key)
+					close(call.done)
+				}
+				r.mu.Unlock()
+				func() {
+					defer func() { _ = recover() }()
+					r.releaseDecodedObjectStream(key, call)
+				}()
 			}
-			r.mu.Unlock()
-			func() {
-				defer func() { _ = recover() }()
-				r.releaseDecodedObjectStream(key, call)
-			}()
 			panic(recovered)
 		}
 	}()
@@ -856,6 +860,7 @@ retry:
 	if call.err != nil {
 		delete(r.decodedObjectStreams, key)
 	}
+	published = true
 	r.mu.Unlock()
 	if call.err != nil {
 		r.releaseDecodedObjectStream(key, call)
