@@ -68,9 +68,10 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 				operations = append(operations, Operation{Name: "BI", Offset: token.Offset, InlineImageDictionary: dictionary, InlineImageData: imageData})
 			default:
 				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d", opts.MaxOperations) }
-				copyOperands := append([]syntax.Object(nil), operands...)
-				operations = append(operations, Operation{Name: word, Operands: copyOperands, Offset: token.Offset})
-				operands = operands[:0]
+				// Transfer the operand slice to the completed operation. Reusing
+				// its backing array would mutate operands already stored above.
+				operations = append(operations, Operation{Name: word, Operands: operands, Offset: token.Offset})
+				operands = nil
 			}
 		default:
 			value, err := p.value(token, 0)
