@@ -349,7 +349,8 @@ func formTestDictionaryWithLength(source string, length int) string {
 		}
 	}
 	if rootClose >= 0 {
-		return string(data[:rootClose]) + fmt.Sprintf(" /Length %d ", length) + string(data[rootClose:])
+		prefix := bytes.TrimRight(data[:rootClose], " \t\r\n")
+		return string(prefix) + fmt.Sprintf(" /Length %d ", length) + string(data[rootClose:])
 	}
 	return string(data) + fmt.Sprintf(" /Length %d >>", length)
 }
@@ -387,6 +388,10 @@ func formXObjectPDFForTest(formDictionary string, formPayload []byte) []byte {
 }
 
 func formXObjectPDFForTestWithChildObject(formDictionary string, formPayload []byte, childObject []byte) []byte {
+	return formXObjectPDFForTestWithChildObjects(formDictionary, formPayload, childObject)
+}
+
+func formXObjectPDFForTestWithChildObjects(formDictionary string, formPayload []byte, childObjects ...[]byte) []byte {
 	pageContent := []byte("/Fm1 Do")
 	objects := [][]byte{
 		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
@@ -402,7 +407,8 @@ func formXObjectPDFForTestWithChildObject(formDictionary string, formPayload []b
 	fmt.Fprintf(contentStream, "5 0 obj\n<< /Length %d >>\nstream\n", len(pageContent))
 	contentStream.Write(pageContent)
 	contentStream.WriteString("\nendstream\nendobj\n")
-	objects = append(objects, formStream.Bytes(), contentStream.Bytes(), childObject)
+	objects = append(objects, formStream.Bytes(), contentStream.Bytes())
+	objects = append(objects, childObjects...)
 
 	var data bytes.Buffer
 	data.WriteString("%PDF-1.7\n")
