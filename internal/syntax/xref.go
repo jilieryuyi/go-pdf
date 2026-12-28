@@ -31,6 +31,7 @@ type XRefEntry struct {
 type XRefTable struct {
 	Entries      map[uint32]XRefEntry
 	Trailer      Dictionary
+	TrailerIntegerTokens map[string]Token
 	Offset       int
 	TrailerOffset int
 }
@@ -152,6 +153,7 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 	result := XRefTable{
 		Entries: make(map[uint32]XRefEntry, int(entryCount)),
 		Trailer: make(Dictionary),
+		TrailerIntegerTokens: stream.IntegerTokens,
 		Offset:  obj.Offset,
 	}
 	for key, value := range stream.Dictionary {
@@ -295,6 +297,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 				return XRefTable{}, fmt.Errorf("trailer at byte %d must be a dictionary", tok.Offset)
 			}
 			result.Trailer = trailer
+			result.TrailerIntegerTokens = parser.topLevelIntegerTokens
 			// When /Size is present, every classic-table object number must
 			// belong to the declared cross-reference namespace. Keep the key
 			// optional here for compatibility with callers parsing partial
@@ -388,6 +391,17 @@ func parseXRefUint32Token(tok Token) (uint64, error) {
 	value, err := strconv.ParseUint(string(tok.Raw), 10, 32)
 	if err != nil {
 		return 0, fmt.Errorf("unsigned 32-bit integer out of range: %w", err)
+	}
+	return value, nil
+}
+
+func parseXRefUint64Token(tok Token) (uint64, error) {
+	if tok.Kind != TokenNumber || containsByte(tok.Raw, '.') || len(tok.Raw) == 0 || tok.Raw[0] == '-' || tok.Raw[0] == '+' {
+		return 0, fmt.Errorf("expected an unsigned integer token")
+	}
+	value, err := strconv.ParseUint(string(tok.Raw), 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("unsigned 64-bit integer out of range: %w", err)
 	}
 	return value, nil
 }
