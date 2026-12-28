@@ -1,0 +1,264 @@
+package pdf
+
+import (
+	"context"
+	"fmt"
+	"math"
+
+	"github.com/jilieryuyi/go-pdf/display"
+	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
+
+// BuildPageFormImageDisplayListContext recursively emits Image XObjects
+// invoked from page-level and nested Form XObjects. Form /BBox clips are
+// captured in page user space from outermost to innermost. Ordinary path
+// clipping operators inside Form streams are not yet included by this
+// image-only builder.
+func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context"))
+	}
+	if maxDepth < 0 || maxObjects < 0 || contentOpts.MaxDecodedBytes < 0 {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form limits and decoded-byte budget cannot be negative"))
+	}
+	if maxDepth == 0 {
+		maxDepth = 32
+	}
+	if maxObjects == 0 {
+		maxObjects = 10000
+	}
+	maxDecoded := contentOpts.MaxDecodedBytes
+	if maxDecoded == 0 {
+		maxDecoded = 64 << 20
+	}
+	roots, err := d.TracePageImageXObjectInvocations(pageIndex, contentOpts)
+	if err != nil {
+		return nil, err
+	}
+	releaseTask, err := d.budget.AcquireTask(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer releaseTask()
+
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.closed {
+		return nil, &Error{Code: ErrClosed, Stage: "display", Op: "BuildPageFormImageDisplayList", Offset: -1, Object: -1, Page: pageIndex}
+	}
+	if d.pdfState == nil {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("document was opened without OpenPDF"))
+	}
+	if pageIndex < 0 || pageIndex >= len(d.pdfState.pageResources) {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("page index %d out of range", pageIndex))
+	}
+
+	usedDecoded, objectCount := int64(0), 0
+	visited := make(map[syntax.Reference]bool)
+	out := &display.List{}
+
+	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []display.ClipRegion, int, int) error
+	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []display.ClipRegion, depth, rootOffset int) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if depth > maxDepth {
+			return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form depth exceeds limit %d", maxDepth))
+		}
+		if visited[ref] {
+			return wrapError(ErrMalformedPDF, "form", "BuildPageFormImageDisplayList", fmt.Errorf("cyclic Form reference %d %d R", ref.ObjectNumber, ref.Generation))
+		}
+		visited[ref] = true
+		defer delete(visited, ref)
+		objectCount++
+		if objectCount > maxObjects {
+			return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("XObject count exceeds limit %d", maxObjects))
+		}
+		usedDecoded += int64(form.DecodedBytes)
+		if usedDecoded > maxDecoded {
+			return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded))
+		}
+
+		invocations, err := form.TraceInvocations(caller, contentOpts.MaxGraphicsStateDepth)
+		if err != nil {
+			return err
+		}
+		for _, invocation := range invocations {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			childRef, err := resolveFormXObjectReference(d.pdfState.objects, form.resources, invocation.ResourceName)
+			if err != nil {
+				return err
+			}
+			indirect, err := d.pdfState.objects.ResolveContext(ctx, childRef)
+			if err != nil {
+				return classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
+			}
+			stream, ok := indirect.Value.(syntax.Stream)
+			if !ok {
+				return wrapError(ErrMalformedPDF, "form-object", "BuildPageFormImageDisplayList", fmt.Errorf("XObject /%s is not a stream", invocation.ResourceName))
+			}
+			subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
+			if !ok {
+				return wrapError(ErrMalformedPDF, "form-object", "BuildPageFormImageDisplayList", fmt.Errorf("XObject /%s has no valid subtype", invocation.ResourceName))
+			}
+			objectCount++
+			if objectCount > maxObjects {
+				return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("XObject count exceeds limit %d", maxObjects))
+			}
+			switch string(subtype) {
+			case "Image":
+				decoded, err := d.decodeImageXObjectStreamContext(ctx, stream, childRef, pageIndex, invocation.ResourceName, imageOpts)
+				if err != nil {
+					return err
+				}
+				command, err := formImageDisplayCommand(decoded, invocation.CTM, inherited, rootOffset)
+				if err != nil {
+					return err
+				}
+				out.Append(command)
+			case "Form":
+				if depth >= maxDepth {
+					return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form nesting exceeds limit %d", maxDepth))
+				}
+				if visited[childRef] {
+					return wrapError(ErrMalformedPDF, "form", "BuildPageFormImageDisplayList", fmt.Errorf("cyclic Form reference %d %d R", childRef.ObjectNumber, childRef.Generation))
+				}
+				remaining := maxDecoded - usedDecoded
+				if remaining <= 0 {
+					return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded))
+				}
+				childOpts := contentOpts
+				childOpts.MaxDecodedBytes = int(remaining)
+				child, err := d.parseFormXObjectValue(ctx, indirect.Value, form.resources, invocation.ResourceName, childOpts, "BuildPageFormImageDisplayList")
+				if err != nil {
+					return err
+				}
+				childClips := cloneDisplayClipRegions(inherited)
+				clip, err := formBBoxDisplayClip(form, caller)
+				if err != nil {
+					return err
+				}
+				childClips = append(childClips, clip)
+				if err := walk(child, childRef, invocation.CTM, childClips, depth+1, rootOffset); err != nil {
+					return err
+				}
+			default:
+				return wrapError(ErrUnsupported, "display", "BuildPageFormImageDisplayList", fmt.Errorf("XObject /%s has unsupported subtype /%s", invocation.ResourceName, subtype))
+			}
+		}
+		return nil
+	}
+
+	for _, root := range roots {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		ref, err := resolveFormXObjectReference(d.pdfState.objects, d.pdfState.pageResources[pageIndex], root.ResourceName)
+		if err != nil {
+			return nil, err
+		}
+		indirect, err := d.pdfState.objects.ResolveContext(ctx, ref)
+		if err != nil {
+			return nil, classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
+		}
+		stream, ok := indirect.Value.(syntax.Stream)
+		if !ok {
+			return nil, wrapError(ErrMalformedPDF, "form-object", "BuildPageFormImageDisplayList", fmt.Errorf("XObject /%s is not a stream", root.ResourceName))
+		}
+		subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
+		if !ok {
+			return nil, wrapError(ErrMalformedPDF, "form-object", "BuildPageFormImageDisplayList", fmt.Errorf("XObject /%s has no valid subtype", root.ResourceName))
+		}
+		if string(subtype) != "Form" {
+			continue
+		}
+		if objectCount >= maxObjects {
+			return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("XObject count exceeds limit %d", maxObjects))
+		}
+		formOpts := contentOpts
+		if remaining := maxDecoded - usedDecoded; formOpts.MaxDecodedBytes == 0 || int64(formOpts.MaxDecodedBytes) > remaining {
+			if remaining <= 0 {
+				return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded))
+			}
+			formOpts.MaxDecodedBytes = int(remaining)
+		}
+		form, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, formOpts, "BuildPageFormImageDisplayList")
+		if err != nil {
+			return nil, err
+		}
+		if err := walk(form, ref, root.CTM, nil, 1, root.Offset); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// BuildPageFormImageDisplayList is the non-cancellable convenience wrapper.
+func (d *Document) BuildPageFormImageDisplayList(pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
+	return d.BuildPageFormImageDisplayListContext(context.Background(), pageIndex, contentOpts, imageOpts, maxDepth, maxObjects)
+}
+
+// formImageDisplayCommand converts a decoded Form image to a page-user-space
+// DisplayList command while preserving the enclosing Form clip stack.
+func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int) (display.Command, error) {
+	if decoded == nil || decoded.Width <= 0 || decoded.Height <= 0 {
+		return display.Command{}, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("decoded image dimensions are invalid"))
+	}
+	rgba, err := display.NewRGBAImageWithOptions(decoded.Width, decoded.Height, decoded.Pixels, display.RGBAImageOptions{MaxBytes: display.DefaultMaxRGBAImageBytes})
+	if err != nil {
+		return display.Command{}, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", err)
+	}
+	pixelToUser := ctm.Mul(geometry.Matrix{A: 1 / float64(decoded.Width), D: -1 / float64(decoded.Height), F: 1})
+	if !finiteMatrix(pixelToUser) {
+		return display.Command{}, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("image transform is non-finite"))
+	}
+	if _, ok := pixelToUser.Inverse(); !ok {
+		return display.Command{}, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("singular image transform has no drawable area"))
+	}
+	corners := [...]geometry.Point{
+		pixelToUser.Transform(geometry.Point{}),
+		pixelToUser.Transform(geometry.Point{X: float64(decoded.Width)}),
+		pixelToUser.Transform(geometry.Point{X: float64(decoded.Width), Y: float64(decoded.Height)}),
+		pixelToUser.Transform(geometry.Point{Y: float64(decoded.Height)}),
+	}
+	bounds := geometry.Rect{Min: geometry.Point{X: math.Inf(1), Y: math.Inf(1)}, Max: geometry.Point{X: math.Inf(-1), Y: math.Inf(-1)}}
+	for _, point := range corners {
+		if !finitePoint(point) {
+			return display.Command{}, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("image bounds are non-finite"))
+		}
+		bounds.Min.X = math.Min(bounds.Min.X, point.X)
+		bounds.Min.Y = math.Min(bounds.Min.Y, point.Y)
+		bounds.Max.X = math.Max(bounds.Max.X, point.X)
+		bounds.Max.Y = math.Max(bounds.Max.Y, point.Y)
+	}
+	return display.Command{
+		Kind: display.KindImage, Bounds: bounds, Transform: pixelToUser,
+		Image: rgba, ContentOffset: rootOffset, ActiveClips: cloneDisplayClipRegions(clips),
+		PreserveActiveClips: true,
+	}, nil
+}
+
+func formBBoxDisplayClip(form *FormXObject, caller geometry.Matrix) (display.ClipRegion, error) {
+	if form == nil || !finiteFormMatrix(caller) || !finiteFormMatrix(form.Matrix) || !finiteRect(form.BBox) {
+		return display.ClipRegion{}, wrapError(ErrMalformedPDF, "form", "BuildPageFormImageDisplayList", fmt.Errorf("invalid Form BBox clip"))
+	}
+	transform := caller.Mul(form.Matrix)
+	if !finiteFormMatrix(transform) {
+		return display.ClipRegion{}, wrapError(ErrMalformedPDF, "form", "BuildPageFormImageDisplayList", fmt.Errorf("Form BBox clip transform overflows"))
+	}
+	points := []geometry.Point{
+		transform.Transform(form.BBox.Min),
+		transform.Transform(geometry.Point{X: form.BBox.Max.X, Y: form.BBox.Min.Y}),
+		transform.Transform(form.BBox.Max),
+		transform.Transform(geometry.Point{X: form.BBox.Min.X, Y: form.BBox.Max.Y}),
+	}
+	for _, point := range points {
+		if !finitePoint(point) {
+			return display.ClipRegion{}, wrapError(ErrMalformedPDF, "form", "BuildPageFormImageDisplayList", fmt.Errorf("Form BBox clip is non-finite"))
+		}
+	}
+	return display.ClipRegion{Contours: []display.Contour{{Points: points, Closed: true}}}, nil
+}
