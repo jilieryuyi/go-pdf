@@ -101,7 +101,7 @@ func TestFormXObjectTraceInvocationsRejectsInvalidBBox(t *testing.T) {
 }
 
 func TestFiniteFormMatrixRejectsBothInfinitySignsAndNaN(t *testing.T) {
-	for _, value := range []float64{1.0 / 0.0, -1.0 / 0.0} {
+	for _, value := range []float64{math.Inf(1), math.Inf(-1)} {
 		if finiteFormMatrix(geometry.Matrix{A:value}) {
 			t.Fatalf("finiteFormMatrix accepted %v", value)
 		}
