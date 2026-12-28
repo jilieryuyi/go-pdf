@@ -1,3 +1,9 @@
+### 387. Strengthen shared clipping budget boundary regressions
+
+- Correct the active-plus-saved clip regression so the `q` snapshot fits first and the later active clip addition is the operation that exceeds the combined peak.
+- Cover exact-fit, one-over-limit, negative inputs, and native `int` maximum boundaries for the subtraction-based budget predicate.
+- Status: regression coverage and architecture notes committed; Go runtime tests remain unavailable in this session.
+
 ### 386. Share the live clipping-geometry peak budget
 
 - Account active clipping regions and retained graphics-state/command snapshots against one combined peak segment budget.
