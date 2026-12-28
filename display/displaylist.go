@@ -33,6 +33,9 @@ type Command struct {
 	// ActiveClips are PDF default-user-space clipping regions captured at the
 	// command's content offset. ClipTransform maps that space to target pixels.
 	ActiveClips []ClipRegion
+	// PreserveActiveClips marks producer-captured inherited clips that must
+	// be intersected with, not replaced by, page-level replayed clips.
+	PreserveActiveClips bool
 	ClipTransform geometry.Matrix
 }
 
