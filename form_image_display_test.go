@@ -132,7 +132,7 @@ func TestBuildPageFormImageDisplayListHonorsCancellation(t *testing.T) {
 }
 
 func TestBuildPageFormImageDisplayListComposesNestedMatricesAndClips(t *testing.T) {
-	outerPayload := []byte("/Inner Do")
+	outerPayload := []byte("0 0 8 8 re W n /Inner Do")
 	outer := bytes.NewBuffer(nil)
 	fmt.Fprintf(outer, "4 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >> /Length %d >>\nstream\n", len(outerPayload))
 	outer.Write(outerPayload)
@@ -192,8 +192,8 @@ func TestBuildPageFormImageDisplayListComposesNestedMatricesAndClips(t *testing.
 	if command.Transform != (geometry.Matrix{A: 2, D: -2, E: 7, F: 11}) {
 		t.Fatalf("nested image transform = %+v", command.Transform)
 	}
-	if len(command.ActiveClips) != 2 {
-		t.Fatalf("nested Form clip count = %d, want 2", len(command.ActiveClips))
+	if len(command.ActiveClips) != 3 {
+		t.Fatalf("nested Form clip count = %d, want outer BBox + parent path clip + inner BBox", len(command.ActiveClips))
 	}
 	if len(command.PaintOrder) != 3 {
 		t.Fatalf("nested image paint-order depth = %d, want page-Do/outer-Form-Do/inner-Form-image-Do", len(command.PaintOrder))
@@ -204,8 +204,11 @@ func TestBuildPageFormImageDisplayListComposesNestedMatricesAndClips(t *testing.
 	if command.ActiveClips[0].Contours[0].Points[0] != (geometry.Point{X: 2, Y: 3}) {
 		t.Fatalf("outer clip first point = %+v", command.ActiveClips[0].Contours[0].Points[0])
 	}
-	if command.ActiveClips[1].Contours[0].Points[0] != (geometry.Point{X: 9, Y: 11}) {
-		t.Fatalf("inner clip first point = %+v", command.ActiveClips[1].Contours[0].Points[0])
+	if command.ActiveClips[1].Contours[0].Points[0] != (geometry.Point{X: 2, Y: 3}) || len(command.ActiveClips[1].Contours[0].Points) != 4 {
+		t.Fatalf("parent path clip = %+v", command.ActiveClips[1])
+	}
+	if command.ActiveClips[2].Contours[0].Points[0] != (geometry.Point{X: 9, Y: 11}) {
+		t.Fatalf("inner clip first point = %+v", command.ActiveClips[2].Contours[0].Points[0])
 	}
 }
 

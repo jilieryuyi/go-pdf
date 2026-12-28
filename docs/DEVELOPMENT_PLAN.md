@@ -5431,5 +5431,7 @@ No source implementation is considered integrated merely because it appears in t
 - Replay Form-local q/Q and completed W/W* clipping paths up to each nested Do operator.
 - Pass the resulting inherited clip intersection into child Form path tracing, preserving parent BBox, parent path clips, and child BBox order.
 - Add a regression where a parent Form establishes a rectangular W n clip before invoking a child Form, and assert all three clip regions reach the child path command.
-- Image commands and Form-local text still need to consume the same inherited ordinary-clip state as the recursive traversal is unified.
-- Status: implementation and focused regression committed; runtime Go verification pending.
+- Reuse the same clip-state replay for Form-local Image XObjects, including parent W/W* clips and all ancestor BBoxes; flatten inherited image clips under an aggregate segment budget.
+- Add nested Form image regression coverage proving a parent W n clip reaches a descendant image.
+- Form-local text still needs to consume this inherited ordinary-clip state as the recursive traversal is unified.
+- Status: path and image propagation implementation and focused regressions committed; runtime Go verification pending.

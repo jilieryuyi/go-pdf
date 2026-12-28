@@ -58,8 +58,8 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 	visited := make(map[syntax.Reference]bool)
 	out := &display.List{}
 
-	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []display.ClipRegion, int, int, []int) error
-	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []display.ClipRegion, depth, rootOffset int, orderPrefix []int) error {
+	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []PathClipRegion, int, int, []int) error
+	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []PathClipRegion, depth, rootOffset int, orderPrefix []int) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -76,12 +76,11 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded))
 		}
 
-		activeClips := cloneDisplayClipRegions(inherited)
-		formClip, err := formBBoxDisplayClip(form, caller)
-		if err != nil {
-			return err
-		}
-		activeClips = append(activeClips, formClip)
+		paths, err := form.tracePathsWithClips(caller, inherited, contentOpts.MaxGraphicsStateDepth)
+		if err != nil { return err }
+		formBBox, err := formBBoxPathClip(form, caller)
+		if err != nil { return err }
+		formInitialClips := append(cloneClipRegions(inherited), formBBox)
 		invocations, err := form.TraceInvocations(caller, contentOpts.MaxGraphicsStateDepth)
 		if err != nil {
 			return err
@@ -113,9 +112,11 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			switch string(subtype) {
 			case "Image":
 				decoded, err := d.decodeImageXObjectStreamContext(ctx, stream, childRef, pageIndex, invocation.ResourceName, imageOpts)
-				if err != nil {
-					return err
-				}
+				if err != nil { return err }
+				invocationPathClips, err := pathClipStateAtOffset(form.Operations, paths, invocation.Offset, contentOpts.MaxGraphicsStateDepth, formInitialClips)
+				if err != nil { return err }
+				activeClips, err := displayClipRegionsFromPathClips(invocationPathClips, 0.1, 1<<16)
+				if err != nil { return err }
 				command, drawable, err := formImageDisplayCommand(decoded, invocation.CTM, activeClips, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset))
 				if err != nil {
 					return err
@@ -140,7 +141,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				if err != nil {
 					return err
 				}
-				if err := walk(child, childRef, invocation.CTM, activeClips, depth+1, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset)); err != nil {
+				invocationPathClips, err := pathClipStateAtOffset(form.Operations, paths, invocation.Offset, contentOpts.MaxGraphicsStateDepth, formInitialClips)
+				if err != nil { return err }
+				if err := walk(child, childRef, invocation.CTM, invocationPathClips, depth+1, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset)); err != nil {
 					return err
 				}
 			default:
