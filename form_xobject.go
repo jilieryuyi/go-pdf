@@ -76,7 +76,7 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 	if err != nil {
 		return nil, classifyOpenPDFParseError("form-object", "ParsePageFormXObject", err)
 	}
-	return d.parseFormXObjectValue(ctx, indirect.Value, pageResources, opts, "ParsePageFormXObject")
+	return d.parseFormXObjectValue(ctx, indirect.Value, pageResources, resourceName, opts, "ParsePageFormXObject")
 }
 
 
@@ -84,61 +84,65 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 // from its caller. Keeping this independent of page indices allows child Forms
 // to use their own /Resources dictionaries without re-entering the public,
 // page-oriented API (or reacquiring the Document lock).
-func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Object, inheritedResources syntax.Dictionary, opts ContentParseOptions, op string) (*FormXObject, error) {
+func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Object, inheritedResources syntax.Dictionary, resourceName string, opts ContentParseOptions, op string) (*FormXObject, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "form", op, fmt.Errorf("nil context")) }
+	if opts.MaxDecodedBytes < 0 || opts.MaxInlineImageBytes < 0 || opts.MaxTokenBytes < 0 || opts.MaxDepth < 0 || opts.MaxOperands < 0 || opts.MaxOperations < 0 || opts.MaxObjects < 0 {
+		return nil, wrapError(ErrInvalidInput, "form", op, fmt.Errorf("Form content parser limits cannot be negative"))
+	}
 	if err := ctx.Err(); err != nil { return nil, err }
 	maxDecoded := opts.MaxDecodedBytes
 	if maxDecoded <= 0 { maxDecoded = 64 << 20 }
 	stream, ok := value.(syntax.Stream)
 	if !ok {
-		return nil, wrapError(ErrMalformedPDF, "form-object", "parseFormXObjectValue", fmt.Errorf("XObject /%s resolves to %T, not a stream", resourceName, indirect.Value))
+		return nil, wrapError(ErrMalformedPDF, "form-object", op, fmt.Errorf("XObject /%s resolves to %T, not a stream", resourceName, value))
 	}
 	if subtype, ok := stream.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Form" {
-		return nil, wrapError(ErrUnsupported, "form-object", "parseFormXObjectValue", fmt.Errorf("XObject /%s is not a /Subtype /Form", resourceName))
+		return nil, wrapError(ErrUnsupported, "form-object", op, fmt.Errorf("XObject /%s is not a /Subtype /Form", resourceName))
 	}
 
 	bboxObject, err := resolvePDFValue(d.pdfState.objects, stream.Dictionary["BBox"])
 	if err != nil {
-		return nil, classifyOpenPDFParseError("form-object", "parseFormXObjectValue", err)
+		return nil, classifyOpenPDFParseError("form-object", op, err)
 	}
 	bboxArray, ok := bboxObject.(syntax.Array)
 	if !ok || len(bboxArray) != 4 {
-		return nil, wrapError(ErrMalformedPDF, "form-object", "parseFormXObjectValue", fmt.Errorf("Form /BBox must be an array of four numbers"))
+		return nil, wrapError(ErrMalformedPDF, "form-object", op, fmt.Errorf("Form /BBox must be an array of four numbers"))
 	}
 	box := [4]float64{}
 	for i, item := range bboxArray {
 		item, err = resolvePDFValue(d.pdfState.objects, item)
 		if err != nil {
-			return nil, classifyOpenPDFParseError("form-object", "parseFormXObjectValue", err)
+			return nil, classifyOpenPDFParseError("form-object", op, err)
 		}
 		number, ok := item.(syntax.Number)
 		if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) {
-			return nil, wrapError(ErrMalformedPDF, "form-object", "parseFormXObjectValue", fmt.Errorf("Form /BBox[%d] must be a finite number", i))
+			return nil, wrapError(ErrMalformedPDF, "form-object", op, fmt.Errorf("Form /BBox[%d] must be a finite number", i))
 		}
 		box[i] = float64(number)
 	}
 	if box[2] < box[0] || box[3] < box[1] {
-		return nil, wrapError(ErrMalformedPDF, "form-object", "parseFormXObjectValue", fmt.Errorf("Form /BBox coordinates are reversed"))
+		return nil, wrapError(ErrMalformedPDF, "form-object", op, fmt.Errorf("Form /BBox coordinates are reversed"))
 	}
 
 	matrix := geometry.Identity()
 	if rawMatrix, exists := stream.Dictionary["Matrix"]; exists {
 		matrixObject, err := resolvePDFValue(d.pdfState.objects, rawMatrix)
 		if err != nil {
-			return nil, classifyOpenPDFParseError("form-object", "parseFormXObjectValue", err)
+			return nil, classifyOpenPDFParseError("form-object", op, err)
 		}
 		matrixArray, ok := matrixObject.(syntax.Array)
 		if !ok || len(matrixArray) != 6 {
-			return nil, wrapError(ErrMalformedPDF, "form-object", "parseFormXObjectValue", fmt.Errorf("Form /Matrix must be an array of six numbers"))
+			return nil, wrapError(ErrMalformedPDF, "form-object", op, fmt.Errorf("Form /Matrix must be an array of six numbers"))
 		}
 		values := [6]float64{}
 		for i, item := range matrixArray {
 			item, err = resolvePDFValue(d.pdfState.objects, item)
 			if err != nil {
-				return nil, classifyOpenPDFParseError("form-object", "parseFormXObjectValue", err)
+				return nil, classifyOpenPDFParseError("form-object", op, err)
 			}
 			number, ok := item.(syntax.Number)
 			if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) {
-				return nil, wrapError(ErrMalformedPDF, "form-object", "parseFormXObjectValue", fmt.Errorf("Form /Matrix[%d] must be a finite number", i))
+				return nil, wrapError(ErrMalformedPDF, "form-object", op, fmt.Errorf("Form /Matrix[%d] must be a finite number", i))
 			}
 			values[i] = float64(number)
 		}
@@ -149,29 +153,29 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 	if rawResources, exists := stream.Dictionary["Resources"]; exists {
 		resourceObject, err := resolvePDFValue(d.pdfState.objects, rawResources)
 		if err != nil {
-			return nil, classifyOpenPDFParseError("form-resources", "parseFormXObjectValue", err)
+			return nil, classifyOpenPDFParseError("form-resources", op, err)
 		}
 		resources, ok = resourceObject.(syntax.Dictionary)
 		if !ok {
-			return nil, wrapError(ErrMalformedPDF, "form-resources", "parseFormXObjectValue", fmt.Errorf("Form /Resources must resolve to a dictionary"))
+			return nil, wrapError(ErrMalformedPDF, "form-resources", op, fmt.Errorf("Form /Resources must resolve to a dictionary"))
 		}
 	}
 	resourceNames, err := pageResourceNames(d.pdfState.objects, resources)
 	if err != nil {
-		return nil, classifyOpenPDFParseError("form-resources", "parseFormXObjectValue", err)
+		return nil, classifyOpenPDFParseError("form-resources", op, err)
 	}
 
 	// The object resolver already bounds encoded stream bytes. MaxDecodedBytes
 	// applies only to the filter output, which may be larger or smaller.
 	filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 	if err != nil {
-		return nil, classifyContentDecodeError("parseFormXObjectValue", err)
+		return nil, classifyContentDecodeError(op, err)
 	}
 	decoded, err := content.DecodeWithBudget(stream.Data, filters, maxDecoded, func(n int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", n)
 	})
 	if err != nil {
-		return nil, classifyContentDecodeError("parseFormXObjectValue", err)
+		return nil, classifyContentDecodeError(op, err)
 	}
 	releaseDecoded, err := d.budget.ReserveLease("decoded_bytes", int64(len(decoded)))
 	if err != nil {
@@ -187,7 +191,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		MaxObjects: opts.MaxObjects,
 	})
 	if err != nil {
-		return nil, wrapError(ErrMalformedPDF, "form-content", "parseFormXObjectValue", err)
+		return nil, wrapError(ErrMalformedPDF, "form-content", op, err)
 	}
 	out := &FormXObject{
 		BBox: geometry.Rect{Min: geometry.Point{X: box[0], Y: box[1]}, Max: geometry.Point{X: box[2], Y: box[3]}},
@@ -202,7 +206,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		for key, item := range operation.InlineImageDictionary {
 			value, err := publicContentValue(item)
 			if err != nil {
-				return nil, wrapError(ErrMalformedPDF, "form-content", "parseFormXObjectValue", fmt.Errorf("inline image dictionary key %q: %w", key, err))
+				return nil, wrapError(ErrMalformedPDF, "form-content", op, fmt.Errorf("inline image dictionary key %q: %w", key, err))
 			}
 			if converted.InlineImageDictionary == nil {
 				converted.InlineImageDictionary = make(map[string]ContentValue)
@@ -212,7 +216,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		for _, operand := range operation.Operands {
 			value, err := publicContentValue(operand)
 			if err != nil {
-				return nil, wrapError(ErrMalformedPDF, "form-content", "parseFormXObjectValue", err)
+				return nil, wrapError(ErrMalformedPDF, "form-content", op, err)
 			}
 			converted.Operands = append(converted.Operands, value)
 		}
@@ -227,12 +231,14 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 // parseFormChildXObjectLocked parses a child Form using the parent's resource
 // scope. The caller must hold d.mu.RLock and ensure the document is open.
 func (d *Document) parseFormChildXObjectLocked(ctx context.Context, parent *FormXObject, resourceName string, opts ContentParseOptions) (*FormXObject, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "form", "parseFormChildXObjectLocked", fmt.Errorf("nil context")) }
+	if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "form", "parseFormChildXObjectLocked", fmt.Errorf("document was opened without OpenPDF")) }
 	if parent == nil { return nil, wrapError(ErrInvalidInput, "form", "parseFormChildXObjectLocked", fmt.Errorf("nil parent Form")) }
 	ref, err := resolveFormXObjectReference(d.pdfState.objects, parent.resources, resourceName)
 	if err != nil { return nil, err }
 	indirect, err := d.pdfState.objects.ResolveContext(ctx, ref)
 	if err != nil { return nil, classifyOpenPDFParseError("form-object", "parseFormChildXObjectLocked", err) }
-	return d.parseFormXObjectValue(ctx, indirect.Value, parent.resources, opts, "parseFormChildXObjectLocked")
+	return d.parseFormXObjectValue(ctx, indirect.Value, parent.resources, resourceName, opts, "parseFormChildXObjectLocked")
 }
 
 
