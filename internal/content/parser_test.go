@@ -139,3 +139,47 @@ func TestParseAcceptsDictionaryAtExactTotalObjectBudget(t *testing.T) {
 		t.Fatalf("inline image operations = %#v", inline)
 	}
 }
+
+func TestParserTransfersOwnedDecodedTokenBytes(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		wantKind syntax.TokenKind
+		want string
+	}{
+		{name: "name", input: "/A#20B", wantKind: syntax.TokenName, want: "A B"},
+		{name: "literal string", input: "(hello\\nworld)", wantKind: syntax.TokenLiteralString, want: "hello\nworld"},
+		{name: "hex string", input: "<414243>", wantKind: syntax.TokenHexString, want: "ABC"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lexer := syntax.NewLexer([]byte(tc.input), syntax.LexerOptions{})
+			token, err := lexer.Next()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if token.Kind != tc.wantKind {
+				t.Fatalf("token kind = %v, want %v", token.Kind, tc.wantKind)
+			}
+			parser := parser{lexer: lexer, opts: Options{MaxObjects: 10}}
+			value, err := parser.value(token, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []byte
+			switch v := value.(type) {
+			case syntax.Name:
+				got = []byte(v)
+			case syntax.String:
+				got = []byte(v)
+			default:
+				t.Fatalf("value type = %T", value)
+			}
+			if string(got) != tc.want {
+				t.Fatalf("value = %q, want %q", got, tc.want)
+			}
+			if len(got) == 0 || &got[0] != &token.Bytes[0] {
+				t.Fatal("content object should reuse the lexer-owned decoded byte buffer")
+			}
+		})
+	}
+}
