@@ -1235,7 +1235,7 @@ func TestObjectResolverCloseDuringInflightResolveReleasesReservation(t *testing.
 		if got.err != nil {
 			t.Fatalf("in-flight Resolve after Close: %v", got.err)
 		}
-		if got.object.Value != Null{} {
+		if got.object.Value != (Null{}) {
 			t.Fatalf("in-flight Resolve value = %#v, want null", got.object.Value)
 		}
 	case <-time.After(time.Second):
