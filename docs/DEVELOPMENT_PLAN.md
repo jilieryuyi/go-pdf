@@ -5259,3 +5259,11 @@ No source implementation is considered integrated merely because it appears in t
 - Validate missing categories, invalid category types, missing names, and non-reference entries.
 - Add regression coverage proving Form-local lookup does not leak page-only XObjects when the Form defines its own resource scope.
 - Status: implementation, focused resource-scope tests, and architecture documentation committed; runtime Go verification pending.
+
+
+### 321. Parse child Form streams from parent resource scopes
+
+- Separate Form stream validation, dictionary parsing, content decoding, and operation conversion from page-index resource lookup.
+- Add an internal child-Form parser that resolves names through the parent Form's private /Resources scope and applies PDF resource inheritance.
+- Add a nested-Form fixture proving that a child Form resolves and parses through its parent's resource dictionary.
+- Status: shared stream parser, child-Form parsing primitive, focused regression test, and architecture documentation committed; runtime Go verification pending.

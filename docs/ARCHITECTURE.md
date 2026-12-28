@@ -1806,3 +1806,14 @@ Form parsing uses the same resolver, and tests establish that a Form with its
 own /Resources cannot accidentally resolve a sibling that exists only in the
 page resource dictionary. This is the resource-scope foundation for recursive
 Form expansion; nested decoding and DisplayList emission remain future work.
+
+
+### Parsing child Forms from caller resource scopes
+
+Form stream parsing is now separated from page-index lookup. The page API resolves
+its named reference and delegates to a shared stream parser; an internal child
+parser resolves names from the parent Form's retained resource dictionary and
+passes that same scope as the inheritance fallback. Child Forms can therefore
+be parsed without reacquiring the document lock or accidentally consulting
+page-only resources. Recursive traversal, cumulative budgets, cycle detection,
+and DisplayList emission are still separate integration steps.

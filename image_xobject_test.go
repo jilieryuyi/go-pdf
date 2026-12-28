@@ -3,7 +3,9 @@ package pdf
 import (
 	"bytes"
 	"compress/zlib"
+	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -423,4 +425,24 @@ func TestResolveFormXObjectReferenceRejectsInvalidResourceEntries(t *testing.T) 
 			if !IsCode(err, tt.want) { t.Fatalf("lookup error = %v, want %s", err, tt.want) }
 		})
 	}
+}
+
+
+func TestParseFormChildXObjectUsesParentResourceScope(t *testing.T) {
+	data := formXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Resources << /XObject << /Inner 6 0 R >> >>",
+		[]byte("/Inner Do"),
+	)
+	data = []byte(strings.Replace(string(data), "/Subtype /Image /Length 0", "/Subtype /Form /BBox [1 2 3 4] /Length 0", 1))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	parent, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+	doc.mu.RLock()
+	child, err := doc.parseFormChildXObjectLocked(context.Background(), parent, "Inner", ContentParseOptions{})
+	doc.mu.RUnlock()
+	if err != nil { t.Fatal(err) }
+	if child.BBox.Min != (geometry.Point{X: 1, Y: 2}) || child.BBox.Max != (geometry.Point{X: 3, Y: 4}) { t.Fatalf("child Form BBox = %+v", child.BBox) }
+	if len(child.ResourceNames.XObjects) != 1 || child.ResourceNames.XObjects[0] != "Inner" { t.Fatalf("child inherited resource names = %+v", child.ResourceNames.XObjects) }
 }
