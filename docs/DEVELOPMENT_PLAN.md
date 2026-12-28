@@ -1,3 +1,10 @@
+### 467. Reject new resolver work after Close
+
+- Make Close a terminal admission boundary: ResolveContext rejects calls admitted after the closed state is published, while calls already in progress retain their documented completion behavior.
+- Export ErrObjectResolverClosed for errors.Is-based handling.
+- Add coverage for Resolve and ResolveContext after Close, cache non-repopulation, and idempotent Close.
+- Status: implementation, regression test, and lifecycle documentation committed; Go runtime verification pending.
+
 ### 466. Verify decoded Object Stream producer cancellation handoff
 
 - Block the producer at the external decoded-byte reservation boundary and attach a second consumer to the same in-flight decode.
