@@ -101,11 +101,11 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	// represented by the classic table (notably type-2 compressed entries).
 	if first.Kind == TokenKeyword && string(first.Raw) == "xref" {
 		if raw, exists := table.Trailer["XRefStm"]; exists {
-			number, ok := raw.(Number)
-			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || float64(number) >= float64(size) {
+			token, tokenOK := table.TrailerIntegerTokens["XRefStm"]
+			supplementOffset, parseErr := parseXRefUint64Token(token)
+			if _, ok := raw.(Number); !ok || !tokenOK || parseErr != nil || supplementOffset >= uint64(size) {
 				return XRefTable{}, fmt.Errorf("invalid trailer /XRefStm offset")
 			}
-			supplementOffset := uint64(number)
 			if supplementOffset == offset {
 				return XRefTable{}, fmt.Errorf("hybrid /XRefStm points to its own xref table")
 			}
@@ -133,14 +133,16 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			// The classic trailer and its supplemental stream must therefore
 			// agree on /Size; otherwise the supplement could introduce entries
 			// outside the namespace advertised by the effective trailer.
-			classicSize, classicHasSize := table.Trailer["Size"].(Number)
-			streamSize, streamHasSize := supplement.Trailer["Size"].(Number)
-			if !classicHasSize || !streamHasSize || classicSize != streamSize {
+			classicSizeToken, classicTokenOK := table.TrailerIntegerTokens["Size"]
+			streamSizeToken, streamTokenOK := supplement.TrailerIntegerTokens["Size"]
+			classicSize, classicErr := parseXRefUint32Token(classicSizeToken)
+			streamSize, streamErr := parseXRefUint32Token(streamSizeToken)
+			if _, classicHasSize := table.Trailer["Size"].(Number); !classicHasSize || !classicTokenOK || classicErr != nil || !streamTokenOK || streamErr != nil || classicSize != streamSize {
 				return XRefTable{}, fmt.Errorf("hybrid /XRefStm /Size does not match classic trailer /Size")
 			}
 			for objectNumber := range supplement.Entries {
-				if uint64(objectNumber) >= uint64(classicSize) {
-					return XRefTable{}, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, uint64(classicSize))
+				if uint64(objectNumber) >= classicSize {
+					return XRefTable{}, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, classicSize)
 				}
 			}
 			maxEntries := opts.Table.MaxEntries
@@ -209,13 +211,17 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		for key, value := range table.Trailer {
 			if _, exists := merged.Trailer[key]; !exists { merged.Trailer[key] = value }
 		}
+		if merged.TrailerIntegerTokens == nil { merged.TrailerIntegerTokens = make(map[string]Token) }
+		for key, token := range table.TrailerIntegerTokens {
+			if _, exists := merged.TrailerIntegerTokens[key]; !exists { merged.TrailerIntegerTokens[key] = token }
+		}
 		prev, exists := table.Trailer["Prev"]
 		if !exists { break }
-		number, ok := prev.(Number)
-		if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > math.MaxInt64 {
+		token, tokenOK := table.TrailerIntegerTokens["Prev"]
+		current, parseErr := parseXRefUint64Token(token)
+		if _, ok := prev.(Number); !ok || !tokenOK || parseErr != nil || current > math.MaxInt64 {
 			return XRefTable{}, fmt.Errorf("invalid trailer /Prev value")
 		}
-		current = uint64(number)
 		if current >= uint64(size) { return XRefTable{}, fmt.Errorf("trailer /Prev offset %d is outside file", current) }
 	}
 	return merged, nil
