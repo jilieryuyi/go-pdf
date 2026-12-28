@@ -227,15 +227,15 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	}
 	dictionary, ok := resolvedMetadata.(syntax.Dictionary)
 	if !ok { return nil, wrapError(ErrMalformedPDF, "image-dictionary", "DecodePageImageXObject", fmt.Errorf("resolved image metadata is %T, not a dictionary", resolvedMetadata)) }
-	if rawMask, exists := dictionary["Mask"]; exists {
-		switch rawMask.(type) {
-		case syntax.Null, syntax.Array:
-		case syntax.Stream:
-			if !softMaskOverridesColorKey {
+	if !softMaskOverridesColorKey {
+		if rawMask, exists := dictionary["Mask"]; exists {
+			switch rawMask.(type) {
+			case syntax.Null, syntax.Array:
+			case syntax.Stream:
 				return nil, wrapError(ErrUnsupported, "image-mask", "DecodePageImageXObject", fmt.Errorf("explicit image /Mask streams are not yet supported"))
+			default:
+				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/Mask must resolve to a color-key array, an image-mask stream, or null; got %T", rawMask))
 			}
-		default:
-			return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/Mask must resolve to a color-key array, an image-mask stream, or null; got %T", rawMask))
 		}
 	}
 	if err := normalizeIndexedLookupStream(ctx, dictionary, maxMetadata); err != nil {
