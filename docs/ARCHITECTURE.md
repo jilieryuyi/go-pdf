@@ -2447,3 +2447,10 @@ The page path, page text, combined page, and standalone Form text DisplayList
 builders now reject nil Document receivers directly. Path/combined builders
 retain their existing flatten-option validation precedence; after valid options,
 a nil receiver returns structured ErrInvalidInput before page lookup or tracing.
+
+### Nil-receiver validation for text and graphics tracing
+
+Page text tracing, Form text tracing, and page graphics-state tracing reject nil
+Document receivers at their public entry points. Form-null validation remains
+first in Form text tracing; valid Form arguments with a nil receiver return the
+standard structured ErrInvalidInput instead of a misleading ownership error.

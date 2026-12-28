@@ -311,3 +311,30 @@ func TestTraceFormTextRejectsForeignFormAndNonFiniteTransform(t *testing.T) {
 		t.Fatal("expected non-finite caller transform to be rejected")
 	}
 }
+
+
+func TestTextAndGraphicsTraceAPIsRejectNilDocument(t *testing.T) {
+	var doc *Document
+	tests := []struct {
+		name string
+		trace func() error
+	}{
+		{"page text", func() error { _, err := doc.TracePageText(0, PageTextOptions{}); return err }},
+		{"Form text", func() error { _, err := doc.TraceFormText(&FormXObject{}, geometry.Identity(), PageTextOptions{}); return err }},
+		{"page graphics state", func() error { _, err := doc.TracePageGraphicsState(0, ContentParseOptions{}); return err }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := tt.trace(); !IsCode(err, ErrInvalidInput) {
+				t.Fatalf("error = %v, want ErrInvalidInput", err)
+			}
+		})
+	}
+}
+
+func TestTraceFormTextNilDocumentPreservesNilFormValidation(t *testing.T) {
+	var doc *Document
+	if _, err := doc.TraceFormText(nil, geometry.Identity(), PageTextOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("nil Form error = %v, want ErrInvalidInput", err)
+	}
+}

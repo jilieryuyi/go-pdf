@@ -11,6 +11,9 @@ import (
 // page fonts. It emits decoded glyphs with user-space positions; it does not
 // claim to resolve font outlines or paint glyphs.
 func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGlyphEvent, error) {
+	if d == nil {
+		return nil, nilDocumentError("text", "TracePageText")
+	}
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	graphicsEvents, err := d.TracePageGraphicsState(pageIndex, opts.Content)
@@ -70,6 +73,9 @@ type TextGlyphEvent struct {
 // Form /Matrix. Graphics-state stroke style is not resolved by this API.
 func (d *Document) TraceFormText(form *FormXObject, callerCTM geometry.Matrix, opts PageTextOptions) ([]TextGlyphEvent, error) {
 	if form == nil { return nil, wrapError(ErrInvalidInput, "text", "TraceFormText", fmt.Errorf("nil Form XObject")) }
+	if d == nil {
+		return nil, nilDocumentError("text", "TraceFormText")
+	}
 	if !finiteMatrix(callerCTM) || !finiteMatrix(form.Matrix) {
 		return nil, wrapError(ErrInvalidInput, "text", "TraceFormText", fmt.Errorf("caller and Form matrices must be finite"))
 	}

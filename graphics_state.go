@@ -57,6 +57,9 @@ type graphicsState struct {
 // TracePageGraphicsState interprets the q/Q/cm and common line/rendering state
 // operators. Operators outside this subset are parsed but intentionally ignored.
 func (d *Document) TracePageGraphicsState(pageIndex int, opts ContentParseOptions) ([]GraphicsStateEvent, error) {
+	if d == nil {
+		return nil, nilDocumentError("graphics", "TracePageGraphicsState")
+	}
 	operations, err := d.ParsePageContents(pageIndex, opts)
 	if err != nil { return nil, err }
 	maxDepth := opts.MaxGraphicsStateDepth

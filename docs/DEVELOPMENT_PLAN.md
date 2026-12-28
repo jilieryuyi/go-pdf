@@ -1,3 +1,12 @@
+### 438. Reject nil Document in text and graphics trace APIs
+
+- Add direct nil-receiver guards to page text, Form text, and page graphics-state tracing.
+- Preserve the explicit nil-Form validation precedence in Form text tracing.
+- Add regression coverage for all three public tracing APIs.
+- Synchronize the architecture contract.
+- Status: implementation, regression, and architecture note committed; runtime Go verification is not available through the GitHub source-editing environment.
+
+
 ### 437. Reject nil Document in page and Form DisplayList builders
 
 - Guard page path, page text, combined page, and standalone Form text DisplayList entry points.
