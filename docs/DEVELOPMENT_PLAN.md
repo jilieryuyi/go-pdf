@@ -1,3 +1,10 @@
+### 468. Preflight overlapping XRef stream /Index ranges
+
+- Sort and validate non-empty /Index intervals before decoding XRef stream payloads.
+- Reject overlapping object-number ranges before any FlateDecode work, while retaining duplicate-entry checks during materialization as defense in depth.
+- Add a malformed-Flate regression proving metadata validation takes precedence over decompression.
+- Status: implementation, regression test, and architecture documentation committed; local Go runtime verification blocked because the available toolchain is Go 1.23.2 (project requires Go 1.26+) and no repository checkout is mounted.
+
 ### 467. Reject new resolver work after Close
 
 - Make Close a terminal admission boundary: ResolveContext rejects calls admitted after the closed state is published, while calls already in progress retain their documented completion behavior.
