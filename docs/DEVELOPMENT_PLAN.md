@@ -1,3 +1,10 @@
+### 426. Increment affine image samples across raster rows
+
+- Compute inverse image and clip sample coordinates at the first pixel center, then advance them by the inverse affine matrix's x-column inside each row and y-column between rows.
+- Avoid constructing a target-space point and invoking two matrix transforms for every pixel; preserve clipping intersection, nearest-neighbor sampling, and source-over compositing.
+- Add a multi-row regression with a separately scaled clip transform to exercise both image and clip coordinate stepping.
+- Status: implementation and regression committed; Go tests and allocation/performance benchmarks remain unexecuted because the reported Windows cache cleanup is blocked by an access-denied file lock.
+
 ### 425. Precompute image clip geometry before rasterization
 
 - Convert each active clip's contour list and fill rule once per image command, before entering the destination-pixel loops.
