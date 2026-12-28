@@ -5906,3 +5906,11 @@ and accepted values on LZW streams.
 - Bound clip flattening by the remaining budget after glyph geometry has been retained.
 - Add exact-limit, one-over-limit, and invalid-count regression coverage for combined retained geometry.
 - Status: implementation and regression committed; Go test execution remains pending.
+
+
+### 398. Charge repeated Form BBox clip snapshots to the aggregate text budget
+
+- Revalidate Form text display lists after the Form BBox clip has been cloned onto each paint command.
+- Count each command-owned BBox snapshot together with glyph segments and pre-existing active clips.
+- Add exact-limit and one-under-limit coverage for repeated Form BBox snapshots.
+- Status: implementation and regression committed; Go test execution remains pending.
