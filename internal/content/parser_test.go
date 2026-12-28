@@ -234,3 +234,26 @@ func TestParseEnforcesOperandLimitBeforeConstructingNextOperand(t *testing.T) {
 		})
 	}
 }
+
+func TestParseChecksNestedContainerLimitsBeforeChargingNextObject(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		maxObjects int
+		wantError string
+	}{
+		{name: "array element", input: "[1 2] Tj", maxObjects: 2, wantError: "content array element limit"},
+		{name: "dictionary entry", input: "<< /A 1 /B 2 >> DP", maxObjects: 3, wantError: "content dictionary entry limit"},
+		{name: "inline image dictionary entry", input: "BI /W 1 /H 1 ID\\nEI", maxObjects: 3, wantError: "inline image dictionary entry limit"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Parse([]byte(tc.input), Options{MaxOperands: 1, MaxObjects: tc.maxObjects})
+			if err == nil {
+				t.Fatalf("Parse(%q) succeeded beyond MaxOperands=1", tc.input)
+			}
+			if !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("error = %v, want %q before object-budget exhaustion", err, tc.wantError)
+			}
+		})
+	}
+}
