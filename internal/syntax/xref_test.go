@@ -58,6 +58,18 @@ func TestParseXRefEnforcesEntryBudget(t *testing.T) {
 	}
 }
 
+func TestNormalizeXRefParserOptionsBoundsEncodedStreamBytes(t *testing.T) {
+	if got := normalizeXRefParserOptions(ParserOptions{}).MaxStreamBytes; got != maxXRefStreamEncodedBytes {
+		t.Fatalf("default MaxStreamBytes = %d, want %d", got, maxXRefStreamEncodedBytes)
+	}
+	if got := normalizeXRefParserOptions(ParserOptions{MaxStreamBytes: maxXRefStreamEncodedBytes + 1}).MaxStreamBytes; got != maxXRefStreamEncodedBytes {
+		t.Fatalf("oversized MaxStreamBytes = %d, want cap %d", got, maxXRefStreamEncodedBytes)
+	}
+	if got := normalizeXRefParserOptions(ParserOptions{MaxStreamBytes: 1024}).MaxStreamBytes; got != 1024 {
+		t.Fatalf("explicit lower MaxStreamBytes = %d, want 1024", got)
+	}
+}
+
 func TestParseXRefStreamBasic(t *testing.T) {
 	raw := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 123, 0, 0, 2, 0, 0, 0, 5, 0, 1}
 	src := []byte(fmt.Sprintf("9 0 obj\n<< /Type /XRef /Size 3 /W [1 4 2] /Root 1 0 R /Length %d >>\nstream\n", len(raw)))
