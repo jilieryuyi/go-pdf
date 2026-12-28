@@ -13,6 +13,38 @@ import (
 	"testing"
 )
 
+
+func TestDecodeWithBudgetLeaseCopiesUnfilteredInputWithExactCapacity(t *testing.T) {
+	input := []byte{10, 20, 30}
+	var reserved int64
+	reserve := func(size int64) (func(), error) {
+		reserved += size
+		return func() { reserved -= size }, nil
+	}
+
+	decoded, release, err := DecodeWithBudgetLease(input, nil, 3, reserve)
+	if err != nil {
+		t.Fatalf("DecodeWithBudgetLease returned error: %v", err)
+	}
+	if release == nil {
+		t.Fatal("unfiltered decoded buffer has no lease release function")
+	}
+	if len(decoded) != len(input) || cap(decoded) != len(decoded) {
+		t.Fatalf("decoded length/capacity = %d/%d, want %d/%d", len(decoded), len(decoded), len(input), len(input))
+	}
+	if reserved != int64(len(decoded)) {
+		t.Fatalf("reserved bytes = %d, want %d", reserved, len(decoded))
+	}
+	input[0] = 99
+	if decoded[0] != 10 {
+		t.Fatal("unfiltered output aliases caller input")
+	}
+	release()
+	if reserved != 0 {
+		t.Fatalf("reserved bytes after release = %d, want 0", reserved)
+	}
+}
+
 func TestDecodeASCIIHex(t *testing.T) {
 	got, err := Decode([]byte("61 62 6>"), []Filter{{Name:"ASCIIHexDecode"}}, 16)
 	if err != nil { t.Fatal(err) }
