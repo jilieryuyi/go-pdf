@@ -96,3 +96,75 @@ func TestBuildPageFormImageDisplayListHonorsCancellation(t *testing.T) {
 		t.Fatal("expected cancellation error")
 	}
 }
+
+func TestBuildPageFormImageDisplayListComposesNestedMatricesAndClips(t *testing.T) {
+	outerPayload := []byte("/Inner Do")
+	outer := bytes.NewBuffer(nil)
+	fmt.Fprintf(outer, "4 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >> /Length %d >>\nstream\n", len(outerPayload))
+	outer.Write(outerPayload)
+	outer.WriteString("\nendstream\nendobj\n")
+	pagePayload := []byte("/Outer Do")
+	page := bytes.NewBuffer(nil)
+	fmt.Fprintf(page, "5 0 obj\n<< /Length %d >>\nstream\n", len(pagePayload))
+	page.Write(pagePayload)
+	page.WriteString("\nendstream\nendobj\n")
+	innerPayload := []byte("/Leaf Do")
+	inner := bytes.NewBuffer(nil)
+	fmt.Fprintf(inner, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [1 1 4 4] /Matrix [2 0 0 2 5 6] /Resources << /XObject << /Leaf 7 0 R >> >> /Length %d >>\nstream\n", len(innerPayload))
+	inner.Write(innerPayload)
+	inner.WriteString("\nendstream\nendobj\n")
+	image := []byte{1, 2, 3}
+	leaf := bytes.NewBuffer(nil)
+	fmt.Fprintf(leaf, "7 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\nstream\n", len(image))
+	leaf.Write(image)
+	leaf.WriteString("\nendstream\nendobj\n")
+	objects := [][]byte{
+		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+		[]byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 20 20] /Resources << /XObject << /Outer 4 0 R >> >> >>\nendobj\n"),
+		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>\nendobj\n"),
+		outer.Bytes(), page.Bytes(), inner.Bytes(), leaf.Bytes(),
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.Write(object)
+	}
+	xrefOffset := data.Len()
+	fmt.Fprintf(&data, "xref\n0 %d\n", len(offsets))
+	data.WriteString("0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		fmt.Fprintf(&data, "%010d 00000 n \n", offsets[i])
+	}
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), xrefOffset)
+
+	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	if _, err := doc.BuildPageFormImageDisplayList(0, ContentParseOptions{}, ImageXObjectOptions{}, 1, 16); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("depth limit error = %v, want resource limit", err)
+	}
+	list, err := doc.BuildPageFormImageDisplayList(0, ContentParseOptions{}, ImageXObjectOptions{}, 2, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 1 {
+		t.Fatalf("nested image command count = %d, want 1", list.Len())
+	}
+	command := list.Commands[0]
+	if command.Transform != (geometry.Matrix{A: 2, D: -2, E: 7, F: 11}) {
+		t.Fatalf("nested image transform = %+v", command.Transform)
+	}
+	if len(command.ActiveClips) != 2 {
+		t.Fatalf("nested Form clip count = %d, want 2", len(command.ActiveClips))
+	}
+	if command.ActiveClips[0].Contours[0].Points[0] != (geometry.Point{X: 2, Y: 3}) {
+		t.Fatalf("outer clip first point = %+v", command.ActiveClips[0].Contours[0].Points[0])
+	}
+	if command.ActiveClips[1].Contours[0].Points[0] != (geometry.Point{X: 7, Y: 11}) {
+		t.Fatalf("inner clip first point = %+v", command.ActiveClips[1].Contours[0].Points[0])
+	}
+}
