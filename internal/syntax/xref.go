@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"compress/zlib"
 	"fmt"
-	"io"
 	"math"
 	"strconv"
 )
@@ -184,7 +183,9 @@ func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
 		if int64(len(stream.Data)) >= limit {
 			return nil, fmt.Errorf("%w: xref stream exceeds decoded data budget %d", ErrResourceLimit, limit)
 		}
-		return append([]byte(nil), stream.Data...), nil
+		decoded := make([]byte, len(stream.Data))
+		copy(decoded, stream.Data)
+		return decoded, nil
 	}
 	name, ok := filter.(Name)
 	if !ok || !bytes.Equal(name, []byte("FlateDecode")) {
@@ -207,12 +208,9 @@ func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
 		return nil, fmt.Errorf("open FlateDecode xref stream: %w", err)
 	}
 	defer reader.Close()
-	decoded, err := io.ReadAll(io.LimitReader(reader, limit))
+	decoded, err := readObjectStreamBounded(reader, limit-1)
 	if err != nil {
 		return nil, fmt.Errorf("decode xref stream: %w", err)
-	}
-	if int64(len(decoded)) >= limit {
-		return nil, fmt.Errorf("%w: decoded xref stream exceeds budget %d", ErrResourceLimit, limit)
 	}
 	return decoded, nil
 }
