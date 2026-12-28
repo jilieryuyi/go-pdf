@@ -138,7 +138,21 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 	if s.active[gid] { return nil,fmt.Errorf("TrueType precise composite cycle at GID %d",gid) }
 	if _,_,ok:=s.loca.GlyphRange(gid); !ok { return nil,fmt.Errorf("TrueType glyph ID %d is out of range",gid) }
 	s.active[gid]=true; defer delete(s.active,gid)
-	glyph,err:=ParseTrueTypeGlyph(s.sfnt,s.loca,gid,TrueTypeGlyphOptions{MaxGlyphBytes:s.opts.MaxGlyphBytes,MaxPoints:s.opts.MaxPoints,MaxContours:s.opts.MaxContours,MaxInstructionBytes:s.opts.MaxInstructionBytes})
+		pointCount, compositeGlyph, preflightErr := trueTypeSimpleGlyphPointCount(s.sfnt, s.loca, gid, TrueTypeGlyphOptions{
+		MaxGlyphBytes: s.opts.MaxGlyphBytes, MaxPoints: s.opts.MaxPoints, MaxContours: s.opts.MaxContours,
+	})
+	if preflightErr != nil { return nil, preflightErr }
+	if !compositeGlyph && pointCount > s.opts.MaxTotalPoints-s.totalPoints {
+		return nil, fmt.Errorf("TrueType precise expansion exceeds total point limit %d", s.opts.MaxTotalPoints)
+	}
+	var glyph *TrueTypeGlyph
+	var err error
+	if !compositeGlyph {
+		glyph, err = ParseTrueTypeGlyph(s.sfnt, s.loca, gid, TrueTypeGlyphOptions{
+			MaxGlyphBytes: s.opts.MaxGlyphBytes, MaxPoints: s.opts.MaxPoints,
+			MaxContours: s.opts.MaxContours, MaxInstructionBytes: s.opts.MaxInstructionBytes,
+		})
+	} else { err = errTrueTypeCompositeGlyph }
 	if err==nil {
 		if len(glyph.Points)>s.opts.MaxTotalPoints-s.totalPoints { return nil,fmt.Errorf("TrueType precise expansion exceeds total point limit %d",s.opts.MaxTotalPoints) }
 		s.totalPoints+=len(glyph.Points)
