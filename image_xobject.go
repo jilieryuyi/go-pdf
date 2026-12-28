@@ -133,6 +133,10 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 // Keeping resource lookup outside this helper lets page and nested-Form
 // resource scopes share identical validation, decoding, and memory budgets.
 func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream syntax.Stream, ref syntax.Reference, pageIndex int, resourceName string, opts ImageXObjectOptions) (*DecodedImage, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "image", "DecodePageImageXObject", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil { return nil, err }
 	if subtype, ok := stream.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return nil, wrapError(ErrUnsupported, "image-object", "DecodePageImageXObject", fmt.Errorf("XObject /%s is not a /Subtype /Image", resourceName))
 	}
