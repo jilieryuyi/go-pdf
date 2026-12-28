@@ -616,3 +616,12 @@ Form XObjects in hierarchical operator order and preserve ancestor Form
 `/BBox` clipping. This is currently path-only: text, Image XObjects, and
 ordinary ancestor path-clip propagation across nested `Do` calls remain
 outside this API.
+
+
+### Form paths in combined page display
+
+The page Combined DisplayList now includes vector paths from recursively
+invoked Form XObjects, in addition to page-level paths, text, and images.
+Form subtree commands are ordered at their root page invocation and preserve
+their BBox/Form-local clips. Form-local text and images, and ordinary path
+clip propagation across nested Form invocations, remain in progress.
