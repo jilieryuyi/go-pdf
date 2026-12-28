@@ -49,7 +49,9 @@ func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, 
 		if int64(len(data)) > maxOutputBytes { return nil, nil, fmt.Errorf("%w: input exceeds decoded-byte budget %d", ErrDecodedByteLimit, maxOutputBytes) }
 		release, err := reserveDecodedBuffer(reserve, int64(len(data)))
 		if err != nil { return nil, nil, err }
-		return append([]byte(nil), data...), release, nil
+		decoded := make([]byte, len(data))
+		copy(decoded, data)
+		return decoded, release, nil
 	}
 	current := data
 	var currentRelease func()
