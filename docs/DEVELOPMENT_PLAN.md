@@ -42650,3 +42650,11 @@ and accepted values on LZW streams.
 - Correct the `ParseXRefAtRecognizesXRefStream` fixture so object 1's type-1 entry stores the actual byte offset of `1 0 obj` and generation 0, matching the indirect-object header.
 - Preserve strict production validation; the previous fixture incorrectly encoded offset 0 and generation 9, causing the parser to report a validly rejected mismatch.
 - Status: regression fixture committed; local Go 1.26 execution pending.
+
+
+### 496. Reject out-of-file offsets for active XRef entries
+
+- Validate every merged classic, XRef-stream, and hybrid entry of kind type 1 in `ParseXRefAt` against the actual source size; an active indirect-object offset must identify a byte within the file.
+- Do not apply this byte-offset check to free entries, whose offset field is a free-list object-number link, or type-2 entries, whose fields identify an object-stream member.
+- Add classic-table and XRef-stream regressions for active-object offsets beyond EOF.
+- Status: bounded file-level validation and regressions committed; local Go 1.26 execution pending.
