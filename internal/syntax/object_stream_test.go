@@ -520,3 +520,90 @@ func TestObjectResolverRejectsNonZeroObjectStreamGeneration(t *testing.T) {
 		t.Fatalf("resolve compressed object error = %v, want object-stream generation-zero error", err)
 	}
 }
+
+func TestDecodedObjectStreamReservationCallbacksCanReenter(t *testing.T) {
+	var resolver *ObjectResolver
+	var err error
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+
+	resolver, err = NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:         64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(size int64) (func(), error) {
+			_ = resolver.CachedObjects()
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			if size != 64 {
+				return nil, fmt.Errorf("decoded reservation size = %d, want 64", size)
+			}
+			return func() {
+				_ = resolver.CachedBytes()
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type acquireResult struct {
+		release func()
+		err     error
+	}
+	acquired := make(chan acquireResult, 1)
+	go func() {
+		_, release, acquireErr := resolver.acquireDecodedObjectStream(
+			context.Background(),
+			Reference{ObjectNumber: 10},
+			Stream{Data: []byte("5 0 42")},
+		)
+		acquired <- acquireResult{release: release, err: acquireErr}
+	}()
+
+	var result acquireResult
+	select {
+	case result = <-acquired:
+	case <-time.After(time.Second):
+		t.Fatal("decoded reservation callback deadlocked while re-entering resolver")
+	}
+	if result.err != nil {
+		t.Fatalf("acquireDecodedObjectStream: %v", result.err)
+	}
+
+	released := make(chan struct{})
+	go func() {
+		result.release()
+		result.release()
+		close(released)
+	}()
+	select {
+	case <-released:
+	case <-time.After(time.Second):
+		t.Fatal("decoded reservation release callback deadlocked while re-entering resolver")
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("reservation callbacks = (%d reserve, %d release), want (1, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded object-stream budget retained %d bytes after release, want 0", remainingBudget)
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("decoded object-stream calls retained after release = %d, want 0", remainingCalls)
+	}
+}
