@@ -323,8 +323,8 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	if subtype, ok := mask.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return fmt.Errorf("/SMask must reference a /Subtype /Image stream")
 	}
-	raw := make(syntax.Dictionary, 8)
-	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "Decode", "Filter", "DecodeParms", "Matte", "S"} {
+	raw := make(syntax.Dictionary, 10)
+	for _, key := range []string{"Type", "Width", "Height", "BitsPerComponent", "ColorSpace", "Decode", "Filter", "DecodeParms", "Matte", "ImageMask"} {
 		if value, exists := mask.Dictionary[key]; exists { raw[key] = value }
 	}
 	resolver, err := syntax.NewReferenceResolver(d.pdfState.objects, syntax.ReferenceResolverOptions{
@@ -336,11 +336,19 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	if err != nil { return fmt.Errorf("resolve /SMask dictionary: %w", err) }
 	dictionary, ok := resolved.(syntax.Dictionary)
 	if !ok { return fmt.Errorf("/SMask metadata resolved to %T", resolved) }
-	if subtype, exists := dictionary["S"]; exists {
-		name, ok := subtype.(syntax.Name)
-		if !ok || string(name) != "Alpha" {
-			return fmt.Errorf("/SMask /S must be /Alpha; /Luminosity masks are unsupported")
+	if typeValue, exists := dictionary["Type"]; exists {
+		name, ok := typeValue.(syntax.Name)
+		if !ok || string(name) != "XObject" {
+			return fmt.Errorf("/SMask /Type, when present, must be /XObject")
 		}
+	}
+	// PDF 32000-1 Table 145 prohibits nested masks in a soft-mask image
+	// dictionary. Presence is invalid even when the value is null.
+	if _, exists := mask.Dictionary["Mask"]; exists {
+		return fmt.Errorf("/SMask image dictionary must not contain /Mask")
+	}
+	if _, exists := mask.Dictionary["SMask"]; exists {
+		return fmt.Errorf("/SMask image dictionary must not contain /SMask")
 	}
 	if matte, exists := dictionary["Matte"]; exists {
 		if _, isNull := matte.(syntax.Null); !isNull {
@@ -353,6 +361,9 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	if err != nil { return fmt.Errorf("validate /SMask image: %w", err) }
 	if spec.Width != imageSpec.Width || spec.Height != imageSpec.Height {
 		return fmt.Errorf("/SMask dimensions %dx%d do not match image %dx%d", spec.Width, spec.Height, imageSpec.Width, imageSpec.Height)
+	}
+	if spec.ImageMask {
+		return fmt.Errorf("/SMask image dictionary must not set /ImageMask true")
 	}
 	if spec.ColorSpace != "DeviceGray" || spec.Components != 1 || spec.BitsPerComponent != 8 && spec.BitsPerComponent != 16 {
 		return fmt.Errorf("/SMask must use 8-bit or 16-bit DeviceGray samples")
