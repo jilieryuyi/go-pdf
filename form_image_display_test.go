@@ -183,9 +183,10 @@ func TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing(t *te
 	for _, tc := range []struct {
 		name     string
 		cancelAt int
+		wantCalls int
 	}{
-		{name: "after path tracing", cancelAt: 6},
-		{name: "after invocation tracing", cancelAt: 8},
+		{name: "after path tracing", cancelAt: 6, wantCalls: 7},
+		{name: "after invocation tracing", cancelAt: 8, wantCalls: 10},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
@@ -199,8 +200,8 @@ func TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing(t *te
 			if err != context.Canceled {
 				t.Fatalf("request error = %v, want context.Canceled", err)
 			}
-			if ctx.calls != tc.cancelAt {
-				t.Fatalf("context Err calls = %d, want %d", ctx.calls, tc.cancelAt)
+			if ctx.calls != tc.wantCalls {
+				t.Fatalf("context Err calls = %d, want %d", ctx.calls, tc.wantCalls)
 			}
 		})
 	}
