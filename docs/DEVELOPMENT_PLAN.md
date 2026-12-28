@@ -5815,3 +5815,10 @@ and accepted values on LZW streams.
 - Add `make test-main` so standard verification does not depend on a potentially dirty or stale caller worktree.
 - Preserve the caller's local changes and clean up the temporary worktree on exit.
 - Status: runner and Makefile target committed; runtime test execution requires a Go-enabled checkout with GitHub access.
+
+
+### 387. Fix duplicate page-clip test variable
+
+- Rename the page-space contour fixture in `TestApplyCombinedClipStatePreservesFormImageClips` to `pageClipContour`, keeping the `PathPaint` replay event named `pageClip`.
+- Preserve the regression's distinct checks for the page clip geometry and the Form-local clip stack.
+- Status: compile-time name/type collision fixed and committed; Go test execution remains unverified in this session.
