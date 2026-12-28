@@ -352,30 +352,32 @@ func validateImageSoftMaskMatte(raw syntax.Object, imageSpec pdfimage.InlineSpec
  // parent's decoded source components, before device-color conversion and
  // RGBA8 quantization. Alpha-zero pixels have no visible color; use black
  // deterministically and avoid division by zero.
-func restoreImageMattePixel(dictionary syntax.Dictionary, spec pdfimage.InlineSpec, samples []byte, x, y int, matte []float64, alpha float64, rgba []byte) error {
-	if len(rgba) != 4 || len(matte) != spec.Components {
+func imageMatteDecodeArray(dictionary syntax.Dictionary, spec pdfimage.InlineSpec) ([]float64, error) {
+	decode := make([]float64, spec.Components*2)
+	for i := 0; i < spec.Components; i++ { decode[i*2+1] = 1 }
+	if raw, exists := dictionary["Decode"]; exists {
+		values, ok := raw.(syntax.Array)
+		if !ok || len(values) != len(decode) {
+			return nil, fmt.Errorf("parent image /Decode must contain %d numbers for /Matte", len(decode))
+		}
+		for i, value := range values {
+			number, ok := value.(syntax.Number)
+			if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) {
+				return nil, fmt.Errorf("parent image /Decode[%d] must be finite", i)
+			}
+			decode[i] = float64(number)
+		}
+	}
+	return decode, nil
+}
+
+func restoreImageMattePixel(spec pdfimage.InlineSpec, samples []byte, x, y int, matte, decode []float64, alpha float64, rgba []byte) error {
+	if len(rgba) != 4 || len(matte) != spec.Components || len(decode) != spec.Components*2 {
 		return fmt.Errorf("invalid /Matte pixel component layout")
 	}
 	if alpha <= 0 {
 		rgba[0], rgba[1], rgba[2] = 0, 0, 0
 		return nil
-	}
-	decode := make([]float64, spec.Components*2)
-	for i := 0; i < spec.Components; i++ {
-		decode[i*2+1] = 1
-	}
-	if raw, exists := dictionary["Decode"]; exists {
-		values, ok := raw.(syntax.Array)
-		if !ok || len(values) != len(decode) {
-			return fmt.Errorf("parent image /Decode must contain %d numbers for /Matte", len(decode))
-		}
-		for i, value := range values {
-			number, ok := value.(syntax.Number)
-			if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) {
-				return fmt.Errorf("parent image /Decode[%d] must be finite", i)
-			}
-			decode[i] = float64(number)
-		}
 	}
 	if spec.RowBytes <= 0 || int64(len(samples)) != spec.SampleBytes {
 		return fmt.Errorf("parent image sample buffer does not match /Matte image layout")
@@ -474,6 +476,7 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 		return fmt.Errorf("/SMask image dictionary must not contain /SMask")
 	}
 	var matteComponents []float64
+	var matteDecode []float64
 	if matte, exists := dictionary["Matte"]; exists {
 		if _, isNull := matte.(syntax.Null); !isNull {
 			if err := validateImageSoftMaskMatte(matte, imageSpec); err != nil {
@@ -484,6 +487,8 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 			for i, value := range values {
 				matteComponents[i] = float64(value.(syntax.Number))
 			}
+			matteDecode, err = imageMatteDecodeArray(imageDictionary, imageSpec)
+			if err != nil { return err }
 		}
 	}
 	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
@@ -553,7 +558,7 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 			if alpha < 0 { alpha = 0 }; if alpha > 1 { alpha = 1 }
 			pixelOffset := (y*spec.Width+x)*4
 			if len(matteComponents) != 0 {
-				if err := restoreImageMattePixel(imageDictionary, imageSpec, imageSamples, x, y, matteComponents, alpha, rgba[pixelOffset:pixelOffset+4]); err != nil {
+				if err := restoreImageMattePixel(imageSpec, imageSamples, x, y, matteComponents, matteDecode, alpha, rgba[pixelOffset:pixelOffset+4]); err != nil {
 					return err
 				}
 			}
