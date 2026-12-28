@@ -1,3 +1,11 @@
+### 427. Bound image raster loops to transformed image extents
+
+- Transform the four image-edge corners to obtain a conservative target-space axis-aligned envelope.
+- Restrict tile-local scan ranges to that envelope with a one-pixel numerical safety margin; retain inverse-transform sampling as the exact test for rotated and sheared images.
+- Return without touching destination pixels when the transformed image is disjoint from the tile.
+- Add disjoint-image and rotated-image differential regressions.
+- Status: implementation and regressions committed; Go execution remains blocked by Windows cache cleanup failing with an access-denied file lock.
+
 ### 426. Increment affine image samples across raster rows
 
 - Compute inverse image and clip sample coordinates at the first pixel center, then advance them by the inverse affine matrix's x-column inside each row and y-column between rows.
