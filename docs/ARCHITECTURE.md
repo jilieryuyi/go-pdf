@@ -1894,3 +1894,11 @@ stack has already been captured in a nested graphics context. Combined-list
 clip replay uses this marker to add page clips without discarding or duplicating
 the Form-local clip stack; ordinary page path commands continue to use the
 page replay as their authoritative clip snapshot.
+
+### Recursive Form Image DisplayList
+
+`BuildPageFormImageDisplayList` recursively visits Image XObjects invoked by page-level and nested Form XObjects. Each lookup uses the active Form's resolved `/Resources` scope, and decoding delegates to the shared bounded Image XObject stream decoder. The image pixel transform includes the complete caller/Form/local CTM chain and maps top-to-bottom sample rows into PDF user space.
+
+Every emitted image command captures the enclosing Form `/BBox` clip stack from outermost to innermost in page user space. The display-space variants attach the checked page user-to-display transform to the image command and its clip transform. Form stream decoding, nesting depth, XObject visit count, image sample/output sizes, and cancellation remain bounded by the existing parser and image options.
+
+This is a dedicated image-only recursive builder. It does not yet merge Form images with Form paths and text into a single correctly interleaved subtree paint stream, and ordinary path clipping established inside a Form is not yet propagated across nested `Do` boundaries.
