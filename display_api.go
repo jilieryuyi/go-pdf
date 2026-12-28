@@ -207,19 +207,20 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 // retain hierarchical source-offset paint keys so parent and nested Form
 // content interleave in source order. Form-local text is expanded recursively with inherited Form BBox and path clips.
 func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
-	if err := validateDisplayListFlattenOptions(tolerance, maxSegments, "BuildPageCombinedDisplayList"); err != nil {
+	if err := validateDisplayListFlattenOptions(tolerance, segmentBudget, "BuildPageCombinedDisplayList"); err != nil {
 		return nil, err
 	}
+	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
 	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	paths, err := displayListFromPaths(pagePaths, tolerance, maxSegments)
+	paths, err := displayListFromPaths(pagePaths, tolerance, segmentBudget)
 	if err != nil { return nil, err }
-	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, maxSegments)
+	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, segmentBudget)
 	if err != nil { return nil, err }
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
-	forms, err := d.BuildPageFormPathDisplayList(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
+	forms, err := d.BuildPageFormPathDisplayList(pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000)
 	if err != nil { return nil, err }
 	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
 	if remainingImageBudget <= 0 {
@@ -230,36 +231,37 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	}
 	formImages, err := d.BuildPageFormImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
 	if err != nil { return nil, err }
-	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, maxSegments, geometry.Identity())
+	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, segmentBudget, geometry.Identity())
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
-	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, maxSegments); err != nil { return nil, err }
-	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
+	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, segmentBudget); err != nil { return nil, err }
+	if err := validateCombinedDisplayListSegmentBudget(merged, segmentBudget); err != nil { return nil, err }
 	return merged, nil
 }
 
 // BuildPageCombinedDisplayListForDisplay is the display-space counterpart of
 // BuildPageCombinedDisplayList.
 func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
-	if err := validateDisplayListFlattenOptions(tolerance, maxSegments, "BuildPageCombinedDisplayListForDisplay"); err != nil {
+	if err := validateDisplayListFlattenOptions(tolerance, segmentBudget, "BuildPageCombinedDisplayListForDisplay"); err != nil {
 		return nil, err
 	}
+	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
 	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	page, err := d.Page(pageIndex)
 	if err != nil { return nil, err }
 	pageTransformForPaths, err := page.UserToDisplayMatrixChecked()
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
-	paths, err := displayListFromPathsWithTransform(pagePaths, tolerance, maxSegments, pageTransformForPaths)
+	paths, err := displayListFromPathsWithTransform(pagePaths, tolerance, segmentBudget, pageTransformForPaths)
 	if err != nil { return nil, err }
-	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, maxSegments)
+	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, segmentBudget)
 	if err != nil { return nil, err }
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
-	forms, err := d.BuildPageFormPathDisplayListForDisplay(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
+	forms, err := d.BuildPageFormPathDisplayListForDisplay(pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000)
 	if err != nil { return nil, err }
 	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
 	if remainingImageBudget <= 0 {
@@ -267,13 +269,13 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	}
 	formImages, err := d.BuildPageFormImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
 	if err != nil { return nil, err }
-	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, maxSegments, pageTransformForPaths)
+	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, segmentBudget, pageTransformForPaths)
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
-	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, maxSegments); err != nil { return nil, err }
-	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
+	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, segmentBudget); err != nil { return nil, err }
+	if err := validateCombinedDisplayListSegmentBudget(merged, segmentBudget); err != nil { return nil, err }
 	return merged, nil
 }
 
@@ -292,6 +294,15 @@ func displayListImagePixelBytes(list *display.List) int64 {
 		total += bytes
 	}
 	return total
+}
+
+// effectiveCombinedDisplayListSegmentBudget resolves the combined-list default once
+// so every component builder enforces the same aggregate ceiling before allocation.
+func effectiveCombinedDisplayListSegmentBudget(requested int) int {
+	if requested == 0 {
+		return 1 << 16
+	}
+	return requested
 }
 
 // validateCombinedDisplayListSegmentBudget bounds the aggregate geometry retained
