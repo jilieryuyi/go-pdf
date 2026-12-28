@@ -38,9 +38,9 @@ func TestLocateStartXRefChecksTailWindowPrefix(t *testing.T) {
 		data      string
 		wantError bool
 	}{
-		{name: "non-whitespace before window", data: "xstartxref\\n0\\n%%EOF\\n", wantError: true},
-		{name: "whitespace before window", data: " startxref\\n0\\n%%EOF\\n"},
-		{name: "marker at beginning of file", data: "startxref\\n0\\n%%EOF\\n"},
+		{name: "non-whitespace before window", data: "xstartxref\n0\n%%EOF\n", wantError: true},
+		{name: "whitespace before window", data: " startxref\n0\n%%EOF\n"},
+		{name: "marker at beginning of file", data: "startxref\n0\n%%EOF\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			maxTailBytes := int64(len(tc.data))
@@ -59,7 +59,7 @@ func TestLocateStartXRefChecksTailWindowPrefix(t *testing.T) {
 }
 
 func TestLocateStartXRefRejectsShortTailBoundaryRead(t *testing.T) {
-	data := []byte(" startxref\\n0\\n%%EOF\\n")
+	data := []byte(" startxref\n0\n%%EOF\n")
 	_, err := LocateStartXRef(shortReadAt{data: data, offset: 0}, int64(len(data)), int64(len(data)-1))
 	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("short boundary read error = %v, want io.ErrUnexpectedEOF", err)
