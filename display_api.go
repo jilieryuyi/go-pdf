@@ -305,6 +305,48 @@ func effectiveCombinedDisplayListSegmentBudget(requested int) int {
 	return requested
 }
 
+// displayListRetainedGeometrySegmentCount counts every geometry segment
+// owned by a DisplayList, rejecting negative or overflowing accounting values.
+func displayListRetainedGeometrySegmentCount(list *display.List) (int, error) {
+	if list == nil {
+		return 0, nil
+	}
+	maxInt := int(^uint(0) >> 1)
+	used := 0
+	add := func(count int) error {
+		if count < 0 || count > maxInt-used {
+			return fmt.Errorf("retained geometry segment count overflows int")
+		}
+		used += count
+		return nil
+	}
+	addClips := func(clips []display.ClipRegion) error {
+		for _, clip := range clips {
+			if err := add(displayContourSegmentCount(clip.Contours)); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for i, command := range list.Commands {
+		switch command.Kind {
+		case display.KindPath:
+			if command.Path != nil {
+				if err := add(displayContourSegmentCount(command.Path.Contours)); err != nil { return 0, fmt.Errorf("command %d path: %w", i, err) }
+				if err := addClips(command.Path.ActiveClips); err != nil { return 0, fmt.Errorf("command %d clips: %w", i, err) }
+			}
+		case display.KindText:
+			if command.Glyph != nil {
+				if err := add(len(command.Glyph.Segments)); err != nil { return 0, fmt.Errorf("command %d glyph: %w", i, err) }
+				if err := addClips(command.Glyph.ActiveClips); err != nil { return 0, fmt.Errorf("command %d clips: %w", i, err) }
+			}
+		case display.KindImage:
+			if err := addClips(command.ActiveClips); err != nil { return 0, fmt.Errorf("command %d clips: %w", i, err) }
+		}
+	}
+	return used, nil
+}
+
 // validateCombinedDisplayListSegmentBudget bounds the aggregate geometry retained
 // by a combined page list. Individual path, text, and Form builders each enforce
 // their own limits; without this final check their independent budgets could
@@ -799,6 +841,31 @@ func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometr
 	if clipLimit == 0 { clipLimit = 1 << 20 }
 	bboxClips, err := displayClipRegionsFromPathClips([]PathClipRegion{bboxClip}, 0.1, clipLimit)
 	if err != nil { return nil, err }
+	budget := maxSegments
+	if budget == 0 {
+		budget = 1 << 20
+	}
+	// Each paint command owns a deep copy of the Form BBox clip. Count the
+	// existing list geometry and all prospective copies before allocating any
+	// per-command snapshots; a post-copy validation alone would bound retained
+	// output but not the temporary allocation peak on rejected input.
+	usedSegments, err := displayListRetainedGeometrySegmentCount(list)
+	if err != nil {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildFormTextDisplayList", fmt.Errorf("count existing Form text geometry: %w", err))
+	}
+	bboxSegments := displayClipRegionsSegmentCount(bboxClips)
+	bboxCopies := 0
+	for i := range list.Commands {
+		command := &list.Commands[i]
+		if (command.Kind == display.KindText && command.Glyph != nil) ||
+			(command.Kind == display.KindPath && command.Path != nil) {
+			bboxCopies++
+		}
+	}
+	if usedSegments > budget || (bboxCopies > 0 && bboxSegments > (budget-usedSegments)/bboxCopies) {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildFormTextDisplayList",
+			fmt.Errorf("Form BBox snapshots would exceed aggregate segment budget %d", budget))
+	}
 	for i := range list.Commands {
 		command := &list.Commands[i]
 		switch command.Kind {
@@ -812,13 +879,8 @@ func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometr
 			}
 		}
 	}
-	// The Form BBox is copied into every paint command. Revalidate after those
-	// copies are attached so repeated snapshots share the same aggregate limit
-	// as glyph outlines and the other retained clip geometry.
-	budget := maxSegments
-	if budget == 0 {
-		budget = 1 << 20
-	}
+	// Retain the aggregate validator as a postcondition in case command
+	// accounting changes independently of this allocation preflight.
 	if err := validateCombinedDisplayListSegmentBudget(list, budget); err != nil {
 		return nil, wrapError(ErrResourceLimit, "display", "BuildFormTextDisplayList", fmt.Errorf("Form BBox clip snapshots exceed aggregate segment budget: %w", err))
 	}
