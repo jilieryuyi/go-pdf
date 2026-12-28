@@ -1,3 +1,7 @@
+### Explicit image-mask lease and cancellation safety
+
+The decoded stencil-mask sample buffer holds a `decoded_bytes` lease only for the duration of the mask application. The lease is released on successful application and on later validation failures (including invalid `/Decode` arrays). Wrapped context cancellation/deadline errors are preserved rather than being reclassified as malformed PDF input.
+
 ### Explicit image-mask error classification
 
 Referenced stencil-mask validation failures (including mismatched dimensions and invalid `/Decode` arrays) are surfaced as `ErrMalformedPDF`. Resource exhaustion remains `ErrResourceLimit`, unsupported codecs remain `ErrUnsupported`, and context cancellation is propagated without being reclassified. The helper enforces this contract itself so alternate call paths cannot leak untyped validation errors.
