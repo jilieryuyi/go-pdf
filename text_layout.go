@@ -96,7 +96,6 @@ func (d *Document) TraceFormText(form *FormXObject, callerCTM geometry.Matrix, o
 		func(name string) (*font.SimpleFontResource, error) { return d.FormSimpleFont(form, name, opts.SimpleFont) },
 		graphicsEvents, "TraceFormText")
 	if err != nil { return nil, err }
-	attachTextGlyphGraphicsState(events, graphicsEvents)
 	return events, nil
 }
 
