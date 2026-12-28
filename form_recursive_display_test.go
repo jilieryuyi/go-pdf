@@ -107,3 +107,42 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
 		t.Fatalf("Form subtree commands should share page invocation offset: %d, %d, %d", list.Commands[0].ContentOffset, list.Commands[1].ContentOffset, list.Commands[2].ContentOffset)
 	}
 }
+
+
+func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *testing.T) {
+	payload := []byte("1 1 m 2 1 l 2 2 l f")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] >>",
+		payload,
+		nil,
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	userList, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil { t.Fatal(err) }
+	displayList, err := doc.BuildPageFormPathDisplayListForDisplay(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil { t.Fatal(err) }
+	page, err := doc.Page(0)
+	if err != nil { t.Fatal(err) }
+	wantTransform, err := page.UserToDisplayMatrixChecked()
+	if err != nil { t.Fatal(err) }
+	if userList.Len() != displayList.Len() || displayList.Len() != 1 {
+		t.Fatalf("user/display command counts = %d/%d, want 1", userList.Len(), displayList.Len())
+	}
+	userCommand, displayCommand := userList.Commands[0], displayList.Commands[0]
+	if userCommand.Transform != geometry.Identity() {
+		t.Fatalf("user-space transform = %+v, want identity", userCommand.Transform)
+	}
+	if displayCommand.Transform != wantTransform {
+		t.Fatalf("display transform = %+v, want page transform %+v", displayCommand.Transform, wantTransform)
+	}
+	if len(userCommand.Path.Contours) != len(displayCommand.Path.Contours) ||
+		userCommand.Path.Contours[0].Points[0] != displayCommand.Path.Contours[0].Points[0] {
+		t.Fatal("display-space builder must retain user-space path coordinates and attach the transform exactly once")
+	}
+	if len(userCommand.Path.ActiveClips) != len(displayCommand.Path.ActiveClips) {
+		t.Fatal("display-space builder changed the Form BBox clip stack")
+	}
+}
