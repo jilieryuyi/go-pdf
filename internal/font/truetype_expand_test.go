@@ -3,7 +3,8 @@ package font
 import (
 	"bytes"
 	"encoding/binary"
-	"testing"\n\t"strings"
+	"testing"
+	"strings"
 )
 
 func makeExpansionFixture(t *testing.T, glyphs ...[]byte) (*SFNT, *TrueTypeLoca) {
