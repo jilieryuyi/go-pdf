@@ -2481,3 +2481,13 @@ the temporary Document. This releases resolver cache entries and their
 document-budget leases even when parsing fails before `pdfState` becomes
 reachable from the Document. On success, ownership transfers to `pdfState`
 and the ordinary `Document.Close` lifecycle closes it.
+
+### Decoded page-content aggregation leases
+
+When `DecodePageContentsContext` decodes individual streams before appending
+them to the final page buffer, it uses `DecodeWithBudgetLease` and retains the
+returned decoded-buffer lease until the copy completes. This closes the
+unaccounted interval between decoder return and a later reservation, ensuring
+the document-wide decoded-byte budget remains held for the entire lifetime of
+the intermediate decoded slice. The lease is released on both successful and
+failed aggregation.
