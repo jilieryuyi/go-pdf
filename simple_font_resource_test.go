@@ -361,7 +361,7 @@ func TestDocumentPageSimpleFontRejectsFontFile2ForNonTrueType(t *testing.T) {
 
 
 func TestDocumentFormSimpleFontUsesFormResourceScope(t *testing.T) {
-	fontObject := []byte("6 0 obj\\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\\nendobj\\n")
+	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /Font << /FForm 6 0 R >> >>",
 		[]byte("BT /FForm 12 Tf (A) Tj ET"),
@@ -387,7 +387,7 @@ func TestDocumentFormSimpleFontUsesFormResourceScope(t *testing.T) {
 }
 
 func TestDocumentFormSimpleFontRejectsForeignFormAndHonorsCancellation(t *testing.T) {
-	fontObject := []byte("6 0 obj\\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans >>\\nendobj\\n")
+	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans >>\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /Font << /FForm 6 0 R >> >>",
 		[]byte("q Q"),
