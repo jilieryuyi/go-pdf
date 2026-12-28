@@ -48,6 +48,9 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 	if maxDecoded == 0 { maxDecoded = 64 << 20 }
 	usedDecoded, objectCount := int64(0), 0
 	usedGlyphSegments := 0
+	usedClipSegments := 0
+	clipBudget := maxSegments
+	if clipBudget == 0 { clipBudget = 1 << 20 }
 	visited := make(map[syntax.Reference]bool)
 	out := &display.List{}
 
@@ -117,15 +120,22 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 				case display.KindText:
 					if command.Glyph != nil {
 						command.Glyph.ActiveClips = append(cloneDisplayClipRegions(inheritedDisplayClips), cloneDisplayClipRegions(command.Glyph.ActiveClips)...)
+						usedGlyphSegments, err = consumeFormGlyphSegmentBudget(usedGlyphSegments, len(command.Glyph.Segments), maxSegments)
+						if err != nil { return err }
 					}
 				case display.KindPath:
 					if command.Path != nil {
 						command.Path.ActiveClips = append(cloneDisplayClipRegions(inheritedDisplayClips), cloneDisplayClipRegions(command.Path.ActiveClips)...)
 					}
 				}
-				if command.Kind == display.KindText && command.Glyph != nil {
-					usedGlyphSegments, err = consumeFormGlyphSegmentBudget(usedGlyphSegments, len(command.Glyph.Segments), maxSegments)
-					if err != nil { return err }
+				// Each emitted command owns its active-clip snapshots. Text clip
+				// paths also retain their flattened contours, so charge those
+				// together with all nested Form clip snapshots against one tree-wide
+				// budget before appending the command to the output list.
+				clipCount := formTextCommandRetainedClipSegmentCount(command)
+				usedClipSegments, err = consumeTextDisplayGeometryBudget(usedGlyphSegments, usedClipSegments, clipCount, clipBudget)
+				if err != nil {
+					return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree retained clip geometry exceeds segment budget %d: %w", clipBudget, err))
 				}
 				out.Append(command)
 				continue
@@ -202,4 +212,28 @@ func consumeFormGlyphSegmentBudget(used, added, maxSegments int) (int, error) {
 		return used, wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree glyph outlines exceed segment budget %d", maxSegments))
 	}
 	return used + added, nil
+}
+
+
+// formTextCommandRetainedClipSegmentCount counts clip geometry retained by one
+// emitted Form text command, including active clip snapshots and deferred text
+// clipping paths. Glyph outlines are accounted separately.
+func formTextCommandRetainedClipSegmentCount(command display.Command) int {
+	count := 0
+	switch command.Kind {
+	case display.KindText:
+		if command.Glyph != nil {
+			count += displayClipRegionsSegmentCount(command.Glyph.ActiveClips)
+		}
+	case display.KindPath:
+		if command.Path != nil {
+			if command.Path.TextClip {
+				count += displayContourSegmentCount(command.Path.Contours)
+			}
+			count += displayClipRegionsSegmentCount(command.Path.ActiveClips)
+		}
+	case display.KindImage:
+		count += displayClipRegionsSegmentCount(command.ActiveClips)
+	}
+	return count
 }
