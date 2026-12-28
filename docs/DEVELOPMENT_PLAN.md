@@ -42680,3 +42680,10 @@ and accepted values on LZW streams.
 - Prevent text inside an unrelated comment or stream payload from making a malformed `startxref` candidate appear valid; continue searching earlier candidates when a later candidate fails.
 - Add regressions for EOF text embedded in a comment and for unrelated trailing data containing the marker text.
 - Status: implementation and regression tests committed; local Go verification pending.
+
+### 500. Preserve the numeric boundary when validating the EOF marker
+
+- Keep the end position of the decimal `startxref` offset separate from the cursor advanced across PDF whitespace to the immediate `%%EOF` marker.
+- Parse only the digit span with `strconv.ParseUint`; do not include the newline or other permitted whitespace before `%%EOF`.
+- The initial regression run exposed this cursor-reuse bug across both direct `LocateStartXRef` tests and higher-level document-opening tests; preserve strict EOF placement while correcting the numeric slice.
+- Status: implementation correction committed; local Go verification pending.
