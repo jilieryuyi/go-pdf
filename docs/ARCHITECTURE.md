@@ -1,3 +1,7 @@
+### Image raster scan bounds
+
+Before scanning a tile, the image rasterizer transforms the four image-edge corners and computes a conservative target-space axis-aligned envelope. It intersects that envelope with the tile's pixel-center domain and scans only the resulting tile-local range, expanded by one pixel to avoid excluding boundary samples due to floating-point rounding. The inverse image transform remains the authoritative per-sample coverage test, so the envelope is safe for rotated and sheared images. A disjoint envelope returns without modifying the destination tile.
+
 ### Incremental affine image sampling
 
 The image rasterizer initializes inverse image and inverse clip coordinates at the first target pixel center. Within a row it advances each coordinate by the inverse matrix's x-column; between rows it advances the row origin by the y-column. This removes per-pixel target-point construction and repeated affine matrix transforms while retaining pixel-center nearest-neighbor sampling and the independent intersection test for each active clip. A transformed-clip regression covers both horizontal and vertical stepping.
