@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -50,6 +51,21 @@ func TestParseStreamEnforcesConfiguredLimit(t *testing.T) {
 	src := []byte("1 0 obj << /Length 4 >>\nstream\ndata\nendstream endobj")
 	if _, err := ParseIndirectObject(src, ParserOptions{MaxStreamBytes: 3}); err == nil {
 		t.Fatal("expected stream byte budget error")
+	}
+}
+
+func TestParseStreamLengthRejectsRoundedIntegerBudgetByErrorsIs(t *testing.T) {
+	// On 64-bit platforms these values are exactly representable as float64,
+	// while converting the configured integer budget to float64 rounds it up.
+	const budget int64 = 9007199254740995
+	const declared int64 = 9007199254740996
+	if int64(^uint(0)>>1) < declared {
+		t.Skip("requires an int type wide enough for the test values")
+	}
+	src := []byte(fmt.Sprintf("1 0 obj << /Length %d >>\\nstream\\nx", declared))
+	_, err := ParseIndirectObject(src, ParserOptions{MaxStreamBytes: int(budget)})
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("parse error = %v, want ErrResourceLimit", err)
 	}
 }
 
