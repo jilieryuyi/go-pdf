@@ -2491,3 +2491,12 @@ unaccounted interval between decoder return and a later reservation, ensuring
 the document-wide decoded-byte budget remains held for the entire lifetime of
 the intermediate decoded slice. The lease is released on both successful and
 failed aggregation.
+
+### Parsed content operand byte ownership
+
+The syntax parser copies name and string token bytes out of the decoded content
+input. Public `ContentValue` conversion transfers those parser-owned slices
+rather than cloning them again. This avoids a second allocation proportional
+to every name and string operand while preserving isolation from the original
+content-stream input. The converted values become the sole owners of those
+byte slices.
