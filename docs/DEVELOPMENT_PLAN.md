@@ -5838,3 +5838,11 @@ and accepted values on LZW streams.
 - Treat a page PathPaint trace at the same source offset as the matching display path as one event, avoiding duplicate active regions and double-counted segment budgets.
 - Correct the Form-image fixture so its ordinary preceding path is not incorrectly marked as a clip; move the image after the page clip event to test the intended page/Form intersection.
 - Status: implementation and focused regression updates committed; Go test execution remains pending in a Go-enabled checkout.
+
+
+### 390. Preserve page-trace clip scope across q/Q
+
+- Consume page PathPaint clip events before applying a q or Q operator at a later source offset, so clips created inside a saved graphics state are discarded by the matching restore.
+- Keep same-offset clip events deferred until after their matching display command, preserving the rule that a clipping path does not clip its own paint operation.
+- Add a regression with an outer page clip and a nested clip inside q/Q; verify the post-Q glyph retains only the outer clip.
+- Status: implementation, focused regression, and development-plan entry committed; Go runtime verification remains pending.
