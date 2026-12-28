@@ -458,3 +458,46 @@ func TestApplyCombinedClipStateCapturesClipsForImages(t *testing.T) {
 		t.Fatalf("image active clips = %+v", commands[1].ActiveClips)
 	}
 }
+
+
+func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
+	pageClip := display.Contour{
+		Points: []geometry.Point{{X: 0, Y: 0}, {X: 10, Y: 0}, {X: 10, Y: 10}, {X: 0, Y: 10}},
+		Closed: true,
+	}
+	formClip := display.ClipRegion{Contours: []display.Contour{{
+		Points: []geometry.Point{{X: 20, Y: 20}, {X: 30, Y: 20}, {X: 30, Y: 30}, {X: 20, Y: 30}},
+		Closed: true,
+	}}}
+	commands := []display.Command{
+		{
+			Kind: display.KindPath,
+			ContentOffset: 1,
+			Path: &display.Path{
+				Clip: true,
+				Contours: []display.Contour{pageClip},
+			},
+		},
+		{
+			Kind: display.KindImage,
+			ContentOffset: 2,
+			PreserveActiveClips: true,
+			ActiveClips: []display.ClipRegion{formClip},
+		},
+	}
+	if err := applyCombinedClipState(commands, nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	got := commands[1].ActiveClips
+	if len(got) != 2 {
+		t.Fatalf("image active clip count = %d, want page and Form clips", len(got))
+	}
+	if len(got[0].Contours) != 1 || len(got[0].Contours[0].Points) != 4 ||
+		got[0].Contours[0].Points[0] != (geometry.Point{X: 0, Y: 0}) {
+		t.Fatalf("page clip was not prepended: %+v", got[0])
+	}
+	if len(got[1].Contours) != 1 || len(got[1].Contours[0].Points) != 4 ||
+		got[1].Contours[0].Points[0] != (geometry.Point{X: 20, Y: 20}) {
+		t.Fatalf("Form clip was not preserved: %+v", got[1])
+	}
+}
