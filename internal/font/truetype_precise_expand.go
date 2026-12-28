@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 )
 
 // TrueTypePreciseGlyphPoint retains transformed design-unit coordinates as
@@ -188,10 +189,13 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 		} else {
 			result.Points,err=appendTrueTypePreciseComponentPoints(result.Points,child.Points,component)
 			if err==nil {
-				for _,end:=range child.ContourEnds {
+				start:=len(result.ContourEnds)
+				result.ContourEnds=slices.Grow(result.ContourEnds,len(child.ContourEnds))
+				result.ContourEnds=result.ContourEnds[:start+len(child.ContourEnds)]
+				for i,end:=range child.ContourEnds {
 					absolute:=base+int(end)
 					if absolute>math.MaxUint16 { return nil,fmt.Errorf("TrueType precise contour endpoint exceeds uint16") }
-					result.ContourEnds=append(result.ContourEnds,uint16(absolute))
+					result.ContourEnds[start+i]=uint16(absolute)
 				}
 			}
 		}
@@ -252,11 +256,14 @@ func appendTrueTypePreciseComponentPoints(dst, child []TrueTypePreciseGlyphPoint
 		if !isFiniteTrueType(x)||!isFiniteTrueType(y)||math.Abs(x)>1<<30||math.Abs(y)>1<<30 { return nil,fmt.Errorf("component transform produced an invalid or excessive coordinate") }
 		dx=dst[pi].X-x; dy=dst[pi].Y-y
 	}
+	start:=len(dst)
+	dst=slices.Grow(dst,len(child))
+	dst=dst[:start+len(child)]
 	for i,p:=range child {
 		x:=p.X*component.XX+p.Y*component.XY+dx
 		y:=p.X*component.YX+p.Y*component.YY+dy
 		if !isFiniteTrueType(x)||!isFiniteTrueType(y)||math.Abs(x)>1<<30||math.Abs(y)>1<<30 { return nil,fmt.Errorf("placed point %d has invalid or excessive coordinate",i) }
-		dst=append(dst,TrueTypePreciseGlyphPoint{X:x,Y:y,OnCurve:p.OnCurve})
+		dst[start+i]=TrueTypePreciseGlyphPoint{X:x,Y:y,OnCurve:p.OnCurve}
 	}
 	return dst,nil
 }
