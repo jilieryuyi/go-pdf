@@ -5504,3 +5504,12 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve literal-string nesting and escaped-character handling.
 - Add regressions for comment text containing a fake dictionary close and hex strings containing encoded delimiter bytes.
 - Status: implementation and focused regression cases committed; runtime verification remains pending because this environment cannot resolve github.com for a Go checkout.
+
+### 348. Emit glyph DisplayLists for Form text
+
+- Extract the shared glyph-outline emission pipeline so page and Form text use the same TrueType outline conversion, rendering-mode handling, text clipping, and aggregate segment limits.
+- Add `BuildFormTextDisplayList`, resolving fonts through the Form resource scope and using the Form's traced text events.
+- Attach the transformed Form /BBox clip to emitted glyph commands, including invisible text commands that still participate in text extraction/accessibility.
+- Add regression coverage for empty Form text, foreign-Form and non-finite-transform rejection, and an invisible glyph with a caller-transformed Form /BBox clip.
+- Scope: this API handles text within one Form; recursive nested-Form traversal and inherited caller clipping still require integration into the combined recursive DisplayList pipeline.
+- Status: code and focused tests committed; Go runtime verification remains pending.
