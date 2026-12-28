@@ -2315,3 +2315,7 @@ path/image traversal releases that charge after the child walk or image command
 has finished consuming the snapshot. This prevents repeated `Do` invocations
 from accumulating untracked caller-owned clip copies while preserving independent
 snapshot ownership.
+
+Snapshot release accounting is keyed to the returned slice allocation, so releasing
+the same snapshot twice is harmless and cannot accidentally debit another live
+snapshot's charge.
