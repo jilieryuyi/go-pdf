@@ -42757,3 +42757,12 @@ and accepted values on LZW streams.
 - Add regressions for both sides of the tail-window boundary and for a short ReaderAt read of the preceding byte.
 - Development handoff requirement: after every code commit, report the exact next test command directly in the conversation so the user can run the next verification step.
 - Status: implementation, regression tests, and handoff rule staged on a review branch; Go 1.26 runtime verification pending.
+
+
+### 510. Validate the complete startxref line prefix across tail-window boundaries
+
+- A single whitespace byte immediately before a bounded tail window does not prove that the entire line prefix is whitespace; earlier bytes on that line may still embed the keyword in another token.
+- Scan backward in bounded chunks until CR/LF or the beginning of the file, rejecting non-whitespace prefixes and conservatively rejecting prefixes that exceed the scan budget.
+- Add a regression with a non-whitespace byte followed by whitespace immediately before a window beginning at startxref.
+- Preserve the development handoff requirement: after each code commit, report the exact next test command directly in the conversation.
+- Status: implementation, regression test, and plan entry committed to the review branch; Go runtime verification pending.

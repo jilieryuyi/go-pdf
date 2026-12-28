@@ -18,6 +18,45 @@ type XRefFileOptions struct {
 	MaxTotalEntries int
 }
 
+// hasWhitespaceLinePrefix reports whether every byte between start and the
+// preceding CR/LF (or the beginning of the file) is PDF whitespace. The
+// backward scan is capped so a maliciously long line cannot cause unbounded
+// I/O when the startxref marker lies at the beginning of the tail window.
+func hasWhitespaceLinePrefix(src io.ReaderAt, start, maxScan int64) (bool, error) {
+	const chunkSize = int64(4096)
+	cursor := start
+	remaining := maxScan
+	for cursor > 0 && remaining > 0 {
+		chunkLen := cursor
+		if chunkLen > remaining {
+			chunkLen = remaining
+		}
+		if chunkLen > chunkSize {
+			chunkLen = chunkSize
+		}
+		chunk := make([]byte, int(chunkLen))
+		readN, err := src.ReadAt(chunk, cursor-chunkLen)
+		if err != nil && err != io.EOF {
+			return false, err
+		}
+		if readN != len(chunk) {
+			return false, io.ErrUnexpectedEOF
+		}
+		for i := len(chunk) - 1; i >= 0; i-- {
+			b := chunk[i]
+			if b == '\r' || b == '\n' {
+				return true, nil
+			}
+			if !isPDFWhitespace(b) {
+				return false, nil
+			}
+		}
+		cursor -= chunkLen
+		remaining -= chunkLen
+	}
+	return cursor == 0, nil
+}
+
 // LocateStartXRef finds the last startxref pointer in a bounded file tail.
 // The returned offset is absolute from the beginning of the PDF file.
 func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, error) {
@@ -71,18 +110,14 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 				continue
 			}
 		} else if start > 0 {
-			// The marker begins at the bounded tail window. Inspect the byte
-			// immediately before the window so truncation cannot hide an
-			// embedded keyword boundary violation.
-			var previous [1]byte
-			n, readErr := src.ReadAt(previous[:], start-1)
-			if readErr != nil && readErr != io.EOF {
-				return 0, fmt.Errorf("read byte before PDF tail: %w", readErr)
+			// The marker begins at the bounded tail window. Verify the complete
+			// preceding line prefix, not just its final byte, without reading
+			// more than maxTailBytes outside the already bounded tail.
+			valid, prefixErr := hasWhitespaceLinePrefix(src, start, maxTailBytes)
+			if prefixErr != nil {
+				return 0, fmt.Errorf("read line prefix before PDF tail: %w", prefixErr)
 			}
-			if n != len(previous) {
-				return 0, io.ErrUnexpectedEOF
-			}
-			if !isPDFWhitespace(previous[0]) {
+			if !valid {
 				continue
 			}
 		}

@@ -752,3 +752,14 @@ func TestParseHybridXRefRejectsSupplementOffsetOutsideFile(t *testing.T) {
 		t.Fatalf("hybrid supplemental active offset error = %v, want out-of-file offset rejection", err)
 	}
 }
+
+func TestLocateStartXRefChecksEntireLinePrefixOutsideTailWindow(t *testing.T) {
+	data := []byte("x startxref\n0\n%%EOF\n")
+	// Begin the bounded tail exactly at "startxref". The immediately
+	// preceding byte is whitespace, but the earlier "x" makes the keyword
+	// an embedded token rather than a line-level keyword.
+	maxTailBytes := int64(len(data) - len("x "))
+	if _, err := LocateStartXRef(bytes.NewReader(data), int64(len(data)), maxTailBytes); err == nil {
+		t.Fatal("accepted startxref after whitespace when the rest of its line prefix contains a non-whitespace byte")
+	}
+}
