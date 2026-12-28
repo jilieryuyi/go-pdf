@@ -62,7 +62,7 @@ func TestParseStreamLengthRejectsRoundedIntegerBudgetByErrorsIs(t *testing.T) {
 	if int64(^uint(0)>>1) < declared {
 		t.Skip("requires an int type wide enough for the test values")
 	}
-	src := []byte(fmt.Sprintf("1 0 obj << /Length %d >>\\nstream\\nx", declared))
+	src := []byte(fmt.Sprintf("1 0 obj << /Length %d >>\nstream\nx", declared))
 	_, err := ParseIndirectObject(src, ParserOptions{MaxStreamBytes: int(budget)})
 	if !errors.Is(err, ErrResourceLimit) {
 		t.Fatalf("parse error = %v, want ErrResourceLimit", err)
