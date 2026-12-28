@@ -212,3 +212,22 @@ func TestParseXRefTableAcceptsEntriesWithinTrailerSize(t *testing.T) {
 		t.Fatalf("entry count = %d, want 2", len(got.Entries))
 	}
 }
+
+func TestParseXRefStreamBoundsFlateDecodedCapacity(t *testing.T) {
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write(bytes.Repeat([]byte{0x41}, 25)); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	raw := compressed.Bytes()
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\n", len(raw)))
+	src = append(src, raw...)
+	src = append(src, []byte("\nendstream endobj")...)
+	_, err := ParseXRefStream(src, XRefOptions{MaxEntries: 1})
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("decoded xref stream error = %v, want ErrResourceLimit", err)
+	}
+}
