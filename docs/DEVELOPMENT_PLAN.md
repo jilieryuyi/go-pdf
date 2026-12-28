@@ -5914,3 +5914,12 @@ and accepted values on LZW streams.
 - Count each command-owned BBox snapshot together with glyph segments and pre-existing active clips.
 - Add exact-limit and one-under-limit coverage for repeated Form BBox snapshots.
 - Status: implementation and regression committed; Go test execution remains pending.
+
+
+### 399. Aggregate retained clipping snapshots across nested Form text trees
+
+- Charge every emitted Form text command's active-clip snapshots against a tree-wide retained-geometry budget.
+- Include deferred text-clip path contours as retained geometry, in addition to glyph outlines and active clip copies.
+- Enforce the budget before appending each command, preventing nested Form invocations from multiplying inherited clip snapshots.
+- Add regression coverage for glyph-command clip snapshots and deferred text-clip path geometry.
+- Status: implementation and regression committed; Go test execution remains pending.
