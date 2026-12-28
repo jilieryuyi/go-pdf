@@ -2888,3 +2888,14 @@ out-of-budget value. The parser first rejects values at or beyond the platform
 `int` conversion boundary, then compares the safely representable length with
 the configured integer budget and preserves `ErrResourceLimit` for budget
 exhaustion.
+
+
+### PDF numeric range validation
+
+The lexical number grammar intentionally excludes exponent notation. Decimal
+numbers are converted to the parser's float64-backed `Number` representation;
+lexing rejects values outside the representable range, including non-zero
+underflow that `strconv.ParseFloat` can otherwise round silently to zero. A
+literal signed zero remains valid, as does the largest finite float64 value.
+This prevents out-of-range input from silently changing into a different
+numeric value before syntax and resource-limit validation.
