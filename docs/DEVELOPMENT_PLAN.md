@@ -41634,3 +41634,11 @@ and accepted values on LZW streams.
 - Retain append-based placement for subsequent components, including point attachment against already assembled parent points.
 - Cover integer and precise in-place transforms against the established placement implementations.
 - Status: implementation and regression tests committed; Go runtime verification pending.
+
+
+### 407. Reserve composite component output slices before transformation
+
+- Grow the parent point slice once for each incoming component and write transformed points into its reserved range.
+- Grow the contour-end slice once per component and populate the reserved range directly.
+- Apply the same strategy to integer and precise expansion while retaining preflight limits and point-attachment behavior.
+- Status: implementation committed; Go runtime verification pending.
