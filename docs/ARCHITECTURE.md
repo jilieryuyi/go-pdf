@@ -2763,3 +2763,13 @@ entries are merged. Entries already supplied by the classic table retain
 precedence and do not consume a second slot; each newly introduced object
 number consumes one slot. Exceeding the combined limit returns
 `ErrResourceLimit`.
+
+
+### XRef revision-chain budgets apply before section allocation
+
+`ParseXRefChain` constrains each revision parser's `MaxEntries` to the smaller
+of its configured per-section limit and the chain-wide `MaxTotalEntries`
+limit. This ensures a single oversized subsection is rejected from its
+declared count before the parser allocates and populates its entry map; the
+later merge-time check remains necessary to account for unique entries across
+multiple revisions.
