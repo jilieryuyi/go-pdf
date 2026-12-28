@@ -1,3 +1,10 @@
+### 419. Avoid traversing lower-priority /Mask references under /SMask
+
+- Exclude `/Mask` from the bounded metadata resolver input whenever an indirect `/SMask` is present; PDF precedence means the lower-priority entry must not be resolved, validated, or traversed.
+- Prevent dangling or cyclic `/Mask` references from invalidating an otherwise valid soft-masked image.
+- Add an end-to-end regression with a valid `/SMask` and dangling `/Mask` reference.
+- Status: implementation and regression test committed; Go execution remains blocked by missing standard-library packages in the Windows GOROOT.
+
 ### 418. Ignore /Mask completely when an active /SMask takes precedence
 
 - Apply the PDF precedence rule before validating the color-key `/Mask`: with an indirect `/SMask`, ignore `/Mask` entirely rather than rejecting even malformed lower-priority values.
