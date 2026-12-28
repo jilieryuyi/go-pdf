@@ -163,8 +163,8 @@ func TestBuildPageFormImageDisplayListComposesNestedMatricesAndClips(t *testing.
 	if len(command.ActiveClips) != 2 {
 		t.Fatalf("nested Form clip count = %d, want 2", len(command.ActiveClips))
 	}
-	if len(command.PaintOrder) != 4 {
-		t.Fatalf("nested image paint-order depth = %d, want page/outer-Do/inner-Do/image-Do", len(command.PaintOrder))
+	if len(command.PaintOrder) != 3 {
+		t.Fatalf("nested image paint-order depth = %d, want page-Do/outer-Form-Do/inner-Form-image-Do", len(command.PaintOrder))
 	}
 	if command.PaintOrder[0] != command.ContentOffset {
 		t.Fatalf("nested image paint-order root = %d, want page invocation offset %d", command.PaintOrder[0], command.ContentOffset)
