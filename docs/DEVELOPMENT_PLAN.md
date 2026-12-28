@@ -1,3 +1,10 @@
+### 485. Reject decimal numbers that silently underflow to float64 zero
+
+- Keep PDF exponent notation outside the PDF number grammar, and reject numeric tokens that `strconv.ParseFloat` silently rounds from a non-zero decimal to zero.
+- Retain valid signed zero and the largest finite float64 value; reject overflow and positive/negative underflow before a token enters the PDF object model.
+- Add lexer regressions for overflow, underflow, the largest finite float64 decimal, and signed zero.
+- Status: implementation, regression tests, and documentation committed; local project tests remain unverified.
+
 ### 475. Keep direct stream length budget checks in integer space
 
 - Remove the float64-to-float64 comparison between a direct `/Length` value and `MaxStreamBytes`, which can round an integer budget upward above 2^53.
