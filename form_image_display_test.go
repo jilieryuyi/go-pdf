@@ -57,8 +57,11 @@ func TestFormImageDisplayCommandTransfersPixelsToDrawableCommand(t *testing.T) {
 	if decoded.Pixels != nil {
 		t.Fatal("decoder still references pixels after ownership transfer")
 	}
-	got := command.Image.Pixels()
-	if len(got) != 4 || got[0] != 1 || got[1] != 2 || got[2] != 3 || got[3] != 4 {
+	got := make([]byte, 4)
+	if err := display.RasterizeImageRGBA(got, command.Image, geometry.Identity(), display.Tile{Width: 1, Height: 1}); err != nil {
+		t.Fatalf("rasterize transferred command image: %v", err)
+	}
+	if !bytes.Equal(got, []byte{1, 2, 3, 4}) {
 		t.Fatalf("command image pixels = %v, want [1 2 3 4]", got)
 	}
 }
