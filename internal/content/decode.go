@@ -180,7 +180,9 @@ func filterOutputReservation(filter Filter, input []byte, limit int64) int64 {
 	case "ASCII85Decode", "A85":
 		payload := input
 		if terminator := bytes.Index(input, []byte("~>")); terminator >= 0 { payload = input[:terminator] }
-		return ascii85OutputCapacity(payload, limit)
+		capacity := ascii85OutputCapacity(payload)
+		if capacity > limit { capacity = limit }
+		return capacity
 	default:
 		return 0
 	}
@@ -296,7 +298,7 @@ func hexNibble(b byte) (byte, bool) {
 // ascii85OutputCapacity computes a safe output upper bound, including the
 // four-byte "z" shorthand. A shorthand token terminates the current tuple,
 // so ordinary encoded runs are bounded independently on either side of it.
-func ascii85OutputCapacity(payload []byte, limit int64) int64 {
+func ascii85OutputCapacity(payload []byte) int64 {
 	maxInt := int64(int(^uint(0) >> 1))
 	var capacity, run int64
 	add := func(n int64) {
@@ -320,28 +322,54 @@ func ascii85OutputCapacity(payload []byte, limit int64) int64 {
 		}
 	}
 	flushRun()
-	if capacity > limit {
-		if limit <= maxInt-4 { return limit + 4 }
-		return maxInt
-	}
 	return capacity
 }
 
+// decodeASCII85 decodes one tuple at a time. The standard library decoder
+// requires four bytes of destination space even for a partial final tuple;
+// a fixed scratch buffer avoids inflating the budgeted output allocation.
 func decodeASCII85(data []byte, limit int64) ([]byte, error) {
 	terminator := bytes.Index(data, []byte("~>"))
 	if terminator < 0 { return nil, fmt.Errorf("ASCII85 stream is missing ~> terminator") }
 	for _, b := range data[terminator+2:] {
-		if b != 0 && b != 9 && b != 10 && b != 12 && b != 13 && b != 32 { return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator") }
+		if b > ' ' { return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator") }
 	}
 	payload := data[:terminator]
-	capacity := ascii85OutputCapacity(payload, limit)
-	out := make([]byte, int(capacity))
-	written, consumed, err := ascii85.Decode(out, payload, true)
-	if err != nil { return nil, err }
-	if int64(written) > limit || consumed < len(payload) {
-		return nil, fmt.Errorf("decoded data exceeds byte budget %d or contains unconsumed input", limit)
+	capacity := ascii85OutputCapacity(payload)
+	if capacity > limit {
+		return nil, fmt.Errorf("%w: ASCII85 output exceeds decoded-byte budget %d", ErrDecodedByteLimit, limit)
 	}
-	return out[:written], nil
+	out := make([]byte, 0, int(capacity))
+	var scratch [4]byte
+	var tuple [5]byte
+	tupleLen := 0
+	decodeTuple := func(encoded []byte, flush bool) error {
+		written, consumed, err := ascii85.Decode(scratch[:], encoded, flush)
+		if err != nil { return err }
+		if consumed != len(encoded) { return fmt.Errorf("ASCII85 decoder left %d input bytes unconsumed", len(encoded)-consumed) }
+		if int64(len(out))+int64(written) > limit {
+			return fmt.Errorf("%w: ASCII85 output exceeds decoded-byte budget %d", ErrDecodedByteLimit, limit)
+		}
+		out = append(out, scratch[:written]...)
+		return nil
+	}
+	for _, b := range payload {
+		if b <= ' ' { continue }
+		if b == 'z' && tupleLen == 0 {
+			if err := decodeTuple([]byte{'z'}, false); err != nil { return nil, err }
+			continue
+		}
+		tuple[tupleLen] = b
+		tupleLen++
+		if tupleLen == len(tuple) {
+			if err := decodeTuple(tuple[:], false); err != nil { return nil, err }
+			tupleLen = 0
+		}
+	}
+	if tupleLen > 0 {
+		if err := decodeTuple(tuple[:tupleLen], true); err != nil { return nil, err }
+	}
+	return out, nil
 }
 
 func applyPredictor(data []byte, filter Filter) ([]byte, error) {

@@ -2118,3 +2118,13 @@ and each shorthand token closes the current tuple. The same upper bound drives
 the decoded-buffer reservation and actual output allocation, so valid shorthand
 streams are not rejected by an undersized buffer and their expanded output is
 covered by the byte budget.
+
+
+### ASCII85 partial tuples and bounded scratch decoding
+
+ASCII85 decoding uses a fixed four-byte scratch buffer per tuple because the
+standard-library decoder requires four bytes of destination space even for a
+partial final tuple. Only produced bytes are appended to the result buffer,
+whose capacity is estimated and reserved separately. This preserves exact
+decoded-byte limits without allocating or reserving padding solely to satisfy
+the decoder's destination-buffer contract.

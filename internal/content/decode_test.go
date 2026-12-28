@@ -49,6 +49,35 @@ func TestDecodeASCII85ZeroShorthandExpandsWithinBudget(t *testing.T) {
 	}
 }
 
+func TestDecodeASCII85PartialTuplesWithinExactBudget(t *testing.T) {
+	tests := []struct {
+		input string
+		want  []byte
+	}{
+		{"!!~>", []byte{0}},
+		{"!!!~>", []byte{0, 0}},
+		{"!!!!~>", []byte{0, 0, 0}},
+		{"!!!!!!!~>", []byte{0, 0, 0, 0, 0}},
+		{"!!!!!!!!~>", []byte{0, 0, 0, 0, 0, 0}},
+		{"z!!~>", []byte{0, 0, 0, 0, 0}},
+		{"!!!!!z!!~>", []byte{0, 0, 0, 0, 0, 0, 0, 0, 0}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			got, err := Decode([]byte(tt.input), []Filter{{Name: "ASCII85Decode"}}, int64(len(tt.want)))
+			if err != nil { t.Fatalf("Decode returned error: %v", err) }
+			if !bytes.Equal(got, tt.want) { t.Fatalf("decoded = %v, want %v", got, tt.want) }
+		})
+	}
+}
+
+func TestDecodeASCII85RejectsOutputBeyondExactBudget(t *testing.T) {
+	_, err := Decode([]byte("!!!!!!!~>"), []Filter{{Name: "ASCII85Decode"}}, 4)
+	if !errors.Is(err, ErrDecodedByteLimit) {
+		t.Fatalf("decode error = %v, want ErrDecodedByteLimit", err)
+	}
+}
+
 func TestDecodeFlateAndBudget(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)

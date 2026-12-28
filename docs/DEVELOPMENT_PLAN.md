@@ -1,3 +1,11 @@
+### 372. ASCII85 partial-tuple decoding without buffer over-allocation
+
+The standard-library ASCII85 decoder requires four destination bytes even for a
+partial final tuple. Decode tuples through a fixed four-byte scratch buffer and
+append only produced bytes to the budgeted result, allowing exact-budget short
+and non-four-byte-aligned streams without reserving unused output capacity.
+Regression tests cover partial tuples, tuple boundaries, zero shorthand, and
+strict decoded-byte limits.
 ### 371. ASCII85 zero-shorthand output budgeting
 
 ASCII85's `z` shorthand expands one input token to four zero bytes. Output
