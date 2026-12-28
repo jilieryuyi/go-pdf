@@ -1,3 +1,13 @@
+### 409. Decode bounded grayscale Image XObject soft masks
+
+- Resolve `/SMask` indirect image streams without copying the encoded stream into the metadata graph.
+- Validate matching dimensions, DeviceGray color space, and 8/16-bit sample depth.
+- Decode the soft-mask sample stream under the shared decoded-byte lease and encoded-input ceiling.
+- Apply the soft-mask `/Decode` mapping and write alpha directly into the existing RGBA output, avoiding a second RGBA allocation.
+- Enforce caller reference depth/object/node limits when resolving indirect mask dictionary values; reject unsupported `/Matte`, luminosity masks, malformed streams, and dimension mismatches.
+- Add end-to-end 8-bit/16-bit regressions and negative coverage for dimension mismatch and `/Matte`.
+- Status: implementation and regressions committed; local Go tests remain unverified because the reported Windows Go installation/cache cannot resolve standard-library packages or cache files.
+
 ### 408. Support bounded color-key transparency for Image XObjects
 
 - Resolve direct or indirect /Mask color-key arrays with the image dictionary metadata.
