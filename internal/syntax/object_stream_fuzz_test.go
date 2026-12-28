@@ -1,5 +1,7 @@
 package syntax
 
+import "testing"
+
 // FuzzParseObjectStreamDecoded exercises attacker-controlled object-stream
 // headers and member ranges under deliberately small parsing budgets.
 func FuzzParseObjectStreamDecoded(f *testing.F) {
