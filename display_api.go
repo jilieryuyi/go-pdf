@@ -429,11 +429,11 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 			if command.Glyph != nil {
 				var inheritedClips []display.ClipRegion
 				if command.PreserveActiveClips {
-					inheritedClips = cloneDisplayClipRegions(command.Glyph.ActiveClips)
+					inheritedClips = command.Glyph.ActiveClips
 				}
-				combinedClips := append(cloneDisplayClipRegions(active), inheritedClips...)
-				if err := reserveSnapshot(combinedClips); err != nil { return err }
-				command.Glyph.ActiveClips = combinedClips
+				if err := reserveSnapshot(active); err != nil { return err }
+				if err := reserveSnapshot(inheritedClips); err != nil { return err }
+				command.Glyph.ActiveClips = append(cloneDisplayClipRegions(active), cloneDisplayClipRegions(inheritedClips)...)
 			}
 		case display.KindPath:
 			if command.Path != nil {
@@ -442,11 +442,11 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				// the page-level clipping intersection.
 				var inheritedClips []display.ClipRegion
 				if command.PreserveActiveClips {
-					inheritedClips = cloneDisplayClipRegions(command.Path.ActiveClips)
+					inheritedClips = command.Path.ActiveClips
 				}
-				combinedClips := append(cloneDisplayClipRegions(active), inheritedClips...)
-				if err := reserveSnapshot(combinedClips); err != nil { return err }
-				command.Path.ActiveClips = combinedClips
+				if err := reserveSnapshot(active); err != nil { return err }
+				if err := reserveSnapshot(inheritedClips); err != nil { return err }
+				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), cloneDisplayClipRegions(inheritedClips)...)
 				// A path's clipping operator takes effect after the path has
 				// been painted. Page traces normally carry the same clip-only
 				// path separately; when that event is present at this exact
@@ -464,11 +464,11 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 			// and prepend the page clips, just as for Form path commands.
 			var inheritedClips []display.ClipRegion
 			if command.PreserveActiveClips {
-				inheritedClips = cloneDisplayClipRegions(command.ActiveClips)
+				inheritedClips = command.ActiveClips
 			}
-			combinedClips := append(cloneDisplayClipRegions(active), inheritedClips...)
-			if err := reserveSnapshot(combinedClips); err != nil { return err }
-			command.ActiveClips = combinedClips
+			if err := reserveSnapshot(active); err != nil { return err }
+			if err := reserveSnapshot(inheritedClips); err != nil { return err }
+			command.ActiveClips = append(cloneDisplayClipRegions(active), cloneDisplayClipRegions(inheritedClips)...)
 		}
 		// A trace event at this command's offset is committed only after the
 		// command has captured its pre-clip state.
