@@ -42426,3 +42426,11 @@ and accepted values on LZW streams.
 - Verify the original panic remains observable and both resolver-owned aggregate read bytes and concurrent read slots are returned.
 - Cover the underlying I/O panic path in addition to the parent reservation and release callback panic paths from item 474.
 - Status: regression coverage committed; Go 1.26 runtime verification pending CI.
+
+
+### 476. Preserve ReaderAt panic when lease cleanup also panics
+
+- Exercise a source `ReaderAt` panic together with a parent read-lease release callback panic.
+- Verify cleanup still returns the resolver-owned byte budget and read slot, while the original ReaderAt panic remains the panic observed by the caller.
+- This covers the panic-priority guarantee in the read-lease cleanup defer, not just the two failure modes independently.
+- Status: regression test committed; Go 1.26 runtime verification pending CI.
