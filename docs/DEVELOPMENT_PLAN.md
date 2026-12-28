@@ -1,3 +1,11 @@
+### 431. Reject nil Document in public Image XObject decoding APIs
+
+- Validate the receiver before accessing the document-scoped task budget.
+- Return a structured ErrInvalidInput for both context-free and context-aware decode calls.
+- Add regression coverage for both public entry points.
+- Status: implementation, regression, and architecture note committed; runtime Go verification is not available through the GitHub source-editing environment.
+
+
 ### 430. Validate render tile target rectangles before worker startup
 
 - Reject negative tile origins and target-coordinate end positions that overflow `int` during the renderer's full preflight pass.

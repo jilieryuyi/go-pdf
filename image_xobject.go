@@ -126,6 +126,9 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 	if resourceName == "" {
 		return nil, wrapError(ErrInvalidInput, "image", "DecodePageImageXObject", fmt.Errorf("XObject resource name is empty"))
 	}
+	if d == nil {
+		return nil, wrapError(ErrInvalidInput, "image", "DecodePageImageXObject", fmt.Errorf("nil document"))
+	}
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
 	defer releaseTask()
