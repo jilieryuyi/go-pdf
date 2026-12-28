@@ -180,13 +180,22 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 		if len(child.Points)>s.opts.MaxPoints-len(result.Points) { return nil,fmt.Errorf("TrueType precise glyph exceeds point limit %d",s.opts.MaxPoints) }
 		if len(child.ContourEnds)>s.opts.MaxContours-len(result.ContourEnds) || len(child.ContourEnds)>math.MaxInt16-len(result.ContourEnds) { return nil,fmt.Errorf("TrueType precise expansion exceeds contour limit %d",s.opts.MaxContours) }
 		base:=len(result.Points)
-		result.Points,err=appendTrueTypePreciseComponentPoints(result.Points,child.Points,component)
-		if err!=nil { return nil,fmt.Errorf("place precise component %d (GID %d) of glyph %d: %w",index,component.GlyphID,gid,err) }
-		for _,end:=range child.ContourEnds {
-			absolute:=base+int(end)
-			if absolute>math.MaxUint16 { return nil,fmt.Errorf("TrueType precise contour endpoint exceeds uint16") }
-			result.ContourEnds=append(result.ContourEnds,uint16(absolute))
+		if base==0 && len(result.ContourEnds)==0 {
+			// Reuse the first child's fresh buffers; no parent-sized copy is needed.
+			result.Points=child.Points
+			result.ContourEnds=child.ContourEnds
+			err=transformTrueTypePreciseComponentPointsInPlace(result.Points,component)
+		} else {
+			result.Points,err=appendTrueTypePreciseComponentPoints(result.Points,child.Points,component)
+			if err==nil {
+				for _,end:=range child.ContourEnds {
+					absolute:=base+int(end)
+					if absolute>math.MaxUint16 { return nil,fmt.Errorf("TrueType precise contour endpoint exceeds uint16") }
+					result.ContourEnds=append(result.ContourEnds,uint16(absolute))
+				}
+			}
 		}
+		if err!=nil { return nil,fmt.Errorf("place precise component %d (GID %d) of glyph %d: %w",index,component.GlyphID,gid,err) }
 		if len(result.ContourEnds)>s.opts.MaxContours || len(result.ContourEnds)>math.MaxInt16 { return nil,fmt.Errorf("TrueType precise expansion exceeds contour limit %d",s.opts.MaxContours) }
 	}
 	// Match the legacy expansion budget semantics: leaf outline points are
@@ -215,6 +224,20 @@ func validateTrueTypePreciseGlyphBounds(glyph *TrueTypePreciseGlyph) error {
 
 // appendTrueTypePreciseComponentPoints writes transformed points directly
 // into dst, avoiding component-sized transformed and placed scratch slices.
+// transformTrueTypePreciseComponentPointsInPlace transforms a donated
+// first-child point buffer without allocating a second full-size slice.
+func transformTrueTypePreciseComponentPointsInPlace(points []TrueTypePreciseGlyphPoint, component TrueTypeCompositeComponent) error {
+	if !component.ArgsAreXY { return fmt.Errorf("first component cannot use point attachment without parent points") }
+	dx,dy:=trueTypeComponentXYOffset(component)
+	for i,p:=range points {
+		x:=p.X*component.XX+p.Y*component.XY+dx
+		y:=p.X*component.YX+p.Y*component.YY+dy
+		if !isFiniteTrueType(x)||!isFiniteTrueType(y)||math.Abs(x)>1<<30||math.Abs(y)>1<<30 { return fmt.Errorf("placed point %d has invalid or excessive coordinate",i) }
+		points[i]=TrueTypePreciseGlyphPoint{X:x,Y:y,OnCurve:p.OnCurve}
+	}
+	return nil
+}
+
 func appendTrueTypePreciseComponentPoints(dst, child []TrueTypePreciseGlyphPoint, component TrueTypeCompositeComponent) ([]TrueTypePreciseGlyphPoint, error) {
 	if len(child) == 0 { return dst, nil }
 	dx,dy:=0.0,0.0
