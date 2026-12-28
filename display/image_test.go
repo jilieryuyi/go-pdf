@@ -320,3 +320,72 @@ func TestRasterizeImageRGBARestrictsWorkToTransformedImageBounds(t *testing.T) {
 		}
 	})
 }
+
+
+func TestImageTileSampleBoundsAreConservativeAcrossAffineTransforms(t *testing.T) {
+	image := &RGBAImage{width: 3, height: 2}
+	tile := Tile{X: 3, Y: 5, Width: 17, Height: 13}
+	transforms := []struct {
+		name string
+		matrix geometry.Matrix
+	}{
+		{"fractional scale and translation", geometry.Matrix{A: 1.25, D: 0.75, E: 4.2, F: 5.1}},
+		{"rotation", geometry.Matrix{A: 0.8, B: 0.6, C: -0.6, D: 0.8, E: 8, F: 6}},
+		{"shear", geometry.Matrix{A: 1, B: 0.35, C: -0.4, D: 1, E: 6, F: 7}},
+		{"reflection", geometry.Matrix{A: -1, D: 1, E: 12, F: 6}},
+		{"negative scale", geometry.Matrix{A: -1.5, D: -0.75, E: 12, F: 12}},
+		{"rotation and shear", geometry.Matrix{A: 0.7, B: 0.9, C: -0.3, D: 1.1, E: 7, F: 5}},
+	}
+	for _, tc := range transforms {
+		t.Run(tc.name, func(t *testing.T) {
+			x0, y0, x1, y1, err := imageTileSampleBounds(image, tc.matrix, tile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if x0 < 0 || y0 < 0 || x1 > tile.Width || y1 > tile.Height || x0 > x1 || y0 > y1 {
+				t.Fatalf("invalid sample bounds (%d,%d)-(%d,%d)", x0, y0, x1, y1)
+			}
+			inverse, ok := tc.matrix.Inverse()
+			if !ok {
+				t.Fatal("test transform is singular")
+			}
+			for y := 0; y < tile.Height; y++ {
+				for x := 0; x < tile.Width; x++ {
+					target := geometry.Point{X: float64(tile.X+x) + 0.5, Y: float64(tile.Y+y) + 0.5}
+					source := inverse.Transform(target)
+					if source.X >= 0 && source.Y >= 0 && source.X < float64(image.width) && source.Y < float64(image.height) {
+						if x < x0 || x >= x1 || y < y0 || y >= y1 {
+							t.Fatalf("bounds omitted covered pixel (%d,%d), inverse sample=%+v, range=(%d,%d)-(%d,%d)", x, y, source, x0, y0, x1, y1)
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestImageTileSampleBoundsRejectsNonFiniteTransformedCorners(t *testing.T) {
+	image := &RGBAImage{width: 1, height: 1}
+	_, _, _, _, err := imageTileSampleBounds(image, geometry.Matrix{A: math.Inf(1), D: 1}, Tile{Width: 2, Height: 2})
+	if err == nil {
+		t.Fatal("accepted non-finite transformed image bounds")
+	}
+}
+
+func BenchmarkRasterizeSmallImageInLargeTile(b *testing.B) {
+	image, err := NewRGBAImage(16, 16, bytes.Repeat([]byte{30, 60, 90, 255}, 16*16))
+	if err != nil {
+		b.Fatal(err)
+	}
+	const size = 512
+	dst := make([]byte, size*size*4)
+	transform := geometry.Matrix{A: 1, D: 1, E: 240, F: 240}
+	tile := Tile{Width: size, Height: size}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if err := RasterizeImageRGBA(dst, image, transform, tile); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
