@@ -1,6 +1,7 @@
 package image
 
 import (
+	"context"
 	"fmt"
 	"math"
 
@@ -16,6 +17,19 @@ type PixelOptions struct {
 // It supports DeviceGray, DeviceRGB, DeviceCMYK, and Indexed images. Image masks
 // are deliberately rejected because their paint color belongs to the graphics state.
 func ConvertInlineSamples(spec InlineSpec, dictionary syntax.Dictionary, samples []byte, opts PixelOptions) ([]byte, error) {
+	return ConvertInlineSamplesContext(context.Background(), spec, dictionary, samples, opts)
+}
+
+// ConvertInlineSamplesContext is the cancellable variant of ConvertInlineSamples.
+// It checks cancellation before allocation, between rows, and periodically while
+// processing very wide rows.
+func ConvertInlineSamplesContext(ctx context.Context, spec InlineSpec, dictionary syntax.Dictionary, samples []byte, opts PixelOptions) ([]byte, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil image conversion context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if spec.ImageMask {
 		return nil, fmt.Errorf("image-mask samples require graphics-state paint color")
 	}
@@ -69,8 +83,16 @@ func ConvertInlineSamples(spec InlineSpec, dictionary syntax.Dictionary, samples
 		maxSample = 65535
 	}
 	for y := 0; y < spec.Height; y++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		row := samples[int64(y)*spec.RowBytes : int64(y+1)*spec.RowBytes]
 		for x := 0; x < spec.Width; x++ {
+			if x&4095 == 0 {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
+			}
 			var rgba [4]byte
 			rgba[3] = 255
 			switch spec.ColorSpace {
