@@ -176,6 +176,45 @@ func TestDecodePageImageXObjectFlateFilter(t *testing.T) {
 	}
 }
 
+func TestDecodePageImageXObjectExplicitMaskStreamAppliesBinaryCoverage(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		maskByte byte
+		decode string
+		wantAlpha byte
+	}{
+		{name: "default decode one is transparent", maskByte: 0x80, wantAlpha: 0},
+		{name: "default decode zero is opaque", maskByte: 0x00, wantAlpha: 255},
+		{name: "inverted decode makes one opaque", maskByte: 0x80, decode: " /Decode [1 0]", wantAlpha: 255},
+		{name: "inverted decode makes zero transparent", maskByte: 0x00, decode: " /Decode [1 0]", wantAlpha: 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			maskStream := bytes.NewBuffer(nil)
+			fmt.Fprintf(maskStream, "5 0 obj\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 1 /Height 1 /BitsPerComponent 1%s /Length 1 >>\nstream\n", tc.decode)
+			maskStream.WriteByte(tc.maskByte)
+			maskStream.WriteString("\nendstream\nendobj\n")
+			data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 5 0 R", []byte{0x12, 0x80, 0xf0}, maskStream.Bytes())
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+			if err != nil { t.Fatal(err) }
+			defer doc.Close()
+			decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+			if err != nil { t.Fatal(err) }
+			if got := decoded.Pixels[3]; got != tc.wantAlpha { t.Fatalf("alpha = %d, want %d", got, tc.wantAlpha) }
+		})
+	}
+}
+
+func TestDecodePageImageXObjectExplicitMaskStreamRejectsDimensionMismatch(t *testing.T) {
+	maskStream := []byte("5 0 obj\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 2 /Height 1 /BitsPerComponent 1 /Length 1 >>\nstream\n\\x00\nendstream\nendobj\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 5 0 R", []byte{0x12, 0x80, 0xf0}, maskStream)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("dimension mismatch error = %v, want ErrMalformedPDF", err)
+	}
+}
+
 func TestDecodePageImageXObjectExplicitMaskStreamIsUnsupported(t *testing.T) {
 	payload := []byte{0x12, 0x80, 0xf0}
 	maskPayload := []byte{0x80}
