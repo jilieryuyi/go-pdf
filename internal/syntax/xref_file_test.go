@@ -35,6 +35,22 @@ func TestLocateStartXRefRejectsEmbeddedAndMalformedKeywords(t *testing.T) {
 	}
 }
 
+func TestLocateStartXRefRequiresImmediateEOFMarker(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		data string
+	}{
+		{name: "EOF text inside comment", data: "startxref\n0\n% unrelated text %%EOF\n"},
+		{name: "EOF text later in file", data: "startxref\n0\n% comment\nordinary data %%EOF\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := LocateStartXRef(strings.NewReader(tc.data), int64(len(tc.data)), 1024); err == nil {
+				t.Fatalf("accepted startxref without an immediate %%EOF marker: %q", tc.data)
+			}
+		})
+	}
+}
+
 func TestLocateStartXRefSkipsTrailingCommentDecoy(t *testing.T) {
 	const expected = 12
 	data := fmt.Sprintf("%%PDF-1.7\nstartxref\n%d\n%%%%EOF\n%% trailing comment mentions startxref\n999\n%%%%EOF\n", expected)
