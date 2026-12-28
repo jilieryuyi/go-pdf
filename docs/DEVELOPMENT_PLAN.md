@@ -1,3 +1,10 @@
+### 472. Verify compressed stream resource-limit error propagation
+
+- Extend Object Stream budget regressions to exercise FlateDecode output that exceeds the configured decoded-byte ceiling.
+- Assert that the decompression wrapper preserves `errors.Is(err, ErrResourceLimit)` rather than obscuring resource exhaustion as a generic decode failure.
+- Keep the existing bounded reader behavior: abort as soon as decoded output crosses the budget and do not misreport incomplete compressed-input consumption as a trailing-data violation.
+- Status: regression test and architecture documentation committed; full repository tests remain unverified because the available Go runtime is 1.23.2 (project requires Go 1.26+) and GitHub DNS is unavailable from the Bash environment.
+
 ### 471. Enforce strict Flate termination for object streams
 
 - Retain the encoded byte reader while decoding `/ObjStm` payloads, explicitly close the zlib reader, and reject bytes remaining after the single Flate stream.
