@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/display"
-	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/geometry"\n\t"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
 func TestBuildPageFormPathDisplayListRecursivelyPreservesPaintOrderAndClips(t *testing.T) {
@@ -66,5 +66,39 @@ func TestBuildPageFormPathDisplayListHonorsRecursionLimits(t *testing.T) {
 	}
 	if _, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 128, 8, 1); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("object-limit error = %v, want resource limit", err)
+	}
+}
+
+
+func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
+	rootPayload := []byte("1 1 m 2 1 l 2 2 l f /Inner Do 3 3 m 4 3 l 4 4 l f")
+	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Matrix [1 0 0 1 5 6] /Length %d >>\\nstream\\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\\nendstream\\nendobj\\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >>",
+		rootPayload,
+		child.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 3 { t.Fatalf("combined command count = %d, want 3 Form path commands", list.Len()) }
+	if list.Commands[0].Kind != display.KindPath || list.Commands[1].Kind != display.KindPath || list.Commands[2].Kind != display.KindPath {
+		t.Fatalf("combined command kinds = %v, %v, %v", list.Commands[0].Kind, list.Commands[1].Kind, list.Commands[2].Kind)
+	}
+	if len(list.Commands[0].Path.ActiveClips) != 1 {
+		t.Fatalf("root Form clip count = %d, want 1", len(list.Commands[0].Path.ActiveClips))
+	}
+	if len(list.Commands[1].Path.ActiveClips) != 2 {
+		t.Fatalf("nested Form clip count = %d, want 2", len(list.Commands[1].Path.ActiveClips))
+	}
+	if list.Commands[0].ContentOffset != list.Commands[1].ContentOffset || list.Commands[1].ContentOffset != list.Commands[2].ContentOffset {
+		t.Fatalf("Form subtree commands should share page invocation offset: %d, %d, %d", list.Commands[0].ContentOffset, list.Commands[1].ContentOffset, list.Commands[2].ContentOffset)
 	}
 }
