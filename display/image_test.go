@@ -237,3 +237,35 @@ func BenchmarkRasterizeImageRGBAWithClips(b *testing.B) {
 		}
 	}
 }
+
+
+func TestRasterizeImageRGBAWithClipsAdvancesAffineSamplesAcrossRows(t *testing.T) {
+	pixels := []byte{
+		255, 0, 0, 255, 0, 255, 0, 255,
+		0, 0, 255, 255, 255, 255, 0, 255,
+	}
+	image, err := NewRGBAImage(2, 2, pixels)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The clip transform doubles user-space coordinates, so the inverse
+	// clip sample advances by 0.5 in both axes for each target pixel.
+	clip := ClipRegion{Contours: []Contour{{
+		Closed: true,
+		Points: []geometry.Point{{X: 0, Y: 0}, {X: 0.5, Y: 0}, {X: 0.5, Y: 1}, {X: 0, Y: 1}},
+	}}}
+	dst := make([]byte, len(pixels))
+	if err := RasterizeImageRGBAWithClips(
+		dst, image, geometry.Identity(), Tile{Width: 2, Height: 2},
+		[]ClipRegion{clip}, geometry.Matrix{A: 2, D: 2},
+	); err != nil {
+		t.Fatal(err)
+	}
+	want := []byte{
+		255, 0, 0, 255, 0, 0, 0, 0,
+		0, 0, 255, 255, 0, 0, 0, 0,
+	}
+	if !bytes.Equal(dst, want) {
+		t.Fatalf("affine clipped pixels = %v, want %v", dst, want)
+	}
+}
