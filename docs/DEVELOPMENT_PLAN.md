@@ -1,3 +1,12 @@
+### 411. Enforce Image XObject soft-mask dictionary restrictions
+
+- Correct the prior milestone's mistaken treatment of /S: that key belongs to a transparency soft-mask dictionary, not the subsidiary Image XObject dictionary used by an image's /SMask.
+- Stop interpreting or validating /S in subsidiary soft-mask image dictionaries.
+- Enforce the PDF 32000-1 Table 145 restrictions that /Mask and /SMask are absent and /ImageMask is false or absent; validate optional /Type as /XObject.
+- Add regressions for nested /Mask, nested /SMask, /ImageMask true, and confirm unrelated /S does not alter alpha decoding.
+- Correct the architecture capability summary.
+- Status: implementation, tests, and documentation committed; local Go test execution remains blocked by the Windows Go cache permission failure reported by the user.
+
 ### 410. Validate soft mask subtype semantics
 
 - Resolve the `/SMask` `/S` entry through the bounded metadata resolver.
