@@ -5829,3 +5829,12 @@ and accepted values on LZW streams.
 - Rename the page-space `PathPaint` fixture in `TestApplyCombinedClipStatePreservesFormImageClips` to `pageClipPaint`, distinct from the page contour fixture.
 - Keep the geometry fixture and the replay event explicitly separate so stale or partially synchronized test edits cannot reintroduce a Go short-declaration/type collision.
 - Status: change committed; execution of Go tests is not available through the GitHub file-editing interface and remains to be verified in a local checkout.
+
+
+### 389. Replay clipping commands at the correct paint boundary
+
+- Apply a display path's clipping region only after that path command has captured its own active clip stack, so a path is not clipped by itself.
+- Preserve q/Q restoration while applying ordinary display-list clip commands to subsequent glyph, path, and image commands.
+- Treat a page PathPaint trace at the same source offset as the matching display path as one event, avoiding duplicate active regions and double-counted segment budgets.
+- Correct the Form-image fixture so its ordinary preceding path is not incorrectly marked as a clip; move the image after the page clip event to test the intended page/Form intersection.
+- Status: implementation and focused regression updates committed; Go test execution remains pending in a Go-enabled checkout.
