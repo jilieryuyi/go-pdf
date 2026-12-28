@@ -1,3 +1,7 @@
+### Explicit stencil-mask stream filters and budgets
+
+Referenced one-bit `/Mask` image streams use the same supported content-filter pipeline as ordinary image streams. Encoded mask bytes are checked against `ImageXObjectOptions.MaxEncodedBytes`, and decoded sample storage is held under the document's `decoded_bytes` budget lease until alpha compositing completes. A mask that exceeds either bound must fail with a resource-limit error rather than bypassing the parent image's limits.
+
 ### Explicit image-mask /Decode validation
 
 A referenced stencil image mask accepts only the PDF-defined `/Decode [0 1]` and `/Decode [1 0]` polarity arrays. Other finite ranges, repeated endpoints, and arrays of the wrong length are malformed rather than being silently clamped into partial coverage.
