@@ -1,3 +1,10 @@
+### 362. Verify predictor-buffer lease transfer and failure cleanup
+
+- Exercise DecodeWithBudgetLease with Flate plus PNG predictor, proving the predictor output lease remains held after return and is released only by the caller.
+- Assert peak reservations include simultaneous filter and predictor buffers.
+- Force predictor-buffer reservation failure and assert the prior filter-stage lease is released without leaking bytes.
+- Status: focused regression tests committed; Go runtime verification pending.
+
 ### 361. Transfer decoded image sample leases to the conversion caller
 
 - Add DecodeWithBudgetLease so the final filter-stage lease remains active after decoding returns.

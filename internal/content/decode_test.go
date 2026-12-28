@@ -371,3 +371,49 @@ func TestDecodeWithBudgetLeaseRetainsUnfilteredCopyUntilCallerRelease(t *testing
 	release()
 	if reserved != 0 { t.Fatalf("reserved after release = %d, want 0", reserved) }
 }
+
+
+func TestDecodeWithBudgetLeaseRetainsPredictedBufferUntilCallerRelease(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte{10, 10, 10}); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	used, peak := int64(0), int64(0)
+	reserve := func(size int64) (func(), error) {
+		used += size
+		if used > peak { peak = used }
+		return func() { used -= size }, nil
+	}
+	got, release, err := DecodeWithBudgetLease(encoded.Bytes(), []Filter{{
+		Name: "FlateDecode", Predictor: 11, Colors: 1, Columns: 3, BitsPerComponent: 8,
+	}}, 64, reserve)
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(got, []byte{10, 20, 30}) { t.Fatalf("decoded = %v", got) }
+	if used != int64(len(got)) { t.Fatalf("reserved after decode = %d, want final predictor buffer size %d", used, len(got)) }
+	if peak < int64(len(got))*2 { t.Fatalf("peak reserved = %d, want overlapping filter and predictor buffers", peak) }
+	if release == nil { t.Fatal("expected caller-owned predictor buffer release") }
+	release()
+	if used != 0 { t.Fatalf("reserved after release = %d, want 0", used) }
+}
+
+func TestDecodeWithBudgetLeaseReleasesFilterBufferWhenPredictorReservationFails(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte{10, 10, 10}); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	used, calls := int64(0), 0
+	wantErr := errors.New("predictor budget exhausted")
+	reserve := func(size int64) (func(), error) {
+		calls++
+		if calls == 2 { return nil, wantErr }
+		used += size
+		return func() { used -= size }, nil
+	}
+	_, release, err := DecodeWithBudgetLease(encoded.Bytes(), []Filter{{
+		Name: "FlateDecode", Predictor: 11, Colors: 1, Columns: 3, BitsPerComponent: 8,
+	}}, 64, reserve)
+	if !errors.Is(err, wantErr) { t.Fatalf("decode error = %v, want predictor reservation error", err) }
+	if release != nil { t.Fatal("unexpected final-buffer release on error") }
+	if calls != 2 { t.Fatalf("reservation calls = %d, want 2", calls) }
+	if used != 0 { t.Fatalf("reserved after predictor reservation failure = %d, want 0", used) }
+}

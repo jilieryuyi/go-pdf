@@ -2038,3 +2038,10 @@ lease to its caller. The caller must release it when the returned bytes are no
 longer live. Image XObject conversion uses this API so packed samples remain
 accounted from before allocation until RGBA conversion completes; the legacy
 DecodeWithBudget API retains its original release-before-return behavior.
+
+
+Predictor-stage decoded buffers follow the same lease ownership rules as filter
+outputs. The predictor output reservation is acquired before allocating the
+second buffer while the filter output remains live; on success the predictor
+lease is transferred with the final slice, and on reservation or decode failure
+the still-live filter lease is released during error cleanup.
