@@ -387,7 +387,7 @@ func TestValidateXRefFreeList(t *testing.T) {
 
 func TestParseXRefAtRejectsObjectOffsetsOutsideFile(t *testing.T) {
 	t.Run("classic table", func(t *testing.T) {
-		data := []byte("xref\\n0 2\\n0000000000 65535 f\\n9999999999 00000 n\\ntrailer << /Size 2 >>\\n")
+		data := []byte("xref\n0 2\n0000000000 65535 f\n9999999999 00000 n\ntrailer << /Size 2 >>\n")
 		_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
 		if err == nil || !strings.Contains(err.Error(), "xref object 1 offset 9999999999") {
 			t.Fatalf("classic xref error = %v, want out-of-file object offset", err)
@@ -396,9 +396,9 @@ func TestParseXRefAtRejectsObjectOffsetsOutsideFile(t *testing.T) {
 
 	t.Run("xref stream", func(t *testing.T) {
 		record := []byte{1, 0, 0, 0x3b, 0x9a, 0xca, 0xff, 0, 0}
-		stream := fmt.Sprintf("1 0 obj\\n<< /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >>\\nstream\\n", len(record))
+		stream := fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(record))
 		data := append([]byte(stream), record...)
-		data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+		data = append(data, []byte("\nendstream\nendobj\n")...)
 		_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
 		if err == nil || !strings.Contains(err.Error(), "xref object 1 offset") {
 			t.Fatalf("xref stream error = %v, want out-of-file object offset", err)
