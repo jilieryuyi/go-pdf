@@ -351,21 +351,28 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		return nil, 0, budgetErr, func() {}
 	}
 	var releaseExternal func()
-	if r.opts.ReserveReadBytes != nil {
-		releaseExternal, budgetErr = r.opts.ReserveReadBytes(size)
-		if budgetErr != nil {
-			r.readBudget.release(size)
-			if slotAcquired { <-r.readSlots }
-			return nil, 0, budgetErr, func() {}
-		}
-	}
 	var once sync.Once
 	release := func() {
 		once.Do(func() {
+			// Always return resolver-owned capacity, even if a parent release
+			// callback panics. The panic remains visible to the caller.
+			defer func() {
+				r.readBudget.release(size)
+				if slotAcquired { <-r.readSlots }
+			}()
 			if releaseExternal != nil { releaseExternal() }
-			r.readBudget.release(size)
-			if slotAcquired { <-r.readSlots }
 		})
+	}
+	completed := false
+	defer func() {
+		if !completed { release() }
+	}()
+	if r.opts.ReserveReadBytes != nil {
+		releaseExternal, budgetErr = r.opts.ReserveReadBytes(size)
+		if budgetErr != nil {
+			release()
+			return nil, 0, budgetErr, func() {}
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		release()
@@ -373,6 +380,7 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	}
 	data := make([]byte, int(size))
 	n, err := r.source.ReadAt(data, offset)
+	completed = true
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, n, ctxErr, release
 	}
@@ -805,6 +813,26 @@ retry:
 	r.decodedObjectStreams[key] = call
 	r.mu.Unlock()
 
+	completed := false
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			// A panic from a parent reservation callback must not strand the
+			// published call or its waiters. Publish failure before re-panicking.
+			r.mu.Lock()
+			if current := r.decodedObjectStreams[key]; current == call {
+				call.err = fmt.Errorf("object stream %d decode panicked: %v", key.ObjectNumber, recovered)
+				delete(r.decodedObjectStreams, key)
+				close(call.done)
+			}
+			r.mu.Unlock()
+			func() {
+				defer func() { _ = recover() }()
+				r.releaseDecodedObjectStream(key, call)
+			}()
+			panic(recovered)
+		}
+	}()
+
 	reservation := r.opts.MaxDecodedObjectStreamBytes
 	if err := r.decodedObjectStreamBudget.acquire(ctx, reservation); err != nil {
 		call.err = err
@@ -830,6 +858,7 @@ retry:
 		delete(r.decodedObjectStreams, key)
 	}
 	r.mu.Unlock()
+	completed = true
 	if call.err != nil {
 		r.releaseDecodedObjectStream(key, call)
 		return nil, func(){}, call.err
@@ -850,14 +879,21 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 	r.mu.Lock()
 	call.refs--
 	last := call.refs == 0
+	var releaseExternal func()
 	if last && r.decodedObjectStreams[key] == call { delete(r.decodedObjectStreams, key) }
-	r.mu.Unlock()
 	if last && call.reserved {
 		call.reserved = false
-		if call.releaseExternal != nil {
-			call.releaseExternal()
-			call.releaseExternal = nil
-		}
+		releaseExternal = call.releaseExternal
+		call.releaseExternal = nil
+	}
+	r.mu.Unlock()
+	if last && releaseExternal != nil {
+		// The parent callback runs outside the mutex, but its panic must not
+		// leak the resolver's own aggregate decoded-byte reservation.
+		defer r.decodedObjectStreamBudget.release(r.opts.MaxDecodedObjectStreamBytes)
+		releaseExternal()
+	} else if last && call.reserved == false {
+		// The reservation may have been acquired without a parent callback.
 		r.decodedObjectStreamBudget.release(r.opts.MaxDecodedObjectStreamBytes)
 	}
 }
