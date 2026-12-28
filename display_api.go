@@ -417,10 +417,17 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				if len(stack) == 0 {
 					return wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state stack underflow at byte %d", op.Offset))
 				}
-				active = stack[len(stack)-1]
-				activeClipSegments = stackClipSegments[len(stackClipSegments)-1]
-				stack = stack[:len(stack)-1]
-				stackClipSegments = stackClipSegments[:len(stackClipSegments)-1]
+				last := len(stack) - 1
+				active = stack[last]
+				activeClipSegments = stackClipSegments[last]
+				// The saved snapshot is no longer retained after Q restores it.
+				// Release its budget charge and clear the backing-array slot so
+				// the deep-copied contours can be reclaimed by the garbage collector.
+				retainedClipSegments -= stackClipSegments[last]
+				stack[last] = nil
+				stackClipSegments[last] = 0
+				stack = stack[:last]
+				stackClipSegments = stackClipSegments[:last]
 			}
 			opIndex++
 		}
