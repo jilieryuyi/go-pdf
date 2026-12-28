@@ -4,7 +4,8 @@
 - Perform restoration in DeviceGray, DeviceRGB, and DeviceCMYK component space before final RGBA8 quantization; do not reconstruct colors from already-quantized output pixels.
 - Support packed 1/2/4/8/16-bit parent samples and preserve the existing bounded sample buffers and cancellation checks.
 - For zero alpha, emit deterministic black RGB with zero alpha and never divide by zero; clamp restored components to the normalized device-component range.
-- Add end-to-end coverage for Gray, RGB, CMYK, 16-bit RGB, and zero-alpha behavior.
+- Add end-to-end coverage for Gray, RGB, CMYK, 16-bit RGB, zero-alpha behavior, parent `/Decode` reversal, and multi-pixel sample offsets.
+- Keep the restoration allocation-free per pixel: reuse the already-decoded parent sample buffer and pre-parse the parent `/Decode` array once.
 - Status: implementation and regression tests committed; Go execution is pending a healthy local toolchain/cache.
 
 ### 413. Validate soft-mask Matte metadata before compositing support (completed)
