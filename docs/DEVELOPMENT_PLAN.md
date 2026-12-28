@@ -5475,5 +5475,6 @@ No source implementation is considered integrated merely because it appears in t
 - Compose caller CTM and Form `/Matrix` before Form-local `cm` operators; preserve local text coordinates and transformed device positions.
 - Preserve page TracePageText behavior and graphics-state style attachment.
 - Add regressions for Form-local simple-font glyph decoding, advances, caller transform composition, default glyph stroke state, foreign-Document rejection, and non-finite transforms.
+- Correct the nested Form clip regression to inspect flattened `display.ClipRegion.Contours` and repair double-escaped newline sequences in the affected PDF fixtures.
 - Scope: this batch adds direct Form glyph tracing; recursive nested Form glyph expansion and unified DisplayList text emission remain follow-up tasks.
 - Status: source, tests, README, and architecture notes committed; Go runtime verification pending.
