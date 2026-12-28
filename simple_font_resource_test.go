@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/jilieryuyi/go-pdf/internal/font"
 )
@@ -470,5 +471,45 @@ func TestSimpleFontAPIsRejectNilDocument(t *testing.T) {
 	}
 	if _, err := doc.FormSimpleFontContext(context.Background(), form, "F1", PageSimpleFontOptions{}); !IsCode(err, ErrInvalidInput) {
 		t.Fatalf("FormSimpleFontContext error = %v, want ErrInvalidInput", err)
+	}
+}
+
+
+func TestDocumentCloseRejectsQueuedSimpleFontResolution(t *testing.T) {
+	data := simpleFontPagePDF("TrueType", "")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+		Limits: Limits{MaxConcurrentTasks: 1},
+	})
+	if err != nil { t.Fatal(err) }
+
+	release, err := doc.Budget().AcquireTask(context.Background())
+	if err != nil { t.Fatal(err) }
+	fontDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := doc.PageSimpleFontContext(context.Background(), 0, "FSimple", PageSimpleFontOptions{})
+		fontDone <- resolveErr
+	}()
+	time.Sleep(20 * time.Millisecond)
+
+	closeDone := make(chan error, 1)
+	go func() { closeDone <- doc.Close() }()
+	select {
+	case closeErr := <-closeDone:
+		if closeErr != nil { t.Fatalf("Document.Close: %v", closeErr) }
+	case <-time.After(time.Second):
+		release()
+		t.Fatal("Document.Close blocked behind a simple-font task waiting for admission")
+	}
+	release()
+	select {
+	case resolveErr := <-fontDone:
+		if !IsCode(resolveErr, ErrClosed) {
+			t.Fatalf("queued PageSimpleFontContext error = %v, want ErrClosed", resolveErr)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("queued simple-font resolution did not finish after task slot release")
+	}
+	if got := doc.Budget().ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after close and queued font resolution = %d, want 0", got)
 	}
 }

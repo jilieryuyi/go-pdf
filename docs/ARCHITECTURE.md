@@ -2462,3 +2462,12 @@ used by the standalone Form invocation tracer after its owner Document closes.
 Operations that resolve Form-local font resources remain Document-bound and
 must return ErrClosed after Close. Page and Form simple-font lookup now also
 reject nil Document receivers before accessing the task budget or lock.
+
+### Close ordering for budget-admitted resource operations
+
+Document resource operations acquire a bounded task slot before taking the
+Document read lock. A caller queued for a task slot therefore does not pin the
+Document lock: Close can mark the handle closed and release the underlying
+object resources. When the queued operation is later admitted, it must recheck
+the closed state under the Document lock and return ErrClosed. The simple-font
+regression test covers this ordering and verifies that the task slot is released.

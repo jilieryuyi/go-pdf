@@ -1,3 +1,12 @@
+### 440. Verify Close ordering for queued simple-font resolution
+
+- Saturate a one-slot Document task budget and queue a page simple-font lookup.
+- Verify Document.Close completes without waiting for the queued operation.
+- Release the held slot and verify the queued lookup observes ErrClosed and releases its slot.
+- Synchronize the lock-order/lifecycle contract in architecture documentation.
+- Status: regression test and documentation committed; runtime Go verification is pending in a Go-enabled checkout.
+
+
 ### 439. Define Form snapshot lifetime and harden simple-font receivers
 
 - Add nil-Document validation to page- and Form-scoped simple-font APIs, including Context variants.
