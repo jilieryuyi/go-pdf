@@ -749,3 +749,30 @@ func TestApplyImageColorKeyMaskRejectsMalformedRanges(t *testing.T) {
 		})
 	}
 }
+
+
+func TestDecodePageImageXObjectColorKeyMask(t *testing.T) {
+	payload := []byte{0x12, 0x80, 0xf0}
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask [18 18 128 128 240 240]", payload)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(decoded.Pixels, []byte{0x12, 0x80, 0xf0, 0}) {
+		t.Fatalf("color-key masked pixels = %v, want transparent source color", decoded.Pixels)
+	}
+}
+
+func TestDecodePageImageXObjectColorKeyMaskKeepsNonmatchingPixels(t *testing.T) {
+	payload := []byte{0x12, 0x80, 0xf0}
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask [0 0 0 0 0 0]", payload)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	if decoded.Pixels[3] != 255 {
+		t.Fatalf("nonmatching pixel alpha = %d, want 255", decoded.Pixels[3])
+	}
+}
