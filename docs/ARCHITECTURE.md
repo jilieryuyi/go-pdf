@@ -2262,3 +2262,6 @@ Composite expansion checks both point and contour contributions against the rema
 
 
 For the first component of a composite glyph, expansion transfers the freshly allocated child point and contour-end buffers to the parent result and applies its XY transform in place. This avoids allocating and copying a second full-size outline buffer at each recursive level. Later components continue to append because point attachment may depend on points already assembled in the parent. The donated child result is not retained or cached, so in-place mutation does not affect another consumer.
+
+
+Composite component assembly reserves the complete point and contour-end contribution before writing a component. The integer and precise append paths use slices.Grow once per component, extend to the final length, and fill the reserved range directly. Existing point and contour budget checks still run before reservation.
