@@ -2298,3 +2298,11 @@ at their offsets; a `Q` restore therefore removes clips introduced inside the
 saved graphics state without replaying the preceding Form stream for every
 invocation. Snapshot ownership and the existing flattened/command clip budget
 remain unchanged.
+
+
+Form clip-state replay also caps the tracker-owned active and saved `q` snapshots
+at 65,536 path segments. The tracker preflights each `q` clone and each newly
+activated clipping path before allocation, and releases the discarded active
+geometry from its retained charge when `Q` restores a saved state. This bounds
+nested graphics-state snapshots independently of the later flattened display
+clip budget.
