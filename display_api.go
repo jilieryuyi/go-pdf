@@ -201,13 +201,8 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, err }
 	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{})
 	if err != nil { return nil, err }
-	forms, err := d.BuildPageFormPathDisplayList(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
+	forms, err := d.BuildPageFormPathDisplayListForDisplay(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
 	if err != nil { return nil, err }
-	page, err := d.Page(pageIndex)
-	if err != nil { return nil, err }
-	formTransform, err := page.UserToDisplayMatrixChecked()
-	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
-	for i := range forms.Commands { forms.Commands[i].Transform = formTransform }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images)
