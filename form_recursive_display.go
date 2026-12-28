@@ -68,6 +68,8 @@ func formBBoxPathClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion
 // pathClipStateTracker incrementally replays one Form's graphics-state and
 // clipping events. Callers visit Do operators in content order, so each
 // operation and paint event is consumed at most once per Form.
+const pathClipTrackerGeometryBudget = 1 << 16
+
 type pathClipStateTracker struct {
 	operations []ContentOperation
 	paints []PathPaint
@@ -76,8 +78,20 @@ type pathClipStateTracker struct {
 	maxDepth int
 	active []PathClipRegion
 	stack [][]PathClipRegion
+	retainedSegments int
 	lastOffset int
 	hasOffset bool
+}
+
+func pathClipRegionSegmentCount(regions []PathClipRegion) (int, bool) {
+	total := 0
+	for _, region := range regions {
+		if len(region.Segments) > pathClipTrackerGeometryBudget-total {
+			return 0, false
+		}
+		total += len(region.Segments)
+	}
+	return total, true
 }
 
 func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion) (*pathClipStateTracker, error) {
@@ -87,12 +101,17 @@ func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, 
 	if maxDepth < 0 {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("graphics-state depth cannot be negative"))
 	}
+	initialSegments, fits := pathClipRegionSegmentCount(initial)
+	if !fits {
+		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("initial clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget))
+	}
 	return &pathClipStateTracker{
 		operations: operations,
 		paints: paints,
 		maxDepth: maxDepth,
 		active: cloneClipRegions(initial),
 		stack: make([][]PathClipRegion, 0),
+		retainedSegments: initialSegments,
 	}, nil
 }
 
@@ -115,17 +134,29 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 			if len(tracker.stack) >= tracker.maxDepth {
 				return nil, pathError(operation, fmt.Sprintf("graphics-state stack exceeds limit %d", tracker.maxDepth))
 			}
+			activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+			if !fits || activeSegments > pathClipTrackerGeometryBudget-tracker.retainedSegments {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("saved clipping snapshots exceed segment budget %d at byte %d", pathClipTrackerGeometryBudget, operation.Offset))
+			}
 			tracker.stack = append(tracker.stack, cloneClipRegions(tracker.active))
+			tracker.retainedSegments += activeSegments
 		case "Q":
 			if len(tracker.stack) == 0 {
 				return nil, pathError(operation, "graphics-state stack underflow")
 			}
+			activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+			if !fits { return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget)) }
+			tracker.retainedSegments -= activeSegments
 			tracker.active = tracker.stack[len(tracker.stack)-1]
 			tracker.stack = tracker.stack[:len(tracker.stack)-1]
 		}
 		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset <= operation.Offset {
 			paint := tracker.paints[tracker.paintIndex]
 			if paint.Offset == operation.Offset && paint.Clip {
+				if len(paint.Segments) > pathClipTrackerGeometryBudget-tracker.retainedSegments {
+					return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, operation.Offset))
+				}
+				tracker.retainedSegments += len(paint.Segments)
 				tracker.active = append(tracker.active, PathClipRegion{
 					Segments: append([]PathSegment(nil), paint.Segments...),
 					EvenOdd: paint.ClipEvenOdd,
