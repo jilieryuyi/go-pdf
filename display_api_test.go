@@ -473,6 +473,41 @@ func TestBuildFormTextDisplayListAcceptsEmptyFormAndValidatesOwnership(t *testin
 	}
 }
 
+func TestBuildFormTextDisplayListPreservesInvisibleGlyphAndBBoxClip(t *testing.T) {
+	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
+	payload := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >>",
+		payload, fontObject)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	form, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+
+	caller := geometry.Matrix{A: 2, D: 3, E: 10, F: 20}
+	list, err := doc.BuildFormTextDisplayList(form, caller, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 128)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 1 { t.Fatalf("Form text command count = %d, want 1", list.Len()) }
+	command := list.Commands[0]
+	if command.Kind != display.KindText || command.Glyph == nil || command.Glyph.RenderingMode != 3 {
+		t.Fatalf("unexpected invisible Form glyph command: %+v", command)
+	}
+	if len(command.Glyph.ActiveClips) != 1 {
+		t.Fatalf("Form BBox clip count = %d, want 1", len(command.Glyph.ActiveClips))
+	}
+	clip := command.Glyph.ActiveClips[0]
+	if len(clip.Contours) != 1 || len(clip.Contours[0].Points) != 4 {
+		t.Fatalf("Form BBox clip geometry = %+v", clip)
+	}
+	want := []geometry.Point{{X: 10, Y: 20}, {X: 50, Y: 20}, {X: 50, Y: 80}, {X: 10, Y: 80}}
+	for i, point := range want {
+		if clip.Contours[0].Points[i] != point {
+			t.Fatalf("Form BBox clip point %d = %#v, want %#v", i, clip.Contours[0].Points[i], point)
+		}
+	}
+}
+
 func TestAppendInvisibleTextCommandPreservesSimpleFontMetadata(t *testing.T) {
 	event := TextGlyphEvent{
 		FontResource: "FSimple", HasSimpleGlyph: true,
