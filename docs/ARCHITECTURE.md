@@ -2235,3 +2235,14 @@ including standalone text DisplayList construction and focused unit tests, pass
 these arguments explicitly. Tests that model page clipping supply a
 `PathPaint` clip event rather than relying on a visible path command to mutate
 clip state; clip-only paths are not necessarily emitted as paint commands.
+
+
+### Form path paint filtering and cancellation checkpoints
+
+Recursive Form path DisplayLists omit paths whose only effect is to establish a
+clipping region; the clip remains in the active graphics state inherited by
+subsequent nested invocations. Tests therefore count only painted child paths
+and separately inspect their inherited clip stacks. Form image traversal
+checks cancellation after non-context-aware path and invocation tracing; tests
+pin the cancellation result and the current Err-check checkpoint counts so
+future traversal changes cannot silently weaken cancellation handling.
