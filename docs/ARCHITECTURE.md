@@ -2825,3 +2825,13 @@ for DEFLATE framing overhead. A smaller caller-supplied `MaxStreamBytes`
 remains authoritative. This limit is applied by the indirect-object parser
 before it materializes the stream payload, independently of the decoded-byte
 budget enforced by the XRef stream filter decoder.
+
+
+### Strict XRef FlateDecode stream termination
+
+XRef `/FlateDecode` processing consumes the bounded decoded reader through
+EOF, which causes the zlib implementation to validate the stream checksum.
+The decoder is then explicitly closed, and the underlying `bytes.Reader` is
+checked for unread bytes. Any payload after the one supported zlib stream is
+rejected rather than silently ignored. Decode/read errors take precedence over
+close and trailing-data diagnostics.
