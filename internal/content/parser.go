@@ -130,9 +130,9 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 	case syntax.TokenNumber:
 		return syntax.Number(token.Number), nil
 	case syntax.TokenName:
-		return syntax.Name(append([]byte(nil), token.Bytes...)), nil
+		return syntax.Name(token.Bytes), nil
 	case syntax.TokenLiteralString, syntax.TokenHexString:
-		return syntax.String(append([]byte(nil), token.Bytes...)), nil
+		return syntax.String(token.Bytes), nil
 	case syntax.TokenKeyword:
 		switch string(token.Raw) {
 		case "true": return syntax.Boolean(true), nil
