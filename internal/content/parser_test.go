@@ -64,6 +64,17 @@ func TestParseInlineImageIDSeparatorFilterExceptions(t *testing.T) {
 	}
 }
 
+func TestParseInlineImageASCIIHexPayloadDoesNotUseTokenBudget(t *testing.T) {
+	payload := bytes.Repeat([]byte("A"), 32)
+	input := append([]byte("BI /F /AHx ID"), payload...)
+	input = append(input, []byte(" EI")...)
+	operations, err := Parse(input, Options{MaxTokenBytes: 8, MaxInlineImageBytes: 64})
+	if err != nil { t.Fatalf("Parse large ASCIIHex payload: %v", err) }
+	if len(operations) != 1 || !bytes.Equal(operations[0].InlineImageData, payload) {
+		t.Fatalf("operations = %#v; expected one inline image with %d payload bytes", operations, len(payload))
+	}
+}
+
 func TestParseInlineImagePreservesBinaryAndResumesOperators(t *testing.T) {
 	input := append([]byte("q BI /W 2 /H 1 /BPC 8 /CS /RGB ID\r\n"), []byte{0x00, 0xff, 'E', 'I', 'x', 0x80}...)
 	input = append(input, []byte("\r\nEI Q")...)
