@@ -241,8 +241,8 @@ func (r sparseXRefReaderAt) ReadAt(p []byte, off int64) (int, error) {
 
 func TestParseXRefChainPreservesPrevOffsetAboveFloat64Precision(t *testing.T) {
 	const previousOffset uint64 = 9007199254740993
-	newest := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 /Prev 9007199254740993 >>\\n")
-	previous := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n")
+	newest := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 9007199254740993 >>\n")
+	previous := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
 	size := int64(previousOffset) + int64(len(previous))
 	reader := sparseXRefReaderAt{
 		0: newest,
@@ -259,11 +259,11 @@ func TestParseXRefChainPreservesPrevOffsetAboveFloat64Precision(t *testing.T) {
 
 func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T) {
 	const supplementOffset uint64 = 9007199254740993
-	classic := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 2 /XRefStm 9007199254740993 >>\\n")
+	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /XRefStm 9007199254740993 >>\n")
 	records := []byte{1, 0, 0, 0, 42, 0, 0}
-	supplement := []byte(fmt.Sprintf("3 0 obj\\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\\nstream\\n", len(records)))
+	supplement := []byte(fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n", len(records)))
 	supplement = append(supplement, records...)
-	supplement = append(supplement, []byte("\\nendstream\\nendobj")...)
+	supplement = append(supplement, []byte("\nendstream\nendobj")...)
 	size := int64(supplementOffset) + int64(len(supplement))
 	reader := sparseXRefReaderAt{
 		0: classic,
