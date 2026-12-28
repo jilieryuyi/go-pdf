@@ -18,6 +18,35 @@ func TestLocateStartXRef(t *testing.T) {
 	if got != uint64(xrefOffset) { t.Fatalf("startxref = %d, want %d", got, xrefOffset) }
 }
 
+func TestLocateStartXRefRejectsEmbeddedAndMalformedKeywords(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		data string
+	}{
+		{name: "embedded in token", data: "xstartxref\n0\n%%EOF\n"},
+		{name: "missing separator", data: "startxref0\n%%EOF\n"},
+		{name: "inside comment", data: "% startxref\n0\n%%EOF\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := LocateStartXRef(strings.NewReader(tc.data), int64(len(tc.data)), 1024); err == nil {
+				t.Fatalf("accepted malformed startxref marker in %q", tc.data)
+			}
+		})
+	}
+}
+
+func TestLocateStartXRefSkipsTrailingCommentDecoy(t *testing.T) {
+	const expected = 12
+	data := fmt.Sprintf("%%PDF-1.7\nstartxref\n%d\n%%%%EOF\n%% trailing comment mentions startxref\n999\n%%%%EOF\n", expected)
+	got, err := LocateStartXRef(strings.NewReader(data), int64(len(data)), 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != expected {
+		t.Fatalf("startxref = %d, want %d", got, expected)
+	}
+}
+
 func TestParseXRefAtAndPrevChain(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
