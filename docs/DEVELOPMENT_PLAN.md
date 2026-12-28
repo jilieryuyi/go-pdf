@@ -1,3 +1,10 @@
+### 422. Exercise explicit stencil-mask filters and budgets
+
+- Add a FlateDecode regression proving compressed one-bit `/Mask` streams decode and composite correctly.
+- Add a separate encoded-byte budget regression proving the mask stream is bounded independently of the parent image payload.
+- Correct PDF fixture newline escaping and verify the committed test source by reading it back.
+- Status: tests committed and source re-read; Go execution remains blocked by the previously reported incomplete Windows Go SDK.
+
 ### 421. Validate stencil mask decode polarity strictly
 
 - Restrict explicit one-bit image-mask `/Decode` to the PDF-defined `[0 1]` and `[1 0]` mappings.
