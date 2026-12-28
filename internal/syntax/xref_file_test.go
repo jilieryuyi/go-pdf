@@ -776,14 +776,14 @@ func TestParseXRefChainRequiresSizeInEveryRevision(t *testing.T) {
 		{name: "older revision missing Size", olderHasSize: false, newerHasSize: true, wantRevision: "older"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			prefix := []byte("%PDF-1.7\\n")
+			prefix := []byte("%PDF-1.7\n")
 			oldOffset := len(prefix)
 			oldTrailer := "trailer <<"
 			if tc.olderHasSize {
 				oldTrailer += " /Size 1"
 			}
-			oldTrailer += " >>\\n"
-			old := "xref\\n0 1\\n0000000000 65535 f\\n" + oldTrailer
+			oldTrailer += " >>\n"
+			old := "xref\n0 1\n0000000000 65535 f\n" + oldTrailer
 			data := append(prefix, []byte(old)...)
 
 			newOffset := len(data)
@@ -791,8 +791,8 @@ func TestParseXRefChainRequiresSizeInEveryRevision(t *testing.T) {
 			if tc.newerHasSize {
 				newTrailer += " /Size 1"
 			}
-			newTrailer += fmt.Sprintf(" /Prev %d >>\\n", oldOffset)
-			newer := "xref\\n0 1\\n0000000000 65535 f\\n" + newTrailer
+			newTrailer += fmt.Sprintf(" /Prev %d >>\n", oldOffset)
+			newer := "xref\n0 1\n0000000000 65535 f\n" + newTrailer
 			data = append(data, []byte(newer)...)
 
 			_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{})
