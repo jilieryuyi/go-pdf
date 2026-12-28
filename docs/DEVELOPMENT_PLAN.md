@@ -42785,3 +42785,10 @@ and accepted values on LZW streams.
 - Preserve ParseXRefTable compatibility for callers that intentionally parse isolated partial classic-table fragments.
 - Add regressions for a missing /Size in both the newest and an older revision, and document the boundary between partial-section parsing and complete-chain parsing.
 - Status: implementation, regression tests, architecture note, and plan entry committed to the review branch; Go 1.26 runtime verification pending.
+### 513. Require exact structural starts for file-level XRef offsets
+
+- Require `ParseXRefAt` offsets (used by `startxref` and `/Prev`) to identify the first byte of the classic `xref` keyword or XRef-stream indirect-object header; reject offsets that land in preceding whitespace or comments.
+- Apply the same exact-start rule to hybrid trailer `/XRefStm` offsets, rather than accepting a stream object found later in the supplied byte window.
+- Preserve standalone `ParseXRefTable` and `ParseXRefStream` compatibility with leading whitespace in caller-provided slices.
+- Add regressions for classic tables, XRef streams, and hybrid supplements whose supplied offsets point before their structural starts; retain successful exact-offset coverage.
+- Status: implementation, regression tests, and architecture documentation committed to the review branch; Go runtime verification required.
