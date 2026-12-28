@@ -41650,3 +41650,10 @@ and accepted values on LZW streams.
 - Pin the invalid first-component point-attachment case, where no parent point exists to anchor placement.
 - Compare in-place results against the compatibility placement helpers.
 - Status: regression tests committed; Go runtime verification pending.
+
+### 409. Fix retained-geometry test fixture scope
+
+- Define the triangle contour fixture inside `TestDisplayListRetainedGeometrySegmentCount`, where it is consumed by the glyph clip and path commands.
+- Keep the separate fixture in the following aggregate-budget test local to that test; no test relies on another function's local variables.
+- Preserve the expected retained segment count and all production behavior.
+- Status: compile-time fixture-scope correction committed; Go runtime verification remains pending because this GitHub editing session does not execute the repository's Go toolchain.

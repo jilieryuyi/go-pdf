@@ -770,6 +770,9 @@ func TestFormBBoxSnapshotBudgetFits(t *testing.T) {
 }
 
 func TestDisplayListRetainedGeometrySegmentCount(t *testing.T) {
+	triangle := []display.Contour{{Points: []geometry.Point{
+		{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1},
+	}, Closed: true}}
 	list := &display.List{Commands: []display.Command{
 		{Kind: display.KindText, Glyph: &display.Glyph{Segments: make([]display.GlyphSegment, 3), ActiveClips: []display.ClipRegion{{Contours: cloneDisplayContours(triangle)}}}},
 		{Kind: display.KindPath, Path: &display.Path{Contours: cloneDisplayContours(triangle)}},
