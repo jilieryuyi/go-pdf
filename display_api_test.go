@@ -948,6 +948,19 @@ func TestConsumeTextDisplayGeometryBudgetAggregatesGlyphAndClipGeometry(t *testi
 	}
 }
 
+func TestConsumeFormTextClipSnapshotBudgetIncludesActiveWorkingCopies(t *testing.T) {
+	used, err := consumeFormTextClipSnapshotBudget(2, 1, 2, 1, 6)
+	if err != nil || used != 2 {
+		t.Fatalf("working + emitted + added clip budget = (%d, %v), want (2, nil)", used, err)
+	}
+	if _, err := consumeFormTextClipSnapshotBudget(2, 1, 2, 2, 6); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("working clip snapshot one-over budget error = %v, want ErrResourceLimit", err)
+	}
+	if _, err := consumeFormTextClipSnapshotBudget(0, 0, -1, 0, 10); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative working clip count error = %v, want ErrInvalidInput", err)
+	}
+}
+
 func TestFormTextCommandRetainedClipSegmentCountIncludesNestedSnapshots(t *testing.T) {
 	triangle := []display.Contour{{Points: []geometry.Point{
 		{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1},
