@@ -132,6 +132,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 				// the page-level invocation offset for cross-stream merging;
 				// stable append order retains the Form's internal paint order.
 				command.ContentOffset = rootOffset
+				command.PreserveActiveClips = true
 				out.Append(command)
 				continue
 			}
