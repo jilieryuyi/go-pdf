@@ -948,6 +948,26 @@ func TestConsumeTextDisplayGeometryBudgetAggregatesGlyphAndClipGeometry(t *testi
 	}
 }
 
+func TestFormTextCommandRetainedClipSegmentCountIncludesNestedSnapshots(t *testing.T) {
+	triangle := []display.Contour{{Points: []geometry.Point{
+		{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1},
+	}, Closed: true}}
+	active := []display.ClipRegion{{Contours: cloneDisplayContours(triangle)}}
+	glyphCommand := display.Command{Kind: display.KindText, Glyph: &display.Glyph{ActiveClips: active}}
+	if got := formTextCommandRetainedClipSegmentCount(glyphCommand); got != 3 {
+		t.Fatalf("glyph command retained clip segments = %d, want 3", got)
+	}
+	textClipCommand := display.Command{Kind: display.KindPath, Path: &display.Path{
+		TextClip: true, Contours: cloneDisplayContours(triangle),
+		ActiveClips: []display.ClipRegion{{
+			Contours: cloneDisplayContours(triangle),
+		}},
+	}}
+	if got := formTextCommandRetainedClipSegmentCount(textClipCommand); got != 6 {
+		t.Fatalf("text clip command retained segments = %d, want 6 (path + active snapshot)", got)
+	}
+}
+
 func TestConsumeFormGlyphSegmentBudgetSharesLimitAcrossNestedForms(t *testing.T) {
 	used, err := consumeFormGlyphSegmentBudget(0, 3, 5)
 	if err != nil { t.Fatalf("first Form allocation: %v", err) }
