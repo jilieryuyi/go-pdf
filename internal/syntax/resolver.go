@@ -901,9 +901,11 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 	}
 	r.mu.Unlock()
 	if releaseBudget {
-		// The parent callback runs outside the mutex, but its panic must not
-		// leak the resolver's own aggregate decoded-byte reservation.
-		defer r.decodedObjectStreamBudget.release(r.opts.MaxDecodedObjectStreamBytes)
+		// Return resolver-owned capacity before invoking the parent callback.
+		// The callback may re-enter the resolver and start another decode for
+		// this key; retaining the local reservation until it returns could
+		// deadlock that re-entrant decode against the just-released lease.
+		r.decodedObjectStreamBudget.release(r.opts.MaxDecodedObjectStreamBytes)
 		if releaseExternal != nil {
 			releaseExternal()
 		}
