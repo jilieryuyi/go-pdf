@@ -3,7 +3,8 @@ package font
 import (
 	"encoding/binary"
 	"math"
-	"testing"\n\t"strings"
+	"testing"
+	"strings"
 )
 
 func TestExpandTrueTypeGlyphPrecisePreservesNestedFractions(t *testing.T) {
