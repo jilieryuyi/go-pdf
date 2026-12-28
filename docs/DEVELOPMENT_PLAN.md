@@ -1,3 +1,11 @@
+### 369. Recursive Form image cancellation precedence after resource work
+
+The recursive Form image builder now checks cancellation immediately after
+context-aware object resolution, Image XObject decoding, and Form stream
+parsing. Cancellation takes precedence over a concurrent parse/decode error,
+including both page-root and nested resource resolution. A focused unit test
+covers the error-precedence helper for canceled and live contexts.
+
 ### 368. Recursive Form image tracing cancellation precedence
 
 The recursive Form image DisplayList builder now rechecks the caller context

@@ -11,6 +11,21 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
+
+func TestFormImageContextErrorPrefersCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	parseErr := fmt.Errorf("synthetic parse failure")
+	if got := formImageContextError(ctx, parseErr); !errors.Is(got, context.Canceled) {
+		t.Fatalf("error = %v, want context.Canceled to take precedence", got)
+	}
+
+	ctx = context.Background()
+	if got := formImageContextError(ctx, parseErr); !errors.Is(got, parseErr) {
+		t.Fatalf("error = %v, want original parse error", got)
+	}
+}
+
 func TestBuildPageFormImageDisplayListResolvesScopedImageAndBBoxClip(t *testing.T) {
 	image := []byte{0x12, 0x80, 0xf0}
 	imageObject := bytes.NewBuffer(nil)

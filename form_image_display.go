@@ -15,7 +15,14 @@ import (
 // captured in page user space from outermost to innermost. Ordinary path
 // clipping operators inside Form streams are not yet included by this
 // image-only builder.
-func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
+func formImageContextError(ctx context.Context, err error) error {
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+	return err
+}
+
+// BuildPageFormImageDisplayListContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context"))
 	}
@@ -118,8 +125,11 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				return err
 			}
 			indirect, err := d.pdfState.objects.ResolveContext(ctx, childRef)
-			if err != nil {
-				return classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
+			if resolvedErr := formImageContextError(ctx, err); resolvedErr != nil {
+				if err != nil && resolvedErr == err {
+					return classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
+				}
+				return resolvedErr
 			}
 			stream, ok := indirect.Value.(syntax.Stream)
 			if !ok {
@@ -140,7 +150,12 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 					return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", err)
 				}
 				decoded, err := d.decodeImageXObjectStreamContext(ctx, stream, childRef, pageIndex, invocation.ResourceName, boundedImageOpts)
-				if err != nil { return err }
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return ctxErr
+				}
+				if err != nil {
+					return err
+				}
 				invocationPathClips, err := pathClipStateAtOffset(form.Operations, paths, invocation.Offset, contentOpts.MaxGraphicsStateDepth, formInitialClips)
 				if err != nil { return err }
 				activeClips, err := displayClipRegionsFromPathClips(invocationPathClips, 0.1, 1<<16)
@@ -168,6 +183,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				childOpts := contentOpts
 				childOpts.MaxDecodedBytes = remaining
 				child, err := d.parseFormXObjectValue(ctx, indirect.Value, form.resources, invocation.ResourceName, childOpts, "BuildPageFormImageDisplayList")
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return ctxErr
+				}
 				if err != nil {
 					return err
 				}
@@ -192,8 +210,11 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			return nil, err
 		}
 		indirect, err := d.pdfState.objects.ResolveContext(ctx, ref)
-		if err != nil {
-			return nil, classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
+		if resolvedErr := formImageContextError(ctx, err); resolvedErr != nil {
+			if err != nil && resolvedErr == err {
+				return nil, classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
+			}
+			return nil, resolvedErr
 		}
 		stream, ok := indirect.Value.(syntax.Stream)
 		if !ok {
@@ -217,6 +238,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			formOpts.MaxDecodedBytes = remaining
 		}
 		form, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, formOpts, "BuildPageFormImageDisplayList")
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
+		}
 		if err != nil {
 			return nil, err
 		}

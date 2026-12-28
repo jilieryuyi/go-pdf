@@ -2090,3 +2090,12 @@ Form-local path tracing, BBox clip conversion, and invocation tracing. These
 operations are synchronous and do not accept a context, so cancellation cannot
 interrupt them; the immediate post-phase checks ensure it is observed before
 their results are consumed or their errors are returned.
+
+
+### Recursive Form image cancellation after resource resolution and decoding
+
+After context-aware XObject resolution, image decoding, and Form stream parsing,
+the recursive image builder rechecks the caller context before consuming results
+or returning operation errors. If cancellation races with malformed input or a
+resource failure, the caller receives the context error rather than a misleading
+parse/decode classification.
