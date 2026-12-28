@@ -2866,3 +2866,14 @@ On 64-bit platforms, converting `math.MaxInt64` to `float64` rounds upward to
 2^63 when the configured byte ceiling is `MaxInt64`. The resolver explicitly
 rejects values at or above `float64(math.MaxInt64)` before handing the length to
 the stream parser, which performs its own source-window and platform-int checks.
+
+
+### Indirect Stream Length budget comparisons
+
+Resolved indirect `/Length` values are parsed as floating-point PDF numbers, but
+resource ceilings are integer byte budgets. After verifying that the numeric
+value is integral, non-negative, and below the `int64` conversion boundary, the
+resolver converts it to `int64` and compares it directly with `MaxObjectBytes`.
+Comparing `float64(length)` with `float64(limit)` is unsafe for limits above
+2^53 because conversion can round the configured limit upward and admit an
+out-of-budget stream length.
