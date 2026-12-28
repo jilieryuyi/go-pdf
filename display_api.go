@@ -263,7 +263,14 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				}
 			}
 		case display.KindImage:
-			command.ActiveClips = cloneDisplayClipRegions(active)
+			// Form image commands carry their enclosing Form /BBox clips
+			// before page-level clipping is replayed. Preserve that stack
+			// and prepend the page clips, just as for Form path commands.
+			var inheritedClips []display.ClipRegion
+			if command.PreserveActiveClips {
+				inheritedClips = cloneDisplayClipRegions(command.ActiveClips)
+			}
+			command.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
 		}
 	}
 	return nil
