@@ -910,6 +910,69 @@ func TestObjectResolverClosePreservesActiveDecodedObjectStreamLeases(t *testing.
 }
 
 
+func TestDecodedObjectStreamReleaseCallbackCanReenterSameKey(t *testing.T) {
+	var resolver *ObjectResolver
+	var reserveMu sync.Mutex
+	reserveCalls := 0
+	key := Reference{ObjectNumber: 19}
+	stream := Stream{Data: []byte("payload")}
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			reserveMu.Lock()
+			reserveCalls++
+			call := reserveCalls
+			reserveMu.Unlock()
+			if call != 1 {
+				return func() {}, nil
+			}
+			return func() {
+				// A parent release callback is allowed to re-enter the
+				// resolver. The previous lease must have returned its local
+				// budget before this same-key decode tries to reserve it.
+				_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+				if acquireErr != nil {
+					panic(acquireErr)
+				}
+				release()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatal(err)
+	}
+	released := make(chan struct{})
+	go func() {
+		release()
+		close(released)
+	}()
+	select {
+	case <-released:
+	case <-time.After(time.Second):
+		t.Fatal("same-key decode deadlocked in re-entrant release callback")
+	}
+
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded budget after re-entrant callback = %d, want 0", used)
+	}
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded calls after re-entrant callback = %d, want 0", remaining)
+	}
+}
+
+
 func TestNewObjectResolverDefaultsAggregateDecodedBudgetToPerStreamLimit(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
