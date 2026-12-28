@@ -113,7 +113,7 @@ func TestParseCountsDictionaryKeysAgainstTotalObjectBudget(t *testing.T) {
 		maxObjects int
 	}{
 		{name: "nested dictionary", input: "<< /A 1 >> DP", maxObjects: 2},
-		{name: "inline image dictionary", input: "BI /W 1 ID\nEI", maxObjects: 1},
+		{name: "inline image dictionary", input: "BI /W 1 ID\nEI", maxObjects: 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, err := Parse([]byte(tc.input), Options{MaxObjects: tc.maxObjects}); err == nil {
@@ -131,7 +131,7 @@ func TestParseAcceptsDictionaryAtExactTotalObjectBudget(t *testing.T) {
 	if len(operations) != 1 || operations[0].Name != "DP" {
 		t.Fatalf("operations = %#v", operations)
 	}
-	inline, err := Parse([]byte("BI /W 1 ID\nEI"), Options{MaxObjects: 2})
+	inline, err := Parse([]byte("BI /W 1 ID\nEI"), Options{MaxObjects: 3})
 	if err != nil {
 		t.Fatalf("inline image at exact object budget: %v", err)
 	}
