@@ -42440,11 +42440,19 @@ and accepted values on LZW streams.
 
 - Invoke one decoded-stream consumer's idempotent release closure concurrently from multiple goroutines while a second consumer still owns its lease.
 - Verify the shared reference count is decremented exactly once, the aggregate reservation remains held for the second consumer, and the final release returns the budget to zero.
-- Status: regression test committed; run race-enabled verification after the change.
+- Status: implementation, regression tests, and lifecycle documentation committed; full `go test ./... -json -timeout=300s` reported passing by the developer on 2026-12-28. Go 1.26 race/vet verification and hosted CI remain pending.
 
 
 ### 478. Preserve active decoded object-stream leases across Close
 
 - Acquire multiple consumer leases for one shared decoded object stream, then close the resolver while those consumers remain active.
 - Verify Close does not prematurely return the shared decoded-byte reservation, intermediate release retains the reservation, and the final consumer release returns the budget and removes the completed call.
-- Status: lifecycle regression test committed; race-enabled runtime verification remains pending.
+- Status: implementation, regression tests, and lifecycle documentation committed; full `go test ./... -json -timeout=300s` reported passing by the developer on 2026-12-28. Go 1.26 race/vet verification and hosted CI remain pending.
+
+
+### 479. Avoid re-entrant decoded lease release deadlock
+
+- Return the resolver-owned aggregate decoded-byte reservation before invoking the parent release callback.
+- Add a regression where the final parent release callback synchronously re-enters the resolver and decodes the same object-stream key.
+- Verify the re-entrant decode completes, its lease is released, and both local budget and in-flight map return to zero.
+- Status: production fix and regression test committed; runtime verification pending.
