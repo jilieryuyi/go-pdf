@@ -41625,3 +41625,12 @@ and accepted values on LZW streams.
 - Transfer freshly parsed composite instruction buffers into the returned glyph in both expansion modes.
 - Keep child point-count preflight ahead of point transformation and preserve component order/point attachment semantics.
 - Status: implementation committed; Go runtime verification pending.
+
+
+### 406. Reuse first-child buffers during composite glyph assembly
+
+- Transfer the first expanded component's point and contour-end slices into the parent result.
+- Apply the first component's XY transform in place, avoiding a second full-size point allocation and copy.
+- Retain append-based placement for subsequent components, including point attachment against already assembled parent points.
+- Cover integer and precise in-place transforms against the established placement implementations.
+- Status: implementation and regression tests committed; Go runtime verification pending.
