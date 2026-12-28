@@ -114,6 +114,13 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			return err
 		}
 		formInitialClips := append(cloneClipRegions(inherited), formBBox)
+		// Invocations are returned in content-stream order. Replay q/Q and
+		// completed W/W* paths once, rather than rescanning and cloning the
+		// entire Form clip history for every image or nested Form Do.
+		clipTracker, err := newPathClipStateTracker(form.Operations, paths, contentOpts.MaxGraphicsStateDepth, formInitialClips)
+		if err != nil {
+			return err
+		}
 		invocations, err := form.TraceInvocations(caller, contentOpts.MaxGraphicsStateDepth)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
@@ -161,7 +168,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				if err != nil {
 					return err
 				}
-				invocationPathClips, err := pathClipStateAtOffset(form.Operations, paths, invocation.Offset, contentOpts.MaxGraphicsStateDepth, formInitialClips)
+				invocationPathClips, err := clipTracker.SnapshotAt(invocation.Offset)
 				if err != nil { return err }
 				var activeClips []display.ClipRegion
 				clipSegments := 0
@@ -208,7 +215,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				if err != nil {
 					return err
 				}
-				invocationPathClips, err := pathClipStateAtOffset(form.Operations, paths, invocation.Offset, contentOpts.MaxGraphicsStateDepth, formInitialClips)
+				invocationPathClips, err := clipTracker.SnapshotAt(invocation.Offset)
 				if err != nil { return err }
 				if err := walk(child, childRef, invocation.CTM, invocationPathClips, depth+1, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset)); err != nil {
 					return err
