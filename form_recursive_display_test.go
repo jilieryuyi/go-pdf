@@ -111,10 +111,9 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
 
 func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *testing.T) {
 	payload := []byte("1 1 m 2 1 l 2 2 l f")
-	data := formXObjectPDFForTestWithChildObject(
+	data := formXObjectPDFForTest(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] >>",
 		payload,
-		nil,
 	)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
