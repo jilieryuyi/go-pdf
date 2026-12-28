@@ -258,7 +258,7 @@ func TestTraceFormTextUsesFormFontScopeAndCallerTransform(t *testing.T) {
 	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >>",
-		[]byte("2 w 1 J 2 j 4 M [2 3] 1 d BT /FForm 10 Tf 1 0 0 1 3 4 Tm (A) Tj ET"),
+		[]byte("q 2 w 1 J 2 j 4 M [2 3] 1 d BT /FForm 10 Tf 1 0 0 1 3 4 Tm (A) Tj ET Q BT /FForm 10 Tf 1 0 0 1 5 6 Tm (A) Tj ET"),
 		fontObject,
 	)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
@@ -270,7 +270,7 @@ func TestTraceFormTextUsesFormFontScopeAndCallerTransform(t *testing.T) {
 	caller := geometry.Matrix{A: 2, D: 3, E: 10, F: 20}
 	events, err := doc.TraceFormText(form, caller, PageTextOptions{})
 	if err != nil { t.Fatal(err) }
-	if len(events) != 1 { t.Fatalf("Form glyph count = %d, want 1", len(events)) }
+	if len(events) != 2 { t.Fatalf("Form glyph count = %d, want 2", len(events)) }
 	got := events[0]
 	if !got.HasSimpleGlyph || got.FontResource != "FForm" || got.SimpleGlyph.Code != 'A' ||
 		got.SimpleGlyph.Width != 625 {
@@ -285,6 +285,11 @@ func TestTraceFormTextUsesFormFontScopeAndCallerTransform(t *testing.T) {
 	if got.StrokeWidth != 2 || got.LineCap != 1 || got.LineJoin != 2 || got.MiterLimit != 4 ||
 		got.DashPhase != 1 || len(got.DashPattern) != 2 || got.DashPattern[0] != 2 || got.DashPattern[1] != 3 {
 		t.Fatalf("Form glyph graphics state = width %v cap %d join %d miter %v dash %v/%v", got.StrokeWidth, got.LineCap, got.LineJoin, got.MiterLimit, got.DashPattern, got.DashPhase)
+	}
+	restored := events[1]
+	if restored.StrokeWidth != 1 || restored.LineCap != 0 || restored.LineJoin != 0 || restored.MiterLimit != 10 ||
+		len(restored.DashPattern) != 0 || restored.DashPhase != 0 {
+		t.Fatalf("Form glyph state after Q = width %v cap %d join %d miter %v dash %v/%v", restored.StrokeWidth, restored.LineCap, restored.LineJoin, restored.MiterLimit, restored.DashPattern, restored.DashPhase)
 	}
 }
 
