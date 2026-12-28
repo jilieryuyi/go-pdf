@@ -42644,3 +42644,9 @@ and accepted values on LZW streams.
 - Correct XRef stream fixtures to use a nonzero indirect stream object number, a /Size that contains that object, and a valid free object-zero record (type 0, generation 65535) in the successful Flate and ParseXRefAt cases.
 - Keep negative cases for in-use object zero and free object zero with a generation below 65535; do not weaken production validation.
 - Status: test fixtures corrected and committed; local Go 1.26 test execution pending.
+
+### 495. Correct XRef stream self-entry fixture
+
+- Correct the `ParseXRefAtRecognizesXRefStream` fixture so object 1's type-1 entry stores the actual byte offset of `1 0 obj` and generation 0, matching the indirect-object header.
+- Preserve strict production validation; the previous fixture incorrectly encoded offset 0 and generation 9, causing the parser to report a validly rejected mismatch.
+- Status: regression fixture committed; local Go 1.26 execution pending.
