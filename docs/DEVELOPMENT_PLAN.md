@@ -1,3 +1,12 @@
+### 408. Support bounded color-key transparency for Image XObjects
+
+- Resolve direct or indirect /Mask color-key arrays with the image dictionary metadata.
+- Validate exactly two integer sample bounds per color component, including bit-depth bounds and ordered ranges.
+- Compare packed source samples before the /Decode transform and update the RGBA alpha channel in place, avoiding a second pixel buffer.
+- Add unit coverage for 8-bit RGB, packed 2-bit grayscale, malformed ranges, and end-to-end PDF decoding.
+- Explicit mask streams and /SMask remain unsupported and are reported explicitly.
+- Status: implementation and regression tests committed; local execution remains blocked by Windows Go standard-library/cache permission failures reported by the user.
+
 ### 407. Bound dash-pattern state and snapshots
 
 - Account for active dash entries, q-saved copies, and retained PathPaint stroke-style copies under one explicit ceiling.
