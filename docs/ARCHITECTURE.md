@@ -2500,3 +2500,12 @@ rather than cloning them again. This avoids a second allocation proportional
 to every name and string operand while preserving isolation from the original
 content-stream input. The converted values become the sole owners of those
 byte slices.
+
+### Content dictionary keys count toward parser object limits
+
+The content parser's document-wide object counter includes dictionary keys as
+well as dictionary values. This applies to both ordinary nested content
+dictionaries and inline-image dictionaries. Without charging keys, an input
+could create many distinct map entries while consuming only the budget for
+their values, weakening the intended bound on parser allocations. Key budget
+is charged before reading and constructing each corresponding value.
