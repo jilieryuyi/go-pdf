@@ -261,8 +261,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	}
 	formImages, err := d.BuildPageFormImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
 	if err != nil { return nil, err }
-	pageTransform := pageTransformForPaths
-	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, maxSegments, pageTransform)
+	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, maxSegments, pageTransformForPaths)
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
