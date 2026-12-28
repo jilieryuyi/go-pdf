@@ -1,3 +1,10 @@
+### 459. Apply the default object-stream member budget in resolver preflight
+
+- Normalize an unset or non-positive MaxObjectStreamObjects value to the same 100,000-member default used by the standalone object-stream parser.
+- Prevent valid compressed objects from being rejected because resolver metadata preflight compares /N against a zero budget.
+- Add a regression proving the resolver default and successful compressed-object resolution.
+- Status: implementation, regression test, and architecture documentation committed; Go runtime verification pending.
+
 ### 458. Require generation-zero object-stream containers
 
 - Reject type-2 xref entries whose referenced in-use /ObjStm container has a nonzero generation.
