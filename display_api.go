@@ -661,7 +661,7 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 			hasTextClipBounds = false
 		}
 	}
-	if err := applyCombinedClipState(list.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
+	if err := applyCombinedClipState(list.Commands, operations, nil, opts.Content.MaxGraphicsStateDepth, maxSegments); err != nil { return nil, err }
 	return list, nil
 }
 
