@@ -1,0 +1,56 @@
+package pdf
+
+import (
+ "context"
+ "fmt"
+ "github.com/jilieryuyi/go-pdf/geometry"
+ "github.com/jilieryuyi/go-pdf/internal/syntax"
+)
+
+type FormXObjectTreeInvocation struct {
+ ResourceName string
+ Subtype string
+ Offset int
+ Depth int
+ CTM geometry.Matrix
+}
+
+// TracePageXObjectTree recursively traces page XObjects through Form-local resource scopes.
+func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts ContentParseOptions, maxDepth, maxObjects int) ([]FormXObjectTreeInvocation, error) {
+ if ctx == nil { return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("nil context")) }
+ if maxDepth < 0 || maxObjects < 0 { return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("tree limits cannot be negative")) }
+ if maxDepth == 0 { maxDepth = 32 }; if maxObjects == 0 { maxObjects = 10000 }
+ roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts); if err != nil { return nil, err }
+ if err := ctx.Err(); err != nil { return nil, err }
+ d.mu.RLock(); defer d.mu.RUnlock()
+ if d.closed { return nil, &Error{Code:ErrClosed, Stage:"form", Op:"TracePageXObjectTree", Offset:-1, Object:-1, Page:pageIndex} }
+ if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("document was opened without OpenPDF")) }
+ if pageIndex < 0 || pageIndex >= len(d.pdfState.pageResources) { return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("page index %d out of range", pageIndex)) }
+ maxDecoded := opts.MaxDecodedBytes; if maxDecoded == 0 { maxDecoded = 64 << 20 }; if maxDecoded < 0 { return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("decoded-byte budget cannot be negative")) }
+ resources := d.pdfState.pageResources[pageIndex]; usedDecoded := int64(0); visited := make(map[syntax.Reference]bool); objectCount := 0
+ out := make([]FormXObjectTreeInvocation, 0, len(roots))
+ var walk func(syntax.Dictionary, string, int, int, geometry.Matrix, int) error
+ walk = func(scope syntax.Dictionary, name string, offset, depth int, ctm geometry.Matrix, formStackDepth int) error {
+  if err := ctx.Err(); err != nil { return err }
+  if depth > maxDepth { return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree depth exceeds limit %d", maxDepth)) }
+  objectCount++; if objectCount > maxObjects { return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree object count exceeds limit %d", maxObjects)) }
+  ref, err := resolveFormXObjectReference(d.pdfState.objects, scope, name); if err != nil { return err }
+  indirect, err := d.pdfState.objects.ResolveContext(ctx, ref); if err != nil { return classifyOpenPDFParseError("form-object", "TracePageXObjectTree", err) }
+  stream, ok := indirect.Value.(syntax.Stream); if !ok { return wrapError(ErrMalformedPDF, "form-object", "TracePageXObjectTree", fmt.Errorf("XObject /%s resolves to %T, not a stream", name, indirect.Value)) }
+  subtype, ok := stream.Dictionary["Subtype"].(syntax.Name); if !ok { return wrapError(ErrMalformedPDF, "form-object", "TracePageXObjectTree", fmt.Errorf("XObject /%s has no valid /Subtype", name)) }
+  out = append(out, FormXObjectTreeInvocation{ResourceName:name, Subtype:string(subtype), Offset:offset, Depth:depth, CTM:ctm})
+  if string(subtype) != "Form" { return nil }
+  if visited[ref] { return wrapError(ErrMalformedPDF, "form", "TracePageXObjectTree", fmt.Errorf("cyclic Form XObject reference %d %d R", ref.ObjectNumber, ref.Generation)) }
+  if formStackDepth >= maxDepth { return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form nesting exceeds limit %d", maxDepth)) }
+  remaining := maxDecoded-usedDecoded; if remaining < 0 { return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded)) }
+  childOpts := opts; childOpts.MaxDecodedBytes = remaining
+  form, err := d.parseFormXObjectValue(ctx, indirect.Value, scope, name, childOpts, "TracePageXObjectTree"); if err != nil { return err }
+  usedDecoded += int64(form.DecodedBytes); if usedDecoded > maxDecoded { return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded)) }
+  visited[ref] = true; defer delete(visited, ref)
+  children, err := form.TraceInvocations(ctm, opts.MaxGraphicsStateDepth); if err != nil { return err }
+  for _, child := range children { if err := walk(form.resources, child.ResourceName, child.Offset, depth+1, child.CTM, formStackDepth+1); err != nil { return err } }
+  return nil
+ }
+ for _, root := range roots { if err := walk(resources, root.ResourceName, root.Offset, 1, root.CTM, 0); err != nil { return nil, err } }
+ return out, nil
+}

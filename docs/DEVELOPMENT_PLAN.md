@@ -5275,3 +5275,12 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve the resource-limit error classification at the Form parsing boundary.
 - Correct the matrix regression fixture to compose a finite large caller matrix with a scale of two, producing a real floating-point overflow rather than multiplying by identity.
 - Status: source and regression fixture committed; runtime Go verification pending.
+
+
+### 323. Recursively trace page Form XObject trees
+
+- Add a cancellable page-level XObject tree walker that resolves each Do through the active resource scope and recursively expands Form streams.
+- Preserve invocation order, CTM, subtype, and nesting depth.
+- Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
+- Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
+- Status: implementation and focused regression test committed; runtime Go verification pending.
