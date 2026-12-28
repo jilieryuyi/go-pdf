@@ -611,3 +611,19 @@ func TestExpandTrueTypeGlyphPrecisePreflightsAggregatePointBudgetBeforeDecode(t 
 		t.Fatalf("sufficient aggregate budget should proceed to malformed glyph decoding, got %v", err)
 	}
 }
+
+func TestAppendTrueTypePreciseComponentPointsMatchesCompatibilityPlacement(t *testing.T) {
+	parent:=[]TrueTypePreciseGlyphPoint{{X:10.25,Y:20.5,OnCurve:true}}
+	child:=[]TrueTypePreciseGlyphPoint{{X:3.5,Y:4.25,OnCurve:true},{X:-2.75,Y:5.5}}
+	components:=[]TrueTypeCompositeComponent{
+		{XX:1.5,XY:0.25,YX:-0.5,YY:2,ArgsAreXY:true,Arg1:7,Arg2:-3},
+		{XX:0.5,XY:0.25,YX:-0.25,YY:1.5,ParentPoint:0,ComponentPoint:1},
+	}
+	for _,component:=range components {
+		want,err:=placeTrueTypePreciseComponent(parent,child,component);if err!=nil { t.Fatal(err) }
+		got,err:=appendTrueTypePreciseComponentPoints(append([]TrueTypePreciseGlyphPoint(nil),parent...),child,component);if err!=nil { t.Fatal(err) }
+		if len(got)!=len(parent)+len(want) { t.Fatalf("got %d points, want %d",len(got),len(parent)+len(want)) }
+		for i,p:=range want { if got[len(parent)+i]!=p { t.Fatalf("point %d = %+v, want %+v",i,got[len(parent)+i],p) } }
+	}
+}
+
