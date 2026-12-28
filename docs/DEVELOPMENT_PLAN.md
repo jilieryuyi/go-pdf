@@ -1,3 +1,10 @@
+### 418. Ignore /Mask completely when an active /SMask takes precedence
+
+- Apply the PDF precedence rule before validating the color-key `/Mask`: with an indirect `/SMask`, ignore `/Mask` entirely rather than rejecting even malformed lower-priority values.
+- Keep `/SMask` reference validation authoritative; dangling or non-stream soft-mask references remain malformed.
+- Add an end-to-end regression proving `/Mask 42` is ignored when a valid soft-mask stream is present.
+- Status: implementation and regression test committed; runtime execution remains blocked by the reported broken local Go SDK.
+
 ### 417. Keep malformed /Mask values distinct from unsupported mask streams
 
 - Remove the raw-value preflight that treated every non-array/non-reference `/Mask` as an unsupported explicit mask stream.
