@@ -2204,3 +2204,12 @@ capacity view into a larger hidden backing allocation.
 Recursive page Form text traversal keeps the remaining decoded-byte budget in
 int64 from subtraction through child parse options. No narrowing conversion to
 int is performed when propagating the budget to nested Form streams.
+
+
+### Exact-capacity accounting for unfiltered stream copies
+
+The no-filter decode path returns an independent caller-owned copy and reserves
+its decoded-buffer lease before allocation. It now allocates with `make` at the
+exact input length and copies into that storage, so the retained capacity cannot
+exceed the byte count charged to the lease. `DecodeWithBudgetLease` keeps that
+lease with the returned slice until the caller invokes its release function.
