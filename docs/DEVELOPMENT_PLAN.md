@@ -42673,3 +42673,10 @@ and accepted values on LZW streams.
 - Search earlier candidates when a later substring is malformed, so a harmless trailing comment mentioning `startxref` does not hide the real final pointer.
 - Add regressions for embedded keywords, missing separators, comment-contained decoys, and recovery of the valid preceding marker.
 - Status: implementation and regression tests committed; local Go verification pending.
+
+### 499. Require the immediate EOF marker after `startxref`
+
+- Validate `%%EOF` at the first non-whitespace byte after the decimal offset instead of accepting any later occurrence in the bounded file tail.
+- Prevent text inside an unrelated comment or stream payload from making a malformed `startxref` candidate appear valid; continue searching earlier candidates when a later candidate fails.
+- Add regressions for EOF text embedded in a comment and for unrelated trailing data containing the marker text.
+- Status: implementation and regression tests committed; local Go verification pending.
