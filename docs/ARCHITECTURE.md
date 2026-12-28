@@ -2633,3 +2633,11 @@ The object resolver applies the same 100,000-member default as the standalone
 object-stream parser when `MaxObjectStreamObjects` is unset or non-positive.
 This default is applied before metadata preflight so a zero-value
 `ResolverOptions` does not reject every non-empty compressed object stream.
+
+### Shared object-stream decode cancellation
+
+A caller's cancellation terminates only the decode it initiated. Callers waiting
+on that shared decode retain their own contexts: if the producer is canceled,
+a waiter whose context remains active retries the decode rather than inheriting
+the producer's cancellation. Waiter cancellation still releases only its own
+reference to the shared decode reservation.
