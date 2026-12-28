@@ -2856,3 +2856,13 @@ for callers. If the output budget is exceeded before the compressed stream reach
 EOF, decoding stops immediately; the remaining encoded bytes are not classified
 as trailing data because the decoder has not established the end of the Flate
 member. Regression coverage verifies this distinction for Object Streams.
+
+
+### Indirect Stream Length integer boundary
+
+Indirect `/Length` references are represented as PDF numeric values (`float64`).
+On 64-bit platforms, converting `math.MaxInt64` to `float64` rounds upward to
+2^63. A comparison against `float64(MaxObjectBytes)` alone can therefore admit
+2^63 when the configured byte ceiling is `MaxInt64`. The resolver explicitly
+rejects values at or above `float64(math.MaxInt64)` before handing the length to
+the stream parser, which performs its own source-window and platform-int checks.
