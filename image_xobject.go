@@ -175,9 +175,13 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	if subtype, ok := stream.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return nil, wrapError(ErrUnsupported, "image-object", "DecodePageImageXObject", fmt.Errorf("XObject /%s is not a /Subtype /Image", resourceName))
 	}
+	// Color-key /Mask arrays are resolved and validated with the image metadata
+	// below. Explicit image-mask streams remain unsupported.
 	if rawMask, exists := stream.Dictionary["Mask"]; exists {
-		if _, isNull := rawMask.(syntax.Null); !isNull {
-			return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("image /Mask color-key or explicit masks are not yet supported"))
+		switch rawMask.(type) {
+		case syntax.Null, syntax.Array:
+		default:
+			return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("explicit image /Mask streams are not yet supported"))
 		}
 	}
 	if rawMask, exists := stream.Dictionary["SMask"]; exists {
@@ -207,7 +211,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	// Resolve only fields consumed by this decoder in one bounded traversal.
 	// In particular, do not expand /SMask or unrelated XObject graphs.
 	rawMetadata := make(syntax.Dictionary, 8)
-	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms"} {
+	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms", "Mask"} {
 		if value, exists := stream.Dictionary[key]; exists { rawMetadata[key] = value }
 	}
 	resolvedMetadata, err := resolver.ResolveObjectContext(ctx, rawMetadata)
@@ -271,9 +275,81 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 		return nil, ctxErr
 	}
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-pixels", "DecodePageImageXObject", err) }
+	if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
+		return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
+	}
 	return &DecodedImage{Width: spec.Width, Height: spec.Height, Pixels: pixels}, nil
 }
 
+
+
+// applyImageColorKeyMask applies a PDF image color-key mask in-place. The
+// ranges are compared against packed source samples before the /Decode array
+// transform, as required by the image sample semantics. Pixels matching every
+// component range become fully transparent; all other alpha values are kept.
+func applyImageColorKeyMask(ctx context.Context, raw syntax.Object, spec pdfimage.InlineSpec, samples, rgba []byte) error {
+	if raw == nil {
+		return nil
+	}
+	if _, ok := raw.(syntax.Null); ok {
+		return nil
+	}
+	ranges, ok := raw.(syntax.Array)
+	if !ok {
+		return fmt.Errorf("/Mask must be a color-key array or null")
+	}
+	if spec.ImageMask || spec.Components < 1 || len(ranges) != spec.Components*2 {
+		return fmt.Errorf("color-key /Mask must contain %d component ranges", spec.Components*2)
+	}
+	maxSample := uint32((uint32(1) << uint(spec.BitsPerComponent)) - 1)
+	if spec.BitsPerComponent == 16 {
+		maxSample = 65535
+	}
+	var low, high [4]uint32
+	for component := 0; component < spec.Components; component++ {
+		for bound := 0; bound < 2; bound++ {
+			value, ok := ranges[component*2+bound].(syntax.Number)
+			if !ok || math.IsNaN(float64(value)) || math.IsInf(float64(value), 0) ||
+				value < 0 || value > syntax.Number(maxSample) || math.Trunc(float64(value)) != float64(value) {
+				return fmt.Errorf("color-key /Mask range %d must be an integer sample from 0 through %d", component, maxSample)
+			}
+			if bound == 0 { low[component] = uint32(value) } else { high[component] = uint32(value) }
+		}
+		if low[component] > high[component] {
+			return fmt.Errorf("color-key /Mask range %d is reversed", component)
+		}
+	}
+	if len(rgba) != spec.Width*spec.Height*4 {
+		return fmt.Errorf("RGBA buffer length does not match image dimensions")
+	}
+	for y := 0; y < spec.Height; y++ {
+		if err := ctx.Err(); err != nil { return err }
+		row := samples[int64(y)*spec.RowBytes : int64(y+1)*spec.RowBytes]
+		for x := 0; x < spec.Width; x++ {
+			matches := true
+			for component := 0; component < spec.Components; component++ {
+				sampleIndex := int64(x)*int64(spec.Components) + int64(component)
+				bitOffset := sampleIndex * int64(spec.BitsPerComponent)
+				if bitOffset < 0 || bitOffset+int64(spec.BitsPerComponent) > int64(len(row))*8 {
+					return fmt.Errorf("color-key sample lies outside packed image row")
+				}
+				var sample uint32
+				if spec.BitsPerComponent == 16 {
+					offset := int(bitOffset / 8)
+					sample = uint32(row[offset])<<8 | uint32(row[offset+1])
+				} else {
+					for bit := 0; bit < spec.BitsPerComponent; bit++ {
+						position := bitOffset + int64(bit)
+						sample = sample<<1 | uint32((row[position/8]>>(7-uint(position%8)))&1)
+					}
+				}
+				if sample < low[component] || sample > high[component] { matches = false; break }
+			}
+			if matches { rgba[(y*spec.Width+x)*4+3] = 0 }
+		}
+	}
+	return nil
+}
 
 // normalizeIndexedLookupStream decodes an Indexed color-space lookup stream
 // before handing the palette to the pixel converter. The reference resolver
