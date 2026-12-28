@@ -71,7 +71,8 @@ func TestBuildPageFormPathDisplayListPropagatesParentPathClipIntoNestedForm(t *t
 	if len(clips) != 3 {
 		t.Fatalf("nested path active clip count = %d, want parent BBox + parent path clip + child BBox", len(clips))
 	}
-	if len(clips[1].Segments) != 5 || clips[1].Segments[0].Points[0] != (geometry.Point{X: 0, Y: 0}) {
+	if len(clips[1].Contours) != 1 || len(clips[1].Contours[0].Points) < 3 ||
+		clips[1].Contours[0].Points[0] != (geometry.Point{X: 0, Y: 0}) || !clips[1].Contours[0].Closed {
 		t.Fatalf("propagated parent path clip = %#v", clips[1])
 	}
 }
