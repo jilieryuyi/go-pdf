@@ -5487,3 +5487,12 @@ No source implementation is considered integrated merely because it appears in t
 - Add a Form fixture that exercises line width, cap, join, miter limit, dash array, and dash phase.
 - Keep Form /ExtGState (gs), recursive nested Form text expansion, and glyph-outline DisplayList emission explicitly out of scope for this batch.
 - Status: implementation, focused regression fixture, and documentation committed; Go runtime verification remains pending.
+
+### 346. Harden Form PDF test dictionary construction
+
+- Replace raw delimiter-count heuristics with a nesting-aware scan for the root Form dictionary terminator.
+- Ignore dictionary delimiters inside PDF literal strings, including escaped characters and nested parentheses.
+- Support both complete dictionaries and open dictionary prefixes before inserting the stream /Length entry.
+- Add focused regression cases for nested dictionaries, open prefixes, and literal strings containing `>>`.
+- Keep the production path-display filters for non-painting `W n` paths in both generic conversion and recursive Form event merging.
+- Status: fixture helper and regression tests committed; Go runtime verification remains pending because this environment cannot run a checkout.
