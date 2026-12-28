@@ -1964,4 +1964,31 @@ func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing
 			t.Fatalf("read reservations after ReaderAt panic = (%d bytes, %d slots), want (0, 0)", remaining, len(resolver.readSlots))
 		}
 	})
+
+	t.Run("ReaderAt and release panic preserve ReaderAt panic", func(t *testing.T) {
+		resolver, err := NewObjectResolver(panicReaderAt{value: "original ReaderAt panic"}, 64, XRefTable{}, ResolverOptions{
+			InitialReadBytes: 32,
+			MaxConcurrentReadBytes: 64,
+			ReserveReadBytes: func(int64) (func(), error) {
+				return func() { panic("secondary release panic") }, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		func() {
+			defer func() {
+				if got := recover(); got != "original ReaderAt panic" {
+					t.Fatalf("panic = %v, want original ReaderAt panic", got)
+				}
+			}()
+			_, _, _, _ = resolver.readAtWindowContext(context.Background(), 32, 0, true)
+		}()
+		resolver.readBudget.mu.Lock()
+		remaining := resolver.readBudget.used
+		resolver.readBudget.mu.Unlock()
+		if remaining != 0 || len(resolver.readSlots) != 0 {
+			t.Fatalf("read reservations after dual panic = (%d bytes, %d slots), want (0, 0)", remaining, len(resolver.readSlots))
+		}
+	})
 }
