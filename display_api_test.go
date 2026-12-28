@@ -1000,6 +1000,36 @@ func TestApplyCombinedClipStateReleasesRestoredGraphicsSnapshotBudget(t *testing
 	}
 }
 
+func TestClipSegmentBudgetFits(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	tests := []struct {
+		name string
+		active, retained, added, limit int
+		want bool
+	}{
+		{name: "empty", limit: 0, want: true},
+		{name: "exact limit", active: 3, retained: 2, added: 2, limit: 7, want: true},
+		{name: "active and retained exact", active: 3, retained: 4, limit: 7, want: true},
+		{name: "added exceeds remainder", active: 3, retained: 3, added: 2, limit: 7},
+		{name: "active exceeds limit", active: 8, limit: 7},
+		{name: "negative active", active: -1, limit: 7},
+		{name: "negative retained", retained: -1, limit: 7},
+		{name: "negative added", added: -1, limit: 7},
+		{name: "negative limit", limit: -1},
+		{name: "integer maximum exact", active: maxInt, limit: maxInt, want: true},
+		{name: "integer maximum plus one", active: maxInt, added: 1, limit: maxInt},
+		{name: "retained overflows remaining", active: 1, retained: maxInt, limit: maxInt},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := clipSegmentBudgetFits(tt.active, tt.retained, tt.added, tt.limit); got != tt.want {
+				t.Fatalf("clipSegmentBudgetFits(%d, %d, %d, %d) = %v, want %v",
+					tt.active, tt.retained, tt.added, tt.limit, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestApplyCombinedClipStateSharesBudgetBetweenActiveAndSavedClips(t *testing.T) {
 	triangle := []PathSegment{
 		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
@@ -1023,8 +1053,9 @@ func TestApplyCombinedClipStateSharesBudgetBetweenActiveAndSavedClips(t *testing
 
 	// While q is active, the saved triangle (3 edges) and the current
 	// triangle-plus-line clip stack (5 edges) coexist. Each category is
-	// individually within 5, but their combined peak of 8 must be rejected.
-	if err := applyCombinedClipState(commands, operations, pageClips, 8, 5); !IsCode(err, ErrResourceLimit) {
+	// individually within 7. The q snapshot peak is 6 and fits, but adding the
+	// second active clip raises the combined peak to 8 and must be rejected.
+	if err := applyCombinedClipState(commands, operations, pageClips, 8, 7); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("active plus saved clip peak = %v, want ErrResourceLimit", err)
 	}
 	if len(commands[0].ActiveClips) != 0 {
