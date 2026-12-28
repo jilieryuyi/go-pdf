@@ -217,7 +217,44 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 			return XRefTable{}, err
 		}
 	}
+	if err := validateXRefFreeList(merged.Entries); err != nil {
+		return XRefTable{}, err
+	}
 	return merged, nil
+}
+
+// validateXRefFreeList follows the free-object chain rooted at reserved object
+// zero. It validates only links that the chain actually traverses: incremental
+// revisions can introduce free tombstones without rewriting older free-list
+// links, so requiring every free entry to be reachable would reject valid
+// revision overlays handled by this parser.
+func validateXRefFreeList(entries map[uint32]XRefEntry) error {
+	head, exists := entries[0]
+	if !exists {	return nil }
+	if head.Kind != XRefFree || head.Generation != math.MaxUint16 {
+		return fmt.Errorf("xref free-list head object 0 must be free with generation %d", uint16(math.MaxUint16))
+	}
+	current := head.Offset
+	visited := make(map[uint32]struct{})
+	for current != 0 {
+		if current > math.MaxUint32 {
+			return fmt.Errorf("xref free-list link %d exceeds object-number range", current)
+		}
+		number := uint32(current)
+		if _, duplicate := visited[number]; duplicate {
+			return fmt.Errorf("xref free-list cycle at object %d", number)
+		}
+		visited[number] = struct{}{}
+		entry, ok := entries[number]
+		if !ok {
+			return fmt.Errorf("xref free-list object %d has no cross-reference entry", number)
+		}
+		if entry.Kind != XRefFree {
+			return fmt.Errorf("xref free-list object %d points to a non-free entry", number)
+		}
+		current = entry.Offset
+	}
+	return nil
 }
 
 // parseXRefTrailerOffset validates a trailer offset without accepting values
