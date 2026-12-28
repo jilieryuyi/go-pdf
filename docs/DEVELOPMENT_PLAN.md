@@ -1,3 +1,12 @@
+### 382. Restore page path clipping on combined Image DisplayList commands
+
+- Replay completed page-level `W`/`W*` clip paths at their path-termination offsets while processing page `q`/`Q` state.
+- Apply the active page clip intersection to image commands, including clip-only paths that are intentionally absent from visible path commands.
+- Flatten clip geometry under the combined DisplayList segment budget and propagate errors; do not silently omit failed clip geometry.
+- Keep Form-local inherited clip stacks separate from page-level clip state to avoid duplicate or cross-scope clipping.
+- Repair the Form font fixture so object 7 has its own xref entry, and normalize the test dictionary helper's inserted `/Length` whitespace.
+- Status: implementation and fixture fixes committed; runtime Go verification pending.
+
 ### 381. Match unfiltered decode allocation capacity to its byte lease
 
 - Replace append-based copying in the no-filter decode path with an exact-length allocation.
