@@ -42606,3 +42606,12 @@ and accepted values on LZW streams.
 - Add a resolver regression for a manually constructed compressed entry with a nonzero stored generation.
 - Document the distinction between type-2 entry fields and reference generation.
 - Status: resolver guard, regression test, architecture documentation, and plan entry committed; local execution pending.
+
+
+### 490. Validate traversed cross-reference free-list links
+
+- Validate the merged revision chain from reserved free-list head object 0.
+- Reject links outside the object-number range, missing target entries, links to in-use/compressed entries, and cycles.
+- Do not require every Free entry to be reachable; preserve incremental-revision tombstones that do not rewrite older free-list links.
+- Add valid-chain and malformed-link regressions; document the deliberate reachability boundary.
+- Status: implementation, regression tests, architecture documentation, and plan entry committed; local Go execution pending.
