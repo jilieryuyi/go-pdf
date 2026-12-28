@@ -80,7 +80,9 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 	pointCount, compositeGlyph, preflightErr := trueTypeSimpleGlyphPointCount(s.sfnt, s.loca, gid, TrueTypeGlyphOptions{
 		MaxGlyphBytes: s.opts.MaxGlyphBytes, MaxPoints: s.opts.MaxPoints, MaxContours: s.opts.MaxContours,
 	})
-	if preflightErr != nil { return nil, preflightErr }
+	if preflightErr != nil {
+		return nil, preflightErr
+	}
 	if !compositeGlyph && pointCount > s.opts.MaxTotalPoints-s.totalPoints {
 		return nil, fmt.Errorf("TrueType expansion exceeds total point limit %d", s.opts.MaxTotalPoints)
 	}
@@ -91,7 +93,9 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 			MaxGlyphBytes: s.opts.MaxGlyphBytes, MaxPoints: s.opts.MaxPoints,
 			MaxContours: s.opts.MaxContours, MaxInstructionBytes: s.opts.MaxInstructionBytes,
 		})
-	} else { err = errTrueTypeCompositeGlyph }
+	} else {
+		err = errTrueTypeCompositeGlyph
+	}
 	if err == nil {
 		if err := validateTrueTypeGlyphBounds(glyph); err != nil {
 			return nil, fmt.Errorf("validate TrueType glyph %d outline bounds: %w", gid, err)
