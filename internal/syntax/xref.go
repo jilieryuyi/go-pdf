@@ -313,21 +313,21 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			}
 			return result, nil
 		}
-		if !isIntegerToken(tok) || tok.Number < 0 || tok.Number > math.MaxUint32 {
-			return XRefTable{}, fmt.Errorf("expected xref subsection start or trailer at byte %d", tok.Offset)
+		startObject, parseErr := parseXRefUint32Token(tok)
+		if parseErr != nil {
+			return XRefTable{}, fmt.Errorf("expected xref subsection start or trailer at byte %d: %w", tok.Offset, parseErr)
 		}
-		startObject := uint64(tok.Number)
 		countToken, err := lexer.Next()
 		if err != nil {
 			return XRefTable{}, err
 		}
-		if !isIntegerToken(countToken) || countToken.Number < 0 || countToken.Number > math.MaxUint32 {
-			return XRefTable{}, fmt.Errorf("invalid xref subsection count at byte %d", countToken.Offset)
+		count, parseErr := parseXRefUint32Token(countToken)
+		if parseErr != nil {
+			return XRefTable{}, fmt.Errorf("invalid xref subsection count at byte %d: %w", countToken.Offset, parseErr)
 		}
-		if countToken.Number > float64(opts.MaxEntries) {
+		if count > uint64(opts.MaxEntries) {
 			return XRefTable{}, fmt.Errorf("%w: xref subsection count exceeds entry budget %d", ErrResourceLimit, opts.MaxEntries)
 		}
-		count := uint64(countToken.Number)
 		if startObject+count > uint64(math.MaxUint32)+1 {
 			return XRefTable{}, fmt.Errorf("xref subsection object range overflows uint32 at byte %d", tok.Offset)
 		}
@@ -376,4 +376,18 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			result.Entries[objectNumber] = entry
 		}
 	}
+}
+
+// parseXRefUint32Token parses an unsigned integer from its original decimal
+// token bytes. The float64 value is deliberately not used for conversion:
+// large integer tokens may already have lost precision by that point.
+func parseXRefUint32Token(tok Token) (uint64, error) {
+	if tok.Kind != TokenNumber || containsByte(tok.Raw, '.') {
+		return 0, fmt.Errorf("expected an unsigned integer token")
+	}
+	value, err := strconv.ParseUint(string(tok.Raw), 10, 32)
+	if err != nil {
+		return 0, fmt.Errorf("unsigned 32-bit integer out of range: %w", err)
+	}
+	return value, nil
 }
