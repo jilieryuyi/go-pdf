@@ -174,12 +174,10 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 
 
 // BuildPageCombinedDisplayList combines page-level vector paths, Type 0 text,
-// Image XObjects, and recursively expanded Form paths into one display list.
-// Page-stream commands are ordered by their content offsets. Form commands
-// currently retain their root page-level Do offset, so this is not yet a
-// complete interleaved paint-order stream for paths and images inside Forms.
-// Text clipping commands are positioned at ET, and image commands inherit
-// page-level active path clips.
+// Image XObjects, and recursively expanded Form paths and images. Form path
+// and image commands share their root page invocation offset; their relative
+// paint order inside a Form subtree is not yet reconstructed. Text clipping
+// commands are positioned at ET, and image commands inherit page-level clips.
 func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
 	paths, err := d.BuildPageDisplayList(pageIndex, opts.Content, tolerance, maxSegments)
 	if err != nil { return nil, err }
