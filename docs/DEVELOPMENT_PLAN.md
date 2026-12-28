@@ -1,3 +1,10 @@
+### 464. Normalize Object Stream limits at metadata preflight boundary
+
+- Make validateObjectStreamMetadata normalize zero/unset limits itself, rather than relying on each caller to pre-normalize options.
+- Share one normalization helper across standalone parsing, decoded-member parsing, and metadata-only preflight.
+- Add a direct zero-value metadata preflight regression while retaining tests for explicit low budgets.
+- Status: implementation, regression test, and architecture documentation committed; Go runtime verification pending.
+
 ### 463. Invoke resolver cache lease callbacks outside the mutex
 
 - Move parent cache-byte reservation callbacks outside the resolver lock while keeping cancellation checks, cache insertion, and in-flight result publication atomic.
