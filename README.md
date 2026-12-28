@@ -39,7 +39,7 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
   Stream Length handling; classic/XRef Stream parsing; bounded startxref and
   /Prev revision traversal; hybrid /XRefStm merging; compressed /ObjStm objects;
   and bounded, cached, identity-checked indirect object resolution.
-- GitHub Actions: Linux and Windows test/vet matrix on Go 1.23; Go-version breadth remains a follow-up.
+- GitHub Actions: Linux and Windows test/vet matrix on Go 1.26.
 
 ## Quick start (foundation API)
 
@@ -81,7 +81,7 @@ DisplayList emission are not yet implemented. Document modification is not yet i
 
 ## Development
 
-Requires Go 1.22 or newer.
+Requires Go 1.26 or newer.
 
 ```sh
 go test ./...
