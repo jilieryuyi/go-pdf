@@ -913,6 +913,11 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 }
 
 func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference, entry XRefEntry) (IndirectObject, error) {
+	// Resolving the containing object stream through the same object number
+	// would wait on this compressed object's own in-flight resolution forever.
+	if entry.ObjectStream == ref.ObjectNumber {
+		return IndirectObject{}, fmt.Errorf("compressed object %d cannot contain itself", ref.ObjectNumber)
+	}
 	streamEntry, ok := r.xref.Entries[entry.ObjectStream]
 	if !ok || streamEntry.Kind != XRefInUse {
 		return IndirectObject{}, fmt.Errorf("object stream %d is not a normal in-use object", entry.ObjectStream)
