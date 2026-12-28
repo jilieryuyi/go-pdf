@@ -2503,8 +2503,8 @@ byte slices.
 
 ### Content dictionary keys count toward parser object limits
 
-The content parser's document-wide object counter includes dictionary keys as
-well as dictionary values. This applies to both ordinary nested content
+The content parser's document-wide object counter includes dictionary
+containers, keys, and values. This applies to both ordinary nested content
 dictionaries and inline-image dictionaries. Without charging keys, an input
 could create many distinct map entries while consuming only the budget for
 their values, weakening the intended bound on parser allocations. Key budget
