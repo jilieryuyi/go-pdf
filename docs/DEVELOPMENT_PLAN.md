@@ -5890,3 +5890,11 @@ and accepted values on LZW streams.
 - Add a regression with sequential q/Q pairs and multiple command snapshots to ensure historical stack copies do not cause false resource-limit failures.
 - Preserve the aggregate budget for active geometry, live q-stack snapshots, and command-owned snapshots.
 - Status: implementation, regression, and this plan entry committed; Go test execution remains pending.
+
+
+### 396. Verify nested graphics-state clip snapshot budget lifecycle
+
+- Add a nested q/q/Q/Q regression with three command-owned clip snapshots.
+- Assert the exact peak retained-geometry budget is accepted and a budget one segment below the peak is rejected.
+- Verify restored snapshots release only their own q-stack charge while command-owned snapshots remain charged.
+- Status: regression and this plan entry committed; Go test execution remains pending.
