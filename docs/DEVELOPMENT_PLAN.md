@@ -42471,3 +42471,10 @@ and accepted values on LZW streams.
 - Add a regression covering an unfiltered XRef stream with `/DecodeParms`.
 - Keep XRef and object-stream filter/parameter pairing behavior consistent.
 - Status: production validation, regression test, and architecture documentation committed; local Go 1.26 execution remains pending.
+
+### 482. Reject reserved object zero as a compressed-object container
+
+- Reject XRef type-2 entries whose object-stream number is zero; object zero is the reserved free-list head and cannot identify an in-use `/ObjStm`.
+- Add a malformed XRef stream regression with a type-2 entry pointing at object zero.
+- Perform this semantic check while decoding the XRef stream, before resolver lookup or object-stream work.
+- Status: production validation, regression test, architecture documentation, and plan entry committed; local Go 1.26 execution remains pending.
