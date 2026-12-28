@@ -5478,3 +5478,12 @@ No source implementation is considered integrated merely because it appears in t
 - Correct the nested Form clip regression to inspect flattened `display.ClipRegion.Contours` and repair double-escaped newline sequences in the affected PDF fixtures.
 - Scope: this batch adds direct Form glyph tracing; recursive nested Form glyph expansion and unified DisplayList text emission remain follow-up tasks.
 - Status: source, tests, README, and architecture notes committed; Go runtime verification pending.
+
+
+### 345. Capture Form-local line graphics state on text glyph events
+
+- Add a bounded Form-stream graphics-state trace for q/Q, cm, w, J, j, M, and d.
+- Attach the resulting stroke snapshots to TraceFormText glyph events, preserving PDF defaults and q/Q restoration.
+- Add a Form fixture that exercises line width, cap, join, miter limit, dash array, and dash phase.
+- Keep Form /ExtGState (gs), recursive nested Form text expansion, and glyph-outline DisplayList emission explicitly out of scope for this batch.
+- Status: implementation, focused regression fixture, and documentation committed; Go runtime verification remains pending.
