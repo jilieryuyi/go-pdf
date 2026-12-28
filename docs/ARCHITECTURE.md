@@ -255,6 +255,8 @@ separate implementation tasks.
 
 A classic trailer's `/XRefStm` target is read as a bounded byte window and parsed directly with the XRef Stream parser. It is not dispatched recursively through the general XRef section reader. This prevents nested classic sections from extending a recursive hybrid-reference chain. Classic table entries retain precedence when the supplemental stream repeats an object number.
 
+File-level XRef offsets are exact structural locations: `startxref` and trailer `/Prev` must point to the first byte of the classic `xref` keyword or XRef-stream indirect-object header, and `/XRefStm` must point to the first byte of its stream object's header. `ParseXRefAt` rejects leading whitespace or comments at these file-level locations. The standalone `ParseXRefTable` and `ParseXRefStream` parsers remain permissive when parsing caller-supplied slices, preserving their lower-level compatibility.
+
 
 ## Parsed document entry point
 
