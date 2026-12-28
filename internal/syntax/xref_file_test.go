@@ -180,3 +180,17 @@ func TestParseHybridXRefAcceptsMatchingSize(t *testing.T) {
 		t.Fatalf("combined classic and supplemental entries error = %v, want ErrResourceLimit", err)
 	}
 }
+
+func TestParseXRefChainAppliesAggregateBudgetBeforeReadingSectionEntries(t *testing.T) {
+	// The declared subsection has two entries but the input only contains one.
+	// A one-entry aggregate budget must reject the declaration before the
+	// parser attempts to read the missing second record.
+	data := []byte("xref\n0 2\n0000000000 65535 f\n")
+	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{
+		Table: XRefOptions{MaxEntries: 100},
+		MaxTotalEntries: 1,
+	})
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("xref chain error = %v, want ErrResourceLimit before truncated-entry error", err)
+	}
+}
