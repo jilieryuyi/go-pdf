@@ -2731,3 +2731,9 @@ cleanup path as a panic from a parent reservation callback. The resolver returns
 its aggregate read-byte reservation and concurrent-read slot before propagating
 the original panic; a cleanup callback panic must not replace that original
 failure.
+
+
+When both the underlying `ReaderAt` and the parent lease-release callback
+panic during one read, cleanup suppresses the secondary release panic and
+rethrows the original I/O panic. Resolver-owned read capacity is returned in
+either case.
