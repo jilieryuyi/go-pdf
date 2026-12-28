@@ -648,7 +648,7 @@ func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
 		},
 		{
 			Kind: display.KindImage,
-			ContentOffset: 2,
+			ContentOffset: 20,
 			PreserveActiveClips: true,
 			ActiveClips: []display.ClipRegion{formClip},
 		},
@@ -729,7 +729,8 @@ func TestCombinedDisplayListSegmentBudgetIncludesReplayedPageClips(t *testing.T)
 		t.Fatalf("replay page clipping state: %v", err)
 	}
 	// The clipping path contributes three segments, and its retained copy on
-	// the following image command contributes another three.
+	// the following image command contributes another three. The PathPaint
+	// trace and visible path command describe the same clip event at offset 10.
 	list := &display.List{Commands: commands}
 	if err := validateCombinedDisplayListSegmentBudget(list, 6); err != nil {
 		t.Fatalf("exact budget including replayed page clip rejected: %v", err)
