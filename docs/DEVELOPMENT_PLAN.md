@@ -5881,3 +5881,12 @@ and accepted values on LZW streams.
 - Reject an over-budget snapshot before allocating its deep copy, rather than relying only on the final combined-list validation after memory has already been retained.
 - Add regressions for repeated image snapshots, q-stack copies, and closed-contour edge accounting.
 - Status: implementation, regression tests, and this plan entry committed; Go test execution remains pending in a Go-enabled checkout.
+
+
+### 395. Release graphics-state clip snapshot budget on Q restore
+
+- Treat each q-stack deep copy as live retained geometry only until its matching Q restores the saved state.
+- Release the snapshot's segment charge when popping the graphics-state stack, and clear the popped backing-array slot so restored snapshots do not remain unnecessarily reachable.
+- Add a regression with sequential q/Q pairs and multiple command snapshots to ensure historical stack copies do not cause false resource-limit failures.
+- Preserve the aggregate budget for active geometry, live q-stack snapshots, and command-owned snapshots.
+- Status: implementation, regression, and this plan entry committed; Go test execution remains pending.
