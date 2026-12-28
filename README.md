@@ -576,3 +576,15 @@ decoded samples, and final RGBA bytes. Unsupported codecs, named resource color
 spaces, image masks, `/Mask`, and `/SMask` fail explicitly. This API decodes
 the image resource only; it does not yet interpret the content-stream `Do`
 operator, placement CTM, interpolation, or emit a `display.KindImage` command.
+
+
+### Form XObject invocation tracing
+
+`Document.TracePageXObjectTree` recursively resolves page and Form-local
+XObject `Do` operations, preserving invocation order, active CTM, subtype,
+and nesting depth. Child records also retain the enclosing Form's
+invocation-time `/BBox` and fixed `ClipTransform`; subsequent Form-local
+matrix changes do not alter that clip metadata. Traversal is bounded by
+depth, object count, decoded Form bytes, and context cancellation. This is
+still a resource/placement trace: nested Form painting and recursive
+DisplayList emission are not yet implemented.
