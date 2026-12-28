@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -917,6 +918,9 @@ func flattenTextClipGlyph(glyph *display.Glyph, maxSegments int) (*display.Path,
 	}
 	flattened, err := glyph.Flatten(0.1, maxSegments)
 	if err != nil {
+		if errors.Is(err, display.ErrGlyphSegmentLimit) {
+			return nil, 0, wrapError(ErrResourceLimit, "display", "TextClipGlyph", err)
+		}
 		return nil, 0, err
 	}
 	return flattened, displayContourSegmentCount(flattened.Contours), nil

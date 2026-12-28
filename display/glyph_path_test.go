@@ -1,6 +1,7 @@
 package display
 
 import (
+	"errors"
 	"math"
 	"testing"
 
@@ -51,6 +52,20 @@ func TestGlyphFlattenHonorsSegmentBudget(t *testing.T) {
 	}
 	if _, err := glyph.Flatten(0.001, 1024); err != nil {
 		t.Fatalf("adequate segment budget rejected glyph: %v", err)
+	}
+}
+
+func TestGlyphFlattenReportsSegmentBudgetSentinel(t *testing.T) {
+	glyph := &Glyph{Segments: []GlyphSegment{
+		{Kind: GlyphMove, End: geometry.Point{X: 0, Y: 0}},
+		{Kind: GlyphQuadratic, Control: geometry.Point{X: 50, Y: 100}, End: geometry.Point{X: 100, Y: 0}},
+		{Kind: GlyphClose},
+	}}
+	if _, err := glyph.Flatten(0.001, 2); !errors.Is(err, ErrGlyphSegmentLimit) {
+		t.Fatalf("budget exhaustion error = %v, want ErrGlyphSegmentLimit", err)
+	}
+	if _, err := glyph.Flatten(0.1, 3); !errors.Is(err, ErrGlyphSegmentLimit) {
+		t.Fatalf("line/close budget exhaustion error = %v, want ErrGlyphSegmentLimit", err)
 	}
 }
 

@@ -1046,6 +1046,17 @@ func TestFlattenTextClipGlyphAllowsEmptyOutlineAtExhaustedBudget(t *testing.T) {
 	}
 }
 
+func TestFlattenTextClipGlyphClassifiesCurveBudgetExhaustion(t *testing.T) {
+	glyph := &display.Glyph{Clip: true, Segments: []display.GlyphSegment{
+		{Kind: display.GlyphMove, End: geometry.Point{X: 0, Y: 0}},
+		{Kind: display.GlyphQuadratic, Control: geometry.Point{X: 50, Y: 100}, End: geometry.Point{X: 100, Y: 0}},
+		{Kind: display.GlyphClose},
+	}}
+	if _, _, err := flattenTextClipGlyph(glyph, 2); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("curve budget exhaustion error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestFlattenTextClipGlyphRejectsNonEmptyOutlineWithoutBudget(t *testing.T) {
 	glyph := &display.Glyph{Clip: true, Segments: []display.GlyphSegment{
 		{Kind: display.GlyphMove, End: geometry.Point{X: 0, Y: 0}},

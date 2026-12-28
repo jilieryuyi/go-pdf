@@ -41672,3 +41672,10 @@ and accepted values on LZW streams.
 - Add direct helper coverage for empty outlines at zero remaining budget, non-empty outlines rejected at zero budget, and a triangle accepted at its exact three-edge budget.
 - Only expand accumulated text-clip bounds when flattening emitted at least one contour.
 - Status: implementation and focused regression tests committed; Go runtime verification pending.
+
+### 412. Preserve glyph flattening resource-limit classification
+
+- Introduce a display-layer sentinel for glyph outline segment-budget exhaustion, including both straight-edge charging and quadratic subdivision limits.
+- Translate only that sentinel to the public ErrResourceLimit classification in text clipping; malformed outline geometry remains a malformed-PDF error at the caller.
+- Add low-level sentinel tests and a text-clip regression for a curved outline that exceeds a positive budget during subdivision (not only the zero-budget preflight).
+- Status: implementation and regression tests committed; Go runtime verification pending.

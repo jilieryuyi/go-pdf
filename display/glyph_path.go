@@ -1,11 +1,16 @@
 package display
 
 import (
+	"errors"
 	"fmt"
 	"math"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
+
+// ErrGlyphSegmentLimit marks an outline-flattening failure caused by the
+// caller-provided segment budget, distinct from malformed glyph geometry.
+var ErrGlyphSegmentLimit = errors.New("glyph outline segment budget exceeded")
 
 const (
 	// DefaultMaxGlyphPathSegments bounds the flattened output of one glyph.
@@ -131,7 +136,7 @@ func (g *Glyph) flattenWithOptions(options GlyphPathOptions, requireStrokeStyle 
 	used := 0
 	charge := func() error {
 		if used >= maxSegments {
-			return fmt.Errorf("glyph outline exceeds segment limit %d", maxSegments)
+			return fmt.Errorf("glyph outline exceeds segment limit %d: %w", maxSegments, ErrGlyphSegmentLimit)
 		}
 		used++
 		return nil
@@ -202,7 +207,7 @@ type glyphQuadratic struct {
 
 func flattenGlyphQuadratic(start, control, end geometry.Point, tolerance float64, budget int) ([]geometry.Point, error) {
 	if budget <= 0 {
-		return nil, fmt.Errorf("glyph outline segment budget exceeded")
+		return nil, fmt.Errorf("glyph outline segment budget exceeded: %w", ErrGlyphSegmentLimit)
 	}
 	stack := []glyphQuadratic{{start: start, control: control, end: end}}
 	points := make([]geometry.Point, 0, min(budget, 16))
