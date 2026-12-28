@@ -93,6 +93,9 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
 	if list.Commands[0].Kind != display.KindPath || list.Commands[1].Kind != display.KindPath || list.Commands[2].Kind != display.KindPath {
 		t.Fatalf("combined command kinds = %v, %v, %v", list.Commands[0].Kind, list.Commands[1].Kind, list.Commands[2].Kind)
 	}
+	if !list.Commands[0].PreserveActiveClips || !list.Commands[1].PreserveActiveClips {
+		t.Fatal("combined Form commands must retain their precomputed clip stacks")
+	}
 	if len(list.Commands[0].Path.ActiveClips) != 1 {
 		t.Fatalf("root Form clip count = %d, want 1", len(list.Commands[0].Path.ActiveClips))
 	}
