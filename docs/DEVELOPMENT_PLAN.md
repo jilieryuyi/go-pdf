@@ -42659,3 +42659,10 @@ and accepted values on LZW streams.
 - Add classic-table and XRef-stream regressions for active-object offsets beyond EOF.
 - Corrected the regression fixture strings to contain actual PDF newline bytes rather than literal backslash-n sequences after the initial tests exposed malformed test input.
 - Status: fixture correction committed; local Go 1.26 execution pending.
+
+### 497. Correct XRef stream out-of-file offset fixture width
+
+- Match the XRef stream fixture record to its declared `/W [1 4 2]` layout: one type byte, four offset bytes, and two generation bytes.
+- Remove the two accidental trailing bytes that caused a stream-data-length mismatch before the out-of-file offset validator could run.
+- Preserve the intentionally large active-object offset and assert that `ParseXRefAt` reaches the file-boundary validation.
+- Status: fixture correction and development-plan entry committed; local Go verification pending.
