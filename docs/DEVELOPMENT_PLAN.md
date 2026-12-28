@@ -42572,3 +42572,11 @@ and accepted values on LZW streams.
 - Add regressions using 9007199254740993 for both trailer keys, plus fractional and negative helper cases.
 - Document the conservative bound and distinguish it from classic XRef entry offsets, which preserve raw uint64 decimal precision.
 - Status: implementation and regression tests committed; local execution unavailable in the current environment.
+
+
+### 486. Lock incremental revision tombstone and trailer precedence
+
+- Add a two-revision regression where the newest revision marks an older in-use object free; verify the free entry wins and the old object is not resurrected.
+- In the same fixture, give the newest trailer a different /Root; verify the newest value wins.
+- Document newest-to-oldest first-seen semantics for both XRef entries and trailer keys, including free-entry tombstones.
+- Status: regression test and documentation committed; local execution unavailable in the current environment.
