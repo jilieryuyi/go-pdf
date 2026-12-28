@@ -642,7 +642,6 @@ func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
 			Kind: display.KindPath,
 			ContentOffset: 1,
 			Path: &display.Path{
-				Clip: true,
 				Contours: []display.Contour{pageClipContour},
 			},
 		},
