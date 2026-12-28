@@ -1,3 +1,10 @@
+### 423. Stabilize explicit image-mask error codes
+
+- Ensure dimension mismatch and malformed `/Decode` arrays consistently return `ErrMalformedPDF`.
+- Preserve `ErrResourceLimit`, `ErrUnsupported`, and context cancellation without misclassification.
+- Keep the helper's error contract self-contained and avoid redundant wrapping at its caller.
+- Status: implementation committed and source re-read; Go tests are awaiting execution in a repaired local SDK.
+
 ### 422. Exercise explicit stencil-mask filters and budgets
 
 - Add a FlateDecode regression proving compressed one-bit `/Mask` streams decode and composite correctly.
