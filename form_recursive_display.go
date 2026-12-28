@@ -175,6 +175,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 // with the checked page user-to-display transform attached to each command.
 // Path geometry and active clips remain in page user space.
 func (d *Document) BuildPageFormPathDisplayListForDisplayContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayListForDisplay", fmt.Errorf("nil context")) }
 	page, err := d.Page(pageIndex)
 	if err != nil { return nil, err }
 	transform, err := page.UserToDisplayMatrixChecked()
