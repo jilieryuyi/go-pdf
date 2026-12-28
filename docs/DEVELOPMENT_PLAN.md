@@ -1,3 +1,12 @@
+### 443. Avoid duplicate byte copies when exposing parsed content operands
+
+- Confirm the syntax parser already copies name and string token bytes from the caller's input.
+- Transfer parser-owned byte slices into public ContentValue values instead of cloning them again.
+- Add regression coverage for ownership transfer of name and string operands.
+- Status: implementation, regression test, and architecture documentation committed; runtime Go verification pending.
+
+
+
 ### 442. Keep decoded stream allocations accounted through page aggregation
 
 - Use the decoder API that transfers the final-buffer lease to its caller.
