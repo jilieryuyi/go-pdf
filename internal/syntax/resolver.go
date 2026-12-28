@@ -7,6 +7,7 @@ import (
 	"io"
 	"math"
 	"sync"
+	"errors"
 )
 
 const (
@@ -62,6 +63,7 @@ type decodedObjectStreamCall struct {
 	err error
 	refs int
 	reserved bool
+	producerCanceled bool
 	releaseExternal func()
 }
 
@@ -661,6 +663,8 @@ func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Ref
 	if err := ctx.Err(); err != nil {
 		return nil, func(){}, err
 	}
+
+retry:
 	r.mu.Lock()
 	if call := r.decodedObjectStreams[key]; call != nil {
 		call.refs++
@@ -675,8 +679,13 @@ func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Ref
 				return nil, func(){}, err
 			}
 			if call.err != nil {
+				retryProducer := call.producerCanceled
+				err := call.err
 				r.releaseDecodedObjectStream(key, call)
-				return nil, func(){}, call.err
+				if retryProducer {
+					goto retry
+				}
+				return nil, func(){}, err
 			}
 			return call.data, func(){ r.releaseDecodedObjectStream(key, call) }, nil
 		}
@@ -700,6 +709,9 @@ func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Ref
 		if call.err == nil {
 			call.data, call.err = decodeObjectStreamDataContext(ctx, stream, r.opts.MaxDecodedObjectStreamBytes)
 		}
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil && errors.Is(call.err, ctxErr) {
+		call.producerCanceled = true
 	}
 	r.mu.Lock()
 	close(call.done)
