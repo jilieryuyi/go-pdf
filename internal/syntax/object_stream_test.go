@@ -436,6 +436,58 @@ func TestObjectStreamBudgetErrorsPreserveResourceLimit(t *testing.T) {
 }
 
 
+func TestDecodeObjectStreamRejectsTrailingFlateBytes(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("5 0 42")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	payload := append(append([]byte(nil), encoded.Bytes()...), []byte("TAIL")...)
+	stream := Stream{Dictionary: Dictionary{"Filter": Name("FlateDecode")}, Data: payload}
+	_, err := decodeObjectStreamDataContext(context.Background(), stream, 1024)
+	if err == nil || !strings.Contains(err.Error(), "trailing bytes after FlateDecode") {
+		t.Fatalf("decode error = %v, want trailing FlateDecode bytes error", err)
+	}
+}
+
+func TestDecodeObjectStreamRejectsCorruptFlateChecksum(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("5 0 42")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	payload := append([]byte(nil), encoded.Bytes()...)
+	payload[len(payload)-1] ^= 0xff
+	stream := Stream{Dictionary: Dictionary{"Filter": Name("FlateDecode")}, Data: payload}
+	_, err := decodeObjectStreamDataContext(context.Background(), stream, 1024)
+	if err == nil || !strings.Contains(err.Error(), "decode object stream") {
+		t.Fatalf("decode error = %v, want Flate checksum/decode error", err)
+	}
+}
+
+func TestDecodeObjectStreamRejectsTruncatedFlateData(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("5 0 42")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	payload := append([]byte(nil), encoded.Bytes()[:encoded.Len()-2]...)
+	stream := Stream{Dictionary: Dictionary{"Filter": Name("FlateDecode")}, Data: payload}
+	_, err := decodeObjectStreamDataContext(context.Background(), stream, 1024)
+	if err == nil {
+		t.Fatal("expected truncated Flate stream to fail")
+	}
+}
+
 func TestObjectStreamRejectsDecodeParmsWithoutFilter(t *testing.T) {
 	stream := Stream{
 		Dictionary: Dictionary{"DecodeParms": Dictionary{"Predictor": Number(1)}},
