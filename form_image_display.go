@@ -342,6 +342,10 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 	if err != nil {
 		return display.Command{}, false, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", err)
 	}
+	// NewRGBAImageFromOwnedPixels transfers the backing array on success.
+	// Clear the decoder's alias immediately, including later non-drawable or
+	// error exits, so only the command (when emitted) retains the pixel buffer.
+	decoded.Pixels = nil
 	pixelToUser := ctm.Mul(geometry.Matrix{A: 1 / float64(decoded.Width), D: -1 / float64(decoded.Height), F: 1})
 	if !finiteMatrix(pixelToUser) {
 		return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("image transform is non-finite"))

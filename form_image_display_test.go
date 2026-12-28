@@ -27,6 +27,41 @@ func TestFormImageContextErrorPrefersCancellation(t *testing.T) {
 	}
 }
 
+func TestFormImageDisplayCommandReleasesTransferredPixelsOnNonDrawableTransform(t *testing.T) {
+	decoded := &DecodedImage{Width: 1, Height: 1, Pixels: []byte{1, 2, 3, 4}}
+	command, drawable, err := formImageDisplayCommand(decoded, geometry.Matrix{}, nil, 0, nil)
+	if err != nil {
+		t.Fatalf("formImageDisplayCommand() error = %v", err)
+	}
+	if drawable {
+		t.Fatal("singular image transform unexpectedly produced a drawable command")
+	}
+	if decoded.Pixels != nil {
+		t.Fatalf("decoder retained %d transferred pixel bytes after non-drawable return", len(decoded.Pixels))
+	}
+	if command.Image != nil {
+		t.Fatal("non-drawable command unexpectedly retained an image")
+	}
+}
+
+func TestFormImageDisplayCommandTransfersPixelsToDrawableCommand(t *testing.T) {
+	decoded := &DecodedImage{Width: 1, Height: 1, Pixels: []byte{1, 2, 3, 4}}
+	command, drawable, err := formImageDisplayCommand(decoded, geometry.Identity(), nil, 0, nil)
+	if err != nil {
+		t.Fatalf("formImageDisplayCommand() error = %v", err)
+	}
+	if !drawable || command.Image == nil {
+		t.Fatal("identity transform did not produce a drawable image command")
+	}
+	if decoded.Pixels != nil {
+		t.Fatal("decoder still references pixels after ownership transfer")
+	}
+	got := command.Image.Pixels()
+	if len(got) != 4 || got[0] != 1 || got[1] != 2 || got[2] != 3 || got[3] != 4 {
+		t.Fatalf("command image pixels = %v, want [1 2 3 4]", got)
+	}
+}
+
 func TestBuildPageFormImageDisplayListResolvesScopedImageAndBBoxClip(t *testing.T) {
 	image := []byte{0x12, 0x80, 0xf0}
 	imageObject := bytes.NewBuffer(nil)

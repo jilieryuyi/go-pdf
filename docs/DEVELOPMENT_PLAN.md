@@ -1,3 +1,9 @@
+### 396. Release transferred Form image pixel buffers promptly
+
+- Clear the decoder's pixel-slice alias immediately after successful ownership transfer into the immutable RGBA image.
+- Cover both non-drawable transform exits and successful command ownership with focused regression tests.
+- Status: implementation and regression tests committed; runtime test execution remains unavailable in this environment.
+
 ### 395. Unify overflow-safe decoded-byte accounting across Form builders
 
 - Route recursive image, path, and text Form decoded-byte charges through one subtraction-based checked accumulator.
