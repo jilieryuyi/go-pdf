@@ -257,3 +257,16 @@ func TestParseChecksNestedContainerLimitsBeforeChargingNextObject(t *testing.T) 
 		})
 	}
 }
+
+func TestParseNestedArrayOperandLimitPrecedesNextObjectCharge(t *testing.T) {
+	// The array itself and its first element consume two objects. The second
+	// element must be rejected by the per-array MaxOperands bound before it
+	// attempts to consume a third object.
+	_, err := Parse([]byte("[1 2] Tj"), Options{MaxOperands: 1, MaxObjects: 2})
+	if err == nil {
+		t.Fatal("expected nested array element limit error")
+	}
+	if !strings.Contains(err.Error(), "content array element limit") {
+		t.Fatalf("error = %v, want content array element limit before MaxObjects exhaustion", err)
+	}
+}
