@@ -1755,3 +1755,181 @@ func TestObjectResolverPreservesParserResourceLimit(t *testing.T) {
 		t.Fatalf("Resolve error = %v, want syntax.ErrResourceLimit", err)
 	}
 }
+
+
+func TestDecodedObjectStreamReservationPanicReleasesWaitersAndBudget(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reserveEntered := make(chan struct{})
+	allowPanic := make(chan struct{})
+	resolver.opts.ReserveDecodedBytes = func(int64) (func(), error) {
+		close(reserveEntered)
+		<-allowPanic
+		panic("decoded reservation panic")
+	}
+	key := Reference{ObjectNumber: 10}
+	stream := Stream{Data: []byte("5 0 42")}
+	producerDone := make(chan any, 1)
+	go func() {
+		defer func() { producerDone <- recover() }()
+		_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if acquireErr == nil {
+			release()
+		}
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter decoded reservation callback")
+	}
+
+	waiterDone := make(chan error, 1)
+	go func() {
+		_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if acquireErr == nil {
+			release()
+		}
+		waiterDone <- acquireErr
+	}()
+	deadline := time.After(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[key]
+		attached := call != nil && call.refs == 2
+		resolver.mu.Unlock()
+		if attached {
+			break
+		}
+		select {
+		case <-deadline:
+			t.Fatal("waiter did not attach to panicking producer")
+		case <-time.After(time.Millisecond):
+		}
+	}
+	close(allowPanic)
+	select {
+	case got := <-producerDone:
+		if got != "decoded reservation panic" {
+			t.Fatalf("producer panic = %v, want decoded reservation panic", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not propagate reservation panic")
+	}
+	select {
+	case got := <-waiterDone:
+		if got == nil || !strings.Contains(got.Error(), "decode panicked") {
+			t.Fatalf("waiter error = %v, want decoded stream panic error", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("waiter remained blocked after decoded reservation panic")
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded byte budget after reservation panic = %d, want 0", remainingBudget)
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after reservation panic = %d, want 0", remainingCalls)
+	}
+}
+
+func TestDecodedObjectStreamReleasePanicReturnsLocalBudget(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			return func() { panic("decoded release panic") }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 10}, Stream{Data: []byte("5 0 42")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		defer func() {
+			if got := recover(); got != "decoded release panic" {
+				t.Fatalf("release panic = %v, want decoded release panic", got)
+			}
+		}()
+		release()
+	}()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded byte budget after release panic = %d, want 0", remainingBudget)
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after release panic = %d, want 0", remainingCalls)
+	}
+}
+
+func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	t.Run("reservation panic", func(t *testing.T) {
+		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+			InitialReadBytes: 32,
+			MaxConcurrentReadBytes: 64,
+			ReserveReadBytes: func(int64) (func(), error) { panic("read reservation panic") },
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		func() {
+			defer func() {
+				if got := recover(); got != "read reservation panic" {
+					t.Fatalf("reservation panic = %v, want read reservation panic", got)
+				}
+			}()
+			_, _, _, _ = resolver.readAtWindowContext(context.Background(), 32, 0, true)
+		}()
+		resolver.readBudget.mu.Lock()
+		remaining := resolver.readBudget.used
+		resolver.readBudget.mu.Unlock()
+		if remaining != 0 || len(resolver.readSlots) != 0 {
+			t.Fatalf("read reservations after callback panic = (%d bytes, %d slots), want (0, 0)", remaining, len(resolver.readSlots))
+		}
+	})
+	t.Run("release panic", func(t *testing.T) {
+		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+			InitialReadBytes: 32,
+			MaxConcurrentReadBytes: 64,
+			ReserveReadBytes: func(int64) (func(), error) {
+				return func() { panic("read release panic") }, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _, _, release := resolver.readAtWindowContext(context.Background(), 32, 0, true)
+		func() {
+			defer func() {
+				if got := recover(); got != "read release panic" {
+					t.Fatalf("release panic = %v, want read release panic", got)
+				}
+			}()
+			release()
+		}()
+		resolver.readBudget.mu.Lock()
+		remaining := resolver.readBudget.used
+		resolver.readBudget.mu.Unlock()
+		if remaining != 0 || len(resolver.readSlots) != 0 {
+			t.Fatalf("read reservations after release panic = (%d bytes, %d slots), want (0, 0)", remaining, len(resolver.readSlots))
+		}
+	})
+}
