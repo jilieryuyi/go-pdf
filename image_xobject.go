@@ -126,6 +126,13 @@ func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex 
 	if err != nil { return nil, classifyOpenPDFParseError("image-object", "DecodePageImageXObject", err) }
 	stream, ok := indirect.Value.(syntax.Stream)
 	if !ok { return nil, wrapError(ErrMalformedPDF, "image-object", "DecodePageImageXObject", fmt.Errorf("XObject /%s resolves to %T, not a stream", resourceName, indirect.Value)) }
+	return d.decodeImageXObjectStreamContext(ctx, stream, ref, pageIndex, resourceName, opts)
+}
+
+// decodeImageXObjectStreamContext decodes an already-resolved Image XObject.
+// Keeping resource lookup outside this helper lets page and nested-Form
+// resource scopes share identical validation, decoding, and memory budgets.
+func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream syntax.Stream, ref syntax.Reference, pageIndex int, resourceName string, opts ImageXObjectOptions) (*DecodedImage, error) {
 	if subtype, ok := stream.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return nil, wrapError(ErrUnsupported, "image-object", "DecodePageImageXObject", fmt.Errorf("XObject /%s is not a /Subtype /Image", resourceName))
 	}
