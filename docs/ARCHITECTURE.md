@@ -2250,3 +2250,6 @@ and separately inspect their inherited clip stacks. Form image traversal
 checks cancellation after non-context-aware path and invocation tracing; tests
 pin the cancellation result and the current Err-check checkpoint counts so
 future traversal changes cannot silently weaken cancellation handling.
+
+
+TrueType composite expansion preflights each simple glyph's point count from its bounded header and contour-endpoint prefix before decoding point flags, coordinate deltas, or allocating decoded point arrays. The tree-wide MaxTotalPoints allowance is checked against this count in both integer and precise expansion paths; full glyph parsing still performs all structural and coordinate validation after the preflight succeeds.
