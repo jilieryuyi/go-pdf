@@ -42637,3 +42637,10 @@ and accepted values on LZW streams.
 - Increment structural depth when descending into containers so caller-constructed cyclic object graphs cannot recurse indefinitely until the much larger node budget is exhausted.
 - Add self-referential Array and Dictionary regressions; preserve the existing indirect-reference depth limit.
 - Status: implementation, regression tests, architecture documentation, and plan entry committed; local Go 1.26 execution pending.
+
+### 494. Repair reserved XRef object-zero regression fixtures
+
+- Correct classic XRef test data to contain actual PDF line endings; the previous fixture encoded literal backslash-n sequences and failed before reaching object-zero validation.
+- Correct XRef stream fixtures to use a nonzero indirect stream object number, a /Size that contains that object, and a valid free object-zero record (type 0, generation 65535) in the successful Flate and ParseXRefAt cases.
+- Keep negative cases for in-use object zero and free object zero with a generation below 65535; do not weaken production validation.
+- Status: test fixtures corrected and committed; local Go 1.26 test execution pending.
