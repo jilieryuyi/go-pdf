@@ -640,7 +640,7 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 		})
 		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
 		output, err = appendWithinDecodedBudget(output, decoded, maxDecodedBytes)
-		releaseDecoded()
+		if releaseDecoded != nil { releaseDecoded() }
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
 	}
 	return output, nil
