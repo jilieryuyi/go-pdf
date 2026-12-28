@@ -1452,6 +1452,98 @@ func TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose(t *testi
 	if err := resolver.Close(); err != nil { t.Fatalf("repeated close: %v", err) }
 }
 
+func TestObjectResolverConcurrentEvictionAndCloseReleaseEachLeaseOnce(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
+	offset1 := strings.Index(string(data), "1 0 obj")
+	offset2 := strings.Index(string(data), "2 0 obj")
+	var mu sync.Mutex
+	reservations := 0
+	active := 0
+	releases := []int{0, 0}
+	firstReleaseEntered := make(chan struct{})
+	unblockFirstRelease := make(chan struct{})
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(offset1)},
+		2: {Kind: XRefInUse, Offset: uint64(offset2)},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reservations++
+			lease := reservations
+			active++
+			mu.Unlock()
+			return func() {
+				if lease == 1 {
+					close(firstReleaseEntered)
+					<-unblockFirstRelease
+				}
+				mu.Lock()
+				releases[lease-1]++
+				active--
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("resolve first object: %v", err)
+	}
+	evictionDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.Resolve(Reference{ObjectNumber: 2})
+		evictionDone <- resolveErr
+	}()
+	select {
+	case <-firstReleaseEntered:
+	case <-time.After(time.Second):
+		t.Fatal("eviction did not invoke the first lease release")
+	}
+
+	closeDone := make(chan error, 1)
+	go func() { closeDone <- resolver.Close() }()
+	select {
+	case err := <-closeDone:
+		if err != nil {
+			t.Fatalf("Close while eviction release is blocked: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("Close blocked behind an eviction release callback")
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after concurrent Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	mu.Lock()
+	activeWhileFirstReleaseBlocked := active
+	secondReleaseCount := releases[1]
+	mu.Unlock()
+	if activeWhileFirstReleaseBlocked != 1 || secondReleaseCount != 1 {
+		t.Fatalf("leases while first release is blocked: active=%d second releases=%d, want 1 and 1", activeWhileFirstReleaseBlocked, secondReleaseCount)
+	}
+
+	close(unblockFirstRelease)
+	select {
+	case err := <-evictionDone:
+		if err != nil {
+			t.Fatalf("resolve second object during eviction: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("evicting Resolve did not finish after release callback was unblocked")
+	}
+	mu.Lock()
+	finalActive := active
+	firstReleaseCount, secondReleaseCount := releases[0], releases[1]
+	mu.Unlock()
+	if finalActive != 0 || firstReleaseCount != 1 || secondReleaseCount != 1 {
+		t.Fatalf("final leases: active=%d releases=(%d,%d), want 0 and exactly one each", finalActive, firstReleaseCount, secondReleaseCount)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close: %v", err)
+	}
+}
+
 func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
