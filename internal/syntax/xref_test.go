@@ -47,7 +47,7 @@ func TestParseClassicXRefPreservesUint64OffsetPrecision(t *testing.T) {
 		{name: "uint64 overflow", offset: "18446744073709551616", wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte("xref\\n1 1\\n" + tc.offset + " 00000 n\\ntrailer << /Size 2 >>")
+			src := []byte("xref\n1 1\n" + tc.offset + " 00000 n\\ntrailer << /Size 2 >>")
 			got, err := ParseXRefTable(src, XRefOptions{})
 			if tc.wantErr {
 				if err == nil {
