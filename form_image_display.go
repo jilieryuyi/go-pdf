@@ -71,15 +71,17 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		}
 		visited[ref] = true
 		defer delete(visited, ref)
-		objectCount++
-		if objectCount > maxObjects {
-			return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("XObject count exceeds limit %d", maxObjects))
-		}
 		usedDecoded += int64(form.DecodedBytes)
 		if usedDecoded > maxDecoded {
 			return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded))
 		}
 
+		activeClips := cloneDisplayClipRegions(inherited)
+		formClip, err := formBBoxDisplayClip(form, caller)
+		if err != nil {
+			return err
+		}
+		activeClips = append(activeClips, formClip)
 		invocations, err := form.TraceInvocations(caller, contentOpts.MaxGraphicsStateDepth)
 		if err != nil {
 			return err
@@ -114,7 +116,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				if err != nil {
 					return err
 				}
-				command, err := formImageDisplayCommand(decoded, invocation.CTM, inherited, rootOffset)
+				command, err := formImageDisplayCommand(decoded, invocation.CTM, activeClips, rootOffset)
 				if err != nil {
 					return err
 				}
@@ -136,13 +138,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				if err != nil {
 					return err
 				}
-				childClips := cloneDisplayClipRegions(inherited)
-				clip, err := formBBoxDisplayClip(form, caller)
-				if err != nil {
-					return err
-				}
-				childClips = append(childClips, clip)
-				if err := walk(child, childRef, invocation.CTM, childClips, depth+1, rootOffset); err != nil {
+				if err := walk(child, childRef, invocation.CTM, activeClips, depth+1, rootOffset); err != nil {
 					return err
 				}
 			default:
@@ -189,11 +185,50 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		if err != nil {
 			return nil, err
 		}
+		objectCount++
+		if objectCount > maxObjects {
+			return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("XObject count exceeds limit %d", maxObjects))
+		}
 		if err := walk(form, ref, root.CTM, nil, 1, root.Offset); err != nil {
 			return nil, err
 		}
 	}
 	return out, nil
+}
+
+
+ 
+// BuildPageFormImageDisplayListForDisplayContext emits recursive Form images
+// with the page's checked user-to-display transform attached exactly once.
+func (d *Document) BuildPageFormImageDisplayListForDisplayContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayListForDisplay", fmt.Errorf("nil context"))
+	}
+	page, err := d.Page(pageIndex)
+	if err != nil {
+		return nil, err
+	}
+	transform, err := page.UserToDisplayMatrixChecked()
+	if err != nil {
+		return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayListForDisplay", err)
+	}
+	list, err := d.BuildPageFormImageDisplayListContext(ctx, pageIndex, contentOpts, imageOpts, maxDepth, maxObjects)
+	if err != nil {
+		return nil, err
+	}
+	for i := range list.Commands {
+		list.Commands[i].Transform = transform.Mul(list.Commands[i].Transform)
+		list.Commands[i].ClipTransform = transform
+		if !finiteMatrix(list.Commands[i].Transform) {
+			return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayListForDisplay", fmt.Errorf("image display transform is non-finite"))
+		}
+	}
+	return list, nil
+}
+
+// BuildPageFormImageDisplayListForDisplay is the non-cancellable display-space wrapper.
+func (d *Document) BuildPageFormImageDisplayListForDisplay(pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
+	return d.BuildPageFormImageDisplayListForDisplayContext(context.Background(), pageIndex, contentOpts, imageOpts, maxDepth, maxObjects)
 }
 
 // BuildPageFormImageDisplayList is the non-cancellable convenience wrapper.
