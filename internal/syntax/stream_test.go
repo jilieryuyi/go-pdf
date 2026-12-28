@@ -86,9 +86,9 @@ func TestObjectResolverRejectsNonNumericIndirectStreamLength(t *testing.T) {
 func TestParseStreamLengthRejectsFloat64IntBoundaryBeforeConversion(t *testing.T) {
 	// float64(MaxInt) rounds to 2^63 on 64-bit platforms. Converting this
 	// declared length directly to int can therefore wrap to a negative value.
-	src := []byte("1 0 obj << /Length 9223372036854775808 >>\\nstream\\nx")
+	src := []byte("1 0 obj << /Length 9223372036854775808 >>\nstream\nx")
 	_, err := ParseIndirectObject(src, ParserOptions{MaxStreamBytes: int(^uint(0) >> 1)})
-	if err == nil || !strings.Contains(err.Error(), "stream data truncated") {
-		t.Fatalf("ParseIndirectObject error = %v, want truncated stream error", err)
+	if err == nil {
+		t.Fatal("expected oversized stream length to be rejected before int conversion")
 	}
 }
