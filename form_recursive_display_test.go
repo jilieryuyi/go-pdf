@@ -52,9 +52,9 @@ func TestBuildPageFormPathDisplayListPropagatesParentPathClipIntoNestedForm(t *t
 	rootPayload := []byte("0 0 8 8 re W n /Inner Do")
 	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
 	child := bytes.NewBuffer(nil)
-	fmt.Fprintf(child, "6 0 obj\\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Length %d >>\\nstream\\n", len(childPayload))
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Length %d >>\nstream\n", len(childPayload))
 	child.Write(childPayload)
-	child.WriteString("\\nendstream\\nendobj\\n")
+	child.WriteString("\nendstream\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
 		rootPayload,
@@ -81,9 +81,9 @@ func TestBuildPageFormPathDisplayListRestoresParentClipAtNestedDo(t *testing.T) 
 	rootPayload := []byte("q 0 0 8 8 re W n /Inner Do Q /Inner Do")
 	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
 	child := bytes.NewBuffer(nil)
-	fmt.Fprintf(child, "6 0 obj\\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Length %d >>\\nstream\\n", len(childPayload))
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Length %d >>\nstream\n", len(childPayload))
 	child.Write(childPayload)
-	child.WriteString("\\nendstream\\nendobj\\n")
+	child.WriteString("\nendstream\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
 		rootPayload,
