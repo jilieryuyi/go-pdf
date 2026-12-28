@@ -35,6 +35,36 @@ func TestParseClassicXRefTable(t *testing.T) {
 	}
 }
 
+func TestParseClassicXRefPreservesUint64OffsetPrecision(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		offset string
+		want uint64
+		wantErr bool
+	}{
+		{name: "above float64 exact integer range", offset: "9007199254740993", want: 9007199254740993},
+		{name: "maximum uint64", offset: "18446744073709551615", want: ^uint64(0)},
+		{name: "uint64 overflow", offset: "18446744073709551616", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte("xref\\n1 1\\n" + tc.offset + " 00000 n\\ntrailer << /Size 2 >>")
+			got, err := ParseXRefTable(src, XRefOptions{})
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("ParseXRefTable accepted offset %s beyond uint64", tc.offset)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("ParseXRefTable rejected offset %s: %v", tc.offset, err)
+			}
+			if got.Entries[1].Offset != tc.want {
+				t.Fatalf("offset = %d, want exact decimal value %d", got.Entries[1].Offset, tc.want)
+			}
+		})
+	}
+}
+
 func TestParseXRefRejectsMalformedTables(t *testing.T) {
 	cases := []string{
 		"notxref",
