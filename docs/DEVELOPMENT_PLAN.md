@@ -1,3 +1,10 @@
+### 424. Verify explicit image-mask lease cleanup
+
+- Assert `decoded_bytes` returns to zero after a successful Flate stencil-mask decode.
+- Assert `decoded_bytes` returns to zero when post-decode `/Decode` validation rejects malformed arrays.
+- Preserve wrapped context cancellation/deadline errors through the helper's error-classification boundary.
+- Status: assertions and implementation committed; Go race test execution remains blocked by the reported Windows Go build-cache file lookup failure.
+
 ### 423. Stabilize explicit image-mask error codes
 
 - Ensure dimension mismatch and malformed `/Decode` arrays consistently return `ErrMalformedPDF`.
