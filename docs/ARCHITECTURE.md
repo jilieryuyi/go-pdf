@@ -1827,3 +1827,14 @@ clip transform is captured when the Form is invoked and is not recomputed from
 later Form-local `cm` changes. Page-root XObject records have no enclosing
 Form clip. This is tracing metadata only; Form painting, clip-stack composition,
 and DisplayList emission remain separate work.
+
+
+### Complete Form ancestor clip stack
+
+Each `FormXObjectTreeInvocation` now carries `Clips`, an outermost-to-innermost
+snapshot of every enclosing Form `/BBox` and its invocation-time transform.
+The existing `ClipBBox` and `ClipTransform` fields remain as aliases for the
+nearest enclosing clip to preserve source compatibility. This avoids losing
+an outer Form's clipping constraint when a nested Form is invoked. Consumers
+must apply all entries as an intersection; the trace API still does not emit
+paint commands or perform clipping itself.
