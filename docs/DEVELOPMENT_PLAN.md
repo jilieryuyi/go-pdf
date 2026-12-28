@@ -41607,3 +41607,12 @@ and accepted values on LZW streams.
 - Preserve existing per-glyph parser validation and composite component handling.
 - Add malformed-payload regression tests proving aggregate point-budget rejection happens before point-flag decoding.
 - Status: implementation and regression tests committed; Go runtime verification pending.
+
+
+### 404. Remove per-component scratch point arrays during TrueType expansion
+
+- Preflight component point count against the remaining per-glyph point budget before writing transformed coordinates.
+- Transform points directly into the parent result slice, avoiding separate transformed and placed arrays in integer and precise expansion.
+- Preserve point-matching, XY offsets, matrix transforms, finite-coordinate and int16 checks.
+- Add compatibility regression tests comparing direct append output with the existing placement helpers.
+- Status: implementation and regression tests committed; Go runtime verification pending.
