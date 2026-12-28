@@ -692,8 +692,9 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 		}
 		if outline == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
 		segments := outline.Segments
-		usedSegments, err = consumeTextDisplayGeometryBudget(usedSegments, usedClipSegments, len(segments), maxSegments)
+		_, err = consumeTextDisplayGeometryBudget(usedSegments, usedClipSegments, len(segments), maxSegments)
 		if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d: %w", maxSegments, err)) }
+		usedSegments += len(segments)
 		matrix := pageGlyphOutlineTransform(event)
 		transformed, transformErr := outline.Transform(matrix)
 		if transformErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d transform: %w", eventIndex, transformErr)) }
