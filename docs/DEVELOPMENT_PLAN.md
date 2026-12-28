@@ -5514,6 +5514,14 @@ No source implementation is considered integrated merely because it appears in t
 - Scope: this API handles text within one Form; recursive nested-Form traversal and inherited caller clipping still require integration into the combined recursive DisplayList pipeline.
 - Status: code and focused tests committed; Go runtime verification remains pending.
 
+### 351. Harden DisplayList regression diagnostics
+
+- Expand invalid flatten-option coverage to zero, negative, NaN, and positive/negative infinity, and assert the public error category.
+- Validate negative segment budgets at the same conversion boundary.
+- Guard the Bézier control-hull regression against empty command lists and nil path payloads so filtering regressions fail with actionable assertions instead of panicking.
+- The current `main` implementation already validates options before filtering and retains unpainted/unclipped path geometry; this item hardens regression detection for stale or regressed implementations.
+- Status: regression tests updated; runtime Go verification pending.
+
 ### 350. Validate DisplayList flatten options independently of path emission
 
 - Validate flattening tolerance and segment limits at the DisplayList conversion boundary before iterating or filtering paths.
