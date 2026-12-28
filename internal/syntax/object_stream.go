@@ -202,15 +202,22 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 			}
 		}
 	}
-	reader, err := zlib.NewReader(bytes.NewReader(stream.Data))
+	encoded := bytes.NewReader(stream.Data)
+	reader, err := zlib.NewReader(encoded)
 	if err != nil {
 		return nil, fmt.Errorf("open object stream FlateDecode: %w", err)
 	}
-	defer reader.Close()
 
-	decoded, err := readObjectStreamBoundedContext(ctx, reader, maxBytes)
-	if err != nil {
-		return nil, fmt.Errorf("decode object stream: %w", err)
+	decoded, readErr := readObjectStreamBoundedContext(ctx, reader, maxBytes)
+	closeErr := reader.Close()
+	if readErr != nil {
+		return nil, fmt.Errorf("decode object stream: %w", readErr)
+	}
+	if closeErr != nil {
+		return nil, fmt.Errorf("close object stream FlateDecode: %w", closeErr)
+	}
+	if encoded.Len() != 0 {
+		return nil, fmt.Errorf("object stream contains %d trailing bytes after FlateDecode data", encoded.Len())
 	}
 	return decoded, nil
 }
