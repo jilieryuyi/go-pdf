@@ -1,3 +1,10 @@
+### 473. Reject indirect stream lengths at the int64 float boundary
+
+- Harden indirect `/Length` resolution against float64 rounding of `math.MaxInt64` to 2^63: reject values at or above that unrepresentable integer boundary before returning a length to the stream parser.
+- Add a regression using the decimal value `9223372036854775808` and a resolver configured with the platform maximum object-byte limit.
+- This complements the parser's existing pre-conversion source-window checks and prevents a rounded comparison from admitting an out-of-range indirect length.
+- Status: implementation, regression test, and documentation committed; full repository tests remain unverified because the available Go runtime is 1.23.2 (project requires Go 1.26+) and GitHub DNS is unavailable from the Bash environment.
+
 ### 472. Verify compressed stream resource-limit error propagation
 
 - Extend Object Stream budget regressions to exercise FlateDecode output that exceeds the configured decoded-byte ceiling.
