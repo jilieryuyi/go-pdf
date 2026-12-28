@@ -42766,3 +42766,12 @@ and accepted values on LZW streams.
 - Add a regression with a non-whitespace byte followed by whitespace immediately before a window beginning at startxref.
 - Preserve the development handoff requirement: after each code commit, report the exact next test command directly in the conversation.
 - Status: implementation, regression test, and plan entry committed to the review branch; Go runtime verification pending.
+
+
+### 511. Reject compressed XRef entries whose object-stream number exceeds /Size
+
+- Validate the type-2 XRef entry's object-stream number against the XRef stream's declared `/Size` namespace.
+- Reject a compressed entry whose container object number is equal to or greater than `/Size`; such an object cannot exist in the revision's object-number namespace, regardless of later resolver behavior.
+- Preserve the separate reserved-object-zero rejection and valid in-range type-2 entries.
+- Add malformed and valid boundary regressions.
+- Status: implementation, regression tests, and development-plan entry committed to a review branch; Go runtime verification pending.
