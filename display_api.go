@@ -366,6 +366,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	pathIndex := 0
 	for commandIndex := range commands {
 		command := &commands[commandIndex]
+		pageClipAppliedAtCommand := false
 		for opIndex < len(operations) && operations[opIndex].Offset <= command.ContentOffset {
 			op := operations[opIndex]
 			switch op.Name {
@@ -387,6 +388,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 					contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
 					if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
 					active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
+					if path.Offset == command.ContentOffset { pageClipAppliedAtCommand = true }
 				}
 				pathIndex++
 			}
@@ -401,6 +403,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
 				if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
 				active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
+				if path.Offset == command.ContentOffset { pageClipAppliedAtCommand = true }
 			}
 			pathIndex++
 		}
@@ -423,6 +426,16 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 					inheritedClips = cloneDisplayClipRegions(command.Path.ActiveClips)
 				}
 				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
+				// A path's clipping operator takes effect after the path has
+				// been painted. Page traces normally carry the same clip-only
+				// path separately; when that event was consumed at this exact
+				// offset, do not push the same region a second time.
+				if command.Path.Clip && !pageClipAppliedAtCommand {
+					active = append(active, display.ClipRegion{
+						Contours: cloneDisplayContours(command.Path.Contours),
+						EvenOdd: command.Path.ClipEvenOdd,
+					})
+				}
 			}
 		case display.KindImage:
 			// Form image commands carry their enclosing Form /BBox clips
