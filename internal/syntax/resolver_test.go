@@ -1010,7 +1010,12 @@ func TestObjectResolverDoesNotRetainOversizedBackingArray(t *testing.T) {
 		t.Fatal(err)
 	}
 	value := make(Name, 1, 1024)
-	resolver.cacheObject(Reference{ObjectNumber: 99}, IndirectObject{Value: value})
+	resolver.mu.Lock()
+	releases := resolver.cacheObjectLocked(Reference{ObjectNumber: 99}, IndirectObject{Value: value}, nil)
+	resolver.mu.Unlock()
+	for _, release := range releases {
+		release()
+	}
 	if got := resolver.CachedObjects(); got != 0 {
 		t.Fatalf("cached objects = %d, want oversized backing array to be rejected", got)
 	}
