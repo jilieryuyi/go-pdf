@@ -5349,7 +5349,7 @@ No source implementation is considered integrated merely because it appears in t
 
 - Anchor every path emitted by a Form subtree to its root page `Do` offset while retaining stable hierarchical paint order inside the subtree.
 - Include recursive Form path commands in `BuildPageCombinedDisplayList` and its display-space counterpart.
-- Preserve Form BBox and Form-local active clips when replaying page-level q/Q and path clipping state.
+- Preserve Form BBox and Form-local active clips when replaying page-level q/Q and path clipping state, without duplicating page-path clips.
 - Verify root and nested Form commands survive combined-list assembly and retain page-invocation ordering metadata.
 - Keep Form-local image/text expansion and ordinary ancestor path clipping across nested Do boundaries as explicit remaining work.
 - Status: implementation and focused integration regression committed; runtime Go verification pending.
