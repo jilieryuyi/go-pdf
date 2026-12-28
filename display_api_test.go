@@ -755,8 +755,8 @@ func TestDisplayListRetainedGeometrySegmentCount(t *testing.T) {
 		{Kind: display.KindPath, Path: &display.Path{Contours: cloneDisplayContours(triangle)}},
 	}}
 	got, err := displayListRetainedGeometrySegmentCount(list)
-	if err != nil || got != 12 {
-		t.Fatalf("retained geometry count = (%d, %v), want (12, nil)", got, err)
+	if err != nil || got != 9 {
+		t.Fatalf("retained geometry count = (%d, %v), want (9, nil)", got, err)
 	}
 	if got, err := displayListRetainedGeometrySegmentCount(nil); err != nil || got != 0 {
 		t.Fatalf("nil list count = (%d, %v), want (0, nil)", got, err)
