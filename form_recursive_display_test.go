@@ -129,6 +129,31 @@ func TestBuildPageFormPathDisplayListHonorsRecursionLimits(t *testing.T) {
 }
 
 
+func TestBuildPageCombinedDisplayListIncludesFormTextInPaintOrder(t *testing.T) {
+	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
+	payload := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >>",
+		payload, fontObject)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 1 { t.Fatalf("combined command count = %d, want one Form glyph", list.Len()) }
+	command := list.Commands[0]
+	if command.Kind != display.KindText || command.Glyph == nil || command.Glyph.RenderingMode != 3 {
+		t.Fatalf("unexpected combined Form text command: %+v", command)
+	}
+	if !command.PreserveActiveClips || len(command.Glyph.ActiveClips) != 1 {
+		t.Fatalf("Form glyph must retain its BBox clip across page clip replay: %+v", command)
+	}
+	if len(command.PaintOrder) != 2 || command.PaintOrder[0] != command.ContentOffset {
+		t.Fatalf("Form glyph paint-order key = %v, page invocation offset = %d", command.PaintOrder, command.ContentOffset)
+	}
+}
+
 func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
 	rootPayload := []byte("1 1 m 2 1 l 2 2 l f /Inner Do 3 3 m 4 3 l 4 4 l f")
 	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
