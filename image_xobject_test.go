@@ -292,7 +292,7 @@ func formTestDictionaryWithLength(source string, length int) string {
 				escaped = false
 				continue
 			}
-			if ch == '\\\\' {
+			if ch == '\\' {
 				escaped = true
 				continue
 			}
