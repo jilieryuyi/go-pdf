@@ -230,6 +230,7 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
+	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
@@ -261,6 +262,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
+	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
@@ -280,6 +282,63 @@ func displayListImagePixelBytes(list *display.List) int64 {
 		total += bytes
 	}
 	return total
+}
+
+// validateCombinedDisplayListSegmentBudget bounds the aggregate geometry retained
+// by a combined page list. Individual path, text, and Form builders each enforce
+// their own limits; without this final check their independent budgets could
+// multiply when the lists are merged.
+func validateCombinedDisplayListSegmentBudget(list *display.List, maxSegments int) error {
+	if maxSegments < 0 {
+		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
+	}
+	if maxSegments == 0 {
+		maxSegments = 1 << 16
+	}
+	used := 0
+	add := func(count int) bool {
+		if count < 0 || count > maxSegments-used {
+			return false
+		}
+		used += count
+		return true
+	}
+	addClips := func(clips []display.ClipRegion) bool {
+		for _, clip := range clips {
+			if !add(displayContourSegmentCount(clip.Contours)) {
+				return false
+			}
+		}
+		return true
+	}
+	if list == nil {
+		return nil
+	}
+	for i, command := range list.Commands {
+		switch command.Kind {
+		case display.KindPath:
+			if command.Path != nil {
+				if !add(displayContourSegmentCount(command.Path.Contours)) ||
+					!addClips(command.Path.ActiveClips) {
+					return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
+						fmt.Errorf("combined command %d exceeds aggregate segment limit %d", i, maxSegments))
+				}
+			}
+		case display.KindText:
+			if command.Glyph != nil {
+				if !add(len(command.Glyph.Segments)) || !addClips(command.Glyph.ActiveClips) {
+					return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
+						fmt.Errorf("combined command %d exceeds aggregate segment limit %d", i, maxSegments))
+				}
+			}
+		case display.KindImage:
+			if !addClips(command.ActiveClips) {
+				return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
+					fmt.Errorf("combined command %d exceeds aggregate segment limit %d", i, maxSegments))
+			}
+		}
+	}
+	return nil
 }
 
 // applyCombinedClipState and all emitted clip commands over the

@@ -663,3 +663,36 @@ func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
 		t.Fatalf("Form clip was not preserved: %+v", got[1])
 	}
 }
+
+func TestValidateCombinedDisplayListSegmentBudgetAggregatesCommandsAndClips(t *testing.T) {
+	triangle := []display.Contour{{Points: []geometry.Point{
+		{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1},
+	}, Closed: true}}
+	list := &display.List{Commands: []display.Command{
+		{Kind: display.KindPath, Path: &display.Path{
+			Contours: cloneDisplayContours(triangle),
+			ActiveClips: []display.ClipRegion{{Contours: cloneDisplayContours(triangle)}},
+		}},
+		{Kind: display.KindText, Glyph: &display.Glyph{
+			Segments: []display.GlyphSegment{{}, {}},
+			ActiveClips: []display.ClipRegion{{Contours: cloneDisplayContours(triangle)}},
+		}},
+		{Kind: display.KindImage, ActiveClips: []display.ClipRegion{{Contours: cloneDisplayContours(triangle)}}},
+	}}
+	// Path (3) + path clip (3) + glyph (2) + glyph clip (3) + image clip (3).
+	if err := validateCombinedDisplayListSegmentBudget(list, 14); err != nil {
+		t.Fatalf("exact aggregate budget rejected: %v", err)
+	}
+	if err := validateCombinedDisplayListSegmentBudget(list, 13); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-under aggregate budget error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestValidateCombinedDisplayListSegmentBudgetDefaultsAndRejectsNegative(t *testing.T) {
+	if err := validateCombinedDisplayListSegmentBudget(&display.List{}, 0); err != nil {
+		t.Fatalf("zero/default budget rejected empty list: %v", err)
+	}
+	if err := validateCombinedDisplayListSegmentBudget(&display.List{}, -1); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative budget error = %v, want ErrInvalidInput", err)
+	}
+}

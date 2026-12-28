@@ -1,3 +1,12 @@
+### 355. Enforce an aggregate geometry budget on combined DisplayLists
+
+- Validate the final merged page DisplayList against one shared segment budget spanning page paths, recursively emitted Form paths, glyph outlines, and retained active-clip contours.
+- Keep the existing per-builder limits as early guards; the aggregate check prevents independent path/text/Form budgets from multiplying the final retained geometry.
+- Apply the same check to user-space and display-space combined builders.
+- Cover exact-budget acceptance, one-under rejection, default budget, and invalid negative limits.
+- The final check bounds retained merged geometry; it does not claim to cap all transient allocations made by the individual builders.
+- Status: implementation and regression tests committed; runtime Go verification pending.
+
 ### 354. Recursively merge nested Form text into combined DisplayLists
 
 - Replace direct-only Form text collection with recursive traversal using each Form's effective resource dictionary.

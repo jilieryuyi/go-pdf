@@ -1976,3 +1976,14 @@ Page-invoked Form XObjects contribute glyph commands to the page combined Displa
 Nested Form text is expanded recursively using each Form's effective resource scope. Local text and child Do events are merged by hierarchical source offsets; ancestor BBox/path clips are carried into child glyph commands, while each child contributes its own BBox and local text clips. Traversal observes cycle, depth, object-count, decoded-byte, and cancellation limits.
 
 
+
+
+### Aggregate geometry budget for combined page DisplayLists
+
+Both combined page DisplayList entry points validate one aggregate segment budget
+after merging page paths, recursive Form paths, glyph outlines, and retained
+active-clip contours. The existing component builders retain their own early
+limits; the final check prevents their independent limits from multiplying the
+geometry retained by the merged result. A zero limit selects 65,536 segments.
+This is a retained-output bound, not a guarantee that all intermediate
+allocations across component builders share one reservation pool.
