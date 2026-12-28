@@ -255,10 +255,14 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		}
 		prev, exists := table.Trailer["Prev"]
 		if !exists { break }
-		current, err = parseXRefTrailerOffset(prev, size, "Prev")
+		previousOffset, err := parseXRefTrailerOffset(prev, size, "Prev")
 		if err != nil {
 			return XRefTable{}, err
 		}
+		if previousOffset >= current {
+			return XRefTable{}, fmt.Errorf("xref /Prev offset %d must be earlier than current xref offset %d", previousOffset, current)
+		}
+		current = previousOffset
 	}
 	if err := validateXRefFreeList(merged.Entries); err != nil {
 		return XRefTable{}, err
