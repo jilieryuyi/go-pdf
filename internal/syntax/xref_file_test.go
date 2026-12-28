@@ -174,4 +174,9 @@ func TestParseHybridXRefAcceptsMatchingSize(t *testing.T) {
 	if entry, ok := got.Entries[1]; !ok || entry.Kind != XRefInUse || entry.Offset != 42 {
 		t.Fatalf("supplement entry = %#v, present=%v", entry, ok)
 	}
+	if _, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{
+		Table: XRefOptions{MaxEntries: 1},
+	}); !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("combined classic and supplemental entries error = %v, want ErrResourceLimit", err)
+	}
 }
