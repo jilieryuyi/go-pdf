@@ -638,9 +638,7 @@ func (r *ObjectResolver) Close() error {
 
 	// Reservation callbacks are supplied by the embedding document and may
 	// re-enter the resolver. Never invoke them while holding r.mu.
-	for _, release := range releases {
-		release()
-	}
+	runCacheReservationReleases(releases)
 	return nil
 }
 
