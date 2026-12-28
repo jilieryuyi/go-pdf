@@ -80,10 +80,12 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
 	}
 	for i,path:=range paths {
-		// A path terminated by n may only establish a clipping region. It
-		// participates in subsequent clip snapshots, but has no visible paint
-		// and therefore must not become a DisplayList command.
-		if !path.Fill && !path.Stroke { continue }
+		// A path terminated by W n / W* n only establishes a clipping
+		// region. It participates in subsequent clip snapshots, but has no
+		// visible paint and therefore must not become a DisplayList command.
+		// Do not infer clipping from absent paint flags alone: synthetic paths
+		// and callers that leave both flags false still retain their geometry.
+		if !path.Fill && !path.Stroke && path.Clip { continue }
 		flattened,err:=path.Flatten(tolerance,segmentLimit)
 		if err!=nil {
 			kind := ErrInvalidInput
