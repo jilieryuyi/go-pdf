@@ -1,3 +1,10 @@
+### 463. Invoke resolver cache lease callbacks outside the mutex
+
+- Move parent cache-byte reservation callbacks outside the resolver lock while keeping cancellation checks, cache insertion, and in-flight result publication atomic.
+- Detach evicted and closed cache entries under the lock, then invoke their release callbacks after unlocking.
+- Add a regression whose reserve and release callbacks re-enter CachedObjects/CachedBytes, with bounded deadlock detection.
+- Status: implementation, regression test, and architecture documentation committed; Go runtime verification pending.
+
 ### 462. Fix indirect stream length variable shadowing
 
 - Rename the floating-point stream-length conversion local so it cannot collide with the existing PDF dictionary /Length value in the enclosing scope.
