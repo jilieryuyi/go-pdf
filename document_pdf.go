@@ -630,16 +630,15 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 		remaining := maxDecodedBytes-int64(len(output))
 		decodeBudget := remaining
 		if decodeBudget == 0 { decodeBudget = 1 }
-		decoded, err := content.DecodeWithBudget(stream.Data, filters, decodeBudget, func(n int64) (func(), error) {
+		// Keep the decoder's final-buffer lease until the decoded bytes have
+		// been copied into the aggregate page buffer. Reserving only after
+		// DecodeWithBudget returns leaves the newly allocated decoded slice
+		// temporarily unaccounted and lets concurrent decodes exceed the
+		// document-wide decoded-byte budget.
+		decoded, releaseDecoded, err := content.DecodeWithBudgetLease(stream.Data, filters, decodeBudget, func(n int64) (func(), error) {
 			return d.budget.ReserveLease("decoded_bytes", n)
 		})
 		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
-		// DecodeWithBudget releases its final-stage lease when returning the
-		// caller-owned slice. Here the immediate caller still copies that slice
-		// into the aggregate page buffer, so retain a temporary lease until the
-		// copy is complete.
-		releaseDecoded, reserveErr := d.budget.ReserveLease("decoded_bytes", int64(len(decoded)))
-		if reserveErr != nil { return nil, reserveErr }
 		output, err = appendWithinDecodedBudget(output, decoded, maxDecodedBytes)
 		releaseDecoded()
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
