@@ -1817,3 +1817,13 @@ passes that same scope as the inheritance fallback. Child Forms can therefore
 be parsed without reacquiring the document lock or accidentally consulting
 page-only resources. Recursive traversal, cumulative budgets, cycle detection,
 and DisplayList emission are still separate integration steps.
+
+
+### Form XObject tree clip metadata
+
+Recursive `TracePageXObjectTree` results preserve the enclosing Form's
+invocation-time `/BBox` and `ClipTransform` on each child invocation. The
+clip transform is captured when the Form is invoked and is not recomputed from
+later Form-local `cm` changes. Page-root XObject records have no enclosing
+Form clip. This is tracing metadata only; Form painting, clip-stack composition,
+and DisplayList emission remain separate work.
