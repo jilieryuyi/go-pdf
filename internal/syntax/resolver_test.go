@@ -17,6 +17,23 @@ type blockingReaderAt struct {
 	data []byte
 }
 
+// resolverWaiterContext signals when ResolveContext has completed its
+// second context check, which occurs while it holds the resolver mutex and
+// immediately before it inspects the in-flight map.
+type resolverWaiterContext struct {
+	context.Context
+	calls int
+	secondErr chan struct{}
+}
+
+func (c *resolverWaiterContext) Err() error {
+	c.calls++
+	if c.calls == 2 {
+		close(c.secondErr)
+	}
+	return c.Context.Err()
+}
+
 type gatedErrContext struct {
 	context.Context
 	mu      sync.Mutex
@@ -1407,14 +1424,24 @@ func TestObjectResolverCacheReservationPanicReleasesInflightWaiters(t *testing.T
 		t.Fatal("first Resolve did not enter cache reservation callback")
 	}
 
+	waiterCtx := &resolverWaiterContext{
+		Context: context.Background(), secondErr: make(chan struct{}),
+	}
 	waiterDone := make(chan error, 1)
 	go func() {
-		_, waiterErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		_, waiterErr := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 1})
 		waiterDone <- waiterErr
 	}()
-	// Give the second goroutine an opportunity to join the already-published
-	// in-flight call before allowing the reservation callback to panic.
-	time.Sleep(10 * time.Millisecond)
+	select {
+	case <-waiterCtx.secondErr:
+	case <-time.After(time.Second):
+		t.Fatal("waiter did not reach the in-flight lookup")
+	}
+	// The second context check runs under resolver.mu. Reacquiring that mutex
+	// proves the waiter has completed the lookup and released the lock before
+	// the producer is allowed to panic.
+	resolver.mu.Lock()
+	resolver.mu.Unlock()
 	close(reserveRelease)
 
 	select {
