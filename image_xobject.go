@@ -107,9 +107,11 @@ func (d *Document) pageXObjectSubtype(pageIndex int, resourceName string) (strin
 }
 
 // DecodePageImageXObject resolves and decodes a named /Subtype /Image XObject.
-// It supports the currently implemented device and Indexed color spaces and
-// content filters. Image masks and unsupported codecs/color spaces fail
-// explicitly. The returned pixel slice is independent of resolver cache data.
+// It supports the currently implemented device and Indexed color spaces,
+// content filters, color-key masks, soft masks, and referenced stencil masks.
+// A top-level stencil image still requires graphics-state paint color and is
+// rejected by this standalone RGBA decoder. The returned pixels are independent
+// of resolver cache data.
 func (d *Document) DecodePageImageXObject(pageIndex int, resourceName string, opts ImageXObjectOptions) (*DecodedImage, error) {
 	return d.DecodePageImageXObjectContext(context.Background(), pageIndex, resourceName, opts)
 }
