@@ -1,3 +1,10 @@
+### 405. Bound retained path paint geometry, not only clip snapshots
+
+- Include initial owned clips, each retained PathPaint segment copy, cumulative clip snapshots, and active clip copies in one geometry ceiling.
+- Reject oversized retained geometry before deep-copying paint paths or clip state.
+- Add a regression for repeated paints whose path segments alone exceed the budget.
+- Status: implementation and regression committed; runtime verification remains blocked by missing Go build-cache artifacts in the reported Windows environment.
+
 ### 404. Bound aggregate clip snapshots retained by path paints
 
 - Preflight each paint's cumulative active-clip snapshot geometry before deep-copying it.

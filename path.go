@@ -96,6 +96,11 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 		stroke StrokeStyle
 	}
 	stack := make([]savedState, 0)
+	initialClipSegments, initialFits := pathClipRegionSegmentCount(initialClips)
+	if !initialFits {
+		return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("initial clip geometry exceeds budget %d", pathClipTrackerGeometryBudget))
+	}
+	retainedGeometrySegments := initialClipSegments
 	activeClips := cloneClipRegions(initialClips)
 	strokeStyle := StrokeStyle{Width: 1, MiterLimit: 10}
 	segments := make([]PathSegment, 0)
@@ -221,6 +226,14 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("paint clip snapshots exceed geometry budget %d", pathClipTrackerGeometryBudget))
 			}
 			paintClipSegments += clipSegments
+			paintGeometry := clipSegments + len(segments)
+			if pendingClip {
+				paintGeometry += len(segments) // active clipping state retains its own copy.
+			}
+			if paintGeometry > pathClipTrackerGeometryBudget-retainedGeometrySegments {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained path geometry exceeds budget %d", pathClipTrackerGeometryBudget))
+			}
+			retainedGeometrySegments += paintGeometry
 			clipsForPaint = cloneClipRegions(clipsForPaint)
 			if len(segments)>0||pendingClip {
 				paintStrokeStyle:=cloneStrokeStyle(strokeStyle)
