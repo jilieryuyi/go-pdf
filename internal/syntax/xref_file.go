@@ -67,6 +67,8 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	return offset, nil
 }
 
+const maxSafeXRefTrailerOffset = (1 << 53) - 1
+
 // ParseXRefAt reads one bounded classic xref section at an absolute file
 // offset. It never reads the entire remainder of a potentially huge PDF.
 func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, error) {
@@ -101,11 +103,10 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	// represented by the classic table (notably type-2 compressed entries).
 	if first.Kind == TokenKeyword && string(first.Raw) == "xref" {
 		if raw, exists := table.Trailer["XRefStm"]; exists {
-			number, ok := raw.(Number)
-			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || float64(number) >= float64(size) {
-				return XRefTable{}, fmt.Errorf("invalid trailer /XRefStm offset")
+			supplementOffset, err := parseXRefTrailerOffset(raw, size, "XRefStm")
+			if err != nil {
+				return XRefTable{}, err
 			}
-			supplementOffset := uint64(number)
 			if supplementOffset == offset {
 				return XRefTable{}, fmt.Errorf("hybrid /XRefStm points to its own xref table")
 			}
@@ -211,14 +212,28 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		}
 		prev, exists := table.Trailer["Prev"]
 		if !exists { break }
-		number, ok := prev.(Number)
-		if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > math.MaxInt64 {
-			return XRefTable{}, fmt.Errorf("invalid trailer /Prev value")
+		current, err = parseXRefTrailerOffset(prev, size, "Prev")
+		if err != nil {
+			return XRefTable{}, err
 		}
-		current = uint64(number)
-		if current >= uint64(size) { return XRefTable{}, fmt.Errorf("trailer /Prev offset %d is outside file", current) }
 	}
 	return merged, nil
+}
+
+// parseXRefTrailerOffset validates a trailer offset without accepting values
+// whose original integer cannot be distinguished after float64 parsing.
+// PDF Number is float64-backed, so values above 2^53-1 may already have been
+// rounded before reaching this function.
+func parseXRefTrailerOffset(raw Object, size int64, key string) (uint64, error) {
+	number, ok := raw.(Number)
+	if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > maxSafeXRefTrailerOffset {
+		return 0, fmt.Errorf("invalid trailer /%s offset: must be an integer no greater than %d", key, maxSafeXRefTrailerOffset)
+	}
+	offset := uint64(number)
+	if offset >= uint64(size) {
+		return 0, fmt.Errorf("trailer /%s offset %d is outside file size %d", key, offset, size)
+	}
+	return offset, nil
 }
 
 // isPDFWhitespace implements the six PDF whitespace bytes.
