@@ -154,7 +154,7 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 				return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded))
 			}
 			childOpts := opts.Content
-			childOpts.MaxDecodedBytes = int(remaining)
+			childOpts.MaxDecodedBytes = remaining
 			child, err := d.parseFormXObjectValue(ctx, indirect.Value, form.resources, item.invocation.ResourceName, childOpts, "BuildPageFormTextDisplayList")
 			if err != nil { return err }
 			childInherited, err := pathClipStateAtOffset(form.Operations, paths, item.invocation.Offset, opts.Content.MaxGraphicsStateDepth, formInitialClips)
@@ -180,7 +180,7 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 		formOpts := opts.Content
 		remaining := maxDecoded-usedDecoded
 		if remaining <= 0 { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded)) }
-		if formOpts.MaxDecodedBytes == 0 || int64(formOpts.MaxDecodedBytes) > remaining { formOpts.MaxDecodedBytes = int(remaining) }
+		if formOpts.MaxDecodedBytes == 0 || int64(formOpts.MaxDecodedBytes) > remaining { formOpts.MaxDecodedBytes = remaining }
 		form, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, formOpts, "BuildPageFormTextDisplayList")
 		if err != nil { return nil, err }
 		if err := walk(form, ref, root.CTM, nil, 1, root.Offset, []int{root.Offset}); err != nil { return nil, err }
