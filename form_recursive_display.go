@@ -146,11 +146,19 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 			if len(tracker.stack) == 0 {
 				return nil, pathError(operation, "graphics-state stack underflow")
 			}
-			activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
-			if !fits { return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget)) }
-			tracker.retainedSegments -= activeSegments
-			tracker.active = tracker.stack[len(tracker.stack)-1]
-			tracker.stack = tracker.stack[:len(tracker.stack)-1]
+			// Q transfers the saved snapshot back to active state. Release the
+			// saved copy charge, not the discarded active geometry: clipping
+			// paths may have been added or removed inside the q scope.
+			savedIndex := len(tracker.stack) - 1
+			saved := tracker.stack[savedIndex]
+			savedSegments, fits := pathClipRegionSegmentCount(saved)
+			if !fits || savedSegments > tracker.retainedSegments {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("saved clipping geometry accounting is inconsistent at byte %d", operation.Offset))
+			}
+			tracker.retainedSegments -= savedSegments
+			tracker.stack[savedIndex] = nil
+			tracker.stack = tracker.stack[:savedIndex]
+			tracker.active = saved
 		}
 		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset <= operation.Offset {
 			paint := tracker.paints[tracker.paintIndex]

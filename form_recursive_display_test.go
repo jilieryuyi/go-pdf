@@ -396,6 +396,26 @@ func TestPathClipStateTrackerReleasesSavedGeometryOnQ(t *testing.T) {
 }
 
 
+func TestPathClipStateTrackerQReleasesSavedGeometryNotDiscardedActiveGeometry(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, 2)}}
+	clip := PathPaint{Offset: 2, Clip: true, Segments: make([]PathSegment, 3)}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 1},
+		{Name: "n", Offset: 2},
+		{Name: "Q", Offset: 3},
+	}
+	tracker, err := newPathClipStateTracker(operations, []PathPaint{clip}, 8, initial)
+	if err != nil { t.Fatal(err) }
+	snapshot, err := tracker.SnapshotAt(4)
+	if err != nil { t.Fatalf("snapshot after Q: %v", err) }
+	defer tracker.ReleaseSnapshot(snapshot)
+	if got := len(tracker.active); got != 1 { t.Fatalf("active clip count after Q = %d, want 1", got) }
+	if got := tracker.retainedSegments; got != 0 { t.Fatalf("retained saved geometry after Q = %d, want 0", got) }
+	if got := len(tracker.stack); got != 0 { t.Fatalf("stack length after Q = %d, want 0", got) }
+	if cap(tracker.stack) > 0 && tracker.stack[:cap(tracker.stack)][0] != nil { t.Fatal("Q left the popped clip snapshot reachable in the stack backing array") }
+	if got := len(snapshot); got != 1 || len(snapshot[0].Segments) != 2 { t.Fatalf("snapshot after Q = %#v, want the original two-segment clip", snapshot) }
+}
+
 func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/4)}}
 	tracker, err := newPathClipStateTracker(nil, nil, 8, initial)

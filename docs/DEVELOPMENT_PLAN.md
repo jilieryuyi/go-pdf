@@ -41748,3 +41748,12 @@ and accepted values on LZW streams.
 - This keeps the public error chain unambiguous and ensures `errors.Is` classifies the resource-limit condition even when the low-level flattener has no additional useful context.
 - The existing positive-budget subdivision regression and line/close exhaustion assertion cover both paths.
 - Status: source change and existing regression coverage committed; Go runtime verification unavailable in the remote editing session.
+
+
+### 415. Release the restored Form clip snapshot with exact Q accounting
+
+- On Q, subtract the saved snapshot segment count from retained-copy accounting; do not subtract the discarded active clip count, which may differ after clipping paths are added inside the saved graphics state.
+- Reject inconsistent saved-snapshot accounting rather than allowing a negative retained count to inflate later allocation headroom.
+- Clear the popped graphics-state stack slot so the backing array no longer retains the restored snapshot.
+- Add a regression covering q, a clipping path completed inside the saved scope, and Q; verify the original active clip is restored, retained charge returns to zero, and the popped slot is cleared.
+- Status: implementation, regression test, architecture note, and plan entry committed; runtime Go verification requires a Go-enabled checkout.
