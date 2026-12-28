@@ -82,7 +82,14 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 			candidateErr = fmt.Errorf("invalid byte after startxref offset")
 			continue
 		}
-		if bytes.Index(buf[pos:], []byte("%%EOF")) < 0 {
+		// %%EOF is the terminal marker comment for this startxref value.
+		// Match it at the first non-whitespace byte after the offset rather
+		// than searching arbitrary later bytes: a mention inside another
+		// comment or stream payload must not validate a malformed candidate.
+		for pos < len(buf) && isPDFWhitespace(buf[pos]) {
+			pos++
+		}
+		if !bytes.HasPrefix(buf[pos:], []byte("%%EOF")) {
 			candidateErr = fmt.Errorf("startxref is not followed by %%EOF")
 			continue
 		}
