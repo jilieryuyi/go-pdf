@@ -2396,3 +2396,18 @@ exceed the peak live-geometry ceiling, the tracker leaves existing snapshot
 charges intact and permits a retry at the same content offset after a caller
 releases an earlier snapshot.
 
+### Image XObject API nil-receiver validation
+
+The public page-image decode entry points reject a nil *Document with
+ErrInvalidInput before attempting to acquire a document task slot. The
+non-context API inherits the same behavior through its context-aware
+implementation. This keeps invalid caller state on the documented error path
+instead of allowing a nil-pointer panic.
+
+### Document nil-receiver behavior
+
+Public lifecycle and source-access methods handle a nil *Document without
+panicking. Size returns zero and Budget returns nil because their signatures
+cannot return errors; Close and ReadAt return structured ErrInvalidInput errors.
+This policy complements operation APIs that already reject nil receivers and
+keeps invalid caller state out of document locks and resource accounting.

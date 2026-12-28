@@ -6,6 +6,23 @@ import (
 	"testing"
 )
 
+func TestDocumentNilReceiverMethods(t *testing.T) {
+	var doc *Document
+
+	if got := doc.Size(); got != 0 {
+		t.Fatalf("nil document size = %d, want 0", got)
+	}
+	if got := doc.Budget(); got != nil {
+		t.Fatalf("nil document budget = %v, want nil", got)
+	}
+	if err := doc.Close(); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("nil document close error = %v, want ErrInvalidInput", err)
+	}
+	if n, err := doc.ReadAt(make([]byte, 1), 0); n != 0 || !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("nil document ReadAt = (%d, %v), want (0, ErrInvalidInput)", n, err)
+	}
+}
+
 func TestOpenUsesRandomAccessSource(t *testing.T) {
 	src := bytes.NewReader([]byte("%PDF-1.7 sample"))
 	doc, err := Open(src, int64(src.Len()), OpenOptions{})
