@@ -315,6 +315,38 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 
 
 
+
+ // validateImageSoftMaskMatte checks the structural and numeric constraints
+ // that can be established without converting the parent image's source
+ // components. Actual Matte unpremultiplication remains a separate operation
+ // and must happen before color conversion and 8-bit quantization.
+func validateImageSoftMaskMatte(raw syntax.Object, imageSpec pdfimage.InlineSpec) error {
+	values, ok := raw.(syntax.Array)
+	if !ok {
+		return fmt.Errorf("/SMask /Matte must be an array")
+	}
+	expected := 0
+	switch imageSpec.ColorSpace {
+	case "DeviceGray", "DeviceRGB", "DeviceCMYK":
+		expected = imageSpec.Components
+	default:
+		return fmt.Errorf("/SMask /Matte is not supported for %s color space", imageSpec.ColorSpace)
+	}
+	if expected <= 0 || len(values) != expected {
+		return fmt.Errorf("/SMask /Matte must contain %d color components", expected)
+	}
+	for i, rawValue := range values {
+		value, ok := rawValue.(syntax.Number)
+		if !ok || math.IsNaN(float64(value)) || math.IsInf(float64(value), 0) {
+			return fmt.Errorf("/SMask /Matte[%d] must be a finite number", i)
+		}
+		if value < 0 || value > 1 {
+			return fmt.Errorf("/SMask /Matte[%d] must be within the normalized color component range [0, 1]", i)
+		}
+	}
+	return nil
+}
+
 // applyImageSoftMask decodes a grayscale /SMask image and applies its samples
 // directly to the destination alpha channel. This first implementation accepts
 // /S /Alpha (or the default), matching dimensions, and 8/16-bit DeviceGray data.
@@ -352,7 +384,10 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	}
 	if matte, exists := dictionary["Matte"]; exists {
 		if _, isNull := matte.(syntax.Null); !isNull {
-			return fmt.Errorf("/SMask /Matte is not yet supported")
+			if err := validateImageSoftMaskMatte(matte, imageSpec); err != nil {
+				return err
+			}
+			return fmt.Errorf("/SMask /Matte color unpremultiplication is not yet supported")
 		}
 	}
 	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
