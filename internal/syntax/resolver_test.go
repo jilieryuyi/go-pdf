@@ -1363,6 +1363,87 @@ func TestObjectResolverCloseDuringInflightResolveReleasesReservation(t *testing.
 	}
 }
 
+func TestObjectResolverCacheReservationPanicReleasesInflightWaiters(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reserveEntered := make(chan struct{})
+	reserveRelease := make(chan struct{})
+	var reserveCalls int
+	var reserveMu sync.Mutex
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			reserveMu.Lock()
+			reserveCalls++
+			reserveMu.Unlock()
+			close(reserveEntered)
+			<-reserveRelease
+			panic("cache reservation panic")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type resolveResult struct {
+		err error
+		panicValue any
+	}
+	firstDone := make(chan resolveResult, 1)
+	go func() {
+		result := resolveResult{}
+		func() {
+			defer func() { result.panicValue = recover() }()
+			_, result.err = resolver.Resolve(Reference{ObjectNumber: 1})
+		}()
+		firstDone <- result
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("first Resolve did not enter cache reservation callback")
+	}
+
+	waiterDone := make(chan error, 1)
+	go func() {
+		_, waiterErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		waiterDone <- waiterErr
+	}()
+	// Give the second goroutine an opportunity to join the already-published
+	// in-flight call before allowing the reservation callback to panic.
+	time.Sleep(10 * time.Millisecond)
+	close(reserveRelease)
+
+	select {
+	case got := <-firstDone:
+		if got.panicValue != "cache reservation panic" {
+			t.Fatalf("first Resolve panic = %v, want cache reservation panic", got.panicValue)
+		}
+		if got.err != nil {
+			t.Fatalf("first Resolve error = %v, want panic rather than error", got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("first Resolve did not propagate reservation panic")
+	}
+	select {
+	case waiterErr := <-waiterDone:
+		if waiterErr == nil || !strings.Contains(waiterErr.Error(), "resolution panicked") {
+			t.Fatalf("in-flight waiter error = %v, want resolution panic error", waiterErr)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("in-flight waiter remained blocked after reservation panic")
+	}
+	reserveMu.Lock()
+	gotReserveCalls := reserveCalls
+	reserveMu.Unlock()
+	if gotReserveCalls != 1 {
+		t.Fatalf("cache reservation callback calls = %d, want 1", gotReserveCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after reservation panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+}
+
 func TestObjectResolverCacheReservationCallbacksCanReenter(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	var resolver *ObjectResolver
