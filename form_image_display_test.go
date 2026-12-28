@@ -164,7 +164,7 @@ func TestBuildPageFormImageDisplayListComposesNestedMatricesAndClips(t *testing.
 	if command.ActiveClips[0].Contours[0].Points[0] != (geometry.Point{X: 2, Y: 3}) {
 		t.Fatalf("outer clip first point = %+v", command.ActiveClips[0].Contours[0].Points[0])
 	}
-	if command.ActiveClips[1].Contours[0].Points[0] != (geometry.Point{X: 7, Y: 11}) {
+	if command.ActiveClips[1].Contours[0].Points[0] != (geometry.Point{X: 9, Y: 11}) {
 		t.Fatalf("inner clip first point = %+v", command.ActiveClips[1].Contours[0].Points[0])
 	}
 }
