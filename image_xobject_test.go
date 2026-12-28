@@ -216,6 +216,20 @@ func TestDecodePageImageXObjectSoftMaskOverridesExplicitMaskStream(t *testing.T)
 	}
 }
 
+func TestDecodePageImageXObjectScalarMaskIsMalformed(t *testing.T) {
+	for _, mask := range []string{"42", "/Invalid", "(not-a-mask)"} {
+		t.Run(mask, func(t *testing.T) {
+			data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask "+mask, []byte{1, 2, 3})
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+			if err != nil { t.Fatal(err) }
+			defer doc.Close()
+			if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrMalformedPDF) {
+				t.Fatalf("scalar /Mask %s error = %v, want ErrMalformedPDF", mask, err)
+			}
+		})
+	}
+}
+
 func TestDecodePageImageXObjectMaskReferenceToNonStreamIsMalformed(t *testing.T) {
 	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 5 0 R", []byte{1, 2, 3}, []byte("5 0 obj\n42\nendobj\n"))
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
