@@ -954,8 +954,16 @@ func TestFormTextCommandRetainedClipSegmentCountIncludesNestedSnapshots(t *testi
 	}, Closed: true}}
 	active := []display.ClipRegion{{Contours: cloneDisplayContours(triangle)}}
 	glyphCommand := display.Command{Kind: display.KindText, Glyph: &display.Glyph{ActiveClips: active}}
-	if got := formTextCommandRetainedClipSegmentCount(glyphCommand); got != 3 {
-		t.Fatalf("glyph command retained clip segments = %d, want 3", got)
+	glyphClipSegments := formTextCommandRetainedClipSegmentCount(glyphCommand)
+	if glyphClipSegments != 3 {
+		t.Fatalf("glyph command retained clip segments = %d, want 3", glyphClipSegments)
+	}
+	usedClip, err := consumeTextDisplayGeometryBudget(0, 0, glyphClipSegments, 5)
+	if err != nil || usedClip != 3 {
+		t.Fatalf("first nested Form clip snapshot budget = (%d, %v), want (3, nil)", usedClip, err)
+	}
+	if _, err := consumeTextDisplayGeometryBudget(0, usedClip, glyphClipSegments, 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("repeated nested Form clip snapshots error = %v, want ErrResourceLimit", err)
 	}
 	textClipCommand := display.Command{Kind: display.KindPath, Path: &display.Path{
 		TextClip: true, Contours: cloneDisplayContours(triangle),
@@ -963,8 +971,12 @@ func TestFormTextCommandRetainedClipSegmentCountIncludesNestedSnapshots(t *testi
 			Contours: cloneDisplayContours(triangle),
 		}},
 	}}
-	if got := formTextCommandRetainedClipSegmentCount(textClipCommand); got != 6 {
-		t.Fatalf("text clip command retained segments = %d, want 6 (path + active snapshot)", got)
+	textClipSegments := formTextCommandRetainedClipSegmentCount(textClipCommand)
+	if textClipSegments != 6 {
+		t.Fatalf("text clip command retained segments = %d, want 6 (path + active snapshot)", textClipSegments)
+	}
+	if _, err := consumeTextDisplayGeometryBudget(0, 0, textClipSegments, 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("text clip path over-budget error = %v, want ErrResourceLimit", err)
 	}
 }
 
