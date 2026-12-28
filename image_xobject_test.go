@@ -277,16 +277,22 @@ func TestBuildPageCombinedDisplayListCarriesPathClipIntoImage(t *testing.T) {
 func formTestDictionaryWithLength(source string, length int) string {
 	data := bytes.TrimSpace([]byte(source))
 	depth, literalDepth := 0, 0
-	escaped := false
+	escaped, comment, hexString := false, false, false
 	rootClose := -1
 	for i := 0; i < len(data); i++ {
 		ch := data[i]
+		if comment {
+			if ch == '\n' || ch == '\r' {
+				comment = false
+			}
+			continue
+		}
 		if literalDepth > 0 {
 			if escaped {
 				escaped = false
 				continue
 			}
-			if ch == '\\' {
+			if ch == '\\\\' {
 				escaped = true
 				continue
 			}
@@ -295,6 +301,16 @@ func formTestDictionaryWithLength(source string, length int) string {
 			} else if ch == ')' {
 				literalDepth--
 			}
+			continue
+		}
+		if hexString {
+			if ch == '>' {
+				hexString = false
+			}
+			continue
+		}
+		if ch == '%' {
+			comment = true
 			continue
 		}
 		if ch == '(' {
@@ -306,6 +322,10 @@ func formTestDictionaryWithLength(source string, length int) string {
 			i++
 			continue
 		}
+		if ch == '<' {
+			hexString = true
+			continue
+		}
 		if ch == '>' && i+1 < len(data) && data[i+1] == '>' {
 			depth--
 			if depth == 0 {
@@ -314,8 +334,8 @@ func formTestDictionaryWithLength(source string, length int) string {
 			i++
 		}
 	}
-	if rootClose >= 0 && len(bytes.TrimSpace(data[rootClose+2:])) == 0 {
-		return string(data[:rootClose]) + fmt.Sprintf(" /Length %d >>", length)
+	if rootClose >= 0 {
+		return string(data[:rootClose]) + fmt.Sprintf(" /Length %d ", length) + string(data[rootClose:])
 	}
 	return string(data) + fmt.Sprintf(" /Length %d >>", length)
 }
@@ -335,6 +355,16 @@ func TestFormTestDictionaryWithLengthHandlesNestedDictionaries(t *testing.T) {
 	wantString := "<< /Type /XObject /Note (literal >> marker) /Length 12 >>"
 	if got := formTestDictionaryWithLength(withString, 12); got != wantString {
 		t.Fatalf("dictionary with literal string = %q, want %q", got, wantString)
+	}
+	withHex := "<< /Type /XObject /ID <3C3C3E3E> >>"
+	wantHex := "<< /Type /XObject /ID <3C3C3E3E> /Length 12 >>"
+	if got := formTestDictionaryWithLength(withHex, 12); got != wantHex {
+		t.Fatalf("dictionary with hex string = %q, want %q", got, wantHex)
+	}
+	withComment := "<< /Type /XObject % fake close >>\n/Subtype /Form >>"
+	wantComment := "<< /Type /XObject % fake close >>\n/Subtype /Form /Length 12 >>"
+	if got := formTestDictionaryWithLength(withComment, 12); got != wantComment {
+		t.Fatalf("dictionary with comment = %q, want %q", got, wantComment)
 	}
 }
 
