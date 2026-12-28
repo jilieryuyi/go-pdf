@@ -25,6 +25,33 @@ func TestDisplayListFromPathsBuildsBoundsAndPaintSemantics(t *testing.T) {
 	if !cmd.Path.Stroke||!cmd.Path.Fill||!cmd.Path.EvenOdd||!cmd.Path.Clip||!cmd.Path.ClipEvenOdd{t.Fatalf("paint semantics: %#v",cmd.Path)}
 	if !cmd.Path.Contours[0].Closed{t.Fatal("clipping contour must be implicitly closed")}
 }
+func TestDisplayListFromPathsPreservesUnpaintedUnclippedGeometry(t *testing.T) {
+	path := PathPaint{Segments: []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathCurve, Points: [3]geometry.Point{{X: 0, Y: 10}, {X: 10, Y: 10}, {X: 10, Y: 0}}},
+	}}
+	list, err := displayListFromPaths([]PathPaint{path}, 0.5, 1024)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 1 { t.Fatalf("unpainted, unclipped path command count = %d, want 1", list.Len()) }
+	if list.Commands[0].Bounds.Max.Y != 10 {
+		t.Fatalf("curve control hull not included in bounds: %#v", list.Commands[0].Bounds)
+	}
+}
+
+func TestDisplayListFromPathsOmitsClipOnlyGeometry(t *testing.T) {
+	path := PathPaint{
+		Clip: true,
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		},
+	}
+	list, err := displayListFromPaths([]PathPaint{path}, 0.1, 32)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 0 { t.Fatalf("clip-only path emitted %d paint commands, want 0", list.Len()) }
+}
+
 func TestDisplayListFromPathsRejectsInvalidFlattenOptions(t *testing.T) {
 	paths:=[]PathPaint{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 0}}}}}}
 	if _,err:=displayListFromPaths(paths,0,10);err==nil{t.Fatal("expected invalid tolerance error")}
