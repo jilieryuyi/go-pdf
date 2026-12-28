@@ -1,3 +1,11 @@
+### 415. Honor image soft-mask precedence over color-key masks
+
+- When a valid image XObject `/SMask` stream is present, it overrides the image dictionary's `/Mask` color-key mask; do not apply color-key alpha first and then overwrite it.
+- Preserve `/Mask` color-key processing when `/SMask` is absent, null, or `/None`.
+- Replace the obsolete regression that expected supported `/Matte` data to fail with a successful pixel-output assertion.
+- Add an end-to-end case where every source pixel matches `/Mask` but `/SMask` supplies a nonzero alpha, verifying that the soft mask wins.
+- Status: implementation and regression coverage committed; Go tests remain blocked by missing standard-library packages in the local GOROOT.
+
 ### 414. Restore soft-mask Matte colors before device color conversion
 
 - Decode the parent image's source samples and `/Decode` component mapping, then reverse `C' = M + α(C - M)` using the matching grayscale soft-mask alpha.
