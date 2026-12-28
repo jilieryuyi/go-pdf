@@ -5297,7 +5297,7 @@ No source implementation is considered integrated merely because it appears in t
 
 - Stop mutating serialized PDF bytes after xref offsets and startxref have been generated.
 - Add a fixture helper that accepts the complete child XObject object bytes, so the child Form is present when object offsets and xref entries are built.
-- Status: fixture repair committed; runtime Go verification pending.
+- Status: fixture repair is present on main; an additional regression now verifies that `startxref` points to the generated classic xref table. Runtime Go verification pending.
 
 
 ### 326. Preserve Form invocation BBox clips in recursive XObject traces
@@ -5316,3 +5316,10 @@ No source implementation is considered integrated merely because it appears in t
 - Capture each clip transform at its Form invocation boundary so child-local `cm` operations cannot move ancestor clips.
 - Add a two-level Form-to-Form-to-Image regression fixture with distinct matrices and BBoxes.
 - Status: implementation, regression fixture, and documentation committed; runtime Go verification pending.
+
+
+### 328. Guard generated Form test fixture xref pointers
+
+- Add a regression test that parses the generated fixture's final `startxref` value and verifies it points at the actual classic xref table.
+- Keep child Form object bytes in the fixture object list before offsets and xref entries are calculated; never mutate serialized bytes after xref generation.
+- Status: regression guard committed; runtime Go verification pending.
