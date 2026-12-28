@@ -1,3 +1,12 @@
+### 368. Recursive Form image tracing cancellation precedence
+
+The recursive Form image DisplayList builder now rechecks the caller context
+immediately after each synchronous Form path trace, BBox clip conversion, and
+Form invocation trace. If cancellation races with one of these non-context-aware
+phases, the context error takes precedence over a trace or conversion error.
+Regression tests use a deterministic context that becomes canceled at the
+post-phase checks, covering both path tracing and invocation tracing.
+
 ### 367. Recheck page-image cancellation after non-cancellable tracing
 
 - Recheck the request context immediately after page XObject invocation tracing, which does not accept a context.

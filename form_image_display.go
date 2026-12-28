@@ -88,11 +88,24 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		}
 
 		paths, err := form.tracePathsWithClips(caller, inherited, contentOpts.MaxGraphicsStateDepth)
-		if err != nil { return err }
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		if err != nil {
+			return err
+		}
 		formBBox, err := formBBoxPathClip(form, caller)
-		if err != nil { return err }
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		if err != nil {
+			return err
+		}
 		formInitialClips := append(cloneClipRegions(inherited), formBBox)
 		invocations, err := form.TraceInvocations(caller, contentOpts.MaxGraphicsStateDepth)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
 		if err != nil {
 			return err
 		}

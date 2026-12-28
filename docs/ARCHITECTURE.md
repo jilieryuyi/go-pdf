@@ -2081,3 +2081,12 @@ parsing content streams or allocating the image-invocation list.
 Page image DisplayList construction rechecks cancellation after its synchronous,
 non-context-aware XObject invocation trace. This prevents cancellation during
 that phase from being hidden by a trace error or an empty result.
+
+
+### Recursive Form image cancellation after local tracing
+
+Within each recursive Form image traversal, cancellation is rechecked after
+Form-local path tracing, BBox clip conversion, and invocation tracing. These
+operations are synchronous and do not accept a context, so cancellation cannot
+interrupt them; the immediate post-phase checks ensure it is observed before
+their results are consumed or their errors are returned.

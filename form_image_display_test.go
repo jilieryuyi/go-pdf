@@ -147,6 +147,49 @@ func TestBuildPageFormImageDisplayListHonorsCancellation(t *testing.T) {
 	}
 }
 
+
+type cancelOnErrCallContext struct {
+	context.Context
+	cancelAt int
+	calls    int
+}
+
+func (c *cancelOnErrCallContext) Err() error {
+	c.calls++
+	if c.calls >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+	for _, tc := range []struct {
+		name     string
+		cancelAt int
+	}{
+		{name: "after path tracing", cancelAt: 6},
+		{name: "after invocation tracing", cancelAt: 7},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer doc.Close()
+
+			ctx := &cancelOnErrCallContext{Context: context.Background(), cancelAt: tc.cancelAt}
+			_, err = doc.BuildPageFormImageDisplayListContext(ctx, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
+			if err != context.Canceled {
+				t.Fatalf("request error = %v, want context.Canceled", err)
+			}
+			if ctx.calls != tc.cancelAt {
+				t.Fatalf("context Err calls = %d, want %d", ctx.calls, tc.cancelAt)
+			}
+		})
+	}
+}
+
 func TestBuildPageFormImageDisplayListComposesNestedMatricesAndClips(t *testing.T) {
 	outerPayload := []byte("0 0 8 8 re W n /Inner Do")
 	outer := bytes.NewBuffer(nil)
