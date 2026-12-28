@@ -28,7 +28,7 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 	if f == nil {
 		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("nil Form XObject"))
 	}
-	if !finiteMatrix(callerCTM) || !finiteMatrix(f.Matrix) {
+	if !finiteFormMatrix(callerCTM) || !finiteFormMatrix(f.Matrix) {
 		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("caller and Form matrices must be finite"))
 	}
 	if !finiteRect(f.BBox) {
@@ -42,7 +42,7 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 	}
 
 	ctm := callerCTM.Mul(f.Matrix)
-	if !finiteMatrix(ctm) {
+	if !finiteFormMatrix(ctm) {
 		return nil, wrapError(ErrMalformedPDF, "form", "TraceInvocations", fmt.Errorf("caller and Form matrix composition overflows"))
 	}
 	stack := make([]geometry.Matrix, 0)
@@ -78,7 +78,7 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 				values[i] = operand.Number
 			}
 			next := ctm.Mul(geometry.Matrix{A: values[0], B: values[1], C: values[2], D: values[3], E: values[4], F: values[5]})
-			if !finiteMatrix(next) {
+			if !finiteFormMatrix(next) {
 				return nil, graphicsError(operation, "matrix concatenation overflows the current transformation matrix")
 			}
 			ctm = next
@@ -99,4 +99,17 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 		return nil, wrapError(ErrMalformedPDF, "form", "TraceInvocations", fmt.Errorf("Form content ends with %d unbalanced graphics-state saves", len(stack)))
 	}
 	return invocations, nil
+}
+
+// finiteFormMatrix validates every affine coefficient explicitly. Keeping this
+// guard local makes Form tracing reject both NaN and +/-Inf even if a broader
+// geometry validation helper changes its policy.
+func finiteFormMatrix(m geometry.Matrix) bool {
+	values := [...]float64{m.A, m.B, m.C, m.D, m.E, m.F}
+	for _, value := range values {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return false
+		}
+	}
+	return true
 }

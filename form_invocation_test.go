@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"testing"
+	"math"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
@@ -84,8 +85,8 @@ func TestFormXObjectTraceInvocationsRejectsMalformedStateAndLimits(t *testing.T)
 
 func TestFormXObjectTraceInvocationsRejectsNonFiniteMatrices(t *testing.T) {
 	form := &FormXObject{Matrix: geometry.Matrix{A: 2, D: 2}}
-	if _, err := form.TraceInvocations(geometry.Matrix{A: 1e308, D: 1e308}, 1); err == nil {
-		t.Fatal("expected overflowing matrix composition to fail")
+	if _, err := form.TraceInvocations(geometry.Matrix{A: 1e308, D: 1e308}, 1); !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("overflowing matrix composition error = %v, want malformed PDF", err)
 	}
 }
 
@@ -96,5 +97,16 @@ func TestFormXObjectTraceInvocationsRejectsInvalidBBox(t *testing.T) {
 	}
 	if _, err := form.TraceInvocations(geometry.Identity(), 1); !IsCode(err, ErrMalformedPDF) {
 		t.Fatalf("invalid BBox error = %v, want malformed PDF", err)
+	}
+}
+
+func TestFiniteFormMatrixRejectsBothInfinitySignsAndNaN(t *testing.T) {
+	for _, value := range []float64{1.0 / 0.0, -1.0 / 0.0} {
+		if finiteFormMatrix(geometry.Matrix{A:value}) {
+			t.Fatalf("finiteFormMatrix accepted %v", value)
+		}
+	}
+	if finiteFormMatrix(geometry.Matrix{F: math.NaN()}) {
+		t.Fatal("finiteFormMatrix accepted NaN")
 	}
 }

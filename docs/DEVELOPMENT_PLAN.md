@@ -5284,3 +5284,10 @@ No source implementation is considered integrated merely because it appears in t
 - Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
 - Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
 - Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).\n- Status: implementation and focused regression tests committed; runtime Go verification pending.
+
+
+### 324. Harden Form matrix finiteness checks
+
+- Use an explicit six-coefficient finite check at Form tracing boundaries and after matrix composition.
+- Strengthen the overflow regression to assert the documented malformed-PDF classification; cover positive infinity, negative infinity, and NaN.
+- Status: committed; runtime Go verification pending.
