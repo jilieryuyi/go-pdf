@@ -23,7 +23,7 @@ func FuzzDecodeObjectStreamDataContext(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, data []byte, mode uint8) {
 		const (
-			maxInput = 64 << 10
+			maxInput  = 64 << 10
 			maxOutput = 64 << 10
 		)
 		if len(data) > maxInput {
@@ -40,7 +40,7 @@ func FuzzDecodeObjectStreamDataContext(f *testing.F) {
 			stream.Dictionary = Dictionary{"Filter": Name("UnsupportedFilter")}
 		case 3:
 			stream.Dictionary = Dictionary{
-				"Filter": Name("FlateDecode"),
+				"Filter":      Name("FlateDecode"),
 				"DecodeParms": Dictionary{"EarlyChange": Number(1)},
 			}
 		}
