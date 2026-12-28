@@ -96,6 +96,7 @@ func (p *parser) addObject(offset int) error {
 }
 
 func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
+	if err := p.addObject(offset); err != nil { return nil, nil, err }
 	dictionary := make(syntax.Dictionary)
 	for {
 		key, err := p.next()
