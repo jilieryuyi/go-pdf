@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"fmt"
 	"context"
 	"testing"
 
@@ -77,5 +78,123 @@ func TestTracePageXObjectTreeRejectsNegativeDecodedBudgetBeforeTracing(t *testin
 	opts := ContentParseOptions{MaxDecodedBytes: -1}
 	if _, err := doc.TracePageXObjectTree(context.Background(), 0, opts, 8, 16); !IsCode(err, ErrInvalidInput) {
 		t.Fatalf("negative decoded-byte budget error = %v, want invalid input", err)
+	}
+}
+
+
+func TestTracePageXObjectTreePreservesAllAncestorFormClips(t *testing.T) {
+	objects := [][]byte{
+		[]byte("1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+"),
+		[]byte("2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 20 20] /Resources << /XObject << /Outer 4 0 R >> >> >>
+endobj
+"),
+		[]byte("3 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>
+endobj
+"),
+	}
+	outerPayload := []byte("/Inner Do")
+	outer := bytes.NewBuffer(nil)
+	fmt.Fprintf(outer, "4 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >> /Length %d >>
+stream
+", len(outerPayload))
+	outer.Write(outerPayload)
+	outer.WriteString("
+endstream
+endobj
+")
+	pagePayload := []byte("/Outer Do")
+	page := bytes.NewBuffer(nil)
+	fmt.Fprintf(page, "5 0 obj
+<< /Length %d >>
+stream
+", len(pagePayload))
+	page.Write(pagePayload)
+	page.WriteString("
+endstream
+endobj
+")
+	innerPayload := []byte("/Leaf Do")
+	inner := bytes.NewBuffer(nil)
+	fmt.Fprintf(inner, "6 0 obj
+<< /Type /XObject /Subtype /Form /BBox [1 1 4 4] /Matrix [2 0 0 2 5 6] /Resources << /XObject << /Leaf 7 0 R >> >> /Length %d >>
+stream
+", len(innerPayload))
+	inner.Write(innerPayload)
+	inner.WriteString("
+endstream
+endobj
+")
+	leaf := []byte("7 0 obj
+<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 3 >>
+stream
+")
+	leaf = append(leaf, 1, 2, 3)
+	leaf = append(leaf, []byte("
+endstream
+endobj
+")...)
+	objects = append(objects, outer.Bytes(), page.Bytes(), inner.Bytes(), leaf)
+
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7
+")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.Write(object)
+	}
+	xrefOffset := data.Len()
+	fmt.Fprintf(&data, "xref
+0 %d
+", len(offsets))
+	data.WriteString("0000000000 65535 f 
+")
+	for i := 1; i < len(offsets); i++ {
+		fmt.Fprintf(&data, "%010d 00000 n 
+", offsets[i])
+	}
+	fmt.Fprintf(&data, "trailer
+<< /Size %d /Root 1 0 R >>
+startxref
+%d
+%%%%EOF
+", len(offsets), xrefOffset)
+
+	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	got, err := doc.TracePageXObjectTree(context.Background(), 0, ContentParseOptions{}, 8, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 {
+		t.Fatalf("tree invocation count = %d, want 3: %+v", len(got), got)
+	}
+	leafInvocation := got[2]
+	if leafInvocation.ResourceName != "Leaf" || len(leafInvocation.Clips) != 2 {
+		t.Fatalf("leaf invocation clips = %+v, want both ancestor clips", leafInvocation)
+	}
+	if leafInvocation.Clips[0].BBox != (geometry.Rect{Min: geometry.Point{}, Max: geometry.Point{X: 10, Y: 10}}) {
+		t.Fatalf("outer clip = %+v", leafInvocation.Clips[0])
+	}
+	if leafInvocation.Clips[0].Transform != (geometry.Matrix{A: 1, D: 1, E: 2, F: 3}) {
+		t.Fatalf("outer clip transform = %+v", leafInvocation.Clips[0].Transform)
+	}
+	if leafInvocation.Clips[1].BBox != (geometry.Rect{Min: geometry.Point{X: 1, Y: 1}, Max: geometry.Point{X: 4, Y: 4}}) {
+		t.Fatalf("inner clip = %+v", leafInvocation.Clips[1])
+	}
+	if leafInvocation.Clips[1].Transform != (geometry.Matrix{A: 2, D: 2, E: 7, F: 9}) {
+		t.Fatalf("inner clip transform = %+v", leafInvocation.Clips[1].Transform)
+	}
+	if leafInvocation.ClipBBox != leafInvocation.Clips[1].BBox || leafInvocation.ClipTransform != leafInvocation.Clips[1].Transform {
+		t.Fatalf("legacy nearest-clip fields do not match innermost clip: %+v", leafInvocation)
 	}
 }
