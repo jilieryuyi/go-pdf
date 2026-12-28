@@ -321,8 +321,8 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	if subtype, ok := mask.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return fmt.Errorf("/SMask must reference a /Subtype /Image stream")
 	}
-	raw := make(syntax.Dictionary, 9)
-	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "Decode", "Filter", "DecodeParms", "S", "Matte"} {
+	raw := make(syntax.Dictionary, 8)
+	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "Decode", "Filter", "DecodeParms", "Matte"} {
 		if value, exists := mask.Dictionary[key]; exists { raw[key] = value }
 	}
 	resolver, err := syntax.NewReferenceResolver(d.pdfState.objects, syntax.ReferenceResolverOptions{
@@ -334,12 +334,6 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	if err != nil { return fmt.Errorf("resolve /SMask dictionary: %w", err) }
 	dictionary, ok := resolved.(syntax.Dictionary)
 	if !ok { return fmt.Errorf("/SMask metadata resolved to %T", resolved) }
-	if rawSubtype, exists := dictionary["S"]; exists {
-		name, ok := rawSubtype.(syntax.Name)
-		if !ok || string(name) != "Alpha" {
-			return fmt.Errorf("/SMask /S must be /Alpha; luminosity masks are unsupported")
-		}
-	}
 	if matte, exists := dictionary["Matte"]; exists {
 		if _, isNull := matte.(syntax.Null); !isNull {
 			return fmt.Errorf("/SMask /Matte is not yet supported")
