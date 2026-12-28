@@ -270,3 +270,33 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormImages(t *testing.T) {
 		t.Fatalf("combined Form image command count = %d, want 1; commands=%+v", images, list.Commands)
 	}
 }
+
+
+func TestBuildPageFormImageDisplayListEnforcesAggregatePixelBudget(t *testing.T) {
+	image := []byte{0x12, 0x80, 0xf0}
+	imageObject := bytes.NewBuffer(nil)
+	fmt.Fprintf(imageObject, "6 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\nstream\n", len(image))
+	imageObject.Write(image)
+	imageObject.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
+		[]byte("/Inner Do"),
+		imageObject.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	_, err = doc.BuildPageFormImageDisplayList(
+		0,
+		ContentParseOptions{},
+		ImageXObjectOptions{MaxTotalPixelBytes: 3},
+		8,
+		16,
+	)
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("aggregate pixel budget error = %v, want resource limit", err)
+	}
+}

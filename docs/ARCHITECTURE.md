@@ -1901,7 +1901,7 @@ page replay as their authoritative clip snapshot.
 
 Every emitted image command captures the enclosing Form `/BBox` clip stack from outermost to innermost in page user space. The display-space variants attach the checked page user-to-display transform to the image command and its clip transform. Form stream decoding, nesting depth, XObject visit count, image sample/output sizes, and cancellation remain bounded by the existing parser and image options.
 
-This is a dedicated image-only recursive builder. It does not yet merge Form images with Form paths and text into a single correctly interleaved subtree paint stream, and ordinary path clipping established inside a Form is not yet propagated across nested `Do` boundaries.
+This is a dedicated image-only recursive builder. Its emitted commands carry hierarchical `PaintOrder` keys, and ordinary Form-local `W`/`W*` clipping is replayed at nested `Do` boundaries (including `q`/`Q` restoration). Form-local text is still not emitted, so the combined list is not yet a complete Form content interpreter. Each builder enforces a configurable aggregate retained RGBA-byte budget through `ImageXObjectOptions.MaxTotalPixelBytes`; the combined builder shares one 512 MiB default budget between page-level and recursive Form images.
 
 ### Recursive Form images in the page Combined DisplayList
 
@@ -1910,8 +1910,7 @@ recursive Form image builder. Form-local Image XObjects therefore appear in the
 page-level combined command list with their decoded RGBA payload, composed
 pixel transform, and captured ancestor Form BBox clips.
 
-This is an incremental integration: Form path and Form image subtrees still
-share only the root page invocation offset, so their relative paint order inside
-one Form subtree is not yet reconstructed. Ordinary Form-local path clipping
-across nested invocations and Form-local text emission also remain unsupported.
-The implementation must not be described as complete Form paint-order support.
+Form path and image commands now carry hierarchical source-offset keys. Parent
+commands before and after nested `Do` invocations therefore sort around child
+commands in their actual execution order. Form-local text emission remains
+unsupported, and this is not yet a complete Form content interpreter.

@@ -183,11 +183,19 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, maxSegments)
 	if err != nil { return nil, err }
-	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{})
+	imageBudget := DefaultMaxTotalImagePixelBytes
+	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
 	forms, err := d.BuildPageFormPathDisplayList(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
 	if err != nil { return nil, err }
-	formImages, err := d.BuildPageFormImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{}, 32, 10000)
+	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
+	if remainingImageBudget <= 0 {
+		// Every supported RGBA image needs at least four bytes. One byte keeps
+		// zero distinct from the option's "use default" value; any image then
+		// fails before pixel allocation.
+		remainingImageBudget = 1
+	}
+	formImages, err := d.BuildPageFormImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
@@ -203,11 +211,16 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, maxSegments)
 	if err != nil { return nil, err }
-	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{})
+	imageBudget := DefaultMaxTotalImagePixelBytes
+	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
 	forms, err := d.BuildPageFormPathDisplayListForDisplay(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
 	if err != nil { return nil, err }
-	formImages, err := d.BuildPageFormImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{}, 32, 10000)
+	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
+	if remainingImageBudget <= 0 {
+		remainingImageBudget = 1
+	}
+	formImages, err := d.BuildPageFormImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
@@ -216,7 +229,24 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	return merged, nil
 }
 
-// applyCombinedClipState replays q/Q and all emitted clip commands over the
+// displayListImagePixelBytes returns the retained RGBA payload size in a list.
+// Saturation makes the result safe even if a future backend changes dimensions.
+func displayListImagePixelBytes(list *display.List) int64 {
+	if list == nil { return 0 }
+	const maxInt64 = int64(^uint64(0) >> 1)
+	var total int64
+	for _, command := range list.Commands {
+		if command.Kind != display.KindImage || command.Image == nil { continue }
+		width, height := int64(command.Image.Width()), int64(command.Image.Height())
+		if width <= 0 || height <= 0 || width > maxInt64/4/height { return maxInt64 }
+		bytes := width * height * 4
+		if total > maxInt64-bytes { return maxInt64 }
+		total += bytes
+	}
+	return total
+}
+
+// applyCombinedClipState and all emitted clip commands over the
 // merged operator stream. This gives text glyphs the same active path clips
 // as ordinary paths and preserves text-clip lifetime across graphics restores.
 func applyCombinedClipState(commands []display.Command, operations []ContentOperation, maxDepth int) error {

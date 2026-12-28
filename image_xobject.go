@@ -20,6 +20,33 @@ type ImageXObjectOptions struct {
 	MaxPixels int64
 	MaxSampleBytes int64
 	MaxPixelBytes int64
+	// MaxTotalPixelBytes bounds the sum of decoded RGBA bytes retained by one
+	// image DisplayList builder. Zero selects DefaultMaxTotalImagePixelBytes.
+	MaxTotalPixelBytes int64
+}
+
+// DefaultMaxTotalImagePixelBytes bounds retained decoded image data per
+// DisplayList build, independently of the per-image pixel limit.
+const DefaultMaxTotalImagePixelBytes int64 = 512 << 20
+
+func totalImagePixelBudget(opts ImageXObjectOptions) (int64, error) {
+	if opts.MaxTotalPixelBytes < 0 {
+		return 0, fmt.Errorf("total image pixel-byte budget cannot be negative")
+	}
+	if opts.MaxTotalPixelBytes == 0 {
+		return DefaultMaxTotalImagePixelBytes, nil
+	}
+	return opts.MaxTotalPixelBytes, nil
+}
+
+func imageOptionsWithRemainingPixelBudget(opts ImageXObjectOptions, remaining int64) (ImageXObjectOptions, error) {
+	if remaining <= 0 {
+		return opts, fmt.Errorf("total image pixel-byte budget exhausted")
+	}
+	if opts.MaxPixelBytes <= 0 || opts.MaxPixelBytes > remaining {
+		opts.MaxPixelBytes = remaining
+	}
+	return opts, nil
 }
 
 // DecodedImage is a caller-owned row-major straight-alpha RGBA8 snapshot.

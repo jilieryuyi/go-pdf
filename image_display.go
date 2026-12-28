@@ -44,6 +44,11 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 	if !finiteMatrix(pageTransform) {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageImageDisplayList", fmt.Errorf("page transform must be finite"))
 	}
+	totalPixelBudget, err := totalImagePixelBudget(imageOpts)
+	if err != nil {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageImageDisplayList", err)
+	}
+	usedPixelBytes := int64(0)
 	invocations, err := d.TracePageImageXObjectInvocations(pageIndex, contentOpts)
 	if err != nil {
 		return nil, err
@@ -65,7 +70,11 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 		if subtype != "Image" {
 			return nil, wrapError(ErrUnsupported, "display", "BuildPageImageDisplayList", fmt.Errorf("XObject /%s has unsupported subtype /%s", invocation.ResourceName, subtype))
 		}
-		decoded, err := d.DecodePageImageXObjectContext(ctx, pageIndex, invocation.ResourceName, imageOpts)
+		boundedImageOpts, err := imageOptionsWithRemainingPixelBudget(imageOpts, totalPixelBudget-usedPixelBytes)
+		if err != nil {
+			return nil, wrapError(ErrResourceLimit, "display", "BuildPageImageDisplayList", err)
+		}
+		decoded, err := d.DecodePageImageXObjectContext(ctx, pageIndex, invocation.ResourceName, boundedImageOpts)
 		if err != nil {
 			return nil, err
 		}
@@ -115,6 +124,8 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 			bounds.Max.X = math.Max(bounds.Max.X, point.X)
 			bounds.Max.Y = math.Max(bounds.Max.Y, point.Y)
 		}
+		usedPixelBytes += int64(len(decoded.Pixels))
+		decoded.Pixels = nil // RGBAImage owns the retained defensive copy.
 		list.Append(display.Command{
 			Kind: display.KindImage,
 			Bounds: bounds,

@@ -636,3 +636,12 @@ or duplicating the existing page path clip snapshots.
 `BuildPageFormImageDisplayList` and its cancellable/display-space variants recursively emit Image XObjects referenced by page Forms and nested Forms. Image resources are resolved in each Form's own `/Resources` scope, nested CTMs are composed into page user space, and all enclosing Form `/BBox` clips are retained on the image command. The shared image decoder continues to enforce encoded, sample, pixel, and output limits.
 
 This dedicated API currently emits Form-descendant images only. A unified, correctly interleaved Form path/text/image paint stream and propagation of ordinary Form path clipping across nested `Do` operators remain unfinished.
+
+### Aggregate image-memory budget
+
+Image DisplayList builders bound the total retained RGBA payload, not only each
+individual image. Configure `ImageXObjectOptions.MaxTotalPixelBytes` to set the
+per-build aggregate limit; zero selects the 512 MiB default. The combined page
+builder shares one aggregate budget between page-level images and recursively
+expanded Form images. This bounds retained image payloads in the resulting list;
+it does not claim to bound every temporary allocation made by an image codec.

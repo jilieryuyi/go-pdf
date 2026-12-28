@@ -5435,3 +5435,14 @@ No source implementation is considered integrated merely because it appears in t
 - Add nested Form image regression coverage proving a parent W n clip reaches a descendant image.
 - Form-local text still needs to consume this inherited ordinary-clip state as the recursive traversal is unified.
 - Status: path and image propagation implementation and focused regressions committed; runtime Go verification pending.
+
+
+### 341. Bound aggregate retained image pixels in DisplayLists
+
+- Add `ImageXObjectOptions.MaxTotalPixelBytes` with a documented 512 MiB default, separate from the per-image `MaxPixelBytes` limit.
+- Enforce the aggregate budget while emitting page-level and recursive Form image commands, reducing each image decoder's pixel allowance to the remaining budget before allocation.
+- Share one aggregate budget between page images and recursive Form images in both user-space and display-space combined builders.
+- Release temporary decoded pixel references after the immutable DisplayList image takes its defensive copy.
+- Add a regression proving a single image that exceeds the aggregate budget fails with `ErrResourceLimit`.
+- Clarify that this bounds retained RGBA payloads, not every codec temporary allocation.
+- Status: source, regression, README, and architecture updates committed; Go runtime tests remain pending because this session has no network-enabled Go checkout.

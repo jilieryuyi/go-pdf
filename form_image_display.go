@@ -28,6 +28,11 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 	if maxObjects == 0 {
 		maxObjects = 10000
 	}
+	totalPixelBudget, err := totalImagePixelBudget(imageOpts)
+	if err != nil {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", err)
+	}
+	usedPixelBytes := int64(0)
 	maxDecoded := contentOpts.MaxDecodedBytes
 	if maxDecoded == 0 {
 		maxDecoded = 64 << 20
@@ -111,7 +116,11 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			}
 			switch string(subtype) {
 			case "Image":
-				decoded, err := d.decodeImageXObjectStreamContext(ctx, stream, childRef, pageIndex, invocation.ResourceName, imageOpts)
+				boundedImageOpts, err := imageOptionsWithRemainingPixelBudget(imageOpts, totalPixelBudget-usedPixelBytes)
+				if err != nil {
+					return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", err)
+				}
+				decoded, err := d.decodeImageXObjectStreamContext(ctx, stream, childRef, pageIndex, invocation.ResourceName, boundedImageOpts)
 				if err != nil { return err }
 				invocationPathClips, err := pathClipStateAtOffset(form.Operations, paths, invocation.Offset, contentOpts.MaxGraphicsStateDepth, formInitialClips)
 				if err != nil { return err }
@@ -122,6 +131,8 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 					return err
 				}
 				if drawable {
+					usedPixelBytes += int64(len(decoded.Pixels))
+					decoded.Pixels = nil // the immutable DisplayList image owns its copy.
 					out.Append(command)
 				}
 			case "Form":
