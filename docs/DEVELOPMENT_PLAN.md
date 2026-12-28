@@ -42776,3 +42776,12 @@ and accepted values on LZW streams.
 - Add malformed and valid boundary regressions.
 - Existing hybrid fixtures used object-stream object number 10 with `/Size 4`, and the basic stream fixture used object-stream number 5 with `/Size 3`; update their declared namespace to `/Size 11` and `/Size 6` respectively while retaining sparse `/Index` ranges where appropriate.
 - Status: implementation and boundary regressions committed; fixture namespace corrections added after the first full-suite run exposed previously undersized synthetic `/Size` values. Re-run targeted, full, and race tests on Go 1.26 before merge.
+
+
+### 512. Require /Size in every complete XRef revision
+
+- Reject a complete ParseXRefChain revision when its classic trailer omits /Size; XRef streams already require this field during stream parsing.
+- Require every older revision to declare /Size as well, so namespace monotonicity cannot silently become unverified when the newest or an intermediate trailer omits it.
+- Preserve ParseXRefTable compatibility for callers that intentionally parse isolated partial classic-table fragments.
+- Add regressions for a missing /Size in both the newest and an older revision, and document the boundary between partial-section parsing and complete-chain parsing.
+- Status: implementation, regression tests, architecture note, and plan entry committed to the review branch; Go 1.26 runtime verification pending.
