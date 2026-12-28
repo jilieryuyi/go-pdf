@@ -80,6 +80,7 @@ type pathClipStateTracker struct {
 	stack [][]PathClipRegion
 	retainedSegments int
 	snapshotSegments int
+	snapshotCharges map[*PathClipRegion]int
 	lastOffset int
 	hasOffset bool
 }
@@ -172,6 +173,12 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("outstanding clipping snapshots exceed segment budget %d at byte %d", pathClipTrackerGeometryBudget, offset))
 	}
 	snapshot := cloneClipRegions(tracker.active)
+	if activeSegments > 0 {
+		if tracker.snapshotCharges == nil {
+			tracker.snapshotCharges = make(map[*PathClipRegion]int)
+		}
+		tracker.snapshotCharges[&snapshot[0]] = activeSegments
+	}
 	tracker.snapshotSegments += activeSegments
 	tracker.lastOffset = offset
 	tracker.hasOffset = true
@@ -182,19 +189,19 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 // SnapshotAt. Call it when the caller and any child traversal no longer retain
 // that snapshot. The snapshot itself remains caller-owned and is not mutated.
 func (tracker *pathClipStateTracker) ReleaseSnapshot(snapshot []PathClipRegion) {
-	if tracker == nil || len(snapshot) == 0 {
+	if tracker == nil || len(snapshot) == 0 || tracker.snapshotCharges == nil {
 		return
 	}
-	segments, fits := pathClipRegionSegmentCount(snapshot)
-	if !fits {
-		tracker.snapshotSegments = 0
+	key := &snapshot[0]
+	segments, ok := tracker.snapshotCharges[key]
+	if !ok {
 		return
 	}
-	if segments >= tracker.snapshotSegments {
-		tracker.snapshotSegments = 0
-		return
-	}
+	delete(tracker.snapshotCharges, key)
 	tracker.snapshotSegments -= segments
+	if tracker.snapshotSegments < 0 {
+		tracker.snapshotSegments = 0
+	}
 }
 
 // pathClipStateAtOffset replays q/Q and completed clipping paths up to (but
