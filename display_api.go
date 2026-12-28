@@ -305,6 +305,18 @@ func effectiveCombinedDisplayListSegmentBudget(requested int) int {
 	return requested
 }
 
+// formBBoxSnapshotBudgetFits checks whether all command-owned BBox copies
+// fit alongside geometry already retained by a Form text DisplayList.
+func formBBoxSnapshotBudgetFits(used, bboxSegments, copies, limit int) bool {
+	if used < 0 || bboxSegments < 0 || copies < 0 || limit < 0 || used > limit {
+		return false
+	}
+	if copies == 0 {
+		return true
+	}
+	return bboxSegments <= (limit-used)/copies
+}
+
 // displayListRetainedGeometrySegmentCount counts every geometry segment
 // owned by a DisplayList, rejecting negative or overflowing accounting values.
 func displayListRetainedGeometrySegmentCount(list *display.List) (int, error) {
@@ -862,7 +874,7 @@ func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometr
 			bboxCopies++
 		}
 	}
-	if usedSegments > budget || (bboxCopies > 0 && bboxSegments > (budget-usedSegments)/bboxCopies) {
+	if !formBBoxSnapshotBudgetFits(usedSegments, bboxSegments, bboxCopies, budget) {
 		return nil, wrapError(ErrResourceLimit, "display", "BuildFormTextDisplayList",
 			fmt.Errorf("Form BBox snapshots would exceed aggregate segment budget %d", budget))
 	}
