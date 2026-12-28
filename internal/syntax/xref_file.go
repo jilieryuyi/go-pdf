@@ -159,6 +159,9 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			}
 		}
 	}
+	if err := validateXRefEntryFileOffsets(table.Entries, size); err != nil {
+		return XRefTable{}, err
+	}
 	base := int(offset)
 	maxInt := int(^uint(0) >> 1)
 	if table.Offset > maxInt-base || (table.TrailerOffset != 0 && table.TrailerOffset > maxInt-base) {
@@ -263,6 +266,19 @@ func validateXRefFreeList(entries map[uint32]XRefEntry) error {
 // whose original integer cannot be distinguished after float64 parsing.
 // PDF Number is float64-backed, so values above 2^53-1 may already have been
 // rounded before reaching this function.
+// validateXRefEntryFileOffsets rejects active-object offsets that cannot
+// address a byte in the source file. Free-entry offsets are object-number links,
+// and compressed-entry fields identify object-stream members, so neither is a
+// byte offset and neither is checked here.
+func validateXRefEntryFileOffsets(entries map[uint32]XRefEntry, size int64) error {
+	for objectNumber, entry := range entries {
+		if entry.Kind == XRefInUse && entry.Offset >= uint64(size) {
+			return fmt.Errorf("xref object %d offset %d is outside file size %d", objectNumber, entry.Offset, size)
+		}
+	}
+	return nil
+}
+
 func parseXRefTrailerOffset(raw Object, size int64, key string) (uint64, error) {
 	number, ok := raw.(Number)
 	if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > maxSafeXRefTrailerOffset {
