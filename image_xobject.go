@@ -179,7 +179,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	// below. Explicit image-mask streams remain unsupported.
 	if rawMask, exists := stream.Dictionary["Mask"]; exists {
 		switch rawMask.(type) {
-		case syntax.Null, syntax.Array:
+		case syntax.Null, syntax.Array, syntax.Reference:
 		default:
 			return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("explicit image /Mask streams are not yet supported"))
 		}
