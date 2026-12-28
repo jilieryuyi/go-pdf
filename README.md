@@ -71,8 +71,9 @@ handle. Use `OpenPDF` or `OpenPDFFile` when the document should be parsed:
 these APIs resolve the XRef/trailer, Catalog, and Page Tree and expose inherited
 MediaBox, CropBox, and Rotate values through `Page`. Content-stream execution and general resource decoding remain partial. A named
 page Image XObject can be decoded to bounded RGBA pixels for supported filters
-and device/Indexed color spaces; image placement, masks, and DisplayList emission
-are not yet implemented. Document modification is not yet implemented.
+and device/Indexed color spaces, including color-key `/Mask` transparency; explicit
+mask streams and `/SMask` soft masks remain unsupported. Image placement and
+DisplayList emission are not yet implemented. Document modification is not yet implemented.
 
 ## Development
 
