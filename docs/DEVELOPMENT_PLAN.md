@@ -1,3 +1,10 @@
+### 475. Keep direct stream length budget checks in integer space
+
+- Remove the float64-to-float64 comparison between a direct `/Length` value and `MaxStreamBytes`, which can round an integer budget upward above 2^53.
+- First reject values at or beyond the platform `int` conversion boundary, then compare the safely representable length and configured budget as integers.
+- Add a regression that asserts `errors.Is(err, ErrResourceLimit)` for a declared length of 2^53+4 against a budget of 2^53+3.
+- Status: implementation, regression test, and documentation committed; repository test execution remains unavailable in this environment.
+
 ### 474. Compare indirect stream lengths against byte budgets as integers
 
 - Avoid float64 rounding when comparing a resolved PDF `/Length` against `MaxObjectBytes`: limits above 2^53 can round upward and admit a representable length that exceeds the configured integer budget.
