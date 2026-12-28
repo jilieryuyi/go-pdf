@@ -3,8 +3,8 @@ package font
 import (
 	"bytes"
 	"encoding/binary"
-	"testing"
 	"strings"
+	"testing"
 )
 
 func makeExpansionFixture(t *testing.T, glyphs ...[]byte) (*SFNT, *TrueTypeLoca) {
@@ -607,10 +607,14 @@ func TestExpandTrueTypeGlyphWithMetricsSupportsPointAttachedSelectedComponentPha
 
 func TestExpandTrueTypeGlyphPreflightsAggregatePointBudgetBeforeDecode(t *testing.T) {
 	glyph := simpleGlyphFixture()
-	glyph[14] = 0xC1
+	glyph[14] = 0xC1 // Reserved point-flag bits; full decoding must reject this.
 	sfnt, loca := makeExpansionFixture(t, glyph, nil, nil)
 	_, err := ExpandTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphExpansionOptions{MaxTotalPoints: 1})
-	if err == nil || !strings.Contains(err.Error(), "total point limit") { t.Fatalf("preflight error = %v; want aggregate point budget rejection before malformed point flags", err) }
+	if err == nil || !strings.Contains(err.Error(), "total point limit") {
+		t.Fatalf("preflight error = %v; want aggregate point budget rejection before malformed point flags", err)
+	}
 	_, err = ExpandTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphExpansionOptions{MaxTotalPoints: 2})
-	if err == nil || strings.Contains(err.Error(), "total point limit") { t.Fatalf("sufficient aggregate budget should proceed to malformed glyph decoding, got %v", err) }
+	if err == nil || strings.Contains(err.Error(), "total point limit") {
+		t.Fatalf("sufficient aggregate budget should proceed to malformed glyph decoding, got %v", err)
+	}
 }
