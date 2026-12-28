@@ -2804,3 +2804,14 @@ container. The resolver gives this malformed self-reference an explicit
 diagnostic before the general check that requires every container to be a
 normal in-use object. This keeps the invalid relationship clear at the
 resolution boundary.
+
+
+### XRef stream /Index overlap preflight
+
+The XRef stream parser validates the complete set of non-empty `/Index`
+object-number intervals before decoding the stream payload. It sorts the
+intervals and rejects any interval that begins before the previous interval
+ends. This prevents malformed overlapping metadata from triggering unnecessary
+Flate decompression. The existing duplicate-object check remains in the entry
+materialization loop as defense in depth. Empty intervals do not overlap any
+object-number range.
