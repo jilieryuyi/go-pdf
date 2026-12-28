@@ -3,7 +3,7 @@ package font
 import (
 	"bytes"
 	"encoding/binary"
-	"testing"
+	"testing"\n\t"strings"
 )
 
 func makeExpansionFixture(t *testing.T, glyphs ...[]byte) (*SFNT, *TrueTypeLoca) {
@@ -602,4 +602,14 @@ func TestExpandTrueTypeGlyphWithMetricsSupportsPointAttachedSelectedComponentPha
 	if metric.AdvanceWidth != 250 || metric.LeftSideBearing != -5 {
 		t.Fatalf("point-attached phantom metric = %+v; want advance 250 and lsb -5", metric)
 	}
+}
+
+func TestExpandTrueTypeGlyphPreflightsAggregatePointBudgetBeforeDecode(t *testing.T) {
+	glyph := simpleGlyphFixture()
+	glyph[14] = 0xC1
+	sfnt, loca := makeExpansionFixture(t, glyph, nil, nil)
+	_, err := ExpandTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphExpansionOptions{MaxTotalPoints: 1})
+	if err == nil || !strings.Contains(err.Error(), "total point limit") { t.Fatalf("preflight error = %v; want aggregate point budget rejection before malformed point flags", err) }
+	_, err = ExpandTrueTypeGlyph(sfnt, loca, 0, TrueTypeGlyphExpansionOptions{MaxTotalPoints: 2})
+	if err == nil || strings.Contains(err.Error(), "total point limit") { t.Fatalf("sufficient aggregate budget should proceed to malformed glyph decoding, got %v", err) }
 }
