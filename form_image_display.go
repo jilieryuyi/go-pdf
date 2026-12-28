@@ -125,11 +125,11 @@ func formImageContextError(ctx context.Context, err error) error {
 				return err
 			}
 			indirect, err := d.pdfState.objects.ResolveContext(ctx, childRef)
-			if resolvedErr := formImageContextError(ctx, err); resolvedErr != nil {
-				if err != nil && resolvedErr == err {
-					return classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
-				}
-				return resolvedErr
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
+			if err != nil {
+				return classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
 			}
 			stream, ok := indirect.Value.(syntax.Stream)
 			if !ok {
@@ -210,11 +210,11 @@ func formImageContextError(ctx context.Context, err error) error {
 			return nil, err
 		}
 		indirect, err := d.pdfState.objects.ResolveContext(ctx, ref)
-		if resolvedErr := formImageContextError(ctx, err); resolvedErr != nil {
-			if err != nil && resolvedErr == err {
-				return nil, classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
-			}
-			return nil, resolvedErr
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
+		}
+		if err != nil {
+			return nil, classifyOpenPDFParseError("form-object", "BuildPageFormImageDisplayList", err)
 		}
 		stream, ok := indirect.Value.(syntax.Stream)
 		if !ok {
