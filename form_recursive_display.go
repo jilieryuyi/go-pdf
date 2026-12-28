@@ -171,6 +171,25 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 	return out, nil
 }
 
+// BuildPageFormPathDisplayListForDisplayContext emits recursive Form paths
+// with the checked page user-to-display transform attached to each command.
+// Path geometry and active clips remain in page user space.
+func (d *Document) BuildPageFormPathDisplayListForDisplayContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+	page, err := d.Page(pageIndex)
+	if err != nil { return nil, err }
+	transform, err := page.UserToDisplayMatrixChecked()
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormPathDisplayListForDisplay", err) }
+	list, err := d.BuildPageFormPathDisplayListContext(ctx, pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects)
+	if err != nil { return nil, err }
+	for i := range list.Commands { list.Commands[i].Transform = transform }
+	return list, nil
+}
+
+// BuildPageFormPathDisplayListForDisplay is the non-cancellable display-space wrapper.
+func (d *Document) BuildPageFormPathDisplayListForDisplay(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+	return d.BuildPageFormPathDisplayListForDisplayContext(context.Background(), pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects)
+}
+
 // BuildPageFormPathDisplayList is the non-cancellable convenience wrapper.
 func (d *Document) BuildPageFormPathDisplayList(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
 	return d.BuildPageFormPathDisplayListContext(context.Background(), pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects)
