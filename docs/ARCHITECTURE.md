@@ -2724,3 +2724,10 @@ Concurrency regressions for `ObjectResolver` use observable synchronization rath
 Parent-document reservation callbacks execute outside resolver locks and are treated as untrusted extension points. If a decoded Object Stream reservation callback panics after the shared in-flight entry has been published, the producer must publish a descriptive failure, remove the entry, wake all attached consumers, release its resolver-owned aggregate byte reservation, and re-panic the original value. A final external release callback may also panic; resolver-owned byte accounting must still be returned, and the shared entry must already be detached.
 
 Source-read leases follow the same ownership rule. Once a read slot and local byte budget have been acquired, a panic in the parent reservation callback, the underlying ReaderAt, or the returned release callback must not strand resolver-owned capacity. External release callbacks run outside internal locks, and local capacity is returned with deferred cleanup even when the external callback panics.
+
+
+A panic from the underlying source `ReaderAt` is handled by the same read-lease
+cleanup path as a panic from a parent reservation callback. The resolver returns
+its aggregate read-byte reservation and concurrent-read slot before propagating
+the original panic; a cleanup callback panic must not replace that original
+failure.
