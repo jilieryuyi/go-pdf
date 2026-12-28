@@ -56,6 +56,27 @@ func TestDisplayListFromPathsRejectsInvalidFlattenOptions(t *testing.T) {
 	paths:=[]PathPaint{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 0}}}}}}
 	if _,err:=displayListFromPaths(paths,0,10);err==nil{t.Fatal("expected invalid tolerance error")}
 }
+
+func TestDisplayListFromPathsValidatesFlattenOptionsWithoutPaintablePaths(t *testing.T) {
+	clipOnly := PathPaint{Clip: true, Segments: []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 1, Y: 0}}},
+	}}
+	for name, paths := range map[string][]PathPaint{
+		"empty": nil,
+		"clip-only": {clipOnly},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := displayListFromPaths(paths, 0, 10); err == nil || !IsCode(err, ErrInvalidInput) {
+				t.Fatalf("invalid tolerance error = %v, want ErrInvalidInput", err)
+			}
+			if _, err := displayListFromPaths(paths, 0.1, -1); err == nil || !IsCode(err, ErrInvalidInput) {
+				t.Fatalf("negative segment limit error = %v, want ErrInvalidInput", err)
+			}
+		})
+	}
+}
+
 func TestDisplayListBoundsIncludeBezierControlHull(t *testing.T) {
 	path:=PathPaint{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 0}}},{Kind:PathCurve,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 10},geometry.Point{X: 10, Y: 10},geometry.Point{X: 10, Y: 0}}}}}
 	got,err:=displayListFromPaths([]PathPaint{path},0.5,1024);if err!=nil{t.Fatal(err)}
