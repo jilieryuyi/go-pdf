@@ -39,6 +39,24 @@ func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
 	}}
 }
 
+func TestObjectResolverDefaultsObjectStreamObjectBudget(t *testing.T) {
+	data, xref := makeObjectStreamPDF(t, false)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolver.opts.MaxObjectStreamObjects != 100000 {
+		t.Fatalf("default object-stream object budget = %d, want 100000", resolver.opts.MaxObjectStreamObjects)
+	}
+	got, err := resolver.Resolve(Reference{ObjectNumber: 5})
+	if err != nil {
+		t.Fatalf("resolve compressed object with default options: %v", err)
+	}
+	if got.Value != Number(42) {
+		t.Fatalf("compressed object = %#v, want 42", got.Value)
+	}
+}
+
 func TestObjectResolverReadsCompressedObjects(t *testing.T) {
 	for _, compressed := range []bool{false, true} {
 		t.Run(fmt.Sprintf("flate=%v", compressed), func(t *testing.T) {
