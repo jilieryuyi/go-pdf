@@ -42,29 +42,61 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	if n < len(buf) && err == nil { return 0, io.ErrUnexpectedEOF }
 	buf = buf[:n]
 	marker := []byte("startxref")
-	idx := bytes.LastIndex(buf, marker)
-	if idx < 0 {
-		return 0, fmt.Errorf("startxref not found in last %d bytes", maxTailBytes)
+	searchEnd := len(buf)
+	var candidateErr error
+	for {
+		idx := bytes.LastIndex(buf[:searchEnd], marker)
+		if idx < 0 {
+			if candidateErr != nil {
+				return 0, candidateErr
+			}
+			return 0, fmt.Errorf("startxref not found in last %d bytes", maxTailBytes)
+		}
+		searchEnd = idx
+		// startxref is a line-level keyword, not an arbitrary substring. This
+		// excludes matches embedded in another token or in a trailing comment.
+		lineStart := bytes.LastIndexAny(buf[:idx], "\r\n") + 1
+		linePrefixValid := true
+		for _, b := range buf[lineStart:idx] {
+			if !isPDFWhitespace(b) {
+				linePrefixValid = false
+				break
+			}
+		}
+		if !linePrefixValid || (idx > 0 && !isPDFWhitespace(buf[idx-1])) {
+			continue
+		}
+		pos := idx + len(marker)
+		if pos >= len(buf) || !isPDFWhitespace(buf[pos]) {
+			candidateErr = fmt.Errorf("startxref keyword must be followed by whitespace")
+			continue
+		}
+		for pos < len(buf) && isPDFWhitespace(buf[pos]) { pos++ }
+		numStart := pos
+		for pos < len(buf) && buf[pos] >= '0' && buf[pos] <= '9' { pos++ }
+		if numStart == pos {
+			candidateErr = fmt.Errorf("startxref has no decimal offset")
+			continue
+		}
+		if pos < len(buf) && !isPDFWhitespace(buf[pos]) && !isPDFDelimiter(buf[pos]) {
+			candidateErr = fmt.Errorf("invalid byte after startxref offset")
+			continue
+		}
+		if bytes.Index(buf[pos:], []byte("%%EOF")) < 0 {
+			candidateErr = fmt.Errorf("startxref is not followed by %%EOF")
+			continue
+		}
+		offset, err := strconv.ParseUint(string(buf[numStart:pos]), 10, 64)
+		if err != nil {
+			candidateErr = fmt.Errorf("invalid startxref offset: %w", err)
+			continue
+		}
+		if offset >= uint64(size) {
+			candidateErr = fmt.Errorf("startxref offset %d is outside file size %d", offset, size)
+			continue
+		}
+		return offset, nil
 	}
-	pos := idx + len(marker)
-	for pos < len(buf) && isPDFWhitespace(buf[pos]) { pos++ }
-	numStart := pos
-	for pos < len(buf) && buf[pos] >= '0' && buf[pos] <= '9' { pos++ }
-	if numStart == pos {
-		return 0, fmt.Errorf("startxref has no decimal offset")
-	}
-	if pos < len(buf) && !isPDFWhitespace(buf[pos]) && !isPDFDelimiter(buf[pos]) {
-		return 0, fmt.Errorf("invalid byte after startxref offset")
-	}
-	if bytes.Index(buf[pos:], []byte("%%EOF")) < 0 {
-		return 0, fmt.Errorf("startxref is not followed by %%EOF")
-	}
-	offset, err := strconv.ParseUint(string(buf[numStart:pos]), 10, 64)
-	if err != nil { return 0, fmt.Errorf("invalid startxref offset: %w", err) }
-	if offset >= uint64(size) {
-		return 0, fmt.Errorf("startxref offset %d is outside file size %d", offset, size)
-	}
-	return offset, nil
 }
 
 const maxSafeXRefTrailerOffset = (1 << 53) - 1
