@@ -5,6 +5,7 @@ import (
 	"compress/zlib"
 	"context"
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -430,6 +431,37 @@ func TestResolveFormXObjectReferenceRejectsInvalidResourceEntries(t *testing.T) 
 	}
 }
 
+
+func TestFormXObjectPDFFixtureStartXRefPointsToGeneratedTable(t *testing.T) {
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Resources << /XObject << /Inner 6 0 R >> >>",
+		[]byte("/Inner Do"),
+		[]byte("6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [1 2 3 4] /Length 0 >>\nstream\n\nendstream\nendobj\n"),
+	)
+	marker := []byte("startxref")
+	index := bytes.LastIndex(data, marker)
+	if index < 0 {
+		t.Fatal("fixture has no startxref marker")
+	}
+	fields := bytes.Fields(data[index+len(marker):])
+	if len(fields) == 0 {
+		t.Fatal("fixture startxref has no offset")
+	}
+	offset, err := strconv.Atoi(string(fields[0]))
+	if err != nil {
+		t.Fatalf("fixture startxref offset %q: %v", fields[0], err)
+	}
+	if offset < 0 || offset >= len(data) {
+		t.Fatalf("fixture startxref offset %d outside %d-byte file", offset, len(data))
+	}
+	if !bytes.HasPrefix(data[offset:], []byte("xref\n")) {
+		end := offset + 24
+		if end > len(data) {
+			end = len(data)
+		}
+		t.Fatalf("fixture startxref points to %q, want classic xref table", data[offset:end])
+	}
+}
 
 func TestParseFormChildXObjectUsesParentResourceScope(t *testing.T) {
 	data := formXObjectPDFForTestWithChildObject(
