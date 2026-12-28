@@ -159,6 +159,24 @@ func TestObjectResolverCanceledContextDoesNotReturnCachedObject(t *testing.T) {
 	}
 }
 
+func TestObjectResolverRejectsIndirectStreamLengthAtInt64FloatBoundary(t *testing.T) {
+	data := []byte("8 0 obj 9223372036854775808 endobj")
+	resolver, err := NewObjectResolver(
+		bytes.NewReader(data),
+		int64(len(data)),
+		XRefTable{Entries: map[uint32]XRefEntry{
+			8: {Kind: XRefInUse, Offset: 0},
+		}},
+		ResolverOptions{MaxObjectBytes: int64(^uint(0) >> 1)},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.resolveStreamLength(Reference{ObjectNumber: 8}); err == nil {
+		t.Fatal("expected 2^63 stream length to be rejected before integer conversion")
+	}
+}
+
 func TestObjectResolverReadsAndCachesObject(t *testing.T) {
 	data := []byte("7 2 obj\n<< /Type /Example /Value 42 >>\nendobj\n")
 	xref := XRefTable{Entries: map[uint32]XRefEntry{
