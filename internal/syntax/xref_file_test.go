@@ -120,6 +120,46 @@ func TestParseXRefAtAndPrevChain(t *testing.T) {
 	if got.Offset != newOffset { t.Fatalf("merged offset = %d, want %d", got.Offset, newOffset) }
 }
 
+func TestParseHybridXRefChainFollowsClassicPrev(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 3\n0000000000 65535 f\n0000000009 00000 n\n0000000020 00000 n\ntrailer << /Size 4 /Root 1 0 R >>\n"
+	data := append(prefix, []byte(old)...)
+
+	classicOffset := len(data)
+	classicTable := "xref\n0 2\n0000000000 65535 f\n0000000009 00001 n\n"
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 4 /Prev %010d /XRefStm %010d >>\n", oldOffset, 0)
+	streamOffset := len(data) + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer\n<< /Size 4 /Prev %010d /XRefStm %010d >>\n", oldOffset, streamOffset)
+	data = append(data, []byte(classicTable+trailer)...)
+
+	// The hybrid supplement replaces object 2 from the older revision with
+	// a compressed entry and includes the supplemental XRef stream object.
+	records := []byte{2, 0, 0, 0, 10, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", classicOffset))...)
+
+	got, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entry, ok := got.Entries[1]; !ok || entry.Kind != XRefInUse || entry.Generation != 1 {
+		t.Fatalf("new classic entry = %#v, present=%v; want generation 1", entry, ok)
+	}
+	if entry, ok := got.Entries[2]; !ok || entry.Kind != XRefCompressed || entry.ObjectStream != 10 || entry.ObjectStreamIndex != 0 {
+		t.Fatalf("hybrid compressed override = %#v, present=%v", entry, ok)
+	}
+	if root, ok := got.Trailer["Root"].(Reference); !ok || root.ObjectNumber != 1 {
+		t.Fatalf("inherited /Root = %#v", got.Trailer["Root"])
+	}
+	if got.Offset != classicOffset {
+		t.Fatalf("merged offset = %d, want newest classic xref offset %d", got.Offset, classicOffset)
+	}
+}
+
 func TestParseXRefChainRejectsPrevCycle(t *testing.T) {
 	table := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\n"
 	data := []byte(table + "startxref\n0\n%%EOF\n")
