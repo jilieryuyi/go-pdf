@@ -267,7 +267,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
-	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
+	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, maxSegments); err != nil { return nil, err }
 	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
 	return merged, nil
 }
@@ -424,12 +424,6 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 					inheritedClips = cloneDisplayClipRegions(command.Path.ActiveClips)
 				}
 				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
-				if command.Path.Clip {
-					active = append(active, display.ClipRegion{
-						Contours: cloneDisplayContours(command.Path.Contours),
-						EvenOdd: command.Path.ClipEvenOdd,
-					})
-				}
 			}
 		case display.KindImage:
 			// Form image commands carry their enclosing Form /BBox clips
