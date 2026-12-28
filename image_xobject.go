@@ -234,21 +234,16 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	if spec.ImageMask {
 		return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("image masks require graphics-state paint color"))
 	}
-	samples, err := content.DecodeWithBudget(stream.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
+	samples, releaseSamples, err := content.DecodeWithBudgetLease(stream.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", size)
 	})
 	if err != nil {
 		if IsCode(err, ErrResourceLimit) { return nil, err }
 		return nil, wrapError(ErrMalformedPDF, "image-decode", "DecodePageImageXObject", err)
 	}
-	// DecodeWithBudget releases the final-stage lease when it returns the
-	// caller-owned sample slice. Keep that live buffer accounted while RGBA
-	// conversion allocates its output, matching DecodePageContents semantics.
-	releaseSamples, err := d.budget.ReserveLease("decoded_bytes", int64(len(samples)))
-	if err != nil {
-		return nil, err
-	}
-	defer releaseSamples()
+	// Keep the filter decoder's final-stage lease until conversion completes;
+	// it was acquired before the sample buffer allocation.
+	if releaseSamples != nil { defer releaseSamples() }
 	pixelLimit := opts.MaxPixelBytes
 	if pixelLimit <= 0 { pixelLimit = 512 << 20 }
 	if int64(spec.Width) > pixelLimit/4/int64(spec.Height) {

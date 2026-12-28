@@ -34,17 +34,27 @@ func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error)
 // filter chain and released when the next stage replaces it. The final result
 // is caller-owned, so its lease is released before this function returns.
 func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reserve func(int64) (func(), error)) ([]byte, error) {
-	if maxOutputBytes <= 0 { return nil, fmt.Errorf("decoded-byte budget must be positive") }
+	decoded, release, err := DecodeWithBudgetLease(data, filters, maxOutputBytes, reserve)
+	if release != nil { release() }
+	return decoded, err
+}
+
+// DecodeWithBudgetLease transfers the final decoded-buffer lease to the caller.
+// The caller must invoke the returned release function when the decoded slice
+// is no longer live. Intermediate filter and predictor buffers remain scoped
+// to this call and are released as soon as they are replaced.
+func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, reserve func(int64) (func(), error)) ([]byte, func(), error) {
+	if maxOutputBytes <= 0 { return nil, nil, fmt.Errorf("decoded-byte budget must be positive") }
 	if len(filters) == 0 {
-		if int64(len(data)) > maxOutputBytes { return nil, fmt.Errorf("%w: input exceeds decoded-byte budget %d", ErrDecodedByteLimit, maxOutputBytes) }
+		if int64(len(data)) > maxOutputBytes { return nil, nil, fmt.Errorf("%w: input exceeds decoded-byte budget %d", ErrDecodedByteLimit, maxOutputBytes) }
 		release, err := reserveDecodedBuffer(reserve, int64(len(data)))
-		if err != nil { return nil, err }
-		defer func() { if release != nil { release() } }()
-		return append([]byte(nil), data...), nil
+		if err != nil { return nil, nil, err }
+		return append([]byte(nil), data...), release, nil
 	}
 	current := data
 	var currentRelease func()
-	defer func() { if currentRelease != nil { currentRelease() } }()
+	keepFinalLease := false
+	defer func() { if !keepFinalLease && currentRelease != nil { currentRelease() } }()
 	for index, filter := range filters {
 		var decoded []byte
 		var stageRelease func()
@@ -102,10 +112,11 @@ func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reser
 			if previousRelease != nil { previousRelease() }
 		}
 	}
-	if int64(len(current)) > maxOutputBytes { return nil, fmt.Errorf("decoded data exceeds byte budget %d", maxOutputBytes) }
-	result := current
-	if currentRelease != nil { currentRelease(); currentRelease = nil }
-	return result, nil
+	if int64(len(current)) > maxOutputBytes { return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", maxOutputBytes) }
+	result, release := current, currentRelease
+	currentRelease = nil
+	keepFinalLease = true
+	return result, release, nil
 }
 
 

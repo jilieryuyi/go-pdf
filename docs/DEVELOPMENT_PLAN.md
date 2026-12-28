@@ -1,3 +1,11 @@
+### 361. Transfer decoded image sample leases to the conversion caller
+
+- Add DecodeWithBudgetLease so the final filter-stage lease remains active after decoding returns.
+- Preserve DecodeWithBudget compatibility by releasing the transferred lease at its existing return boundary.
+- Use the lease-transfer API for Image XObjects, ensuring sample memory is reserved before allocation and remains accounted throughout RGBA conversion.
+- Add tests for filtered and unfiltered output lease lifetime.
+- Status: implementation and regression tests committed; runtime Go verification pending.
+
 ### 360. Keep decoded image samples budgeted during RGBA conversion
 
 - Reacquire a decoded-byte lease for the caller-owned sample buffer after the filter decoder returns.

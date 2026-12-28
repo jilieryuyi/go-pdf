@@ -341,3 +341,33 @@ func TestDecodeWithoutFiltersClassifiesDecodedByteBudget(t *testing.T) {
 		t.Fatalf("decoded-byte budget error = %v, want ErrDecodedByteLimit", err)
 	}
 }
+
+func TestDecodeWithBudgetLeaseRetainsFinalBufferUntilCallerRelease(t *testing.T) {
+	input := []byte{2, 'A', 'B', 'C', 254, 'x', 128}
+	var reserved int64
+	reserve := func(size int64) (func(), error) {
+		reserved += size
+		return func() { reserved -= size }, nil
+	}
+	got, release, err := DecodeWithBudgetLease(input, []Filter{{Name: "RunLengthDecode"}}, 16, reserve)
+	if err != nil { t.Fatal(err) }
+	if string(got) != "ABCxxx" { t.Fatalf("decoded = %q", got) }
+	if reserved != int64(len(got)) { t.Fatalf("reserved = %d, want final buffer size %d", reserved, len(got)) }
+	if release == nil { t.Fatal("expected caller-owned final-buffer release") }
+	release()
+	if reserved != 0 { t.Fatalf("reserved after release = %d, want 0", reserved) }
+}
+
+func TestDecodeWithBudgetLeaseRetainsUnfilteredCopyUntilCallerRelease(t *testing.T) {
+	input := []byte("sample")
+	var reserved int64
+	got, release, err := DecodeWithBudgetLease(input, nil, 16, func(size int64) (func(), error) {
+		reserved += size
+		return func() { reserved -= size }, nil
+	})
+	if err != nil { t.Fatal(err) }
+	if string(got) != string(input) { t.Fatalf("decoded = %q", got) }
+	if reserved != int64(len(input)) { t.Fatalf("reserved = %d, want %d", reserved, len(input)) }
+	release()
+	if reserved != 0 { t.Fatalf("reserved after release = %d, want 0", reserved) }
+}

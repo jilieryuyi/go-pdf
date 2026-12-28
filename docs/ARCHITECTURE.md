@@ -2031,3 +2031,10 @@ Image XObject decoding retains a decoded-byte lease for the returned packed
 sample buffer until RGBA conversion completes. The filter decoder's internal
 leases cover intermediate stages; this caller-side lease accounts for the
 final sample slice during the overlapping output allocation.
+
+
+The DecodeWithBudgetLease API transfers ownership of the final decoded-buffer
+lease to its caller. The caller must release it when the returned bytes are no
+longer live. Image XObject conversion uses this API so packed samples remain
+accounted from before allocation until RGBA conversion completes; the legacy
+DecodeWithBudget API retains its original release-before-return behavior.
