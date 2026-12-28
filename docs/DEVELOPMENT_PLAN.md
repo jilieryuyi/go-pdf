@@ -5446,3 +5446,12 @@ No source implementation is considered integrated merely because it appears in t
 - Add a regression proving a single image that exceeds the aggregate budget fails with `ErrResourceLimit`.
 - Clarify that this bounds retained RGBA payloads, not every codec temporary allocation.
 - Status: source, regression, README, and architecture updates committed; Go runtime tests remain pending because this session has no network-enabled Go checkout.
+
+
+### 342. Verify aggregate image budget across repeated Form invocations
+
+- Add a regression where two Form-local `Do` operators reference the same 1×1 Image XObject.
+- Assert that a 7-byte aggregate budget rejects the second retained 4-byte RGBA image with `ErrResourceLimit`.
+- Assert that an 8-byte budget accepts both commands, proving exact-boundary behavior.
+- Keep the test focused on retained DisplayList payload accounting; codec temporary allocations remain outside this budget's guarantee.
+- Status: regression test committed; runtime Go verification pending.
