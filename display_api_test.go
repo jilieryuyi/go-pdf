@@ -772,6 +772,59 @@ func TestCombinedDisplayListSegmentBudgetIncludesReplayedPageClips(t *testing.T)
 	}
 }
 
+func TestApplyCombinedClipStateBoundsRetainedClipSnapshotsDuringReplay(t *testing.T) {
+	triangle := []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		{Kind: PathClose},
+	}
+	pageClips := []PathPaint{{Offset: 1, Clip: true, Segments: triangle}}
+	commands := []display.Command{
+		{Kind: display.KindImage, ContentOffset: 10},
+		{Kind: display.KindImage, ContentOffset: 20},
+	}
+	if err := applyCombinedClipState(commands, nil, pageClips, 8, 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("second retained clip snapshot error = %v, want ErrResourceLimit", err)
+	}
+	if len(commands[0].ActiveClips) != 1 {
+		t.Fatalf("first image clip snapshot count = %d, want 1", len(commands[0].ActiveClips))
+	}
+	if len(commands[1].ActiveClips) != 0 {
+		t.Fatalf("over-budget second image was partially assigned %d clips", len(commands[1].ActiveClips))
+	}
+}
+
+func TestApplyCombinedClipStateChargesGraphicsStackClipCopies(t *testing.T) {
+	triangle := []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		{Kind: PathClose},
+	}
+	pageClips := []PathPaint{{Offset: 1, Clip: true, Segments: triangle}}
+	operations := []ContentOperation{{Name: "q", Offset: 10}}
+	commands := []display.Command{{Kind: display.KindImage, ContentOffset: 20}}
+	// The active clip is copied into the q-stack and then into the image's
+	// command snapshot. Both retained copies share the same aggregate budget.
+	if err := applyCombinedClipState(commands, operations, pageClips, 8, 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("q-stack plus command snapshot error = %v, want ErrResourceLimit", err)
+	}
+	if len(commands[0].ActiveClips) != 0 {
+		t.Fatalf("over-budget image was assigned %d clips", len(commands[0].ActiveClips))
+	}
+}
+
+func TestDisplayClipRegionsSegmentCountIncludesClosedEdges(t *testing.T) {
+	regions := []display.ClipRegion{{Contours: []display.Contour{
+		{Points: []geometry.Point{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}}, Closed: true},
+		{Points: []geometry.Point{{X: 2, Y: 2}, {X: 3, Y: 2}}, Closed: false},
+	}}}
+	if got := displayClipRegionsSegmentCount(regions); got != 4 {
+		t.Fatalf("clip segment count = %d, want 4", got)
+	}
+}
+
 func TestConsumeFormGlyphSegmentBudgetSharesLimitAcrossNestedForms(t *testing.T) {
 	used, err := consumeFormGlyphSegmentBudget(0, 3, 5)
 	if err != nil { t.Fatalf("first Form allocation: %v", err) }
