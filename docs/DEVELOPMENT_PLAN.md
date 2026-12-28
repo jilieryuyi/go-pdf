@@ -42464,3 +42464,10 @@ and accepted values on LZW streams.
 - Keep an exact-length copy for unfiltered XRef stream data after checking the same ceiling.
 - Add a compressed expansion regression proving decoded output beyond the entry-derived budget returns `ErrResourceLimit`.
 - Status: production fix, regression test, and architecture documentation committed; local Go 1.26 execution remains blocked by unavailable toolchain and GitHub DNS resolution. Developer-reported `go test -race ./... -timeout=60s` passed before this change.
+
+### 481. Require a filter for XRef stream decode parameters
+
+- Reject `/DecodeParms` when an XRef stream does not declare `/Filter`, rather than silently ignoring decoder configuration.
+- Add a regression covering an unfiltered XRef stream with `/DecodeParms`.
+- Keep XRef and object-stream filter/parameter pairing behavior consistent.
+- Status: production validation, regression test, and architecture documentation committed; local Go 1.26 execution remains pending.
