@@ -141,7 +141,9 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 	pointCount, compositeGlyph, preflightErr := trueTypeSimpleGlyphPointCount(s.sfnt, s.loca, gid, TrueTypeGlyphOptions{
 		MaxGlyphBytes: s.opts.MaxGlyphBytes, MaxPoints: s.opts.MaxPoints, MaxContours: s.opts.MaxContours,
 	})
-	if preflightErr != nil { return nil, preflightErr }
+	if preflightErr != nil {
+		return nil, preflightErr
+	}
 	if !compositeGlyph && pointCount > s.opts.MaxTotalPoints-s.totalPoints {
 		return nil, fmt.Errorf("TrueType precise expansion exceeds total point limit %d", s.opts.MaxTotalPoints)
 	}
@@ -152,7 +154,9 @@ func (s *trueTypePreciseExpansionState) expand(gid uint16,depth int) (*TrueTypeP
 			MaxGlyphBytes: s.opts.MaxGlyphBytes, MaxPoints: s.opts.MaxPoints,
 			MaxContours: s.opts.MaxContours, MaxInstructionBytes: s.opts.MaxInstructionBytes,
 		})
-	} else { err = errTrueTypeCompositeGlyph }
+	} else {
+		err = errTrueTypeCompositeGlyph
+	}
 	if err==nil {
 		if len(glyph.Points)>s.opts.MaxTotalPoints-s.totalPoints { return nil,fmt.Errorf("TrueType precise expansion exceeds total point limit %d",s.opts.MaxTotalPoints) }
 		s.totalPoints+=len(glyph.Points)
