@@ -64,6 +64,39 @@ func TestBuildPageFormImageDisplayListResolvesScopedImageAndBBoxClip(t *testing.
 	}
 }
 
+func TestBuildPageCombinedDisplayListInterleavesFormPathsAndImages(t *testing.T) {
+	image := []byte{0x12, 0x80, 0xf0}
+	imageObject := bytes.NewBuffer(nil)
+	fmt.Fprintf(imageObject, "6 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\nstream\n", len(image))
+	imageObject.Write(image)
+	imageObject.WriteString("\nendstream\nendobj\n")
+	payload := []byte("1 1 m 2 1 l 2 2 l f /PageImage Do 3 3 m 4 3 l 4 4 l f")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] >>",
+		payload,
+		imageObject.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 3 { t.Fatalf("combined command count = %d, want path/image/path", list.Len()) }
+	want := []display.Kind{display.KindPath, display.KindImage, display.KindPath}
+	for i, kind := range want {
+		if list.Commands[i].Kind != kind {
+			t.Fatalf("combined command %d kind = %v, want %v", i, list.Commands[i].Kind, kind)
+		}
+		if len(list.Commands[i].PaintOrder) != 2 {
+			t.Fatalf("combined command %d paint-order key = %v, want page/Form offsets", i, list.Commands[i].PaintOrder)
+		}
+	}
+	if !(list.Commands[0].PaintOrder[1] < list.Commands[1].PaintOrder[1] && list.Commands[1].PaintOrder[1] < list.Commands[2].PaintOrder[1]) {
+		t.Fatalf("combined Form paint order = %#v", list.Commands)
+	}
+}
+
 func TestBuildPageFormImageDisplayListEnforcesDepthAndObjectBudgets(t *testing.T) {
 	imageObject := []byte("6 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 3 >>\nstream\nabc\nendstream\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
