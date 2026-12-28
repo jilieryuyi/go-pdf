@@ -1923,3 +1923,19 @@ multiple `Do` invocations of the same Image XObject: two retained 1×1 RGBA
 commands require eight bytes, a seven-byte budget fails, and an eight-byte
 budget succeeds. This checks invocation-level retained payload accounting,
 not transient codec memory.
+
+
+### Form-scoped font resource assembly
+
+Parsed `FormXObject` snapshots retain their effective resource dictionary and
+the owning `Document`. The owner association prevents a Form's indirect font
+references from being resolved against an unrelated document object table.
+
+`Document.FormType0Font` and `Document.FormSimpleFont` assemble named fonts
+from the Form's effective `/Resources /Font` scope. Their cancellable variants
+share the same bounded reference expansion, stream decode leases, CMap limits,
+and font-program limits as the page font APIs. The page APIs use the same
+resource-scope helpers, avoiding divergent font parsing behavior.
+
+This is resource resolution only: Form text operators are not yet interpreted
+into glyph events or merged into the recursive Form DisplayList.
