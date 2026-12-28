@@ -655,6 +655,24 @@ func saturatedMul(a, b int64) int64 {
 	return a * b
 }
 
+// objectStreamOptions returns normalized limits for every object-stream
+// validation and parse path, including resolvers assembled inside this package.
+func (r *ObjectResolver) objectStreamOptions() ObjectStreamOptions {
+	maxObjects := r.opts.MaxObjectStreamObjects
+	if maxObjects <= 0 {
+		maxObjects = 100000
+	}
+	maxDecodedBytes := r.opts.MaxDecodedObjectStreamBytes
+	if maxDecodedBytes <= 0 {
+		maxDecodedBytes = 64 << 20
+	}
+	return ObjectStreamOptions{
+		Parser: r.opts.Parser,
+		MaxObjects: maxObjects,
+		MaxDecodedBytes: maxDecodedBytes,
+	}
+}
+
 // readCompressedObject resolves an object stored inside an /ObjStm.
 func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Reference, stream Stream) ([]byte, func(), error) {
 	if ctx == nil {
@@ -760,21 +778,13 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	if !ok {
 		return IndirectObject{}, fmt.Errorf("object stream %d is not a stream", entry.ObjectStream)
 	}
-	if _, _, err := validateObjectStreamMetadata(stream, entry.ObjectStreamIndex, ObjectStreamOptions{
-		Parser: r.opts.Parser,
-		MaxObjects: r.opts.MaxObjectStreamObjects,
-		MaxDecodedBytes: r.opts.MaxDecodedObjectStreamBytes,
-	}); err != nil {
+	if _, _, err := validateObjectStreamMetadata(stream, entry.ObjectStreamIndex, r.objectStreamOptions()); err != nil {
 		return IndirectObject{}, fmt.Errorf("validate object stream %d metadata: %w", entry.ObjectStream, err)
 	}
 	decoded, release, err := r.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, stream)
 	if err != nil { return IndirectObject{}, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err) }
 	defer release()
-	value, err := parseObjectStreamDecoded(stream, decoded, ref.ObjectNumber, entry.ObjectStreamIndex, ObjectStreamOptions{
-		Parser: r.opts.Parser,
-		MaxObjects: r.opts.MaxObjectStreamObjects,
-		MaxDecodedBytes: r.opts.MaxDecodedObjectStreamBytes,
-	})
+	value, err := parseObjectStreamDecoded(stream, decoded, ref.ObjectNumber, entry.ObjectStreamIndex, r.objectStreamOptions())
 	if err != nil {
 		return IndirectObject{}, fmt.Errorf("read compressed object %d from object stream %d: %w", ref.ObjectNumber, entry.ObjectStream, err)
 	}
