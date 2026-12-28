@@ -3,6 +3,7 @@ package pdf
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/jilieryuyi/go-pdf/internal/content"
 	pdfimage "github.com/jilieryuyi/go-pdf/internal/image"
@@ -215,6 +216,9 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	}
 	dictionary, ok := resolvedMetadata.(syntax.Dictionary)
 	if !ok { return nil, wrapError(ErrMalformedPDF, "image-dictionary", "DecodePageImageXObject", fmt.Errorf("resolved image metadata is %T, not a dictionary", resolvedMetadata)) }
+	if err := normalizeIndexedLookupStream(ctx, dictionary, maxMetadata); err != nil {
+		return nil, wrapError(ErrMalformedPDF, "image-color-space", "DecodePageImageXObject", err)
+	}
 	filterValue, paramsValue := dictionary["Filter"], dictionary["DecodeParms"]
 	if filterValue == nil && paramsValue != nil {
 		if _, isNull := paramsValue.(syntax.Null); !isNull {
@@ -268,6 +272,79 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	}
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-pixels", "DecodePageImageXObject", err) }
 	return &DecodedImage{Width: spec.Width, Height: spec.Height, Pixels: pixels}, nil
+}
+
+
+// normalizeIndexedLookupStream decodes an Indexed color-space lookup stream
+// before handing the palette to the pixel converter. The reference resolver
+// has already expanded indirect objects and bounded metadata copies; this
+// helper separately bounds filter output to the exact palette size.
+func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Dictionary, maxBytes int64) error {
+	colorSpace, ok := dictionary["ColorSpace"].(syntax.Array)
+	if !ok || len(colorSpace) != 4 {
+		return nil
+	}
+	if name, ok := colorSpace[0].(syntax.Name); !ok || string(name) != "Indexed" {
+		return nil
+	}
+	if _, ok := colorSpace[3].(syntax.String); ok {
+		return nil
+	}
+	lookup, ok := colorSpace[3].(syntax.Stream)
+	if !ok {
+		return fmt.Errorf("Indexed lookup must be a string or stream, got %T", colorSpace[3])
+	}
+	base, ok := colorSpace[1].(syntax.Name)
+	if !ok {
+		return fmt.Errorf("Indexed base color space must be a name")
+	}
+	components := 0
+	switch string(base) {
+	case "DeviceGray", "G":
+		components = 1
+	case "DeviceRGB", "RGB":
+		components = 3
+	case "DeviceCMYK", "CMYK":
+		components = 4
+	default:
+		return fmt.Errorf("Indexed lookup base color space %q is unsupported", base)
+	}
+	hival, ok := colorSpace[2].(syntax.Number)
+	if !ok || hival < 0 || hival > 255 || float64(hival) != math.Trunc(float64(hival)) {
+		return fmt.Errorf("Indexed hival must be an integer from 0 through 255")
+	}
+	expected := (int64(hival) + 1) * int64(components)
+	if expected <= 0 || expected > maxBytes {
+		return fmt.Errorf("Indexed lookup palette size %d exceeds metadata limit %d", expected, maxBytes)
+	}
+	filters, err := contentFilters(nil, lookup.Dictionary["Filter"], lookup.Dictionary["DecodeParms"])
+	if err != nil {
+		return fmt.Errorf("Indexed lookup filters: %w", err)
+	}
+	if err := validateImageDecodeParameters(filters, lookup.Dictionary["DecodeParms"]); err != nil {
+		return fmt.Errorf("Indexed lookup DecodeParms: %w", err)
+	}
+	for _, filter := range filters {
+		switch filter.Name {
+		case "FlateDecode", "Fl", "LZWDecode", "LZW", "RunLengthDecode", "RL", "ASCIIHexDecode", "AHx", "ASCII85Decode", "A85":
+		default:
+			return fmt.Errorf("Indexed lookup filter %q is not supported", filter.Name)
+		}
+	}
+	decoded, err := content.DecodeWithBudget(lookup.Data, filters, expected, nil)
+	if err != nil {
+		return fmt.Errorf("decode Indexed lookup stream: %w", err)
+	}
+	if int64(len(decoded)) != expected {
+		return fmt.Errorf("Indexed lookup stream decoded to %d bytes, expected %d", len(decoded), expected)
+	}
+	colorSpace = append(syntax.Array(nil), colorSpace...)
+	colorSpace[3] = syntax.String(decoded)
+	dictionary["ColorSpace"] = colorSpace
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return nil
 }
 
 func validateImageDecodeParameters(filters []content.Filter, value syntax.Object) error {
