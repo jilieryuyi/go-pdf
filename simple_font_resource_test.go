@@ -358,3 +358,57 @@ func TestDocumentPageSimpleFontRejectsFontFile2ForNonTrueType(t *testing.T) {
 		t.Fatal("expected FontFile2 subtype validation error")
 	}
 }
+
+
+func TestDocumentFormSimpleFontUsesFormResourceScope(t *testing.T) {
+	fontObject := []byte("6 0 obj\\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\\nendobj\\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /Font << /FForm 6 0 R >> >>",
+		[]byte("BT /FForm 12 Tf (A) Tj ET"),
+		fontObject,
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	form, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+	resource, err := doc.FormSimpleFont(form, "FForm", PageSimpleFontOptions{})
+	if err != nil { t.Fatal(err) }
+	if resource.BaseFont != "FormSans" || resource.Subtype != "Type1" {
+		t.Fatalf("Form font metadata = %+v", resource)
+	}
+	if got := resource.Widths.Width(65); got != 625 {
+		t.Fatalf("Form font width for code 65 = %v, want 625", got)
+	}
+	if _, err := doc.FormSimpleFont(form, "Missing", PageSimpleFontOptions{}); err == nil {
+		t.Fatal("expected missing Form font resource to fail")
+	}
+}
+
+func TestDocumentFormSimpleFontRejectsForeignFormAndHonorsCancellation(t *testing.T) {
+	fontObject := []byte("6 0 obj\\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans >>\\nendobj\\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /Font << /FForm 6 0 R >> >>",
+		[]byte("q Q"),
+		fontObject,
+	)
+	first, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer first.Close()
+	form, err := first.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+
+	second, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer second.Close()
+	if _, err := second.FormSimpleFont(form, "FForm", PageSimpleFontOptions{}); err == nil {
+		t.Fatal("expected a Form parsed by another document to be rejected")
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := first.FormSimpleFontContext(ctx, form, "FForm", PageSimpleFontOptions{}); err != context.Canceled {
+		t.Fatalf("FormSimpleFontContext error = %v, want context.Canceled", err)
+	}
+}
