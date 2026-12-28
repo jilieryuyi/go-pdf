@@ -7,7 +7,8 @@ import (
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/display"
-	"github.com/jilieryuyi/go-pdf/geometry"\n\t"github.com/jilieryuyi/go-pdf/internal/font"
+	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
 func TestBuildPageFormPathDisplayListRecursivelyPreservesPaintOrderAndClips(t *testing.T) {
@@ -74,9 +75,9 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
 	rootPayload := []byte("1 1 m 2 1 l 2 2 l f /Inner Do 3 3 m 4 3 l 4 4 l f")
 	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
 	child := bytes.NewBuffer(nil)
-	fmt.Fprintf(child, "6 0 obj\\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Matrix [1 0 0 1 5 6] /Length %d >>\\nstream\\n", len(childPayload))
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Matrix [1 0 0 1 5 6] /Length %d >>\nstream\n", len(childPayload))
 	child.Write(childPayload)
-	child.WriteString("\\nendstream\\nendobj\\n")
+	child.WriteString("\nendstream\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >>",
 		rootPayload,
