@@ -216,6 +216,25 @@ func TestDecodePageImageXObjectSoftMaskOverridesExplicitMaskStream(t *testing.T)
 	}
 }
 
+func TestDecodePageImageXObjectSoftMaskIgnoresMalformedColorKeyMask(t *testing.T) {
+	parentPayload := []byte{0x12, 0x80, 0xf0}
+	softMaskPayload := []byte{0x80}
+	softMaskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(softMaskStream, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length %d >>\nstream\n", len(softMaskPayload))
+	softMaskStream.Write(softMaskPayload)
+	softMaskStream.WriteString("\nendstream\nendobj\n")
+	dictionary := "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 42 /SMask 5 0 R"
+	data := imageXObjectPDFForTest(dictionary, parentPayload, softMaskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	if got, want := decoded.Pixels[3], byte(128); got != want {
+		t.Fatalf("soft-mask alpha = %d, want %d while /Mask is ignored", got, want)
+	}
+}
+
 func TestDecodePageImageXObjectScalarMaskIsMalformed(t *testing.T) {
 	for _, mask := range []string{"42", "/Invalid", "(not-a-mask)"} {
 		t.Run(mask, func(t *testing.T) {
