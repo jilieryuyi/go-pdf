@@ -445,6 +445,34 @@ func TestBuildPageTextDisplayListRendersEmbeddedSimpleTrueTypeGlyph(t *testing.T
 }
 
 
+func TestBuildFormTextDisplayListAcceptsEmptyFormAndValidatesOwnership(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] >>", []byte("q Q"))
+	first, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer first.Close()
+	form, err := first.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+
+	caller := geometry.Matrix{A: 2, D: 3, E: 4, F: 5}
+	list, err := first.BuildFormTextDisplayList(form, caller, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 128)
+	if err != nil { t.Fatal(err) }
+	if list == nil || list.Len() != 0 {
+		t.Fatalf("empty Form text display list = %#v, want an empty list", list)
+	}
+
+	invalid := geometry.Matrix{A: math.Inf(1), D: 1}
+	if _, err := first.BuildFormTextDisplayList(form, invalid, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 128); err == nil {
+		t.Fatal("expected non-finite caller transform to be rejected")
+	}
+
+	second, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer second.Close()
+	if _, err := second.BuildFormTextDisplayList(form, geometry.Identity(), PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 128); err == nil {
+		t.Fatal("expected foreign Form to be rejected")
+	}
+}
+
 func TestAppendInvisibleTextCommandPreservesSimpleFontMetadata(t *testing.T) {
 	event := TextGlyphEvent{
 		FontResource: "FSimple", HasSimpleGlyph: true,
