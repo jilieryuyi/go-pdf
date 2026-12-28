@@ -3,11 +3,11 @@ package syntax
 import (
 	"container/list"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"math"
 	"sync"
-	"errors"
 )
 
 const (
