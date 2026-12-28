@@ -5369,3 +5369,12 @@ No source implementation is considered integrated merely because it appears in t
 - Rechecked the package/import header and confirmed there are no backslash characters in its first 15 lines; the import declaration is plain Go syntax.
 - Retained the recursive Form path and Combined DisplayList regression cases.
 - Status: source normalization committed; runtime Go test, race, and vet verification pending.
+
+
+### 334. Expose recursive Form paths in display space
+
+- Add cancellable and convenience `BuildPageFormPathDisplayListForDisplay` APIs.
+- Keep path contours and captured Form BBox clips in page default user space; attach the checked page User-to-Display transform exactly once to each emitted command.
+- Reuse the dedicated Form display-space builder from `BuildPageCombinedDisplayListForDisplay` instead of duplicating transform attachment logic.
+- Add a regression comparing user-space and display-space command geometry, transform metadata, and preserved Form clip count.
+- Status: implementation and regression committed; user-side focused/full/race/vet verification pending.
