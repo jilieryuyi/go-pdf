@@ -2187,3 +2187,27 @@ func TestObjectResolverRejectsCompressedEntryWithStoredGeneration(t *testing.T) 
 		t.Fatalf("compressed entry generation error = %v, want explicit malformed-XRef rejection", err)
 	}
 }
+
+func TestObjectResolverGenerationUpperBoundAndFreeTombstone(t *testing.T) {
+	data := []byte("7 65535 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0, Generation: ^uint16(0)},
+	}}, ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7, Generation: ^uint16(0)}); err != nil {
+		t.Fatalf("maximum-generation object should resolve: %v", err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7, Generation: ^uint16(0) - 1}); err == nil || !strings.Contains(err.Error(), "generation mismatch") {
+		t.Fatalf("stale reference error = %v, want generation mismatch", err)
+	}
+	freeResolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefFree, Generation: ^uint16(0)},
+	}}, ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	for _, generation := range []uint16{0, ^uint16(0)} {
+		_, err := freeResolver.Resolve(Reference{ObjectNumber: 7, Generation: generation})
+		if err == nil || !strings.Contains(err.Error(), "free in xref at generation 65535") {
+			t.Fatalf("reference generation %d against free tombstone error = %v", generation, err)
+		}
+	}
+}
