@@ -1178,6 +1178,37 @@ func TestDecodedObjectStreamUsesSharedParentBudgetLease(t *testing.T) {
 }
 
 
+func TestObjectResolverRejectsNewResolveAfterClose(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 7}
+	if _, err := resolver.Resolve(ref); err != nil {
+		t.Fatalf("initial Resolve: %v", err)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if _, err := resolver.Resolve(ref); !errors.Is(err, ErrObjectResolverClosed) {
+		t.Fatalf("Resolve after Close error = %v, want ErrObjectResolverClosed", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if _, err := resolver.ResolveContext(ctx, ref); !errors.Is(err, ErrObjectResolverClosed) {
+		t.Fatalf("ResolveContext after Close error = %v, want ErrObjectResolverClosed", err)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache repopulated after Close: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close: %v", err)
+	}
+}
+
 func TestObjectResolverCloseDuringInflightResolveReleasesReservation(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	reader := &blockingReaderAt{
