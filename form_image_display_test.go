@@ -473,3 +473,37 @@ func TestFormImageClipSnapshotBudgetFits(t *testing.T) {
 		})
 	}
 }
+
+
+func TestBuildPageFormImageDisplayListRestoresClipStateAfterQ(t *testing.T) {
+	image := []byte{0x12, 0x80, 0xf0}
+	imageObject := bytes.NewBuffer(nil)
+	fmt.Fprintf(imageObject, "6 0 obj\\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\\nstream\\n", len(image))
+	imageObject.Write(image)
+	imageObject.WriteString("\\nendstream\\nendobj\\n")
+	payload := []byte("q 0 0 5 5 re W n /Inner Do Q /Inner Do")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
+		payload,
+		imageObject.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	list, err := doc.BuildPageFormImageDisplayList(0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 2 {
+		t.Fatalf("image command count = %d, want two invocations", list.Len())
+	}
+	if got := len(list.Commands[0].ActiveClips); got != 2 {
+		t.Fatalf("image inside q clip count = %d, want Form BBox + path clip", got)
+	}
+	if got := len(list.Commands[1].ActiveClips); got != 1 {
+		t.Fatalf("image after Q clip count = %d, want only restored Form BBox", got)
+	}
+}
