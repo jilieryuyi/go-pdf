@@ -2109,3 +2109,28 @@ func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing
 		}
 	})
 }
+
+func TestObjectResolverRejectsSelfReferentialObjectStreamWithoutDeadlock(t *testing.T) {
+	data := []byte("5 0 obj null endobj")
+	xref := XRefTable{Entries: map[uint32]XRefEntry{
+		5: {Kind: XRefCompressed, ObjectStream: 5, ObjectStreamIndex: 0},
+	}}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.Resolve(Reference{ObjectNumber: 5, Generation: 0})
+		done <- resolveErr
+	}()
+	select {
+	case err := <-done:
+		if err == nil || !strings.Contains(err.Error(), "cannot contain itself") {
+			t.Fatalf("resolve error = %v, want self-container rejection", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("self-referential object stream resolution deadlocked")
+	}
+}
