@@ -116,11 +116,13 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				if err != nil {
 					return err
 				}
-				command, err := formImageDisplayCommand(decoded, invocation.CTM, activeClips, rootOffset)
+				command, drawable, err := formImageDisplayCommand(decoded, invocation.CTM, activeClips, rootOffset)
 				if err != nil {
 					return err
 				}
-				out.Append(command)
+				if drawable {
+					out.Append(command)
+				}
 			case "Form":
 				if depth >= maxDepth {
 					return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form nesting exceeds limit %d", maxDepth))
@@ -133,7 +135,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 					return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded))
 				}
 				childOpts := contentOpts
-				childOpts.MaxDecodedBytes = int(remaining)
+				childOpts.MaxDecodedBytes = remaining
 				child, err := d.parseFormXObjectValue(ctx, indirect.Value, form.resources, invocation.ResourceName, childOpts, "BuildPageFormImageDisplayList")
 				if err != nil {
 					return err
@@ -179,7 +181,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			if remaining <= 0 {
 				return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded))
 			}
-			formOpts.MaxDecodedBytes = int(remaining)
+			formOpts.MaxDecodedBytes = remaining
 		}
 		form, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, formOpts, "BuildPageFormImageDisplayList")
 		if err != nil {
@@ -238,9 +240,9 @@ func (d *Document) BuildPageFormImageDisplayList(pageIndex int, contentOpts Cont
 
 // formImageDisplayCommand converts a decoded Form image to a page-user-space
 // DisplayList command while preserving the enclosing Form clip stack.
-func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int) (display.Command, error) {
+func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int) (display.Command, bool, error) {
 	if decoded == nil || decoded.Width <= 0 || decoded.Height <= 0 {
-		return display.Command{}, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("decoded image dimensions are invalid"))
+		return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("decoded image dimensions are invalid"))
 	}
 	rgba, err := display.NewRGBAImageWithOptions(decoded.Width, decoded.Height, decoded.Pixels, display.RGBAImageOptions{MaxBytes: display.DefaultMaxRGBAImageBytes})
 	if err != nil {
@@ -273,7 +275,7 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 		Kind: display.KindImage, Bounds: bounds, Transform: pixelToUser,
 		Image: rgba, ContentOffset: rootOffset, ActiveClips: cloneDisplayClipRegions(clips),
 		PreserveActiveClips: true,
-	}, nil
+	}, true, nil
 }
 
 func formBBoxDisplayClip(form *FormXObject, caller geometry.Matrix) (display.ClipRegion, error) {
