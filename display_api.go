@@ -431,7 +431,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 			if path.Clip {
 				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
 				if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
-			if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil { return err }
+				if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil { return err }
 			}
 			pathIndex++
 		}
@@ -492,7 +492,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 			if path.Clip {
 				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
 				if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
-				active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
+				if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil { return err }
 			}
 			pathIndex++
 		}
