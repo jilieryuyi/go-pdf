@@ -230,6 +230,8 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 	merged := XRefTable{Entries: make(map[uint32]XRefEntry), Trailer: make(Dictionary)}
 	seen := make(map[uint64]bool)
 	var current uint64 = startOffset
+	var newestSize uint64
+	hasNewestSize := false
 	for revision := 0; ; revision++ {
 		if revision >= opts.MaxRevisions {
 			return XRefTable{}, fmt.Errorf("%w: xref revision chain exceeds limit %d", ErrResourceLimit, opts.MaxRevisions)
@@ -238,6 +240,21 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		seen[current] = true
 		table, err := ParseXRefAt(src, size, current, opts)
 		if err != nil { return XRefTable{}, err }
+		// /Size is the object-number namespace boundary for each revision.
+		// Incremental updates may grow it, but an older revision must never
+		// advertise a larger namespace than the newer revision that supersedes it.
+		if rawSize, exists := table.Trailer["Size"]; exists {
+			revisionSize, ok := rawSize.(Number)
+			if !ok || revisionSize < 0 || math.Trunc(float64(revisionSize)) != float64(revisionSize) || revisionSize > math.MaxUint32 {
+				return XRefTable{}, fmt.Errorf("invalid trailer /Size in xref revision at offset %d", current)
+			}
+			if !hasNewestSize {
+				newestSize = uint64(revisionSize)
+				hasNewestSize = true
+			} else if uint64(revisionSize) > newestSize {
+				return XRefTable{}, fmt.Errorf("older xref revision /Size %d exceeds newer revision /Size %d", uint64(revisionSize), newestSize)
+			}
+		}
 		if revision == 0 {
 			merged.Offset = table.Offset
 			merged.TrailerOffset = table.TrailerOffset
