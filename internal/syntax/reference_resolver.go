@@ -8,7 +8,8 @@ import (
 
 // ReferenceResolverOptions bounds recursive indirect-reference traversal.
 type ReferenceResolverOptions struct {
-	// MaxDepth is the maximum number of nested indirect references.
+	// MaxDepth bounds recursive object-graph nesting, including direct
+	// arrays/dictionaries/streams and indirect-reference expansion.
 	// Values <= 0 use the default of 128.
 	MaxDepth int
 	// MaxObjects is the maximum number of references visited in one call.
@@ -113,9 +114,12 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		delete(state.active, value)
 		return result, err
 	case Array:
+		if depth >= r.opts.MaxDepth {
+			return nil, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth)
+		}
 		result := make(Array, len(value))
 		for i, item := range value {
-			resolved, err := r.walkContext(ctx, item, depth, state)
+			resolved, err := r.walkContext(ctx, item, depth+1, state)
 			if err != nil {
 				return nil, fmt.Errorf("resolve array element %d: %w", i, err)
 			}
@@ -123,9 +127,12 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		}
 		return result, nil
 	case Dictionary:
+		if depth >= r.opts.MaxDepth {
+			return nil, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth)
+		}
 		result := make(Dictionary, len(value))
 		for key, item := range value {
-			resolved, err := r.walkContext(ctx, item, depth, state)
+			resolved, err := r.walkContext(ctx, item, depth+1, state)
 			if err != nil {
 				return nil, fmt.Errorf("resolve dictionary key %q: %w", key, err)
 			}
@@ -133,7 +140,10 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		}
 		return result, nil
 	case Stream:
-		dictionary, err := r.walkContext(ctx, value.Dictionary, depth, state)
+		if depth >= r.opts.MaxDepth {
+			return nil, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth)
+		}
+		dictionary, err := r.walkContext(ctx, value.Dictionary, depth+1, state)
 		if err != nil {
 			return nil, err
 		}

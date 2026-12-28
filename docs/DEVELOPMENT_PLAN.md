@@ -42630,3 +42630,10 @@ and accepted values on LZW streams.
 - Reject a final member whose offset equals the end of the decoded payload even when the current XRef lookup requests an earlier valid member.
 - Add a regression proving malformed trailing members cannot be hidden by resolving a different member.
 - Status: parser guard, regression test, architecture note, and plan entry committed; runtime Go verification pending.
+
+### 493. Bound direct object-graph nesting during reference expansion
+
+- Apply the configured `MaxDepth` limit to direct Array, Dictionary, and Stream nesting as well as indirect-reference expansion.
+- Increment structural depth when descending into containers so caller-constructed cyclic object graphs cannot recurse indefinitely until the much larger node budget is exhausted.
+- Add self-referential Array and Dictionary regressions; preserve the existing indirect-reference depth limit.
+- Status: implementation, regression tests, architecture documentation, and plan entry committed; local Go 1.26 execution pending.

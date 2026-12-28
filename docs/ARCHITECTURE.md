@@ -2990,3 +2990,7 @@ Every declared object-stream member offset must point inside the decoded member
 data and identify a non-empty range. This is validated for the entire header,
 not only for the member selected by a particular type-2 XRef entry; otherwise
 a malformed unrequested final member could be silently accepted.
+
+### Reference expansion direct-container depth budget
+
+`ReferenceResolver` applies `MaxDepth` to direct Array, Dictionary, and Stream nesting as well as indirect-reference expansion. This bounds caller-constructed cyclic object graphs that bypass the syntax parser's own nesting checks. The node-count budget remains an independent aggregate bound; it is not used as a substitute for recursion-depth protection.

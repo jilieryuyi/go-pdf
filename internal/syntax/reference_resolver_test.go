@@ -209,6 +209,26 @@ func TestReferenceResolverEnforcesDepthAndObjectBudgets(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverBoundsDirectContainerNesting(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxDepth: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cyclicArray := make(Array, 1)
+	cyclicArray[0] = cyclicArray
+	if _, err := resolver.ResolveObject(cyclicArray); err == nil || !strings.Contains(err.Error(), "object graph depth exceeds limit") {
+		t.Fatalf("cyclic array error = %v, want object graph depth limit", err)
+	}
+
+	cyclicDictionary := make(Dictionary)
+	cyclicDictionary["Self"] = cyclicDictionary
+	if _, err := resolver.ResolveObject(cyclicDictionary); err == nil || !strings.Contains(err.Error(), "object graph depth exceeds limit") {
+		t.Fatalf("cyclic dictionary error = %v, want object graph depth limit", err)
+	}
+}
+
 func TestReferenceResolverRejectsNilResolverAndNilObject(t *testing.T) {
 	if _, err := NewReferenceResolver(nil, ReferenceResolverOptions{}); err == nil {
 		t.Fatal("expected nil resolver error")
