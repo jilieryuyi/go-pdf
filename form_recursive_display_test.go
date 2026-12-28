@@ -130,17 +130,15 @@ func TestBuildPageFormPathDisplayListHonorsRecursionLimits(t *testing.T) {
 
 
 func TestBuildPageCombinedDisplayListIncludesNestedFormTextInPaintOrder(t *testing.T) {
-	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
-	child := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
-	parent := []byte("/Child Do")
+	childPayload := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 7 0 R >> >> /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	child.WriteString("7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
-		"<< /Type /XObject /Subtype /Form /BBox [0 0 30 30] /Resources << /XObject << /Child 7 0 R >> >>",
-		parent, fontObject)
-	// Replace the helper's generated child object with a nested Form and add
-	// the child's font resource locally, proving resource-scope recursion.
-	data = bytes.Replace(data, []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n"),
-		[]byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n"+
-			"7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >> >>\nstream\n"+string(child)+"\nendstream\nendobj\n"), 1)
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 30 30] /Resources << /XObject << /Child 6 0 R >> >>",
+		[]byte("/Child Do"), child.Bytes())
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
 	defer doc.Close()
