@@ -395,7 +395,7 @@ func TestParseXRefAtRejectsObjectOffsetsOutsideFile(t *testing.T) {
 	})
 
 	t.Run("xref stream", func(t *testing.T) {
-		record := []byte{1, 0, 0, 0x3b, 0x9a, 0xca, 0xff, 0, 0}
+		record := []byte{1, 0x3b, 0x9a, 0xca, 0xff, 0, 0}
 		stream := fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(record))
 		data := append([]byte(stream), record...)
 		data = append(data, []byte("\nendstream\nendobj\n")...)
