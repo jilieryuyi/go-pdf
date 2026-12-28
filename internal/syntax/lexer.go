@@ -4,6 +4,7 @@ package syntax
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"strconv"
 )
 
@@ -88,6 +89,12 @@ func (l *Lexer) Next() (Token, error) {
 		if isPDFNumber(raw) {
 			n,err:=strconv.ParseFloat(string(raw),64)
 			if err!=nil{return Token{},fmt.Errorf("invalid number at byte %d: %w",start,err)}
+			// ParseFloat can silently round a non-zero decimal to zero on
+			// underflow. Do not let an out-of-range PDF value become a valid
+			// zero, and keep non-finite values out of the object model.
+			if math.IsNaN(n) || math.IsInf(n,0) || (n==0 && hasNonZeroDigit(raw)) {
+				return Token{},fmt.Errorf("number is outside float64 range at byte %d",start)
+			}
 			return l.token(TokenNumber,start,nil,n),nil
 		}
 		return l.token(TokenKeyword,start,nil,0),nil
@@ -208,6 +215,13 @@ func decodeName(src []byte) ([]byte,error) {
 		out=append(out,a<<4|b); i+=2
 	}
 	return out,nil
+}
+
+func hasNonZeroDigit(b []byte) bool {
+	for _,c:=range b {
+		if c>='1' && c<='9' { return true }
+	}
+	return false
 }
 
 func isPDFNumber(b []byte) bool {
