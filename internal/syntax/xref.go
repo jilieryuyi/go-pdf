@@ -155,6 +155,9 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 				}
 				entry = XRefEntry{Kind: XRefInUse, Offset: fields[1], Generation: uint16(fields[2])}
 			case 2:
+				if fields[1] == 0 {
+					return XRefTable{}, fmt.Errorf("compressed entry references reserved object 0 as its object stream")
+				}
 				if fields[1] > math.MaxUint32 || fields[2] > math.MaxUint32 {
 					return XRefTable{}, fmt.Errorf("compressed entry overflow")
 				}
