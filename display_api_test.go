@@ -653,13 +653,13 @@ func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
 			ActiveClips: []display.ClipRegion{formClip},
 		},
 	}
-	pageClip := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{
+	pageClipPaint := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{
 		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
 		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
 		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
 		{Kind: PathClose},
 	}}
-	if err := applyCombinedClipState(commands, nil, []PathPaint{pageClip}, 0, 0); err != nil {
+	if err := applyCombinedClipState(commands, nil, []PathPaint{pageClipPaint}, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 	got := commands[1].ActiveClips
