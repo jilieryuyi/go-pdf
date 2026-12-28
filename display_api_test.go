@@ -816,6 +816,45 @@ func TestApplyCombinedClipStateBoundsAccumulatedActiveClips(t *testing.T) {
 }
 
 
+func TestApplyCombinedClipStateNestedGraphicsSnapshotBudgetTracksLiveStack(t *testing.T) {
+	triangle := []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		{Kind: PathClose},
+	}
+	pageClips := []PathPaint{{Offset: 1, Clip: true, Segments: triangle}}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 10},
+		{Name: "q", Offset: 20},
+		{Name: "Q", Offset: 40},
+		{Name: "Q", Offset: 60},
+	}
+	commands := []display.Command{
+		{Kind: display.KindImage, ContentOffset: 30},
+		{Kind: display.KindImage, ContentOffset: 50},
+		{Kind: display.KindImage, ContentOffset: 70},
+	}
+	// Peak retained geometry is two live q-stack copies plus three command
+	// snapshots: five triangles, each with three flattened edges.
+	if err := applyCombinedClipState(commands, operations, pageClips, 8, 15); err != nil {
+		t.Fatalf("exact nested snapshot budget rejected: %v", err)
+	}
+	for i := range commands {
+		if got := len(commands[i].ActiveClips); got != 1 {
+			t.Fatalf("command %d clip count = %d, want 1", i, got)
+		}
+	}
+	commands = []display.Command{
+		{Kind: display.KindImage, ContentOffset: 30},
+		{Kind: display.KindImage, ContentOffset: 50},
+		{Kind: display.KindImage, ContentOffset: 70},
+	}
+	if err := applyCombinedClipState(commands, operations, pageClips, 8, 14); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-under nested snapshot budget error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestApplyCombinedClipStateReleasesRestoredGraphicsSnapshotBudget(t *testing.T) {
 	triangle := []PathSegment{
 		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
