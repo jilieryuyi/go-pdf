@@ -741,7 +741,7 @@ retry:
 				}
 				return nil, func(){}, err
 			}
-			return call.data, func(){ r.releaseDecodedObjectStream(key, call) }, nil
+			return call.data, r.decodedObjectStreamRelease(key, call), nil
 		}
 	}
 	call := &decodedObjectStreamCall{done: make(chan struct{}), refs: 1}
@@ -777,7 +777,16 @@ retry:
 		r.releaseDecodedObjectStream(key, call)
 		return nil, func(){}, call.err
 	}
-	return call.data, func(){ r.releaseDecodedObjectStream(key, call) }, nil
+	return call.data, r.decodedObjectStreamRelease(key, call), nil
+}
+
+// decodedObjectStreamRelease returns an idempotent lease release function.
+// A duplicated release must not decrement the shared consumer count twice.
+func (r *ObjectResolver) decodedObjectStreamRelease(key Reference, call *decodedObjectStreamCall) func() {
+	var once sync.Once
+	return func() {
+		once.Do(func() { r.releaseDecodedObjectStream(key, call) })
+	}
 }
 
 func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decodedObjectStreamCall) {
