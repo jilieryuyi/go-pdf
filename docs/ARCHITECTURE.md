@@ -2773,3 +2773,12 @@ limit. This ensures a single oversized subsection is rejected from its
 declared count before the parser allocates and populates its entry map; the
 later merge-time check remains necessary to account for unique entries across
 multiple revisions.
+
+### XRef stream decompression retains bounded capacity
+
+Flate-decoded XRef stream data uses the bounded geometric reader shared with
+object-stream decoding instead of `io.ReadAll` over a `LimitReader`. The
+retained output capacity therefore stays within the decoded-byte ceiling,
+including the one-byte overflow probe used to distinguish an exactly-full
+budget from excess decoded data. Unfiltered streams allocate an exact-length
+copy after the same size check.
