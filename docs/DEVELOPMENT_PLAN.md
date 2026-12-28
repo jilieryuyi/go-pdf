@@ -41642,3 +41642,11 @@ and accepted values on LZW streams.
 - Grow the contour-end slice once per component and populate the reserved range directly.
 - Apply the same strategy to integer and precise expansion while retaining preflight limits and point-attachment behavior.
 - Status: implementation committed; Go runtime verification pending.
+
+
+### 408. Verify donated first-component transforms against offset flags
+
+- Extend integer and precise regression coverage to scaled component offsets and ROUND_XY_TO_GRID.
+- Pin the invalid first-component point-attachment case, where no parent point exists to anchor placement.
+- Compare in-place results against the compatibility placement helpers.
+- Status: regression tests committed; Go runtime verification pending.
