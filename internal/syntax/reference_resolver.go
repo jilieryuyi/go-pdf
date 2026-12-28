@@ -6,7 +6,7 @@ import (
 	"math"
 )
 
-// ReferenceResolverOptions bounds recursive indirect-reference traversal.
+// ReferenceResolverOptions bounds recursive PDF object-graph traversal.
 type ReferenceResolverOptions struct {
 	// MaxDepth bounds recursive object-graph nesting, including direct
 	// arrays/dictionaries/streams and indirect-reference expansion.
