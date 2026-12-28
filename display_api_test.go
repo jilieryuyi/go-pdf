@@ -629,7 +629,7 @@ func TestApplyCombinedClipStateCapturesClipsForImages(t *testing.T) {
 
 
 func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
-	pageClip := display.Contour{
+	pageClipContour := display.Contour{
 		Points: []geometry.Point{{X: 0, Y: 0}, {X: 10, Y: 0}, {X: 10, Y: 10}, {X: 0, Y: 10}},
 		Closed: true,
 	}
@@ -643,7 +643,7 @@ func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
 			ContentOffset: 1,
 			Path: &display.Path{
 				Clip: true,
-				Contours: []display.Contour{pageClip},
+				Contours: []display.Contour{pageClipContour},
 			},
 		},
 		{
