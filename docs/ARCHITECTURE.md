@@ -2213,3 +2213,15 @@ its decoded-buffer lease before allocation. It now allocates with `make` at the
 exact input length and copies into that storage, so the retained capacity cannot
 exceed the byte count charged to the lease. `DecodeWithBudgetLease` keeps that
 lease with the returned slice until the caller invokes its release function.
+
+
+### Combined DisplayList page clipping replay
+
+The combined page DisplayList replays completed page-level `W`/`W*` clipping
+paths from the path trace at their terminating operator offsets, alongside
+`q`/`Q` graphics-state saves and restores. This ensures page clips reach Image
+XObject commands even though clip-only paths are intentionally omitted from
+visible path commands. Clip geometry is flattened under the caller's segment
+budget and flattening errors are propagated rather than silently dropping a
+clip. Form-local clip stacks remain precomputed by recursive Form traversal and
+are not replayed as page-level state.
