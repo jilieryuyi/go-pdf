@@ -2661,7 +2661,9 @@ mutex. The reservation callback may re-enter cache inspection methods, but must
 not synchronously call Resolve or ResolveContext on the same resolver because
 the current in-flight resolve has not yet been published. The returned release
 callback runs only after publication or cache detachment, also without the
-mutex held, and may re-enter resolver methods.
+mutex held, and may re-enter resolver methods. A panic in one detached cache
+release callback does not prevent the resolver from attempting the remaining
+releases in that batch; after the batch, the first panic is propagated.
 
 ### Object Stream metadata preflight defaults
 
