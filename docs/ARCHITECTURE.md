@@ -2921,3 +2921,12 @@ them as file positions. This conservative bound prevents a rounded offset from
 redirecting revision-chain or hybrid-stream reads. Classic XRef entry offsets
 remain independently parsed from their raw decimal tokens and retain uint64
 precision.
+
+
+### Incremental revision merge precedence
+
+Revision chains are traversed newest to oldest. The first entry for each object
+number is authoritative, including free entries: a newer free entry is a
+tombstone and must prevent an older in-use object from being resurrected.
+Trailer keys use the same first-seen rule, so a newer /Root or other key
+overrides its older value while keys absent from newer trailers can be inherited.
