@@ -2283,3 +2283,6 @@ Form-image expansion applies a traversal-wide clip-snapshot budget. Before emitt
 
 
 Recursive Form path expansion enforces a traversal-wide retained-geometry segment ceiling. Each emitted path command is charged for both its painted contours and all active clipping contours before it is appended, preventing sibling and nested Forms from multiplying an otherwise per-path limit.
+
+
+Recursive Form path expansion replays q/Q and W/W* clipping events with a per-Form incremental tracker. Nested Do snapshots are requested in content order, so each operation is consumed once rather than rescanning the Form stream from its beginning for every child invocation. Each snapshot remains a deep copy, preserving ownership and preventing child traversal from mutating its parent's graphics state.
