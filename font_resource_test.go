@@ -249,14 +249,14 @@ func TestDocumentFormType0FontResolvesFormResourceGraph(t *testing.T) {
 	toUnicode := []byte("1 begincodespacerange <0000> <ffff> endcodespacerange 1 beginbfchar <0001> <0041> endbfchar")
 	cidToGID := []byte{0, 0, 0, 5}
 	var children bytes.Buffer
-	children.WriteString("6 0 obj\\n<< /Type /Font /Subtype /Type0 /BaseFont /FormExample /Encoding /Identity-H /ToUnicode 8 0 R /DescendantFonts [7 0 R] >>\\nendobj\\n")
-	children.WriteString("7 0 obj\\n<< /Type /Font /Subtype /CIDFontType2 /BaseFont /FormExampleCID /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /W [1 [500]] /CIDToGIDMap 9 0 R >>\\nendobj\\n")
-	fmt.Fprintf(&children, "8 0 obj\\n<< /Length %d >>\\nstream\\n", len(toUnicode))
+	children.WriteString("6 0 obj\n<< /Type /Font /Subtype /Type0 /BaseFont /FormExample /Encoding /Identity-H /ToUnicode 8 0 R /DescendantFonts [7 0 R] >>\nendobj\n")
+	children.WriteString("7 0 obj\n<< /Type /Font /Subtype /CIDFontType2 /BaseFont /FormExampleCID /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /W [1 [500]] /CIDToGIDMap 9 0 R >>\nendobj\n")
+	fmt.Fprintf(&children, "8 0 obj\n<< /Length %d >>\nstream\n", len(toUnicode))
 	children.Write(toUnicode)
-	children.WriteString("\\nendstream\\nendobj\\n")
-	fmt.Fprintf(&children, "9 0 obj\\n<< /Length %d >>\\nstream\\n", len(cidToGID))
+	children.WriteString("\nendstream\nendobj\n")
+	fmt.Fprintf(&children, "9 0 obj\n<< /Length %d >>\nstream\n", len(cidToGID))
 	children.Write(cidToGID)
-	children.WriteString("\\nendstream\\nendobj\\n")
+	children.WriteString("\nendstream\nendobj\n")
 
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /Font << /FForm 6 0 R >> >>",
