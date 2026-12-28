@@ -2668,3 +2668,13 @@ Object Stream metadata preflight normalizes its own options before checking
 defaults whether they enter through the resolver, the standalone parser, or
 the metadata validation helper directly. Explicit positive limits remain
 authoritative, so resource-limit enforcement is not weakened.
+
+### Resolver Close and in-flight operations
+
+`ObjectResolver.Close` marks the resolver closed, detaches cached entries, and
+releases their retained cache-budget leases. It does not cancel or wait for
+already-running `ResolveContext` calls. Such calls may finish for their
+current callers, but cannot insert results into the cache after Close. If a
+cache-budget reservation callback completes after Close, its lease is
+immediately released. Callers that need operation cancellation must cancel
+their ResolveContext contexts independently.
