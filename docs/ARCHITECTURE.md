@@ -2877,3 +2877,14 @@ resolver converts it to `int64` and compares it directly with `MaxObjectBytes`.
 Comparing `float64(length)` with `float64(limit)` is unsafe for limits above
 2^53 because conversion can round the configured limit upward and admit an
 out-of-budget stream length.
+
+
+### Direct Stream Length budget comparisons
+
+Direct stream `/Length` values must be checked against `MaxStreamBytes` using
+integer comparisons. Because PDF numeric values are float64-backed, converting
+an integer byte budget above 2^53 to float64 can round it upward and permit an
+out-of-budget value. The parser first rejects values at or beyond the platform
+`int` conversion boundary, then compares the safely representable length with
+the configured integer budget and preserves `ErrResourceLimit` for budget
+exhaustion.
