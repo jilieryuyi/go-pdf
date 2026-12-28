@@ -1544,6 +1544,68 @@ func TestObjectResolverConcurrentEvictionAndCloseReleaseEachLeaseOnce(t *testing
 	}
 }
 
+func TestObjectResolverCloseReleasesRemainingLeasesAfterCallbackPanic(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
+	offset1 := strings.Index(string(data), "1 0 obj")
+	offset2 := strings.Index(string(data), "2 0 obj")
+	var mu sync.Mutex
+	nextLease := 0
+	active := 0
+	released := []int{0, 0}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(offset1)},
+		2: {Kind: XRefInUse, Offset: uint64(offset2)},
+	}}, ResolverOptions{
+		MaxCachedObjects: 2,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			nextLease++
+			lease := nextLease
+			active++
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				released[lease-1]++
+				active--
+				mu.Unlock()
+				if lease == 1 {
+					panic("first lease release failed")
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, number := range []uint32{1, 2} {
+		if _, err := resolver.Resolve(Reference{ObjectNumber: number}); err != nil {
+			t.Fatalf("resolve object %d: %v", number, err)
+		}
+	}
+
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_ = resolver.Close()
+	}()
+	if recovered != "first lease release failed" {
+		t.Fatalf("Close panic = %v, want first lease release panic", recovered)
+	}
+	mu.Lock()
+	gotActive := active
+	gotReleased := append([]int(nil), released...)
+	mu.Unlock()
+	if gotActive != 0 || gotReleased[0] != 1 || gotReleased[1] != 1 {
+		t.Fatalf("lease state after Close panic: active=%d releases=%v, want 0 and [1 1]", gotActive, gotReleased)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after Close panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close after release panic: %v", err)
+	}
+}
+
 func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
