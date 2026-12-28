@@ -5513,3 +5513,10 @@ No source implementation is considered integrated merely because it appears in t
 - Add regression coverage for empty Form text, foreign-Form and non-finite-transform rejection, and an invisible glyph with a caller-transformed Form /BBox clip.
 - Scope: this API handles text within one Form; recursive nested-Form traversal and inherited caller clipping still require integration into the combined recursive DisplayList pipeline.
 - Status: code and focused tests committed; Go runtime verification remains pending.
+
+### 349. Correct DisplayList path filtering regression
+
+- Narrow the clip-only suppression condition to paths explicitly marked `Clip=true` with no fill or stroke paint.
+- Preserve geometry for paths whose fill/stroke flags are both unset but which are not clipping paths; this maintains the existing helper contract and ensures invalid flatten options are still validated for those paths.
+- Add regression tests for unpainted/unclipped path geometry and explicit clip-only path suppression. The existing Bezier control-hull and invalid-tolerance tests exercise the reported failures directly.
+- Status: source and regression tests committed; runtime test execution must be confirmed separately.
