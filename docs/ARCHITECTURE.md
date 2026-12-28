@@ -2154,3 +2154,11 @@ LZWDecode/LZW stages. The decoder validates this pairing before reading or
 decoding the stage, and before reserving intermediate output buffers. Invalid
 combinations therefore fail deterministically without spending decode budget
 or allowing malformed stream bytes to mask the parameter error.
+
+
+### LZW EarlyChange parameter validation
+
+An explicitly supplied /EarlyChange parameter is valid only on LZWDecode/LZW
+stages and must be exactly 0 or 1. The filter-chain validator rejects misplaced
+or out-of-range values before consuming encoded bytes or reserving decoded
+buffers. An omitted parameter retains the PDF default of 1.

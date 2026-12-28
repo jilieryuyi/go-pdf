@@ -537,3 +537,47 @@ func TestDecodeRejectsPredictorOnUnsupportedFiltersBeforeDecoding(t *testing.T) 
 		})
 	}
 }
+
+
+func TestDecodeRejectsEarlyChangeOnNonLZWFiltersBeforeDecoding(t *testing.T) {
+	value := 1
+	for _, name := range []string{"FlateDecode", "Fl", "ASCIIHexDecode", "AHx", "ASCII85Decode", "A85", "RunLengthDecode", "RL"} {
+		t.Run(name, func(t *testing.T) {
+			reservations := 0
+			reserve := func(size int64) (func(), error) {
+				reservations++
+				return func() {}, nil
+			}
+			_, err := DecodeWithBudget([]byte("malformed input"), []Filter{{
+				Name: name, EarlyChange: &value,
+			}}, 64, reserve)
+			if err == nil || !strings.Contains(err.Error(), "EarlyChange is only supported with LZWDecode") {
+				t.Fatalf("DecodeWithBudget error = %v, want EarlyChange/filter compatibility error", err)
+			}
+			if reservations != 0 {
+				t.Fatalf("decoded-buffer reservations = %d, want 0 before rejecting filter parameters", reservations)
+			}
+		})
+	}
+}
+
+func TestDecodeRejectsInvalidEarlyChangeBeforeDecoding(t *testing.T) {
+	for _, value := range []int{-1, 2, 255} {
+		t.Run(fmt.Sprintf("EarlyChange=%d", value), func(t *testing.T) {
+			reservations := 0
+			reserve := func(size int64) (func(), error) {
+				reservations++
+				return func() {}, nil
+			}
+			_, err := DecodeWithBudget([]byte{0xff}, []Filter{{
+				Name: "LZWDecode", EarlyChange: &value,
+			}}, 64, reserve)
+			if err == nil || !strings.Contains(err.Error(), "LZW EarlyChange must be 0 or 1") {
+				t.Fatalf("DecodeWithBudget error = %v, want EarlyChange validation error", err)
+			}
+			if reservations != 0 {
+				t.Fatalf("decoded-buffer reservations = %d, want 0 before rejecting EarlyChange", reservations)
+			}
+		})
+	}
+}

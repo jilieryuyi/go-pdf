@@ -126,6 +126,16 @@ func validateFilterParameters(filter Filter) error {
 	if err := validatePredictor(filter.Predictor); err != nil {
 		return err
 	}
+	if filter.EarlyChange != nil {
+		switch filter.Name {
+		case "LZWDecode", "LZW":
+			if *filter.EarlyChange != 0 && *filter.EarlyChange != 1 {
+				return fmt.Errorf("LZW EarlyChange must be 0 or 1, got %d", *filter.EarlyChange)
+			}
+		default:
+			return fmt.Errorf("EarlyChange is only supported with LZWDecode, got %q", filter.Name)
+		}
+	}
 	if filter.Predictor > 1 {
 		switch filter.Name {
 		case "FlateDecode", "Fl", "LZWDecode", "LZW":

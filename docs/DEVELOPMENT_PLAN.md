@@ -5726,3 +5726,12 @@ and accepted values on LZW streams.
 - Preserve Flate/LZW aliases and existing predictor value validation.
 - Add regression tests proving incompatible combinations fail before malformed input is inspected or decoded-byte budget reservations occur.
 - Status: implementation, regression tests, and architecture documentation committed; Go runtime verification remains pending in this session.
+
+
+### 376. Validate LZW EarlyChange placement and value before decoding
+
+- Reject an explicit EarlyChange parameter on non-LZW filter stages instead of silently ignoring it.
+- Validate explicit LZW EarlyChange values as exactly 0 or 1 in the common pre-decode filter-parameter validator.
+- Preserve the omitted-parameter default of 1 and both LZW aliases.
+- Add regressions for all supported non-LZW filter names/aliases and negative, reserved, and oversized EarlyChange values; assert rejection precedes decoded-buffer reservations.
+- Status: implementation, regression tests, and architecture documentation committed; runtime Go verification remains pending in this session.
