@@ -2678,3 +2678,12 @@ current callers, but cannot insert results into the cache after Close. If a
 cache-budget reservation callback completes after Close, its lease is
 immediately released. Callers that need operation cancellation must cancel
 their ResolveContext contexts independently.
+
+### Shared decoded Object Stream cancellation
+
+A consumer joining an in-flight Object Stream decode holds a reference to the
+shared call. If the producer is canceled, waiters release their reference and
+retry instead of inheriting the producer's context cancellation. The decoded
+buffer and aggregate/external byte reservations remain owned until the final
+consumer releases its reference; the final release removes the in-flight entry
+and returns each reservation exactly once.
