@@ -183,9 +183,11 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	if err != nil { return nil, err }
 	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{})
 	if err != nil { return nil, err }
+	forms, err := d.BuildPageFormPathDisplayList(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
+	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	merged := mergePageDisplayLists(paths, text, images)
+	merged := mergePageDisplayLists(paths, forms, text, images)
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
@@ -199,9 +201,16 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, err }
 	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{})
 	if err != nil { return nil, err }
+	forms, err := d.BuildPageFormPathDisplayList(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
+	if err != nil { return nil, err }
+	page, err := d.Page(pageIndex)
+	if err != nil { return nil, err }
+	formTransform, err := page.UserToDisplayMatrixChecked()
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
+	for i := range forms.Commands { forms.Commands[i].Transform = formTransform }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	merged := mergePageDisplayLists(paths, text, images)
+	merged := mergePageDisplayLists(paths, forms, text, images)
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
@@ -243,7 +252,11 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 			}
 		case display.KindPath:
 			if command.Path != nil {
-				command.Path.ActiveClips = cloneDisplayClipRegions(active)
+				// Form commands arrive with their own BBox and Form-local
+				// clipping stack already captured. Preserve it while adding
+				// the page-level clipping intersection.
+				formClips := cloneDisplayClipRegions(command.Path.ActiveClips)
+				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), formClips...)
 				if command.Path.Clip {
 					active = append(active, display.ClipRegion{
 						Contours: cloneDisplayContours(command.Path.Contours),
