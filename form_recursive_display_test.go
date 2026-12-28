@@ -270,3 +270,46 @@ func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *test
 		t.Fatal("display-space builder changed the Form BBox clip stack")
 	}
 }
+
+
+func TestFormDisplayCommandSegmentCount(t *testing.T) {
+	closed := []geometry.Point{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}}
+	command := &display.Command{Kind: display.KindPath, Path: &display.Path{
+		Contours: []display.Contour{{Points: closed, Closed: true}},
+		ActiveClips: []display.ClipRegion{{Contours: []display.Contour{{Points: closed, Closed: true}}}},
+	}}
+	if got, want := formDisplayCommandSegmentCount(command), 6; got != want {
+		t.Fatalf("path plus active clip segments = %d, want %d", got, want)
+	}
+	if got := formDisplayCommandSegmentCount(nil); got != 0 {
+		t.Fatalf("nil command segment count = %d, want 0", got)
+	}
+	if got := formDisplayCommandSegmentCount(&display.Command{Kind: display.KindImage}); got != 0 {
+		t.Fatalf("non-path command segment count = %d, want 0", got)
+	}
+}
+
+func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	tests := []struct {
+		name string
+		used, added, limit int
+		want bool
+	}{
+		{name: "empty", used: 0, added: 0, limit: 8, want: true},
+		{name: "exact limit", used: 5, added: 3, limit: 8, want: true},
+		{name: "over limit", used: 5, added: 4, limit: 8, want: false},
+		{name: "used over limit", used: 9, added: 0, limit: 8, want: false},
+		{name: "negative used", used: -1, added: 0, limit: 8, want: false},
+		{name: "negative added", used: 0, added: -1, limit: 8, want: false},
+		{name: "negative limit", used: 0, added: 0, limit: -1, want: false},
+		{name: "native integer overflow", used: maxInt, added: 1, limit: maxInt, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := formDisplayGeometryBudgetFits(tt.used, tt.added, tt.limit); got != tt.want {
+				t.Fatalf("formDisplayGeometryBudgetFits(%d, %d, %d) = %v, want %v", tt.used, tt.added, tt.limit, got, tt.want)
+			}
+		})
+	}
+}
