@@ -5378,3 +5378,12 @@ No source implementation is considered integrated merely because it appears in t
 - Reuse the dedicated Form display-space builder from `BuildPageCombinedDisplayListForDisplay` instead of duplicating transform attachment logic.
 - Add a regression comparing user-space and display-space command geometry, transform metadata, and preserved Form clip count.
 - Status: implementation and regression committed; user-side focused/full/race/vet verification pending.
+
+
+### 335. Share Image XObject stream decoding across resource scopes
+
+- Extract the bounded Image XObject stream decoder from page-resource lookup into a package-private helper that accepts an already-resolved stream and indirect reference.
+- Preserve the existing subtype, mask, encoded-byte, metadata-reference, filter, sample, RGBA-output, and cancellation checks in the shared helper.
+- Keep the public page decoder responsible for page resource lookup and delegate actual stream decoding to the shared path.
+- Establish the reuse boundary needed for nested Form-local `/XObject` resources without weakening the existing decoder limits.
+- Status: refactor committed; runtime Go focused/full/race/vet verification pending. Recursive Form image emission is still a separate next increment.
