@@ -2306,3 +2306,12 @@ activated clipping path before allocation, and releases the discarded active
 geometry from its retained charge when `Q` restores a saved state. This bounds
 nested graphics-state snapshots independently of the later flattened display
 clip budget.
+
+
+The incremental Form clip tracker also accounts for snapshots handed to callers,
+not only its own active and saved graphics states. `SnapshotAt` charges the copied
+path segments against the same 65,536-segment ceiling before cloning; recursive
+path/image traversal releases that charge after the child walk or image command
+has finished consuming the snapshot. This prevents repeated `Do` invocations
+from accumulating untracked caller-owned clip copies while preserving independent
+snapshot ownership.
