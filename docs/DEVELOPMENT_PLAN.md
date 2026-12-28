@@ -5923,3 +5923,12 @@ and accepted values on LZW streams.
 - Enforce the budget before appending each command, preventing nested Form invocations from multiplying inherited clip snapshots.
 - Add regression coverage for glyph-command clip snapshots and deferred text-clip path geometry.
 - Status: implementation and regression committed; Go test execution remains pending.
+
+
+### 400. Include temporary inherited Form text clips in peak geometry budget
+
+- Bound flattening of inherited Form clip state by the remaining page-wide text geometry budget instead of a fixed per-Form allowance.
+- Charge each active Form's flattened working clip snapshot while its commands and nested invocations are processed.
+- Keep working snapshots charged alongside emitted command-owned copies and glyph outlines, releasing the temporary charge when recursion unwinds.
+- Add exact-limit, over-limit, and invalid-count coverage for the combined working/emitted snapshot budget.
+- Status: implementation and regression committed; Go test execution remains pending.
