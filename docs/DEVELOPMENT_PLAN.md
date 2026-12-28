@@ -1,3 +1,11 @@
+### 389. Bound Form-image clip snapshot working and retained copies
+
+- Apply one traversal-wide clip segment budget across nested and sibling Form image invocations.
+- Preflight both simultaneously live allocations: flattened working clips and the image command's deep-copied clip snapshot.
+- Carry only retained command geometry forward after each image emission; use subtraction-based checks to avoid integer overflow.
+- Add boundary tests for exact-fit, over-budget, invalid, and native-int edge cases.
+- Status: implementation and regression tests committed; Go runtime verification is pending.
+
 ### 388. Separate active clip and retained snapshot accounting
 
 - Keep the live active clipping stack under its own geometry segment limit.
