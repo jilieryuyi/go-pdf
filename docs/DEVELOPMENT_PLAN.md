@@ -1,3 +1,10 @@
+### 465. Verify Close against in-flight object resolution
+
+- Exercise Close while ReaderAt is deliberately blocked in an active Resolve.
+- Verify Close clears retained cache state, the already-running caller can finish, and a cache reservation acquired after Close is immediately released rather than retained.
+- Document that Close is a cache-lifecycle boundary, not cancellation or joining of active Resolve calls.
+- Status: deterministic regression test and lifecycle documentation committed; Go runtime verification pending.
+
 ### 464. Normalize Object Stream limits at metadata preflight boundary
 
 - Make validateObjectStreamMetadata normalize zero/unset limits itself, rather than relying on each caller to pre-normalize options.
