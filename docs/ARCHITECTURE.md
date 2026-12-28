@@ -2754,3 +2754,12 @@ decode.
 Closing an object resolver detaches cached-object leases but does not revoke
 decoded object-stream leases already held by admitted consumers. Their shared
 decoded-byte reservation remains charged until the final consumer releases it.
+
+
+Hybrid-reference xref sections share one per-section entry budget. The classic
+xref table and its supplemental `/XRefStm` are parsed independently under the
+same configured limit, but their union is checked again before supplemental
+entries are merged. Entries already supplied by the classic table retain
+precedence and do not consume a second slot; each newly introduced object
+number consumes one slot. Exceeding the combined limit returns
+`ErrResourceLimit`.
