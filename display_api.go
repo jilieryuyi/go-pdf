@@ -226,9 +226,11 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	}
 	formImages, err := d.BuildPageFormImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
 	if err != nil { return nil, err }
+	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, maxSegments, geometry.Identity())
+	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	merged := mergePageDisplayLists(paths, forms, text, images, formImages)
+	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
@@ -251,9 +253,15 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	}
 	formImages, err := d.BuildPageFormImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
 	if err != nil { return nil, err }
+	page, err := d.Page(pageIndex)
+	if err != nil { return nil, err }
+	pageTransform, err := page.UserToDisplayMatrixChecked()
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
+	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, maxSegments, pageTransform)
+	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	merged := mergePageDisplayLists(paths, forms, text, images, formImages)
+	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
@@ -308,7 +316,11 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 		switch command.Kind {
 		case display.KindText:
 			if command.Glyph != nil {
-				command.Glyph.ActiveClips = cloneDisplayClipRegions(active)
+				var inheritedClips []display.ClipRegion
+				if command.PreserveActiveClips {
+					inheritedClips = cloneDisplayClipRegions(command.Glyph.ActiveClips)
+				}
+				command.Glyph.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
 			}
 		case display.KindPath:
 			if command.Path != nil {
