@@ -5307,3 +5307,12 @@ No source implementation is considered integrated merely because it appears in t
 - Reject negative decoded-byte budgets before starting page-content tracing.
 - Add regression coverage for nested image clip metadata, root clip defaults, and invalid budget classification.
 - Status: implementation, regression tests, and documentation committed. Runtime Go test/race/vet verification remains pending.
+
+
+### 327. Preserve the complete ancestor Form clipping stack
+
+- Add an ordered clip-stack snapshot to each recursive XObject invocation, retaining every enclosing Form `/BBox` from outermost to innermost.
+- Keep the existing nearest-clip fields unchanged for source compatibility.
+- Capture each clip transform at its Form invocation boundary so child-local `cm` operations cannot move ancestor clips.
+- Add a two-level Form-to-Form-to-Image regression fixture with distinct matrices and BBoxes.
+- Status: implementation, regression fixture, and documentation committed; runtime Go verification pending.
