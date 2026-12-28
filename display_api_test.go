@@ -749,6 +749,20 @@ func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
 	}
 }
 
+func TestDisplayListRetainedGeometrySegmentCount(t *testing.T) {
+	list := &display.List{Commands: []display.Command{
+		{Kind: display.KindText, Glyph: &display.Glyph{Segments: make([]display.GlyphSegment, 3), ActiveClips: []display.ClipRegion{{Contours: cloneDisplayContours(triangle)}}}},
+		{Kind: display.KindPath, Path: &display.Path{Contours: cloneDisplayContours(triangle)}},
+	}}
+	got, err := displayListRetainedGeometrySegmentCount(list)
+	if err != nil || got != 12 {
+		t.Fatalf("retained geometry count = (%d, %v), want (12, nil)", got, err)
+	}
+	if got, err := displayListRetainedGeometrySegmentCount(nil); err != nil || got != 0 {
+		t.Fatalf("nil list count = (%d, %v), want (0, nil)", got, err)
+	}
+}
+
 func TestValidateCombinedDisplayListSegmentBudgetAggregatesCommandsAndClips(t *testing.T) {
 	triangle := []display.Contour{{Points: []geometry.Point{
 		{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1},
