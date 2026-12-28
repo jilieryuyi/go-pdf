@@ -42727,3 +42727,9 @@ and accepted values on LZW streams.
 - Add a hybrid-reference regression where the current classic XRef table marks an object free while its same-revision /XRefStm supplement supplies a conflicting compressed-object entry.
 - Verify the classic free entry remains authoritative so the supplement cannot resurrect a deleted object; retain the existing coverage for classic in-use precedence.
 - Status: regression test and development-plan entry committed; local Go 1.26 verification pending.
+
+### 506. Preserve intermediate free tombstones across three XRef revisions
+
+- Add a three-revision incremental-update regression where the oldest revision has an in-use object, the middle revision frees it, and the newest revision updates an unrelated object.
+- Verify newest-to-oldest merging retains the intermediate free tombstone instead of reviving the older object, while preserving the newest revision's entry and offset.
+- Status: regression test committed; local Go 1.26 verification pending.
