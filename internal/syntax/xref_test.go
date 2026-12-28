@@ -349,3 +349,28 @@ func TestParseXRefStreamRejectsReservedObjectZeroAsObjectStream(t *testing.T) {
 		t.Fatalf("parse error = %v, want reserved object-stream number error", err)
 	}
 }
+
+func TestParseClassicXRefSubsectionIntegersUseExactDecimalValues(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		header string
+		wantErr bool
+	}{
+		{name: "maximum uint32 start", header: "4294967295 0", wantErr: false},
+		{name: "start exceeds uint32", header: "4294967296 0", wantErr: true},
+		{name: "count exceeds uint32", header: "0 4294967296", wantErr: true},
+		{name: "fractional start", header: "1.0 0", wantErr: true},
+		{name: "negative count", header: "0 -1", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte("xref\\n" + tc.header + "\\ntrailer << /Size 1 >>")
+			_, err := ParseXRefTable(src, XRefOptions{MaxEntries: 1})
+			if tc.wantErr && err == nil {
+				t.Fatalf("ParseXRefTable accepted subsection header %q", tc.header)
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("ParseXRefTable rejected subsection header %q: %v", tc.header, err)
+			}
+		})
+	}
+}
