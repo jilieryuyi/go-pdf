@@ -624,3 +624,67 @@ func TestParseFormChildXObjectUsesParentResourceScope(t *testing.T) {
 	if child.BBox.Min != (geometry.Point{X: 1, Y: 2}) || child.BBox.Max != (geometry.Point{X: 3, Y: 4}) { t.Fatalf("child Form BBox = %+v", child.BBox) }
 	if len(child.ResourceNames.XObjects) != 1 || child.ResourceNames.XObjects[0] != "Inner" { t.Fatalf("child inherited resource names = %+v", child.ResourceNames.XObjects) }
 }
+
+
+func TestNormalizeIndexedLookupStream(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte{10, 20, 30, 40, 50, 60}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	dictionary := syntax.Dictionary{
+		"ColorSpace": syntax.Array{
+			syntax.Name("Indexed"),
+			syntax.Name("DeviceRGB"),
+			syntax.Number(1),
+			syntax.Stream{
+				Dictionary: syntax.Dictionary{"Filter": syntax.Name("FlateDecode")},
+				Data: encoded.Bytes(),
+			},
+		},
+	}
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 64); err != nil {
+		t.Fatalf("normalize Indexed lookup: %v", err)
+	}
+	colorSpace := dictionary["ColorSpace"].(syntax.Array)
+	palette, ok := colorSpace[3].(syntax.String)
+	if !ok {
+		t.Fatalf("lookup type = %T, want syntax.String", colorSpace[3])
+	}
+	if !bytes.Equal([]byte(palette), []byte{10, 20, 30, 40, 50, 60}) {
+		t.Fatalf("palette = %v", []byte(palette))
+	}
+}
+
+func TestNormalizeIndexedLookupStreamRejectsOversizedOutput(t *testing.T) {
+	dictionary := syntax.Dictionary{
+		"ColorSpace": syntax.Array{
+			syntax.Name("Indexed"),
+			syntax.Name("DeviceRGB"),
+			syntax.Number(1),
+			syntax.Stream{Data: []byte{1, 2, 3, 4, 5, 6, 7}},
+		},
+	}
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 5); err == nil {
+		t.Fatal("expected palette metadata budget error")
+	}
+}
+
+func TestNormalizeIndexedLookupStreamHonorsCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	dictionary := syntax.Dictionary{
+		"ColorSpace": syntax.Array{
+			syntax.Name("Indexed"),
+			syntax.Name("DeviceGray"),
+			syntax.Number(0),
+			syntax.Stream{Data: []byte{7}},
+		},
+	}
+	if err := normalizeIndexedLookupStream(ctx, dictionary, 8); err == nil {
+		t.Fatal("expected context cancellation")
+	}
+}
