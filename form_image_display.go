@@ -10,11 +10,6 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
-// BuildPageFormImageDisplayListContext recursively emits Image XObjects
-// invoked from page-level and nested Form XObjects. Form /BBox clips are
-// captured in page user space from outermost to innermost. Ordinary path
-// clipping operators inside Form streams are not yet included by this
-// image-only builder.
 func formImageContextError(ctx context.Context, err error) error {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
@@ -22,7 +17,12 @@ func formImageContextError(ctx context.Context, err error) error {
 	return err
 }
 
-// BuildPageFormImageDisplayListContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
+// BuildPageFormImageDisplayListContext recursively emits Image XObjects
+// invoked from page-level and nested Form XObjects. Form /BBox clips are
+// captured in page user space from outermost to innermost. Ordinary path
+// clipping operators inside Form streams are not yet included by this
+// image-only builder.
+func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context"))
 	}
