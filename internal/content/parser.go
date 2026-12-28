@@ -103,19 +103,16 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 	if err := p.addObject(offset); err != nil { return nil, nil, err }
 	dictionary := make(syntax.Dictionary)
 	for {
-		key, err := p.next()
-		if err != nil { return nil, nil, err }
 		allowMissingSeparator := inlineImageAllowsMissingIDSeparator(dictionary)
-		isID := key.Kind == syntax.TokenKeyword && string(key.Raw) == "ID"
-		// Unseparated ASCII image data can be lexed as part of the ID keyword.
-		if key.Kind == syntax.TokenKeyword && allowMissingSeparator && len(key.Raw) > 2 && string(key.Raw[:2]) == "ID" {
-			isID = true
-		}
-		if isID {
+		if key, ok, err := p.lexer.NextInlineImageID(allowMissingSeparator); err != nil {
+			return nil, nil, err
+		} else if ok {
 			data, err := p.lexer.ReadInlineImageDataAfterID(key, p.opts.MaxInlineImageBytes, allowMissingSeparator)
 			if err != nil { return nil, nil, fmt.Errorf("inline image at byte %d: %w", offset, err) }
 			return dictionary, data, nil
 		}
+		key, err := p.next()
+		if err != nil { return nil, nil, err }
 		if key.Kind == syntax.TokenEOF { return nil, nil, fmt.Errorf("inline image at byte %d has no ID operator", offset) }
 		if key.Kind != syntax.TokenName { return nil, nil, fmt.Errorf("inline image dictionary key must be a name at byte %d", key.Offset) }
 		if len(dictionary) >= p.opts.MaxOperands { return nil, nil, fmt.Errorf("inline image dictionary entry limit exceeds %d at byte %d", p.opts.MaxOperands, offset) }
