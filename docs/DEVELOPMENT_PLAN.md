@@ -1,3 +1,13 @@
+### 442. Keep decoded stream allocations accounted through page aggregation
+
+- Use the decoder API that transfers the final-buffer lease to its caller.
+- Retain that lease until the intermediate decoded slice has been copied into the page aggregate.
+- Release the lease on both append success and failure.
+- Add a PDF-level regression covering decoded page aggregation and post-operation budget release.
+- Status: implementation, regression test, and architecture documentation committed; runtime Go verification pending.
+
+
+
 ### 441. Release object-resolver resources when OpenPDF validation fails
 
 - Keep the resolver locally owned until the parsed PDF state is published.
