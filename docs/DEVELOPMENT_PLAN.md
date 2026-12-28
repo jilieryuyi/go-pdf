@@ -1,3 +1,11 @@
+### 392. Separate active Form clips from retained q/Q snapshot charges
+
+- Track active clipping geometry independently from retained graphics-state snapshots and caller-owned snapshots.
+- Preflight the combined peak live geometry (active + retained + outstanding snapshots + pending clone) before q, W/W*, and SnapshotAt allocations, using subtraction-based checks.
+- On Q, release the saved snapshot charge as it transfers back to active state and discard the previous active copy; clear the popped stack slot.
+- Add regression coverage for Q releasing the prior active copy and preserving the saved-state geometry accounting.
+- Status: implementation and regression updates committed; Go runtime verification is pending because this session cannot reach GitHub through a local Go checkout.
+ 
 ### 391. Incrementally replay Form clipping state at nested Do boundaries
 
 - Introduce a per-Form q/Q and W/W* clipping-state tracker.

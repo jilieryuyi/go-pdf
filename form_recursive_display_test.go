@@ -389,7 +389,7 @@ func TestPathClipStateTrackerReleasesSavedGeometryOnQ(t *testing.T) {
 	if len(tracker.stack) != 1 {
 		t.Fatalf("stack length = %d, want one final saved state", len(tracker.stack))
 	}
-	wantRetained := initialSegments * 2
+	wantRetained := initialSegments
 	if tracker.retainedSegments != wantRetained {
 		t.Fatalf("retained segments = %d, want %d", tracker.retainedSegments, wantRetained)
 	}

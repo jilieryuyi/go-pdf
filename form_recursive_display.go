@@ -96,6 +96,25 @@ func pathClipRegionSegmentCount(regions []PathClipRegion) (int, bool) {
 	return total, true
 }
 
+// pathClipTrackerGeometryFits checks the peak live geometry charge without
+// overflowing: active source geometry, retained q/Q snapshots, previously
+// returned snapshots, and the allocation about to be cloned must all fit.
+func pathClipTrackerGeometryFits(active, retained, snapshots, additional int) bool {
+	if active < 0 || retained < 0 || snapshots < 0 || additional < 0 {
+		return false
+	}
+	used := active
+	if retained > pathClipTrackerGeometryBudget-used {
+		return false
+	}
+	used += retained
+	if snapshots > pathClipTrackerGeometryBudget-used {
+		return false
+	}
+	used += snapshots
+	return additional <= pathClipTrackerGeometryBudget-used
+}
+
 func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion) (*pathClipStateTracker, error) {
 	if maxDepth == 0 {
 		maxDepth = 256
@@ -113,7 +132,6 @@ func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, 
 		maxDepth: maxDepth,
 		active: cloneClipRegions(initial),
 		stack: make([][]PathClipRegion, 0),
-		retainedSegments: initialSegments,
 	}, nil
 }
 
@@ -137,7 +155,7 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 				return nil, pathError(operation, fmt.Sprintf("graphics-state stack exceeds limit %d", tracker.maxDepth))
 			}
 			activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
-			if !fits || activeSegments > pathClipTrackerGeometryBudget-tracker.retainedSegments {
+			if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, activeSegments) {
 				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("saved clipping snapshots exceed segment budget %d at byte %d", pathClipTrackerGeometryBudget, operation.Offset))
 			}
 			tracker.stack = append(tracker.stack, cloneClipRegions(tracker.active))
@@ -146,9 +164,10 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 			if len(tracker.stack) == 0 {
 				return nil, pathError(operation, "graphics-state stack underflow")
 			}
-			// Q transfers the saved snapshot back to active state. Release the
-			// saved copy charge, not the discarded active geometry: clipping
-			// paths may have been added or removed inside the q scope.
+			// Q transfers the saved snapshot back to active state. The saved
+			// copy stops being a retained snapshot, while the previous active
+			// geometry is discarded; only other outstanding q snapshots remain
+			// charged after this transfer.
 			savedIndex := len(tracker.stack) - 1
 			saved := tracker.stack[savedIndex]
 			savedSegments, fits := pathClipRegionSegmentCount(saved)
@@ -163,10 +182,10 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset <= operation.Offset {
 			paint := tracker.paints[tracker.paintIndex]
 			if paint.Offset == operation.Offset && paint.Clip {
-				if len(paint.Segments) > pathClipTrackerGeometryBudget-tracker.retainedSegments {
+				activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+				if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, len(paint.Segments)) {
 					return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, operation.Offset))
 				}
-				tracker.retainedSegments += len(paint.Segments)
 				tracker.active = append(tracker.active, PathClipRegion{
 					Segments: append([]PathSegment(nil), paint.Segments...),
 					EvenOdd: paint.ClipEvenOdd,
@@ -177,7 +196,7 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 		tracker.operationIndex++
 	}
 	activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
-	if !fits || activeSegments > pathClipTrackerGeometryBudget-tracker.retainedSegments-tracker.snapshotSegments {
+	if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, activeSegments) {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("outstanding clipping snapshots exceed segment budget %d at byte %d (active=%d retained=%d snapshots=%d)", pathClipTrackerGeometryBudget, offset, activeSegments, tracker.retainedSegments, tracker.snapshotSegments))
 	}
 	snapshot := cloneClipRegions(tracker.active)
