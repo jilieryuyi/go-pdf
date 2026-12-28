@@ -113,6 +113,44 @@ func TestParseXRefStreamFlateDecode(t *testing.T) {
 	}
 }
 
+func TestParseXRefStreamRejectsTrailingFlateBytes(t *testing.T) {
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write([]byte{1, 0, 0, 0, 42, 0, 0}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	encoded := append(append([]byte(nil), compressed.Bytes()...), []byte("TAIL")...)
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\\n", len(encoded)))
+	src = append(src, encoded...)
+	src = append(src, []byte("\\nendstream endobj")...)
+	_, err := ParseXRefStream(src, XRefOptions{})
+	if err == nil || !strings.Contains(err.Error(), "trailing bytes after FlateDecode") {
+		t.Fatalf("parse error = %v, want trailing FlateDecode bytes error", err)
+	}
+}
+
+func TestParseXRefStreamRejectsCorruptFlateChecksum(t *testing.T) {
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write([]byte{1, 0, 0, 0, 42, 0, 0}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	encoded := append([]byte(nil), compressed.Bytes()...)
+	encoded[len(encoded)-1] ^= 0xff
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\\n", len(encoded)))
+	src = append(src, encoded...)
+	src = append(src, []byte("\\nendstream endobj")...)
+	if _, err := ParseXRefStream(src, XRefOptions{}); err == nil || !strings.Contains(err.Error(), "decode xref stream") {
+		t.Fatalf("parse error = %v, want Flate checksum/decode error", err)
+	}
+}
+
 func TestParseXRefAtRecognizesXRefStream(t *testing.T) {
 	raw := []byte{1, 0, 0, 0, 42, 0, 0}
 	prefix := []byte("%PDF-1.7\n")
