@@ -95,8 +95,8 @@ func TestBuildPageFormPathDisplayListRestoresParentClipAtNestedDo(t *testing.T) 
 
 	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
 	if err != nil { t.Fatal(err) }
-	if list.Len() != 3 { t.Fatalf("commands = %d, want parent clip plus two nested paths", list.Len()) }
-	firstChild, secondChild := list.Commands[1], list.Commands[2]
+	if list.Len() != 2 { t.Fatalf("commands = %d, want two nested painted paths (clip-only parent path is state, not a paint)", list.Len()) }
+	firstChild, secondChild := list.Commands[0], list.Commands[1]
 	if len(firstChild.Path.ActiveClips) != 3 {
 		t.Fatalf("first child clip count = %d, want parent BBox + q-scoped path clip + child BBox", len(firstChild.Path.ActiveClips))
 	}
