@@ -237,9 +237,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	if !softMaskOverridesColorKey {
 		if rawMask, exists := dictionary["Mask"]; exists {
 			switch rawMask.(type) {
-			case syntax.Null, syntax.Array:
-			case syntax.Stream:
-				return nil, wrapError(ErrUnsupported, "image-mask", "DecodePageImageXObject", fmt.Errorf("explicit image /Mask streams are not yet supported"))
+			case syntax.Null, syntax.Array, syntax.Stream:
 			default:
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/Mask must resolve to a color-key array, an image-mask stream, or null; got %T", rawMask))
 			}
@@ -302,7 +300,14 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-pixels", "DecodePageImageXObject", err) }
 	rawSoftMask, hasSoftMask := stream.Dictionary["SMask"]
 	if !hasSoftMask {
-		if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
+		if explicitMask, ok := dictionary["Mask"].(syntax.Stream); ok {
+			if err := applyImageExplicitMask(ctx, d, explicitMask, spec, pixels, opts, maxMetadata, maxDepth, maxRefs, maxNodes); err != nil {
+				if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil { return nil, ctxErr }
+				if IsCode(err, ErrResourceLimit) { return nil, err }
+				if IsCode(err, ErrUnsupported) { return nil, err }
+				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
+			}
+		} else if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
 			return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
 		}
 	} else {
@@ -591,6 +596,96 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 				}
 			}
 			rgba[pixelOffset+3] = byte(math.Round(alpha*255))
+		}
+	}
+	return nil
+}
+
+// applyImageExplicitMask decodes a referenced one-bit image mask and
+// multiplies its paint coverage into the destination alpha channel. Decoded
+// sample 0 paints (opaque); decoded sample 1 does not paint (transparent).
+func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream, imageSpec pdfimage.InlineSpec, rgba []byte, opts ImageXObjectOptions, maxMetadata int64, maxDepth, maxRefs, maxNodes int) error {
+	if subtype, ok := mask.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
+		return fmt.Errorf("explicit /Mask stream must have /Subtype /Image")
+	}
+	raw := make(syntax.Dictionary, 8)
+	for _, key := range []string{"Type", "Width", "Height", "BitsPerComponent", "ImageMask", "Decode", "Filter", "DecodeParms"} {
+		if value, exists := mask.Dictionary[key]; exists { raw[key] = value }
+	}
+	resolver, err := syntax.NewReferenceResolver(d.pdfState.objects, syntax.ReferenceResolverOptions{
+		MaxDepth: maxDepth, MaxObjects: maxRefs, MaxNodes: maxNodes, MaxCopiedBytes: maxMetadata,
+	})
+	if err != nil { return err }
+	resolved, err := resolver.ResolveObjectContext(ctx, raw)
+	if err != nil { return fmt.Errorf("resolve explicit /Mask dictionary: %w", err) }
+	dictionary, ok := resolved.(syntax.Dictionary)
+	if !ok { return fmt.Errorf("explicit /Mask metadata resolved to %T", resolved) }
+	if typeValue, exists := dictionary["Type"]; exists {
+		name, ok := typeValue.(syntax.Name)
+		if !ok || string(name) != "XObject" { return fmt.Errorf("explicit /Mask /Type, when present, must be /XObject") }
+	}
+	imageMask, ok := dictionary["ImageMask"].(syntax.Boolean)
+	if !ok || !bool(imageMask) { return fmt.Errorf("explicit /Mask stream must set /ImageMask true") }
+	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
+		MaxPixels: opts.MaxPixels, MaxSampleBytes: opts.MaxSampleBytes,
+	})
+	if err != nil { return fmt.Errorf("validate explicit /Mask image: %w", err) }
+	if !spec.ImageMask || spec.BitsPerComponent != 1 || spec.Components != 1 {
+		return fmt.Errorf("explicit /Mask must be a one-bit image mask")
+	}
+	if spec.Width != imageSpec.Width || spec.Height != imageSpec.Height {
+		return fmt.Errorf("explicit /Mask dimensions %dx%d do not match image %dx%d", spec.Width, spec.Height, imageSpec.Width, imageSpec.Height)
+	}
+	if int64(len(mask.Data)) > opts.MaxEncodedBytes {
+		return &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Err: fmt.Errorf("explicit /Mask encoded bytes %d exceed limit %d", len(mask.Data), opts.MaxEncodedBytes)}
+	}
+	filterValue, paramsValue := dictionary["Filter"], dictionary["DecodeParms"]
+	if filterValue == nil && paramsValue != nil {
+		if _, isNull := paramsValue.(syntax.Null); !isNull { return fmt.Errorf("explicit /Mask /DecodeParms requires /Filter") }
+	}
+	filters, err := contentFilters(nil, filterValue, paramsValue)
+	if err != nil { return fmt.Errorf("explicit /Mask filters: %w", err) }
+	for _, filter := range filters {
+		switch filter.Name {
+		case "FlateDecode", "Fl", "LZWDecode", "LZW", "RunLengthDecode", "RL", "ASCIIHexDecode", "AHx", "ASCII85Decode", "A85":
+		default: return wrapError(ErrUnsupported, "image-filter", "DecodePageImageXObject", fmt.Errorf("explicit /Mask filter %q is not supported", filter.Name))
+		}
+	}
+	if err := validateImageDecodeParameters(filters, paramsValue); err != nil { return fmt.Errorf("explicit /Mask DecodeParms: %w", err) }
+	samples, release, err := content.DecodeWithBudgetLease(mask.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
+		return d.budget.ReserveLease("decoded_bytes", size)
+	})
+	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil { return ctxErr }
+	if err != nil {
+		if IsCode(err, ErrResourceLimit) { return err }
+		return fmt.Errorf("decode explicit /Mask samples: %w", err)
+	}
+	if release != nil { defer release() }
+	if int64(len(samples)) != spec.SampleBytes { return fmt.Errorf("explicit /Mask decoded %d bytes, expected %d", len(samples), spec.SampleBytes) }
+	decode := []float64{0, 1}
+	if rawDecode := dictionary["Decode"]; rawDecode != nil {
+		array, ok := rawDecode.(syntax.Array)
+		if !ok || len(array) != 2 { return fmt.Errorf("explicit /Mask /Decode must contain two numbers") }
+		for i, value := range array {
+			number, ok := value.(syntax.Number)
+			if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) { return fmt.Errorf("explicit /Mask /Decode[%d] must be finite", i) }
+			decode[i] = float64(number)
+		}
+	}
+	if len(rgba) != spec.Width*spec.Height*4 { return fmt.Errorf("RGBA buffer length does not match explicit /Mask dimensions") }
+	for y := 0; y < spec.Height; y++ {
+		if err := ctx.Err(); err != nil { return err }
+		row := samples[int64(y)*spec.RowBytes : int64(y+1)*spec.RowBytes]
+		for x := 0; x < spec.Width; x++ {
+			if x&4095 == 0 { if err := ctx.Err(); err != nil { return err } }
+			bitOffset := x
+			if int64(bitOffset) >= int64(len(row))*8 { return fmt.Errorf("explicit /Mask sample is outside row bounds") }
+			sample := float64((row[bitOffset/8] >> (7-uint(bitOffset%8))) & 1)
+			decoded := decode[0] + sample*(decode[1]-decode[0])
+			coverage := 1 - decoded
+			if coverage < 0 { coverage = 0 }; if coverage > 1 { coverage = 1 }
+			offset := (y*spec.Width+x)*4 + 3
+			rgba[offset] = byte(math.Round(float64(rgba[offset])*coverage))
 		}
 	}
 	return nil
