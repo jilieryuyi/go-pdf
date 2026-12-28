@@ -9,6 +9,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 )
 
 func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
@@ -51,6 +52,104 @@ func TestValidateObjectStreamMetadataDefaultsZeroBudgets(t *testing.T) {
 	}
 	if n != 2 || first != 8 {
 		t.Fatalf("metadata = (N=%d, First=%d), want (2, 8)", n, first)
+	}
+}
+
+func TestDecodedObjectStreamCanceledProducerHandsOffToWaiter(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reserveEntered := make(chan struct{})
+	allowReserve := make(chan struct{})
+	var reserveCalls int
+	var releaseCalls int
+	resolver.opts.ReserveDecodedBytes = func(int64) (func(), error) {
+		reserveCalls++
+		if reserveCalls == 1 {
+			close(reserveEntered)
+			<-allowReserve
+		}
+		return func() { releaseCalls++ }, nil
+	}
+	stream := Stream{Data: []byte("5 0 42")}
+	key := Reference{ObjectNumber: 10}
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	producerDone := make(chan error, 1)
+	go func() {
+		_, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		release()
+		producerDone <- acquireErr
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter external decoded-byte reservation")
+	}
+
+	waiterDone := make(chan error, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if acquireErr == nil {
+			if string(data) != "5 0 42" {
+				acquireErr = fmt.Errorf("waiter decoded %q, want original object-stream bytes", data)
+			}
+			release()
+		}
+		waiterDone <- acquireErr
+	}()
+	deadline := time.After(time.Second)
+	attached := false
+	for !attached {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[key]
+		attached = call != nil && call.refs == 2
+		resolver.mu.Unlock()
+		if attached {
+			break
+		}
+		select {
+		case <-deadline:
+			t.Fatal("waiter did not attach to the in-flight decode")
+		case <-time.After(time.Millisecond):
+		}
+	}
+
+	cancelProducer()
+	close(allowReserve)
+	select {
+	case got := <-producerDone:
+		if !errors.Is(got, context.Canceled) {
+			t.Fatalf("producer error = %v, want context.Canceled", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled producer did not finish")
+	}
+	select {
+	case got := <-waiterDone:
+		if got != nil {
+			t.Fatalf("waiter retry after producer cancellation: %v", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("waiter did not take over canceled decode")
+	}
+	if reserveCalls != 2 {
+		t.Fatalf("decoded-byte reservation calls = %d, want 2 (canceled producer plus retry)", reserveCalls)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("external decoded-byte release calls = %d, want 1", releaseCalls)
+	}
+	if resolver.decodedObjectStreamBudget.used != 0 {
+		t.Fatalf("decoded object-stream budget retained %d bytes after all consumers exited", resolver.decodedObjectStreamBudget.used)
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("in-flight decoded object-stream calls = %d, want 0", remainingCalls)
 	}
 }
 
