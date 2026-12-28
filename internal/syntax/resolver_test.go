@@ -830,6 +830,17 @@ func TestNewObjectResolverStillRejectsExplicitSmallAggregateDecodedBudget(t *tes
 }
 
 
+func TestObjectResolverObjectStreamOptionsNormalizeZeroValues(t *testing.T) {
+	resolver := &ObjectResolver{}
+	got := resolver.objectStreamOptions()
+	if got.MaxObjects != 100000 {
+		t.Fatalf("object-stream object budget = %d, want 100000", got.MaxObjects)
+	}
+	if got.MaxDecodedBytes != 64<<20 {
+		t.Fatalf("object-stream decoded-byte budget = %d, want 64 MiB", got.MaxDecodedBytes)
+	}
+}
+
 func TestDecodedObjectStreamCanceledProducerDoesNotPoisonWaiter(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes: 8,
