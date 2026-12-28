@@ -230,8 +230,8 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
-	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
+	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
 	return merged, nil
 }
 
@@ -262,8 +262,8 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
-	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
+	if err := validateCombinedDisplayListSegmentBudget(merged, maxSegments); err != nil { return nil, err }
 	return merged, nil
 }
 
