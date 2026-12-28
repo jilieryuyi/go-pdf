@@ -42479,9 +42479,9 @@ and accepted values on LZW streams.
 - Perform this semantic check while decoding the XRef stream, before resolver lookup or object-stream work.
 - Status: production validation, regression test, architecture documentation, and plan entry committed; local Go 1.26 execution remains pending.
 
-### 483. Reject self-referential compressed-object containers
+### 483. Explicitly reject self-referential compressed-object containers
 
-- Detect a type-2 entry whose containing object-stream number equals the compressed object's own number.
-- Reject before nested resolution; otherwise the resolver waits on its own in-flight call indefinitely.
-- Add a bounded-time regression proving the malformed reference returns an error rather than deadlocking.
-- Status: production guard, regression test, architecture documentation, and plan entry committed; local Go 1.26 execution remains pending.
+- Give a type-2 XRef entry that names its own object number as `/ObjStm` container a targeted validation error before the general in-use-container check.
+- Add a bounded-time resolver regression for this malformed relationship.
+- The existing container-kind validation already rejected this relationship; this task makes the invariant explicit and diagnostic rather than claiming a previously accepted deadlock path.
+- Status: explicit guard, regression test, architecture documentation, and plan clarification committed; local Go 1.26 execution remains pending.
