@@ -2324,3 +2324,5 @@ the same snapshot twice is harmless and cannot accidentally debit another live
 snapshot's charge.
 
 - Form 图像命令成功接管解码像素后立即清空解码器持有的切片引用；即使后续变换不可绘制或命令构建提前返回，也不会让解码结果继续持有已转移的像素缓冲区。
+
+- Form 图像像素预算必须在像素所有权转移前捕获解码 RGBA 字节数；命令接管后解码切片会清空，累计预算仍按捕获值计费。

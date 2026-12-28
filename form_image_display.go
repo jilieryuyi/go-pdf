@@ -168,6 +168,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				if err != nil {
 					return err
 				}
+				// Capture the retained RGBA size before formImageDisplayCommand
+				// transfers ownership and clears decoded.Pixels.
+				decodedPixelBytes := int64(len(decoded.Pixels))
 				invocationPathClips, err := clipTracker.SnapshotAt(invocation.Offset)
 				if err != nil { return err }
 				var activeClips []display.ClipRegion
@@ -196,7 +199,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 					return err
 				}
 				if drawable {
-					usedPixelBytes += int64(len(decoded.Pixels))
+					usedPixelBytes += decodedPixelBytes
 					usedClipSegments += clipSegments
 					decoded.Pixels = nil // the immutable DisplayList image owns its copy.
 					out.Append(command)

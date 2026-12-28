@@ -1,3 +1,11 @@
+### 397. Preserve aggregate Form image pixel accounting after ownership transfer
+
+- Capture each decoded image's RGBA byte count before transferring its pixel slice into the display command.
+- Charge the traversal-wide retained-pixel budget using the captured count, not the cleared decoder slice.
+- Update all decoded-byte budget helper tests for its operation-aware signature.
+- Keep the repeated-invocation regression that verifies two 4-byte images fail a 7-byte budget and pass an 8-byte budget.
+- Status: implementation and test updates committed; runtime verification remains unavailable in this environment.
+
 ### 396. Release transferred Form image pixel buffers promptly
 
 - Clear the decoder's pixel-slice alias immediately after successful ownership transfer into the immutable RGBA image.

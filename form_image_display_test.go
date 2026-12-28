@@ -457,12 +457,12 @@ func TestBuildPageFormImageDisplayListAccountsForRepeatedImageInvocations(t *tes
 }
 
 func TestConsumeFormDecodedByteBudgetAggregatesSiblingAndNestedForms(t *testing.T) {
-	used, err := consumeFormDecodedByteBudget(0, 4, 10)
+	used, err := consumeFormDecodedByteBudget(0, 4, 10, "BuildPageFormImageDisplayList")
 	if err != nil { t.Fatalf("first Form: %v", err) }
-	used, err = consumeFormDecodedByteBudget(used, 6, 10)
+	used, err = consumeFormDecodedByteBudget(used, 6, 10, "BuildPageFormImageDisplayList")
 	if err != nil { t.Fatalf("nested/sibling Form exact budget: %v", err) }
 	if used != 10 { t.Fatalf("used bytes = %d, want 10", used) }
-	if _, err := consumeFormDecodedByteBudget(used, 1, 10); !IsCode(err, ErrResourceLimit) {
+	if _, err := consumeFormDecodedByteBudget(used, 1, 10, "BuildPageFormImageDisplayList"); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("one-byte-over budget error = %v, want ErrResourceLimit", err)
 	}
 }
