@@ -435,8 +435,8 @@ func validateCombinedDisplayListSegmentBudget(list *display.List, maxSegments in
 
 // clipSegmentBudgetFits checks the combined live geometry charge without
 // adding counters until the subtraction-based bounds prove the sum is safe.
-// Active clips and retained snapshots are separate allocations but share one
-// peak-memory budget while graphics-state scopes are being replayed.
+// The helper performs subtraction-based bounds checks for retained snapshot
+// charges. Active source geometry is accounted independently.
 func clipSegmentBudgetFits(active, retained, added, limit int) bool {
 	if active < 0 || retained < 0 || added < 0 || limit < 0 || active > limit {
 		return false
@@ -471,7 +471,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 		count := displayClipRegionsSegmentCount(regions)
 		if !clipSegmentBudgetFits(0, retainedClipSegments, count, clipSegmentLimit) {
 			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
-				fmt.Errorf("active clipping geometry and retained snapshots exceed segment limit %d", clipSegmentLimit))
+				fmt.Errorf("retained clipping snapshots exceed segment limit %d", clipSegmentLimit))
 		}
 		retainedClipSegments += count
 		return nil
@@ -483,7 +483,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 		count := displayClipRegionsSegmentCount([]display.ClipRegion{region})
 		if count < 0 || count > clipSegmentLimit-activeClipSegments {
 			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
-				fmt.Errorf("active clipping geometry and retained snapshots exceed segment limit %d", clipSegmentLimit))
+				fmt.Errorf("active clipping geometry exceeds segment limit %d", clipSegmentLimit))
 		}
 		region.Contours = cloneDisplayContours(region.Contours)
 		active = append(active, region)
