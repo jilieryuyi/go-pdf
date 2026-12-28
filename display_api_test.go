@@ -53,8 +53,17 @@ func TestDisplayListFromPathsOmitsClipOnlyGeometry(t *testing.T) {
 }
 
 func TestDisplayListFromPathsRejectsInvalidFlattenOptions(t *testing.T) {
-	paths:=[]PathPaint{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 0}}}}}}
-	if _,err:=displayListFromPaths(paths,0,10);err==nil{t.Fatal("expected invalid tolerance error")}
+	paths := []PathPaint{{Segments: []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+	}}}
+	for _, tolerance := range []float64{0, -1, math.NaN(), math.Inf(1), math.Inf(-1)} {
+		if _, err := displayListFromPaths(paths, tolerance, 10); err == nil || !IsCode(err, ErrInvalidInput) {
+			t.Errorf("tolerance %v: error = %v, want ErrInvalidInput", tolerance, err)
+		}
+	}
+	if _, err := displayListFromPaths(paths, 0.1, -1); err == nil || !IsCode(err, ErrInvalidInput) {
+		t.Errorf("negative segment limit error = %v, want ErrInvalidInput", err)
+	}
 }
 
 func TestDisplayListFromPathsValidatesFlattenOptionsWithoutPaintablePaths(t *testing.T) {
@@ -79,8 +88,19 @@ func TestDisplayListFromPathsValidatesFlattenOptionsWithoutPaintablePaths(t *tes
 
 func TestDisplayListBoundsIncludeBezierControlHull(t *testing.T) {
 	path:=PathPaint{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 0}}},{Kind:PathCurve,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 10},geometry.Point{X: 10, Y: 10},geometry.Point{X: 10, Y: 0}}}}}
-	got,err:=displayListFromPaths([]PathPaint{path},0.5,1024);if err!=nil{t.Fatal(err)}
-	if got.Commands[0].Bounds.Max.Y!=10{t.Fatalf("curve control hull not included in bounds: %#v",got.Commands[0].Bounds)}
+	got, err := displayListFromPaths([]PathPaint{path}, 0.5, 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Len() != 1 {
+		t.Fatalf("command count = %d, want 1 (unpainted, unclipped paths must retain geometry)", got.Len())
+	}
+	if got.Commands[0].Path == nil {
+		t.Fatal("path command has nil geometry")
+	}
+	if got.Commands[0].Bounds.Max.Y != 10 {
+		t.Fatalf("curve control hull not included in bounds: %#v", got.Commands[0].Bounds)
+	}
 }
 func TestDisplayListAppliesCumulativeClipPointQueries(t *testing.T) {
 	paths:=[]PathPaint{{Fill:true,Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 0}}},{Kind:PathLine,Points:[3]geometry.Point{geometry.Point{X: 20, Y: 0}}},{Kind:PathLine,Points:[3]geometry.Point{geometry.Point{X: 20, Y: 20}}},{Kind:PathLine,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 20}}},{Kind:PathClose}},ActiveClips:[]PathClipRegion{{Segments:[]PathSegment{{Kind:PathMove,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 0}}},{Kind:PathLine,Points:[3]geometry.Point{geometry.Point{X: 10, Y: 0}}},{Kind:PathLine,Points:[3]geometry.Point{geometry.Point{X: 10, Y: 10}}},{Kind:PathLine,Points:[3]geometry.Point{geometry.Point{X: 0, Y: 10}}},{Kind:PathClose}}}}}}
