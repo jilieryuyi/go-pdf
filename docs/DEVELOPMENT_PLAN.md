@@ -1,3 +1,10 @@
+### 471. Enforce strict Flate termination for object streams
+
+- Retain the encoded byte reader while decoding `/ObjStm` payloads, explicitly close the zlib reader, and reject bytes remaining after the single Flate stream.
+- Preserve context cancellation and bounded decoded-byte reads; report decode failures before close or trailing-data failures.
+- Add regressions for trailing bytes, corrupted checksums, and truncated Flate input.
+- Status: implementation, regression tests, and architecture documentation committed; full repository tests remain unverified because the available Go runtime is 1.23.2 (project requires Go 1.26+) and GitHub DNS is unavailable from the Bash environment.
+
 ### 470. Reject trailing bytes after XRef FlateDecode streams
 
 - Read the bounded decompressor through EOF so the zlib checksum is verified, then inspect the underlying byte reader for bytes left after the single compressed stream.
