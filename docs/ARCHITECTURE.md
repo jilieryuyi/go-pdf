@@ -2744,6 +2744,12 @@ each returned release closure consumes at most one shared reference. The
 aggregate decoded-byte reservation remains held until the final distinct
 consumer releases its lease.
 
+When the final decoded-stream lease is released, return the resolver-owned
+aggregate byte reservation before invoking the parent release callback. Parent
+callbacks may re-enter the resolver, including decoding the same object-stream
+key; holding local capacity across that callback can deadlock the re-entrant
+decode.
+
 
 Closing an object resolver detaches cached-object leases but does not revoke
 decoded object-stream leases already held by admitted consumers. Their shared
