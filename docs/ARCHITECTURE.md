@@ -2265,3 +2265,6 @@ For the first component of a composite glyph, expansion transfers the freshly al
 
 
 Composite component assembly reserves the complete point and contour-end contribution before writing a component. The integer and precise append paths use slices.Grow once per component, extend to the final length, and fill the reserved range directly. Existing point and contour budget checks still run before reservation.
+
+
+Regression tests compare donated first-component transforms with compatibility placement for scaled offsets and ROUND_XY_TO_GRID. They also pin rejection of point attachment when no parent points have yet been assembled.
