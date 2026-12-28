@@ -1,3 +1,10 @@
+### 386. Share the live clipping-geometry peak budget
+
+- Account active clipping regions and retained graphics-state/command snapshots against one combined peak segment budget.
+- Validate the combined charge before cloning either active regions or retained snapshots, using subtraction-based checks to avoid integer overflow.
+- Add a regression where the active clip stack and a saved graphics-state snapshot each fit independently but exceed the shared limit while simultaneously live.
+- Status: implementation, regression test, and architecture note committed; runtime Go verification was not available through the GitHub editing interface.
+
 ### 385. Prevent integer overflow in DisplayList geometry accounting
 
 - Centralize contour-edge counting and use saturating integer addition for flattened paths, DisplayList contours, and clip-region snapshots.
