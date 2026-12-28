@@ -228,6 +228,32 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 	r.mu.Unlock()
 
 	var object IndirectObject
+	var cacheRelease func()
+	completed := false
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			if !completed {
+				r.mu.Lock()
+				if current, ok := r.inflight[ref]; ok && current == call {
+					call.object = IndirectObject{}
+					call.err = fmt.Errorf("object %d resolution panicked: %v", ref.ObjectNumber, recovered)
+					delete(r.inflight, ref)
+					close(call.done)
+				}
+				r.mu.Unlock()
+			}
+			// If a lease was acquired but not transferred into the cache, return
+			// it without allowing a secondary release panic to mask the cause.
+			if cacheRelease != nil {
+				func() {
+					defer func() { _ = recover() }()
+					cacheRelease()
+				}()
+			}
+			panic(recovered)
+		}
+	}()
+
 	var resolveErr error
 	entry, ok := r.xref.Entries[ref.ObjectNumber]
 	switch {
@@ -249,7 +275,6 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 		object, resolveErr = r.readObject(ctx, ref, entry.Offset)
 	}
 
-	var cacheRelease func()
 	var cacheReserveErr error
 	if resolveErr == nil && r.opts.ReserveCachedBytes != nil {
 		retained := estimateIndirectObjectSize(object)
@@ -284,6 +309,7 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 	call.err = resolveErr
 	delete(r.inflight, ref)
 	close(call.done)
+	completed = true
 	r.mu.Unlock()
 	runCacheReservationReleases(releases)
 	return object, resolveErr
