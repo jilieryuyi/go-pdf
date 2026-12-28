@@ -325,6 +325,23 @@ func TestDisplayContourSegmentCountIncludesImplicitClosure(t *testing.T) {
 	}
 }
 
+func TestMergePageDisplayListsUsesHierarchicalFormPaintOrder(t *testing.T) {
+	parentBefore := &display.List{Commands: []display.Command{{Kind: display.KindPath, ContentOffset: 12, PaintOrder: []int{12, 3}}}}
+	formImage := &display.List{Commands: []display.Command{{Kind: display.KindImage, ContentOffset: 12, PaintOrder: []int{12, 8, 2}}}}
+	childPath := &display.List{Commands: []display.Command{{Kind: display.KindPath, ContentOffset: 12, PaintOrder: []int{12, 8, 5}}}}
+	parentAfter := &display.List{Commands: []display.Command{{Kind: display.KindPath, ContentOffset: 12, PaintOrder: []int{12, 20}}}}
+	got := mergePageDisplayLists(parentAfter, childPath, formImage, parentBefore)
+	want := []display.Kind{display.KindPath, display.KindImage, display.KindPath, display.KindPath}
+	for i, kind := range want {
+		if got.Commands[i].Kind != kind {
+			t.Fatalf("command %d kind = %v, want %v (order keys: %v)", i, got.Commands[i].Kind, kind, got.Commands[i].PaintOrder)
+		}
+	}
+	if got.Commands[0].PaintOrder[1] != 3 || got.Commands[1].PaintOrder[1] != 8 || got.Commands[2].PaintOrder[2] != 5 || got.Commands[3].PaintOrder[1] != 20 {
+		t.Fatalf("hierarchical paint order = %#v", got.Commands)
+	}
+}
+
 func TestApplyCombinedClipStateTracksETAndGraphicsRestore(t *testing.T) {
 	triangle := []display.Contour{{Points: []geometry.Point{
 		{X: 0, Y: 0}, {X: 10, Y: 0}, {X: 10, Y: 10},

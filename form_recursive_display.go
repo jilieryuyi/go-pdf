@@ -83,8 +83,8 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 	visited := make(map[syntax.Reference]bool)
 	out := &display.List{}
 
-	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []PathClipRegion, int, int) error
-	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []PathClipRegion, depth, rootOffset int) error {
+	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []PathClipRegion, int, int, []int) error
+	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []PathClipRegion, depth, rootOffset int, orderPrefix []int) error {
 		if err := ctx.Err(); err != nil { return err }
 		if depth > maxDepth { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form depth exceeds limit %d", maxDepth)) }
 		if visited[ref] { return wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", ref.ObjectNumber, ref.Generation)) }
@@ -115,6 +115,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 				// the page-level invocation offset for cross-stream merging;
 				// stable append order retains the Form's internal paint order.
 				command.ContentOffset = rootOffset
+				command.PaintOrder = appendPaintOrder(orderPrefix, item.offset)
 				command.PreserveActiveClips = true
 				out.Append(command)
 				continue
@@ -141,7 +142,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 			parentBBox, err := formBBoxClip(form, caller)
 			if err != nil { return err }
 			childInherited = append(childInherited, parentBBox)
-			if err := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset); err != nil { return err }
+			if err := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset, appendPaintOrder(orderPrefix, item.invocation.Offset)); err != nil { return err }
 		}
 		return nil
 	}
@@ -166,7 +167,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		}
 		child, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, rootOpts, "BuildPageFormPathDisplayList")
 		if err != nil { return nil, err }
-		if err := walk(child, ref, root.CTM, nil, 1, root.Offset); err != nil { return nil, err }
+		if err := walk(child, ref, root.CTM, nil, 1, root.Offset, []int{root.Offset}); err != nil { return nil, err }
 	}
 	return out, nil
 }

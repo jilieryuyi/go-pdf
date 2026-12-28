@@ -58,8 +58,8 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 	visited := make(map[syntax.Reference]bool)
 	out := &display.List{}
 
-	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []display.ClipRegion, int, int) error
-	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []display.ClipRegion, depth, rootOffset int) error {
+	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []display.ClipRegion, int, int, []int) error
+	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []display.ClipRegion, depth, rootOffset int, orderPrefix []int) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -116,7 +116,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				if err != nil {
 					return err
 				}
-				command, drawable, err := formImageDisplayCommand(decoded, invocation.CTM, activeClips, rootOffset)
+				command, drawable, err := formImageDisplayCommand(decoded, invocation.CTM, activeClips, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset))
 				if err != nil {
 					return err
 				}
@@ -140,7 +140,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				if err != nil {
 					return err
 				}
-				if err := walk(child, childRef, invocation.CTM, activeClips, depth+1, rootOffset); err != nil {
+				if err := walk(child, childRef, invocation.CTM, activeClips, depth+1, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset)); err != nil {
 					return err
 				}
 			default:
@@ -191,7 +191,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		if objectCount > maxObjects {
 			return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("XObject count exceeds limit %d", maxObjects))
 		}
-		if err := walk(form, ref, root.CTM, nil, 1, root.Offset); err != nil {
+		if err := walk(form, ref, root.CTM, nil, 1, root.Offset, []int{root.Offset}); err != nil {
 			return nil, err
 		}
 	}
@@ -240,7 +240,7 @@ func (d *Document) BuildPageFormImageDisplayList(pageIndex int, contentOpts Cont
 
 // formImageDisplayCommand converts a decoded Form image to a page-user-space
 // DisplayList command while preserving the enclosing Form clip stack.
-func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int) (display.Command, bool, error) {
+func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int, paintOrder []int) (display.Command, bool, error) {
 	if decoded == nil || decoded.Width <= 0 || decoded.Height <= 0 {
 		return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("decoded image dimensions are invalid"))
 	}
@@ -273,7 +273,7 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 	}
 	return display.Command{
 		Kind: display.KindImage, Bounds: bounds, Transform: pixelToUser,
-		Image: rgba, ContentOffset: rootOffset, ActiveClips: cloneDisplayClipRegions(clips),
+		Image: rgba, ContentOffset: rootOffset, PaintOrder: append([]int(nil), paintOrder...), ActiveClips: cloneDisplayClipRegions(clips),
 		PreserveActiveClips: true,
 	}, true, nil
 }

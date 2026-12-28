@@ -5413,3 +5413,13 @@ No source implementation is considered integrated merely because it appears in t
 - Remove the duplicate helper implementations from `form_image_display_test.go`; keep the Form image and combined-display-list regression tests unchanged.
 - This repairs the package build failure reported by the focused test, full test, race, and vet commands.
 - Status: source fix committed; Go commands still require execution in a Go-enabled environment.
+
+
+### 339. Preserve hierarchical paint order across recursive Form paths and images
+
+- Add a hierarchical `PaintOrder` key to DisplayList commands while retaining `ContentOffset` as the page-stream offset used for page-level graphics-state replay.
+- Record each Form-local paint operator and nested `Do` invocation offset as a traversal key, so parent commands before and after a nested Form sort around child commands correctly.
+- Apply the same key scheme to Form-local Image XObjects and merge combined display lists by hierarchical paint order rather than grouping all Form paths before all Form images.
+- Add regression coverage for stable lexicographic ordering across parent paths, nested Form content, and image events.
+- Form-local text emission and propagation of ordinary Form-local path clips across nested XObject boundaries remain separate follow-up work.
+- Status: implementation and focused regression committed; Go runtime verification must be performed in a Go-enabled environment.

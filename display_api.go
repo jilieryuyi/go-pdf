@@ -304,9 +304,28 @@ func mergePageDisplayLists(lists ...*display.List) *display.List {
 		if list != nil { merged.Commands = append(merged.Commands, list.Commands...) }
 	}
 	sort.SliceStable(merged.Commands, func(i, j int) bool {
-		return merged.Commands[i].ContentOffset < merged.Commands[j].ContentOffset
+		return lessPaintOrder(merged.Commands[i], merged.Commands[j])
 	})
 	return merged
+}
+
+// appendPaintOrder extends a hierarchical source-offset key without sharing
+// the caller's backing array with sibling traversal branches.
+func appendPaintOrder(prefix []int, offset int) []int {
+	order := make([]int, len(prefix)+1)
+	copy(order, prefix)
+	order[len(prefix)] = offset
+	return order
+}
+
+func lessPaintOrder(a, b display.Command) bool {
+	left, right := a.PaintOrder, b.PaintOrder
+	if len(left) == 0 { left = []int{a.ContentOffset} }
+	if len(right) == 0 { right = []int{b.ContentOffset} }
+	for i := 0; i < len(left) && i < len(right); i++ {
+		if left[i] != right[i] { return left[i] < right[i] }
+	}
+	return len(left) < len(right)
 }
 
 // BuildPageTextDisplayList resolves Type 0 FontFile2 outlines for every traced

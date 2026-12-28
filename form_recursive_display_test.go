@@ -106,6 +106,12 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
 	if list.Commands[0].ContentOffset != list.Commands[1].ContentOffset || list.Commands[1].ContentOffset != list.Commands[2].ContentOffset {
 		t.Fatalf("Form subtree commands should share page invocation offset: %d, %d, %d", list.Commands[0].ContentOffset, list.Commands[1].ContentOffset, list.Commands[2].ContentOffset)
 	}
+	if len(list.Commands[0].PaintOrder) != 2 || len(list.Commands[1].PaintOrder) != 3 || len(list.Commands[2].PaintOrder) != 2 {
+		t.Fatalf("Form commands must retain hierarchical source offsets: %#v", list.Commands)
+	}
+	if !(list.Commands[0].PaintOrder[1] < list.Commands[1].PaintOrder[1] && list.Commands[1].PaintOrder[1] < list.Commands[2].PaintOrder[1]) {
+		t.Fatalf("Form paint-order keys do not follow parent/child/parent execution: %#v", list.Commands)
+	}
 }
 
 

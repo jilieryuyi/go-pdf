@@ -23,10 +23,14 @@ type Command struct {
 	Bounds geometry.Rect
 	Transform geometry.Matrix
 	SourceObject int64
-	// ContentOffset is the byte offset of the PDF content-stream operator
-	// that emits this command; it allows independent semantic traces to merge
-	// into one correctly ordered page display list.
+	// ContentOffset is the page content-stream offset used to merge independent
+	// page-level traces and replay page graphics-state changes.
 	ContentOffset int
+	// PaintOrder is a hierarchical sequence of operator offsets. The first
+	// element is the page invocation offset; subsequent elements identify
+	// operators within each nested Form stream. It preserves paint order across
+	// independently produced Form path and image commands.
+	PaintOrder []int
 	Path *Path
 	Glyph *Glyph
 	Image *RGBAImage
