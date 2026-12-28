@@ -243,3 +243,38 @@ func TestDocumentTracePageTextQRestoresCTM(t *testing.T) {
 	if events[0].DeviceOrigin != (geometry.Point{X:12,Y:22}) { t.Fatalf("saved CTM origin = %+v", events[0].DeviceOrigin) }
 	if events[1].DeviceOrigin != (geometry.Point{X:1,Y:1}) { t.Fatalf("restored CTM origin = %+v", events[1].DeviceOrigin) }
 }
+
+
+func TestDocumentFormType0FontResolvesFormResourceGraph(t *testing.T) {
+	toUnicode := []byte("1 begincodespacerange <0000> <ffff> endcodespacerange 1 beginbfchar <0001> <0041> endbfchar")
+	cidToGID := []byte{0, 0, 0, 5}
+	var children bytes.Buffer
+	children.WriteString("6 0 obj\\n<< /Type /Font /Subtype /Type0 /BaseFont /FormExample /Encoding /Identity-H /ToUnicode 8 0 R /DescendantFonts [7 0 R] >>\\nendobj\\n")
+	children.WriteString("7 0 obj\\n<< /Type /Font /Subtype /CIDFontType2 /BaseFont /FormExampleCID /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /W [1 [500]] /CIDToGIDMap 9 0 R >>\\nendobj\\n")
+	fmt.Fprintf(&children, "8 0 obj\\n<< /Length %d >>\\nstream\\n", len(toUnicode))
+	children.Write(toUnicode)
+	children.WriteString("\\nendstream\\nendobj\\n")
+	fmt.Fprintf(&children, "9 0 obj\\n<< /Length %d >>\\nstream\\n", len(cidToGID))
+	children.Write(cidToGID)
+	children.WriteString("\\nendstream\\nendobj\\n")
+
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /Font << /FForm 6 0 R >> >>",
+		[]byte("BT /FForm 12 Tf 1 0 0 1 3 4 Tm <0001> Tj ET"),
+		children.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	form, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+	resource, err := doc.FormType0Font(form, "FForm", PageType0FontOptions{})
+	if err != nil { t.Fatal(err) }
+	if resource.BaseFont != "FormExample" || resource.DescendantSubtype != "CIDFontType2" {
+		t.Fatalf("Form Type 0 font metadata = %+v", resource)
+	}
+	glyph, consumed, ok := resource.Font.ReadGlyph([]byte{0, 1})
+	if !ok || consumed != 2 || glyph.CID != 1 || glyph.GID != 5 || glyph.Width != 500 || !glyph.HasUnicode || glyph.Unicode != "A" {
+		t.Fatalf("Form Type 0 glyph = %+v consumed=%d ok=%v", glyph, consumed, ok)
+	}
+}
