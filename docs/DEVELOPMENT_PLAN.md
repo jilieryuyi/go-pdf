@@ -5871,3 +5871,13 @@ and accepted values on LZW streams.
 - Git cannot reliably unregister a worktree while the invoking shell's current directory is inside that worktree; previously the cleanup could fall through to deleting the temporary directory while leaving stale worktree metadata.
 - Keep signal handling routed through the EXIT cleanup path and preserve the caller's uncommitted files.
 - Status: both scripts and this development-plan entry committed; shell/runtime verification remains pending in a Go-enabled checkout.
+
+
+
+### 394. Bound retained clipping snapshots during combined DisplayList replay
+
+- Charge active page/Form clip geometry before copying it into each path, text, or image command snapshot.
+- Charge graphics-state `q` stack copies against the same aggregate segment budget.
+- Reject an over-budget snapshot before allocating its deep copy, rather than relying only on the final combined-list validation after memory has already been retained.
+- Add regressions for repeated image snapshots, q-stack copies, and closed-contour edge accounting.
+- Status: implementation, regression tests, and this plan entry committed; Go test execution remains pending in a Go-enabled checkout.
