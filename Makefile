@@ -1,10 +1,13 @@
-.PHONY: test race vet fmt check
+.PHONY: test race race-main vet fmt check
 
 test:
 	go test ./...
 
 race:
 	go test -race ./...
+
+race-main:
+	sh scripts/test-main-race.sh
 
 vet:
 	go vet ./...
