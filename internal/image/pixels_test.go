@@ -2,6 +2,7 @@ package image
 
 import (
 	"bytes"
+	"context"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
@@ -117,5 +118,21 @@ func TestDecodeInlineRGBAEndToEnd(t *testing.T) {
 	if !bytes.Equal(pixels, []byte{0,0,0,255, 200,200,200,255}) { t.Fatalf("RGBA pixels = %v", pixels) }
 	if _, _, err := DecodeInlineRGBA(dictionary, []byte{0, 200}, RGBAOptions{Pixels: PixelOptions{MaxPixelBytes: 7}}); err == nil {
 		t.Fatal("expected RGBA output budget error")
+	}
+}
+
+func TestConvertInlineSamplesContextRejectsCancellation(t *testing.T) {
+	dict := syntax.Dictionary{"W": syntax.Number(1), "H": syntax.Number(1), "BPC": syntax.Number(8), "CS": syntax.Name("G")}
+	spec, err := InspectInlineImage(dict, InlineOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := ConvertInlineSamplesContext(ctx, spec, dict, []byte{127}, PixelOptions{}); err != context.Canceled {
+		t.Fatalf("conversion error = %v, want context.Canceled", err)
+	}
+	if _, err := ConvertInlineSamplesContext(nil, spec, dict, []byte{127}, PixelOptions{}); err == nil {
+		t.Fatal("expected nil context to be rejected")
 	}
 }
