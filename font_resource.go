@@ -63,22 +63,26 @@ func (d *Document) PageType0FontContext(ctx context.Context, pageIndex int, reso
 		return nil, wrapError(ErrInvalidInput, "font", "PageType0Font", fmt.Errorf("page index %d out of range", pageIndex))
 	}
 	resources := d.pdfState.pageResources[pageIndex]
+	return d.type0FontFromResourcesLocked(ctx, resources, resourceName, opts, "PageType0Font")
+}
+
+func (d *Document) type0FontFromResourcesLocked(ctx context.Context, resources syntax.Dictionary, resourceName string, opts PageType0FontOptions, op string) (*font.Type0FontResource, error) {
 	rawFonts, exists := resources["Font"]
 	if !exists {
-		return nil, wrapError(ErrInvalidInput, "font", "PageType0Font", fmt.Errorf("page has no /Font resources"))
+		return nil, wrapError(ErrInvalidInput, "font", op, fmt.Errorf("page has no /Font resources"))
 	}
 	fontsObject, err := resolvePDFValue(d.pdfState.objects, rawFonts)
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
-		return nil, classifyOpenPDFParseError("font-resources", "PageType0Font", err)
+		return nil, classifyOpenPDFParseError("font-resources", op, err)
 	}
 	fonts, ok := fontsObject.(syntax.Dictionary)
 	if !ok {
-		return nil, wrapError(ErrMalformedPDF, "font-resources", "PageType0Font", fmt.Errorf("/Font resource is %T, not a dictionary", fontsObject))
+		return nil, wrapError(ErrMalformedPDF, "font-resources", op, fmt.Errorf("/Font resource is %T, not a dictionary", fontsObject))
 	}
 	rawFont, exists := fonts[resourceName]
 	if !exists {
-		return nil, wrapError(ErrInvalidInput, "font", "PageType0Font", fmt.Errorf("font resource /%s does not exist", resourceName))
+		return nil, wrapError(ErrInvalidInput, "font", op, fmt.Errorf("font resource /%s does not exist", resourceName))
 	}
 
 	maxDepth := opts.MaxReferenceDepth
@@ -94,16 +98,16 @@ func (d *Document) PageType0FontContext(ctx context.Context, pageIndex int, reso
 		MaxNodes: maxNodes, MaxCopiedBytes: maxCopied,
 	})
 	if err != nil {
-		return nil, wrapError(ErrInvalidInput, "font", "PageType0Font", err)
+		return nil, wrapError(ErrInvalidInput, "font", op, err)
 	}
 	resolvedFont, err := resolver.ResolveObjectContext(ctx, rawFont)
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
-		return nil, classifyOpenPDFParseError("font-object", "PageType0Font", err)
+		return nil, classifyOpenPDFParseError("font-object", op, err)
 	}
 	dict, ok := resolvedFont.(syntax.Dictionary)
 	if !ok {
-		return nil, wrapError(ErrMalformedPDF, "font", "PageType0Font", fmt.Errorf("font resource /%s resolves to %T, not a dictionary", resourceName, resolvedFont))
+		return nil, wrapError(ErrMalformedPDF, "font", op, fmt.Errorf("font resource /%s resolves to %T, not a dictionary", resourceName, resolvedFont))
 	}
 
 	decode := func(stream syntax.Stream, maxBytes int64) ([]byte, error) {
@@ -124,7 +128,29 @@ func (d *Document) PageType0FontContext(ctx context.Context, pageIndex int, reso
 	})
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
-		return nil, classifyOpenPDFParseError("font-dictionary", "PageType0Font", err)
+		return nil, classifyOpenPDFParseError("font-dictionary", op, err)
 	}
 	return resource, nil
+}
+
+// FormType0Font resolves a named font from a parsed Form XObject's resource scope.
+func (d *Document) FormType0Font(form *FormXObject, resourceName string, opts PageType0FontOptions) (*font.Type0FontResource, error) {
+	return d.FormType0FontContext(context.Background(), form, resourceName, opts)
+}
+
+// FormType0FontContext is the cancellable Form-scoped font resolver.
+func (d *Document) FormType0FontContext(ctx context.Context, form *FormXObject, resourceName string, opts PageType0FontOptions) (*font.Type0FontResource, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "font", "FormType0Font", fmt.Errorf("nil context")) }
+	if form == nil { return nil, wrapError(ErrInvalidInput, "font", "FormType0Font", fmt.Errorf("nil Form XObject")) }
+	if resourceName == "" { return nil, wrapError(ErrInvalidInput, "font", "FormType0Font", fmt.Errorf("font resource name is empty")) }
+	releaseTask, err := d.budget.AcquireTask(ctx)
+	if err != nil { return nil, err }
+	defer releaseTask()
+	if err := ctx.Err(); err != nil { return nil, err }
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "font", Op: "FormType0Font", Offset: -1, Object: -1, Page: -1} }
+	if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "font", "FormType0Font", fmt.Errorf("document was opened without OpenPDF")) }
+	if form.owner != d { return nil, wrapError(ErrInvalidInput, "font", "FormType0Font", fmt.Errorf("Form XObject does not belong to this document")) }
+	return d.type0FontFromResourcesLocked(ctx, form.resources, resourceName, opts, "FormType0Font")
 }
