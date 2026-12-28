@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -63,5 +64,12 @@ func TestErrorCodeSupportsErrorsIs(t *testing.T) {
 	}
 	if errors.Is(wrapped, ErrIO) {
 		t.Fatalf("errors.Is unexpectedly matched unrelated code: %v", wrapped)
+	}
+}
+
+func TestErrorStringIncludesOperation(t *testing.T) {
+	err := wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", errors.New("budget exceeded"))
+	if !strings.Contains(err.Error(), "BuildPageFormImageDisplayList") {
+		t.Fatalf("error = %q, want operation in message", err)
 	}
 }
