@@ -49,7 +49,7 @@ func TestParseInlineImageIDSeparatorFilterExceptions(t *testing.T) {
 		{name: "full ASCIIHex", input: "BI /Filter /ASCIIHexDecode ID4142> EI", wantData: "4142>"},
 		{name: "abbreviated ASCII85 first filter", input: "BI /F [/A85 /Fl] IDz~> EI", wantData: "z~>"},
 		{name: "full ASCII85 first filter", input: "BI /Filter [/ASCII85Decode /FlateDecode] IDz~> EI", wantData: "z~>"},
-		{name: "abbreviated key takes precedence", input: "BI /F /Fl /Filter /AHx ID x EI", wantErr: true},
+		{name: "abbreviated key takes precedence", input: "BI /F /Fl /Filter /AHx IDx EI", wantErr: true},
 		{name: "later ASCII85 filter is not exception", input: "BI /F [/Fl /A85] IDx EI", wantErr: true},
 		{name: "ordinary filter requires separator", input: "BI /F /Fl IDx EI", wantErr: true},
 	}
