@@ -1,3 +1,11 @@
+### 388. Separate active clip and retained snapshot accounting
+
+- Keep the live active clipping stack under its own geometry segment limit.
+- Share the retained-copy budget only among deep-copied graphics-state snapshots and command snapshots; do not charge the source active geometry a second time.
+- Release the graphics-state snapshot charge on `Q`, while command snapshots remain charged for their retained lifetime.
+- Remove the incorrect regression that treated active source geometry as a retained copy; preserve exact-limit, nested-stack, and sequential restore coverage.
+- Status: implementation and test correction committed; Go runtime verification is still pending.
+
 ### 387. Strengthen shared clipping budget boundary regressions
 
 - Correct the active-plus-saved clip regression so the `q` snapshot fits first and the later active clip addition is the operation that exceeds the combined peak.
