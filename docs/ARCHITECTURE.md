@@ -2677,7 +2677,10 @@ already-running `ResolveContext` calls. Such calls may finish for their
 current callers, but cannot insert results into the cache after Close. If a
 cache-budget reservation callback completes after Close, its lease is
 immediately released. Callers that need operation cancellation must cancel
-their ResolveContext contexts independently.
+their ResolveContext contexts independently. Internal object-stream container
+resolves required by an already-admitted compressed-object operation remain part
+of that operation across Close; they may finish for the caller but cannot repopulate
+the cache.
 
 ### Shared decoded Object Stream cancellation
 
