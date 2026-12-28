@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 )
@@ -220,5 +221,59 @@ func TestParseHybridXRefClassicEntryTakesPrecedenceOverSupplement(t *testing.T) 
 	entry, ok := got.Entries[2]
 	if !ok || entry.Kind != XRefInUse || entry.Offset != 42 || entry.Generation != 0 {
 		t.Fatalf("hybrid duplicate entry = %#v, present=%v; want classic in-use entry at offset 42", entry, ok)
+	}
+}
+
+
+type sparseXRefReaderAt map[int64][]byte
+
+func (r sparseXRefReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	data, ok := r[off]
+	if !ok {
+		return 0, io.EOF
+	}
+	n := copy(p, data)
+	if n < len(p) {
+		return n, io.EOF
+	}
+	return n, nil
+}
+
+func TestParseXRefChainPreservesPrevOffsetAboveFloat64Precision(t *testing.T) {
+	const previousOffset uint64 = 9007199254740993
+	newest := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 /Prev 9007199254740993 >>\\n")
+	previous := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n")
+	size := int64(previousOffset) + int64(len(previous))
+	reader := sparseXRefReaderAt{
+		0: newest,
+		int64(previousOffset): previous,
+	}
+	got, err := ParseXRefChain(reader, size, 0, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain with exact /Prev offset: %v", err)
+	}
+	if _, ok := got.Entries[0]; !ok {
+		t.Fatal("previous revision entry was not loaded")
+	}
+}
+
+func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T) {
+	const supplementOffset uint64 = 9007199254740993
+	classic := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 2 /XRefStm 9007199254740993 >>\\n")
+	records := []byte{1, 0, 0, 0, 42, 0, 0}
+	supplement := []byte(fmt.Sprintf("3 0 obj\\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\\nstream\\n", len(records)))
+	supplement = append(supplement, records...)
+	supplement = append(supplement, []byte("\\nendstream\\nendobj")...)
+	size := int64(supplementOffset) + int64(len(supplement))
+	reader := sparseXRefReaderAt{
+		0: classic,
+		int64(supplementOffset): supplement,
+	}
+	got, err := ParseXRefAt(reader, size, 0, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefAt with exact /XRefStm offset: %v", err)
+	}
+	if entry, ok := got.Entries[1]; !ok || entry.Kind != XRefInUse || entry.Offset != 42 {
+		t.Fatalf("supplement entry = %#v, present=%v", entry, ok)
 	}
 }
