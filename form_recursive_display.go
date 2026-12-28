@@ -165,6 +165,10 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 	usedDecoded, objectCount := int64(0), 0
 	visited := make(map[syntax.Reference]bool)
 	out := &display.List{}
+	// All recursively expanded Form paths share one retained-geometry ceiling;
+	// a per-path flatten limit alone would let sibling Forms multiply memory.
+	geometryLimit := effectiveCombinedDisplayListSegmentBudget(maxSegmentsPerPath)
+	usedGeometrySegments := 0
 
 	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []PathClipRegion, int, int, []int) error
 	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []PathClipRegion, depth, rootOffset int, orderPrefix []int) error {
@@ -210,6 +214,11 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 				command.ContentOffset = rootOffset
 				command.PaintOrder = appendPaintOrder(orderPrefix, item.offset)
 				command.PreserveActiveClips = true
+				commandSegments := formDisplayCommandSegmentCount(&command)
+				if commandSegments < 0 || commandSegments > geometryLimit-usedGeometrySegments {
+					return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("recursive Form geometry exceeds aggregate segment limit %d", geometryLimit))
+				}
+				usedGeometrySegments += commandSegments
 				out.Append(command)
 				continue
 			}
@@ -308,4 +317,27 @@ func formBBoxClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion, er
 		{Kind: PathLine, Points: [3]geometry.Point{points[3]}},
 		{Kind: PathClose},
 	}}, nil
+}
+
+
+// formDisplayCommandSegmentCount counts path geometry and all clip geometry
+// retained by one recursively emitted Form command, saturating on overflow.
+func formDisplayCommandSegmentCount(command *display.Command) int {
+	if command == nil {
+		return 0
+	}
+	count := 0
+	if command.Path != nil {
+		count = displayContourSegmentCount(command.Path.Contours)
+		count = saturatingSegmentCountAdd(count, displayClipRegionsSegmentCount(command.Path.ActiveClips))
+	}
+	return count
+}
+
+
+func formDisplayGeometryBudgetFits(used, added, limit int) bool {
+	if used < 0 || added < 0 || limit < 0 || used > limit {
+		return false
+	}
+	return added <= limit-used
 }
