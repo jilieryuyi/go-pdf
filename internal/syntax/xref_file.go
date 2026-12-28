@@ -193,6 +193,12 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	if err != nil {
 		return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, err)
 	}
+	// File-level offsets (startxref and /Prev) must identify the first byte
+	// of the XRef section, not merely whitespace or comments preceding it.
+	// Keep the lower-level table/stream parsers permissive for standalone use.
+	if table.Offset != 0 {
+		return XRefTable{}, fmt.Errorf("xref offset %d does not point to the section start (first token is %d bytes later)", offset, table.Offset)
+	}
 	// A classic trailer may point to a supplemental XRef stream in a
 	// hybrid-reference file. The stream contributes entries that cannot be
 	// represented by the classic table (notably type-2 compressed entries).
@@ -224,6 +230,9 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			supplement, err := ParseXRefStream(supplementData[:n], opts.Table)
 			if err != nil {
 				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
+			}
+			if supplement.Offset != 0 {
+				return XRefTable{}, fmt.Errorf("hybrid /XRefStm offset %d does not point to the stream object start (object header is %d bytes later)", supplementOffset, supplement.Offset)
 			}
 			// A hybrid-reference revision has one object-number namespace.
 			// The classic trailer and its supplemental stream must therefore
