@@ -42456,3 +42456,11 @@ and accepted values on LZW streams.
 - Add a regression where the final parent release callback synchronously re-enters the resolver and decodes the same object-stream key.
 - Verify the re-entrant decode completes, its lease is released, and both local budget and in-flight map return to zero.
 - Status: production fix and regression test committed; runtime verification pending.
+
+
+### 480. Bound retained XRef stream decompression capacity
+
+- Replace `io.ReadAll(io.LimitReader(...))` for Flate-decoded XRef streams with the bounded geometric reader already used for object streams, so backing capacity cannot grow beyond the decoded-byte ceiling.
+- Keep an exact-length copy for unfiltered XRef stream data after checking the same ceiling.
+- Add a compressed expansion regression proving decoded output beyond the entry-derived budget returns `ErrResourceLimit`.
+- Status: production fix, regression test, and architecture documentation committed; local Go 1.26 execution remains blocked by unavailable toolchain and GitHub DNS resolution. Developer-reported `go test -race ./... -timeout=60s` passed before this change.
