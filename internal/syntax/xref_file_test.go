@@ -32,6 +32,40 @@ func TestLocateStartXRef(t *testing.T) {
 	if got != uint64(xrefOffset) { t.Fatalf("startxref = %d, want %d", got, xrefOffset) }
 }
 
+func TestLocateStartXRefChecksTailWindowPrefix(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		data      string
+		wantError bool
+	}{
+		{name: "non-whitespace before window", data: "xstartxref\\n0\\n%%EOF\\n", wantError: true},
+		{name: "whitespace before window", data: " startxref\\n0\\n%%EOF\\n"},
+		{name: "marker at beginning of file", data: "startxref\\n0\\n%%EOF\\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			maxTailBytes := int64(len(tc.data))
+			if tc.name != "marker at beginning of file" {
+				maxTailBytes--
+			}
+			_, err := LocateStartXRef(strings.NewReader(tc.data), int64(len(tc.data)), maxTailBytes)
+			if tc.wantError && err == nil {
+				t.Fatal("accepted startxref embedded after a non-whitespace byte outside the tail window")
+			}
+			if !tc.wantError && err != nil {
+				t.Fatalf("LocateStartXRef() error = %v", err)
+			}
+		})
+	}
+}
+
+func TestLocateStartXRefRejectsShortTailBoundaryRead(t *testing.T) {
+	data := []byte(" startxref\\n0\\n%%EOF\\n")
+	_, err := LocateStartXRef(shortReadAt{data: data, offset: 0}, int64(len(data)), int64(len(data)-1))
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("short boundary read error = %v, want io.ErrUnexpectedEOF", err)
+	}
+}
+
 func TestLocateStartXRefRejectsEmbeddedAndMalformedKeywords(t *testing.T) {
 	for _, tc := range []struct {
 		name string
