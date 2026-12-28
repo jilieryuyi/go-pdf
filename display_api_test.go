@@ -438,6 +438,26 @@ func TestAppendTextClipCommandCreatesDeferredClipPath(t *testing.T) {
 	}
 }
 
+func TestSaturatingSegmentCountAdd(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	for _, tc := range []struct {
+		name string
+		count, added, want int
+	}{
+		{name: "zero", count: 0, added: 0, want: 0},
+		{name: "exact maximum", count: maxInt - 1, added: 1, want: maxInt},
+		{name: "overflow", count: maxInt, added: 1, want: maxInt},
+		{name: "negative count", count: -1, added: 0, want: maxInt},
+		{name: "negative addition", count: 0, added: -1, want: maxInt},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := saturatingSegmentCountAdd(tc.count, tc.added); got != tc.want {
+				t.Fatalf("saturatingSegmentCountAdd(%d, %d) = %d, want %d", tc.count, tc.added, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestDisplayContourSegmentCountIncludesImplicitClosure(t *testing.T) {
 	contours := []display.Contour{
 		{Points: []geometry.Point{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}}, Closed: true},
