@@ -162,31 +162,49 @@ func rasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix,
 			clipRules[i] = pathFillRule(clip.EvenOdd)
 		}
 	}
+	firstTarget := geometry.Point{X: float64(tile.X) + 0.5, Y: float64(tile.Y) + 0.5}
+	imageRowStart := inverse.Transform(firstTarget)
+	clipRowStart := geometry.Point{}
+	if len(clips) != 0 {
+		clipRowStart = inverseClip.Transform(firstTarget)
+	}
 	for y := 0; y < tile.Height; y++ {
+		source := imageRowStart
+		userPoint := clipRowStart
 		for x := 0; x < tile.Width; x++ {
-			target := geometry.Point{X: float64(tile.X+x)+0.5, Y: float64(tile.Y+y)+0.5}
+			visible := true
 			if len(clips) != 0 {
-				userPoint := inverseClip.Transform(target)
-				visible := true
 				for i := range clipPolygons {
 					if !geometry.ContainsPath(clipPolygons[i], userPoint, clipRules[i]) {
 						visible = false
 						break
 					}
 				}
-				if !visible { continue }
 			}
-			source := inverse.Transform(target)
 			if math.IsNaN(source.X) || math.IsNaN(source.Y) || math.IsInf(source.X, 0) || math.IsInf(source.Y, 0) {
 				return fmt.Errorf("inverse image transform produced non-finite coordinate")
 			}
-			if source.X < 0 || source.Y < 0 || source.X >= float64(image.width) || source.Y >= float64(image.height) {
-				continue
+			if visible && source.X >= 0 && source.Y >= 0 && source.X < float64(image.width) && source.Y < float64(image.height) {
+				sx, sy := int(math.Floor(source.X)), int(math.Floor(source.Y))
+				sourceOffset := (sy*image.width+sx)*4
+				targetOffset := (y*tile.Width+x)*4
+				compositePixelOver(dst[targetOffset:targetOffset+4], image.pixels[sourceOffset:sourceOffset+4])
 			}
-			sx, sy := int(math.Floor(source.X)), int(math.Floor(source.Y))
-			sourceOffset := (sy*image.width+sx)*4
-			targetOffset := (y*tile.Width+x)*4
-			compositePixelOver(dst[targetOffset:targetOffset+4], image.pixels[sourceOffset:sourceOffset+4])
+			// Both inverse transforms are affine. Advance by their x-column
+			// instead of rebuilding the target point and multiplying each
+			// matrix for every pixel in the row.
+			source.X += inverse.A
+			source.Y += inverse.B
+			if len(clips) != 0 {
+				userPoint.X += inverseClip.A
+				userPoint.Y += inverseClip.B
+			}
+		}
+		imageRowStart.X += inverse.C
+		imageRowStart.Y += inverse.D
+		if len(clips) != 0 {
+			clipRowStart.X += inverseClip.C
+			clipRowStart.Y += inverseClip.D
 		}
 	}
 	return nil
