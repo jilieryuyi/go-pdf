@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/display"
@@ -311,5 +312,41 @@ func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
 				t.Fatalf("formDisplayGeometryBudgetFits(%d, %d, %d) = %v, want %v", tt.used, tt.added, tt.limit, got, tt.want)
 			}
 		})
+	}
+}
+
+
+func TestPathClipStateTrackerMatchesOneShotReplay(t *testing.T) {
+	initial := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 1}}}}}}
+	clipA := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 2, Y: 2}}}}}
+	clipB := PathPaint{Offset: 30, Clip: true, ClipEvenOdd: true, Segments: []PathSegment{{Kind: PathLine, Points: [3]geometry.Point{{X: 3, Y: 3}}}}}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 5},
+		{Name: "n", Offset: 10},
+		{Name: "q", Offset: 20},
+		{Name: "n", Offset: 30},
+		{Name: "Q", Offset: 40},
+		{Name: "Q", Offset: 50},
+	}
+	paints := []PathPaint{clipA, clipB}
+	tracker, err := newPathClipStateTracker(operations, paints, 8, initial)
+	if err != nil { t.Fatal(err) }
+	for _, offset := range []int{0, 15, 25, 35, 45, 60} {
+		got, err := tracker.SnapshotAt(offset)
+		if err != nil { t.Fatalf("incremental snapshot at %d: %v", offset, err) }
+		want, err := pathClipStateAtOffset(operations, paints, offset, 8, initial)
+		if err != nil { t.Fatalf("one-shot snapshot at %d: %v", offset, err) }
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("incremental snapshot at %d differs from one-shot replay: got %#v, want %#v", offset, got, want)
+		}
+	}
+}
+
+func TestPathClipStateTrackerRejectsDecreasingOffsets(t *testing.T) {
+	tracker, err := newPathClipStateTracker(nil, nil, 8, nil)
+	if err != nil { t.Fatal(err) }
+	if _, err := tracker.SnapshotAt(20); err != nil { t.Fatal(err) }
+	if _, err := tracker.SnapshotAt(10); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("decreasing offset error = %v, want ErrInvalidInput", err)
 	}
 }
