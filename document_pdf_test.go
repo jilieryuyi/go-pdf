@@ -805,3 +805,16 @@ func TestPageInfoValidateRejectsUnnormalizedRotations(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenPDFFailureAfterResolverCreationIsMalformed(t *testing.T) {
+	// The root object is successfully resolved and cached before Catalog
+	// validation fails. OpenPDF must close that still-locally-owned resolver
+	// rather than relying on Document.Close before pdfState is published.
+	data := bytes.Replace(minimalPDFForOpenTest(), []byte("/Type /Catalog"), []byte("/Type /Pages"), 1)
+	if bytes.Equal(data, minimalPDFForOpenTest()) {
+		t.Fatal("test fixture mutation did not apply")
+	}
+	if _, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{}); !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("OpenPDF error = %v, want ErrMalformedPDF", err)
+	}
+}
