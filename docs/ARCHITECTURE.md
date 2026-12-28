@@ -2972,3 +2972,14 @@ without a cycle. Validation intentionally does not require every Free entry
 to be reachable: a newer revision can contribute a free tombstone without
 rewriting the older free-list links, and the newest entry still takes
 precedence for lookup.
+
+### Object generation and stale references
+
+Object generations are persisted in the current cross-reference entry. The
+resolver accepts an in-use object only when the reference generation exactly
+matches that entry, including the maximum value 65535. A Free entry is never
+resolvable, even when a reference carries the same generation as the free
+tombstone; references from before deletion remain stale. The parser does not
+increment generations itself because it does not allocate or release objects;
+a writer must encode the increment when creating the newer cross-reference
+revision.
