@@ -114,8 +114,8 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 		if i > 0 && offset <= previousOffset {
 			return nil, fmt.Errorf("object stream member offsets are not strictly increasing")
 		}
-		if offset > uint64(len(decoded))-first {
-			return nil, fmt.Errorf("object stream member offset exceeds decoded data")
+		if offset >= uint64(len(decoded))-first {
+			return nil, fmt.Errorf("object stream member offset does not identify a non-empty data range")
 		}
 		if i == uint64(expectedIndex) {
 			targetNumber = number
