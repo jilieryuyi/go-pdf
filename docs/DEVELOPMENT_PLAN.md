@@ -5397,3 +5397,11 @@ No source implementation is considered integrated merely because it appears in t
 - Add regression coverage for Form-local image lookup, transformed image bounds, root BBox clipping, cancellation, and object budgets.
 - Scope: this dedicated builder does not yet merge Form-local images with Form paths/text into one correctly interleaved paint stream, nor propagate ordinary Form path clipping across nested Do boundaries.
 - Status: implementation, tests, and documentation committed; runtime Go verification pending.
+
+### 337. Include recursive Form images in the page Combined DisplayList
+
+- Invoke the bounded recursive Form image builder from both user-space and display-space combined-list APIs.
+- Preserve decoded RGBA payloads, composed image transforms, and Form BBox clip snapshots through combined clip-state replay.
+- Add an end-to-end regression using a Form-local XObject image and assert that the combined list contains the image command and its inherited clip.
+- Keep the known ordering boundary explicit: Form path and image subtrees currently share the root page invocation offset, so their relative paint order within one Form subtree is not yet reconstructed. Form-local text and ordinary ancestor path clipping across nested invocations remain follow-up work.
+- Status: implementation and regression committed; runtime Go verification pending.

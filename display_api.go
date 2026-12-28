@@ -189,9 +189,11 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	if err != nil { return nil, err }
 	forms, err := d.BuildPageFormPathDisplayList(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
 	if err != nil { return nil, err }
+	formImages, err := d.BuildPageFormImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{}, 32, 10000)
+	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	merged := mergePageDisplayLists(paths, forms, text, images)
+	merged := mergePageDisplayLists(paths, forms, text, images, formImages)
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }
@@ -207,9 +209,11 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, err }
 	forms, err := d.BuildPageFormPathDisplayListForDisplay(pageIndex, opts.Content, tolerance, maxSegments, 32, 10000)
 	if err != nil { return nil, err }
+	formImages, err := d.BuildPageFormImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{}, 32, 10000)
+	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	merged := mergePageDisplayLists(paths, forms, text, images)
+	merged := mergePageDisplayLists(paths, forms, text, images, formImages)
 	if err := applyCombinedClipState(merged.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return merged, nil
 }

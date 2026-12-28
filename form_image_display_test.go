@@ -9,6 +9,7 @@ import (
 
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
 func TestBuildPageFormImageDisplayListResolvesScopedImageAndBBoxClip(t *testing.T) {
@@ -256,4 +257,41 @@ func formXObjectPDFForTestWithChildObject(formDictionary string, formPayload, ch
 	}
 	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", maxObject+1, xrefOffset)
 	return data.Bytes()
+}
+
+
+func TestBuildPageCombinedDisplayListIncludesRecursiveFormImages(t *testing.T) {
+	image := []byte{0x12, 0x80, 0xf0}
+	imageObject := bytes.NewBuffer(nil)
+	fmt.Fprintf(imageObject, "6 0 obj\\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\\nstream\\n", len(image))
+	imageObject.Write(image)
+	imageObject.WriteString("\\nendstream\\nendobj\\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
+		[]byte("/Inner Do"),
+		imageObject.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 128)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var images int
+	for _, command := range list.Commands {
+		if command.Kind != display.KindImage {
+			continue
+		}
+		images++
+		if command.Image == nil || !command.PreserveActiveClips || len(command.ActiveClips) != 1 {
+			t.Fatalf("combined Form image command lost pixels or Form clip: %+v", command)
+		}
+	}
+	if images != 1 {
+		t.Fatalf("combined Form image command count = %d, want 1; commands=%+v", images, list.Commands)
+	}
 }

@@ -1902,3 +1902,16 @@ page replay as their authoritative clip snapshot.
 Every emitted image command captures the enclosing Form `/BBox` clip stack from outermost to innermost in page user space. The display-space variants attach the checked page user-to-display transform to the image command and its clip transform. Form stream decoding, nesting depth, XObject visit count, image sample/output sizes, and cancellation remain bounded by the existing parser and image options.
 
 This is a dedicated image-only recursive builder. It does not yet merge Form images with Form paths and text into a single correctly interleaved subtree paint stream, and ordinary path clipping established inside a Form is not yet propagated across nested `Do` boundaries.
+
+### Recursive Form images in the page Combined DisplayList
+
+The combined user-space and display-space builders now also invoke the bounded
+recursive Form image builder. Form-local Image XObjects therefore appear in the
+page-level combined command list with their decoded RGBA payload, composed
+pixel transform, and captured ancestor Form BBox clips.
+
+This is an incremental integration: Form path and Form image subtrees still
+share only the root page invocation offset, so their relative paint order inside
+one Form subtree is not yet reconstructed. Ordinary Form-local path clipping
+across nested invocations and Form-local text emission also remain unsupported.
+The implementation must not be described as complete Form paint-order support.
