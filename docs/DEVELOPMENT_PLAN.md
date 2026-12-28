@@ -1,3 +1,9 @@
+### 398. Cover oversized initial Form path clipping geometry
+
+- Add a regression proving the path clip tracker rejects an initial clipping region larger than its geometry budget before cloning it into tracker state.
+- Keep the existing saved-snapshot and Q-release budget regressions.
+- Status: regression test committed; runtime verification remains unavailable in this environment.
+
 ### 397. Preserve aggregate Form image pixel accounting after ownership transfer
 
 - Capture each decoded image's RGBA byte count before transferring its pixel slice into the display command.

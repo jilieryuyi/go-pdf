@@ -396,6 +396,13 @@ func TestPathClipStateTrackerRejectsDecreasingOffsets(t *testing.T) {
 }
 
 
+func TestPathClipStateTrackerRejectsOversizedInitialGeometry(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget+1)}}
+	if _, err := newPathClipStateTracker(nil, nil, 8, initial); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("oversized initial clipping geometry error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestPathClipStateTrackerBoundsSavedGeometryBeforeClone(t *testing.T) {
 	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2+1)}}
 	tracker, err := newPathClipStateTracker([]ContentOperation{{Name: "q", Offset: 1}}, nil, 8, initial)
