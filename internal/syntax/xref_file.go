@@ -259,9 +259,12 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		if err != nil {
 			return XRefTable{}, err
 		}
-		if previousOffset >= current {
+		if previousOffset > current {
 			return XRefTable{}, fmt.Errorf("xref /Prev offset %d must be earlier than current xref offset %d", previousOffset, current)
 		}
+		// An equal offset is handled by the next iteration's existing
+		// revision-budget and visited-offset checks. This preserves their
+		// established error precedence for self-referential /Prev chains.
 		current = previousOffset
 	}
 	if err := validateXRefFreeList(merged.Entries); err != nil {
