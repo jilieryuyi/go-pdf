@@ -1,3 +1,10 @@
+### 453. Bound XRef stream /Index ranges by /Size
+
+- Validate every /Index half-open range against /Size, in addition to the uint32 object-number limit.
+- Reject ranges that introduce object numbers outside the cross-reference stream's declared object namespace.
+- Add a malformed XRef stream regression test.
+- Status: implementation, regression test, and architecture documentation committed; runtime Go verification pending.
+
 ### 452. Reject overlapping XRef stream /Index ranges
 
 - Detect duplicate object numbers while materializing XRef stream entries.

@@ -163,3 +163,13 @@ func TestParseXRefStreamRejectsOverlappingIndexRanges(t *testing.T) {
 	}
 }
 
+
+func TestParseXRefStreamRejectsIndexBeyondSize(t *testing.T) {
+	raw := []byte{1, 0, 0, 0, 42, 0, 0}
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Index [1 1] /Length %d >> stream\n", len(raw)))
+	src = append(src, raw...)
+	src = append(src, []byte("\nendstream endobj")...)
+	if _, err := ParseXRefStream(src, XRefOptions{}); err == nil {
+		t.Fatal("expected /Index range beyond /Size to be rejected")
+	}
+}

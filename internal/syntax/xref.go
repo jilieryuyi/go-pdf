@@ -96,8 +96,12 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 	}
 	entryCount := uint64(0)
 	for i := 0; i < len(index); i += 2 {
-		if index[i]+index[i+1] > uint64(math.MaxUint32)+1 {
+		rangeEnd := index[i] + index[i+1]
+		if rangeEnd > uint64(math.MaxUint32)+1 {
 			return XRefTable{}, fmt.Errorf("xref stream Index range overflow")
+		}
+		if rangeEnd > uint64(size) {
+			return XRefTable{}, fmt.Errorf("xref stream Index range [%d,%d) exceeds /Size %d", index[i], rangeEnd, uint64(size))
 		}
 		entryCount += index[i+1]
 		if entryCount > uint64(opts.MaxEntries) {

@@ -2589,3 +2589,8 @@ XRef stream /Index ranges are checked for duplicate object numbers while entries
 are materialized. Overlapping ranges are rejected instead of silently overwriting
 an earlier entry in the result map. This keeps malformed cross-reference metadata
 from assigning multiple conflicting records to one object identity.
+
+
+XRef stream /Index ranges must also end at or before the stream's /Size value.
+Checking this before decoding/materializing entries prevents malformed metadata
+from introducing object numbers outside the declared cross-reference namespace.
