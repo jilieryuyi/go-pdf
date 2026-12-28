@@ -362,7 +362,7 @@ func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
 
 func TestTracePathOperationsBoundsRetainedPaintPathGeometry(t *testing.T) {
 	operations := make([]ContentOperation, 0, 3*(pathClipTrackerGeometryBudget/2))
-	for i := 0; i < pathClipTrackerGeometryBudget/2; i++ {
+	for i := 0; i < pathClipTrackerGeometryBudget/2+1; i++ {
 		operations = append(operations,
 			ContentOperation{Name: "m", Operands: []ContentOperand{{Kind: ContentNumber, Number: float64(i)}, {Kind: ContentNumber, Number: 0}}},
 			ContentOperation{Name: "l", Operands: []ContentOperand{{Kind: ContentNumber, Number: float64(i + 1)}, {Kind: ContentNumber, Number: 1}}},
