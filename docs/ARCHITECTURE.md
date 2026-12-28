@@ -27,7 +27,7 @@ Foundation: IO, Limits, Errors, Diagnostics
 
 - Combined DisplayList 的用户空间与显示空间入口在页面访问和内容追踪前验证 flatten tolerance 与 segment budget；无效参数不会触发 PDF 解析或资源访问。
 - Combined DisplayList 将零值 segment budget 统一解析为 65,536，并将同一有效上限传递给路径、文本、Form 路径、Form 图像裁剪状态和 Form 文本构建器，避免子构建器默认值不一致造成最终合并前的超额分配。
-- 递归 Form 文本构建按页面树当前剩余预算限制每个临时子列表；命令级继承裁剪快照在深拷贝前预检，并与已发射 Glyph、Form BBox、文本裁剪及活动祖先工作快照共同计入峰值预算。
+- 递归 Form 文本构建按页面树当前剩余预算限制每个临时子列表；命令级继承裁剪快照在深拷贝前预检，并与已发射 Glyph、Form BBox、文本裁剪及活动祖先工作快照共同计入峰值预算。 独立 Form 文本构建器也会在逐命令复制 BBox clip 前，预检全部副本的累计段数，并保留复制后的最终聚合校验。
 
 - 根包 `pdf`：文档生命周期、随机访问、`OpenPDF`/`OpenPDFFile`、Catalog 与 Page Tree 解析、页面继承属性和内容流访问。
 - `internal/syntax`：字节级 Lexer、有界对象 Parser、间接对象与 Stream、传统 XRef/XRef Stream、`/Prev` 修订链、Hybrid XRef、Object Stream、渐进式 ReaderAt 对象解析和有界引用解引用。
