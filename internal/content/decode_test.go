@@ -7,7 +7,8 @@ import (
 	"encoding/ascii85"
 	"encoding/hex"
 	"errors"
-	"fmt"\n\t"strings"
+	"fmt"
+	"strings"
 	"testing"
 	"sync"
 )
