@@ -5455,3 +5455,14 @@ No source implementation is considered integrated merely because it appears in t
 - Assert that an 8-byte budget accepts both commands, proving exact-boundary behavior.
 - Keep the test focused on retained DisplayList payload accounting; codec temporary allocations remain outside this budget's guarantee.
 - Status: regression test committed; runtime Go verification pending.
+
+
+### 343. Resolve fonts from Form XObject resource scopes
+
+- Extract shared Type 0 and simple-font assembly into resource-scope helpers used by both page and Form APIs.
+- Add cancellable `Document.FormType0FontContext` / `FormType0Font` and `FormSimpleFontContext` / `FormSimpleFont` APIs.
+- Resolve fonts only from the parsed Form's effective `/Resources /Font` dictionary, including inherited resources when the Form omits `/Resources`.
+- Bind parsed Form snapshots to their originating Document and reject attempts to resolve their indirect references through a different Document.
+- Add end-to-end regressions for Form-local simple and Type 0 font dictionaries, widths, ToUnicode, CIDToGID mapping, cancellation, missing names, and foreign-document use.
+- Scope: this batch establishes safe Form-scoped font assembly; recursive Form text interpretation and glyph DisplayList emission remain follow-up work.
+- Status: implementation, tests, and architecture notes committed; Go runtime verification pending because the environment cannot resolve github.com for a checkout.
