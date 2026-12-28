@@ -1,3 +1,13 @@
+### 448. Check nested content-container limits before child parsing
+
+- Check Array element capacity before recursively parsing the next element.
+- Check ordinary Dictionary and inline-image Dictionary entry capacity before charging the next key object.
+- Add regression cases where MaxObjects would otherwise be exhausted before the already-reached per-container MaxOperands boundary.
+- Preserve aggregate object accounting for accepted keys and values.
+- Status: implementation, regression tests, and architecture documentation committed; runtime Go verification pending.
+
+
+
 ### 447. Enforce content operand limits before object construction
 
 - Apply MaxOperands consistently to true, false, null, and ordinary top-level operands.
