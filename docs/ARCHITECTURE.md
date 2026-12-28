@@ -2983,3 +2983,10 @@ tombstone; references from before deletion remain stale. The parser does not
 increment generations itself because it does not allocate or release objects;
 a writer must encode the increment when creating the newer cross-reference
 revision.
+
+### Object-stream member range validation
+
+Every declared object-stream member offset must point inside the decoded member
+data and identify a non-empty range. This is validated for the entire header,
+not only for the member selected by a particular type-2 XRef entry; otherwise
+a malformed unrequested final member could be silently accepted.
