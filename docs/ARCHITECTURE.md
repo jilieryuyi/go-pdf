@@ -2930,3 +2930,12 @@ number is authoritative, including free entries: a newer free entry is a
 tombstone and must prevent an older in-use object from being resurrected.
 Trailer keys use the same first-seen rule, so a newer /Root or other key
 overrides its older value while keys absent from newer trailers can be inherited.
+
+
+### XRef stream revision chains
+
+A revision chain may begin with an XRef stream or transition between XRef
+streams and classic tables. `/Prev` is read from the trailer dictionary of the
+current section regardless of its encoding. Each section contributes its own
+entries and trailer keys; newest entries and keys win, while absent keys are
+inherited from older revisions.
