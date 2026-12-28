@@ -478,9 +478,9 @@ func TestFormImageClipSnapshotBudgetFits(t *testing.T) {
 func TestBuildPageFormImageDisplayListRestoresClipStateAfterQ(t *testing.T) {
 	image := []byte{0x12, 0x80, 0xf0}
 	imageObject := bytes.NewBuffer(nil)
-	fmt.Fprintf(imageObject, "6 0 obj\\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\\nstream\\n", len(image))
+	fmt.Fprintf(imageObject, "6 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\\nstream\\n", len(image))
 	imageObject.Write(image)
-	imageObject.WriteString("\\nendstream\\nendobj\\n")
+	imageObject.WriteString("\nendstream\nendobj\n")
 	payload := []byte("q 0 0 5 5 re W n /Inner Do Q /Inner Do")
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
