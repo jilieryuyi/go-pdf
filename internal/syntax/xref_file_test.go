@@ -162,15 +162,15 @@ func TestParseHybridXRefChainFollowsClassicPrev(t *testing.T) {
 
 	classicOffset := len(data)
 	classicTable := "xref\n0 2\n0000000000 65535 f\n0000000009 00001 n\n"
-	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 4 /Prev %010d /XRefStm %010d >>\n", oldOffset, 0)
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 11 /Prev %010d /XRefStm %010d >>\n", oldOffset, 0)
 	streamOffset := len(data) + len(classicTable) + len(placeholderTrailer)
-	trailer := fmt.Sprintf("trailer\n<< /Size 4 /Prev %010d /XRefStm %010d >>\n", oldOffset, streamOffset)
+	trailer := fmt.Sprintf("trailer\n<< /Size 11 /Prev %010d /XRefStm %010d >>\n", oldOffset, streamOffset)
 	data = append(data, []byte(classicTable+trailer)...)
 
 	// The hybrid supplement replaces object 2 from the older revision with
 	// a compressed entry and includes the supplemental XRef stream object.
 	records := []byte{2, 0, 0, 0, 10, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
-	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(stream)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -269,14 +269,14 @@ func TestParseHybridXRefAddsCompressedEntries(t *testing.T) {
 	classicTable := "xref\n0 2\n0000000000 65535 f\n0000000009 00000 n\n"
 	// Keep the placeholder and actual /XRefStm fields at the same width so
 	// the computed stream offset remains stable.
-	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 4 /Root 1 0 R /XRefStm %010d >>\n", 0)
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 11 /Root 1 0 R /XRefStm %010d >>\n", 0)
 	streamOffset := len(prefix) + len(classicTable) + len(placeholderTrailer)
-	trailer := fmt.Sprintf("trailer\n<< /Size 4 /Root 1 0 R /XRefStm %010d >>\n", streamOffset)
+	trailer := fmt.Sprintf("trailer\n<< /Size 11 /Root 1 0 R /XRefStm %010d >>\n", streamOffset)
 	data := append(prefix, []byte(classicTable+trailer)...)
 	// Two seven-byte records: object 2 is compressed in object stream 10;
 	// object 3 is the xref stream object itself.
 	records := []byte{2, 0, 0, 0, 10, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
-	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(streamObject)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -403,16 +403,16 @@ func TestParseHybridXRefClassicFreeEntryTombstonesSupplement(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	classicOffset := len(prefix)
 	classicTable := "xref\n0 3\n0000000000 65535 f\n0000000009 00000 n\n0000000000 00001 f\n"
-	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 4 /XRefStm %010d >>\n", 0)
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 11 /XRefStm %010d >>\n", 0)
 	streamOffset := len(prefix) + len(classicTable) + len(placeholderTrailer)
-	trailer := fmt.Sprintf("trailer\n<< /Size 4 /XRefStm %010d >>\n", streamOffset)
+	trailer := fmt.Sprintf("trailer\n<< /Size 11 /XRefStm %010d >>\n", streamOffset)
 	data := append(prefix, []byte(classicTable+trailer)...)
 
 	// The classic table marks object 2 free in this revision, while the
 	// supplement gives it a conflicting compressed-object entry. The
 	// same-revision classic tombstone must remain authoritative.
 	records := []byte{2, 0, 0, 0, 10, 0, 0}
-	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(streamObject)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -432,15 +432,15 @@ func TestParseHybridXRefClassicEntryTakesPrecedenceOverSupplement(t *testing.T) 
 	prefix := []byte("%PDF-1.7\n")
 	classicOffset := len(prefix)
 	classicTable := "xref\n0 3\n0000000000 65535 f\n0000000009 00000 n\n0000000042 00000 n\n"
-	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 4 /XRefStm %010d >>\n", 0)
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 11 /XRefStm %010d >>\n", 0)
 	streamOffset := len(prefix) + len(classicTable) + len(placeholderTrailer)
-	trailer := fmt.Sprintf("trailer\n<< /Size 4 /XRefStm %010d >>\n", streamOffset)
+	trailer := fmt.Sprintf("trailer\n<< /Size 11 /XRefStm %010d >>\n", streamOffset)
 	data := append(prefix, []byte(classicTable+trailer)...)
 
 	// The supplement deliberately gives object 2 a conflicting type-2
 	// entry. The classic table's in-use entry must remain authoritative.
 	records := []byte{2, 0, 0, 0, 10, 0, 0}
-	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(streamObject)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -703,16 +703,16 @@ func TestParseHybridXRefSupplementOverridesOlderFreeTombstone(t *testing.T) {
 
 	newestOffset := len(data)
 	classicTable := "xref\n0 1\n0000000000 65535 f\n"
-	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 4 /Prev %010d /XRefStm %010d >>\n", middleOffset, 0)
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 11 /Prev %010d /XRefStm %010d >>\n", middleOffset, 0)
 	streamOffset := newestOffset + len(classicTable) + len(placeholderTrailer)
-	trailer := fmt.Sprintf("trailer\n<< /Size 4 /Prev %010d /XRefStm %010d >>\n", middleOffset, streamOffset)
+	trailer := fmt.Sprintf("trailer\n<< /Size 11 /Prev %010d /XRefStm %010d >>\n", middleOffset, streamOffset)
 	data = append(data, []byte(classicTable+trailer)...)
 
 	// The middle revision frees object 2. The newest classic table omits it,
 	// so its same-revision supplement must be consulted before the older
 	// tombstone and may define object 2 as compressed.
 	records := []byte{2, 0, 0, 0, 10, 0, 0}
-	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(streamObject)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
