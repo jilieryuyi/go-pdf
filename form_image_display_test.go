@@ -168,3 +168,26 @@ func TestBuildPageFormImageDisplayListComposesNestedMatricesAndClips(t *testing.
 		t.Fatalf("inner clip first point = %+v", command.ActiveClips[1].Contours[0].Points[0])
 	}
 }
+
+func TestBuildPageFormImageDisplayListEnforcesCumulativeDecodedByteBudget(t *testing.T) {
+	data := formXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>",
+		[]byte("q Q"),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	_, err = doc.BuildPageFormImageDisplayList(
+		0,
+		ContentParseOptions{MaxDecodedBytes: 2},
+		ImageXObjectOptions{},
+		8,
+		16,
+	)
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("decoded-byte budget error = %v, want resource limit", err)
+	}
+}
