@@ -180,6 +180,9 @@ func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
 	}
 	filter, exists := stream.Dictionary["Filter"]
 	if !exists {
+		if _, hasParams := stream.Dictionary["DecodeParms"]; hasParams {
+			return nil, fmt.Errorf("xref stream /DecodeParms requires a /Filter")
+		}
 		if int64(len(stream.Data)) >= limit {
 			return nil, fmt.Errorf("%w: xref stream exceeds decoded data budget %d", ErrResourceLimit, limit)
 		}
