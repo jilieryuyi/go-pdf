@@ -129,6 +129,35 @@ func TestBuildPageFormPathDisplayListHonorsRecursionLimits(t *testing.T) {
 }
 
 
+func TestBuildPageCombinedDisplayListIncludesNestedFormTextInPaintOrder(t *testing.T) {
+	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
+	child := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
+	parent := []byte("/Child Do")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 30 30] /Resources << /XObject << /Child 7 0 R >> >>",
+		parent, fontObject)
+	// Replace the helper's generated child object with a nested Form and add
+	// the child's font resource locally, proving resource-scope recursion.
+	data = bytes.Replace(data, []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n"),
+		[]byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n"+
+			"7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >> >>\nstream\n"+string(child)+"\nendstream\nendobj\n"), 1)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 1 || list.Commands[0].Kind != display.KindText || list.Commands[0].Glyph == nil {
+		t.Fatalf("nested Form text commands = %#v, want one glyph", list.Commands)
+	}
+	command := list.Commands[0]
+	if len(command.PaintOrder) != 3 {
+		t.Fatalf("nested Form paint-order key = %v, want page/child/glyph offsets", command.PaintOrder)
+	}
+	if !command.PreserveActiveClips || len(command.Glyph.ActiveClips) != 2 {
+		t.Fatalf("nested Form must retain parent and child BBox clips: %+v", command.Glyph.ActiveClips)
+	}
+}
+
 func TestBuildPageCombinedDisplayListIncludesFormTextInPaintOrder(t *testing.T) {
 	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
 	payload := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
