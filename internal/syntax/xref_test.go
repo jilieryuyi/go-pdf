@@ -363,7 +363,7 @@ func TestParseClassicXRefSubsectionIntegersUseExactDecimalValues(t *testing.T) {
 		{name: "negative count", header: "0 -1", wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte("xref\\n" + tc.header + "\\ntrailer << /Size 1 >>")
+			src := []byte("xref\n" + tc.header + "\ntrailer << /Size 1 >>")
 			_, err := ParseXRefTable(src, XRefOptions{MaxEntries: 1})
 			if tc.wantErr && err == nil {
 				t.Fatalf("ParseXRefTable accepted subsection header %q", tc.header)
