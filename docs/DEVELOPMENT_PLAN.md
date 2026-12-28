@@ -41668,7 +41668,7 @@ and accepted values on LZW streams.
 
 ### 411. Avoid charging empty text-clipping glyph outlines
 
-- Skip glyph-outline flattening when a clipping glyph has no outline segments; an empty glyph contributes no clipping contour and must not fail solely because the remaining aggregate budget is zero.
-- Only expand accumulated text-clip bounds when flattening emitted at least one contour, preventing empty glyph bounds from enlarging the deferred clip command.
-- Preserve existing segment budget checks for non-empty glyph outlines.
-- Status: implementation and regression coverage committed; Go runtime verification pending.
+- Skip glyph-outline flattening when a clipping glyph has no outline segments; an empty glyph contributes no clipping contour and remains valid when the shared geometry budget is exhausted.
+- Add direct helper coverage for empty outlines at zero remaining budget, non-empty outlines rejected at zero budget, and a triangle accepted at its exact three-edge budget.
+- Only expand accumulated text-clip bounds when flattening emitted at least one contour.
+- Status: implementation and focused regression tests committed; Go runtime verification pending.

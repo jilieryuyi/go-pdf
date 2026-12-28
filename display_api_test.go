@@ -1038,15 +1038,27 @@ func TestRemainingFormTextGeometryBudgetAccountsForLiveSnapshots(t *testing.T) {
 	}
 }
 
-func TestEmptyTextClipGlyphDoesNotExhaustedBudget(t *testing.T) {
+func TestFlattenTextClipGlyphAllowsEmptyOutlineAtExhaustedBudget(t *testing.T) {
 	glyph := &display.Glyph{Clip: true}
-	// Empty glyph outlines add no retained clip geometry. In particular, they
-	// must not fail merely because preceding glyphs consumed the full budget.
-	if len(glyph.Segments) != 0 {
-		t.Fatal("fixture unexpectedly contains glyph segments")
+	path, segments, err := flattenTextClipGlyph(glyph, 0)
+	if err != nil || path != nil || segments != 0 {
+		t.Fatalf("empty glyph flatten = (%v, %d, %v), want (nil, 0, nil)", path, segments, err)
 	}
-	if got := displayContourSegmentCount(nil); got != 0 {
-		t.Fatalf("empty glyph clip segment count = %d, want 0", got)
+}
+
+func TestFlattenTextClipGlyphRejectsNonEmptyOutlineWithoutBudget(t *testing.T) {
+	glyph := &display.Glyph{Clip: true, Segments: []display.GlyphSegment{
+		{Kind: display.GlyphMove, End: geometry.Point{X: 0, Y: 0}},
+		{Kind: display.GlyphLine, End: geometry.Point{X: 1, Y: 0}},
+		{Kind: display.GlyphLine, End: geometry.Point{X: 0, Y: 1}},
+		{Kind: display.GlyphClose},
+	}}
+	if _, _, err := flattenTextClipGlyph(glyph, 0); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("non-empty glyph with exhausted budget error = %v, want ErrResourceLimit", err)
+	}
+	path, segments, err := flattenTextClipGlyph(glyph, 3)
+	if err != nil || path == nil || segments != 3 {
+		t.Fatalf("triangle glyph flatten = (%v, %d, %v), want non-nil path, 3, nil", path, segments, err)
 	}
 }
 

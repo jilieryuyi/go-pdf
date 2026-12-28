@@ -790,32 +790,33 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 			glyph.Segments[i] = display.GlyphSegment{Kind: kind, Control: geometry.Point{X: segment.Control.X, Y: segment.Control.Y}, End: geometry.Point{X: segment.End.X, Y: segment.End.Y}}
 		}
 		list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}, Transform: pageTransform, Glyph: glyph, ContentOffset: event.Offset})
-		if glyph.Clip && len(glyph.Segments) > 0 {
+		if glyph.Clip {
 			remainingClipSegments := maxSegments - usedSegments - usedClipSegments
-			if remainingClipSegments <= 0 {
-				return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
-			}
-			flattenedClip, clipErr := glyph.Flatten(0.1, remainingClipSegments)
+			flattenedClip, clipEdges, clipErr := flattenTextClipGlyph(glyph, remainingClipSegments)
 			if clipErr != nil {
+				if IsCode(clipErr, ErrResourceLimit) {
+					return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d: %w", maxSegments, clipErr))
+				}
 				return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d text clip outline: %w", eventIndex, clipErr))
 			}
-			clipEdges := displayContourSegmentCount(flattenedClip.Contours)
-			usedClipSegments, err = consumeTextDisplayGeometryBudget(usedSegments, usedClipSegments, clipEdges, maxSegments)
-			if err != nil {
-				return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d: %w", maxSegments, err))
-			}
-			for _, contour := range flattenedClip.Contours {
-				textClipContours = append(textClipContours, display.Contour{Points: append([]geometry.Point(nil), contour.Points...), Closed: true})
-			}
-			if len(flattenedClip.Contours) > 0 {
-				if !hasTextClipBounds {
-					textClipBounds = geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}
-					hasTextClipBounds = true
-				} else {
-					if bounds.MinX < textClipBounds.Min.X { textClipBounds.Min.X = bounds.MinX }
-					if bounds.MinY < textClipBounds.Min.Y { textClipBounds.Min.Y = bounds.MinY }
-					if bounds.MaxX > textClipBounds.Max.X { textClipBounds.Max.X = bounds.MaxX }
-					if bounds.MaxY > textClipBounds.Max.Y { textClipBounds.Max.Y = bounds.MaxY }
+			if flattenedClip != nil {
+				usedClipSegments, err = consumeTextDisplayGeometryBudget(usedSegments, usedClipSegments, clipEdges, maxSegments)
+				if err != nil {
+					return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d: %w", maxSegments, err))
+				}
+				for _, contour := range flattenedClip.Contours {
+					textClipContours = append(textClipContours, display.Contour{Points: append([]geometry.Point(nil), contour.Points...), Closed: true})
+				}
+				if len(flattenedClip.Contours) > 0 {
+					if !hasTextClipBounds {
+						textClipBounds = geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}
+						hasTextClipBounds = true
+					} else {
+						if bounds.MinX < textClipBounds.Min.X { textClipBounds.Min.X = bounds.MinX }
+						if bounds.MinY < textClipBounds.Min.Y { textClipBounds.Min.Y = bounds.MinY }
+						if bounds.MaxX > textClipBounds.Max.X { textClipBounds.Max.X = bounds.Max.X }
+						if bounds.MaxY > textClipBounds.Max.Y { textClipBounds.Max.Y = bounds.Max.Y }
+					}
 				}
 			}
 		}
@@ -899,6 +900,26 @@ func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometr
 		return nil, wrapError(ErrResourceLimit, "display", "BuildFormTextDisplayList", fmt.Errorf("Form BBox clip snapshots exceed aggregate segment budget: %w", err))
 	}
 	return list, nil
+}
+
+// flattenTextClipGlyph converts a retained glyph outline for text clipping.
+// Empty glyphs contribute no clip geometry and are valid even when the shared
+// geometry budget is exhausted.
+func flattenTextClipGlyph(glyph *display.Glyph, maxSegments int) (*display.Path, int, error) {
+	if glyph == nil {
+		return nil, 0, wrapError(ErrInvalidInput, "display", "TextClipGlyph", fmt.Errorf("nil glyph"))
+	}
+	if len(glyph.Segments) == 0 {
+		return nil, 0, nil
+	}
+	if maxSegments <= 0 {
+		return nil, 0, wrapError(ErrResourceLimit, "display", "TextClipGlyph", fmt.Errorf("text clipping outlines exceed remaining segment budget"))
+	}
+	flattened, err := glyph.Flatten(0.1, maxSegments)
+	if err != nil {
+		return nil, 0, err
+	}
+	return flattened, displayContourSegmentCount(flattened.Contours), nil
 }
 
 // displayContourSegmentCount counts explicit edges and the implicit close
