@@ -2432,3 +2432,11 @@ Page Form parsing, recursive Form-tree tracing, page Type 0 font lookup, and
 Form-scoped Type 0 font lookup reject nil *Document receivers with structured
 ErrInvalidInput before accessing the document task budget or lock. Context-free
 wrappers inherit the same behavior from their context-aware implementations.
+
+### Nil-receiver validation for DisplayList builders
+
+Page image, recursive Form image/path, and recursive Form text DisplayList
+builders reject nil *Document receivers at their context-aware entry points.
+The receiver check precedes cancellation checks and document budget access, so
+invalid receivers consistently produce structured ErrInvalidInput. Regression
+coverage exercises user-space and display-space entry points.

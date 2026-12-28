@@ -22,6 +22,9 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormTextDisplayList", fmt.Errorf("nil context"))
 	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageFormTextDisplayList")
+	}
 	if maxDepth < 0 || maxObjects < 0 || opts.Content.MaxDecodedBytes < 0 {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form limits and decoded-byte budget cannot be negative"))
 	}

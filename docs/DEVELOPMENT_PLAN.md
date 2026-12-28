@@ -1,3 +1,12 @@
+### 436. Reject nil Document in DisplayList builders
+
+- Guard page image and recursive Form image/path/text DisplayList context entry points before cancellation, page lookup, or budget access.
+- Keep user-space and display-space builder variants consistent.
+- Add a table-driven nil-receiver regression covering the public entry points.
+- Synchronize the architecture contract.
+- Status: implementation, regression, and architecture note committed; runtime Go verification is not available through the GitHub source-editing environment.
+
+
 ### 435. Reject nil Document in Form and font resource APIs
 
 - Guard page Form parsing and recursive Form-tree tracing before accessing document state or task budgets.

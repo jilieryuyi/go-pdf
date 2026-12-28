@@ -26,6 +26,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context"))
 	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageFormImageDisplayList")
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -302,6 +305,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 func (d *Document) BuildPageFormImageDisplayListForDisplayContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayListForDisplay", fmt.Errorf("nil context"))
+	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageFormImageDisplayListForDisplay")
 	}
 	page, err := d.Page(pageIndex)
 	if err != nil {

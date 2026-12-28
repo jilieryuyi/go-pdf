@@ -41,6 +41,9 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageImageDisplayList", fmt.Errorf("nil context"))
 	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageImageDisplayList")
+	}
 	// Honor cancellation before parsing page content or validating page state.
 	// Tracing may decode content streams and allocate invocation state, so a
 	// pre-canceled request must stop before starting that work.

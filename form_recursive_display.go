@@ -375,6 +375,9 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("nil context"))
 	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageFormPathDisplayList")
+	}
 	if maxDepth < 0 || maxObjects < 0 {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree limits cannot be negative"))
 	}
@@ -521,6 +524,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 // Path geometry and active clips remain in page user space.
 func (d *Document) BuildPageFormPathDisplayListForDisplayContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
 	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayListForDisplay", fmt.Errorf("nil context")) }
+	if d == nil { return nil, nilDocumentError("display", "BuildPageFormPathDisplayListForDisplay") }
 	page, err := d.Page(pageIndex)
 	if err != nil { return nil, err }
 	transform, err := page.UserToDisplayMatrixChecked()
