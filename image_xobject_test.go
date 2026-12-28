@@ -946,3 +946,58 @@ func TestValidateImageSoftMaskMatteRejectsUnsupportedColorSpace(t *testing.T) {
 		t.Fatal("expected unsupported color space error")
 	}
 }
+
+
+func TestDecodePageImageXObjectSoftMaskMatteRestoresDeviceRGB(t *testing.T) {
+	maskPayload := []byte{128}
+	maskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(maskStream, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Matte [1 1 1] /Length %d >>\nstream\n", len(maskPayload))
+	maskStream.Write(maskPayload)
+	maskStream.WriteString("\nendstream\nendobj\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 5 0 R", []byte{230, 179, 153}, maskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	want := []byte{205, 104, 52, 128}
+	if !bytes.Equal(decoded.Pixels, want) {
+		t.Fatalf("Matte-restored RGB = %v, want %v", decoded.Pixels, want)
+	}
+}
+
+func TestDecodePageImageXObjectSoftMaskMatteRestoresDeviceGray(t *testing.T) {
+	maskPayload := []byte{128}
+	maskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(maskStream, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Matte [1] /Length %d >>\nstream\n", len(maskPayload))
+	maskStream.Write(maskPayload)
+	maskStream.WriteString("\nendstream\nendobj\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /SMask 5 0 R", []byte{192}, maskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	want := []byte{129, 129, 129, 128}
+	if !bytes.Equal(decoded.Pixels, want) {
+		t.Fatalf("Matte-restored Gray = %v, want %v", decoded.Pixels, want)
+	}
+}
+
+func TestDecodePageImageXObjectSoftMaskMatteAlphaZeroAvoidsDivision(t *testing.T) {
+	maskPayload := []byte{0}
+	maskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(maskStream, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Matte [1 1 1] /Length %d >>\nstream\n", len(maskPayload))
+	maskStream.Write(maskPayload)
+	maskStream.WriteString("\nendstream\nendobj\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 5 0 R", []byte{255, 255, 255}, maskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	want := []byte{0, 0, 0, 0}
+	if !bytes.Equal(decoded.Pixels, want) {
+		t.Fatalf("zero-alpha Matte pixels = %v, want %v", decoded.Pixels, want)
+	}
+}
