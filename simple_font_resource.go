@@ -59,24 +59,28 @@ func (d *Document) PageSimpleFontContext(ctx context.Context, pageIndex int, res
 		return nil, wrapError(ErrInvalidInput, "font", "PageSimpleFont", fmt.Errorf("page index %d out of range", pageIndex))
 	}
 	resources := d.pdfState.pageResources[pageIndex]
+	return d.simpleFontFromResourcesLocked(ctx, resources, resourceName, opts, "PageSimpleFont")
+}
+
+func (d *Document) simpleFontFromResourcesLocked(ctx context.Context, resources syntax.Dictionary, resourceName string, opts PageSimpleFontOptions, op string) (*font.SimpleFontResource, error) {
 	rawFonts, exists := resources["Font"]
 	if !exists {
-		return nil, wrapError(ErrInvalidInput, "font", "PageSimpleFont", fmt.Errorf("page has no /Font resources"))
+		return nil, wrapError(ErrInvalidInput, "font", op, fmt.Errorf("page has no /Font resources"))
 	}
 	fontsObject, err := resolvePDFValue(d.pdfState.objects, rawFonts)
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return nil, err
 		}
-		return nil, classifyOpenPDFParseError("font-resources", "PageSimpleFont", err)
+		return nil, classifyOpenPDFParseError("font-resources", op, err)
 	}
 	fonts, ok := fontsObject.(syntax.Dictionary)
 	if !ok {
-		return nil, wrapError(ErrMalformedPDF, "font-resources", "PageSimpleFont", fmt.Errorf("/Font resource is %T, not a dictionary", fontsObject))
+		return nil, wrapError(ErrMalformedPDF, "font-resources", op, fmt.Errorf("/Font resource is %T, not a dictionary", fontsObject))
 	}
 	rawFont, exists := fonts[resourceName]
 	if !exists {
-		return nil, wrapError(ErrInvalidInput, "font", "PageSimpleFont", fmt.Errorf("font resource /%s does not exist", resourceName))
+		return nil, wrapError(ErrInvalidInput, "font", op, fmt.Errorf("font resource /%s does not exist", resourceName))
 	}
 
 	maxDepth := opts.MaxReferenceDepth
@@ -92,18 +96,18 @@ func (d *Document) PageSimpleFontContext(ctx context.Context, pageIndex int, res
 		MaxNodes: maxNodes, MaxCopiedBytes: maxCopied,
 	})
 	if err != nil {
-		return nil, wrapError(ErrInvalidInput, "font", "PageSimpleFont", err)
+		return nil, wrapError(ErrInvalidInput, "font", op, err)
 	}
 	resolvedFont, err := resolver.ResolveObjectContext(ctx, rawFont)
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return nil, err
 		}
-		return nil, classifyOpenPDFParseError("font-object", "PageSimpleFont", err)
+		return nil, classifyOpenPDFParseError("font-object", op, err)
 	}
 	dict, ok := resolvedFont.(syntax.Dictionary)
 	if !ok {
-		return nil, wrapError(ErrMalformedPDF, "font", "PageSimpleFont", fmt.Errorf("font resource /%s resolves to %T, not a dictionary", resourceName, resolvedFont))
+		return nil, wrapError(ErrMalformedPDF, "font", op, fmt.Errorf("font resource /%s resolves to %T, not a dictionary", resourceName, resolvedFont))
 	}
 
 	defaultEncoding := opts.DefaultEncoding
@@ -123,26 +127,26 @@ func (d *Document) PageSimpleFontContext(ctx context.Context, pageIndex int, res
 	}
 	resource, err := font.ParseSimpleFontDictionary(dict, defaultEncoding)
 	if err != nil {
-		return nil, classifyOpenPDFParseError("font-dictionary", "PageSimpleFont", err)
+		return nil, classifyOpenPDFParseError("font-dictionary", op, err)
 	}
 	if err := ctx.Err(); err != nil { return nil, err }
 	if rawToUnicode, exists := dict["ToUnicode"]; exists {
 		stream, ok := rawToUnicode.(syntax.Stream)
 		if !ok {
-			return nil, wrapError(ErrMalformedPDF, "font", "PageSimpleFont", fmt.Errorf("/ToUnicode must resolve to a stream, got %T", rawToUnicode))
+			return nil, wrapError(ErrMalformedPDF, "font", op, fmt.Errorf("/ToUnicode must resolve to a stream, got %T", rawToUnicode))
 		}
 		maxCMapBytes := opts.MaxCMapBytes
 		if maxCMapBytes <= 0 { maxCMapBytes = 8 << 20 }
 		filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
-		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-filter", "PageSimpleFont", err) }
+		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-filter", op, err) }
 		decoded, err := content.DecodeWithBudget(stream.Data, filters, maxCMapBytes, func(n int64) (func(), error) {
 			return d.budget.ReserveLease("decoded_bytes", n)
 		})
-		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-decode", "PageSimpleFont", err) }
+		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-decode", op, err) }
 		cmapOpts := opts.CMap
 		if cmapOpts.MaxInputBytes <= 0 && maxCMapBytes <= int64(^uint(0)>>1) { cmapOpts.MaxInputBytes = int(maxCMapBytes) }
 		resource.ToUnicode, err = font.ParseCMap(decoded, cmapOpts)
-		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-cmap", "PageSimpleFont", err) }
+		if err != nil { return nil, classifyOpenPDFParseError("font-tounicode-cmap", op, err) }
 	}
 
 	// FontFile2 is the embedded TrueType outline program. Type1 and Type3
@@ -150,15 +154,15 @@ func (d *Document) PageSimpleFontContext(ctx context.Context, pageIndex int, res
 	if rawDescriptor, exists := dict["FontDescriptor"]; exists {
 		descriptor, ok := rawDescriptor.(syntax.Dictionary)
 		if !ok {
-			return nil, wrapError(ErrMalformedPDF, "font", "PageSimpleFont", fmt.Errorf("/FontDescriptor must resolve to a dictionary, got %T", rawDescriptor))
+			return nil, wrapError(ErrMalformedPDF, "font", op, fmt.Errorf("/FontDescriptor must resolve to a dictionary, got %T", rawDescriptor))
 		}
 		if rawProgram, exists := descriptor["FontFile2"]; exists {
 			if resource.Subtype != "TrueType" {
-				return nil, wrapError(ErrMalformedPDF, "font", "PageSimpleFont", fmt.Errorf("/FontFile2 is only valid for a TrueType simple font, got /%s", resource.Subtype))
+				return nil, wrapError(ErrMalformedPDF, "font", op, fmt.Errorf("/FontFile2 is only valid for a TrueType simple font, got /%s", resource.Subtype))
 			}
 			stream, ok := rawProgram.(syntax.Stream)
 			if !ok {
-				return nil, wrapError(ErrMalformedPDF, "font", "PageSimpleFont", fmt.Errorf("/FontFile2 must resolve to a stream, got %T", rawProgram))
+				return nil, wrapError(ErrMalformedPDF, "font", op, fmt.Errorf("/FontFile2 must resolve to a stream, got %T", rawProgram))
 			}
 			maxProgramBytes := opts.MaxFontProgramBytes
 			if maxProgramBytes <= 0 {
@@ -166,20 +170,42 @@ func (d *Document) PageSimpleFontContext(ctx context.Context, pageIndex int, res
 			}
 			filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 			if err != nil {
-				return nil, classifyOpenPDFParseError("font-program-filter", "PageSimpleFont", err)
+				return nil, classifyOpenPDFParseError("font-program-filter", op, err)
 			}
 			decoded, err := content.DecodeWithBudget(stream.Data, filters, maxProgramBytes, func(n int64) (func(), error) {
 				return d.budget.ReserveLease("decoded_bytes", n)
 			})
 			if err != nil {
-				return nil, classifyOpenPDFParseError("font-program-decode", "PageSimpleFont", err)
+				return nil, classifyOpenPDFParseError("font-program-decode", op, err)
 			}
 			program, err := font.ParseTrueTypeFontProgram(decoded, opts.SFNT)
 			if err != nil {
-				return nil, classifyOpenPDFParseError("font-program-truetype", "PageSimpleFont", err)
+				return nil, classifyOpenPDFParseError("font-program-truetype", op, err)
 			}
 			resource.TrueTypeProgram = program
 		}
 	}
 	return resource, nil
+}
+
+// FormSimpleFont resolves a named font from a parsed Form XObject's resource scope.
+func (d *Document) FormSimpleFont(form *FormXObject, resourceName string, opts PageSimpleFontOptions) (*font.SimpleFontResource, error) {
+	return d.FormSimpleFontContext(context.Background(), form, resourceName, opts)
+}
+
+// FormSimpleFontContext is the cancellable Form-scoped font resolver.
+func (d *Document) FormSimpleFontContext(ctx context.Context, form *FormXObject, resourceName string, opts PageSimpleFontOptions) (*font.SimpleFontResource, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "font", "FormSimpleFont", fmt.Errorf("nil context")) }
+	if form == nil { return nil, wrapError(ErrInvalidInput, "font", "FormSimpleFont", fmt.Errorf("nil Form XObject")) }
+	if resourceName == "" { return nil, wrapError(ErrInvalidInput, "font", "FormSimpleFont", fmt.Errorf("font resource name is empty")) }
+	releaseTask, err := d.budget.AcquireTask(ctx)
+	if err != nil { return nil, err }
+	defer releaseTask()
+	if err := ctx.Err(); err != nil { return nil, err }
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.closed { return nil, &Error{Code: ErrClosed, Stage: "font", Op: "FormSimpleFont", Offset: -1, Object: -1, Page: -1} }
+	if d.pdfState == nil { return nil, wrapError(ErrInvalidInput, "font", "FormSimpleFont", fmt.Errorf("document was opened without OpenPDF")) }
+	if form.owner != d { return nil, wrapError(ErrInvalidInput, "font", "FormSimpleFont", fmt.Errorf("Form XObject does not belong to this document")) }
+	return d.simpleFontFromResourcesLocked(ctx, form.resources, resourceName, opts, "FormSimpleFont")
 }
