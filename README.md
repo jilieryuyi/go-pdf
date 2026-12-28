@@ -28,7 +28,7 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 
 ## Current foundation
 
-- Image XObject decoding supports Indexed lookup streams through bounded filter decoding; unsupported masks and codecs remain explicit errors.
+- Image XObject decoding supports Indexed lookup streams, color-key `/Mask` arrays, DeviceGray `/SMask` alpha images (including `/Matte` restoration for DeviceGray/RGB/CMYK parents), and referenced one-bit stencil `/Mask` streams. Mask inputs use bounded filter decoding, encoded/decoded-byte budgets, dimension and polarity validation, and cancellation-aware cleanup. Unsupported codecs and color spaces remain explicit errors.
 
 - `package pdf`: document source lifecycle, `Open`, `OpenFile`, `OpenPDF`, `OpenPDFFile`, `ReadAt`, `PageCount`, and `Page` geometry access.
 - `Limits` / `Budget`: configurable resource accounting, including context-aware document task admission via `AcquireTask`, idempotent temporary-resource leases via `ReserveLease`, document-wide `MaxReadBytes`, retained resolver-cache leases, and active-task diagnostics.
@@ -71,8 +71,12 @@ handle. Use `OpenPDF` or `OpenPDFFile` when the document should be parsed:
 these APIs resolve the XRef/trailer, Catalog, and Page Tree and expose inherited
 MediaBox, CropBox, and Rotate values through `Page`. Content-stream execution and general resource decoding remain partial. A named
 page Image XObject can be decoded to bounded RGBA pixels for supported filters
-and device/Indexed color spaces, including color-key `/Mask` transparency and
-8/16-bit DeviceGray `/SMask` alpha images. Non-null `/Matte` arrays are supported for DeviceGray, DeviceRGB, and DeviceCMYK parent images, with source-component unpremultiplication before color conversion; explicit mask streams remain unsupported. Image placement and
+and device/Indexed color spaces, including color-key `/Mask` transparency,
+referenced one-bit stencil `/Mask` streams, and 8/16-bit DeviceGray `/SMask`
+alpha images. Non-null `/Matte` arrays are supported for DeviceGray, DeviceRGB,
+and DeviceCMYK parent images, with source-component unpremultiplication before
+color conversion. Explicit stencil masks validate dimensions and `/Decode`
+polarity and share encoded/decoded-byte budgets. Image placement and
 DisplayList emission are not yet implemented. Document modification is not yet implemented.
 
 ## Development
