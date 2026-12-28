@@ -42381,3 +42381,10 @@ and accepted values on LZW streams.
 - Assert the nested Resolve returns ErrObjectResolverClosed, nested Close is idempotent, and the cache remains empty after the callback.
 - Keep the timeout guard so invoking release callbacks under the resolver mutex is detected as a deadlock.
 - Status: regression test and development-plan entry committed; runtime Go verification remains pending in Go 1.26 CI.
+
+### 470. Verify concurrent cache eviction and Close release each lease once
+
+- Use a one-entry resolver cache and block the evicted entry's parent-budget release callback.
+- Close the resolver concurrently and verify it releases the still-cached entry without waiting for the independent eviction callback.
+- Assert both leases are released exactly once, the resolver cache remains empty, and all parent-budget leases are eventually returned after unblocking the eviction callback.
+- Status: deterministic concurrency regression test and plan entry committed; runtime Go 1.26 verification pending CI.
