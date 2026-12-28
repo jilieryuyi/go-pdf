@@ -68,7 +68,9 @@ func newRGBAImage(width, height int, pixels []byte, options RGBAImageOptions, co
 	// inputs before ownership transfer so MaxBytes also bounds retained
 	// pixel storage rather than only the visible slice length.
 	if copyPixels || cap(pixels) != len(pixels) {
-		pixels = append([]byte(nil), pixels...)
+		compacted := make([]byte, len(pixels))
+		copy(compacted, pixels)
+		pixels = compacted
 	}
 	return &RGBAImage{width: width, height: height, pixels: pixels}, nil
 }
