@@ -1178,6 +1178,81 @@ func TestDecodedObjectStreamUsesSharedParentBudgetLease(t *testing.T) {
 }
 
 
+func TestObjectResolverCloseDuringInflightResolveReleasesReservation(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reader := &blockingReaderAt{
+		started: make(chan struct{}, 1),
+		release: make(chan struct{}),
+		data: data,
+	}
+	var leaseMu sync.Mutex
+	activeLeases := 0
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			leaseMu.Lock()
+			activeLeases++
+			leaseMu.Unlock()
+			var once sync.Once
+			return func() {
+				once.Do(func() {
+					leaseMu.Lock()
+					activeLeases--
+					leaseMu.Unlock()
+				})
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type result struct {
+		object IndirectObject
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		done <- result{object: object, err: resolveErr}
+	}()
+	select {
+	case <-reader.started:
+	case <-time.After(time.Second):
+		t.Fatal("Resolve did not enter ReaderAt")
+	}
+
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close during in-flight Resolve: %v", err)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	close(reader.release)
+	select {
+	case got := <-done:
+		if got.err != nil {
+			t.Fatalf("in-flight Resolve after Close: %v", got.err)
+		}
+		if got.object.Value != Null{} {
+			t.Fatalf("in-flight Resolve value = %#v, want null", got.object.Value)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("in-flight Resolve did not finish after ReaderAt was released")
+	}
+
+	leaseMu.Lock()
+	remaining := activeLeases
+	leaseMu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("parent cache leases after in-flight Resolve completed = %d, want 0", remaining)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("in-flight result was cached after Close: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+}
+
 func TestObjectResolverCacheReservationCallbacksCanReenter(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	var resolver *ObjectResolver
