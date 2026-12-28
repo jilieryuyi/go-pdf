@@ -135,10 +135,10 @@ func TestBuildPageCombinedDisplayListIncludesNestedFormTextInPaintOrder(t *testi
 	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 7 0 R >> >> /Length %d >>\nstream\n", len(childPayload))
 	child.Write(childPayload)
 	child.WriteString("\nendstream\nendobj\n")
-	child.WriteString("7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
-	data := formXObjectPDFForTestWithChildObject(
+	fontObject := []byte("7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
+	data := formXObjectPDFForTestWithChildObjects(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 30 30] /Resources << /XObject << /Child 6 0 R >> >>",
-		[]byte("/Child Do"), child.Bytes())
+		[]byte("/Child Do"), child.Bytes(), fontObject)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
 	defer doc.Close()
