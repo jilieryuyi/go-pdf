@@ -1,3 +1,7 @@
+### Explicit image-mask error classification
+
+Referenced stencil-mask validation failures (including mismatched dimensions and invalid `/Decode` arrays) are surfaced as `ErrMalformedPDF`. Resource exhaustion remains `ErrResourceLimit`, unsupported codecs remain `ErrUnsupported`, and context cancellation is propagated without being reclassified. The helper enforces this contract itself so alternate call paths cannot leak untyped validation errors.
+
 ### Explicit stencil-mask stream filters and budgets
 
 Referenced one-bit `/Mask` image streams use the same supported content-filter pipeline as ordinary image streams. Encoded mask bytes are checked against `ImageXObjectOptions.MaxEncodedBytes`, and decoded sample storage is held under the document's `decoded_bytes` budget lease until alpha compositing completes. A mask that exceeds either bound must fail with a resource-limit error rather than bypassing the parent image's limits.
