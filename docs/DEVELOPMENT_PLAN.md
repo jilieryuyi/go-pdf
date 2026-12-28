@@ -1,3 +1,10 @@
+### 381. Match unfiltered decode allocation capacity to its byte lease
+
+- Replace append-based copying in the no-filter decode path with an exact-length allocation.
+- Preserve defensive-copy semantics and the `DecodeWithBudgetLease` ownership contract.
+- Add a regression that checks exact capacity, input isolation, reservation size, and explicit lease release.
+- Status: implementation, regression test, and architecture note committed; runtime Go verification remains pending in this remote editing session.
+
 ### 380. Fix RGBA retained capacity and Form budget compilation regressions
 
 - Compact oversized owned RGBA slices with an exact-length allocation rather than append growth, ensuring the retained capacity equals the pixel length.
