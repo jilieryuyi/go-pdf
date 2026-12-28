@@ -1,3 +1,7 @@
+### Randomized scan-bound regression
+
+A deterministic fixed-seed regression exercises 500 finite invertible affine transforms with varied image dimensions, tile positions, and tile sizes. For every tile pixel whose inverse-transformed center falls inside the source image, the test asserts that the conservative target-space scan rectangle includes that pixel. This supplements named rotation, shear, reflection, and scaling cases with repeatable combinations of affine parameters.
+
 ### Conservative scan-bound verification
 
 The image scan envelope is regression-checked against direct inverse sampling for fractional scaling and translation, rotation, shear, reflection, negative scaling, and combined affine transforms. The test asserts that every tile pixel whose inverse sample lies inside the image is included in the bounded scan range. Non-finite transformed corners are rejected before raster writes. A benchmark covers a small image placed inside a larger tile to make the avoided full-tile scan cost observable.
