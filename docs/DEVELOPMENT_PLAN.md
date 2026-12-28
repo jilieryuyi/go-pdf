@@ -1,3 +1,11 @@
+### 420. Decode explicit image-mask streams for image /Mask
+
+- Decode referenced /Mask image streams as one-bit /ImageMask true images and composite their paint coverage into the parent RGBA alpha channel.
+- Honor default /Decode [0 1] polarity (sample 0 paints; sample 1 is transparent) and explicit inverted /Decode [1 0].
+- Validate mask subtype, image-mask flag, bit depth, matching dimensions, filters, decoded sample length, encoded-byte and decoded-byte budgets, and context cancellation.
+- Add polarity/inversion and dimension-mismatch regression tests.
+- Status: implementation and tests committed; Go tests not executed in this environment.
+
 ### 419. Avoid traversing lower-priority /Mask references under /SMask
 
 - Exclude `/Mask` from the bounded metadata resolver input whenever an indirect `/SMask` is present; PDF precedence means the lower-priority entry must not be resolved, validated, or traversed.
