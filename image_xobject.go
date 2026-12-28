@@ -175,15 +175,8 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	if subtype, ok := stream.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return nil, wrapError(ErrUnsupported, "image-object", "DecodePageImageXObject", fmt.Errorf("XObject /%s is not a /Subtype /Image", resourceName))
 	}
-	// Color-key /Mask arrays are resolved and validated with the image metadata
-	// below. Explicit image-mask streams remain unsupported.
-	if rawMask, exists := stream.Dictionary["Mask"]; exists {
-		switch rawMask.(type) {
-		case syntax.Null, syntax.Array, syntax.Reference:
-		default:
-			return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("explicit image /Mask streams are not yet supported"))
-		}
-	}
+	// Resolve /Mask before classifying it: malformed scalar values must not be
+	// confused with valid-but-unimplemented explicit image-mask streams.
 	// An active /SMask takes precedence over /Mask. Otherwise resolve the
 	// latter below and distinguish an unsupported image-mask stream from an
 	// invalid value instead of reporting every non-array as malformed.
