@@ -221,6 +221,9 @@ func TestDecodePageImageXObjectExplicitMaskStreamFlateDecode(t *testing.T) {
 	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
 	if err != nil { t.Fatal(err) }
 	if got := decoded.Pixels[3]; got != 0 { t.Fatalf("Flate explicit mask alpha = %d, want 0", got) }
+	if used := doc.Budget().Used("decoded_bytes"); used != 0 {
+		t.Fatalf("decoded_bytes budget after successful explicit mask decode = %d, want 0", used)
+	}
 }
 
 func TestDecodePageImageXObjectExplicitMaskStreamEncodedBudget(t *testing.T) {
