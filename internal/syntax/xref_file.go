@@ -78,6 +78,7 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 			candidateErr = fmt.Errorf("startxref has no decimal offset")
 			continue
 		}
+		numEnd := pos
 		if pos < len(buf) && !isPDFWhitespace(buf[pos]) && !isPDFDelimiter(buf[pos]) {
 			candidateErr = fmt.Errorf("invalid byte after startxref offset")
 			continue
@@ -93,7 +94,7 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 			candidateErr = fmt.Errorf("startxref is not followed by %%EOF")
 			continue
 		}
-		offset, err := strconv.ParseUint(string(buf[numStart:pos]), 10, 64)
+		offset, err := strconv.ParseUint(string(buf[numStart:numEnd]), 10, 64)
 		if err != nil {
 			candidateErr = fmt.Errorf("invalid startxref offset: %w", err)
 			continue
