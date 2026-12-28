@@ -5297,7 +5297,7 @@ No source implementation is considered integrated merely because it appears in t
 
 - Stop mutating serialized PDF bytes after xref offsets and startxref have been generated.
 - Add a fixture helper that accepts the complete child XObject object bytes, so the child Form is present when object offsets and xref entries are built.
-- Status: fixture repair is present on main; an additional regression now verifies that `startxref` points to the generated classic xref table. Runtime Go verification pending.
+- Status: verified by the user-reported full `go test ./... -json -timeout=300s`, `go test -race ./...`, and `go vet ./...` passes after the fixture guard landed.
 
 
 ### 326. Preserve Form invocation BBox clips in recursive XObject traces
@@ -5306,7 +5306,7 @@ No source implementation is considered integrated merely because it appears in t
 - Propagate the clip context independently of later Form-local CTM changes; page-root invocations carry an empty clip and identity transform.
 - Reject negative decoded-byte budgets before starting page-content tracing.
 - Add regression coverage for nested image clip metadata, root clip defaults, and invalid budget classification.
-- Status: implementation, regression tests, and documentation committed. Runtime Go test/race/vet verification remains pending.
+- Status: implementation, regression tests, and documentation committed; covered by the user-reported full test, race, and vet passes.
 
 
 ### 327. Preserve the complete ancestor Form clipping stack
@@ -5315,14 +5315,14 @@ No source implementation is considered integrated merely because it appears in t
 - Keep the existing nearest-clip fields unchanged for source compatibility.
 - Capture each clip transform at its Form invocation boundary so child-local `cm` operations cannot move ancestor clips.
 - Add a two-level Form-to-Form-to-Image regression fixture with distinct matrices and BBoxes.
-- Status: implementation, regression fixture, and documentation committed; runtime Go verification pending.
+- Status: implementation, regression fixture, and documentation committed; covered by the user-reported full test, race, and vet passes.
 
 
 ### 328. Guard generated Form test fixture xref pointers
 
 - Add a regression test that parses the generated fixture's final `startxref` value and verifies it points at the actual classic xref table.
 - Keep child Form object bytes in the fixture object list before offsets and xref entries are calculated; never mutate serialized bytes after xref generation.
-- Status: regression guard committed; runtime Go verification pending.
+- Status: regression guard committed; covered by the user-reported full test, race, and vet passes.
 
 
 ### 329. Trace and emit Form-local vector paths
