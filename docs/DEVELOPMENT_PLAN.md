@@ -42417,7 +42417,7 @@ and accepted values on LZW streams.
 - Ensure a panic from the final decoded-byte release callback cannot leak the resolver's aggregate budget or retain a completed in-flight entry.
 - Make source-read reservation and release callbacks panic-safe so resolver-owned read slots and byte budgets are always returned.
 - Add regressions for producer panic with an attached waiter, decoded release panic, and source-read reserve/release callback panics.
-- Status: implementation, regression tests, and lifecycle documentation committed; Go 1.26 runtime verification pending.
+- Status: implementation, regression tests, and lifecycle documentation committed; full `go test ./... -json -timeout=300s` reported passing by the developer on 2026-12-28. Go 1.26 race/vet verification and hosted CI remain pending.
 
 
 ### 475. Verify source ReaderAt panic lease cleanup
@@ -42425,7 +42425,7 @@ and accepted values on LZW streams.
 - Add a ReaderAt implementation that panics during a reserved source read.
 - Verify the original panic remains observable and both resolver-owned aggregate read bytes and concurrent read slots are returned.
 - Cover the underlying I/O panic path in addition to the parent reservation and release callback panic paths from item 474.
-- Status: regression coverage committed; Go 1.26 runtime verification pending CI.
+- Status: implementation, regression tests, and lifecycle documentation committed; full `go test ./... -json -timeout=300s` reported passing by the developer on 2026-12-28. Go 1.26 race/vet verification and hosted CI remain pending.
 
 
 ### 476. Preserve ReaderAt panic when lease cleanup also panics
@@ -42433,4 +42433,11 @@ and accepted values on LZW streams.
 - Exercise a source `ReaderAt` panic together with a parent read-lease release callback panic.
 - Verify cleanup still returns the resolver-owned byte budget and read slot, while the original ReaderAt panic remains the panic observed by the caller.
 - This covers the panic-priority guarantee in the read-lease cleanup defer, not just the two failure modes independently.
-- Status: regression test committed; Go 1.26 runtime verification pending CI.
+- Status: implementation, regression tests, and lifecycle documentation committed; full `go test ./... -json -timeout=300s` reported passing by the developer on 2026-12-28. Go 1.26 race/vet verification and hosted CI remain pending.
+
+
+### 477. Verify concurrent duplicate decoded-stream lease releases
+
+- Invoke one decoded-stream consumer's idempotent release closure concurrently from multiple goroutines while a second consumer still owns its lease.
+- Verify the shared reference count is decremented exactly once, the aggregate reservation remains held for the second consumer, and the final release returns the budget to zero.
+- Status: regression test committed; run race-enabled verification after the change.
