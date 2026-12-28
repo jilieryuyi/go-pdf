@@ -50,35 +50,67 @@ type TrueTypeGlyph struct {
 // endpoint array. Composite expansion uses this preflight to charge the
 // tree-wide point budget before allocating decoded point/flag/coordinate slices.
 func trueTypeSimpleGlyphPointCount(sfnt *SFNT, loca *TrueTypeLoca, gid uint16, opts TrueTypeGlyphOptions) (pointCount int, composite bool, err error) {
-	if sfnt == nil || loca == nil { return 0, false, fmt.Errorf("TrueType glyph point preflight requires SFNT and loca") }
-	if opts.MaxGlyphBytes <= 0 { opts.MaxGlyphBytes = defaultTrueTypeMaxGlyphBytes }
-	if opts.MaxPoints <= 0 { opts.MaxPoints = defaultTrueTypeMaxPoints }
-	if opts.MaxContours <= 0 { opts.MaxContours = defaultTrueTypeMaxContours }
-	start, end, ok := loca.GlyphRange(gid)
-	if !ok { return 0, false, fmt.Errorf("TrueType glyph ID %d is out of range", gid) }
-	if start == end { return 0, false, nil }
-	length := int64(end-start)
-	if length < 10 || length > int64(opts.MaxGlyphBytes) { return 0, false, fmt.Errorf("TrueType glyph %d length %d is outside allowed range", gid, length) }
-	header, err := sfnt.ReadTableRange("glyf", int64(start), 10, int64(opts.MaxGlyphBytes))
-	if err != nil { return 0, false, fmt.Errorf("read TrueType glyph %d header: %w", gid, err) }
-	contours := int16(binary.BigEndian.Uint16(header[:2]))
-	if contours == -1 { return 0, true, nil }
-	if contours < 0 { return 0, false, fmt.Errorf("TrueType glyph %d has invalid contour count %d", gid, contours) }
-	if int(contours) > opts.MaxContours { return 0, false, fmt.Errorf("TrueType glyph %d contour count %d exceeds limit %d", gid, contours, opts.MaxContours) }
-	endpointBytes := int64(contours)*2
-	if endpointBytes > length-10 { return 0, false, fmt.Errorf("TrueType glyph %d contour endpoints are truncated", gid) }
-	if contours == 0 { return 0, false, nil }
-	endpoints, err := sfnt.ReadTableRange("glyf", int64(start)+10, endpointBytes, int64(opts.MaxGlyphBytes))
-	if err != nil { return 0, false, fmt.Errorf("read TrueType glyph %d contour endpoints: %w", gid, err) }
-	var previous uint16
-	for i:=0;i<int(contours);i++ {
-		endpoint:=binary.BigEndian.Uint16(endpoints[i*2:i*2+2])
-		if i>0 && endpoint<=previous { return 0,false,fmt.Errorf("TrueType glyph %d contour endpoints are not strictly increasing",gid) }
-		previous=endpoint
+	if sfnt == nil || loca == nil {
+		return 0, false, fmt.Errorf("TrueType glyph point preflight requires SFNT and loca")
 	}
-	pointCount=int(previous)+1
-	if pointCount>opts.MaxPoints { return 0,false,fmt.Errorf("TrueType glyph %d point count %d exceeds limit %d",gid,pointCount,opts.MaxPoints) }
-	return pointCount,false,nil
+	if opts.MaxGlyphBytes <= 0 {
+		opts.MaxGlyphBytes = defaultTrueTypeMaxGlyphBytes
+	}
+	if opts.MaxPoints <= 0 {
+		opts.MaxPoints = defaultTrueTypeMaxPoints
+	}
+	if opts.MaxContours <= 0 {
+		opts.MaxContours = defaultTrueTypeMaxContours
+	}
+	start, end, ok := loca.GlyphRange(gid)
+	if !ok {
+		return 0, false, fmt.Errorf("TrueType glyph ID %d is out of range", gid)
+	}
+	if start == end {
+		return 0, false, nil
+	}
+	length := int64(end - start)
+	if length < 10 || length > int64(opts.MaxGlyphBytes) {
+		return 0, false, fmt.Errorf("TrueType glyph %d length %d is outside allowed range", gid, length)
+	}
+	header, err := sfnt.ReadTableRange("glyf", int64(start), 10, int64(opts.MaxGlyphBytes))
+	if err != nil {
+		return 0, false, fmt.Errorf("read TrueType glyph %d header: %w", gid, err)
+	}
+	contours := int16(binary.BigEndian.Uint16(header[:2]))
+	if contours == -1 {
+		return 0, true, nil
+	}
+	if contours < 0 {
+		return 0, false, fmt.Errorf("TrueType glyph %d has invalid contour count %d", gid, contours)
+	}
+	if int(contours) > opts.MaxContours {
+		return 0, false, fmt.Errorf("TrueType glyph %d contour count %d exceeds limit %d", gid, contours, opts.MaxContours)
+	}
+	endpointBytes := int64(contours) * 2
+	if endpointBytes > length-10 {
+		return 0, false, fmt.Errorf("TrueType glyph %d contour endpoints are truncated", gid)
+	}
+	if contours == 0 {
+		return 0, false, nil
+	}
+	endpoints, err := sfnt.ReadTableRange("glyf", int64(start)+10, endpointBytes, int64(opts.MaxGlyphBytes))
+	if err != nil {
+		return 0, false, fmt.Errorf("read TrueType glyph %d contour endpoints: %w", gid, err)
+	}
+	var previous uint16
+	for i := 0; i < int(contours); i++ {
+		endpoint := binary.BigEndian.Uint16(endpoints[i*2 : i*2+2])
+		if i > 0 && endpoint <= previous {
+			return 0, false, fmt.Errorf("TrueType glyph %d contour endpoints are not strictly increasing", gid)
+		}
+		previous = endpoint
+	}
+	pointCount = int(previous) + 1
+	if pointCount > opts.MaxPoints {
+		return 0, false, fmt.Errorf("TrueType glyph %d point count %d exceeds limit %d", gid, pointCount, opts.MaxPoints)
+	}
+	return pointCount, false, nil
 }
 
 // ParseTrueTypeGlyph reads and decodes one simple glyph using the validated
