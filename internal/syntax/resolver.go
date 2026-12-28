@@ -364,6 +364,15 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	}
 	completed := false
 	defer func() {
+		if recovered := recover(); recovered != nil {
+			// Preserve a panic from the reservation callback or ReaderAt even
+			// if the parent's release callback also panics during cleanup.
+			func() {
+				defer func() { _ = recover() }()
+				release()
+			}()
+			panic(recovered)
+		}
 		if !completed { release() }
 	}()
 	if r.opts.ReserveReadBytes != nil {
