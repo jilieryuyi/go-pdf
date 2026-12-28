@@ -367,8 +367,8 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		defer delete(visited, ref)
 		objectCount++
 		if objectCount > maxObjects { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects)) }
-		usedDecoded += int64(form.DecodedBytes)
-		if usedDecoded > maxDecoded { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded)) }
+		usedDecoded, err = consumeFormDecodedByteBudget(usedDecoded, int64(form.DecodedBytes), maxDecoded, "BuildPageFormPathDisplayList")
+		if err != nil { return err }
 
 		paths, err := form.tracePathsWithClips(caller, inherited, opts.MaxGraphicsStateDepth)
 		if err != nil { return err }

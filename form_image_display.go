@@ -94,7 +94,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		}
 		visited[ref] = true
 		defer delete(visited, ref)
-		usedDecoded, err = consumeFormDecodedByteBudget(usedDecoded, int64(form.DecodedBytes), maxDecoded)
+		usedDecoded, err = consumeFormDecodedByteBudget(usedDecoded, int64(form.DecodedBytes), maxDecoded, "BuildPageFormImageDisplayList")
 		if err != nil {
 			return err
 		}
@@ -375,12 +375,12 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 
 // consumeFormDecodedByteBudget adds one Form stream's decoded size to the
 // traversal-wide budget without allowing signed overflow to bypass the limit.
-func consumeFormDecodedByteBudget(used, added, limit int64) (int64, error) {
+func consumeFormDecodedByteBudget(used, added, limit int64, operation string) (int64, error) {
 	if used < 0 || added < 0 || limit < 0 {
-		return used, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("decoded-byte counts and limit cannot be negative"))
+		return used, wrapError(ErrInvalidInput, "display", operation, fmt.Errorf("decoded-byte counts and limit cannot be negative"))
 	}
 	if used > limit || added > limit-used {
-		return used, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exceeds decoded-byte budget %d", limit))
+		return used, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("Form tree exceeds decoded-byte budget %d", limit))
 	}
 	return used + added, nil
 }

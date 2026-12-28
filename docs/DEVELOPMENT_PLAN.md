@@ -1,3 +1,10 @@
+### 395. Unify overflow-safe decoded-byte accounting across Form builders
+
+- Route recursive image, path, and text Form decoded-byte charges through one subtraction-based checked accumulator.
+- Preserve builder-specific error operation names while rejecting negative sizes, exhausted limits, and signed integer overflow before updating traversal totals.
+- Add exact-limit, overflow, and negative-charge regression coverage.
+- Status: implementation and regression updates committed; local Go runtime verification remains pending in this environment.
+
 ### 394. Fix Form clip tracker compile regression
 
 - Remove the unused initial segment-count binding while retaining the initial clipping geometry budget validation.

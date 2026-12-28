@@ -273,6 +273,19 @@ func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *test
 }
 
 
+func TestConsumeFormDecodedByteBudgetChecksOverflowAndOperation(t *testing.T) {
+	maxInt64 := int64(^uint64(0) >> 1)
+	if got, err := consumeFormDecodedByteBudget(60, 4, 64, "BuildPageFormTextDisplayList"); err != nil || got != 64 {
+		t.Fatalf("exact decoded-byte budget = %d, %v; want 64, nil", got, err)
+	}
+	if _, err := consumeFormDecodedByteBudget(maxInt64-2, 5, maxInt64, "BuildPageFormTextDisplayList"); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("overflowing decoded-byte charge error = %v, want ErrResourceLimit", err)
+	}
+	if _, err := consumeFormDecodedByteBudget(0, -1, 64, "BuildPageFormTextDisplayList"); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative decoded-byte charge error = %v, want ErrInvalidInput", err)
+	}
+}
+
 func TestDisplayListFromPathsWithinGeometryBudgetBoundsAggregate(t *testing.T) {
 	triangle := PathPaint{
 		Fill: true,

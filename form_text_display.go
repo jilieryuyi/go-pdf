@@ -70,9 +70,9 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 		if objectCount > maxObjects {
 			return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects))
 		}
-		usedDecoded += int64(form.DecodedBytes)
-		if usedDecoded > maxDecoded {
-			return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded))
+		usedDecoded, err = consumeFormDecodedByteBudget(usedDecoded, int64(form.DecodedBytes), maxDecoded, "BuildPageFormTextDisplayList")
+		if err != nil {
+			return err
 		}
 
 		paths, err := form.tracePathsWithClips(caller, inherited, opts.Content.MaxGraphicsStateDepth)
