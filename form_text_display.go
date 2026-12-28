@@ -88,8 +88,10 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 		inheritedDisplayClips, err := displayClipRegionsFromPathClips(inherited, 0.1, availableClipSegments)
 		if err != nil { return err }
 		workingClipSegments := displayClipRegionsSegmentCount(inheritedDisplayClips)
-		activeWorkingClipSegments, err = consumeFormTextClipSnapshotBudget(usedGlyphSegments, usedClipSegments, activeWorkingClipSegments, workingClipSegments, clipBudget)
-		if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree working clip snapshots exceed segment budget %d: %w", clipBudget, err)) }
+		if _, err := consumeFormTextClipSnapshotBudget(usedGlyphSegments, usedClipSegments, activeWorkingClipSegments, workingClipSegments, clipBudget); err != nil {
+			return wrapError(ErrResourceLimit, "display", "BuildPageFormTextDisplayList", fmt.Errorf("Form tree working clip snapshots exceed segment budget %d: %w", clipBudget, err))
+		}
+		activeWorkingClipSegments += workingClipSegments
 		defer func() { activeWorkingClipSegments -= workingClipSegments }()
 		// BuildFormTextDisplayList resolves fonts through Document methods
 		// that acquire the read lock themselves. Drop this traversal's read
