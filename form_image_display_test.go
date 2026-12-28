@@ -3,7 +3,8 @@ package pdf
 import (
 	"bytes"
 	"context"
-	"fmt"\n\t"strings"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/display"
