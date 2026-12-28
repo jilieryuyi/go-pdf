@@ -123,9 +123,9 @@ func TestParseXRefStreamRejectsTrailingFlateBytes(t *testing.T) {
 		t.Fatal(err)
 	}
 	encoded := append(append([]byte(nil), compressed.Bytes()...), []byte("TAIL")...)
-	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\\n", len(encoded)))
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\n", len(encoded)))
 	src = append(src, encoded...)
-	src = append(src, []byte("\\nendstream endobj")...)
+	src = append(src, []byte("\nendstream endobj")...)
 	_, err := ParseXRefStream(src, XRefOptions{})
 	if err == nil || !strings.Contains(err.Error(), "trailing bytes after FlateDecode") {
 		t.Fatalf("parse error = %v, want trailing FlateDecode bytes error", err)
@@ -143,9 +143,9 @@ func TestParseXRefStreamRejectsCorruptFlateChecksum(t *testing.T) {
 	}
 	encoded := append([]byte(nil), compressed.Bytes()...)
 	encoded[len(encoded)-1] ^= 0xff
-	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\\n", len(encoded)))
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\n", len(encoded)))
 	src = append(src, encoded...)
-	src = append(src, []byte("\\nendstream endobj")...)
+	src = append(src, []byte("\nendstream endobj")...)
 	if _, err := ParseXRefStream(src, XRefOptions{}); err == nil || !strings.Contains(err.Error(), "decode xref stream") {
 		t.Fatalf("parse error = %v, want Flate checksum/decode error", err)
 	}
