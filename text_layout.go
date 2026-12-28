@@ -89,10 +89,15 @@ func (d *Document) TraceFormText(form *FormXObject, callerCTM geometry.Matrix, o
 	if !finiteMatrix(initialCTM) {
 		return nil, wrapError(ErrMalformedPDF, "text", "TraceFormText", fmt.Errorf("caller and Form matrix composition overflows"))
 	}
-	return d.traceTextOperations(form.Operations, opts, initialCTM,
+	graphicsEvents, err := traceFormGraphicsState(form.Operations, initialCTM, opts.Content.MaxGraphicsStateDepth)
+	if err != nil { return nil, err }
+	events, err := d.traceTextOperations(form.Operations, opts, initialCTM,
 		func(name string) (*font.Type0FontResource, error) { return d.FormType0Font(form, name, opts.Font) },
 		func(name string) (*font.SimpleFontResource, error) { return d.FormSimpleFont(form, name, opts.SimpleFont) },
-		nil, "TraceFormText")
+		graphicsEvents, "TraceFormText")
+	if err != nil { return nil, err }
+	attachTextGlyphGraphicsState(events, graphicsEvents)
+	return events, nil
 }
 
 func (d *Document) traceTextOperations(operations []ContentOperation, opts PageTextOptions, initialCTM geometry.Matrix,
