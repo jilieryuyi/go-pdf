@@ -795,6 +795,9 @@ func TestDecodedObjectStreamConcurrentUsersShareReservation(t *testing.T) {
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if used != 8 { t.Fatalf("reserved bytes = %d, want one reservation of 8", used) }
 	releaseFirst()
+	// A release lease may be invoked defensively more than once. It must not
+	// consume the reference owned by the second user.
+	releaseFirst()
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	used = resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
