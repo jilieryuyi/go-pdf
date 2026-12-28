@@ -1,3 +1,10 @@
+### 461. Normalize Object Stream limits at every resolver call site
+
+- Centralize ObjectStreamOptions construction so metadata preflight and member parsing cannot receive zero limits from a partially initialized resolver.
+- Preserve configured positive limits and apply the documented defaults only to unset/non-positive values.
+- Add a direct zero-value regression for the resolver's Object Stream option builder.
+- Status: implementation, regression test, and architecture documentation committed; Go runtime verification pending.
+
 ### 460. Prevent canceled Object Stream producers from poisoning live waiters
 
 - Distinguish producer-context cancellation from ordinary decode and external-budget failures.
