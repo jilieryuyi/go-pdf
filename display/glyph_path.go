@@ -217,7 +217,7 @@ func flattenGlyphQuadratic(start, control, end geometry.Point, tolerance float64
 		stack = stack[:last]
 		if glyphControlDistance(curve.start, curve.control, curve.end) <= tolerance {
 			if len(points) >= budget {
-				return nil, fmt.Errorf("glyph outline segment budget exceeded: %w", ErrGlyphSegmentLimit)
+				return nil, ErrGlyphSegmentLimit
 			}
 			points = append(points, curve.end)
 			continue
