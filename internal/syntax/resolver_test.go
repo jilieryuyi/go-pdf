@@ -2173,3 +2173,17 @@ func TestObjectResolverRejectsSelfReferentialObjectStreamWithoutDeadlock(t *test
 		t.Fatal("self-referential object stream resolution deadlocked")
 	}
 }
+
+
+func TestObjectResolverRejectsCompressedEntryWithStoredGeneration(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefCompressed, Generation: 1, ObjectStream: 8, ObjectStreamIndex: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7, Generation: 0}); err == nil || !strings.Contains(err.Error(), "compressed entries must store generation zero") {
+		t.Fatalf("compressed entry generation error = %v, want explicit malformed-XRef rejection", err)
+	}
+}
