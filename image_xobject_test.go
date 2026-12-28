@@ -205,7 +205,7 @@ func TestDecodePageImageXObjectExplicitMaskStreamAppliesBinaryCoverage(t *testin
 }
 
 func TestDecodePageImageXObjectExplicitMaskStreamRejectsDimensionMismatch(t *testing.T) {
-	maskStream := []byte("5 0 obj\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 2 /Height 1 /BitsPerComponent 1 /Length 1 >>\nstream\n\\x00\nendstream\nendobj\n")
+	maskStream := []byte("5 0 obj\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 2 /Height 1 /BitsPerComponent 1 /Length 1 >>\nstream\n\x00\nendstream\nendobj\n")
 	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 5 0 R", []byte{0x12, 0x80, 0xf0}, maskStream)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
