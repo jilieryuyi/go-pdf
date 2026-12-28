@@ -1973,6 +1973,6 @@ emission into the combined path/image/text PaintOrder are not yet implemented.
 
 Page-invoked Form XObjects contribute glyph commands to the page combined DisplayList. The emitter reuses the Form-local text interpreter and glyph-outline pipeline, roots each command's hierarchical paint key at the page Do offset, and retains the Form's BBox/text clipping when page-level clip state is replayed. The display-space combined builder attaches the checked page transform after Form glyph geometry has been placed in page user space.
 
-This integration currently covers directly invoked Forms. Text inside nested child Forms still requires recursive traversal with the child's effective resource scope and inherited caller clipping.
+Nested Form text is expanded recursively using each Form's effective resource scope. Local text and child Do events are merged by hierarchical source offsets; ancestor BBox/path clips are carried into child glyph commands, while each child contributes its own BBox and local text clips. Traversal observes cycle, depth, object-count, decoded-byte, and cancellation limits.
 
 
