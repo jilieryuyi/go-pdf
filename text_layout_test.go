@@ -338,3 +338,25 @@ func TestTraceFormTextNilDocumentPreservesNilFormValidation(t *testing.T) {
 		t.Fatalf("nil Form error = %v, want ErrInvalidInput", err)
 	}
 }
+
+
+func TestFormSnapshotTracingAndDocumentBoundTextTracingAfterClose(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] >>", []byte("q /Im1 Do Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	form, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+	if err := doc.Close(); err != nil { t.Fatal(err) }
+
+	invocations, err := form.TraceInvocations(geometry.Identity(), 0)
+	if err != nil { t.Fatalf("detached Form snapshot tracing after Close: %v", err) }
+	if len(invocations) != 1 || invocations[0].ResourceName != "Im1" {
+		t.Fatalf("snapshot invocations = %+v, want one /Im1 invocation", invocations)
+	}
+	if _, err := doc.TraceFormText(form, geometry.Identity(), PageTextOptions{}); !IsCode(err, ErrClosed) {
+		t.Fatalf("TraceFormText after Close error = %v, want ErrClosed", err)
+	}
+	if _, err := doc.FormSimpleFont(form, "F1", PageSimpleFontOptions{}); !IsCode(err, ErrClosed) {
+		t.Fatalf("FormSimpleFont after Close error = %v, want ErrClosed", err)
+	}
+}

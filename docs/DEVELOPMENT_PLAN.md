@@ -1,3 +1,12 @@
+### 439. Define Form snapshot lifetime and harden simple-font receivers
+
+- Add nil-Document validation to page- and Form-scoped simple-font APIs, including Context variants.
+- Verify detached Form invocation tracing remains usable after the owning Document closes.
+- Verify Form text tracing and Form simple-font resource lookup return ErrClosed after Close.
+- Document the distinction between detached operation snapshots and Document-bound resource resolution.
+- Status: implementation, regression tests, architecture note, and plan entry committed; runtime Go verification is pending in a Go-enabled checkout.
+
+
 ### 438. Reject nil Document in text and graphics trace APIs
 
 - Add direct nil-receiver guards to page text, Form text, and page graphics-state tracing.

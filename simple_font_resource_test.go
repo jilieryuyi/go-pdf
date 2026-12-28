@@ -454,3 +454,21 @@ func TestDocumentFormSimpleFontInheritsCallerResourcesWhenResourcesOmitted(t *te
 		t.Fatalf("inherited Form font = %+v, want InheritedSans width 640", resource)
 	}
 }
+
+
+func TestSimpleFontAPIsRejectNilDocument(t *testing.T) {
+	var doc *Document
+	form := &FormXObject{}
+	if _, err := doc.PageSimpleFont(0, "F1", PageSimpleFontOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("PageSimpleFont error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.PageSimpleFontContext(context.Background(), 0, "F1", PageSimpleFontOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("PageSimpleFontContext error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.FormSimpleFont(form, "F1", PageSimpleFontOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("FormSimpleFont error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.FormSimpleFontContext(context.Background(), form, "F1", PageSimpleFontOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("FormSimpleFontContext error = %v, want ErrInvalidInput", err)
+	}
+}

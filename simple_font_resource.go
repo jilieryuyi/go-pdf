@@ -35,6 +35,9 @@ func (d *Document) PageSimpleFontContext(ctx context.Context, pageIndex int, res
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "font", "PageSimpleFont", fmt.Errorf("nil context"))
 	}
+	if d == nil {
+		return nil, nilDocumentError("font", "PageSimpleFont")
+	}
 	if resourceName == "" {
 		return nil, wrapError(ErrInvalidInput, "font", "PageSimpleFont", fmt.Errorf("font resource name is empty"))
 	}
@@ -196,6 +199,7 @@ func (d *Document) FormSimpleFont(form *FormXObject, resourceName string, opts P
 // FormSimpleFontContext is the cancellable Form-scoped font resolver.
 func (d *Document) FormSimpleFontContext(ctx context.Context, form *FormXObject, resourceName string, opts PageSimpleFontOptions) (*font.SimpleFontResource, error) {
 	if ctx == nil { return nil, wrapError(ErrInvalidInput, "font", "FormSimpleFont", fmt.Errorf("nil context")) }
+	if d == nil { return nil, nilDocumentError("font", "FormSimpleFont") }
 	if form == nil { return nil, wrapError(ErrInvalidInput, "font", "FormSimpleFont", fmt.Errorf("nil Form XObject")) }
 	if resourceName == "" { return nil, wrapError(ErrInvalidInput, "font", "FormSimpleFont", fmt.Errorf("font resource name is empty")) }
 	releaseTask, err := d.budget.AcquireTask(ctx)

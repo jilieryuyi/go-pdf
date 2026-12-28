@@ -2454,3 +2454,11 @@ Page text tracing, Form text tracing, and page graphics-state tracing reject nil
 Document receivers at their public entry points. Form-null validation remains
 first in Form text tracing; valid Form arguments with a nil receiver return the
 standard structured ErrInvalidInput instead of a misleading ownership error.
+
+### Form snapshot and document-bound resource lifetimes
+
+A parsed Form retains an immutable-by-convention operation snapshot that can be
+used by the standalone Form invocation tracer after its owner Document closes.
+Operations that resolve Form-local font resources remain Document-bound and
+must return ErrClosed after Close. Page and Form simple-font lookup now also
+reject nil Document receivers before accessing the task budget or lock.
