@@ -255,7 +255,7 @@ func rebuildSimpleFontPDFWithText() []byte {
 
 
 func TestTraceFormTextUsesFormFontScopeAndCallerTransform(t *testing.T) {
-	fontObject := []byte("6 0 obj\\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\\nendobj\\n")
+	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >>",
 		[]byte("BT /FForm 10 Tf 1 0 0 1 3 4 Tm (A) Tj ET"),
