@@ -1,3 +1,11 @@
+### 455. Enforce Hybrid XRef namespace consistency
+
+- Require the classic trailer and its /XRefStm stream to declare the same /Size.
+- Reject supplemental entries outside the classic trailer's effective object-number namespace before merging.
+- Preserve classic-table precedence and allow the supplement to fill missing entries.
+- Add mismatched-size rejection and matching-size positive regression tests.
+- Status: implementation, regression tests, and architecture documentation committed; runtime Go verification pending.
+
 ### 454. Bound classic XRef table entries by trailer /Size
 
 - Validate a supplied classic trailer /Size as a non-negative integer within the supported object-number range.

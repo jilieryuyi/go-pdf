@@ -129,6 +129,20 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			if err != nil {
 				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
 			}
+			// A hybrid-reference revision has one object-number namespace.
+			// The classic trailer and its supplemental stream must therefore
+			// agree on /Size; otherwise the supplement could introduce entries
+			// outside the namespace advertised by the effective trailer.
+			classicSize, classicHasSize := table.Trailer["Size"].(Number)
+			streamSize, streamHasSize := supplement.Trailer["Size"].(Number)
+			if !classicHasSize || !streamHasSize || classicSize != streamSize {
+				return XRefTable{}, fmt.Errorf("hybrid /XRefStm /Size does not match classic trailer /Size")
+			}
+			for objectNumber := range supplement.Entries {
+				if uint64(objectNumber) >= uint64(classicSize) {
+					return XRefTable{}, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, uint64(classicSize))
+				}
+			}
 			for objectNumber, entry := range supplement.Entries {
 				if _, exists := table.Entries[objectNumber]; !exists {
 					table.Entries[objectNumber] = entry

@@ -136,3 +136,42 @@ func TestParseHybridXRefRequiresDirectStreamSupplement(t *testing.T) {
 		t.Fatal("expected non-stream /XRefStm target to be rejected")
 	}
 }
+
+
+func TestParseHybridXRefRejectsMismatchedSize(t *testing.T) {
+	prefix := []byte("xref\n0 1\n0000000000 65535 f\n")
+	placeholder := "trailer << /Size 1 /XRefStm 0000000000 >>\n"
+	offset := len(prefix) + len(placeholder)
+	trailer := fmt.Sprintf("trailer << /Size 1 /XRefStm %010d >>\n", offset)
+	data := append(append([]byte(nil), prefix...), []byte(trailer)...)
+	// The supplement declares a larger namespace and includes object 1,
+	// which is outside the classic trailer's /Size 1 namespace.
+	records := []byte{1, 0, 0, 0, 42, 0, 0}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	if _, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{}); err == nil {
+		t.Fatal("expected hybrid /Size mismatch to be rejected")
+	}
+}
+
+func TestParseHybridXRefAcceptsMatchingSize(t *testing.T) {
+	prefix := []byte("xref\n0 1\n0000000000 65535 f\n")
+	placeholder := "trailer << /Size 2 /XRefStm 0000000000 >>\n"
+	offset := len(prefix) + len(placeholder)
+	trailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", offset)
+	data := append(append([]byte(nil), prefix...), []byte(trailer)...)
+	records := []byte{1, 0, 0, 0, 42, 0, 0}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	got, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entry, ok := got.Entries[1]; !ok || entry.Kind != XRefInUse || entry.Offset != 42 {
+		t.Fatalf("supplement entry = %#v, present=%v", entry, ok)
+	}
+}

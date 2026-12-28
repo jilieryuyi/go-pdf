@@ -2603,3 +2603,12 @@ strictly below that declared namespace bound. A malformed, fractional, negative,
 or oversized /Size is rejected, as is any table entry at or beyond /Size. The
 low-level table parser keeps /Size optional for compatibility with callers that
 intentionally parse partial table fragments.
+
+
+## Hybrid XRef namespace consistency
+
+A classic trailer and its /XRefStm supplement describe the same revision and
+must declare an identical /Size. Before merging supplemental entries, the
+parser checks that both sizes are present and equal and that every supplemental
+object number is below that shared bound. Classic table entries retain
+precedence for duplicate object numbers; the supplement fills missing entries.
