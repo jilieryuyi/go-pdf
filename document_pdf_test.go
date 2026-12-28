@@ -818,3 +818,44 @@ func TestOpenPDFFailureAfterResolverCreationIsMalformed(t *testing.T) {
 		t.Fatalf("OpenPDF error = %v, want ErrMalformedPDF", err)
 	}
 }
+
+func TestDecodePageContentsReleasesDecodedStreamLeaseAfterAggregation(t *testing.T) {
+	objects := []string{
+		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\nendobj\n",
+		"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n",
+		"4 0 obj\n<< /Length 3 >>\nstream\nabc\nendstream\nendobj\n",
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.WriteString(object)
+	}
+	xrefOffset := data.Len()
+	data.WriteString(fmt.Sprintf("xref\n0 %d\n", len(offsets)))
+	data.WriteString("0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		data.WriteString(fmt.Sprintf("%010d 00000 n \n", offsets[i]))
+	}
+	data.WriteString(fmt.Sprintf("trailer\n<< /Size %d /Root 1 0 R >>\n", len(offsets)))
+	data.WriteString(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefOffset))
+
+	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	got, err := doc.DecodePageContents(0, 16)
+	if err != nil {
+		t.Fatalf("DecodePageContents: %v", err)
+	}
+	if string(got) != "abc" {
+		t.Fatalf("decoded page contents = %q, want abc", got)
+	}
+	if used := doc.Budget().Used("decoded_bytes"); used != 0 {
+		t.Fatalf("decoded-byte budget after aggregation = %d, want 0", used)
+	}
+}
