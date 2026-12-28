@@ -2,11 +2,11 @@ package content
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
-
-	"strings")
+)
 
 func TestParseContentOperations(t *testing.T) {
 	operations, err := Parse([]byte("q 1 0 0 1 12 34 cm /F1 12 Tf (hello) Tj Q"), Options{})
