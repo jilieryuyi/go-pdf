@@ -5250,3 +5250,12 @@ No source implementation is considered integrated merely because it appears in t
 - Expose a stable sentinel for the unfiltered-stream budget path and map it to the public `ErrResourceLimit` classification.
 - Add decoder-level and Form XObject regression coverage.
 - Status: sentinel, public error classification, and focused regression tests committed; runtime Go verification pending.
+
+
+### 320. Retain Form resource scopes and share XObject lookup
+
+- Keep the resolved Form /Resources dictionary private on the parsed Form snapshot, including inherited page resources when /Resources is absent.
+- Extract named /XObject lookup into a scope-based resolver used by page Form parsing and future nested traversal.
+- Validate missing categories, invalid category types, missing names, and non-reference entries.
+- Add regression coverage proving Form-local lookup does not leak page-only XObjects when the Form defines its own resource scope.
+- Status: implementation, focused resource-scope tests, and architecture documentation committed; runtime Go verification pending.

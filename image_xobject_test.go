@@ -9,6 +9,7 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/internal/font"
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
 func imageXObjectPDFForTest(dictionary string, payload []byte) []byte {
@@ -379,6 +380,47 @@ func TestParsePageFormXObjectRejectsInvalidBBoxAndSubtype(t *testing.T) {
 			defer doc.Close()
 			_, err = doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
 			if err == nil { t.Fatal("expected Form parsing error") }
+		})
+	}
+}
+
+
+func TestParsePageFormXObjectRetainsScopedResourcesForChildLookup(t *testing.T) {
+	data := formXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Inner 6 0 R >> >>",
+		[]byte("/Inner Do"),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	form, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+	ref, err := resolveFormXObjectReference(doc.pdfState.objects, form.resources, "Inner")
+	if err != nil { t.Fatal(err) }
+	if ref.ObjectNumber != 6 {
+		t.Fatalf("Form-local /Inner reference = %d, want object 6", ref.ObjectNumber)
+	}
+	if _, err := resolveFormXObjectReference(doc.pdfState.objects, form.resources, "PageImage"); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("lookup outside Form's own resources = %v, want invalid input", err)
+	}
+}
+
+func TestResolveFormXObjectReferenceRejectsInvalidResourceEntries(t *testing.T) {
+	tests := []struct {
+		name string
+		resources syntax.Dictionary
+		want ErrorCode
+	}{
+		{name: "missing category", resources: syntax.Dictionary{}, want: ErrMalformedPDF},
+		{name: "wrong category type", resources: syntax.Dictionary{"XObject": syntax.Name("bad")}, want: ErrMalformedPDF},
+		{name: "missing name", resources: syntax.Dictionary{"XObject": syntax.Dictionary{}}, want: ErrInvalidInput},
+		{name: "direct object", resources: syntax.Dictionary{"XObject": syntax.Dictionary{"Inner": syntax.Name("not a reference")}}, want: ErrMalformedPDF},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := resolveFormXObjectReference(nil, tt.resources, "Inner")
+			if !IsCode(err, tt.want) { t.Fatalf("lookup error = %v, want %s", err, tt.want) }
 		})
 	}
 }

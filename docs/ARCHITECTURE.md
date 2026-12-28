@@ -1795,3 +1795,14 @@ unfiltered stream exceeds its decoded-output ceiling. The document layer maps
 that condition to `ErrResourceLimit`, rather than classifying a valid but
 oversized stream as malformed PDF input. This preserves the distinction
 between invalid syntax and caller-imposed resource ceilings.
+
+
+### Form-local resource scope retention
+
+A parsed Form snapshot retains its resolved resource dictionary privately. The
+shared XObject-name resolver reads the /XObject category from the supplied
+scope and validates that named entries are indirect references. Page-level
+Form parsing uses the same resolver, and tests establish that a Form with its
+own /Resources cannot accidentally resolve a sibling that exists only in the
+page resource dictionary. This is the resource-scope foundation for recursive
+Form expansion; nested decoding and DisplayList emission remain future work.

@@ -18,6 +18,10 @@ type FormXObject struct {
 	Operations []ContentOperation
 	ResourceNames PageResourceNames
 	DecodedBytes int
+
+	// resources is the resolved resource scope used by this Form. It remains
+	// private so callers cannot mutate the document's parsed resource graph.
+	resources syntax.Dictionary
 }
 
 // ParsePageFormXObject parses a named Form XObject using the page's inherited
@@ -64,21 +68,9 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 		return nil, wrapError(ErrInvalidInput, "form", "ParsePageFormXObject", fmt.Errorf("page index %d out of range", pageIndex))
 	}
 	pageResources := d.pdfState.pageResources[pageIndex]
-	categoryObject, err := resolvePDFValue(d.pdfState.objects, pageResources["XObject"])
+	ref, err := resolveFormXObjectReference(d.pdfState.objects, pageResources, resourceName)
 	if err != nil {
-		return nil, classifyOpenPDFParseError("form-resources", "ParsePageFormXObject", err)
-	}
-	category, ok := categoryObject.(syntax.Dictionary)
-	if !ok {
-		return nil, wrapError(ErrMalformedPDF, "form-resources", "ParsePageFormXObject", fmt.Errorf("/XObject resources must be a dictionary"))
-	}
-	raw, ok := category[resourceName]
-	if !ok {
-		return nil, wrapError(ErrInvalidInput, "form", "ParsePageFormXObject", fmt.Errorf("XObject resource /%s does not exist", resourceName))
-	}
-	ref, ok := raw.(syntax.Reference)
-	if !ok {
-		return nil, wrapError(ErrMalformedPDF, "form-resources", "ParsePageFormXObject", fmt.Errorf("XObject /%s must be an indirect stream reference", resourceName))
+		return nil, err
 	}
 	indirect, err := d.pdfState.objects.ResolveContext(ctx, ref)
 	if err != nil {
@@ -190,6 +182,7 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 		Matrix: matrix,
 		ResourceNames: resourceNames,
 		DecodedBytes: len(decoded),
+		resources: resources,
 		Operations: make([]ContentOperation, 0, len(operations)),
 	}
 	for _, operation := range operations {
@@ -217,4 +210,35 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 		return nil, err
 	}
 	return out, nil
+}
+
+
+// resolveFormXObjectReference resolves a named XObject in a resource scope.
+// It is shared by page-level parsing and subsequent Form-local traversal so
+// nested Forms use their own /Resources rather than accidentally falling back
+// to the page dictionary.
+func resolveFormXObjectReference(objects *syntax.ObjectResolver, resources syntax.Dictionary, resourceName string) (syntax.Reference, error) {
+	if resourceName == "" {
+		return syntax.Reference{}, wrapError(ErrInvalidInput, "form-resources", "resolveFormXObjectReference", fmt.Errorf("XObject resource name is empty"))
+	}
+	if resources == nil {
+		return syntax.Reference{}, wrapError(ErrMalformedPDF, "form-resources", "resolveFormXObjectReference", fmt.Errorf("resource scope is nil"))
+	}
+	categoryObject, err := resolvePDFValue(objects, resources["XObject"])
+	if err != nil {
+		return syntax.Reference{}, classifyOpenPDFParseError("form-resources", "resolveFormXObjectReference", err)
+	}
+	category, ok := categoryObject.(syntax.Dictionary)
+	if !ok {
+		return syntax.Reference{}, wrapError(ErrMalformedPDF, "form-resources", "resolveFormXObjectReference", fmt.Errorf("/XObject resources must be a dictionary"))
+	}
+	raw, ok := category[resourceName]
+	if !ok {
+		return syntax.Reference{}, wrapError(ErrInvalidInput, "form-resources", "resolveFormXObjectReference", fmt.Errorf("XObject resource /%s does not exist", resourceName))
+	}
+	ref, ok := raw.(syntax.Reference)
+	if !ok {
+		return syntax.Reference{}, wrapError(ErrMalformedPDF, "form-resources", "resolveFormXObjectReference", fmt.Errorf("XObject /%s must be an indirect stream reference", resourceName))
+	}
+	return ref, nil
 }
