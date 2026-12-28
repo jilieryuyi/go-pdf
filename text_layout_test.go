@@ -258,7 +258,7 @@ func TestTraceFormTextUsesFormFontScopeAndCallerTransform(t *testing.T) {
 	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
 	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >>",
-		[]byte("BT /FForm 10 Tf 1 0 0 1 3 4 Tm (A) Tj ET"),
+		[]byte("2 w 1 J 2 j 4 M [2 3] 1 d BT /FForm 10 Tf 1 0 0 1 3 4 Tm (A) Tj ET"),
 		fontObject,
 	)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
@@ -282,8 +282,9 @@ func TestTraceFormTextUsesFormFontScopeAndCallerTransform(t *testing.T) {
 	if got.CTM != caller || got.DeviceOrigin != (geometry.Point{X: 16, Y: 32}) {
 		t.Fatalf("Form glyph transform = CTM %#v device origin %#v", got.CTM, got.DeviceOrigin)
 	}
-	if got.StrokeWidth != 1 || got.MiterLimit != 10 {
-		t.Fatalf("Form glyph default graphics state = width %v miter %v", got.StrokeWidth, got.MiterLimit)
+	if got.StrokeWidth != 2 || got.LineCap != 1 || got.LineJoin != 2 || got.MiterLimit != 4 ||
+		got.DashPhase != 1 || len(got.DashPattern) != 2 || got.DashPattern[0] != 2 || got.DashPattern[1] != 3 {
+		t.Fatalf("Form glyph graphics state = width %v cap %d join %d miter %v dash %v/%v", got.StrokeWidth, got.LineCap, got.LineJoin, got.MiterLimit, got.DashPattern, got.DashPhase)
 	}
 }
 
