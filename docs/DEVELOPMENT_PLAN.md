@@ -1,3 +1,13 @@
+### 441. Release object-resolver resources when OpenPDF validation fails
+
+- Keep the resolver locally owned until the parsed PDF state is published.
+- Close its cache and budget leases on every failure after resolver construction, including malformed Catalog and page-tree input.
+- Add a regression for a malformed Catalog reached after resolver creation.
+- Document the ownership transfer and cleanup boundary.
+- Status: implementation, regression test, and architecture documentation committed; runtime Go verification remains pending a working Go 1.26 toolchain.
+
+
+
 ### 440. Verify Close ordering for queued simple-font resolution
 
 - Saturate a one-slot Document task budget and queue a page simple-font lookup.
