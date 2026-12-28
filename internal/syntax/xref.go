@@ -40,13 +40,25 @@ type XRefOptions struct {
 	MaxEntries int
 }
 
+const maxXRefStreamEncodedBytes = (64 << 20) + (64 << 10)
+
+// normalizeXRefParserOptions keeps XRef stream input bounded before the
+// indirect-object parser copies its declared stream payload. The extra 64 KiB
+// accommodates normal DEFLATE framing overhead at the maximum decoded budget.
+func normalizeXRefParserOptions(opts ParserOptions) ParserOptions {
+	if opts.MaxStreamBytes <= 0 || opts.MaxStreamBytes > maxXRefStreamEncodedBytes {
+		opts.MaxStreamBytes = maxXRefStreamEncodedBytes
+	}
+	return opts
+}
+
 // ParseXRefStream parses an indirect /Type /XRef stream object. It supports
 // direct /Length, no filter or one /FlateDecode filter, and Predictor 1.
 func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 	if opts.MaxEntries <= 0 {
 		opts.MaxEntries = 2_000_000
 	}
-	obj, err := ParseIndirectObjectPrefix(data, opts.Parser)
+	obj, err := ParseIndirectObjectPrefix(data, normalizeXRefParserOptions(opts.Parser))
 	if err != nil {
 		return XRefTable{}, fmt.Errorf("parse xref stream: %w", err)
 	}
