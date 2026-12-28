@@ -2225,3 +2225,13 @@ visible path commands. Clip geometry is flattened under the caller's segment
 budget and flattening errors are propagated rather than silently dropping a
 clip. Form-local clip stacks remain precomputed by recursive Form traversal and
 are not replayed as page-level state.
+
+
+### Combined DisplayList clipping replay call contract
+
+The page clipping replay helper receives both the page path trace and explicit
+limits for graphics-state depth and flattened clip segments. All callers,
+including standalone text DisplayList construction and focused unit tests, pass
+these arguments explicitly. Tests that model page clipping supply a
+`PathPaint` clip event rather than relying on a visible path command to mutate
+clip state; clip-only paths are not necessarily emitted as paint commands.
