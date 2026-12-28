@@ -221,10 +221,10 @@ func TestParseEnforcesOperandLimitBeforeConstructingNextOperand(t *testing.T) {
 		{name: "number", input: "1 2 Tj"},
 		{name: "boolean", input: "true false Tj"},
 		{name: "null", input: "null null Tj"},
-		{name: "nested array", input: "[1 2] Tj"},
+		{name: "operand after nested array", input: "[1] 2 Tj"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Parse([]byte(tc.input), Options{MaxOperands: 1, MaxObjects: 1})
+			_, err := Parse([]byte(tc.input), Options{MaxOperands: 1, MaxObjects: 100})
 			if err == nil {
 				t.Fatalf("Parse(%q) succeeded beyond MaxOperands=1", tc.input)
 			}
