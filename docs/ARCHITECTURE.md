@@ -2519,3 +2519,12 @@ of the caller's original content-stream input for decoded names or strings, so
 this removes a redundant allocation and copy without retaining an alias to the
 caller's input buffer. The parser must treat each decoded token payload as
 transferred ownership after conversion.
+
+### Content operation operand-slice ownership
+
+When an operator completes, the parser transfers its accumulated operand slice
+directly into the resulting Operation rather than copying every element into
+a second slice. The parser drops its reference to that backing array before
+collecting operands for the next operation. This avoids the per-operation
+slice copy while ensuring later appends cannot overwrite operands retained by
+earlier operations. Operand-free operations retain a nil operand slice.
