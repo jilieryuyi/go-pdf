@@ -396,7 +396,7 @@ func parseXRefUint32Token(tok Token) (uint64, error) {
 }
 
 func parseXRefUint64Token(tok Token) (uint64, error) {
-	if tok.Kind != TokenNumber || containsByte(tok.Raw, '.') || len(tok.Raw) == 0 || tok.Raw[0] == '-' || tok.Raw[0] == '+' {
+	if tok.Kind != TokenNumber || containsByte(tok.Raw, '.') || len(tok.Raw) == 0 || tok.Raw[0] == '-' {
 		return 0, fmt.Errorf("expected an unsigned integer token")
 	}
 	value, err := strconv.ParseUint(string(tok.Raw), 10, 64)
