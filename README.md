@@ -607,3 +607,12 @@ Form `/Matrix` composed once, while the transformed Form `/BBox` remains an
 active clip across graphics-state saves and restores. A path-only Form
 DisplayList builder is available; nested XObjects, text, and page-level
 recursive DisplayList integration remain separate unfinished work.
+
+
+### Recursive Form path display list
+
+A cancellable page-level API can recursively emit vector paths from nested
+Form XObjects in hierarchical operator order and preserve ancestor Form
+`/BBox` clipping. This is currently path-only: text, Image XObjects, and
+ordinary ancestor path-clip propagation across nested `Do` calls remain
+outside this API.
