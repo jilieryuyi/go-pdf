@@ -15,7 +15,7 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
-func imageXObjectPDFForTest(dictionary string, payload []byte) []byte {
+func imageXObjectPDFForTest(dictionary string, payload []byte, extraObjects ...[]byte) []byte {
 	objects := [][]byte{
 		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
 		[]byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 10 10] /Resources << /XObject << /Im1 4 0 R >> >> >>\nendobj\n"),
@@ -26,6 +26,7 @@ func imageXObjectPDFForTest(dictionary string, payload []byte) []byte {
 	stream.Write(payload)
 	stream.WriteString("\nendstream\nendobj\n")
 	objects = append(objects, stream.Bytes())
+	objects = append(objects, extraObjects...)
 
 	var data bytes.Buffer
 	data.WriteString("%PDF-1.7\n")
@@ -774,5 +775,38 @@ func TestDecodePageImageXObjectColorKeyMaskKeepsNonmatchingPixels(t *testing.T) 
 	if err != nil { t.Fatal(err) }
 	if decoded.Pixels[3] != 255 {
 		t.Fatalf("nonmatching pixel alpha = %d, want 255", decoded.Pixels[3])
+	}
+}
+
+
+func TestDecodePageImageXObjectSoftMaskAlpha(t *testing.T) {
+	maskPayload := []byte{0x40}
+	maskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(maskStream, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length %d >>\nstream\n", len(maskPayload))
+	maskStream.Write(maskPayload)
+	maskStream.WriteString("\nendstream\nendobj\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 5 0 R", []byte{0x12, 0x80, 0xf0}, maskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(decoded.Pixels, []byte{0x12, 0x80, 0xf0, 0x40}) {
+		t.Fatalf("soft-masked pixels = %v, want alpha 64", decoded.Pixels)
+	}
+}
+
+func TestDecodePageImageXObjectSoftMaskRejectsDimensionMismatch(t *testing.T) {
+	maskPayload := []byte{0x80, 0x80}
+	maskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(maskStream, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length %d >>\nstream\n", len(maskPayload))
+	maskStream.Write(maskPayload)
+	maskStream.WriteString("\nendstream\nendobj\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 5 0 R", []byte{0x12, 0x80, 0xf0}, maskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); err == nil {
+		t.Fatal("expected /SMask dimension mismatch error")
 	}
 }
