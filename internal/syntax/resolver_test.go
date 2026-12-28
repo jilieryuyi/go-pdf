@@ -1366,6 +1366,8 @@ func TestObjectResolverCloseDuringInflightResolveReleasesReservation(t *testing.
 func TestObjectResolverCacheReservationCallbacksCanReenter(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	var resolver *ObjectResolver
+	var releaseResolveErr error
+	var releaseCloseErr error
 	var err error
 	resolver, err = NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		1: {Kind: XRefInUse, Offset: 0},
@@ -1374,6 +1376,10 @@ func TestObjectResolverCacheReservationCallbacksCanReenter(t *testing.T) {
 			_ = resolver.CachedObjects()
 			return func() {
 				_ = resolver.CachedBytes()
+				// Close detaches the cache and marks the resolver closed before
+				// invoking release callbacks. Re-entry must not hold up Close.
+				_, releaseResolveErr = resolver.Resolve(Reference{ObjectNumber: 1})
+				releaseCloseErr = resolver.Close()
 			}, nil
 		},
 	})
@@ -1402,6 +1408,15 @@ func TestObjectResolverCacheReservationCallbacksCanReenter(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("Close deadlocked in cache release callback")
+	}
+	if !errors.Is(releaseResolveErr, ErrObjectResolverClosed) {
+		t.Fatalf("Resolve from release callback error = %v, want ErrObjectResolverClosed", releaseResolveErr)
+	}
+	if releaseCloseErr != nil {
+		t.Fatalf("Close from release callback: %v", releaseCloseErr)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache repopulated by release callback: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
 	}
 }
 
