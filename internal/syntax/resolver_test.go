@@ -830,6 +830,76 @@ func TestNewObjectResolverStillRejectsExplicitSmallAggregateDecodedBudget(t *tes
 }
 
 
+func TestDecodedObjectStreamCanceledProducerDoesNotPoisonWaiter(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes: 8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+	})
+	if err != nil { t.Fatal(err) }
+	if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil { t.Fatal(err) }
+	key := Reference{ObjectNumber: 13}
+	stream := Stream{Data: []byte("payload")}
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	type result struct { data []byte; release func(); err error }
+	producer := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		producer <- result{data: data, release: release, err: acquireErr}
+	}()
+	deadline := time.Now().Add(time.Second)
+	var original *decodedObjectStreamCall
+	for {
+		resolver.mu.Lock()
+		original = resolver.decodedObjectStreams[key]
+		resolver.mu.Unlock()
+		if original != nil { break }
+		if time.Now().After(deadline) { t.Fatal("producer did not publish in-flight call") }
+		time.Sleep(time.Millisecond)
+	}
+	waiter := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		waiter <- result{data: data, release: release, err: acquireErr}
+	}()
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := original.refs
+		resolver.mu.Unlock()
+		if refs == 2 { break }
+		if time.Now().After(deadline) { t.Fatal("waiter did not join canceled producer") }
+		time.Sleep(time.Millisecond)
+	}
+	cancelProducer()
+	deadline = time.Now().Add(time.Second)
+	var retryCall *decodedObjectStreamCall
+	for {
+		resolver.mu.Lock()
+		retryCall = resolver.decodedObjectStreams[key]
+		resolver.mu.Unlock()
+		if retryCall != nil && retryCall != original { break }
+		if time.Now().After(deadline) { t.Fatal("waiter did not retry after producer cancellation") }
+		time.Sleep(time.Millisecond)
+	}
+	resolver.decodedObjectStreamBudget.release(8)
+	producerResult := <-producer
+	if !errors.Is(producerResult.err, context.Canceled) {
+		t.Fatalf("producer error = %v, want context.Canceled", producerResult.err)
+	}
+	waiterResult := <-waiter
+	if waiterResult.err != nil {
+		t.Fatalf("uncanceled waiter inherited producer cancellation: %v", waiterResult.err)
+	}
+	if string(waiterResult.data) != "payload" {
+		t.Fatalf("waiter payload = %q, want payload", waiterResult.data)
+	}
+	waiterResult.release()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 { t.Fatalf("decoded budget after retry = %d, want 0", used) }
+}
+
 func TestDecodedObjectStreamCanceledWaiterDoesNotReleaseProducerReservation(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes: 8,
