@@ -1870,3 +1870,20 @@ This API is deliberately path-only. Image XObjects and text are omitted.
 Clipping paths created by ordinary path operators in an ancestor Form are not
 yet propagated through nested `Do` calls, and the builder does not replace
 the page's combined path/text/image DisplayList.
+
+
+### Form paths in the page Combined DisplayList
+
+The page Combined DisplayList builders now include recursively expanded Form
+vector paths alongside the existing page path, text, and image commands.
+Commands from a Form subtree carry the root page-level `Do` byte offset for
+cross-stream ordering; stable append order preserves the internal order of
+parent and nested Form commands because child-stream offsets are not comparable
+to page-stream offsets. The display-space builder applies the page's
+user-to-display transform to those Form path commands.
+
+When page clipping state is replayed over the combined list, the Form's already
+captured BBox and Form-local clip regions are retained and intersected with
+the page-level clip stack. This integration remains path-only for Form
+contents: nested Form images and text are not yet emitted, and ordinary
+ancestor Form path clips are not yet propagated through nested `Do` calls.
