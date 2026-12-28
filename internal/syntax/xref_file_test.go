@@ -315,3 +315,40 @@ func TestParseXRefChainFollowsPrevFromXRefStream(t *testing.T) {
 		t.Fatalf("merged xref offset = %d, want newest stream offset %d", got.Offset, streamOffset)
 	}
 }
+
+
+func TestClassicXRefRequiresReservedObjectZero(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		entry string
+	}{
+		{name: "in-use", entry: "0000000000 00000 n"},
+		{name: "free generation below maximum", entry: "0000000000 00000 f"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := []byte("xref\\n0 1\\n" + tc.entry + "\\ntrailer << /Size 1 >>\\n")
+			if _, err := ParseXRefTable(data, XRefOptions{}); err == nil || !strings.Contains(err.Error(), "object 0") {
+				t.Fatalf("object zero validation error = %v, want reserved-object rejection", err)
+			}
+		})
+	}
+}
+
+func TestXRefStreamRequiresReservedObjectZero(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		record []byte
+	}{
+		{name: "in-use", record: []byte{1, 0, 0, 0, 0, 0, 0}},
+		{name: "free generation below maximum", record: []byte{0, 0, 0, 0, 0, 0, 0}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stream := fmt.Sprintf("0 0 obj\\n<< /Type /XRef /Size 1 /W [1 4 2] /Length %d >>\\nstream\\n", len(tc.record))
+			data := append([]byte(stream), tc.record...)
+			data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+			if _, err := ParseXRefStream(data, XRefOptions{}); err == nil || !strings.Contains(err.Error(), "object 0") {
+				t.Fatalf("object zero validation error = %v, want reserved-object rejection", err)
+			}
+		})
+	}
+}
