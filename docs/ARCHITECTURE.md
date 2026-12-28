@@ -2253,3 +2253,6 @@ future traversal changes cannot silently weaken cancellation handling.
 
 
 TrueType composite expansion preflights each simple glyph's point count from its bounded header and contour-endpoint prefix before decoding point flags, coordinate deltas, or allocating decoded point arrays. The tree-wide MaxTotalPoints allowance is checked against this count in both integer and precise expansion paths; full glyph parsing still performs all structural and coordinate validation after the preflight succeeds.
+
+
+Composite TrueType expansion transforms child points directly into the parent result slice after checking the child's point count against the remaining per-glyph allowance. Integer and precise paths avoid component-sized transformed and placed scratch slices; point attachment computes its translation from the selected child point before appending. The legacy placement helpers remain available for isolated validation and compatibility tests.
