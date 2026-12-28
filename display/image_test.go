@@ -2,6 +2,7 @@ package display
 
 import (
 	"bytes"
+	"math"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -268,4 +269,54 @@ func TestRasterizeImageRGBAWithClipsAdvancesAffineSamplesAcrossRows(t *testing.T
 	if !bytes.Equal(dst, want) {
 		t.Fatalf("affine clipped pixels = %v, want %v", dst, want)
 	}
+}
+
+
+func TestRasterizeImageRGBARestrictsWorkToTransformedImageBounds(t *testing.T) {
+	image, err := NewRGBAImage(2, 1, []byte{
+		255, 0, 0, 255,
+		0, 255, 0, 255,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("disjoint image leaves tile unchanged", func(t *testing.T) {
+		dst := bytes.Repeat([]byte{7, 8, 9, 10}, 16)
+		before := append([]byte(nil), dst...)
+		if err := RasterizeImageRGBA(dst, image, geometry.Matrix{A: 1, D: 1, E: 1000}, Tile{Width: 4, Height: 4}); err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(dst, before) {
+			t.Fatalf("disjoint image changed destination: got %v want %v", dst, before)
+		}
+	})
+
+	t.Run("rotated image matches direct inverse sampling", func(t *testing.T) {
+		transform := geometry.Matrix{A: 0, B: 1, C: -1, D: 0, E: 2, F: 0}
+		tile := Tile{Width: 3, Height: 3}
+		dst := bytes.Repeat([]byte{11, 12, 13, 14}, tile.Width*tile.Height)
+		want := append([]byte(nil), dst...)
+		inverse, ok := transform.Inverse()
+		if !ok {
+			t.Fatal("test transform is not invertible")
+		}
+		for y := 0; y < tile.Height; y++ {
+			for x := 0; x < tile.Width; x++ {
+				source := inverse.Transform(geometry.Point{X: float64(x) + 0.5, Y: float64(y) + 0.5})
+				if source.X < 0 || source.Y < 0 || source.X >= float64(image.width) || source.Y >= float64(image.height) {
+					continue
+				}
+				sx, sy := int(math.Floor(source.X)), int(math.Floor(source.Y))
+				offset := (y*tile.Width + x) * 4
+				compositePixelOver(want[offset:offset+4], image.pixels[(sy*image.width+sx)*4:(sy*image.width+sx+1)*4])
+			}
+		}
+		if err := RasterizeImageRGBA(dst, image, transform, tile); err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(dst, want) {
+			t.Fatalf("rotated raster = %v, want direct inverse result %v", dst, want)
+		}
+	})
 }
