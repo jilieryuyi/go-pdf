@@ -104,6 +104,14 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 	activeClips := cloneClipRegions(initialClips)
 	strokeStyle := StrokeStyle{Width: 1, MiterLimit: 10}
 	segments := make([]PathSegment, 0)
+	appendSegments := func(op ContentOperation, additions ...PathSegment) error {
+		if len(additions) > pathClipTrackerGeometryBudget-retainedGeometrySegments ||
+			len(segments) > pathClipTrackerGeometryBudget-retainedGeometrySegments-len(additions) {
+			return wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("in-progress path geometry exceeds budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
+		}
+		segments = append(segments, additions...)
+		return nil
+	}
 	var current, subpath geometry.Point
 	hasCurrent, hasSubpath := false, false
 	pendingClip, pendingEvenOdd := false, false
@@ -170,13 +178,13 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 			if err:=requireNumbers(op,nums,2);err!=nil{return nil,err}
 			p:=ctm.Transform(geometry.Point{X:nums[0],Y:nums[1]})
 			if !finitePoint(p){return nil,pathError(op,"transformed point is not finite")}
-			segments=append(segments,PathSegment{Kind:PathMove,Points:[3]geometry.Point{p}})
+			if err := appendSegments(op, PathSegment{Kind: PathMove, Points: [3]geometry.Point{p}}); err != nil { return nil, err }
 			current,subpath=p,p;hasCurrent,hasSubpath=true,true
 		case "l":
 			if err:=requireNumbers(op,nums,2);err!=nil{return nil,err}
 			if !hasCurrent{return nil,pathError(op,"l requires a current point")}
 			p:=ctm.Transform(geometry.Point{X:nums[0],Y:nums[1]});if !finitePoint(p){return nil,pathError(op,"transformed point is not finite")}
-			segments=append(segments,PathSegment{Kind:PathLine,Points:[3]geometry.Point{p}});current=p
+			if err := appendSegments(op, PathSegment{Kind: PathLine, Points: [3]geometry.Point{p}}); err != nil { return nil, err };current=p
 		case "c","v","y":
 			count:=6;if op.Name!="c"{count=4}
 			if err:=requireNumbers(op,nums,count);err!=nil{return nil,err}
@@ -191,24 +199,24 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 				p1=ctm.Transform(geometry.Point{X:nums[0],Y:nums[1]});p3=ctm.Transform(geometry.Point{X:nums[2],Y:nums[3]});p2=p3
 			}
 			if !finitePoint(p1)||!finitePoint(p2)||!finitePoint(p3){return nil,pathError(op,"transformed curve point is not finite")}
-			segments=append(segments,PathSegment{Kind:PathCurve,Points:[3]geometry.Point{p1,p2,p3}});current=p3
+			if err := appendSegments(op, PathSegment{Kind: PathCurve, Points: [3]geometry.Point{p1,p2,p3}}); err != nil { return nil, err };current=p3
 		case "h":
 			if len(nums)!=0{return nil,pathError(op,"h must not have operands")}
 			if !hasSubpath{return nil,pathError(op,"h requires an open subpath")}
-			segments=append(segments,PathSegment{Kind:PathClose});current=subpath;hasCurrent=true
+			if err := appendSegments(op, PathSegment{Kind: PathClose}); err != nil { return nil, err };current=subpath;hasCurrent=true
 		case "re":
 			if err:=requireNumbers(op,nums,4);err!=nil{return nil,err}
 			x,y,w,h:=nums[0],nums[1],nums[2],nums[3]
 			p0:=ctm.Transform(geometry.Point{X:x,Y:y});p1:=ctm.Transform(geometry.Point{X:x+w,Y:y});p2:=ctm.Transform(geometry.Point{X:x+w,Y:y+h});p3:=ctm.Transform(geometry.Point{X:x,Y:y+h})
 			if !finitePoint(p0)||!finitePoint(p1)||!finitePoint(p2)||!finitePoint(p3){return nil,pathError(op,"transformed rectangle is not finite")}
-			segments=append(segments,PathSegment{Kind:PathMove,Points:[3]geometry.Point{p0}},PathSegment{Kind:PathLine,Points:[3]geometry.Point{p1}},PathSegment{Kind:PathLine,Points:[3]geometry.Point{p2}},PathSegment{Kind:PathLine,Points:[3]geometry.Point{p3}},PathSegment{Kind:PathClose})
+			if err := appendSegments(op, PathSegment{Kind: PathMove, Points: [3]geometry.Point{p0}}, PathSegment{Kind: PathLine, Points: [3]geometry.Point{p1}}, PathSegment{Kind: PathLine, Points: [3]geometry.Point{p2}}, PathSegment{Kind: PathLine, Points: [3]geometry.Point{p3}}, PathSegment{Kind: PathClose}); err != nil { return nil, err }
 			current,subpath=p0,p0;hasCurrent,hasSubpath=true,true
 		case "W","W*":
 			if len(nums)!=0{return nil,pathError(op,op.Name+" must not have operands")}
 			pendingClip=true;pendingEvenOdd=op.Name=="W*"
 		case "S","s","f","F","f*","B","B*","b","b*","n":
 			if len(nums)!=0{return nil,pathError(op,op.Name+" must not have operands")}
-			if op.Name=="s"||op.Name=="b"||op.Name=="b*"{if !hasSubpath{return nil,pathError(op,"close-paint operator requires a subpath")};segments=append(segments,PathSegment{Kind:PathClose});current=subpath}
+			if op.Name=="s"||op.Name=="b"||op.Name=="b*"{if !hasSubpath{return nil,pathError(op,"close-paint operator requires a subpath")};if err := appendSegments(op, PathSegment{Kind: PathClose}); err != nil { return nil, err };current=subpath}
 			stroke:=op.Name=="S"||op.Name=="s"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			fill:=op.Name=="f"||op.Name=="F"||op.Name=="f*"||op.Name=="B"||op.Name=="B*"||op.Name=="b"||op.Name=="b*"
 			evenOdd:=op.Name=="f*"||op.Name=="B*"||op.Name=="b*"

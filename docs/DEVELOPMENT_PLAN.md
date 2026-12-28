@@ -1,3 +1,10 @@
+### 406. Bound in-progress path construction geometry
+
+- Enforce the shared geometry ceiling before appending each path segment, including curves, rectangles, and implicit close segments.
+- Prevent a single unpainted path from growing without limit before the paint-time retained-geometry check.
+- Add a regression that exceeds the in-progress path limit without emitting a paint operator.
+- Status: implementation and regression committed; Go runtime tests remain blocked by missing compiler cache artifacts in the reported Windows environment.
+
 ### 405. Bound retained path paint geometry, not only clip snapshots
 
 - Include initial owned clips, each retained PathPaint segment copy, cumulative clip snapshots, and active clip copies in one geometry ceiling.

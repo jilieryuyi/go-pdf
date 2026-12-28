@@ -360,6 +360,19 @@ func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
 }
 
 
+func TestTracePathOperationsBoundsInProgressPathGeometry(t *testing.T) {
+	operations := make([]ContentOperation, pathClipTrackerGeometryBudget+1)
+	for i := range operations {
+		operations[i] = ContentOperation{Name: "m", Operands: []ContentOperand{
+			{Kind: ContentNumber, Number: float64(i)},
+			{Kind: ContentNumber, Number: 0},
+		}, Offset: i}
+	}
+	if _, err := tracePathOperationsWithState(operations, 8, geometry.Identity(), nil); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("in-progress path geometry error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestTracePathOperationsBoundsRetainedPaintPathGeometry(t *testing.T) {
 	operations := make([]ContentOperation, 0, 3*(pathClipTrackerGeometryBudget/2))
 	for i := 0; i < pathClipTrackerGeometryBudget/2+1; i++ {
