@@ -216,6 +216,13 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 		default:
 			return IndirectObject{}, fmt.Errorf("stream keyword must be followed by EOL at byte %d", next.End)
 		}
+		// Check the source window before converting the PDF number to int.
+		// float64(MaxInt) rounds up on 64-bit platforms, so a direct int
+		// conversion at that boundary can wrap to a negative value.
+		maxInt := int(^uint(0) >> 1)
+		if lengthNumber >= float64(maxInt) || lengthNumber > float64(len(data)-dataStart) {
+			return IndirectObject{}, fmt.Errorf("stream data truncated at byte %d", dataStart)
+		}
 		length := int(lengthNumber)
 		if length > len(data)-dataStart { return IndirectObject{}, fmt.Errorf("stream data truncated at byte %d", dataStart) }
 		dataEnd := dataStart + length

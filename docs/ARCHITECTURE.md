@@ -2572,3 +2572,12 @@ of a literal string, including its opening and closing parentheses, escaped
 bytes, octal digits, and line-continuation bytes. The closing delimiter is
 checked before returning the decoded payload so empty strings and strings
 that cross the limit only at the final delimiter cannot bypass the bound.
+
+
+### Stream length integer-conversion boundary
+
+Indirect stream parsing validates the declared /Length against the available source
+window and the platform's representable int range before converting the parsed
+PDF number. This avoids a float64-to-int wrap at the 64-bit MaxInt rounding
+boundary, which could otherwise produce a negative slice length. A regression uses
+the exact 2^63 boundary with the largest configurable stream limit.

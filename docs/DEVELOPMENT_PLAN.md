@@ -1,3 +1,10 @@
+### 451. Reject Stream lengths that cannot be represented safely as int
+
+- Validate declared stream length against the remaining source window and the platform int boundary before conversion.
+- Prevent float64(MaxInt) rounding at the 64-bit boundary from wrapping to a negative slice length.
+- Add a regression using the exact 2^63 length and the largest configured stream limit.
+- Status: implementation, regression test, and architecture documentation committed; runtime Go verification pending.
+
 ### 450. Correct nested-array operand-budget regression coverage
 
 - Distinguish the top-level operand count from the per-array element count.
