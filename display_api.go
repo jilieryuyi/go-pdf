@@ -383,11 +383,20 @@ func (d *Document) BuildPageTextDisplayListForDisplay(pageIndex int, opts PageTe
 }
 
 func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix) (*display.List, error) {
+	events, err := d.TracePageText(pageIndex, opts)
+	if err != nil { return nil, err }
+	operations, err := d.ParsePageContents(pageIndex, opts.Content)
+	if err != nil { return nil, err }
+	return d.buildTextDisplayList(events, opts, expansion, maxSegments, pageTransform, operations,
+		func(name string) (*font.Type0FontResource, error) { return d.PageType0Font(pageIndex, name, opts.Font) },
+		func(name string) (*font.SimpleFontResource, error) { return d.PageSimpleFont(pageIndex, name, opts.SimpleFont) })
+}
+
+func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix, operations []ContentOperation,
+	type0Font func(string) (*font.Type0FontResource, error), simpleFont func(string) (*font.SimpleFontResource, error)) (*display.List, error) {
 	if maxSegments < 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildPageTextDisplayList", fmt.Errorf("maximum glyph segment count cannot be negative")) }
 	if maxSegments == 0 { maxSegments = 1 << 20 }
 	if !finiteMatrix(pageTransform) { return nil, wrapError(ErrInvalidInput, "display", "BuildPageTextDisplayList", fmt.Errorf("page transform must be finite")) }
-	events, err := d.TracePageText(pageIndex, opts)
-	if err != nil { return nil, err }
 	list := &display.List{Commands: make([]display.Command, 0, len(events))}
 	resources := make(map[string]*font.Type0FontResource)
 	simpleResources := make(map[string]*font.SimpleFontResource)
@@ -419,7 +428,7 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		if event.HasSimpleGlyph {
 			simple := simpleResources[event.FontResource]
 			if simple == nil {
-				simple, err = d.PageSimpleFont(pageIndex, event.FontResource, opts.SimpleFont)
+				simple, err = simpleFont(event.FontResource)
 				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d simple font /%s: %w", eventIndex, event.FontResource, err)) }
 				simpleResources[event.FontResource] = simple
 			}
@@ -440,7 +449,7 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 		} else {
 			resource := resources[event.FontResource]
 			if resource == nil {
-				resource, err = d.PageType0Font(pageIndex, event.FontResource, opts.Font)
+				resource, err = type0Font(event.FontResource)
 				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d font /%s: %w", eventIndex, event.FontResource, err)) }
 				resources[event.FontResource] = resource
 			}
@@ -512,12 +521,27 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 			hasTextClipBounds = false
 		}
 	}
-	operations, err := d.ParsePageContents(pageIndex, opts.Content)
-	if err != nil { return nil, err }
 	if err := applyCombinedClipState(list.Commands, operations, opts.Content.MaxGraphicsStateDepth); err != nil { return nil, err }
 	return list, nil
 }
 
+
+// BuildFormTextDisplayList resolves embedded TrueType outlines for text in a
+// Form XObject. Glyph geometry is emitted in the caller's user-space coordinate
+// system; the Form matrix and caller CTM are baked into each glyph exactly once.
+func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometry.Matrix, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int) (*display.List, error) {
+	if form == nil {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildFormTextDisplayList", fmt.Errorf("nil Form XObject"))
+	}
+	if !finiteMatrix(callerCTM) {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildFormTextDisplayList", fmt.Errorf("caller transform must be finite"))
+	}
+	events, err := d.TraceFormText(form, callerCTM, opts)
+	if err != nil { return nil, err }
+	return d.buildTextDisplayList(events, opts, expansion, maxSegments, geometry.Identity(), form.Operations,
+		func(name string) (*font.Type0FontResource, error) { return d.FormType0Font(form, name, opts.Font) },
+		func(name string) (*font.SimpleFontResource, error) { return d.FormSimpleFont(form, name, opts.SimpleFont) })
+}
 
 // displayContourSegmentCount counts explicit edges and the implicit close
 // edge for each flattened text glyph contour.
