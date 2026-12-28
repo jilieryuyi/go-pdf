@@ -5854,3 +5854,11 @@ and accepted values on LZW streams.
 - Keep the assertion that the page clip is prepended before the preserved Form-local clip, including independent point-origin checks for both regions.
 - The latest CI run for the previous commit passed the other clipping regressions on Windows and Linux; this assertion correction addresses the sole remaining CI failure.
 - Status: regression assertion and plan update committed; CI verification pending.
+
+
+### 392. Run the Go race detector in continuous integration
+
+- Add a Linux-only CI step for `go test -race ./... -timeout=60s` after the normal cross-platform test step.
+- Keep Windows validation on the ordinary test suite; the race-detector step is explicitly scoped to Ubuntu.
+- This makes race regressions observable on the exact committed `main` revision rather than relying only on developer-local output.
+- Status: CI workflow and development plan updated; validation pending.
