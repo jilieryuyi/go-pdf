@@ -42748,3 +42748,21 @@ and accepted values on LZW streams.
 - Add a hybrid-reference regression where a supplemental-only type-1 entry points beyond the end of the PDF file.
 - Verify the shared active-entry file-offset validator runs after classic/supplement merging and rejects the invalid supplemental offset, while free-list links and compressed-object member fields remain outside byte-offset validation.
 - Status: regression test and development-plan entry committed; developer-reported `gofmt`, targeted test, syntax package tests, full `go test ./... -count=1 -timeout=300s`, and `go test -race ./... -timeout=300s` all passed on 2026-12-29.
+
+
+### 509. Validate startxref token boundaries across bounded tail windows
+
+- When the final `startxref` marker begins at byte zero of the bounded tail buffer, inspect the preceding source byte if the buffer does not begin at the start of the PDF file.
+- Reject a marker whose preceding byte is not PDF whitespace; preserve valid markers preceded by whitespace and markers at the actual beginning of the file.
+- Add regressions for both sides of the tail-window boundary and for a short ReaderAt read of the preceding byte.
+- Development handoff requirement: after every code commit, report the exact next test command directly in the conversation so the user can run the next verification step.
+- Status: implementation, regression tests, and handoff rule staged on a review branch; Go 1.26 runtime verification pending.
+
+
+### 510. Validate the complete startxref line prefix across tail-window boundaries
+
+- A single whitespace byte immediately before a bounded tail window does not prove that the entire line prefix is whitespace; earlier bytes on that line may still embed the keyword in another token.
+- Scan backward in bounded chunks until CR/LF or the beginning of the file, rejecting non-whitespace prefixes and conservatively rejecting prefixes that exceed the scan budget.
+- Add a regression with a non-whitespace byte followed by whitespace immediately before a window beginning at startxref.
+- Preserve the development handoff requirement: after each code commit, report the exact next test command directly in the conversation.
+- Status: implementation, regression test, and plan entry committed to the review branch; Go runtime verification pending.
