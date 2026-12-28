@@ -1,3 +1,11 @@
+### 416. Classify indirect explicit image-mask streams correctly
+
+- Resolve the image dictionary's indirect `/Mask` value and distinguish an actual image-mask stream from a malformed non-stream value.
+- Return `ErrUnsupported` for a valid explicit mask stream while preserving `ErrMalformedPDF` for a dangling or wrong-type reference.
+- Preserve PDF precedence: an active `/SMask` supersedes `/Mask`, so an otherwise unsupported explicit `/Mask` stream is not decoded or applied in that case.
+- Add end-to-end tests for an indirect `/Mask` stream and a reference to a non-stream object.
+- Status: implementation and regression tests committed; runtime verification is blocked by the local Go SDK missing `src/internal/runtime/gc` as reported by the user.
+
 ### 415. Honor image soft-mask precedence over color-key masks
 
 - When a valid image XObject `/SMask` stream is present, it overrides the image dictionary's `/Mask` color-key mask; do not apply color-key alpha first and then overwrite it.
