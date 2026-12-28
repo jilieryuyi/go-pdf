@@ -3,6 +3,7 @@ package display
 import (
 	"bytes"
 	"math"
+	"math/rand"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -386,6 +387,53 @@ func BenchmarkRasterizeSmallImageInLargeTile(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		if err := RasterizeImageRGBA(dst, image, transform, tile); err != nil {
 			b.Fatal(err)
+		}
+	}
+}
+
+
+func TestImageTileSampleBoundsRandomizedAffineCoverage(t *testing.T) {
+	rng := rand.New(rand.NewSource(20261228))
+	for iteration := 0; iteration < 500; iteration++ {
+		imageWidth, imageHeight := 1+rng.Intn(12), 1+rng.Intn(12)
+		image := &RGBAImage{width: imageWidth, height: imageHeight}
+		a := rng.Float64()*4 - 2
+		b := rng.Float64()*4 - 2
+		c := rng.Float64()*4 - 2
+		d := rng.Float64()*4 - 2
+		// Keep the determinant away from zero so inverse sampling is stable.
+		if math.Abs(a*d-b*c) < 0.2 {
+			d += 1.5
+		}
+		transform := geometry.Matrix{
+			A: a, B: b, C: c, D: d,
+			E: rng.Float64()*80 - 40,
+			F: rng.Float64()*80 - 40,
+		}
+		tile := Tile{
+			X: rng.Intn(31), Y: rng.Intn(31),
+			Width: 1 + rng.Intn(24), Height: 1 + rng.Intn(24),
+		}
+		x0, y0, x1, y1, err := imageTileSampleBounds(image, transform, tile)
+		if err != nil {
+			t.Fatalf("iteration %d: bounds error: %v", iteration, err)
+		}
+		inverse, ok := transform.Inverse()
+		if !ok {
+			t.Fatalf("iteration %d: generated singular transform", iteration)
+		}
+		for y := 0; y < tile.Height; y++ {
+			for x := 0; x < tile.Width; x++ {
+				target := geometry.Point{X: float64(tile.X+x) + 0.5, Y: float64(tile.Y+y) + 0.5}
+				source := inverse.Transform(target)
+				if source.X >= 0 && source.Y >= 0 &&
+					source.X < float64(imageWidth) && source.Y < float64(imageHeight) {
+					if x < x0 || x >= x1 || y < y0 || y >= y1 {
+						t.Fatalf("iteration %d omitted covered pixel (%d,%d): source=%+v bounds=(%d,%d)-(%d,%d) transform=%+v",
+							iteration, x, y, source, x0, y0, x1, y1, transform)
+					}
+				}
+			}
 		}
 	}
 }
