@@ -1,3 +1,12 @@
+### 445. Transfer decoded token byte ownership in content parsing
+
+- Reuse the syntax lexer's independently allocated decoded name and string buffers when constructing content operands.
+- Avoid a second byte-slice allocation and copy for every parsed name and string.
+- Add regression coverage for PDF name escapes, literal strings, and hex strings, including backing-buffer identity.
+- Status: implementation, regression test, and architecture documentation committed; runtime Go verification pending.
+
+
+
 ### 444. Count content dictionary keys in the aggregate object budget
 
 - Charge each validated name key in nested content dictionaries against MaxObjects.
