@@ -255,6 +255,23 @@ func (l *Lexer) checkTokenStart(start int) error {
 }
 
  
+// NextInlineImageID recognizes the ID operator directly from the source before
+// ordinary tokenization can absorb an unseparated ASCII image payload into an
+// oversized keyword token. It is only used while parsing an inline-image
+// dictionary.
+func (l *Lexer) NextInlineImageID(allowMissingSeparator bool) (Token, bool, error) {
+	l.skipSpaceAndComments()
+	start := l.pos
+	if start+2 > len(l.data) || l.data[start] != 'I' || l.data[start+1] != 'D' {
+		return Token{}, false, nil
+	}
+	if start+2 < len(l.data) && !isWhiteSpace(l.data[start+2]) && !allowMissingSeparator {
+		return Token{}, false, nil
+	}
+	l.pos += 2
+	return Token{Kind: TokenKeyword, Raw: l.data[start:l.pos], Offset: start, End: l.pos}, true, nil
+}
+
 // ReadInlineImageData consumes the single whitespace separator after an inline
 // image ID operator, copies the image bytes, and advances past the EI marker.
 // EI recognition follows the PDF whitespace/delimiter heuristic; because image
