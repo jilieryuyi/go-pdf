@@ -42741,3 +42741,10 @@ and accepted values on LZW streams.
 - Verify the newest revision's supplemental entry wins over the older free tombstone, because the supplement is part of the current revision and must be merged before following /Prev.
 - Preserve the separate rule that an explicit Free entry in the current classic table takes precedence over a conflicting same-revision supplement.
 - Status: regression test and development-plan entry committed; local Go 1.26 verification pending.
+
+
+### 508. Validate active offsets imported from hybrid XRef supplements
+
+- Add a hybrid-reference regression where a supplemental-only type-1 entry points beyond the end of the PDF file.
+- Verify the shared active-entry file-offset validator runs after classic/supplement merging and rejects the invalid supplemental offset, while free-list links and compressed-object member fields remain outside byte-offset validation.
+- Status: regression test and development-plan entry committed; local Go 1.26 verification pending.
