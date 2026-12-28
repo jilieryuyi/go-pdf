@@ -2187,3 +2187,20 @@ than only the decoded member-header parser. It varies unfiltered payloads,
 FlateDecode input, unsupported filters, and invalid DecodeParms/Filter pairings.
 Encoded input and decoded output are each capped at 64 KiB; this keeps fuzzing
 focused on decoder panic resistance and bounded decompression behavior.
+
+
+### Exact-capacity RGBA ownership compaction
+
+When the owned-pixel constructor receives a slice whose visible capacity exceeds
+its length, it now compacts into a freshly allocated slice with exactly the
+visible length as capacity. This avoids retaining an oversized backing array
+and avoids relying on append growth behavior, which may itself over-allocate.
+Inputs whose capacity already equals their length still transfer ownership
+without a copy; as documented on the API, a caller must not pass a restricted-
+capacity view into a larger hidden backing allocation.
+
+### Form decoded-byte budget integer width
+
+Recursive page Form text traversal keeps the remaining decoded-byte budget in
+int64 from subtraction through child parse options. No narrowing conversion to
+int is performed when propagating the budget to nested Form streams.
