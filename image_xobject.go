@@ -670,6 +670,9 @@ func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream
 			decode[i] = float64(number)
 		}
 	}
+	if !((decode[0] == 0 && decode[1] == 1) || (decode[0] == 1 && decode[1] == 0)) {
+		return fmt.Errorf("explicit /Mask /Decode must be [0 1] or [1 0]")
+	}
 	if len(rgba) != spec.Width*spec.Height*4 { return fmt.Errorf("RGBA buffer length does not match explicit /Mask dimensions") }
 	for y := 0; y < spec.Height; y++ {
 		if err := ctx.Err(); err != nil { return err }
