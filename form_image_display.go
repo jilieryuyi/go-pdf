@@ -387,7 +387,7 @@ func consumeFormDecodedByteBudget(used, added, limit int64, operation string) (i
 		return used, wrapError(ErrInvalidInput, "display", operation, fmt.Errorf("decoded-byte counts and limit cannot be negative"))
 	}
 	if used > limit || added > limit-used {
-		return used, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("Form tree exceeds decoded-byte budget %d", limit))
+		return used, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("%s: Form tree exceeds decoded-byte budget %d", operation, limit))
 	}
 	return used + added, nil
 }
