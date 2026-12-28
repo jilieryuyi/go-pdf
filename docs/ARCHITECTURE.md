@@ -2328,3 +2328,9 @@ snapshot's charge.
 - Form 图像像素预算必须在像素所有权转移前捕获解码 RGBA 字节数；命令接管后解码切片会清空，累计预算仍按捕获值计费。
 
 - 路径裁剪状态跟踪器在复制初始裁剪区域前必须验证其总线段数不超过几何预算；超限输入以资源限制错误拒绝。
+
+Form clip snapshot budget rejection is non-mutating: when a requested clone would
+exceed the peak live-geometry ceiling, the tracker leaves existing snapshot
+charges intact and permits a retry at the same content offset after a caller
+releases an earlier snapshot.
+

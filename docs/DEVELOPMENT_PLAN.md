@@ -41806,3 +41806,12 @@ and accepted values on LZW streams.
 - Clear the popped graphics-state stack slot so the backing array no longer retains the restored snapshot.
 - Add a regression covering q, a clipping path completed inside the saved scope, and Q; verify the original active clip is restored, retained charge returns to zero, and the popped slot is cleared.
 - Status: implementation, regression test, architecture note, and plan entry committed; runtime Go verification requires a Go-enabled checkout.
+
+
+### 416. Verify Form clip snapshot budget recovery after rejection
+
+- Exercise the exact peak-budget boundary with a live active clip and one outstanding snapshot.
+- Verify a second snapshot is rejected with `ErrResourceLimit` without changing outstanding snapshot accounting.
+- Release the first snapshot and retry at the same offset; verify the retry succeeds and its charge is fully released.
+- Status: regression test and documentation committed; runtime Go verification remains pending in a Go-enabled checkout.
+

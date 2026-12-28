@@ -481,6 +481,39 @@ func TestPathClipStateTrackerQReleasesSavedGeometryNotDiscardedActiveGeometry(t 
 		t.Fatalf("snapshot after Q = %#v, want the original two-segment clip", snapshot)
 	}
 }
+func TestPathClipStateTrackerSnapshotBudgetFailureCanRetryAfterRelease(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2)}}
+	tracker, err := newPathClipStateTracker(nil, nil, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatalf("first snapshot should fit exactly: %v", err)
+	}
+	if tracker.snapshotSegments != pathClipTrackerGeometryBudget/2 {
+		t.Fatalf("first snapshot charge = %d, want %d", tracker.snapshotSegments, pathClipTrackerGeometryBudget/2)
+	}
+	if _, err := tracker.SnapshotAt(0); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("second snapshot at exhausted peak budget = %v, want ErrResourceLimit", err)
+	}
+	if tracker.snapshotSegments != pathClipTrackerGeometryBudget/2 {
+		t.Fatalf("failed snapshot changed outstanding charge to %d", tracker.snapshotSegments)
+	}
+	tracker.ReleaseSnapshot(first)
+	if tracker.snapshotSegments != 0 {
+		t.Fatalf("released snapshot charge = %d, want 0", tracker.snapshotSegments)
+	}
+	retry, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatalf("snapshot retry after release: %v", err)
+	}
+	tracker.ReleaseSnapshot(retry)
+	if tracker.snapshotSegments != 0 {
+		t.Fatalf("retry release left snapshot charge %d, want 0", tracker.snapshotSegments)
+	}
+}
+
 func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/4)}}
 	tracker, err := newPathClipStateTracker(nil, nil, 8, initial)
