@@ -218,8 +218,15 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	// Resolve only fields consumed by this decoder in one bounded traversal.
 	// In particular, do not expand /SMask or unrelated XObject graphs.
 	rawMetadata := make(syntax.Dictionary, 9)
-	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms", "Mask"} {
+	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms"} {
 		if value, exists := stream.Dictionary[key]; exists { rawMetadata[key] = value }
+	}
+	// /SMask takes precedence over /Mask. Do not even traverse the lower-
+	// priority value: it may contain a dangling reference or cyclic graph.
+	if !softMaskOverridesColorKey {
+		if value, exists := stream.Dictionary["Mask"]; exists {
+			rawMetadata["Mask"] = value
+		}
 	}
 	resolvedMetadata, err := resolver.ResolveObjectContext(ctx, rawMetadata)
 	if err != nil {
