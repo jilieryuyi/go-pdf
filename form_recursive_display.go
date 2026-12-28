@@ -10,13 +10,6 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
-// TracePaths interprets this Form's path operators with the caller CTM and
-// the Form /Matrix applied. Its own /BBox is an inherited clip and survives
-// balanced q/Q pairs. Nested XObjects and text are not emitted.
-func (f *FormXObject) TracePaths(callerCTM geometry.Matrix, maxGraphicsStateDepth int) ([]PathPaint, error) {
-	return f.tracePathsWithClips(callerCTM, nil, maxGraphicsStateDepth)
-}
-
 func (f *FormXObject) tracePathsWithClips(callerCTM geometry.Matrix, inherited []PathClipRegion, maxGraphicsStateDepth int) ([]PathPaint, error) {
 	if f == nil {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil Form XObject"))
@@ -51,16 +44,6 @@ func (f *FormXObject) tracePathsWithClips(callerCTM geometry.Matrix, inherited [
 	clips := cloneClipRegions(inherited)
 	clips = append(clips, bboxClip)
 	return tracePathOperationsWithState(f.Operations, maxGraphicsStateDepth, initialCTM, clips)
-}
-
-// BuildPathDisplayList emits this Form's own vector path commands. It does
-// not expand nested Form/Image XObjects or emit text commands.
-func (f *FormXObject) BuildPathDisplayList(callerCTM geometry.Matrix, tolerance float64, maxSegmentsPerPath, maxGraphicsStateDepth int) (*display.List, error) {
-	paths, err := f.TracePaths(callerCTM, maxGraphicsStateDepth)
-	if err != nil {
-		return nil, err
-	}
-	return displayListFromPaths(paths, tolerance, maxSegmentsPerPath)
 }
 
 // BuildPageFormPathDisplayListContext recursively emits vector paths from
