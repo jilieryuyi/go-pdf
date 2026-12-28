@@ -352,3 +352,34 @@ func TestXRefStreamRequiresReservedObjectZero(t *testing.T) {
 		})
 	}
 }
+
+
+func TestValidateXRefFreeList(t *testing.T) {
+	valid := map[uint32]XRefEntry{
+		0: {Kind: XRefFree, Offset: 1, Generation: math.MaxUint16},
+		1: {Kind: XRefFree, Offset: 2, Generation: 0},
+		2: {Kind: XRefFree, Offset: 0, Generation: 7},
+		3: {Kind: XRefFree, Offset: 0, Generation: 4}, // Unlinked tombstone from a newer revision.
+	}
+	if err := validateXRefFreeList(valid); err != nil {
+		t.Fatalf("valid free-list chain rejected: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		entries map[uint32]XRefEntry
+		want string
+	}{
+		{name: "missing target", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: 4, Generation: math.MaxUint16}}, want: "has no cross-reference entry"},
+		{name: "in-use target", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: 4, Generation: math.MaxUint16}, 4: {Kind: XRefInUse}}, want: "non-free entry"},
+		{name: "cycle", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: 4, Generation: math.MaxUint16}, 4: {Kind: XRefFree, Offset: 5}, 5: {Kind: XRefFree, Offset: 4}}, want: "cycle"},
+		{name: "out of range", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: uint64(math.MaxUint32) + 1, Generation: math.MaxUint16}}, want: "exceeds object-number range"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := validateXRefFreeList(tc.entries); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("free-list validation error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
