@@ -216,7 +216,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	// Resolve only fields consumed by this decoder in one bounded traversal.
 	// In particular, do not expand /SMask or unrelated XObject graphs.
 	rawMetadata := make(syntax.Dictionary, 8)
-	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms", "Mask", "SMask"} {
+	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms", "Mask"} {
 		if value, exists := stream.Dictionary[key]; exists { rawMetadata[key] = value }
 	}
 	resolvedMetadata, err := resolver.ResolveObjectContext(ctx, rawMetadata)
@@ -283,19 +283,30 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
 		return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
 	}
-	if rawSoftMask := dictionary["SMask"]; rawSoftMask != nil {
-		if _, isNull := rawSoftMask.(syntax.Null); !isNull {
-			if name, isNone := rawSoftMask.(syntax.Name); !isNone || string(name) != "None" {
-				maskStream, ok := rawSoftMask.(syntax.Stream)
-				if !ok {
-					return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask reference did not resolve to a stream (got %T)", rawSoftMask))
-				}
-				if err := applyImageSoftMask(ctx, d, maskStream, spec, pixels, opts, maxMetadata); err != nil {
-					return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
-				}
+	if rawSoftMask, exists := stream.Dictionary["SMask"]; exists {
+		switch value := rawSoftMask.(type) {
+		case syntax.Null:
+		case syntax.Name:
+			if string(value) != "None" {
+				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask name must be /None"))
 			}
+		case syntax.Reference:
+			indirectMask, resolveErr := d.pdfState.objects.ResolveContext(ctx, value)
+			if resolveErr != nil {
+				return nil, classifyOpenPDFParseError("image-mask", "DecodePageImageXObject", resolveErr)
+			}
+			maskStream, ok := indirectMask.Value.(syntax.Stream)
+			if !ok {
+				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask reference resolves to %T, not a stream", indirectMask.Value))
+			}
+			if err := applyImageSoftMask(ctx, d, maskStream, spec, pixels, opts, maxMetadata, maxDepth, maxRefs, maxNodes); err != nil {
+				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
+			}
+		default:
+			return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("invalid /SMask value %T", rawSoftMask))
 		}
 	}
+
 	return &DecodedImage{Width: spec.Width, Height: spec.Height, Pixels: pixels}, nil
 }
 
@@ -306,34 +317,34 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 // directly to the destination alpha channel. This first implementation accepts
 // /S /Alpha (or the default), matching dimensions, and 8/16-bit DeviceGray data.
 // It deliberately rejects /Matte and luminosity masks rather than guessing.
-func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, imageSpec pdfimage.InlineSpec, rgba []byte, opts ImageXObjectOptions, maxMetadata int64) error {
+func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, imageSpec pdfimage.InlineSpec, rgba []byte, opts ImageXObjectOptions, maxMetadata int64, maxDepth, maxRefs, maxNodes int) error {
 	if subtype, ok := mask.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return fmt.Errorf("/SMask must reference a /Subtype /Image stream")
 	}
-	if subtype, exists := mask.Dictionary["S"]; exists {
-		name, ok := subtype.(syntax.Name)
-		if !ok || string(name) != "Alpha" {
-			return fmt.Errorf("/SMask /S must be /Alpha; luminosity masks are unsupported")
-		}
-	}
-	if matte, exists := mask.Dictionary["Matte"]; exists {
-		if _, isNull := matte.(syntax.Null); !isNull {
-			return fmt.Errorf("/SMask /Matte is not yet supported")
-		}
-	}
-	raw := make(syntax.Dictionary, 7)
-	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "Decode", "Filter", "DecodeParms"} {
+	raw := make(syntax.Dictionary, 9)
+	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "Decode", "Filter", "DecodeParms", "S", "Matte"} {
 		if value, exists := mask.Dictionary[key]; exists { raw[key] = value }
 	}
 	resolver, err := syntax.NewReferenceResolver(d.pdfState.objects, syntax.ReferenceResolverOptions{
-		MaxDepth: opts.MaxReferenceDepth, MaxObjects: opts.MaxReferences,
-		MaxNodes: opts.MaxObjectNodes, MaxCopiedBytes: maxMetadata,
+		MaxDepth: maxDepth, MaxObjects: maxRefs,
+		MaxNodes: maxNodes, MaxCopiedBytes: maxMetadata,
 	})
 	if err != nil { return err }
 	resolved, err := resolver.ResolveObjectContext(ctx, raw)
 	if err != nil { return fmt.Errorf("resolve /SMask dictionary: %w", err) }
 	dictionary, ok := resolved.(syntax.Dictionary)
 	if !ok { return fmt.Errorf("/SMask metadata resolved to %T", resolved) }
+	if rawSubtype, exists := dictionary["S"]; exists {
+		name, ok := rawSubtype.(syntax.Name)
+		if !ok || string(name) != "Alpha" {
+			return fmt.Errorf("/SMask /S must be /Alpha; luminosity masks are unsupported")
+		}
+	}
+	if matte, exists := dictionary["Matte"]; exists {
+		if _, isNull := matte.(syntax.Null); !isNull {
+			return fmt.Errorf("/SMask /Matte is not yet supported")
+		}
+	}
 	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
 		MaxPixels: opts.MaxPixels, MaxSampleBytes: opts.MaxSampleBytes,
 	})
