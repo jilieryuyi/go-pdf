@@ -299,7 +299,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 			if !ok {
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask reference resolves to %T, not a stream", indirectMask.Value))
 			}
-			if err := applyImageSoftMask(ctx, d, maskStream, spec, pixels, opts, maxMetadata, maxDepth, maxRefs, maxNodes); err != nil {
+			if err := applyImageSoftMask(ctx, d, maskStream, dictionary, spec, samples, pixels, opts, maxMetadata, maxDepth, maxRefs, maxNodes); err != nil {
 				if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil { return nil, ctxErr }
 				if IsCode(err, ErrResourceLimit) { return nil, err }
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
@@ -347,11 +347,102 @@ func validateImageSoftMaskMatte(raw syntax.Object, imageSpec pdfimage.InlineSpec
 	return nil
 }
 
+
+ // restoreImageMattePixel reverses PDF soft-mask Matte preblending using the
+ // parent's decoded source components, before device-color conversion and
+ // RGBA8 quantization. Alpha-zero pixels have no visible color; use black
+ // deterministically and avoid division by zero.
+func restoreImageMattePixel(dictionary syntax.Dictionary, spec pdfimage.InlineSpec, samples []byte, x, y int, matte []float64, alpha float64, rgba []byte) error {
+	if len(rgba) != 4 || len(matte) != spec.Components {
+		return fmt.Errorf("invalid /Matte pixel component layout")
+	}
+	if alpha <= 0 {
+		rgba[0], rgba[1], rgba[2] = 0, 0, 0
+		return nil
+	}
+	decode := make([]float64, spec.Components*2)
+	for i := 0; i < spec.Components; i++ {
+		decode[i*2+1] = 1
+	}
+	if raw, exists := dictionary["Decode"]; exists {
+		values, ok := raw.(syntax.Array)
+		if !ok || len(values) != len(decode) {
+			return fmt.Errorf("parent image /Decode must contain %d numbers for /Matte", len(decode))
+		}
+		for i, value := range values {
+			number, ok := value.(syntax.Number)
+			if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) {
+				return fmt.Errorf("parent image /Decode[%d] must be finite", i)
+			}
+			decode[i] = float64(number)
+		}
+	}
+	if spec.RowBytes <= 0 || int64(len(samples)) != spec.SampleBytes {
+		return fmt.Errorf("parent image sample buffer does not match /Matte image layout")
+	}
+	row := samples[int64(y)*spec.RowBytes : int64(y+1)*spec.RowBytes]
+	var components [4]float64
+	maxSample := float64((uint32(1) << uint(spec.BitsPerComponent)) - 1)
+	if spec.BitsPerComponent == 16 { maxSample = 65535 }
+	for component := 0; component < spec.Components; component++ {
+		raw, err := readImagePackedSample(row, x, component, spec.Components, spec.BitsPerComponent)
+		if err != nil { return err }
+		value := decode[component*2] + float64(raw)/maxSample*(decode[component*2+1]-decode[component*2])
+		components[component] = clampImageUnit(matte[component] + (value-matte[component])/alpha)
+	}
+	switch spec.ColorSpace {
+	case "DeviceGray":
+		value := byte(math.Round(components[0]*255))
+		rgba[0], rgba[1], rgba[2] = value, value, value
+	case "DeviceRGB":
+		for i := 0; i < 3; i++ { rgba[i] = byte(math.Round(components[i]*255)) }
+	case "DeviceCMYK":
+		c, m, yellow, k := components[0], components[1], components[2], components[3]
+		rgba[0] = byte(math.Round((1-math.Min(1, c+k))*255))
+		rgba[1] = byte(math.Round((1-math.Min(1, m+k))*255))
+		rgba[2] = byte(math.Round((1-math.Min(1, yellow+k))*255))
+	default:
+		return fmt.Errorf("/Matte restoration is unsupported for %s", spec.ColorSpace)
+	}
+	return nil
+}
+
+func readImagePackedSample(row []byte, pixel, component, components, bits int) (uint32, error) {
+	if pixel < 0 || component < 0 || components <= 0 || component >= components ||
+		bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16 {
+		return 0, fmt.Errorf("invalid packed image sample coordinates")
+	}
+	sampleIndex := int64(pixel)*int64(components) + int64(component)
+	if sampleIndex < 0 || sampleIndex > (int64(^uint64(0)>>1))/int64(bits) {
+		return 0, fmt.Errorf("packed image sample offset overflows")
+	}
+	bitOffset := sampleIndex*int64(bits)
+	if bitOffset < 0 || bitOffset+int64(bits) > int64(len(row))*8 {
+		return 0, fmt.Errorf("packed image sample is outside row bounds")
+	}
+	if bits == 8 { return uint32(row[bitOffset/8]), nil }
+	if bits == 16 {
+		offset := int(bitOffset/8)
+		return uint32(row[offset])<<8 | uint32(row[offset+1]), nil
+	}
+	var value uint32
+	for bit := 0; bit < bits; bit++ {
+		position := bitOffset+int64(bit)
+		value = value<<1 | uint32((row[position/8]>>(7-uint(position%8)))&1)
+	}
+	return value, nil
+}
+
+func clampImageUnit(value float64) float64 {
+	if value < 0 { return 0 }
+	if value > 1 { return 1 }
+	return value
+}
+
 // applyImageSoftMask decodes a grayscale /SMask image and applies its samples
-// directly to the destination alpha channel. This first implementation accepts
-// /S /Alpha (or the default), matching dimensions, and 8/16-bit DeviceGray data.
-// It deliberately rejects /Matte and luminosity masks rather than guessing.
-func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, imageSpec pdfimage.InlineSpec, rgba []byte, opts ImageXObjectOptions, maxMetadata int64, maxDepth, maxRefs, maxNodes int) error {
+// to the destination alpha channel. A supported /Matte is reversed from the
+// parent's decoded source components before device-color conversion.
+func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, imageDictionary syntax.Dictionary, imageSpec pdfimage.InlineSpec, imageSamples, rgba []byte, opts ImageXObjectOptions, maxMetadata int64, maxDepth, maxRefs, maxNodes int) error {
 	if subtype, ok := mask.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return fmt.Errorf("/SMask must reference a /Subtype /Image stream")
 	}
@@ -382,12 +473,17 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	if _, exists := mask.Dictionary["SMask"]; exists {
 		return fmt.Errorf("/SMask image dictionary must not contain /SMask")
 	}
+	var matteComponents []float64
 	if matte, exists := dictionary["Matte"]; exists {
 		if _, isNull := matte.(syntax.Null); !isNull {
 			if err := validateImageSoftMaskMatte(matte, imageSpec); err != nil {
 				return err
 			}
-			return fmt.Errorf("/SMask /Matte color unpremultiplication is not yet supported")
+			values := matte.(syntax.Array)
+			matteComponents = make([]float64, len(values))
+			for i, value := range values {
+				matteComponents[i] = float64(value.(syntax.Number))
+			}
 		}
 	}
 	spec, err := pdfimage.InspectInlineImage(dictionary, pdfimage.InlineOptions{
@@ -455,7 +551,13 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 			}
 			alpha := decode[0] + float64(sample)/maxSample*(decode[1]-decode[0])
 			if alpha < 0 { alpha = 0 }; if alpha > 1 { alpha = 1 }
-			rgba[(y*spec.Width+x)*4+3] = byte(math.Round(alpha*255))
+			pixelOffset := (y*spec.Width+x)*4
+			if len(matteComponents) != 0 {
+				if err := restoreImageMattePixel(imageDictionary, imageSpec, imageSamples, x, y, matteComponents, alpha, rgba[pixelOffset:pixelOffset+4]); err != nil {
+					return err
+				}
+			}
+			rgba[pixelOffset+3] = byte(math.Round(alpha*255))
 		}
 	}
 	return nil
