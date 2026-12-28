@@ -433,6 +433,20 @@ func validateCombinedDisplayListSegmentBudget(list *display.List, maxSegments in
 	return nil
 }
 
+// clipSegmentBudgetFits checks the combined live geometry charge without
+// adding counters until the subtraction-based bounds prove the sum is safe.
+// Active clips and retained snapshots are separate allocations but share one
+// peak-memory budget while graphics-state scopes are being replayed.
+func clipSegmentBudgetFits(active, retained, added, limit int) bool {
+	if active < 0 || retained < 0 || added < 0 || limit < 0 || active > limit {
+		return false
+	}
+	if retained > limit-active {
+		return false
+	}
+	return added <= limit-active-retained
+}
+
 // applyCombinedClipState and all emitted clip commands over the
 // merged operator stream. This gives text glyphs the same active path clips
 // as ordinary paths and preserves text-clip lifetime across graphics restores.
@@ -455,9 +469,9 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	retainedClipSegments := 0
 	reserveSnapshot := func(regions []display.ClipRegion) error {
 		count := displayClipRegionsSegmentCount(regions)
-		if count < 0 || count > clipSegmentLimit-retainedClipSegments {
+		if !clipSegmentBudgetFits(activeClipSegments, retainedClipSegments, count, clipSegmentLimit) {
 			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
-				fmt.Errorf("retained clipping snapshots exceed segment limit %d", clipSegmentLimit))
+				fmt.Errorf("active clipping geometry and retained snapshots exceed segment limit %d", clipSegmentLimit))
 		}
 		retainedClipSegments += count
 		return nil
@@ -467,9 +481,9 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	}
 	appendActiveClip := func(region display.ClipRegion) error {
 		count := displayClipRegionsSegmentCount([]display.ClipRegion{region})
-		if count > clipSegmentLimit-activeClipSegments {
+		if !clipSegmentBudgetFits(activeClipSegments, retainedClipSegments, count, clipSegmentLimit) {
 			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
-				fmt.Errorf("active clipping geometry exceeds segment limit %d", clipSegmentLimit))
+				fmt.Errorf("active clipping geometry and retained snapshots exceed segment limit %d", clipSegmentLimit))
 		}
 		region.Contours = cloneDisplayContours(region.Contours)
 		active = append(active, region)
