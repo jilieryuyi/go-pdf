@@ -2555,3 +2555,12 @@ whitespace-only hex tokens from bypassing the token scan bound. Decoding pairs
 nibbles directly into the output buffer, padding an unmatched final high nibble
 with zero, avoiding a separate nibble-per-byte temporary buffer and a second
 conversion pass.
+
+### Nested-array operand-limit regression setup
+
+A nested array is itself one top-level operand and separately applies
+MaxOperands to its child elements. A regression test for the array-element
+boundary must therefore allow the array object and its first child object in
+MaxObjects; the next child is then rejected by the array's MaxOperands check
+before another object is charged. This keeps per-container operand-limit
+behavior distinct from aggregate object-budget exhaustion.
