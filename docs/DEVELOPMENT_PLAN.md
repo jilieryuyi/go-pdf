@@ -1,3 +1,12 @@
+### 391. Incrementally replay Form clipping state at nested Do boundaries
+
+- Introduce a per-Form q/Q and W/W* clipping-state tracker.
+- Advance the tracker monotonically across sorted nested Do events so each content operation is scanned once.
+- Return independent deep-copy snapshots to child Forms and reject decreasing offsets.
+- Keep the one-shot replay helper for existing callers.
+- Add parity tests against one-shot replay across nested q/Q and clip events.
+- Status: implementation and regression tests committed; Go runtime verification is pending.
+
 ### 390. Enforce aggregate retained geometry during recursive Form path expansion
 
 - Share one geometry segment ceiling across all sibling and nested Form path commands.
