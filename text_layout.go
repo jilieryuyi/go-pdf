@@ -1,3 +1,14 @@
+func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGlyphEvent, error) {
+	operations, err := d.ParsePageContents(pageIndex, opts.Content)
+	if err != nil { return nil, err }
+	graphicsEvents, err := d.TracePageGraphicsState(pageIndex, opts.Content)
+	if err != nil { return nil, err }
+	return d.traceTextOperations(operations, opts, geometry.Identity(),
+		func(name string) (*font.Type0FontResource, error) { return d.PageType0Font(pageIndex, name, opts.Font) },
+		func(name string) (*font.SimpleFontResource, error) { return d.PageSimpleFont(pageIndex, name, opts.SimpleFont) },
+		graphicsEvents, "TracePageText")
+}
+
 package pdf
 
 import (
@@ -53,14 +64,41 @@ type TextGlyphEvent struct {
 // TracePageText interprets PDF text-state and text-positioning operators for
 // Type 0 page fonts. It emits decoded glyphs with user-space positions; it
 // deliberately does not claim to resolve font outlines or paint glyphs.
-func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGlyphEvent, error) {
+
+// TraceFormText interprets text operators in a parsed Form XObject using the
+// Form's effective font resources. Glyph positions are returned in the Form's
+// local text coordinates; CTM and Device* fields include callerCTM and the
+// Form /Matrix. Graphics-state stroke style is not resolved by this API.
+func (d *Document) TraceFormText(form *FormXObject, callerCTM geometry.Matrix, opts PageTextOptions) ([]TextGlyphEvent, error) {
+	if form == nil { return nil, wrapError(ErrInvalidInput, "text", "TraceFormText", fmt.Errorf("nil Form XObject")) }
+	if !finiteMatrix(callerCTM) || !finiteMatrix(form.Matrix) {
+		return nil, wrapError(ErrInvalidInput, "text", "TraceFormText", fmt.Errorf("caller and Form matrices must be finite"))
+	}
+	if form.owner != d {
+		return nil, wrapError(ErrInvalidInput, "text", "TraceFormText", fmt.Errorf("Form XObject does not belong to this document"))
+	}
+	initialCTM := callerCTM.Mul(form.Matrix)
+	if !finiteMatrix(initialCTM) {
+		return nil, wrapError(ErrMalformedPDF, "text", "TraceFormText", fmt.Errorf("caller and Form matrix composition overflows"))
+	}
+	return d.traceTextOperations(form.Operations, opts, initialCTM,
+		func(name string) (*font.Type0FontResource, error) { return d.FormType0Font(form, name, opts.Font) },
+		func(name string) (*font.SimpleFontResource, error) { return d.FormSimpleFont(form, name, opts.SimpleFont) },
+		nil, "TraceFormText")
+}
+
+func (d *Document) traceTextOperations(operations []ContentOperation, opts PageTextOptions, initialCTM geometry.Matrix,
+	resolveType0 func(string) (*font.Type0FontResource, error),
+	resolveSimple func(string) (*font.SimpleFontResource, error),
+	graphicsEvents []GraphicsStateEvent, traceOp string) ([]TextGlyphEvent, error) {
 	if opts.MaxGlyphs < 0 {
-		return nil, wrapError(ErrInvalidInput, "text", "TracePageText", fmt.Errorf("glyph limit cannot be negative"))
+		return nil, wrapError(ErrInvalidInput, "text", traceOp, fmt.Errorf("glyph limit cannot be negative"))
 	}
 	maxGlyphs := opts.MaxGlyphs
 	if maxGlyphs == 0 { maxGlyphs = 1 << 20 }
-	operations, err := d.ParsePageContents(pageIndex, opts.Content)
-	if err != nil { return nil, err }
+	if !finiteMatrix(initialCTM) {
+		return nil, wrapError(ErrInvalidInput, "text", traceOp, fmt.Errorf("initial text CTM must be finite"))
+	}
 
 	var events []TextGlyphEvent
 	// A page may select the same resource repeatedly across BT/ET objects.
@@ -68,9 +106,9 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 	// so reuse each resolved Type 0 runtime font for this trace operation.
 	fontCache := make(map[string]*font.Type0Font)
 	simpleFontCache := make(map[string]*font.SimpleFontResource)
-	state := pageTextState{horizontalScale: 1, ctm: geometry.Identity(), textMatrix: geometry.Identity(), lineMatrix: geometry.Identity()}
+	state := pageTextState{horizontalScale: 1, ctm: initialCTM, textMatrix: geometry.Identity(), lineMatrix: geometry.Identity(), traceOp: traceOp}
 	maxStack := opts.Content.MaxGraphicsStateDepth
-	if maxStack < 0 { return nil, wrapError(ErrInvalidInput, "text", "TracePageText", fmt.Errorf("graphics-state depth cannot be negative")) }
+	if maxStack < 0 { return nil, wrapError(ErrInvalidInput, "text", traceOp, fmt.Errorf("graphics-state depth cannot be negative")) }
 	if maxStack == 0 { maxStack = 256 }
 	stack := make([]pageTextGraphicsState, 0)
 	inText := false
@@ -79,8 +117,8 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 	for _, op := range operations {
 		switch op.Name {
 		case "q":
-			if len(op.Operands) != 0 { return nil, pageTextError(op, "q must not have operands") }
-			if len(stack) >= maxStack { return nil, pageTextError(op, fmt.Sprintf("graphics-state stack exceeds limit %d", maxStack)) }
+			if len(op.Operands) != 0 { return nil, textTraceError(op, traceOp, "q must not have operands") }
+			if len(stack) >= maxStack { return nil, textTraceError(op, state.traceOp, fmt.Sprintf("graphics-state stack exceeds limit %d", maxStack)) }
 			stack = append(stack, state.graphicsSnapshot())
 		case "Q":
 			if len(op.Operands) != 0 { return nil, pageTextError(op, "Q must not have operands") }
@@ -88,7 +126,7 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			state.restoreGraphicsSnapshot(stack[len(stack)-1])
 			stack = stack[:len(stack)-1]
 		case "cm":
-			values, err := textNumbers(op, 6)
+			values, err := textNumbersForTrace(op, 6, traceOp)
 			if err != nil { return nil, err }
 			matrix := geometry.Matrix{A:values[0], B:values[1], C:values[2], D:values[3], E:values[4], F:values[5]}
 			state.ctm = state.ctm.Mul(matrix)
@@ -123,13 +161,13 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 				state.fontName, state.font, state.simpleFont, state.fontSize = name, nil, simple, size
 				break
 			}
-			if resource, type0Err := d.PageType0Font(pageIndex, name, opts.Font); type0Err == nil {
+			if resource, type0Err := resolveType0(name); type0Err == nil {
 				resolved = resource.Font
 				fontCache[name] = resolved
 				state.fontName, state.font, state.simpleFont, state.fontSize = name, resolved, nil, size
 				break
 			}
-			simple, simpleErr := d.PageSimpleFont(pageIndex, name, opts.SimpleFont)
+			simple, simpleErr := resolveSimple(name)
 			if simpleErr != nil {
 				return nil, pageTextError(op, fmt.Sprintf("font /%s is neither a supported Type 0 nor simple font: %v", name, simpleErr))
 			}
@@ -159,7 +197,7 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			state.textMatrix, state.lineMatrix = matrix, matrix
 		case "Td", "TD":
 			if !inText { return nil, pageTextError(op, op.Name+" outside a text object") }
-			values, err := textNumbers(op, 2); if err != nil { return nil, err }
+			values, err := textNumbersForTrace(op, 2, traceOp); if err != nil { return nil, err }
 			if op.Name == "TD" { state.leading = -values[1] }
 			state.lineMatrix = state.lineMatrix.Mul(geometry.Matrix{A:1, D:1, E:values[0], F:values[1]})
 			if !finiteMatrix(state.lineMatrix) { return nil, pageTextError(op, "text line matrix overflows") }
@@ -218,11 +256,9 @@ func (d *Document) TracePageText(pageIndex int, opts PageTextOptions) ([]TextGly
 			}
 		}
 	}
-	if inText { return nil, wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("content ends before ET")) }
-	if len(stack) != 0 { return nil, wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack))) }
-	graphicsEvents, err := d.TracePageGraphicsState(pageIndex, opts.Content)
-	if err != nil { return nil, err }
-	attachTextGlyphGraphicsState(events, graphicsEvents)
+	if inText { return nil, wrapError(ErrMalformedPDF, "text", traceOp, fmt.Errorf("content ends before ET")) }
+	if len(stack) != 0 { return nil, wrapError(ErrMalformedPDF, "text", traceOp, fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack))) }
+	if graphicsEvents != nil { attachTextGlyphGraphicsState(events, graphicsEvents) }
 	return events, nil
 }
 
@@ -266,6 +302,7 @@ type pageTextGraphicsState struct {
 }
 
 type pageTextState struct {
+	traceOp string
 	fontName string
 	font *font.Type0Font
 	simpleFont *font.SimpleFontResource
@@ -384,7 +421,7 @@ func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op Con
 	return nil
 }
 
-func textNumbers(op ContentOperation, count int) ([]float64, error) {
+func textNumbersForTrace(op ContentOperation, count int, traceOp string) ([]float64, error) {
 	if len(op.Operands) != count { return nil, pageTextError(op, fmt.Sprintf("%s requires %d numeric operands", op.Name, count)) }
 	values := make([]float64, count)
 	for i, operand := range op.Operands {
@@ -395,6 +432,10 @@ func textNumbers(op ContentOperation, count int) ([]float64, error) {
 }
 
 func pageTextError(op ContentOperation, message string) error {
-	return wrapError(ErrMalformedPDF, "text", "TracePageText", fmt.Errorf("%s at byte %d", message, op.Offset))
+	return textTraceError(op, "TracePageText", message)
+}
+
+func textTraceError(op ContentOperation, traceOp, message string) error {
+	return wrapError(ErrMalformedPDF, "text", traceOp, fmt.Errorf("%s at byte %d", message, op.Offset))
 }
 
