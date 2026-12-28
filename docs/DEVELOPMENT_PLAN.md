@@ -5405,3 +5405,11 @@ No source implementation is considered integrated merely because it appears in t
 - Add an end-to-end regression using a Form-local XObject image and assert that the combined list contains the image command and its inherited clip.
 - Keep the known ordering boundary explicit: Form path and image subtrees currently share the root page invocation offset, so their relative paint order within one Form subtree is not yet reconstructed. Form-local text and ordinary ancestor path clipping across nested invocations remain follow-up work.
 - Status: implementation and regression committed; runtime Go verification pending.
+
+
+### 338. Remove duplicate Form PDF test fixture declarations
+
+- Reuse the existing package-level `formXObjectPDFForTest` and `formXObjectPDFForTestWithChildObject` helpers from `image_xobject_test.go`.
+- Remove the duplicate helper implementations from `form_image_display_test.go`; keep the Form image and combined-display-list regression tests unchanged.
+- This repairs the package build failure reported by the focused test, full test, race, and vet commands.
+- Status: source fix committed; Go commands still require execution in a Go-enabled environment.
