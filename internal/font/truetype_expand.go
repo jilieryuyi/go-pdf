@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 )
 
 // TrueTypeGlyphExpansionOptions bounds recursive composite-glyph expansion.
@@ -148,12 +149,13 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 		} else {
 			result.Points, err = appendTrueTypeComponentPoints(result.Points, child.Points, component)
 			if err == nil {
-				for _, end := range child.ContourEnds {
+				start := len(result.ContourEnds)
+				result.ContourEnds = slices.Grow(result.ContourEnds, len(child.ContourEnds))
+				result.ContourEnds = result.ContourEnds[:start+len(child.ContourEnds)]
+				for i, end := range child.ContourEnds {
 					absolute := base + int(end)
-					if absolute > math.MaxUint16 {
-						return nil, fmt.Errorf("TrueType expanded contour endpoint exceeds uint16")
-					}
-					result.ContourEnds = append(result.ContourEnds, uint16(absolute))
+					if absolute > math.MaxUint16 { return nil, fmt.Errorf("TrueType expanded contour endpoint exceeds uint16") }
+					result.ContourEnds[start+i] = uint16(absolute)
 				}
 			}
 		}
@@ -178,9 +180,6 @@ func isTrueTypeCompositeUnsupported(err error) bool {
 	return errors.Is(err, errTrueTypeCompositeGlyph)
 }
 
-// appendTrueTypeComponentPoints transforms directly into dst. Unlike the
-// compatibility helper below, it does not allocate separate transformed and
-// placed slices, avoiding two component-sized temporary arrays per nesting level.
 // transformTrueTypeComponentPointsInPlace applies the first component's
 // transform to a donated child buffer, avoiding a full parent-sized copy.
 func transformTrueTypeComponentPointsInPlace(points []TrueTypeGlyphPoint, component TrueTypeCompositeComponent) error {
@@ -198,6 +197,7 @@ func transformTrueTypeComponentPointsInPlace(points []TrueTypeGlyphPoint, compon
 	return nil
 }
 
+// appendTrueTypeComponentPoints transforms directly into dst without component-sized scratch slices.
 func appendTrueTypeComponentPoints(dst, child []TrueTypeGlyphPoint, component TrueTypeCompositeComponent) ([]TrueTypeGlyphPoint, error) {
 	if len(child) == 0 {
 		return dst, nil
@@ -219,6 +219,9 @@ func appendTrueTypeComponentPoints(dst, child []TrueTypeGlyphPoint, component Tr
 		dx = float64(dst[parentIndex].X) - x
 		dy = float64(dst[parentIndex].Y) - y
 	}
+	start := len(dst)
+	dst = slices.Grow(dst, len(child))
+	dst = dst[:start+len(child)]
 	for i, point := range child {
 		x := math.Round(float64(point.X)*component.XX + float64(point.Y)*component.XY + dx)
 		y := math.Round(float64(point.X)*component.YX + float64(point.Y)*component.YY + dy)
@@ -228,7 +231,7 @@ func appendTrueTypeComponentPoints(dst, child []TrueTypeGlyphPoint, component Tr
 		if x < math.MinInt16 || x > math.MaxInt16 || y < math.MinInt16 || y > math.MaxInt16 {
 			return nil, fmt.Errorf("transformed point %d exceeds int16 design-unit range", i)
 		}
-		dst = append(dst, TrueTypeGlyphPoint{X: int16(x), Y: int16(y), OnCurve: point.OnCurve})
+		dst[start+i] = TrueTypeGlyphPoint{X: int16(x), Y: int16(y), OnCurve: point.OnCurve}
 	}
 	return dst, nil
 }
