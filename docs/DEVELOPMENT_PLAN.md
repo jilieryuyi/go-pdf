@@ -1,3 +1,11 @@
+### 393. Bound temporary geometry while assembling recursive Form paths
+
+- Flatten Form paths incrementally instead of materializing every per-path result before checking the recursive aggregate limit.
+- Apply the remaining aggregate geometry allowance to each conversion, rejecting the next path before its flatten allocation when no budget remains.
+- Reserve each Form's local retained geometry before descending into nested Forms, and clear temporary command slots after shallow ownership transfer into the final DisplayList.
+- Add exact-limit and over-limit regression coverage for multi-path aggregate conversion.
+- Status: implementation and regression updates committed; Go runtime verification remains pending in this environment.
+
 ### 392. Separate active Form clips from retained q/Q snapshot charges
 
 - Track active clipping geometry independently from retained graphics-state snapshots and caller-owned snapshots.

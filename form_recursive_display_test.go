@@ -273,6 +273,37 @@ func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *test
 }
 
 
+func TestDisplayListFromPathsWithinGeometryBudgetBoundsAggregate(t *testing.T) {
+	triangle := PathPaint{
+		Fill: true,
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 4, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 4, Y: 4}}},
+			{Kind: PathClose},
+		},
+	}
+	single, err := displayListFromPaths([]PathPaint{triangle}, 0.1, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if single.Len() != 1 {
+		t.Fatalf("single path command count = %d, want 1", single.Len())
+	}
+	perPath := formDisplayCommandSegmentCount(&single.Commands[0])
+	paths := []PathPaint{triangle, triangle}
+	list, used, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 64, perPath*2)
+	if err != nil {
+		t.Fatalf("exact aggregate budget: %v", err)
+	}
+	if list.Len() != 2 || used != perPath*2 {
+		t.Fatalf("commands/segments = %d/%d, want 2/%d", list.Len(), used, perPath*2)
+	}
+	if _, _, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 64, perPath*2-1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("over-budget conversion error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestFormDisplayCommandSegmentCount(t *testing.T) {
 	closed := []geometry.Point{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}}
 	command := &display.Command{Kind: display.KindPath, Path: &display.Path{

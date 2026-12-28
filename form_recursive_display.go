@@ -115,6 +115,50 @@ func pathClipTrackerGeometryFits(active, retained, snapshots, additional int) bo
 	return additional <= pathClipTrackerGeometryBudget-used
 }
 
+// displayListFromPathsWithinGeometryBudget converts paths one at a time so
+// a Form with many individually-small paths cannot allocate an unbounded
+// temporary DisplayList before the recursive aggregate budget is checked.
+func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int) (*display.List, int, error) {
+	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageFormPathDisplayList"); err != nil {
+		return nil, 0, err
+	}
+	if aggregateLimit < 0 {
+		return nil, 0, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("aggregate geometry limit cannot be negative"))
+	}
+	perPathLimit := maxSegmentsPerPath
+	if perPathLimit == 0 {
+		perPathLimit = 1 << 16
+	}
+	list := &display.List{}
+	used := 0
+	for index, path := range paths {
+		if !path.Fill && !path.Stroke && path.Clip {
+			continue
+		}
+		remaining := aggregateLimit - used
+		if remaining <= 0 {
+			return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
+		}
+		limit := perPathLimit
+		if remaining < limit {
+			limit = remaining
+		}
+		converted, err := displayListFromPaths([]PathPaint{path}, tolerance, limit)
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, command := range converted.Commands {
+			segments := formDisplayCommandSegmentCount(&command)
+			if !formDisplayGeometryBudgetFits(used, segments, aggregateLimit) {
+				return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
+			}
+			used += segments
+			list.Append(command)
+		}
+	}
+	return list, used, nil
+}
+
 func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion) (*pathClipStateTracker, error) {
 	if maxDepth == 0 {
 		maxDepth = 256
@@ -331,8 +375,11 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		formInitialClips := append(cloneClipRegions(inherited), formBBox)
 		clipTracker, err := newPathClipStateTracker(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips)
 		if err != nil { return err }
-		local, err := displayListFromPaths(paths, tolerance, maxSegmentsPerPath)
+		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudget(paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments)
 		if err != nil { return err }
+		// Reserve this Form's complete local output before descending into child
+		// Forms; those child commands coexist with these retained parent paths.
+		usedGeometrySegments += localGeometrySegments
 		invocations, err := form.TraceInvocations(caller, opts.MaxGraphicsStateDepth)
 		if err != nil { return err }
 
@@ -358,12 +405,11 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 				command.ContentOffset = rootOffset
 				command.PaintOrder = appendPaintOrder(orderPrefix, item.offset)
 				command.PreserveActiveClips = true
-				commandSegments := formDisplayCommandSegmentCount(&command)
-				if !formDisplayGeometryBudgetFits(usedGeometrySegments, commandSegments, geometryLimit) {
-					return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("recursive Form geometry exceeds aggregate segment limit %d", geometryLimit))
-				}
-				usedGeometrySegments += commandSegments
+				// List.Append transfers the command's slice ownership by value.
+				// Clear the temporary local slot immediately so the local list does
+				// not keep a second reference to the same flattened geometry.
 				out.Append(command)
+				*item.command = display.Command{}
 				continue
 			}
 			childRef, err := resolveFormXObjectReference(d.pdfState.objects, form.resources, item.invocation.ResourceName)
