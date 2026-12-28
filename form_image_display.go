@@ -281,24 +281,3 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 	}, true, nil
 }
 
-func formBBoxDisplayClip(form *FormXObject, caller geometry.Matrix) (display.ClipRegion, error) {
-	if form == nil || !finiteFormMatrix(caller) || !finiteFormMatrix(form.Matrix) || !finiteRect(form.BBox) {
-		return display.ClipRegion{}, wrapError(ErrMalformedPDF, "form", "BuildPageFormImageDisplayList", fmt.Errorf("invalid Form BBox clip"))
-	}
-	transform := caller.Mul(form.Matrix)
-	if !finiteFormMatrix(transform) {
-		return display.ClipRegion{}, wrapError(ErrMalformedPDF, "form", "BuildPageFormImageDisplayList", fmt.Errorf("Form BBox clip transform overflows"))
-	}
-	points := []geometry.Point{
-		transform.Transform(form.BBox.Min),
-		transform.Transform(geometry.Point{X: form.BBox.Max.X, Y: form.BBox.Min.Y}),
-		transform.Transform(form.BBox.Max),
-		transform.Transform(geometry.Point{X: form.BBox.Min.X, Y: form.BBox.Max.Y}),
-	}
-	for _, point := range points {
-		if !finitePoint(point) {
-			return display.ClipRegion{}, wrapError(ErrMalformedPDF, "form", "BuildPageFormImageDisplayList", fmt.Errorf("Form BBox clip is non-finite"))
-		}
-	}
-	return display.ClipRegion{Contours: []display.Contour{{Points: points, Closed: true}}}, nil
-}

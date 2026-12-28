@@ -76,6 +76,34 @@ func TestBuildPageFormPathDisplayListPropagatesParentPathClipIntoNestedForm(t *t
 	}
 }
 
+func TestBuildPageFormPathDisplayListRestoresParentClipAtNestedDo(t *testing.T) {
+	rootPayload := []byte("q 0 0 8 8 re W n /Inner Do Q /Inner Do")
+	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Length %d >>\\nstream\\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\\nendstream\\nendobj\\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
+		rootPayload,
+		child.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 3 { t.Fatalf("commands = %d, want parent clip plus two nested paths", list.Len()) }
+	firstChild, secondChild := list.Commands[1], list.Commands[2]
+	if len(firstChild.Path.ActiveClips) != 3 {
+		t.Fatalf("first child clip count = %d, want parent BBox + q-scoped path clip + child BBox", len(firstChild.Path.ActiveClips))
+	}
+	if len(secondChild.Path.ActiveClips) != 2 {
+		t.Fatalf("second child clip count = %d, want parent and child BBoxes after Q restores graphics state", len(secondChild.Path.ActiveClips))
+	}
+}
+
 func TestBuildPageFormPathDisplayListHonorsRecursionLimits(t *testing.T) {
 	rootPayload := []byte("/Inner Do")
 	childPayload := []byte("q Q")
