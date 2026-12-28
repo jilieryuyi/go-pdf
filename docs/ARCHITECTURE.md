@@ -1939,3 +1939,19 @@ resource-scope helpers, avoiding divergent font parsing behavior.
 
 This is resource resolution only: Form text operators are not yet interpreted
 into glyph events or merged into the recursive Form DisplayList.
+
+
+### Form XObject text operator tracing
+
+The page text interpreter is shared by page and Form streams through injected
+font-resource resolvers. `Document.TraceFormText` uses the parsed Form's
+effective font scope and starts its text CTM at the caller transform composed
+with the Form `/Matrix`. It interprets the same text object, font selection,
+spacing, positioning, text-show, and TJ adjustment operators as page text
+tracing. Glyph events preserve Form-local text coordinates while their CTM and
+device-space fields include the invocation transform.
+
+The current Form API is a glyph-layout primitive. It does not yet expand nested
+Form text recursively, merge Form glyph commands into the combined
+path/image/text PaintOrder, or derive Form-local stroke style from graphics
+operators.
