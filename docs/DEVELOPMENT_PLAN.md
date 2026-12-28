@@ -1,3 +1,12 @@
+### 354. Recursively merge nested Form text into combined DisplayLists
+
+- Replace direct-only Form text collection with recursive traversal using each Form's effective resource dictionary.
+- Interleave local glyph/text-clip commands with nested Do invocations by hierarchical PaintOrder.
+- Carry ancestor Form BBox and invocation-time path clips into child Form glyph commands; retain each child's own BBox and local text clipping.
+- Enforce context cancellation, cycle detection, nesting/object limits, and a shared decoded-stream budget during traversal.
+- Add a nested Form text regression covering child-local font resources, three-level paint keys, and parent/child BBox clips.
+- Runtime Go verification pending.
+
 # go-pdf 完整开发计划
 
 > 项目定位：以 Go 为核心实现的 PDF 文档协议、处理、生成、渲染、验证与应用能力引擎。
@@ -5514,7 +5523,7 @@ No source implementation is considered integrated merely because it appears in t
 - Scope: this API handles text within one Form; recursive nested-Form traversal and inherited caller clipping still require integration into the combined recursive DisplayList pipeline.
 - Status: code and focused tests committed; Go runtime verification remains pending.
 
-### 353. Merge page-invoked Form text into combined DisplayLists
+### 354. Recursively merge nested Form text into combined DisplayLists
 
 - Add a page-level Form text emitter that resolves each page Do invocation in its resource scope and reuses BuildFormTextDisplayList for glyph outline, rendering-mode, and Form BBox behavior.
 - Assign each Form glyph a hierarchical paint key rooted at the page invocation offset, allowing Form text to interleave with page and Form path/image commands.
