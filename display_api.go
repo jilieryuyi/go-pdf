@@ -692,8 +692,8 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 		}
 		if outline == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
 		segments := outline.Segments
-		if len(segments) > maxSegments-usedSegments { return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d", maxSegments)) }
-		usedSegments += len(segments)
+		usedSegments, err = consumeTextDisplayGeometryBudget(usedSegments, usedClipSegments, len(segments), maxSegments)
+		if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d: %w", maxSegments, err)) }
 		matrix := pageGlyphOutlineTransform(event)
 		transformed, transformErr := outline.Transform(matrix)
 		if transformErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d transform: %w", eventIndex, transformErr)) }
@@ -719,7 +719,7 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 		}
 		list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}, Transform: pageTransform, Glyph: glyph, ContentOffset: event.Offset})
 		if glyph.Clip {
-			remainingClipSegments := maxSegments - usedClipSegments
+			remainingClipSegments := maxSegments - usedSegments - usedClipSegments
 			if remainingClipSegments <= 0 {
 				return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
 			}
@@ -728,10 +728,10 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 				return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d text clip outline: %w", eventIndex, clipErr))
 			}
 			clipEdges := displayContourSegmentCount(flattenedClip.Contours)
-			if clipEdges > maxSegments-usedClipSegments {
-				return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
+			usedClipSegments, err = consumeTextDisplayGeometryBudget(usedSegments, usedClipSegments, clipEdges, maxSegments)
+			if err != nil {
+				return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d: %w", maxSegments, err))
 			}
-			usedClipSegments += clipEdges
 			for _, contour := range flattenedClip.Contours {
 				textClipContours = append(textClipContours, display.Contour{Points: append([]geometry.Point(nil), contour.Points...), Closed: true})
 			}
@@ -862,6 +862,19 @@ func appendInvisibleTextCommand(list *display.List, event TextGlyphEvent, pageTr
 	origin := event.DeviceGlyphOrigin
 	list.Append(display.Command{Kind: display.KindText, Bounds: geometry.Rect{Min: origin, Max: origin}, Transform: pageTransform, Glyph: glyph, ContentOffset: event.Offset})
 }
+
+// consumeTextDisplayGeometryBudget accounts for glyph geometry and its
+// separately retained flattened text-clipping geometry against one limit.
+func consumeTextDisplayGeometryBudget(usedGlyph, usedClip, added, limit int) (int, error) {
+	if usedGlyph < 0 || usedClip < 0 || added < 0 || limit < 0 {
+		return usedClip, wrapError(ErrInvalidInput, "display", "TextGeometryBudget", fmt.Errorf("segment counts and limit must be non-negative"))
+	}
+	if usedGlyph > limit || usedClip > limit-usedGlyph || added > limit-usedGlyph-usedClip {
+		return usedClip, wrapError(ErrResourceLimit, "display", "TextGeometryBudget", fmt.Errorf("retained text geometry exceeds segment limit %d", limit))
+	}
+	return usedClip + added, nil
+}
+
 
 // glyphPaintForRenderingMode returns the paint component of PDF text
 // rendering modes. Modes 4-7 additionally set Glyph.Clip and emit a deferred
