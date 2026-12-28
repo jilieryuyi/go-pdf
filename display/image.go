@@ -34,10 +34,13 @@ func NewRGBAImageWithOptions(width, height int, pixels []byte, options RGBAImage
 }
 
 // NewRGBAImageFromOwnedPixels transfers ownership of pixels into an immutable
-// RGBAImage without making a second full-size allocation. The caller must not
-// read or modify pixels after a successful call. On error, ownership remains
-// with the caller. This is intended for builders that have just decoded a
-// private pixel buffer and can relinquish it.
+// RGBAImage without making a second full-size allocation. The caller must pass
+// a dedicated pixel allocation, not a subslice of a larger backing array (even
+// if a full-slice expression restricts its capacity), and must not read or
+// modify that allocation after a successful call. Go slice metadata cannot
+// reveal a backing allocation's size when its capacity has been restricted.
+// On error, ownership remains with the caller. This is intended for builders
+// that have just decoded a private pixel buffer and can relinquish it.
 func NewRGBAImageFromOwnedPixels(width, height int, pixels []byte, options RGBAImageOptions) (*RGBAImage, error) {
 	return newRGBAImage(width, height, pixels, options, false)
 }

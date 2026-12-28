@@ -158,3 +158,21 @@ func TestNewRGBAImageFromOwnedPixelsCompactsOversizedBackingArray(t *testing.T) 
 		t.Fatalf("retained pixel capacity = %d, length = %d", cap(image.pixels), len(image.pixels))
 	}
 }
+
+
+func TestNewRGBAImageFromOwnedPixelsRequiresDedicatedAllocation(t *testing.T) {
+	backing := make([]byte, 64)
+	input := backing[:4:4]
+	image, err := NewRGBAImageFromOwnedPixels(1, 1, input, RGBAImageOptions{MaxBytes: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A restricted-capacity slice still aliases its full backing allocation.
+	// This documents why the ownership-transfer API requires dedicated input.
+	if &image.pixels[0] != &backing[0] {
+		t.Fatal("expected ownership transfer to preserve the supplied allocation")
+	}
+	if cap(image.pixels) != len(image.pixels) {
+		t.Fatalf("visible capacity = %d, want %d", cap(image.pixels), len(image.pixels))
+	}
+}

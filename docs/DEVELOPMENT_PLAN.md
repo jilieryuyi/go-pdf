@@ -1,3 +1,10 @@
+### 365. Clarify dedicated-allocation precondition for RGBA ownership transfer
+
+- Document that a restricted-capacity subslice can still retain a larger backing array and cannot be detected from Go slice metadata.
+- Require a dedicated allocation for the zero-copy ownership-transfer API; direct arbitrary caller slices to the defensive-copy constructor.
+- Add a regression documenting the restricted-capacity aliasing behavior so future changes do not mistake cap equality for proof of allocation size.
+- Status: implementation, regression test, and architecture documentation committed; runtime Go verification unavailable in the remote editing environment.
+
 ### 364. Bound backing-array retention in owned RGBA images
 
 - Preserve zero-copy ownership transfer when the input slice capacity exactly matches its RGBA payload length.

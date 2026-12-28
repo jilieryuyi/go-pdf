@@ -2063,3 +2063,11 @@ into a larger backing array, the constructor compacts the visible RGBA payload
 before retaining it. This prevents a small image from pinning an arbitrarily
 large caller allocation outside the configured pixel-byte budget. Validation
 errors leave caller ownership unchanged.
+
+
+The ownership-transfer RGBA constructor has an additional caller precondition:
+its input must be a dedicated allocation, not a subslice of a larger backing
+array. This cannot be verified from Go slice metadata because a full-slice
+expression can restrict capacity without changing the backing allocation.
+Builders may use the transfer path for freshly allocated decoder output;
+callers with arbitrary slices should use the defensive-copy constructor.
