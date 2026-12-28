@@ -47,10 +47,11 @@ func TestParseInlineImageIDSeparatorFilterExceptions(t *testing.T) {
 	tests := []struct { name, input, wantData string; wantErr bool }{
 		{name: "abbreviated ASCIIHex", input: "BI /F /AHx ID4142> EI", wantData: "4142>"},
 		{name: "full ASCIIHex", input: "BI /Filter /ASCIIHexDecode ID4142> EI", wantData: "4142>"},
-		{name: "abbreviated ASCII85 first filter", input: "BI /F [/A85 /Fl] IDz~> EI", wantData: "z~>"},
-		{name: "full ASCII85 first filter", input: "BI /Filter [/ASCII85Decode /FlateDecode] IDz~> EI", wantData: "z~>"},
+		{name: "abbreviated ASCII85 final filter", input: "BI /F [/Fl /A85] IDz~> EI", wantData: "z~>"},
+		{name: "full ASCII85 final filter", input: "BI /Filter [/FlateDecode /ASCII85Decode] IDz~> EI", wantData: "z~>"},
+		{name: "ASCIIHex skips leading whitespace", input: "BI /F /AHx ID \r\n 4142> EI", wantData: "4142>"},
 		{name: "abbreviated key takes precedence", input: "BI /F /Fl /Filter /AHx IDx EI", wantErr: true},
-		{name: "later ASCII85 filter is not exception", input: "BI /F [/Fl /A85] IDx EI", wantErr: true},
+		{name: "non-final ASCII85 filter is not exception", input: "BI /F [/A85 /Fl] IDx EI", wantErr: true},
 		{name: "ordinary filter requires separator", input: "BI /F /Fl IDx EI", wantErr: true},
 	}
 	for _, tc := range tests {
