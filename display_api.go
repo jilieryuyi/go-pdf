@@ -207,7 +207,7 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 // retain hierarchical source-offset paint keys so parent and nested Form
 // content interleave in source order. Form-local text is expanded recursively with inherited Form BBox and path clips.
 func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
-	if err := validateDisplayListFlattenOptions(tolerance, segmentBudget, "BuildPageCombinedDisplayList"); err != nil {
+	if err := validateDisplayListFlattenOptions(tolerance, maxSegments, "BuildPageCombinedDisplayList"); err != nil {
 		return nil, err
 	}
 	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
@@ -244,7 +244,7 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 // BuildPageCombinedDisplayListForDisplay is the display-space counterpart of
 // BuildPageCombinedDisplayList.
 func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
-	if err := validateDisplayListFlattenOptions(tolerance, segmentBudget, "BuildPageCombinedDisplayListForDisplay"); err != nil {
+	if err := validateDisplayListFlattenOptions(tolerance, maxSegments, "BuildPageCombinedDisplayListForDisplay"); err != nil {
 		return nil, err
 	}
 	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
