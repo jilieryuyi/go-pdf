@@ -305,8 +305,9 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 		if explicitMask, ok := dictionary["Mask"].(syntax.Stream); ok {
 			if err := applyImageExplicitMask(ctx, d, explicitMask, spec, pixels, opts, maxMetadata, maxDepth, maxRefs, maxNodes); err != nil {
 				if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil { return nil, ctxErr }
-				if IsCode(err, ErrResourceLimit) { return nil, err }
-				if IsCode(err, ErrUnsupported) { return nil, err }
+				if IsCode(err, ErrMalformedPDF) || IsCode(err, ErrResourceLimit) || IsCode(err, ErrUnsupported) {
+					return nil, err
+				}
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
 			}
 		} else if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
