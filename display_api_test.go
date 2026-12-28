@@ -732,6 +732,24 @@ func TestValidateCombinedDisplayListSegmentBudgetAggregatesCommandsAndClips(t *t
 	}
 }
 
+func TestValidateCombinedDisplayListSegmentBudgetCountsRepeatedFormBBoxSnapshots(t *testing.T) {
+	triangle := []display.Contour{{Points: []geometry.Point{
+		{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1},
+	}, Closed: true}}
+	bbox := display.ClipRegion{Contours: cloneDisplayContours(triangle)}
+	list := &display.List{Commands: []display.Command{
+		{Kind: display.KindText, Glyph: &display.Glyph{ActiveClips: []display.ClipRegion{bbox}}},
+		{Kind: display.KindText, Glyph: &display.Glyph{ActiveClips: []display.ClipRegion{bbox}}},
+	}}
+	// Each paint command owns a separate BBox snapshot: 3 + 3 segments.
+	if err := validateCombinedDisplayListSegmentBudget(list, 6); err != nil {
+		t.Fatalf("exact repeated Form BBox snapshot budget rejected: %v", err)
+	}
+	if err := validateCombinedDisplayListSegmentBudget(list, 5); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-under repeated Form BBox snapshot budget error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestValidateCombinedDisplayListSegmentBudgetDefaultsAndRejectsNegative(t *testing.T) {
 	if err := validateCombinedDisplayListSegmentBudget(&display.List{}, 0); err != nil {
 		t.Fatalf("zero/default budget rejected empty list: %v", err)
