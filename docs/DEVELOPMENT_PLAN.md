@@ -5514,6 +5514,16 @@ No source implementation is considered integrated merely because it appears in t
 - Scope: this API handles text within one Form; recursive nested-Form traversal and inherited caller clipping still require integration into the combined recursive DisplayList pipeline.
 - Status: code and focused tests committed; Go runtime verification remains pending.
 
+### 353. Merge page-invoked Form text into combined DisplayLists
+
+- Add a page-level Form text emitter that resolves each page Do invocation in its resource scope and reuses BuildFormTextDisplayList for glyph outline, rendering-mode, and Form BBox behavior.
+- Assign each Form glyph a hierarchical paint key rooted at the page invocation offset, allowing Form text to interleave with page and Form path/image commands.
+- Preserve Form-local glyph clipping when the combined page clip replay adds inherited page clipping; avoid replacing the Form BBox/text clip stack.
+- Attach the checked page user-to-display transform in the display-space combined builder.
+- Add an end-to-end regression for invisible Form text, Form BBox clip retention, and hierarchical paint keys.
+- Scope: this first integration handles page-invoked Forms; recursively invoked child-Form text and inherited nested Form clip state remain follow-up work.
+- Status: implementation and regression committed; runtime Go verification pending.
+
 ### 352. Validate DisplayList budgets before page tracing
 
 - Introduce a shared option validator for flattening tolerance and per-path segment limits.
