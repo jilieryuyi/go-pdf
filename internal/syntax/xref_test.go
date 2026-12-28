@@ -185,7 +185,7 @@ func TestParseXRefStreamRejectsCorruptFlateChecksum(t *testing.T) {
 }
 
 func TestParseXRefAtRecognizesXRefStream(t *testing.T) {
-	raw := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 0, 0, 9}
+	raw := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 9, 0, 0}
 	prefix := []byte("%PDF-1.7\n")
 	offset := len(prefix)
 	src := []byte(fmt.Sprintf("1 0 obj << /Type /XRef /Size 2 /W [1 4 2] /Length %d >> stream\n", len(raw)))
