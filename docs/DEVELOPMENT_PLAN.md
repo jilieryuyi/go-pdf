@@ -1,3 +1,13 @@
+### 449. Bound PDF hexadecimal-string scanning and reduce decode allocations
+
+- Count all source bytes in hexadecimal strings, including ignored PDF whitespace, against MaxTokenBytes.
+- Decode hexadecimal digit pairs directly into the output buffer rather than retaining a separate nibble slice.
+- Preserve odd-nibble zero padding and existing whitespace semantics.
+- Add regression tests for oversized whitespace-only tokens and odd-nibble decoding.
+- Status: implementation, regression tests, and architecture documentation committed; runtime Go verification pending.
+
+
+
 ### 448. Check nested content-container limits before child parsing
 
 - Check Array element capacity before recursively parsing the next element.
