@@ -413,6 +413,25 @@ func TestParseXRefChainNewerFreeEntryAndTrailerOverrideOlderRevision(t *testing.
 }
 
 
+func TestParseXRefChainRejectsShrinkingSizeFromXRefStream(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 2\n0000000000 65535 f\n0000000017 00000 n\ntrailer << /Size 4 >>\n"
+	data := append(prefix, []byte(old)...)
+	streamOffset := len(data)
+	// The newest stream advertises /Size 3, while the older classic
+	// revision advertises /Size 4. Its two entries cover objects 1 and 2.
+	records := []byte{1, 0, 0, 0, 17, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
+	stream := fmt.Sprintf("2 0 obj\n<< /Type /XRef /Size 3 /W [1 4 2] /Index [1 2] /Prev %d /Length %d >>\nstream\n", oldOffset, len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(streamOffset), XRefFileOptions{})
+	if err == nil || !strings.Contains(err.Error(), "older xref revision /Size 4 exceeds newer revision /Size 3") {
+		t.Fatalf("XRef stream revision /Size error = %v", err)
+	}
+}
+
 func TestParseXRefChainFollowsPrevFromXRefStream(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
