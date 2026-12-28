@@ -176,6 +176,31 @@ func TestDecodePageImageXObjectFlateFilter(t *testing.T) {
 	}
 }
 
+func TestDecodePageImageXObjectExplicitMaskStreamIsUnsupported(t *testing.T) {
+	payload := []byte{0x12, 0x80, 0xf0}
+	maskPayload := []byte{0x80}
+	maskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(maskStream, "5 0 obj\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 1 /Height 1 /BitsPerComponent 1 /Length %d >>\nstream\n", len(maskPayload))
+	maskStream.Write(maskPayload)
+	maskStream.WriteString("\nendstream\nendobj\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 5 0 R", payload, maskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrUnsupported) {
+		t.Fatalf("explicit indirect /Mask stream error = %v, want ErrUnsupported", err)
+	}
+}
+
+func TestDecodePageImageXObjectMaskReferenceToNonStreamIsMalformed(t *testing.T) {
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Mask 5 0 R", []byte{1, 2, 3}, []byte("5 0 obj\n42\nendobj\n"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("non-stream /Mask reference error = %v, want ErrMalformedPDF", err)
+	}
+}
 func TestDecodePageImageXObjectRejectsLimitsAndWrongSubtype(t *testing.T) {
 	payload := []byte{1, 2, 3}
 	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8", payload)
