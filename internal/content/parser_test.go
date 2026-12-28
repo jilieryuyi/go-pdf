@@ -183,3 +183,31 @@ func TestParserTransfersOwnedDecodedTokenBytes(t *testing.T) {
 		})
 	}
 }
+
+func TestParseTransfersOperandSlicesWithoutAliasingOperations(t *testing.T) {
+	operations, err := Parse([]byte("/First 1 op /Second 2 op q"), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(operations) != 3 {
+		t.Fatalf("got %d operations, want 3", len(operations))
+	}
+	first, second := operations[0].Operands, operations[1].Operands
+	if len(first) != 2 || len(second) != 2 {
+		t.Fatalf("operand lengths = %d and %d, want 2 each", len(first), len(second))
+	}
+	firstName, ok := first[0].(syntax.Name)
+	if !ok || string(firstName) != "First" {
+		t.Fatalf("first operation name operand = %#v", first[0])
+	}
+	secondName, ok := second[0].(syntax.Name)
+	if !ok || string(secondName) != "Second" {
+		t.Fatalf("second operation name operand = %#v", second[0])
+	}
+	if &first[0] == &second[0] {
+		t.Fatal("completed operations must not share the mutable operand-slice backing array")
+	}
+	if operations[2].Operands != nil {
+		t.Fatalf("operand-free operation operands = %#v, want nil", operations[2].Operands)
+	}
+}
