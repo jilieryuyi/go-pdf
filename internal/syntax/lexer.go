@@ -161,20 +161,31 @@ func (l *Lexer) literalString() ([]byte,error) {
 func (l *Lexer) hexString() ([]byte,error) {
 	start:=l.pos
 	l.pos++
-	nibbles:=make([]byte,0,32)
+	out:=make([]byte,0,32)
+	var high byte
+	hasHigh:=false
 	for l.pos<len(l.data) {
-		c:=l.data[l.pos]; l.pos++
+		c:=l.data[l.pos]
+		l.pos++
+		// Count every source byte, including ignored whitespace. Otherwise an
+		// attacker can make a hex token scan arbitrarily far without adding digits.
+		if l.pos-start>l.opts.MaxTokenBytes {
+			return nil,fmt.Errorf("hex string exceeds token limit at byte %d",start)
+		}
 		if c=='>' {
-			if len(nibbles)%2==1 { nibbles=append(nibbles,0) }
-			out:=make([]byte,len(nibbles)/2)
-			for i:=range out { out[i]=nibbles[i*2]<<4|nibbles[i*2+1] }
+			if hasHigh { out=append(out,high<<4) }
 			return out,nil
 		}
 		if isWhiteSpace(c) { continue }
 		v,ok:=hexValue(c)
 		if !ok { return nil,fmt.Errorf("invalid hex string byte 0x%02x at %d",c,l.pos-1) }
-		nibbles=append(nibbles,v)
-		if l.pos-start>l.opts.MaxTokenBytes { return nil,fmt.Errorf("hex string exceeds token limit at byte %d",start) }
+		if !hasHigh {
+			high=v
+			hasHigh=true
+		} else {
+			out=append(out,high<<4|v)
+			hasHigh=false
+		}
 	}
 	return nil,fmt.Errorf("unterminated hex string at byte %d",start)
 }
