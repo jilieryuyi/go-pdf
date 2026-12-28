@@ -41,6 +41,12 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageImageDisplayList", fmt.Errorf("nil context"))
 	}
+	// Honor cancellation before parsing page content or validating page state.
+	// Tracing may decode content streams and allocate invocation state, so a
+	// pre-canceled request must stop before starting that work.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if !finiteMatrix(pageTransform) {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageImageDisplayList", fmt.Errorf("page transform must be finite"))
 	}

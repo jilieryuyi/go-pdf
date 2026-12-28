@@ -1,3 +1,9 @@
+### 366. Stop canceled page-image display builds before content tracing
+
+- Check the context immediately after nil validation and before content-stream tracing, so pre-canceled image DisplayList requests do not parse page contents or allocate invocation state.
+- Add a regression asserting cancellation takes precedence over an invalid page index when the request is already canceled.
+- Status: implementation, regression test, and architecture note committed; runtime Go verification unavailable in the remote editing environment.
+
 ### 365. Clarify dedicated-allocation precondition for RGBA ownership transfer
 
 - Document that a restricted-capacity subslice can still retain a larger backing array and cannot be detected from Go slice metadata.

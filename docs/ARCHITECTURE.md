@@ -2071,3 +2071,8 @@ array. This cannot be verified from Go slice metadata because a full-slice
 expression can restrict capacity without changing the backing allocation.
 Builders may use the transfer path for freshly allocated decoder output;
 callers with arbitrary slices should use the defensive-copy constructor.
+
+
+Page-level image DisplayList construction checks its context before tracing page
+content. A pre-canceled request therefore returns the context error without
+parsing content streams or allocating the image-invocation list.
