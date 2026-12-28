@@ -367,10 +367,10 @@ func TestPathClipStateTrackerBoundsSavedGeometryBeforeClone(t *testing.T) {
 }
 
 func TestPathClipStateTrackerReleasesSavedGeometryOnQ(t *testing.T) {
-	// Leave room for the caller-owned snapshot as well as the tracker's
-	// active and saved copies. With one third of the budget initially active,
-	// a missing Q release would make the final snapshot exceed the ceiling.
-	initialSegments := pathClipTrackerGeometryBudget / 3
+	// Leave enough room for the active state, saved q copy, and returned
+	// snapshot. One segment above a quarter-budget makes a missing Q release
+	// exceed the ceiling, while the correctly released state remains below it.
+	initialSegments := pathClipTrackerGeometryBudget/4 + 1
 	initial := []PathClipRegion{{Segments: make([]PathSegment, initialSegments)}}
 	operations := []ContentOperation{
 		{Name: "q", Offset: 1},
