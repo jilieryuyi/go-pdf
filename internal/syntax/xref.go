@@ -244,14 +244,21 @@ func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
 			}
 		}
 	}
-	reader, err := zlib.NewReader(bytes.NewReader(stream.Data))
+	encoded := bytes.NewReader(stream.Data)
+	reader, err := zlib.NewReader(encoded)
 	if err != nil {
 		return nil, fmt.Errorf("open FlateDecode xref stream: %w", err)
 	}
-	defer reader.Close()
-	decoded, err := readObjectStreamBounded(reader, limit-1)
-	if err != nil {
-		return nil, fmt.Errorf("decode xref stream: %w", err)
+	decoded, readErr := readObjectStreamBounded(reader, limit-1)
+	closeErr := reader.Close()
+	if readErr != nil {
+		return nil, fmt.Errorf("decode xref stream: %w", readErr)
+	}
+	if closeErr != nil {
+		return nil, fmt.Errorf("close FlateDecode xref stream: %w", closeErr)
+	}
+	if encoded.Len() != 0 {
+		return nil, fmt.Errorf("xref stream contains %d trailing bytes after FlateDecode data", encoded.Len())
 	}
 	return decoded, nil
 }
