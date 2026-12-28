@@ -2939,3 +2939,13 @@ streams and classic tables. `/Prev` is read from the trailer dictionary of the
 current section regardless of its encoding. Each section contributes its own
 entries and trailer keys; newest entries and keys win, while absent keys are
 inherited from older revisions.
+
+
+### Reserved cross-reference object zero
+
+Object number 0 is the permanent free-list head in every PDF cross-reference
+representation. If an XRef section includes object 0, its entry must be free
+and its generation number must be 65535. Enforce this invariant for both
+classic table records and XRef stream type-0/type-1 records so malformed files
+cannot expose object zero as an ordinary indirect object or alter its reserved
+generation.
