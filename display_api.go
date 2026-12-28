@@ -394,9 +394,9 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 
 func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix, operations []ContentOperation,
 	type0Font func(string) (*font.Type0FontResource, error), simpleFont func(string) (*font.SimpleFontResource, error)) (*display.List, error) {
-	if maxSegments < 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildPageTextDisplayList", fmt.Errorf("maximum glyph segment count cannot be negative")) }
+	if maxSegments < 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildTextDisplayList", fmt.Errorf("maximum glyph segment count cannot be negative")) }
 	if maxSegments == 0 { maxSegments = 1 << 20 }
-	if !finiteMatrix(pageTransform) { return nil, wrapError(ErrInvalidInput, "display", "BuildPageTextDisplayList", fmt.Errorf("page transform must be finite")) }
+	if !finiteMatrix(pageTransform) { return nil, wrapError(ErrInvalidInput, "display", "BuildTextDisplayList", fmt.Errorf("page transform must be finite")) }
 	list := &display.List{Commands: make([]display.Command, 0, len(events))}
 	resources := make(map[string]*font.Type0FontResource)
 	simpleResources := make(map[string]*font.SimpleFontResource)
@@ -408,7 +408,7 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 	for eventIndex, event := range events {
 		fill, stroke, paintErr := glyphPaintForRenderingMode(event.RenderingMode)
 		if paintErr != nil {
-			return nil, wrapError(ErrUnsupported, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d: %w", eventIndex, paintErr))
+			return nil, wrapError(ErrUnsupported, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d: %w", eventIndex, paintErr))
 		}
 		if event.RenderingMode == 3 {
 			appendInvisibleTextCommand(list, event, pageTransform)
@@ -429,18 +429,18 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 			simple := simpleResources[event.FontResource]
 			if simple == nil {
 				simple, err = simpleFont(event.FontResource)
-				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d simple font /%s: %w", eventIndex, event.FontResource, err)) }
+				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d simple font /%s: %w", eventIndex, event.FontResource, err)) }
 				simpleResources[event.FontResource] = simple
 			}
 			if simple.TrueTypeProgram == nil {
-				return nil, wrapError(ErrUnsupported, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d simple font /%s has no embedded TrueType program", eventIndex, event.FontResource))
+				return nil, wrapError(ErrUnsupported, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d simple font /%s has no embedded TrueType program", eventIndex, event.FontResource))
 			}
 			if !event.SimpleGlyph.HasGlyphID {
-				return nil, wrapError(ErrUnsupported, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d simple-font code %d has no Unicode-to-GID mapping", eventIndex, event.SimpleGlyph.Code))
+				return nil, wrapError(ErrUnsupported, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d simple-font code %d has no Unicode-to-GID mapping", eventIndex, event.SimpleGlyph.Code))
 			}
 			resolved, resolveErr := simple.TrueTypeProgram.GlyphToPDF(event.SimpleGlyph.GlyphID, event.FontSize, font.TrueTypePathPoint{}, expansion)
 			if resolveErr != nil {
-				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d GID %d: %w", eventIndex, event.SimpleGlyph.GlyphID, resolveErr))
+				return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d GID %d: %w", eventIndex, event.SimpleGlyph.GlyphID, resolveErr))
 			}
 			outline = resolved.Path
 			code = []byte{event.SimpleGlyph.Code}
@@ -450,27 +450,27 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 			resource := resources[event.FontResource]
 			if resource == nil {
 				resource, err = type0Font(event.FontResource)
-				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d font /%s: %w", eventIndex, event.FontResource, err)) }
+				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d font /%s: %w", eventIndex, event.FontResource, err)) }
 				resources[event.FontResource] = resource
 			}
 			resolved, _, resolveErr := resource.ResolveTrueTypeGlyph(event.Glyph.Code, event.FontSize, font.TrueTypePathPoint{}, expansion)
-			if resolveErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d CID %d: %w", eventIndex, event.Glyph.CID, resolveErr)) }
-			if resolved.Outline == nil || resolved.Outline.Path == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
+			if resolveErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d CID %d: %w", eventIndex, event.Glyph.CID, resolveErr)) }
+			if resolved.Outline == nil || resolved.Outline.Path == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
 			outline = resolved.Outline.Path
 		}
-		if outline == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
+		if outline == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
 		segments := outline.Segments
-		if len(segments) > maxSegments-usedSegments { return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d", maxSegments)) }
+		if len(segments) > maxSegments-usedSegments { return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d", maxSegments)) }
 		usedSegments += len(segments)
 		matrix := pageGlyphOutlineTransform(event)
 		transformed, transformErr := outline.Transform(matrix)
-		if transformErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d transform: %w", eventIndex, transformErr)) }
+		if transformErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d transform: %w", eventIndex, transformErr)) }
 		bounds, ok := transformed.Bounds()
-		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
+		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
 		if !ok { bounds = font.TrueTypePathBounds{MinX:event.DeviceGlyphOrigin.X, MinY:event.DeviceGlyphOrigin.Y, MaxX:event.DeviceGlyphOrigin.X, MaxY:event.DeviceGlyphOrigin.Y} }
 		strokeWidth, dashPattern, dashPhase, strokeStateErr := pageGlyphStrokeStyle(event)
 		if strokeStateErr != nil {
-			return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d stroke state: %w", eventIndex, strokeStateErr))
+			return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d stroke state: %w", eventIndex, strokeStateErr))
 		}
 		glyph := &display.Glyph{
 			FontResource: event.FontResource, Code: code,
@@ -489,15 +489,15 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 		if glyph.Clip {
 			remainingClipSegments := maxSegments - usedClipSegments
 			if remainingClipSegments <= 0 {
-				return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
+				return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
 			}
 			flattenedClip, clipErr := glyph.Flatten(0.1, remainingClipSegments)
 			if clipErr != nil {
-				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayList", fmt.Errorf("glyph event %d text clip outline: %w", eventIndex, clipErr))
+				return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d text clip outline: %w", eventIndex, clipErr))
 			}
 			clipEdges := displayContourSegmentCount(flattenedClip.Contours)
 			if clipEdges > maxSegments-usedClipSegments {
-				return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
+				return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("text clipping outlines exceed aggregate segment limit %d", maxSegments))
 			}
 			usedClipSegments += clipEdges
 			for _, contour := range flattenedClip.Contours {
