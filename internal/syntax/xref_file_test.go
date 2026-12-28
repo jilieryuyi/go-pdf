@@ -763,3 +763,42 @@ func TestLocateStartXRefChecksEntireLinePrefixOutsideTailWindow(t *testing.T) {
 		t.Fatal("accepted startxref after whitespace when the rest of its line prefix contains a non-whitespace byte")
 	}
 }
+
+
+func TestParseXRefChainRequiresSizeInEveryRevision(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		olderHasSize  bool
+		newerHasSize  bool
+		wantRevision  string
+	}{
+		{name: "newest revision missing Size", olderHasSize: true, newerHasSize: false, wantRevision: "newest"},
+		{name: "older revision missing Size", olderHasSize: false, newerHasSize: true, wantRevision: "older"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prefix := []byte("%PDF-1.7\\n")
+			oldOffset := len(prefix)
+			oldTrailer := "trailer <<"
+			if tc.olderHasSize {
+				oldTrailer += " /Size 1"
+			}
+			oldTrailer += " >>\\n"
+			old := "xref\\n0 1\\n0000000000 65535 f\\n" + oldTrailer
+			data := append(prefix, []byte(old)...)
+
+			newOffset := len(data)
+			newTrailer := "trailer <<"
+			if tc.newerHasSize {
+				newTrailer += " /Size 1"
+			}
+			newTrailer += fmt.Sprintf(" /Prev %d >>\\n", oldOffset)
+			newer := "xref\\n0 1\\n0000000000 65535 f\\n" + newTrailer
+			data = append(data, []byte(newer)...)
+
+			_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{})
+			if err == nil || !strings.Contains(err.Error(), "missing required trailer /Size") {
+				t.Fatalf("%s revision /Size error = %v, want missing /Size rejection", tc.wantRevision, err)
+			}
+		})
+	}
+}
