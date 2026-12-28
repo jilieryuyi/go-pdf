@@ -5283,4 +5283,4 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve invocation order, CTM, subtype, and nesting depth.
 - Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
 - Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
-- Status: implementation and focused regression test committed; runtime Go verification pending.
+- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).\n- Status: implementation and focused regression tests committed; runtime Go verification pending.

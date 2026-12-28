@@ -42,7 +42,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
   if string(subtype) != "Form" { return nil }
   if visited[ref] { return wrapError(ErrMalformedPDF, "form", "TracePageXObjectTree", fmt.Errorf("cyclic Form XObject reference %d %d R", ref.ObjectNumber, ref.Generation)) }
   if formStackDepth >= maxDepth { return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form nesting exceeds limit %d", maxDepth)) }
-  remaining := maxDecoded-usedDecoded; if remaining < 0 { return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded)) }
+  remaining := maxDecoded-usedDecoded; if remaining <= 0 { return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree exhausted decoded-byte budget %d before parsing another Form", maxDecoded)) }
   childOpts := opts; childOpts.MaxDecodedBytes = remaining
   form, err := d.parseFormXObjectValue(ctx, indirect.Value, scope, name, childOpts, "TracePageXObjectTree"); if err != nil { return err }
   usedDecoded += int64(form.DecodedBytes); if usedDecoded > maxDecoded { return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded)) }
