@@ -215,7 +215,7 @@ func TestDecodePageImageXObjectExplicitMaskStreamRejectsDimensionMismatch(t *tes
 	}
 }
 
-func TestDecodePageImageXObjectExplicitMaskStreamIsUnsupported(t *testing.T) {
+func TestDecodePageImageXObjectExplicitMaskStreamAppliesTransparency(t *testing.T) {
 	payload := []byte{0x12, 0x80, 0xf0}
 	maskPayload := []byte{0x80}
 	maskStream := bytes.NewBuffer(nil)
@@ -226,8 +226,10 @@ func TestDecodePageImageXObjectExplicitMaskStreamIsUnsupported(t *testing.T) {
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
 	defer doc.Close()
-	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrUnsupported) {
-		t.Fatalf("explicit indirect /Mask stream error = %v, want ErrUnsupported", err)
+	decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+	if err != nil { t.Fatal(err) }
+	if got, want := decoded.Pixels[3], byte(0); got != want {
+		t.Fatalf("explicit image-mask alpha = %d, want %d", got, want)
 	}
 }
 
