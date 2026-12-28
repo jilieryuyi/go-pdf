@@ -140,6 +140,8 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 			if !ok { return wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s has no valid subtype", item.invocation.ResourceName)) }
 			if string(subtype) != "Form" { continue }
 			if depth >= maxDepth { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form nesting exceeds limit %d", maxDepth)) }
+			if visited[childRef] { return wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", childRef.ObjectNumber, childRef.Generation)) }
+			if objectCount >= maxObjects { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects)) }
 			remaining := maxDecoded-usedDecoded
 			if remaining <= 0 { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded)) }
 			childOpts := opts
@@ -166,7 +168,14 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
 		if !ok { return nil, wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s has no valid subtype", root.ResourceName)) }
 		if string(subtype) != "Form" { continue }
-		child, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, opts, "BuildPageFormPathDisplayList")
+		if objectCount >= maxObjects { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects)) }
+		if visited[ref] { return nil, wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", ref.ObjectNumber, ref.Generation)) }
+		rootOpts := opts
+		if remaining := maxDecoded-usedDecoded; rootOpts.MaxDecodedBytes == 0 || int64(rootOpts.MaxDecodedBytes) > remaining {
+			if remaining <= 0 { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded)) }
+			rootOpts.MaxDecodedBytes = int(remaining)
+		}
+		child, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, rootOpts, "BuildPageFormPathDisplayList")
 		if err != nil { return nil, err }
 		if err := walk(child, ref, root.CTM, nil, 1); err != nil { return nil, err }
 	}
