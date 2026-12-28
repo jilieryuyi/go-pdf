@@ -1,19 +1,3 @@
-### 432. Make Document lifecycle methods nil-receiver safe
-
-- Guard Size and Budget, returning zero and nil respectively because their signatures cannot report errors.
-- Return structured ErrInvalidInput from Close and ReadAt on a nil receiver.
-- Add one regression covering all four public methods and document the behavior.
-- Status: implementation, regression, and architecture note committed; runtime Go verification is not available through the GitHub source-editing environment.
-
-
-### 431. Reject nil Document in public Image XObject decoding APIs
-
-- Validate the receiver before accessing the document-scoped task budget.
-- Return a structured ErrInvalidInput for both context-free and context-aware decode calls.
-- Add regression coverage for both public entry points.
-- Status: implementation, regression, and architecture note committed; runtime Go verification is not available through the GitHub source-editing environment.
-
-
 ### 430. Validate render tile target rectangles before worker startup
 
 - Reject negative tile origins and target-coordinate end positions that overflow `int` during the renderer's full preflight pass.

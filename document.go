@@ -80,7 +80,6 @@ func (d *Document) Size() int64 {
 	return d.size
 }
 
-// Budget exposes the document's resource accounting for diagnostics and extensions.
 // Budget returns the document's resource accounting for diagnostics and extensions.
 // It returns nil when called on a nil Document.
 func (d *Document) Budget() *Budget {
