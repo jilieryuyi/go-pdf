@@ -42478,3 +42478,10 @@ and accepted values on LZW streams.
 - Add a malformed XRef stream regression with a type-2 entry pointing at object zero.
 - Perform this semantic check while decoding the XRef stream, before resolver lookup or object-stream work.
 - Status: production validation, regression test, architecture documentation, and plan entry committed; local Go 1.26 execution remains pending.
+
+### 483. Reject self-referential compressed-object containers
+
+- Detect a type-2 entry whose containing object-stream number equals the compressed object's own number.
+- Reject before nested resolution; otherwise the resolver waits on its own in-flight call indefinitely.
+- Add a bounded-time regression proving the malformed reference returns an error rather than deadlocking.
+- Status: production guard, regression test, architecture documentation, and plan entry committed; local Go 1.26 execution remains pending.
