@@ -243,3 +243,16 @@ func TestParseXRefStreamRejectsDecodeParmsWithoutFilter(t *testing.T) {
 		t.Fatalf("parse error = %v, want DecodeParms/Filter pairing error", err)
 	}
 }
+
+func TestParseXRefStreamRejectsReservedObjectZeroAsObjectStream(t *testing.T) {
+	// Object 1 is compressed, but its type-2 entry claims reserved object 0
+	// as the containing object stream. Object 0 can never be an /ObjStm.
+	raw := []byte{2, 0, 0, 0, 0, 0, 0}
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >> stream\n", len(raw)))
+	src = append(src, raw...)
+	src = append(src, []byte("\nendstream endobj")...)
+	_, err := ParseXRefStream(src, XRefOptions{})
+	if err == nil || !strings.Contains(err.Error(), "reserved object 0") {
+		t.Fatalf("parse error = %v, want reserved object-stream number error", err)
+	}
+}
