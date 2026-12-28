@@ -196,6 +196,14 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		for _, item := range events {
 			if err := ctx.Err(); err != nil { return err }
 			if item.command != nil {
+				// Keep the recursive emitter defensive: clipping-only paths
+				// establish state for later Do operators but are never paints.
+				// The generic path-to-display converter applies the same rule;
+				// enforcing it here prevents non-painting commands from entering
+				// the merged Form PaintOrder stream.
+				if item.command.Path != nil && !item.command.Path.Fill && !item.command.Path.Stroke {
+					continue
+				}
 				command := *item.command
 				// Keep the page invocation offset for page-level graphics-state
 				// replay and store the complete Form-local ancestry separately.
