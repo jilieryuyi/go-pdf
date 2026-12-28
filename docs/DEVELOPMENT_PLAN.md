@@ -42237,3 +42237,9 @@ and accepted values on LZW streams.
 - Release the first snapshot and retry at the same offset; verify the retry succeeds and its charge is fully released.
 - Status: regression test and documentation committed; runtime Go verification remains pending in a Go-enabled checkout.
 
+### 451. Enforce literal-string token budget through the closing delimiter
+
+- Count the complete raw literal-string token, including both parentheses and source bytes consumed by escapes, octal sequences, and line continuations.
+- Check the closing parenthesis before returning decoded bytes; this closes the bypass for empty strings and strings that exceed the limit only at the final delimiter.
+- Add regressions for empty strings, exact-limit ordinary strings, closing-delimiter overflow, line continuation, and octal escape source length.
+- Status: lexer fix, regression coverage, and architecture documentation committed; runtime Go verification pending.
