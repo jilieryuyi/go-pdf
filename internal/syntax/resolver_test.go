@@ -1365,7 +1365,7 @@ func TestObjectResolverCloseDuringInflightResolveReleasesReservation(t *testing.
 
 func TestObjectResolverCacheReservationPanicReleasesInflightWaiters(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
-	reserveEntered := make(chan struct{})
+	reserveEntered := make(chan struct{}, 1)
 	reserveRelease := make(chan struct{})
 	var reserveCalls int
 	var reserveMu sync.Mutex
@@ -1376,7 +1376,10 @@ func TestObjectResolverCacheReservationPanicReleasesInflightWaiters(t *testing.T
 			reserveMu.Lock()
 			reserveCalls++
 			reserveMu.Unlock()
-			close(reserveEntered)
+			select {
+			case reserveEntered <- struct{}{}:
+			default:
+			}
 			<-reserveRelease
 			panic("cache reservation panic")
 		},
@@ -1441,6 +1444,12 @@ func TestObjectResolverCacheReservationPanicReleasesInflightWaiters(t *testing.T
 	}
 	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
 		t.Fatalf("cache after reservation panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	resolver.mu.Lock()
+	remainingInflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if remainingInflight != 0 {
+		t.Fatalf("in-flight calls after reservation panic = %d, want 0", remainingInflight)
 	}
 }
 
