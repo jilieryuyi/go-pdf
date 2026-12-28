@@ -68,36 +68,89 @@ func formBBoxPathClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion
 // pathClipStateAtOffset replays q/Q and completed clipping paths up to (but
 // excluding) the supplied operator offset. It is used at nested Do boundaries:
 // a Form's ordinary W/W* clipping state is part of the caller graphics state.
-func pathClipStateAtOffset(operations []ContentOperation, paints []PathPaint, offset, maxDepth int, initial []PathClipRegion) ([]PathClipRegion, error) {
-	if maxDepth == 0 { maxDepth = 256 }
+// pathClipStateTracker incrementally replays one Form's graphics-state and
+// clipping events. Callers visit Do operators in content order, so each
+// operation and paint event is consumed at most once per Form.
+type pathClipStateTracker struct {
+	operations []ContentOperation
+	paints []PathPaint
+	operationIndex int
+	paintIndex int
+	maxDepth int
+	active []PathClipRegion
+	stack [][]PathClipRegion
+	lastOffset int
+	hasOffset bool
+}
+
+func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion) (*pathClipStateTracker, error) {
+	if maxDepth == 0 {
+		maxDepth = 256
+	}
 	if maxDepth < 0 {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("graphics-state depth cannot be negative"))
 	}
-	active := cloneClipRegions(initial)
-	stack := make([][]PathClipRegion, 0)
-	paintIndex := 0
-	for _, operation := range operations {
-		if operation.Offset >= offset { break }
+	return &pathClipStateTracker{
+		operations: operations,
+		paints: paints,
+		maxDepth: maxDepth,
+		active: cloneClipRegions(initial),
+		stack: make([][]PathClipRegion, 0),
+	}, nil
+}
+
+// SnapshotAt returns the clipping state immediately before the operator at
+// offset. Offsets must be nondecreasing; the returned snapshot owns its data.
+func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, error) {
+	if tracker == nil {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil clipping-state tracker"))
+	}
+	if tracker.hasOffset && offset < tracker.lastOffset {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("clipping-state offsets must be nondecreasing"))
+	}
+	for tracker.operationIndex < len(tracker.operations) {
+		operation := tracker.operations[tracker.operationIndex]
+		if operation.Offset >= offset {
+			break
+		}
 		switch operation.Name {
 		case "q":
-			if len(stack) >= maxDepth {
-				return nil, pathError(operation, fmt.Sprintf("graphics-state stack exceeds limit %d", maxDepth))
+			if len(tracker.stack) >= tracker.maxDepth {
+				return nil, pathError(operation, fmt.Sprintf("graphics-state stack exceeds limit %d", tracker.maxDepth))
 			}
-			stack = append(stack, cloneClipRegions(active))
+			tracker.stack = append(tracker.stack, cloneClipRegions(tracker.active))
 		case "Q":
-			if len(stack) == 0 { return nil, pathError(operation, "graphics-state stack underflow") }
-			active = stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-		}
-		for paintIndex < len(paints) && paints[paintIndex].Offset <= operation.Offset {
-			paint := paints[paintIndex]
-			if paint.Offset == operation.Offset && paint.Clip {
-				active = append(active, PathClipRegion{Segments: append([]PathSegment(nil), paint.Segments...), EvenOdd: paint.ClipEvenOdd})
+			if len(tracker.stack) == 0 {
+				return nil, pathError(operation, "graphics-state stack underflow")
 			}
-			paintIndex++
+			tracker.active = tracker.stack[len(tracker.stack)-1]
+			tracker.stack = tracker.stack[:len(tracker.stack)-1]
 		}
+		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset <= operation.Offset {
+			paint := tracker.paints[tracker.paintIndex]
+			if paint.Offset == operation.Offset && paint.Clip {
+				tracker.active = append(tracker.active, PathClipRegion{
+					Segments: append([]PathSegment(nil), paint.Segments...),
+					EvenOdd: paint.ClipEvenOdd,
+				})
+			}
+			tracker.paintIndex++
+		}
+		tracker.operationIndex++
 	}
-	return cloneClipRegions(active), nil
+	tracker.lastOffset = offset
+	tracker.hasOffset = true
+	return cloneClipRegions(tracker.active), nil
+}
+
+// pathClipStateAtOffset is the one-shot compatibility helper. Recursive Form
+// expansion uses pathClipStateTracker directly to avoid rescanning the stream.
+func pathClipStateAtOffset(operations []ContentOperation, paints []PathPaint, offset, maxDepth int, initial []PathClipRegion) ([]PathClipRegion, error) {
+	tracker, err := newPathClipStateTracker(operations, paints, maxDepth, initial)
+	if err != nil {
+		return nil, err
+	}
+	return tracker.SnapshotAt(offset)
 }
 
 // displayClipRegionsFromPathClips flattens inherited PDF clip paths for image
@@ -187,6 +240,8 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
 		formInitialClips := append(cloneClipRegions(inherited), formBBox)
+		clipTracker, err := newPathClipStateTracker(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips)
+		if err != nil { return err }
 		local, err := displayListFromPaths(paths, tolerance, maxSegmentsPerPath)
 		if err != nil { return err }
 		invocations, err := form.TraceInvocations(caller, opts.MaxGraphicsStateDepth)
@@ -240,7 +295,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 			childOpts.MaxDecodedBytes = remaining
 			child, err := d.parseFormXObjectValue(ctx, indirect.Value, form.resources, item.invocation.ResourceName, childOpts, "BuildPageFormPathDisplayList")
 			if err != nil { return err }
-			childInherited, err := pathClipStateAtOffset(form.Operations, paths, item.invocation.Offset, opts.MaxGraphicsStateDepth, formInitialClips)
+			childInherited, err := clipTracker.SnapshotAt(item.invocation.Offset)
 			if err != nil { return err }
 			if err := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset, appendPaintOrder(orderPrefix, item.invocation.Offset)); err != nil { return err }
 		}
