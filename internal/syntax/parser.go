@@ -23,6 +23,7 @@ type Parser struct {
 	opts  ParserOptions
 	buf   []Token
 	objects int
+	topLevelIntegerTokens map[string]Token
 }
 
 func NewParser(data []byte, opts ParserOptions) *Parser {
@@ -89,7 +90,12 @@ func (p *Parser) parse(depth int) (Object,error) {
 			_,_=p.next()
 			name:=string(key.Bytes)
 			if _,exists:=out[name]; exists{return nil,fmt.Errorf("duplicate dictionary key %q at byte %d",name,key.Offset)}
+			valueToken,e:=p.peek(0); if e!=nil{return nil,e}
 			value,e:=p.parse(depth+1); if e!=nil{return nil,e}
+			if depth==0 && isIntegerToken(valueToken) {
+				if p.topLevelIntegerTokens == nil { p.topLevelIntegerTokens = make(map[string]Token) }
+				p.topLevelIntegerTokens[name] = valueToken
+			}
 			out[name]=value
 		}
 	case TokenKeyword:
@@ -244,7 +250,7 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 			return IndirectObject{}, fmt.Errorf("expected endstream at byte %d (declared stream length %d)", markerStart, length)
 		}
 		streamEnd := markerStart + len("endstream")
-		value = Stream{Dictionary:dict, Data:data[dataStart:dataEnd], DataOffset:dataStart}
+		value = Stream{Dictionary:dict, Data:data[dataStart:dataEnd], DataOffset:dataStart, IntegerTokens:p.topLevelIntegerTokens}
 		// Resume tokenization after the raw binary region.
 		p.lexer.pos = streamEnd
 		p.buf = nil
