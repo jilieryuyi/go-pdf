@@ -623,3 +623,35 @@ func TestParseXRefAtRejectsObjectOffsetsOutsideFile(t *testing.T) {
 		}
 	})
 }
+
+func TestParseXRefChainPreservesIntermediateFreeTombstone(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 2\n0000000000 65535 f\n0000000009 00000 n\ntrailer << /Size 3 >>\n"
+	data := append(prefix, []byte(old)...)
+
+	middleOffset := len(data)
+	middle := fmt.Sprintf("xref\n1 1\n0000000000 00001 f\ntrailer << /Size 3 /Prev %d >>\n", oldOffset)
+	data = append(data, []byte(middle)...)
+
+	newestOffset := len(data)
+	// The newest revision does not mention object 1. Its unrelated object 2
+	// entry must not cause traversal to skip the middle revision's tombstone.
+	newest := fmt.Sprintf("xref\n2 1\n0000000009 00000 n\ntrailer << /Size 3 /Prev %d >>\n", middleOffset)
+	data = append(data, []byte(newest)...)
+
+	got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestOffset), XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry, ok := got.Entries[1]
+	if !ok || entry.Kind != XRefFree || entry.Generation != 1 {
+		t.Fatalf("object 1 after three revisions = %#v, present=%v; want intermediate free tombstone", entry, ok)
+	}
+	if entry, ok := got.Entries[2]; !ok || entry.Kind != XRefInUse || entry.Offset != 9 {
+		t.Fatalf("newest object 2 entry = %#v, present=%v", entry, ok)
+	}
+	if got.Offset != newestOffset {
+		t.Fatalf("merged xref offset = %d, want newest offset %d", got.Offset, newestOffset)
+	}
+}
