@@ -134,6 +134,8 @@ func rasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix,
 		}
 	}
 	var inverseClip geometry.Matrix
+	var clipPolygons [][][]geometry.Point
+	var clipRules []geometry.FillRule
 	if len(clips) != 0 {
 		var ok bool
 		inverseClip, ok = clipTransform.Inverse()
@@ -150,6 +152,15 @@ func rasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix,
 				return fmt.Errorf("inverse clip transform produces non-finite tile coordinates")
 			}
 		}
+		// Convert immutable clip contours once per command, not once per pixel.
+		// polygonContours allocates a slice view for each region; doing this in
+		// the inner raster loop made clipped image rendering allocate O(pixels).
+		clipPolygons = make([][][]geometry.Point, len(clips))
+		clipRules = make([]geometry.FillRule, len(clips))
+		for i, clip := range clips {
+			clipPolygons[i] = polygonContours(clip.Contours)
+			clipRules[i] = pathFillRule(clip.EvenOdd)
+		}
 	}
 	for y := 0; y < tile.Height; y++ {
 		for x := 0; x < tile.Width; x++ {
@@ -157,8 +168,8 @@ func rasterizeImageRGBA(dst []byte, image *RGBAImage, transform geometry.Matrix,
 			if len(clips) != 0 {
 				userPoint := inverseClip.Transform(target)
 				visible := true
-				for _, clip := range clips {
-					if !geometry.ContainsPath(polygonContours(clip.Contours), userPoint, pathFillRule(clip.EvenOdd)) {
+				for i := range clipPolygons {
+					if !geometry.ContainsPath(clipPolygons[i], userPoint, clipRules[i]) {
 						visible = false
 						break
 					}
