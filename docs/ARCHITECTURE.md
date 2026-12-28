@@ -1,3 +1,7 @@
+### Explicit image-mask /Decode validation
+
+A referenced stencil image mask accepts only the PDF-defined `/Decode [0 1]` and `/Decode [1 0]` polarity arrays. Other finite ranges, repeated endpoints, and arrays of the wrong length are malformed rather than being silently clamped into partial coverage.
+
 ### Explicit image-mask streams
 
 An image XObject /Mask may reference a one-bit image mask (/ImageMask true). The decoder validates its dimensions against the parent image, decodes it through the bounded image-filter pipeline, and multiplies its paint coverage into the parent's alpha channel. With default /Decode [0 1], sample 0 paints (opaque) and sample 1 does not paint (transparent); an inverted decode array reverses that polarity. An indirect /SMask retains precedence and prevents traversal of the lower-priority /Mask.
