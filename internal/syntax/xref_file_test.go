@@ -222,3 +222,38 @@ func TestParseHybridXRefClassicEntryTakesPrecedenceOverSupplement(t *testing.T) 
 		t.Fatalf("hybrid duplicate entry = %#v, present=%v; want classic in-use entry at offset 42", entry, ok)
 	}
 }
+
+
+func TestParseXRefTrailerOffsetsRejectUnsafeFloat64Integers(t *testing.T) {
+	const unsafe = "9007199254740993" // rounds to 2^53 when parsed as float64
+
+	t.Run("Prev", func(t *testing.T) {
+		data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev " + unsafe + " >>\n")
+		if _, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{}); err == nil || !strings.Contains(err.Error(), "/Prev") {
+			t.Fatalf("/Prev error = %v, want unsafe integer rejection", err)
+		}
+	})
+
+	t.Run("XRefStm", func(t *testing.T) {
+		data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm " + unsafe + " >>\n")
+		if _, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{}); err == nil || !strings.Contains(err.Error(), "/XRefStm") {
+			t.Fatalf("/XRefStm error = %v, want unsafe integer rejection", err)
+		}
+	})
+}
+
+func TestParseXRefTrailerOffsetRejectsFractionAndNegative(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		value Number
+	}{
+		{name: "fraction", value: 1.5},
+		{name: "negative", value: -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := parseXRefTrailerOffset(tc.value, 100, "Prev"); err == nil {
+				t.Fatalf("accepted invalid trailer offset %v", tc.value)
+			}
+		})
+	}
+}
