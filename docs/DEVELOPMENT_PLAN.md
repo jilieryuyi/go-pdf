@@ -1,3 +1,13 @@
+### 447. Enforce content operand limits before object construction
+
+- Apply MaxOperands consistently to true, false, null, and ordinary top-level operands.
+- Check the top-level operand count before recursively parsing a composite value or charging its object budget.
+- Preserve the existing per-container MaxOperands bounds for nested arrays and dictionaries and the aggregate MaxObjects bound.
+- Add regression tests for primitive operands, null, and a composite operand followed by an over-limit operand.
+- Status: implementation, regression tests, and architecture documentation committed; runtime Go verification pending.
+
+
+
 ### 446. Transfer content operand slices into completed operations
 
 - Remove the full operand-slice copy performed at every ordinary operator.
