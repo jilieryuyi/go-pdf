@@ -398,9 +398,3 @@ func formDisplayGeometryBudgetFits(used, added, limit int) bool {
 
 // formDisplayGeometryBudgetFits checks a cumulative retained-geometry budget
 // without adding potentially overflowing integer values.
-func formDisplayGeometryBudgetFits(used, added, limit int) bool {
-	if used < 0 || added < 0 || limit < 0 || used > limit {
-		return false
-	}
-	return added <= limit-used
-}
