@@ -5898,3 +5898,11 @@ and accepted values on LZW streams.
 - Assert the exact peak retained-geometry budget is accepted and a budget one segment below the peak is rejected.
 - Verify restored snapshots release only their own q-stack charge while command-owned snapshots remain charged.
 - Status: regression and this plan entry committed; Go test execution remains pending.
+
+
+### 397. Aggregate retained glyph and text-clip geometry under one budget
+
+- Charge original glyph outline segments and separately retained flattened text-clipping contours to the same aggregate segment limit.
+- Bound clip flattening by the remaining budget after glyph geometry has been retained.
+- Add exact-limit, one-over-limit, and invalid-count regression coverage for combined retained geometry.
+- Status: implementation and regression committed; Go test execution remains pending.
