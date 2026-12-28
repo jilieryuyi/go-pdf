@@ -56,7 +56,7 @@ func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, 
 	keepFinalLease := false
 	defer func() { if !keepFinalLease && currentRelease != nil { currentRelease() } }()
 	for index, filter := range filters {
-		if err := validatePredictor(filter.Predictor); err != nil {
+		if err := validateFilterParameters(filter); err != nil {
 			return nil, nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err)
 		}
 		var decoded []byte
@@ -94,9 +94,6 @@ func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, 
 		current, currentRelease = decoded, stageRelease
 		if previousRelease != nil { previousRelease() }
 		if filter.Predictor > 1 {
-			if filter.Name != "FlateDecode" && filter.Name != "Fl" && filter.Name != "LZWDecode" && filter.Name != "LZW" {
-				return nil, nil, fmt.Errorf("predictor is only supported with FlateDecode or LZWDecode, got %q", filter.Name)
-			}
 			// PNG and TIFF predictor output cannot exceed the input byte count.
 			// Reserve before allocating the second, simultaneously-live buffer.
 			predictorRelease, reserveErr := reserveDecodedBuffer(reserve, int64(len(current)))
@@ -122,6 +119,23 @@ func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, 
 	return result, release, nil
 }
 
+
+// validateFilterParameters rejects predictor/filter combinations that PDF does
+// not define before the filter can consume input or reserve output memory.
+func validateFilterParameters(filter Filter) error {
+	if err := validatePredictor(filter.Predictor); err != nil {
+		return err
+	}
+	if filter.Predictor > 1 {
+		switch filter.Name {
+		case "FlateDecode", "Fl", "LZWDecode", "LZW":
+			// TIFF and PNG predictors are defined for Flate and LZW streams.
+		default:
+			return fmt.Errorf("predictor is only supported with FlateDecode or LZWDecode, got %q", filter.Name)
+		}
+	}
+	return nil
+}
 
 // validatePredictor accepts the PDF default (zero, treated as 1), None,
 // TIFF, and PNG predictors. Rejecting other values before decoding prevents

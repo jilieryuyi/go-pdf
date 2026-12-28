@@ -5717,3 +5717,12 @@ Predictor 1); 1, TIFF Predictor 2, and PNG Predictors 10 through 15 remain
 accepted. Negative values and reserved values 3 through 9 or above 15 can no
 longer silently bypass predictor processing. Regression tests cover rejected
 and accepted values on LZW streams.
+
+
+### 375. Reject unsupported predictor/filter combinations before decoding
+
+- Validate predictor values and their filter-stage compatibility before decoding each stage.
+- Reject TIFF/PNG predictor parameters on ASCIIHex, ASCII85, RunLength, and unsupported filters before allocating or reserving decoded output.
+- Preserve Flate/LZW aliases and existing predictor value validation.
+- Add regression tests proving incompatible combinations fail before malformed input is inspected or decoded-byte budget reservations occur.
+- Status: implementation, regression tests, and architecture documentation committed; Go runtime verification remains pending in this session.

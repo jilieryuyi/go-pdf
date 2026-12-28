@@ -7,7 +7,7 @@ import (
 	"encoding/ascii85"
 	"encoding/hex"
 	"errors"
-	"fmt"
+	"fmt"\n\t"strings"
 	"testing"
 	"sync"
 )
@@ -508,4 +508,31 @@ func TestDecodeWithBudgetLeaseReleasesFilterBufferWhenPredictorReservationFails(
 	if release != nil { t.Fatal("unexpected final-buffer release on error") }
 	if calls != 2 { t.Fatalf("reservation calls = %d, want 2", calls) }
 	if used != 0 { t.Fatalf("reserved after predictor reservation failure = %d, want 0", used) }
+}
+
+
+func TestDecodeRejectsPredictorOnUnsupportedFiltersBeforeDecoding(t *testing.T) {
+	filters := []string{
+		"ASCIIHexDecode", "AHx",
+		"ASCII85Decode", "A85",
+		"RunLengthDecode", "RL",
+	}
+	for _, name := range filters {
+		t.Run(name, func(t *testing.T) {
+			reservations := 0
+			reserve := func(size int64) (func(), error) {
+				reservations++
+				return func() {}, nil
+			}
+			_, err := DecodeWithBudget([]byte("malformed input"), []Filter{{
+				Name: name, Predictor: 2,
+			}}, 64, reserve)
+			if err == nil || !strings.Contains(err.Error(), "only supported with FlateDecode or LZWDecode") {
+				t.Fatalf("DecodeWithBudget error = %v, want predictor/filter compatibility error", err)
+			}
+			if reservations != 0 {
+				t.Fatalf("decoded-buffer reservations = %d, want 0 before rejecting filter parameters", reservations)
+			}
+		})
+	}
 }

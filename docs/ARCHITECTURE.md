@@ -2145,3 +2145,12 @@ accepted values are 0 (the API default for Predictor 1), 1, 2, and 10–15.
 Reserved and negative values are rejected instead of being silently treated
 as an unfiltered stream. Predictor transforms remain restricted to Flate and
 LZW stages when a transform above 1 is requested.
+
+
+### Predictor/filter compatibility validation
+
+Predictor values above 1 are accepted only on FlateDecode/Fl and
+LZWDecode/LZW stages. The decoder validates this pairing before reading or
+decoding the stage, and before reserving intermediate output buffers. Invalid
+combinations therefore fail deterministically without spending decode budget
+or allowing malformed stream bytes to mask the parameter error.
