@@ -79,7 +79,7 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 		if err != nil { return err }
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
-		formInitialClips := append(cloneClipRegions(inherited), formBBox)
+		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
 		// The flattened inherited clip list is a temporary working snapshot
 		// kept alive while this Form's commands and nested invocations are
 		// processed. Bound and charge it in addition to command-owned copies.

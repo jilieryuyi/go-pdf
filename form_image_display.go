@@ -113,7 +113,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		if err != nil {
 			return err
 		}
-		formInitialClips := append(cloneClipRegions(inherited), formBBox)
+		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
 		// Invocations are returned in content-stream order. Replay q/Q and
 		// completed W/W* paths once, rather than rescanning and cloning the
 		// entire Form clip history for every image or nested Form Do.

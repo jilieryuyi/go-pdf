@@ -1,3 +1,11 @@
+### 401. Validate inherited Form clip budgets before copying segment buffers
+
+- Combine inherited clip descriptors by reference when preparing a Form's initial clip set.
+- Let the clip tracker validate aggregate segment count before performing its owned deep copy.
+- Apply the same preflight ownership rule to recursive path, image, and text DisplayList builders.
+- Add a regression proving descriptor combination does not clone inherited or Form BBox segment buffers.
+- Status: implementation and regression committed; runtime verification is blocked by missing Go build-cache artifacts in the reported Windows environment.
+
 ### 400. Replay completed Form clip paths at their actual offsets
 
 - Process clip paints with offsets strictly earlier than each graphics-state operator before saving or restoring the clip state.

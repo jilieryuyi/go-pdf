@@ -436,6 +436,21 @@ func TestPathClipStateTrackerRejectsDecreasingOffsets(t *testing.T) {
 }
 
 
+func TestPathClipRegionReferencesWithDoesNotCloneSegmentBuffers(t *testing.T) {
+	inherited := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 3, Y: 4}}}}}}
+	extra := PathClipRegion{Segments: []PathSegment{{Kind: PathClose}}}
+	combined := pathClipRegionReferencesWith(inherited, extra)
+	if len(combined) != 2 {
+		t.Fatalf("combined clip count = %d, want 2", len(combined))
+	}
+	if &combined[0].Segments[0] != &inherited[0].Segments[0] {
+		t.Fatal("combining inherited clips copied segment geometry before budget validation")
+	}
+	if &combined[1].Segments[0] != &extra.Segments[0] {
+		t.Fatal("combining the Form BBox copied its segment geometry before budget validation")
+	}
+}
+
 func TestPathClipStateTrackerRejectsOversizedInitialGeometry(t *testing.T) {
 	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget+1)}}
 	if _, err := newPathClipStateTracker(nil, nil, 8, initial); !IsCode(err, ErrResourceLimit) {

@@ -85,6 +85,15 @@ type pathClipStateTracker struct {
 	hasOffset bool
 }
 
+// pathClipRegionReferencesWith combines clip-region descriptors without
+// cloning their segment buffers. The tracker validates the aggregate geometry
+// budget before it makes its one owned deep copy.
+func pathClipRegionReferencesWith(regions []PathClipRegion, extra PathClipRegion) []PathClipRegion {
+	combined := make([]PathClipRegion, 0, len(regions)+1)
+	combined = append(combined, regions...)
+	return append(combined, extra)
+}
+
 func pathClipRegionSegmentCount(regions []PathClipRegion) (int, bool) {
 	total := 0
 	for _, region := range regions {
@@ -409,7 +418,7 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		if err != nil { return err }
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
-		formInitialClips := append(cloneClipRegions(inherited), formBBox)
+		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
 		clipTracker, err := newPathClipStateTracker(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips)
 		if err != nil { return err }
 		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudget(paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments)
