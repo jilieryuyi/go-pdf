@@ -43,6 +43,10 @@ type ResolverOptions struct {
 	ReserveReadBytes func(int64) (func(), error)
 	ReserveDecodedBytes func(int64) (func(), error)
 	// ReserveCachedBytes optionally accounts retained cache entries in a parent budget.
+	// The callback and its release function run without the resolver mutex held and may
+	// re-enter cache inspection methods. They must not synchronously call Resolve or
+	// ResolveContext: the callback runs before its own in-flight resolve is published,
+	// so resolving that same reference would wait for the callback to return.
 	ReserveCachedBytes func(int64) (func(), error)
 }
 
