@@ -120,6 +120,9 @@ func (d *Document) DecodePageImageXObject(pageIndex int, resourceName string, op
 // DecodePageImageXObjectContext is the cancellable variant of
 // DecodePageImageXObject.
 func (d *Document) DecodePageImageXObjectContext(ctx context.Context, pageIndex int, resourceName string, opts ImageXObjectOptions) (*DecodedImage, error) {
+	if d == nil {
+		return nil, nilDocumentError("image", "DecodePageImageXObject")
+	}
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "image", "DecodePageImageXObject", fmt.Errorf("nil context"))
 	}

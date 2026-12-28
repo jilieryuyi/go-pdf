@@ -2418,3 +2418,10 @@ Public page metadata, encoded content access, decoded content access, and
 content parsing methods reject a nil *Document with structured ErrInvalidInput
 before touching the document lock or task budget. Context-free decode methods
 inherit the same validation through their context-aware implementations.
+
+### Nil-receiver validation for image XObject decoding
+
+Both public image XObject decoding entry points reject a nil *Document with
+structured ErrInvalidInput before accessing the document-scoped task budget.
+The context-free method inherits the same validation through the context-aware
+implementation, and a regression covers both public calls.

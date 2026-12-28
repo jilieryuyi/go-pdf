@@ -142,6 +142,17 @@ func TestImageDecodeContextErrorPrefersCancellation(t *testing.T) {
 	}
 }
 
+func TestDecodePageImageXObjectRejectsNilDocument(t *testing.T) {
+	var doc *Document
+
+	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("DecodePageImageXObject error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.DecodePageImageXObjectContext(context.Background(), 0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("DecodePageImageXObjectContext error = %v, want ErrInvalidInput", err)
+	}
+}
+
 func TestDecodePageImageXObjectRGB(t *testing.T) {
 	payload := []byte{0x12, 0x80, 0xf0}
 	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8", payload)

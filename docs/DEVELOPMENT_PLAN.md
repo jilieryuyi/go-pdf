@@ -1,3 +1,11 @@
+### 434. Restore nil-receiver validation for image XObject decoding
+
+- Validate the Document receiver before accessing the document-scoped task budget.
+- Keep context-free and context-aware image decode entry points consistent through the shared implementation.
+- Add regression coverage for both public image decode methods and document the API contract.
+- Status: implementation, regression, and architecture note committed; runtime Go verification is not available through the GitHub source-editing environment.
+
+
 ### 433. Reject nil Document in page and content APIs
 
 - Guard page count and page metadata access before locking the receiver.
