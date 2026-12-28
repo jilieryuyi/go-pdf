@@ -1,3 +1,12 @@
+### 446. Transfer content operand slices into completed operations
+
+- Remove the full operand-slice copy performed at every ordinary operator.
+- Transfer the accumulated slice to the completed Operation and clear the parser's reference before parsing subsequent operands.
+- Add a regression proving later operations do not overwrite earlier operand slices and operand-free operators remain empty.
+- Status: implementation, regression test, and architecture documentation committed; runtime Go verification pending.
+
+
+
 ### 445. Transfer decoded token byte ownership in content parsing
 
 - Reuse the syntax lexer's independently allocated decoded name and string buffers when constructing content operands.
