@@ -353,7 +353,7 @@ func TestParseObjectStreamValidatesMetadataBeforeDecode(t *testing.T) {
 func TestObjectResolverValidatesObjectStreamMetadataBeforeDecode(t *testing.T) {
 	data, xref := makeObjectStreamPDF(t, true)
 	data = bytes.Replace(data, []byte("/ObjStm"), []byte("/Wrong!"), 1)
-	streamStart := bytes.Index(data, []byte("stream\\n"))
+	streamStart := bytes.Index(data, []byte("stream\n"))
 	if streamStart < 0 {
 		t.Fatal("object stream marker not found")
 	}
