@@ -2256,3 +2256,6 @@ TrueType composite expansion preflights each simple glyph's point count from its
 
 
 Composite TrueType expansion transforms child points directly into the parent result slice after checking the child's point count against the remaining per-glyph allowance. Integer and precise paths avoid component-sized transformed and placed scratch slices; point attachment computes its translation from the selected child point before appending. The legacy placement helpers remain available for isolated validation and compatibility tests.
+
+
+Composite expansion checks both point and contour contributions against the remaining per-glyph limits before transforming or appending a child component. Fresh parser-owned contour-end and instruction buffers are transferred to precise expansion results rather than copied; composite instruction buffers are likewise transferred to the resulting glyph. This avoids redundant metadata allocations while retaining ownership isolation because the parsed buffers are newly allocated for the current expansion.
