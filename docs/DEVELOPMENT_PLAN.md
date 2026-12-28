@@ -5387,3 +5387,13 @@ No source implementation is considered integrated merely because it appears in t
 - Keep the public page decoder responsible for page resource lookup and delegate actual stream decoding to the shared path.
 - Establish the reuse boundary needed for nested Form-local `/XObject` resources without weakening the existing decoder limits.
 - Status: refactor committed; runtime Go focused/full/race/vet verification pending. Recursive Form image emission is still a separate next increment.
+
+### 336. Emit images from recursive Form XObjects
+
+- Add cancellable and convenience page APIs for recursive Form-local Image XObject DisplayList emission, plus display-space wrappers.
+- Resolve child images against the active Form's own /Resources dictionary and reuse the bounded shared Image XObject stream decoder.
+- Compose nested Form invocation CTMs and image pixel transforms into page user space; retain every enclosing Form /BBox clip from outermost to innermost.
+- Bound Form decoding, nesting, total XObject visits, and image decoding; honor context cancellation and report unsupported XObject subtypes explicitly.
+- Add regression coverage for Form-local image lookup, transformed image bounds, root BBox clipping, cancellation, and object budgets.
+- Scope: this dedicated builder does not yet merge Form-local images with Form paths/text into one correctly interleaved paint stream, nor propagate ordinary Form path clipping across nested Do boundaries.
+- Status: implementation, tests, and documentation committed; runtime Go verification pending.
