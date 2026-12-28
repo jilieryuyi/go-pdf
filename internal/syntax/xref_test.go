@@ -147,3 +147,19 @@ func TestXRefBudgetErrorsPreserveResourceLimit(t *testing.T) {
 		}
 	})
 }
+
+func TestParseXRefStreamRejectsOverlappingIndexRanges(t *testing.T) {
+	// /Index declares object 0 twice. Without duplicate detection, the second
+	// record silently overwrites the first in the resulting entry map.
+	raw := []byte{
+		1, 0, 0, 0, 42, 0, 0,
+		0, 0, 0, 0, 0, 0, 0,
+	}
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Index [0 1 0 1] /Length %d >> stream\n", len(raw)))
+	src = append(src, raw...)
+	src = append(src, []byte("\nendstream endobj")...)
+	if _, err := ParseXRefStream(src, XRefOptions{}); err == nil {
+		t.Fatal("expected overlapping /Index ranges to be rejected")
+	}
+}
+

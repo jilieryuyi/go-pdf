@@ -2581,3 +2581,11 @@ window and the platform's representable int range before converting the parsed
 PDF number. This avoids a float64-to-int wrap at the 64-bit MaxInt rounding
 boundary, which could otherwise produce a negative slice length. A regression uses
 the exact 2^63 boundary with the largest configurable stream limit.
+
+
+## XRef stream index integrity
+
+XRef stream /Index ranges are checked for duplicate object numbers while entries
+are materialized. Overlapping ranges are rejected instead of silently overwriting
+an earlier entry in the result map. This keeps malformed cross-reference metadata
+from assigning multiple conflicting records to one object identity.

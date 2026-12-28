@@ -159,7 +159,11 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 			default:
 				return XRefTable{}, fmt.Errorf("unsupported xref entry type %d", fields[0])
 			}
-			result.Entries[uint32(index[pair]+item)] = entry
+			objectNumber := uint32(index[pair] + item)
+			if _, exists := result.Entries[objectNumber]; exists {
+				return XRefTable{}, fmt.Errorf("duplicate xref stream object number %d", objectNumber)
+			}
+			result.Entries[objectNumber] = entry
 		}
 	}
 	return result, nil

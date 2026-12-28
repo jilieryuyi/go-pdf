@@ -1,3 +1,10 @@
+### 452. Reject overlapping XRef stream /Index ranges
+
+- Detect duplicate object numbers while materializing XRef stream entries.
+- Reject overlapping /Index ranges rather than silently allowing later records to overwrite earlier records.
+- Add a malformed XRef stream regression fixture.
+- Status: implementation, regression test, and architecture documentation committed; runtime Go verification pending.
+
 ### 451. Reject Stream lengths that cannot be represented safely as int
 
 - Validate declared stream length against the remaining source window and the platform int boundary before conversion.
