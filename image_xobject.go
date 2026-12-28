@@ -606,7 +606,20 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 // applyImageExplicitMask decodes a referenced one-bit image mask and
 // multiplies its paint coverage into the destination alpha channel. Decoded
 // sample 0 paints (opaque); decoded sample 1 does not paint (transparent).
-func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream, imageSpec pdfimage.InlineSpec, rgba []byte, opts ImageXObjectOptions, maxMetadata int64, maxDepth, maxRefs, maxNodes int) error {
+func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream, imageSpec pdfimage.InlineSpec, rgba []byte, opts ImageXObjectOptions, maxMetadata int64, maxDepth, maxRefs, maxNodes int) (result error) {
+	// Keep the helper's error contract stable even when it is called from a
+	// different decoding entry point: malformed mask metadata and dimensions
+	// must always carry ErrMalformedPDF, while cancellation and resource or
+	// codec limitations retain their original classifications.
+	defer func() {
+		if result == nil || IsCode(result, ErrMalformedPDF) || IsCode(result, ErrResourceLimit) || IsCode(result, ErrUnsupported) {
+			return
+		}
+		if ctxErr := ctx.Err(); ctxErr != nil && result == ctxErr {
+			return
+		}
+		result = wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", result)
+	}()
 	if subtype, ok := mask.Dictionary["Subtype"].(syntax.Name); !ok || string(subtype) != "Image" {
 		return fmt.Errorf("explicit /Mask stream must have /Subtype /Image")
 	}
