@@ -1,3 +1,11 @@
+### 390. Enforce aggregate retained geometry during recursive Form path expansion
+
+- Share one geometry segment ceiling across all sibling and nested Form path commands.
+- Charge painted contours and command-owned active clipping contours before appending each command.
+- Use subtraction-based budget checks and saturating segment counting to prevent integer overflow.
+- Add command-accounting and budget-boundary regression tests.
+- Status: implementation and regression tests committed; Go runtime verification is pending.
+
 ### 389. Bound Form-image clip snapshot working and retained copies
 
 - Apply one traversal-wide clip segment budget across nested and sibling Form image invocations.
