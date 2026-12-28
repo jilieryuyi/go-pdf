@@ -2259,3 +2259,6 @@ Composite TrueType expansion transforms child points directly into the parent re
 
 
 Composite expansion checks both point and contour contributions against the remaining per-glyph limits before transforming or appending a child component. Fresh parser-owned contour-end and instruction buffers are transferred to precise expansion results rather than copied; composite instruction buffers are likewise transferred to the resulting glyph. This avoids redundant metadata allocations while retaining ownership isolation because the parsed buffers are newly allocated for the current expansion.
+
+
+For the first component of a composite glyph, expansion transfers the freshly allocated child point and contour-end buffers to the parent result and applies its XY transform in place. This avoids allocating and copying a second full-size outline buffer at each recursive level. Later components continue to append because point attachment may depend on points already assembled in the parent. The donated child result is not retained or cached, so in-place mutation does not affect another consumer.
