@@ -91,7 +91,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		}
 		stream, ok := indirect.Value.(syntax.Stream)
 		if !ok {
-			return nil, wrapError(ErrMalformedPDF, "form-object", "TracePageXObjectTree", fmt.Errorf("XObject /%s resolves to %T, not a stream", name, indirect.Value))
+			return wrapError(ErrMalformedPDF, "form-object", "TracePageXObjectTree", fmt.Errorf("XObject /%s resolves to %T, not a stream", name, indirect.Value))
 		}
 		subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
 		if !ok {
