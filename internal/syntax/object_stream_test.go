@@ -139,11 +139,14 @@ func TestDecodedObjectStreamCanceledProducerHandsOffToWaiter(t *testing.T) {
 	if reserveCalls != 2 {
 		t.Fatalf("decoded-byte reservation calls = %d, want 2 (canceled producer plus retry)", reserveCalls)
 	}
-	if releaseCalls != 1 {
-		t.Fatalf("external decoded-byte release calls = %d, want 1", releaseCalls)
+	if releaseCalls != 2 {
+		t.Fatalf("external decoded-byte release calls = %d, want 2 (one per reservation)", releaseCalls)
 	}
-	if resolver.decodedObjectStreamBudget.used != 0 {
-		t.Fatalf("decoded object-stream budget retained %d bytes after all consumers exited", resolver.decodedObjectStreamBudget.used)
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded object-stream budget retained %d bytes after all consumers exited", remainingBudget)
 	}
 	resolver.mu.Lock()
 	remainingCalls := len(resolver.decodedObjectStreams)
