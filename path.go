@@ -103,6 +103,9 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 	retainedGeometrySegments := initialClipSegments
 	activeClips := cloneClipRegions(initialClips)
 	strokeStyle := StrokeStyle{Width: 1, MiterLimit: 10}
+	// Counts independently owned dash entries in the active state, saved
+	// q snapshots, and returned paint records.
+	retainedDashEntries := 0
 	segments := make([]PathSegment, 0)
 	appendSegments := func(op ContentOperation, additions ...PathSegment) error {
 		if len(additions) > pathClipTrackerGeometryBudget-retainedGeometrySegments ||
@@ -126,6 +129,10 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 		case "q":
 			if len(nums)!=0 { return nil,pathError(op,"q must not have operands") }
 			if len(stack)>=maxDepth{return nil,pathError(op,fmt.Sprintf("graphics-state stack exceeds limit %d",maxDepth))}
+			if len(strokeStyle.Dash) > pathClipTrackerGeometryBudget-retainedDashEntries {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("saved dash state exceeds entry budget %d", pathClipTrackerGeometryBudget))
+			}
+			retainedDashEntries += len(strokeStyle.Dash)
 			stack=append(stack,savedState{ctm:ctm, clips:append([]PathClipRegion(nil), activeClips...), stroke:cloneStrokeStyle(strokeStyle)})
 		case "Q":
 			if len(nums)!=0 { return nil,pathError(op,"Q must not have operands") }
@@ -133,7 +140,10 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 			saved:=stack[len(stack)-1]
 			ctm=saved.ctm
 			activeClips=saved.clips
-			strokeStyle=cloneStrokeStyle(saved.stroke)
+			// Transfer the saved dash slice into the active state instead of
+			// cloning it; release the previous active state's accounting.
+			retainedDashEntries -= len(strokeStyle.Dash)
+			strokeStyle=saved.stroke
 			stack=stack[:len(stack)-1]
 		case "w":
 			if err:=requireNumbers(op,nums,1);err!=nil{return nil,err}
@@ -154,6 +164,11 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 			strokeStyle.MiterLimit=nums[0]
 		case "d":
 			if len(op.Operands)!=2||op.Operands[0].Kind!=ContentArray||op.Operands[1].Kind!=ContentNumber{return nil,pathError(op,"dash operator requires an array and phase")}
+			if len(op.Operands[0].Array) > pathClipTrackerGeometryBudget-(retainedDashEntries-len(strokeStyle.Dash)) {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("dash pattern exceeds entry budget %d", pathClipTrackerGeometryBudget))
+			}
+			retainedDashEntries -= len(strokeStyle.Dash)
+			retainedDashEntries += len(op.Operands[0].Array)
 			pattern:=make([]float64,0,len(op.Operands[0].Array))
 			for _,value:=range op.Operands[0].Array {
 				if value.Kind!=ContentNumber||!finite(value.Number)||value.Number<0{return nil,pathError(op,"dash entries must be finite non-negative numbers")}
@@ -244,6 +259,10 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 			retainedGeometrySegments += paintGeometry
 			clipsForPaint = cloneClipRegions(clipsForPaint)
 			if len(segments)>0||pendingClip {
+				if len(strokeStyle.Dash) > pathClipTrackerGeometryBudget-retainedDashEntries {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained paint dash state exceeds entry budget %d", pathClipTrackerGeometryBudget))
+				}
+				retainedDashEntries += len(strokeStyle.Dash)
 				paintStrokeStyle:=cloneStrokeStyle(strokeStyle)
 				scale:=matrixMaxScale(ctm)
 				paintStrokeStyle.Width*=scale

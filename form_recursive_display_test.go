@@ -360,6 +360,23 @@ func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
 }
 
 
+func TestTracePathOperationsBoundsDashSnapshots(t *testing.T) {
+	tooMany := make([]ContentValue, pathClipTrackerGeometryBudget+1)
+	for i := range tooMany {
+		tooMany[i] = ContentValue{Kind: ContentNumber, Number: 1}
+	}
+	operations := []ContentOperation{{
+		Name: "d",
+		Operands: []ContentValue{
+			{Kind: ContentArray, Array: tooMany},
+			{Kind: ContentNumber, Number: 0},
+		},
+	}}
+	if _, err := tracePathOperationsWithState(operations, 8, geometry.Identity(), nil); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("oversized dash pattern error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestTracePathOperationsBoundsInProgressPathGeometry(t *testing.T) {
 	operations := make([]ContentOperation, pathClipTrackerGeometryBudget+1)
 	for i := range operations {

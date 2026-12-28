@@ -1,3 +1,11 @@
+### 407. Bound dash-pattern state and snapshots
+
+- Account for active dash entries, q-saved copies, and retained PathPaint stroke-style copies under one explicit ceiling.
+- Reject oversized dash arrays before allocating the float slice.
+- Transfer saved dash state on Q restoration rather than making an unnecessary duplicate.
+- Add a regression for an oversized dash pattern.
+- Status: implementation and regression committed; local Go vet remains blocked by missing/corrupt Windows standard-library build-cache artifacts.
+
 ### 406. Bound in-progress path construction geometry
 
 - Enforce the shared geometry ceiling before appending each path segment, including curves, rectangles, and implicit close segments.
