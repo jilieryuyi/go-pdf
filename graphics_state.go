@@ -193,3 +193,71 @@ func finiteMatrix(matrix geometry.Matrix) bool {
 	for _, value := range values { if !finite(value) { return false } }
 	return true
 }
+
+
+// traceFormGraphicsState interprets the line and CTM operators needed to
+// attach stroke geometry to glyph events in a Form stream. ExtGState resource
+// operators are deliberately not resolved here; Form-local /ExtGState support
+// remains a separate capability.
+func traceFormGraphicsState(operations []ContentOperation, initialCTM geometry.Matrix, maxDepth int) ([]GraphicsStateEvent, error) {
+	if !finiteMatrix(initialCTM) { return nil, wrapError(ErrInvalidInput, "graphics", "TraceFormGraphicsState", fmt.Errorf("initial CTM must be finite")) }
+	if maxDepth < 0 { return nil, wrapError(ErrInvalidInput, "graphics", "TraceFormGraphicsState", fmt.Errorf("graphics-state depth cannot be negative")) }
+	if maxDepth == 0 { maxDepth = 256 }
+	state := graphicsState{ctm: initialCTM, lineWidth: 1, miterLimit: 10, renderingIntent: "RelativeColorimetric", flatness: 1, strokeAlpha: 1, fillAlpha: 1, blendModes: []string{"Normal"}, textKnockout: true}
+	stack := make([]graphicsState, 0)
+	events := make([]GraphicsStateEvent, 0)
+	for _, operation := range operations {
+		values := make([]float64, len(operation.Operands))
+		for i, operand := range operation.Operands {
+			if operand.Kind != ContentNumber || !finite(operand.Number) { values[i] = math.NaN() } else { values[i] = operand.Number }
+		}
+		switch operation.Name {
+		case "q":
+			if len(values) != 0 { return nil, graphicsError(operation, "q must not have operands") }
+			if len(stack) >= maxDepth { return nil, wrapError(ErrResourceLimit, "graphics", "TraceFormGraphicsState", fmt.Errorf("graphics-state stack exceeds limit %d at byte %d", maxDepth, operation.Offset)) }
+			saved := state
+			saved.dashPattern = append([]float64(nil), state.dashPattern...)
+			stack = append(stack, saved)
+		case "Q":
+			if len(values) != 0 { return nil, graphicsError(operation, "Q must not have operands") }
+			if len(stack) == 0 { return nil, graphicsError(operation, "graphics-state stack underflow") }
+			state = stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+		case "cm":
+			if err := requireNumbers(operation, values, 6); err != nil { return nil, err }
+			next := state.ctm.Mul(geometry.Matrix{A:values[0], B:values[1], C:values[2], D:values[3], E:values[4], F:values[5]})
+			if !finiteMatrix(next) { return nil, graphicsError(operation, "matrix concatenation overflows the current transformation matrix") }
+			state.ctm = next
+		case "w":
+			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
+			if values[0] < 0 { return nil, graphicsError(operation, "line width must be non-negative") }
+			state.lineWidth = values[0]
+		case "J", "j":
+			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
+			if values[0] < 0 || values[0] > 2 || math.Trunc(values[0]) != values[0] { return nil, graphicsError(operation, operation.Name+" must be 0, 1, or 2") }
+			if operation.Name == "J" { state.lineCap = int(values[0]) } else { state.lineJoin = int(values[0]) }
+		case "M":
+			if err := requireNumbers(operation, values, 1); err != nil { return nil, err }
+			if values[0] < 1 { return nil, graphicsError(operation, "miter limit must be at least 1") }
+			state.miterLimit = values[0]
+		case "d":
+			if len(operation.Operands) != 2 || operation.Operands[0].Kind != ContentArray || operation.Operands[1].Kind != ContentNumber || !finite(operation.Operands[1].Number) || operation.Operands[1].Number < 0 {
+				return nil, graphicsError(operation, "dash pattern requires an array and a finite non-negative phase")
+			}
+			pattern := make([]float64, len(operation.Operands[0].Array))
+			for i, item := range operation.Operands[0].Array {
+				if item.Kind != ContentNumber || !finite(item.Number) || item.Number < 0 { return nil, graphicsError(operation, "dash array entries must be finite non-negative numbers") }
+				pattern[i] = item.Number
+			}
+			if err := validatePDFDashArray(pattern); err != nil { return nil, graphicsError(operation, err.Error()) }
+			state.dashPattern, state.dashPhase = pattern, operation.Operands[1].Number
+		default:
+			continue
+		}
+		events = append(events, GraphicsStateEvent{Operator:operation.Name, Offset:operation.Offset, StackDepth:len(stack), CTM:state.ctm,
+			LineWidth:state.lineWidth, LineCap:state.lineCap, LineJoin:state.lineJoin, MiterLimit:state.miterLimit,
+			DashPattern:append([]float64(nil), state.dashPattern...), DashPhase:state.dashPhase})
+	}
+	if len(stack) != 0 { return nil, wrapError(ErrMalformedPDF, "graphics", "TraceFormGraphicsState", fmt.Errorf("Form content ends with %d unbalanced graphics-state saves", len(stack))) }
+	return events, nil
+}
