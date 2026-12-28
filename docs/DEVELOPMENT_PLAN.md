@@ -5514,6 +5514,14 @@ No source implementation is considered integrated merely because it appears in t
 - Scope: this API handles text within one Form; recursive nested-Form traversal and inherited caller clipping still require integration into the combined recursive DisplayList pipeline.
 - Status: code and focused tests committed; Go runtime verification remains pending.
 
+### 350. Validate DisplayList flatten options independently of path emission
+
+- Validate flattening tolerance and segment limits at the DisplayList conversion boundary before iterating or filtering paths.
+- Keep invalid caller options observable for empty input and clip-only paths, which otherwise emit no paint commands and could bypass per-path validation.
+- Add regression coverage for empty and clip-only inputs with zero tolerance and negative segment limits.
+- Preserve the existing distinction between clip-only paths and unpainted/unclipped geometry.
+- Status: implementation and focused regression tests committed; runtime Go verification pending.
+
 ### 349. Correct DisplayList path filtering regression
 
 - Narrow the clip-only suppression condition to paths explicitly marked `Clip=true` with no fill or stroke paint.
