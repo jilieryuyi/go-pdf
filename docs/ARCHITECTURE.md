@@ -25,6 +25,8 @@ Foundation: IO, Limits, Errors, Diagnostics
 
 ## 当前已落地的能力
 
+- Combined DisplayList 的用户空间与显示空间入口在页面访问和内容追踪前验证 flatten tolerance 与 segment budget；无效参数不会触发 PDF 解析或资源访问。
+
 - 根包 `pdf`：文档生命周期、随机访问、`OpenPDF`/`OpenPDFFile`、Catalog 与 Page Tree 解析、页面继承属性和内容流访问。
 - `internal/syntax`：字节级 Lexer、有界对象 Parser、间接对象与 Stream、传统 XRef/XRef Stream、`/Prev` 修订链、Hybrid XRef、Object Stream、渐进式 ReaderAt 对象解析和有界引用解引用。
 - `internal/content`：有界 Flate/ASCIIHex/ASCII85 过滤器链、Predictor、内容操作符解析及未知操作符保留。
