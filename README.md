@@ -625,3 +625,8 @@ invoked Form XObjects, in addition to page-level paths, text, and images.
 Form subtree commands are ordered at their root page invocation and preserve
 their BBox/Form-local clips. Form-local text and images, and ordinary path
 clip propagation across nested Form invocations, remain in progress.
+
+
+Form subtree commands carry a precomputed-clip marker so combined-list
+assembly can intersect Form-local BBox clips with page clips without replacing
+or duplicating the existing page path clip snapshots.
