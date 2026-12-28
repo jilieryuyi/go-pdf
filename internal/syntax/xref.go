@@ -5,6 +5,7 @@ import (
 	"compress/zlib"
 	"fmt"
 	"math"
+	"sort"
 	"strconv"
 )
 
@@ -93,6 +94,14 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 			index[i] = uint64(number)
 		}
 	}
+	// Validate the declared object-number ranges before decoding the stream.
+	// Duplicate detection during materialization remains as a defensive check,
+	// but malformed /Index metadata must not force Flate work first.
+	type indexRange struct {
+		start uint64
+		end   uint64
+	}
+	ranges := make([]indexRange, 0, len(index)/2)
 	entryCount := uint64(0)
 	for i := 0; i < len(index); i += 2 {
 		rangeEnd := index[i] + index[i+1]
@@ -105,6 +114,20 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 		entryCount += index[i+1]
 		if entryCount > uint64(opts.MaxEntries) {
 			return XRefTable{}, fmt.Errorf("%w: xref stream entry budget exceeds %d", ErrResourceLimit, opts.MaxEntries)
+		}
+		if index[i+1] != 0 {
+			ranges = append(ranges, indexRange{start: index[i], end: rangeEnd})
+		}
+	}
+	sort.Slice(ranges, func(i, j int) bool {
+		if ranges[i].start == ranges[j].start {
+			return ranges[i].end < ranges[j].end
+		}
+		return ranges[i].start < ranges[j].start
+	})
+	for i := 1; i < len(ranges); i++ {
+		if ranges[i].start < ranges[i-1].end {
+			return XRefTable{}, fmt.Errorf("overlapping xref stream /Index ranges [%d,%d) and [%d,%d)", ranges[i-1].start, ranges[i-1].end, ranges[i].start, ranges[i].end)
 		}
 	}
 	decoded, err := decodeXRefStreamData(stream, opts)
