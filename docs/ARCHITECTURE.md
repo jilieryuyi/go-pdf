@@ -2961,3 +2961,14 @@ malformed tables that attach a nonzero generation to a compressed entry, in
 addition to requiring every reference to a compressed object to use generation
 zero. This prevents an invalid table representation from being treated as a
 valid compressed-object identity.
+
+
+### Cross-reference free-list validation
+
+After incremental revisions are merged newest-first, the parser follows the
+free-object chain rooted at reserved object 0. Every traversed link must name
+an existing Free entry, remain within the object-number range, and terminate
+without a cycle. Validation intentionally does not require every Free entry
+to be reachable: a newer revision can contribute a free tombstone without
+rewriting the older free-list links, and the newest entry still takes
+precedence for lookup.
