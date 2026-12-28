@@ -5466,3 +5466,14 @@ No source implementation is considered integrated merely because it appears in t
 - Add end-to-end regressions for Form-local simple and Type 0 font dictionaries, widths, Identity CID/GID mapping, inherited resources, cancellation, missing names, and foreign-document use.
 - Scope: this batch establishes safe Form-scoped font assembly; recursive Form text interpretation and glyph DisplayList emission remain follow-up work.
 - Status: implementation, tests, and architecture notes committed; Go runtime verification pending because the environment cannot resolve github.com for a checkout.
+
+
+### 344. Trace text operators in Form XObject streams
+
+- Extract the page text operator interpreter into a shared operation-stream engine with injected font resolvers.
+- Add `Document.TraceFormText` using Form-local Simple Font and Type 0 resource scopes.
+- Compose caller CTM and Form `/Matrix` before Form-local `cm` operators; preserve local text coordinates and transformed device positions.
+- Preserve page TracePageText behavior and graphics-state style attachment.
+- Add regressions for Form-local simple-font glyph decoding, advances, caller transform composition, default glyph stroke state, foreign-Document rejection, and non-finite transforms.
+- Scope: this batch adds direct Form glyph tracing; recursive nested Form glyph expansion and unified DisplayList text emission remain follow-up tasks.
+- Status: source, tests, README, and architecture notes committed; Go runtime verification pending.
