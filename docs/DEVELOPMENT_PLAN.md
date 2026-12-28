@@ -42597,3 +42597,12 @@ and accepted values on LZW streams.
 - Preserve valid free-list-head records and leave sections that omit object zero unaffected.
 - Document the invariant at the XRef parsing boundary.
 - Status: implementation, regression tests, and documentation committed; local execution pending.
+
+
+### 489. Enforce zero stored generation for compressed XRef entries
+
+- Reject in-memory `XRefCompressed` entries whose `Generation` field is nonzero; type-2 XRef records encode an object-stream number and member index, not an independent generation.
+- Retain the existing requirement that references to compressed objects use generation zero.
+- Add a resolver regression for a manually constructed compressed entry with a nonzero stored generation.
+- Document the distinction between type-2 entry fields and reference generation.
+- Status: resolver guard, regression test, architecture documentation, and plan entry committed; local execution pending.
