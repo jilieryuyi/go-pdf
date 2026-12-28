@@ -386,6 +386,32 @@ func TestPathClipStateTrackerMatchesOneShotReplay(t *testing.T) {
 	}
 }
 
+func TestPathClipStateTrackerAppliesEarlierClipBeforeSavingGraphicsState(t *testing.T) {
+	initial := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 1}}}}}}
+	clip := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{{Kind: PathLine, Points: [3]geometry.Point{{X: 2, Y: 2}}}}}
+	operations := []ContentOperation{{Name: "q", Offset: 20}, {Name: "Q", Offset: 30}}
+	tracker, err := newPathClipStateTracker(operations, []PathPaint{clip}, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inside, err := tracker.SnapshotAt(25)
+	if err != nil {
+		t.Fatalf("snapshot inside saved graphics state: %v", err)
+	}
+	defer tracker.ReleaseSnapshot(inside)
+	if len(inside) != 2 {
+		t.Fatalf("clip count inside q/Q = %d, want initial clip plus earlier path clip", len(inside))
+	}
+	after, err := tracker.SnapshotAt(35)
+	if err != nil {
+		t.Fatalf("snapshot after Q: %v", err)
+	}
+	defer tracker.ReleaseSnapshot(after)
+	if !reflect.DeepEqual(after, inside) {
+		t.Fatalf("Q lost a clip painted before q: after Q = %#v, inside q/Q = %#v", after, inside)
+	}
+}
+
 func TestPathClipStateTrackerRejectsDecreasingOffsets(t *testing.T) {
 	tracker, err := newPathClipStateTracker(nil, nil, 8, nil)
 	if err != nil { t.Fatal(err) }

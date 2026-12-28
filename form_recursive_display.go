@@ -195,6 +195,24 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 		if operation.Offset >= offset {
 			break
 		}
+		// A completed clipping path whose paint operator precedes this
+		// graphics-state operator must become active before q saves the
+		// current state (or Q restores it). Equal offsets are handled below,
+		// after the operator, preserving the existing operator-boundary rule.
+		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset < operation.Offset {
+			paint := tracker.paints[tracker.paintIndex]
+			if paint.Clip {
+				activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+				if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, len(paint.Segments)) {
+					return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, paint.Offset))
+				}
+				tracker.active = append(tracker.active, PathClipRegion{
+					Segments: append([]PathSegment(nil), paint.Segments...),
+					EvenOdd: paint.ClipEvenOdd,
+				})
+			}
+			tracker.paintIndex++
+		}
 		switch operation.Name {
 		case "q":
 			if len(tracker.stack) >= tracker.maxDepth {

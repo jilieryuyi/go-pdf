@@ -1,3 +1,10 @@
+### 400. Apply completed Form clip paths before later q/Q operators
+
+- Process clip paints with offsets strictly earlier than each graphics-state operator before saving or restoring the clip state.
+- Preserve equal-offset handling after the operator to retain the existing operator-boundary semantics.
+- Add a regression where a clip path precedes q and must survive Q restoration.
+- Status: implementation and regression committed; runtime verification is blocked by the reported incomplete Windows Go standard-library installation.
+
 ### 399. Enforce the initial Form clip geometry budget before cloning
 
 - Reject initial clip geometry whose aggregate segment count exceeds the tracker budget, not only arithmetic overflow.
