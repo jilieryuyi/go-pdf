@@ -1,3 +1,9 @@
+### 394. Fix Form clip tracker compile regression
+
+- Remove the unused initial segment-count binding while retaining the initial clipping geometry budget validation.
+- Recheck the tracker constructor and adjacent budget preflight logic for consistency.
+- Status: compile fix committed; local Go runtime verification remains pending in this environment.
+
 ### 393. Bound temporary geometry while assembling recursive Form paths
 
 - Flatten Form paths incrementally instead of materializing every per-path result before checking the recursive aggregate limit.
