@@ -538,9 +538,31 @@ func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometr
 	}
 	events, err := d.TraceFormText(form, callerCTM, opts)
 	if err != nil { return nil, err }
-	return d.buildTextDisplayList(events, opts, expansion, maxSegments, geometry.Identity(), form.Operations,
+	list, err := d.buildTextDisplayList(events, opts, expansion, maxSegments, geometry.Identity(), form.Operations,
 		func(name string) (*font.Type0FontResource, error) { return d.FormType0Font(form, name, opts.Font) },
 		func(name string) (*font.SimpleFontResource, error) { return d.FormSimpleFont(form, name, opts.SimpleFont) })
+	if err != nil { return nil, err }
+
+	bboxClip, err := formBBoxPathClip(form, callerCTM)
+	if err != nil { return nil, err }
+	clipLimit := maxSegments
+	if clipLimit == 0 { clipLimit = 1 << 20 }
+	bboxClips, err := displayClipRegionsFromPathClips([]PathClipRegion{bboxClip}, 0.1, clipLimit)
+	if err != nil { return nil, err }
+	for i := range list.Commands {
+		command := &list.Commands[i]
+		switch command.Kind {
+		case display.KindText:
+			if command.Glyph != nil {
+				command.Glyph.ActiveClips = append(cloneDisplayClipRegions(command.Glyph.ActiveClips), cloneDisplayClipRegions(bboxClips)...)
+			}
+		case display.KindPath:
+			if command.Path != nil {
+				command.Path.ActiveClips = append(cloneDisplayClipRegions(command.Path.ActiveClips), cloneDisplayClipRegions(bboxClips)...)
+			}
+		}
+	}
+	return list, nil
 }
 
 // displayContourSegmentCount counts explicit edges and the implicit close
