@@ -64,15 +64,31 @@ func (d *Document) BuildPageDisplayListForDisplay(pageIndex int, opts ContentPar
 // flattenedSegmentCount includes explicit polyline edges and implicit closure
 // edges. It is used to enforce one aggregate budget across a painted path and
 // all of its captured clipping regions.
+// saturatingSegmentCountAdd adds non-negative geometry counts without allowing
+// integer overflow to turn an over-budget value into a smaller count.
+func saturatingSegmentCountAdd(count, added int) int {
+	maxInt := int(^uint(0) >> 1)
+	if count < 0 || added < 0 || added > maxInt-count {
+		return maxInt
+	}
+	return count + added
+}
+
+func contourSegmentCount(points []geometry.Point, closed bool) int {
+	if len(points) < 2 {
+		return 0
+	}
+	count := len(points) - 1
+	if closed && points[len(points)-1] != points[0] {
+		count++
+	}
+	return count
+}
+
 func flattenedSegmentCount(path FlattenedPath) int {
 	count := 0
 	for _, contour := range path.Contours {
-		if len(contour.Points) > 1 {
-			count += len(contour.Points) - 1
-			if contour.Closed && contour.Points[len(contour.Points)-1] != contour.Points[0] {
-				count++
-			}
-		}
+		count = saturatingSegmentCountAdd(count, contourSegmentCount(contour.Points, contour.Closed))
 	}
 	return count
 }
@@ -603,17 +619,7 @@ func displayClipRegionsSegmentCount(regions []display.ClipRegion) int {
 	count := 0
 	for _, region := range regions {
 		for _, contour := range region.Contours {
-			segments := 0
-			if len(contour.Points) > 1 {
-				segments = len(contour.Points) - 1
-				if contour.Closed && contour.Points[len(contour.Points)-1] != contour.Points[0] {
-					segments++
-				}
-			}
-			if segments > int(^uint(0)>>1)-count {
-				return int(^uint(0) >> 1)
-			}
-			count += segments
+			count = saturatingSegmentCountAdd(count, contourSegmentCount(contour.Points, contour.Closed))
 		}
 	}
 	return count
@@ -931,12 +937,7 @@ func flattenTextClipGlyph(glyph *display.Glyph, maxSegments int) (*display.Path,
 func displayContourSegmentCount(contours []display.Contour) int {
 	count := 0
 	for _, contour := range contours {
-		if len(contour.Points) > 1 {
-			count += len(contour.Points)-1
-			if contour.Closed && contour.Points[len(contour.Points)-1] != contour.Points[0] {
-				count++
-			}
-		}
+		count = saturatingSegmentCountAdd(count, contourSegmentCount(contour.Points, contour.Closed))
 	}
 	return count
 }
