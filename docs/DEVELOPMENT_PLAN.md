@@ -5514,6 +5514,14 @@ No source implementation is considered integrated merely because it appears in t
 - Scope: this API handles text within one Form; recursive nested-Form traversal and inherited caller clipping still require integration into the combined recursive DisplayList pipeline.
 - Status: code and focused tests committed; Go runtime verification remains pending.
 
+### 352. Validate DisplayList budgets before page tracing
+
+- Introduce a shared option validator for flattening tolerance and per-path segment limits.
+- Invoke it at both public page DisplayList entry points before page lookup, content parsing, or path tracing, avoiding expensive work and ensuring invalid caller options take precedence over document-content errors.
+- Retain the lower-level validation in the synthetic-path conversion helper so internal callers cannot bypass the contract.
+- Cover zero, negative, NaN, and infinite tolerances, negative segment limits, and the documented zero-as-default segment budget.
+- Status: implementation and regression tests committed; runtime Go verification pending.
+
 ### 351. Harden DisplayList regression diagnostics
 
 - Expand invalid flatten-option coverage to zero, negative, NaN, and positive/negative infinity, and assert the public error category.
