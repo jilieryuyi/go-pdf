@@ -1,3 +1,7 @@
+### Explicit image-mask streams
+
+An image XObject /Mask may reference a one-bit image mask (/ImageMask true). The decoder validates its dimensions against the parent image, decodes it through the bounded image-filter pipeline, and multiplies its paint coverage into the parent's alpha channel. With default /Decode [0 1], sample 0 paints (opaque) and sample 1 does not paint (transparent); an inverted decode array reverses that polarity. An indirect /SMask retains precedence and prevents traversal of the lower-priority /Mask.
+
 # go-pdf 工程架构与实现状态
 
 路径解释器对路径段中间缓冲区及 Dash 状态副本执行预算检查；未绘制路径、曲线、矩形展开和隐式闭合段均受同一几何上限约束。
