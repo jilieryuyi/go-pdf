@@ -3,6 +3,7 @@ package pdf
 import (
 	"context"
 	"fmt"
+	"sort"
 
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/geometry"
