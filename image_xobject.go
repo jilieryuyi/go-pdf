@@ -300,6 +300,8 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask reference resolves to %T, not a stream", indirectMask.Value))
 			}
 			if err := applyImageSoftMask(ctx, d, maskStream, spec, pixels, opts, maxMetadata, maxDepth, maxRefs, maxNodes); err != nil {
+				if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil { return nil, ctxErr }
+				if IsCode(err, ErrResourceLimit) { return nil, err }
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
 			}
 		default:
@@ -368,7 +370,11 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	samples, release, err := content.DecodeWithBudgetLease(mask.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", size)
 	})
-	if err != nil { return fmt.Errorf("decode /SMask samples: %w", err) }
+	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil { return ctxErr }
+	if err != nil {
+		if IsCode(err, ErrResourceLimit) { return err }
+		return fmt.Errorf("decode /SMask samples: %w", err)
+	}
 	if release != nil { defer release() }
 	if int64(len(samples)) != spec.SampleBytes { return fmt.Errorf("/SMask decoded sample length %d, expected %d", len(samples), spec.SampleBytes) }
 	decode := []float64{0, 1}
