@@ -28,6 +28,8 @@ editing, and incremental/full rewrite in a resource-bounded architecture.
 
 ## Current foundation
 
+- Image XObject decoding supports Indexed lookup streams through bounded filter decoding; unsupported masks and codecs remain explicit errors.
+
 - `package pdf`: document source lifecycle, `Open`, `OpenFile`, `OpenPDF`, `OpenPDFFile`, `ReadAt`, `PageCount`, and `Page` geometry access.
 - `Limits` / `Budget`: configurable resource accounting, including context-aware document task admission via `AcquireTask`, idempotent temporary-resource leases via `ReserveLease`, document-wide `MaxReadBytes`, retained resolver-cache leases, and active-task diagnostics.
 - `Error` / `Diagnostic`: machine-readable failures and observations.
