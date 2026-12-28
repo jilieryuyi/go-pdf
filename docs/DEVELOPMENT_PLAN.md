@@ -1,3 +1,11 @@
+### 363. Transfer decoded RGBA storage into immutable display images
+
+- Add an explicit ownership-transfer constructor to avoid copying a full decoded RGBA buffer when creating a retained DisplayList image.
+- Switch page-level and recursive Form image builders to transfer their private decoded pixel slices.
+- Preserve the defensive-copy constructor for public callers that need independent immutable storage.
+- Add tests proving storage transfer avoids a second allocation and validates inputs before transfer.
+- Status: implementation and regression tests committed; runtime Go verification pending.
+
 ### 362. Verify predictor-buffer lease transfer and failure cleanup
 
 - Exercise DecodeWithBudgetLease with Flate plus PNG predictor, proving the predictor output lease remains held after return and is released only by the caller.

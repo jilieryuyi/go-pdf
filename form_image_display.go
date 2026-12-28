@@ -267,7 +267,7 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 	if decoded == nil || decoded.Width <= 0 || decoded.Height <= 0 {
 		return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("decoded image dimensions are invalid"))
 	}
-	rgba, err := display.NewRGBAImageWithOptions(decoded.Width, decoded.Height, decoded.Pixels, display.RGBAImageOptions{MaxBytes: display.DefaultMaxRGBAImageBytes})
+	rgba, err := display.NewRGBAImageFromOwnedPixels(decoded.Width, decoded.Height, decoded.Pixels, display.RGBAImageOptions{MaxBytes: display.DefaultMaxRGBAImageBytes})
 	if err != nil {
 		return display.Command{}, false, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", err)
 	}

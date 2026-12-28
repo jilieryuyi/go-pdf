@@ -122,3 +122,18 @@ func TestRasterizeImageCommandRGBAHonorsActiveClip(t *testing.T) {
 		t.Fatalf("clipped image pixels = %v", dst)
 	}
 }
+
+
+func TestNewRGBAImageFromOwnedPixelsTransfersStorage(t *testing.T) {
+	input := []byte{10, 20, 30, 255}
+	image, err := NewRGBAImageFromOwnedPixels(1, 1, input, RGBAImageOptions{MaxBytes: 4})
+	if err != nil { t.Fatal(err) }
+	if &image.pixels[0] != &input[0] { t.Fatal("owned constructor allocated a second pixel buffer") }
+	if image.Width() != 1 || image.Height() != 1 { t.Fatalf("image dimensions = %dx%d", image.Width(), image.Height()) }
+}
+
+func TestNewRGBAImageFromOwnedPixelsValidatesBeforeTransfer(t *testing.T) {
+	input := []byte{1, 2, 3}
+	if _, err := NewRGBAImageFromOwnedPixels(1, 1, input, RGBAImageOptions{}); err == nil { t.Fatal("short pixel storage accepted") }
+	if input[0] != 1 { t.Fatal("input unexpectedly changed on validation failure") }
+}

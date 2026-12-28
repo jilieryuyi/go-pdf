@@ -2045,3 +2045,11 @@ outputs. The predictor output reservation is acquired before allocating the
 second buffer while the filter output remains live; on success the predictor
 lease is transferred with the final slice, and on reservation or decode failure
 the still-live filter lease is released during error cleanup.
+
+
+Page-level and recursive Form image DisplayList builders transfer ownership of
+their freshly decoded RGBA pixel slices into immutable display.RGBAImage
+values. This avoids a second full-size pixel allocation during command
+construction. The general NewRGBAImage constructors continue to make
+defensive copies; the explicit NewRGBAImageFromOwnedPixels API requires the
+caller to relinquish all access after a successful transfer.

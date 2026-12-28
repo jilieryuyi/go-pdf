@@ -30,6 +30,19 @@ func NewRGBAImage(width, height int, pixels []byte) (*RGBAImage, error) {
 
 // NewRGBAImageWithOptions validates and copies RGBA8 pixels within MaxBytes.
 func NewRGBAImageWithOptions(width, height int, pixels []byte, options RGBAImageOptions) (*RGBAImage, error) {
+	return newRGBAImage(width, height, pixels, options, true)
+}
+
+// NewRGBAImageFromOwnedPixels transfers ownership of pixels into an immutable
+// RGBAImage without making a second full-size allocation. The caller must not
+// read or modify pixels after a successful call. On error, ownership remains
+// with the caller. This is intended for builders that have just decoded a
+// private pixel buffer and can relinquish it.
+func NewRGBAImageFromOwnedPixels(width, height int, pixels []byte, options RGBAImageOptions) (*RGBAImage, error) {
+	return newRGBAImage(width, height, pixels, options, false)
+}
+
+func newRGBAImage(width, height int, pixels []byte, options RGBAImageOptions, copyPixels bool) (*RGBAImage, error) {
 	if width <= 0 || height <= 0 {
 		return nil, fmt.Errorf("image dimensions must be positive")
 	}
@@ -48,7 +61,10 @@ func NewRGBAImageWithOptions(width, height int, pixels []byte, options RGBAImage
 	if want > maxBytes {
 		return nil, fmt.Errorf("RGBA image needs %d bytes, budget is %d", want, maxBytes)
 	}
-	return &RGBAImage{width: width, height: height, pixels: append([]byte(nil), pixels...)}, nil
+	if copyPixels {
+		pixels = append([]byte(nil), pixels...)
+	}
+	return &RGBAImage{width: width, height: height, pixels: pixels}, nil
 }
 
 func (i *RGBAImage) Width() int {

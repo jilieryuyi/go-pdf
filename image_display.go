@@ -82,7 +82,7 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 		if imageOpts.MaxPixelBytes > 0 && imageOpts.MaxPixelBytes < int64(imageMaxBytes) {
 			imageMaxBytes = int(imageOpts.MaxPixelBytes)
 		}
-		rgba, err := display.NewRGBAImageWithOptions(decoded.Width, decoded.Height, decoded.Pixels, display.RGBAImageOptions{MaxBytes: imageMaxBytes})
+		rgba, err := display.NewRGBAImageFromOwnedPixels(decoded.Width, decoded.Height, decoded.Pixels, display.RGBAImageOptions{MaxBytes: imageMaxBytes})
 		if err != nil {
 			return nil, wrapError(ErrResourceLimit, "display", "BuildPageImageDisplayList", err)
 		}
@@ -125,7 +125,7 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 			bounds.Max.Y = math.Max(bounds.Max.Y, point.Y)
 		}
 		usedPixelBytes += int64(len(decoded.Pixels))
-		decoded.Pixels = nil // RGBAImage owns the retained defensive copy.
+		decoded.Pixels = nil // ownership transferred to the immutable RGBAImage.
 		list.Append(display.Command{
 			Kind: display.KindImage,
 			Bounds: bounds,
