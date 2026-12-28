@@ -215,7 +215,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 
 	// Resolve only fields consumed by this decoder in one bounded traversal.
 	// In particular, do not expand /SMask or unrelated XObject graphs.
-	rawMetadata := make(syntax.Dictionary, 8)
+	rawMetadata := make(syntax.Dictionary, 9)
 	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "ImageMask", "Decode", "Filter", "DecodeParms", "Mask"} {
 		if value, exists := stream.Dictionary[key]; exists { rawMetadata[key] = value }
 	}
@@ -324,7 +324,7 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 		return fmt.Errorf("/SMask must reference a /Subtype /Image stream")
 	}
 	raw := make(syntax.Dictionary, 8)
-	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "Decode", "Filter", "DecodeParms", "Matte"} {
+	for _, key := range []string{"Width", "Height", "BitsPerComponent", "ColorSpace", "Decode", "Filter", "DecodeParms", "Matte", "S"} {
 		if value, exists := mask.Dictionary[key]; exists { raw[key] = value }
 	}
 	resolver, err := syntax.NewReferenceResolver(d.pdfState.objects, syntax.ReferenceResolverOptions{
@@ -336,6 +336,12 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	if err != nil { return fmt.Errorf("resolve /SMask dictionary: %w", err) }
 	dictionary, ok := resolved.(syntax.Dictionary)
 	if !ok { return fmt.Errorf("/SMask metadata resolved to %T", resolved) }
+	if subtype, exists := dictionary["S"]; exists {
+		name, ok := subtype.(syntax.Name)
+		if !ok || string(name) != "Alpha" {
+			return fmt.Errorf("/SMask /S must be /Alpha; /Luminosity masks are unsupported")
+		}
+	}
 	if matte, exists := dictionary["Matte"]; exists {
 		if _, isNull := matte.(syntax.Null); !isNull {
 			return fmt.Errorf("/SMask /Matte is not yet supported")
