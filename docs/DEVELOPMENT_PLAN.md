@@ -42687,3 +42687,11 @@ and accepted values on LZW streams.
 - Parse only the digit span with `strconv.ParseUint`; do not include the newline or other permitted whitespace before `%%EOF`.
 - The initial regression run exposed this cursor-reuse bug across both direct `LocateStartXRef` tests and higher-level document-opening tests; preserve strict EOF placement while correcting the numeric slice.
 - Status: implementation correction committed; local Go verification pending.
+
+
+### 501. Require incremental XRef /Prev links to point backward
+
+- Validate each parsed trailer /Prev offset against the current revision's XRef offset before following it.
+- Reject equal or forward offsets: /Prev identifies an earlier cross-reference section in the file, not the current or a later section.
+- Preserve existing cycle detection and valid newest-to-oldest traversal; add a regression for a forward /Prev pointer.
+- Status: implementation, regression test, and development-plan entry committed; local Go verification pending.
