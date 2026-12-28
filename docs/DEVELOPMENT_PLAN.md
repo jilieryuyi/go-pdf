@@ -42721,3 +42721,9 @@ and accepted values on LZW streams.
 - Add an incremental-update fixture whose newest revision is a classic XRef table with an /XRefStm supplement and a /Prev link to an older classic revision.
 - Verify the supplemental compressed entry overrides an older in-use entry, newest classic entries retain precedence, older trailer keys are inherited, and the reported offset remains the newest classic section.
 - Status: regression test and development-plan entry committed; local Go 1.26 verification pending.
+
+### 505. Preserve classic free tombstones over hybrid supplements
+
+- Add a hybrid-reference regression where the current classic XRef table marks an object free while its same-revision /XRefStm supplement supplies a conflicting compressed-object entry.
+- Verify the classic free entry remains authoritative so the supplement cannot resurrect a deleted object; retain the existing coverage for classic in-use precedence.
+- Status: regression test and development-plan entry committed; local Go 1.26 verification pending.
