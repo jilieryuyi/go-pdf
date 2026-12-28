@@ -350,3 +350,40 @@ func TestPathClipStateTrackerRejectsDecreasingOffsets(t *testing.T) {
 		t.Fatalf("decreasing offset error = %v, want ErrInvalidInput", err)
 	}
 }
+
+
+func TestPathClipStateTrackerBoundsSavedGeometryBeforeClone(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2+1)}}
+	tracker, err := newPathClipStateTracker([]ContentOperation{{Name: "q", Offset: 1}}, nil, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tracker.SnapshotAt(2); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("saved clip snapshot error = %v, want ErrResourceLimit", err)
+	}
+	if len(tracker.stack) != 0 {
+		t.Fatalf("stack length after rejected snapshot = %d, want 0", len(tracker.stack))
+	}
+}
+
+func TestPathClipStateTrackerReleasesSavedGeometryOnQ(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2)}}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 1},
+		{Name: "Q", Offset: 2},
+		{Name: "q", Offset: 3},
+	}
+	tracker, err := newPathClipStateTracker(operations, nil, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tracker.SnapshotAt(4); err != nil {
+		t.Fatalf("clip geometry should fit after Q releases the previous active copy: %v", err)
+	}
+	if len(tracker.stack) != 1 {
+		t.Fatalf("stack length = %d, want one final saved state", len(tracker.stack))
+	}
+	if tracker.retainedSegments != pathClipTrackerGeometryBudget {
+		t.Fatalf("retained segments = %d, want %d", tracker.retainedSegments, pathClipTrackerGeometryBudget)
+	}
+}
