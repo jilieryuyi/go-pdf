@@ -41687,3 +41687,11 @@ and accepted values on LZW streams.
 - Keep segment-index context through the caller's `%w` wrapper so `errors.Is` works without losing diagnostic detail.
 - The existing `TestGlyphFlattenReportsSegmentBudgetSentinel` exercises the positive-budget subdivision path that previously returned an unclassified error.
 - Status: implementation and regression coverage committed; runtime Go verification remains pending in the remote GitHub editing session.
+
+
+### 414. Return the glyph segment-budget sentinel directly from the quadratic flattener
+
+- Return `ErrGlyphSegmentLimit` itself for both exhausted-budget branches in `flattenGlyphQuadratic`; the glyph-level caller adds the segment index with `%w` wrapping.
+- This keeps the public error chain unambiguous and ensures `errors.Is` classifies the resource-limit condition even when the low-level flattener has no additional useful context.
+- The existing positive-budget subdivision regression and line/close exhaustion assertion cover both paths.
+- Status: source change and existing regression coverage committed; Go runtime verification unavailable in the remote editing session.

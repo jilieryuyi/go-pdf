@@ -207,7 +207,7 @@ type glyphQuadratic struct {
 
 func flattenGlyphQuadratic(start, control, end geometry.Point, tolerance float64, budget int) ([]geometry.Point, error) {
 	if budget <= 0 {
-		return nil, fmt.Errorf("glyph outline segment budget exceeded: %w", ErrGlyphSegmentLimit)
+		return nil, ErrGlyphSegmentLimit
 	}
 	stack := []glyphQuadratic{{start: start, control: control, end: end}}
 	points := make([]geometry.Point, 0, min(budget, 16))

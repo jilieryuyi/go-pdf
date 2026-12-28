@@ -2271,3 +2271,6 @@ Regression tests compare donated first-component transforms with compatibility p
 
 
 Glyph quadratic flattening reports every segment-budget exhaustion through `display.ErrGlyphSegmentLimit`, including the case where subdivision succeeds geometrically but emitting another leaf would exceed the remaining output budget. Segment-index context is added with `%w` wrapping, so callers can classify resource exhaustion with `errors.Is` without discarding the local outline diagnostic.
+
+
+The quadratic glyph flattener returns the `ErrGlyphSegmentLimit` sentinel directly when its remaining leaf budget is exhausted. The owning glyph segment adds the segment index with `%w`, preserving both contextual diagnostics and reliable `errors.Is` classification.
