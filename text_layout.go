@@ -257,7 +257,7 @@ func (d *Document) traceTextOperations(operations []ContentOperation, opts PageT
 	}
 	if inText { return nil, wrapError(ErrMalformedPDF, "text", traceOp, fmt.Errorf("content ends before ET")) }
 	if len(stack) != 0 { return nil, wrapError(ErrMalformedPDF, "text", traceOp, fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack))) }
-	if graphicsEvents != nil { attachTextGlyphGraphicsState(events, graphicsEvents) }
+	attachTextGlyphGraphicsState(events, graphicsEvents)
 	return events, nil
 }
 
@@ -345,6 +345,7 @@ func markTextObjectEnd(events []TextGlyphEvent, startEvent, endOffset int) {
 }
 
 func appendPageTextGlyphs(events *[]TextGlyphEvent, state *pageTextState, op ContentOperation, data []byte, max int) error {
+	if state.traceOp == "" { state.traceOp = "TracePageText" }
 	if state.font == nil && state.simpleFont == nil {
 		return textTraceError(op, state.traceOp, "text showing requires a selected font")
 	}
