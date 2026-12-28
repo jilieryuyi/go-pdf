@@ -1,3 +1,10 @@
+### 373. ASCII85 whitespace validation
+
+ASCII85 accepts only horizontal tab, line feed, form feed, carriage return,
+and space as whitespace. The tuple decoder now applies that exact byte set
+both before the terminator and after it; NUL and other control bytes are
+rejected rather than silently discarded. Regression tests cover both sides
+of the terminator and all supported whitespace bytes.
 ### 372. ASCII85 partial-tuple decoding without buffer over-allocation
 
 The standard-library ASCII85 decoder requires four destination bytes even for a

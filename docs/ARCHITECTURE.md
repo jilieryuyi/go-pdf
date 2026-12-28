@@ -2128,3 +2128,11 @@ partial final tuple. Only produced bytes are appended to the result buffer,
 whose capacity is estimated and reserved separately. This preserves exact
 decoded-byte limits without allocating or reserving padding solely to satisfy
 the decoder's destination-buffer contract.
+
+
+### ASCII85 whitespace validation
+
+The ASCII85 parser ignores only tab, line feed, form feed, carriage return,
+and space, matching the standard decoder's accepted whitespace set. NUL and
+other control bytes are invalid both in the encoded payload and after the
+required terminator; they must not be silently treated as whitespace.

@@ -325,6 +325,17 @@ func ascii85OutputCapacity(payload []byte) int64 {
 	return capacity
 }
 
+// isASCII85Whitespace matches the five whitespace bytes accepted by
+// encoding/ascii85. Other control bytes, including NUL, are invalid data.
+func isASCII85Whitespace(b byte) bool {
+	switch b {
+	case '\t', '\n', '\f', '\r', ' ':
+		return true
+	default:
+		return false
+	}
+}
+
 // decodeASCII85 decodes one tuple at a time. The standard library decoder
 // requires four bytes of destination space even for a partial final tuple;
 // a fixed scratch buffer avoids inflating the budgeted output allocation.
@@ -332,7 +343,7 @@ func decodeASCII85(data []byte, limit int64) ([]byte, error) {
 	terminator := bytes.Index(data, []byte("~>"))
 	if terminator < 0 { return nil, fmt.Errorf("ASCII85 stream is missing ~> terminator") }
 	for _, b := range data[terminator+2:] {
-		if b > ' ' { return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator") }
+		if !isASCII85Whitespace(b) { return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator") }
 	}
 	payload := data[:terminator]
 	capacity := ascii85OutputCapacity(payload)
@@ -354,7 +365,7 @@ func decodeASCII85(data []byte, limit int64) ([]byte, error) {
 		return nil
 	}
 	for _, b := range payload {
-		if b <= ' ' { continue }
+		if isASCII85Whitespace(b) { continue }
 		if b == 'z' && tupleLen == 0 {
 			if err := decodeTuple([]byte{'z'}, false); err != nil { return nil, err }
 			continue
