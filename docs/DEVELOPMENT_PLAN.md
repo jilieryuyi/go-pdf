@@ -5291,3 +5291,10 @@ No source implementation is considered integrated merely because it appears in t
 - Use an explicit six-coefficient finite check at Form tracing boundaries and after matrix composition.
 - Strengthen the overflow regression to assert the documented malformed-PDF classification; cover positive infinity, negative infinity, and NaN.
 - Status: committed; runtime Go verification pending.
+
+
+### 325. Repair Form child-resource test PDF fixture
+
+- Stop mutating serialized PDF bytes after xref offsets and startxref have been generated.
+- Add a fixture helper that accepts the complete child XObject object bytes, so the child Form is present when object offsets and xref entries are built.
+- Status: fixture repair committed; runtime Go verification pending.

@@ -272,6 +272,10 @@ func TestBuildPageCombinedDisplayListCarriesPathClipIntoImage(t *testing.T) {
 
 
 func formXObjectPDFForTest(formDictionary string, formPayload []byte) []byte {
+	return formXObjectPDFForTestWithChildObject(formDictionary, formPayload, []byte("6 0 obj\n<< /Type /XObject /Subtype /Image /Length 0 >>\nstream\n\nendstream\nendobj\n"))
+}
+
+func formXObjectPDFForTestWithChildObject(formDictionary string, formPayload []byte, childObject []byte) []byte {
 	pageContent := []byte("/Fm1 Do")
 	objects := [][]byte{
 		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
@@ -286,7 +290,7 @@ func formXObjectPDFForTest(formDictionary string, formPayload []byte) []byte {
 	fmt.Fprintf(contentStream, "5 0 obj\n<< /Length %d >>\nstream\n", len(pageContent))
 	contentStream.Write(pageContent)
 	contentStream.WriteString("\nendstream\nendobj\n")
-	objects = append(objects, formStream.Bytes(), contentStream.Bytes(), []byte("6 0 obj\n<< /Type /XObject /Subtype /Image /Length 0 >>\nstream\n\nendstream\nendobj\n"))
+	objects = append(objects, formStream.Bytes(), contentStream.Bytes(), childObject)
 
 	var data bytes.Buffer
 	data.WriteString("%PDF-1.7\n")
@@ -429,11 +433,11 @@ func TestResolveFormXObjectReferenceRejectsInvalidResourceEntries(t *testing.T) 
 
 
 func TestParseFormChildXObjectUsesParentResourceScope(t *testing.T) {
-	data := formXObjectPDFForTest(
+	data := formXObjectPDFForTestWithChildObject(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Resources << /XObject << /Inner 6 0 R >> >>",
 		[]byte("/Inner Do"),
+		[]byte("6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [1 2 3 4] /Length 0 >>\nstream\n\nendstream\nendobj\n"),
 	)
-	data = []byte(strings.Replace(string(data), "/Subtype /Image /Length 0", "/Subtype /Form /BBox [1 2 3 4] /Length 0", 1))
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil { t.Fatal(err) }
 	defer doc.Close()
