@@ -5799,3 +5799,11 @@ and accepted values on LZW streams.
 - Correct the nested-Do path test to count only painted paths; a clipping-only parent path is retained as graphics state, not emitted as a paint command.
 - Keep explicit assertions that nested paths inherit the parent BBox and q-scoped path clip, and that Q restores the parent clip before the next invocation.
 - Status: regression tests and documentation committed; runtime `go test -race ./...` verification remains pending.
+
+
+### 385. Prevent stale-checkout regression reports
+
+- Add `scripts/test-main-race.sh`, which fetches `origin/main`, creates a detached temporary worktree at the fetched commit, and runs the race suite there.
+- Add `make race-main` as the supported entry point. The caller's existing worktree and uncommitted changes are preserved.
+- Print the exact tested commit before running Go tests so failure reports can be tied to a reproducible source revision.
+- Status: clean-worktree verification runner committed; execution still requires a Go-enabled checkout with GitHub access.
