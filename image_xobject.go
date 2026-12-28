@@ -184,6 +184,15 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 			return nil, wrapError(ErrUnsupported, "image", "DecodePageImageXObject", fmt.Errorf("explicit image /Mask streams are not yet supported"))
 		}
 	}
+	// An active /SMask takes precedence over /Mask. Otherwise resolve the
+	// latter below and distinguish an unsupported image-mask stream from an
+	// invalid value instead of reporting every non-array as malformed.
+	softMaskOverridesColorKey := false
+	if rawSoftMask, exists := stream.Dictionary["SMask"]; exists {
+		if _, isReference := rawSoftMask.(syntax.Reference); isReference {
+			softMaskOverridesColorKey = true
+		}
+	}
 	if rawMask, exists := stream.Dictionary["SMask"]; exists {
 		switch value := rawMask.(type) {
 		case syntax.Null:
@@ -225,6 +234,17 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	}
 	dictionary, ok := resolvedMetadata.(syntax.Dictionary)
 	if !ok { return nil, wrapError(ErrMalformedPDF, "image-dictionary", "DecodePageImageXObject", fmt.Errorf("resolved image metadata is %T, not a dictionary", resolvedMetadata)) }
+	if rawMask, exists := dictionary["Mask"]; exists {
+		switch rawMask.(type) {
+		case syntax.Null, syntax.Array:
+		case syntax.Stream:
+			if !softMaskOverridesColorKey {
+				return nil, wrapError(ErrUnsupported, "image-mask", "DecodePageImageXObject", fmt.Errorf("explicit image /Mask streams are not yet supported"))
+			}
+		default:
+			return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/Mask must resolve to a color-key array, an image-mask stream, or null; got %T", rawMask))
+		}
+	}
 	if err := normalizeIndexedLookupStream(ctx, dictionary, maxMetadata); err != nil {
 		return nil, wrapError(ErrMalformedPDF, "image-color-space", "DecodePageImageXObject", err)
 	}
