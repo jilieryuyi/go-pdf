@@ -257,3 +257,27 @@ func TestParseXRefTrailerOffsetRejectsFractionAndNegative(t *testing.T) {
 		})
 	}
 }
+
+
+func TestParseXRefChainNewerFreeEntryAndTrailerOverrideOlderRevision(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 2\n0000000000 65535 f\n0000000017 00000 n\ntrailer << /Size 3 /Root 1 0 R >>\n"
+	data := append(prefix, []byte(old)...)
+	newOffset := len(data)
+	newer := fmt.Sprintf("xref\n1 1\n0000000000 00001 f\ntrailer << /Size 3 /Root 2 0 R /Prev %d >>\n", oldOffset)
+	data = append(data, []byte(newer)...)
+
+	got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry, ok := got.Entries[1]
+	if !ok || entry.Kind != XRefFree || entry.Generation != 1 {
+		t.Fatalf("newer free entry = %#v, present=%v; want free generation 1 tombstone", entry, ok)
+	}
+	root, ok := got.Trailer["Root"].(Reference)
+	if !ok || root.ObjectNumber != 2 || root.Generation != 0 {
+		t.Fatalf("effective /Root = %#v; want newest revision reference 2 0 R", got.Trailer["Root"])
+	}
+}
