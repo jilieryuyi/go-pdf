@@ -655,8 +655,12 @@ func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream
 	samples, release, err := content.DecodeWithBudgetLease(mask.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", size)
 	})
-	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil { return ctxErr }
+	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
+		if release != nil { release() }
+		return ctxErr
+	}
 	if err != nil {
+		if release != nil { release() }
 		if IsCode(err, ErrResourceLimit) { return err }
 		return fmt.Errorf("decode explicit /Mask samples: %w", err)
 	}
