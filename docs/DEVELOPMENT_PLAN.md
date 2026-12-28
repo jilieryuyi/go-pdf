@@ -42692,6 +42692,6 @@ and accepted values on LZW streams.
 ### 501. Require incremental XRef /Prev links to point backward
 
 - Validate each parsed trailer /Prev offset against the current revision's XRef offset before following it.
-- Reject equal or forward offsets: /Prev identifies an earlier cross-reference section in the file, not the current or a later section.
-- Preserve existing cycle detection and valid newest-to-oldest traversal; add a regression for a forward /Prev pointer.
-- Status: implementation, regression test, and development-plan entry committed; local Go verification pending.
+- Reject forward offsets immediately. Equal offsets remain invalid through the existing visited-offset cycle check, while preserving the established revision-budget error precedence when the configured limit is reached first.
+- Preserve valid newest-to-oldest traversal and resource-limit error identity; add regressions for forward pointers and retain coverage for self-referential /Prev chains.
+- Status: implementation, regression test, and development-plan entry committed; a follow-up correction preserves revision-budget error precedence after the initial full-suite run exposed the interaction. Local Go verification pending.
