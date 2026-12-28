@@ -2546,3 +2546,12 @@ the next child object. The same ordering applies to inline-image dictionary
 entries. This ensures a container that has reached its MaxOperands bound fails
 at that boundary instead of performing another recursive parse or reporting a
 secondary aggregate MaxObjects exhaustion first.
+
+### PDF hexadecimal-string token budgeting
+
+Hexadecimal-string scanning charges every source byte against MaxTokenBytes,
+including whitespace that does not contribute decoded nibbles. This prevents
+whitespace-only hex tokens from bypassing the token scan bound. Decoding pairs
+nibbles directly into the output buffer, padding an unmatched final high nibble
+with zero, avoiding a separate nibble-per-byte temporary buffer and a second
+conversion pass.
