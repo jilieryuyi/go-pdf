@@ -283,7 +283,15 @@ func formXObjectPDFForTestWithChildObject(formDictionary string, formPayload []b
 		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>\nendobj\n"),
 	}
 	formStream := bytes.NewBuffer(nil)
-	fmt.Fprintf(formStream, "4 0 obj\n%s /Length %d >>\nstream\n", formDictionary, len(formPayload))
+	// Callers may provide either an open Form dictionary prefix (the
+	// historical helper convention) or a complete dictionary. Insert
+	// /Length before the root closing delimiter in both cases.
+	dictionary := bytes.TrimSpace([]byte(formDictionary))
+	if bytes.Count(dictionary, []byte("<<")) == bytes.Count(dictionary, []byte(">>")) &&
+		bytes.HasSuffix(dictionary, []byte(">>")) {
+		dictionary = bytes.TrimSpace(bytes.TrimSuffix(dictionary, []byte(">>")))
+	}
+	fmt.Fprintf(formStream, "4 0 obj\n%s /Length %d >>\nstream\n", dictionary, len(formPayload))
 	formStream.Write(formPayload)
 	formStream.WriteString("\nendstream\nendobj\n")
 	contentStream := bytes.NewBuffer(nil)
