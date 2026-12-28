@@ -2920,3 +2920,9 @@ order using their first element. Because an unseparated ASCII payload can be
 lexed as part of the `ID` keyword, the lexer has a dedicated entry point that
 validates the original token offset before resuming at the payload boundary.
 The existing inline-image byte budget and `EI` boundary checks remain active.
+
+
+The lexer checks for the `ID` operator directly while the parser is inside an
+inline-image dictionary. This prevents an unseparated ASCII payload from being
+consumed as an ordinary keyword token or incorrectly rejected by the regular
+token-size limit; the image-data budget remains the governing limit.
