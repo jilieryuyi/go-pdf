@@ -42702,3 +42702,10 @@ and accepted values on LZW streams.
 - Reject forward offsets immediately. Equal offsets remain invalid through the existing visited-offset cycle check, while preserving the established revision-budget error precedence when the configured limit is reached first.
 - Preserve valid newest-to-oldest traversal and resource-limit error identity; add regressions for forward pointers and retain coverage for self-referential /Prev chains.
 - Status: implementation, regression test, and development-plan entry committed; a follow-up correction preserves revision-budget error precedence after the initial full-suite run exposed the interaction. Local Go verification pending.
+
+### 502. Enforce monotonic XRef revision /Size
+
+- Validate `/Size` values while traversing incremental revisions from newest to oldest.
+- Reject an older revision whose object-number namespace is larger than the newer revision's `/Size`; valid incremental updates may preserve or increase `/Size`, but cannot shrink it.
+- Add regressions for shrinking and non-decreasing classic XRef revision chains.
+- Status: implementation and regression tests committed; local Go 1.26 runtime verification pending.
