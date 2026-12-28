@@ -649,7 +649,7 @@ func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream
 		return fmt.Errorf("explicit /Mask must be a one-bit image mask")
 	}
 	if spec.Width != imageSpec.Width || spec.Height != imageSpec.Height {
-		return fmt.Errorf("explicit /Mask dimensions %dx%d do not match image %dx%d", spec.Width, spec.Height, imageSpec.Width, imageSpec.Height)
+		return wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("explicit /Mask dimensions %dx%d do not match image %dx%d", spec.Width, spec.Height, imageSpec.Width, imageSpec.Height))
 	}
 	if int64(len(mask.Data)) > opts.MaxEncodedBytes {
 		return &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Err: fmt.Errorf("explicit /Mask encoded bytes %d exceed limit %d", len(mask.Data), opts.MaxEncodedBytes)}
@@ -684,15 +684,15 @@ func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream
 	decode := []float64{0, 1}
 	if rawDecode := dictionary["Decode"]; rawDecode != nil {
 		array, ok := rawDecode.(syntax.Array)
-		if !ok || len(array) != 2 { return fmt.Errorf("explicit /Mask /Decode must contain two numbers") }
+		if !ok || len(array) != 2 { return wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("explicit /Mask /Decode must contain two numbers")) }
 		for i, value := range array {
 			number, ok := value.(syntax.Number)
-			if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) { return fmt.Errorf("explicit /Mask /Decode[%d] must be finite", i) }
+			if !ok || math.IsNaN(float64(number)) || math.IsInf(float64(number), 0) { return wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("explicit /Mask /Decode[%d] must be finite", i)) }
 			decode[i] = float64(number)
 		}
 	}
 	if !((decode[0] == 0 && decode[1] == 1) || (decode[0] == 1 && decode[1] == 0)) {
-		return fmt.Errorf("explicit /Mask /Decode must be [0 1] or [1 0]")
+		return wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("explicit /Mask /Decode must be [0 1] or [1 0]"))
 	}
 	if len(rgba) != spec.Width*spec.Height*4 { return fmt.Errorf("RGBA buffer length does not match explicit /Mask dimensions") }
 	for y := 0; y < spec.Height; y++ {
