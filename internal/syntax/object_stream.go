@@ -16,10 +16,21 @@ type ObjectStreamOptions struct {
 	MaxDecodedBytes int64
 }
 
+// normalizeObjectStreamOptions applies safe defaults before any metadata
+// validation, including callers that invoke the preflight helper directly.
+func normalizeObjectStreamOptions(opts ObjectStreamOptions) ObjectStreamOptions {
+	if opts.MaxObjects <= 0 {
+		opts.MaxObjects = 100000
+	}
+	if opts.MaxDecodedBytes <= 0 {
+		opts.MaxDecodedBytes = 64 << 20
+	}
+	return opts
+}
+
 // parseObjectStream extracts one member and verifies its xref index and object number.
 func parseObjectStream(stream Stream, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
-	if opts.MaxObjects <= 0 { opts.MaxObjects = 100000 }
-	if opts.MaxDecodedBytes <= 0 { opts.MaxDecodedBytes = 64 << 20 }
+	opts = normalizeObjectStreamOptions(opts)
 	if _, _, err := validateObjectStreamMetadata(stream, expectedIndex, opts); err != nil {
 		return nil, err
 	}
@@ -31,6 +42,7 @@ func parseObjectStream(stream Stream, expectedNumber uint32, expectedIndex uint3
 // validateObjectStreamMetadata rejects invalid /ObjStm declarations before
 // allocating decoded stream data. The decoded /First boundary is checked later.
 func validateObjectStreamMetadata(stream Stream, expectedIndex uint32, opts ObjectStreamOptions) (uint64, uint64, error) {
+	opts = normalizeObjectStreamOptions(opts)
 	typ, ok := stream.Dictionary["Type"].(Name)
 	if !ok || !bytes.Equal(typ, []byte("ObjStm")) {
 		return 0, 0, fmt.Errorf("object stream must have /Type /ObjStm")
@@ -58,12 +70,7 @@ func validateObjectStreamMetadata(stream Stream, expectedIndex uint32, opts Obje
 }
 
 func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
-	if opts.MaxObjects <= 0 {
-		opts.MaxObjects = 100000
-	}
-	if opts.MaxDecodedBytes <= 0 {
-		opts.MaxDecodedBytes = 64 << 20
-	}
+	opts = normalizeObjectStreamOptions(opts)
 	n, first, err := validateObjectStreamMetadata(stream, expectedIndex, opts)
 	if err != nil {
 		return nil, err
