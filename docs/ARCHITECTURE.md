@@ -2425,3 +2425,10 @@ Both public image XObject decoding entry points reject a nil *Document with
 structured ErrInvalidInput before accessing the document-scoped task budget.
 The context-free method inherits the same validation through the context-aware
 implementation, and a regression covers both public calls.
+
+### Nil-receiver validation for Form and font resource APIs
+
+Page Form parsing, recursive Form-tree tracing, page Type 0 font lookup, and
+Form-scoped Type 0 font lookup reject nil *Document receivers with structured
+ErrInvalidInput before accessing the document task budget or lock. Context-free
+wrappers inherit the same behavior from their context-aware implementations.

@@ -36,6 +36,9 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("nil context"))
 	}
+	if d == nil {
+		return nil, nilDocumentError("form", "TracePageXObjectTree")
+	}
 	if maxDepth < 0 || maxObjects < 0 {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("tree limits cannot be negative"))
 	}

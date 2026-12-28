@@ -1,3 +1,12 @@
+### 435. Reject nil Document in Form and font resource APIs
+
+- Guard page Form parsing and recursive Form-tree tracing before accessing document state or task budgets.
+- Guard page-scoped and Form-scoped Type 0 font lookup before acquiring document tasks.
+- Add regressions for context-free and context-aware public entry points.
+- Synchronize the architecture note for consistent nil-receiver behavior.
+- Status: implementation, regression, and architecture note committed; runtime Go verification is not available through the GitHub source-editing environment.
+
+
 ### 434. Restore nil-receiver validation for image XObject decoding
 
 - Validate the Document receiver before accessing the document-scoped task budget.

@@ -267,3 +267,21 @@ func TestDocumentFormType0FontResolvesFormResourceGraph(t *testing.T) {
 		t.Fatalf("Form Type 0 glyph = %+v consumed=%d ok=%v", glyph, consumed, ok)
 	}
 }
+
+
+func TestPageAndFormType0FontRejectNilDocument(t *testing.T) {
+	var doc *Document
+	if _, err := doc.PageType0Font(0, "F1", PageType0FontOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("PageType0Font error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.PageType0FontContext(context.Background(), 0, "F1", PageType0FontOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("PageType0FontContext error = %v, want ErrInvalidInput", err)
+	}
+	form := &FormXObject{}
+	if _, err := doc.FormType0Font(form, "F1", PageType0FontOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("FormType0Font error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.FormType0FontContext(context.Background(), form, "F1", PageType0FontOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("FormType0FontContext error = %v, want ErrInvalidInput", err)
+	}
+}

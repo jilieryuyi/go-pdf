@@ -39,6 +39,9 @@ func (d *Document) PageType0FontContext(ctx context.Context, pageIndex int, reso
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "font", "PageType0Font", fmt.Errorf("nil context"))
 	}
+	if d == nil {
+		return nil, nilDocumentError("font", "PageType0Font")
+	}
 	if resourceName == "" {
 		return nil, wrapError(ErrInvalidInput, "font", "PageType0Font", fmt.Errorf("font resource name is empty"))
 	}
@@ -141,6 +144,7 @@ func (d *Document) FormType0Font(form *FormXObject, resourceName string, opts Pa
 // FormType0FontContext is the cancellable Form-scoped font resolver.
 func (d *Document) FormType0FontContext(ctx context.Context, form *FormXObject, resourceName string, opts PageType0FontOptions) (*font.Type0FontResource, error) {
 	if ctx == nil { return nil, wrapError(ErrInvalidInput, "font", "FormType0Font", fmt.Errorf("nil context")) }
+	if d == nil { return nil, nilDocumentError("font", "FormType0Font") }
 	if form == nil { return nil, wrapError(ErrInvalidInput, "font", "FormType0Font", fmt.Errorf("nil Form XObject")) }
 	if resourceName == "" { return nil, wrapError(ErrInvalidInput, "font", "FormType0Font", fmt.Errorf("font resource name is empty")) }
 	releaseTask, err := d.budget.AcquireTask(ctx)

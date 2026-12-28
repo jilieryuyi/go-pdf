@@ -38,6 +38,9 @@ func (d *Document) ParsePageFormXObjectContext(ctx context.Context, pageIndex in
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "form", "ParsePageFormXObject", fmt.Errorf("nil context"))
 	}
+	if d == nil {
+		return nil, nilDocumentError("form", "ParsePageFormXObject")
+	}
 	if resourceName == "" {
 		return nil, wrapError(ErrInvalidInput, "form", "ParsePageFormXObject", fmt.Errorf("XObject resource name is empty"))
 	}

@@ -155,3 +155,17 @@ func TestTracePageXObjectTreePreservesAllAncestorFormClips(t *testing.T) {
 		t.Fatalf("legacy nearest-clip fields do not match innermost clip: %+v", leafInvocation)
 	}
 }
+
+
+func TestFormParsingAndTreeAPIsRejectNilDocument(t *testing.T) {
+	var doc *Document
+	if _, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("ParsePageFormXObject error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.ParsePageFormXObjectContext(context.Background(), 0, "Fm1", ContentParseOptions{}); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("ParsePageFormXObjectContext error = %v, want ErrInvalidInput", err)
+	}
+	if _, err := doc.TracePageXObjectTree(context.Background(), 0, ContentParseOptions{}, 8, 16); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("TracePageXObjectTree error = %v, want ErrInvalidInput", err)
+	}
+}
