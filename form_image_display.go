@@ -43,6 +43,11 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", err)
 	}
 	usedPixelBytes := int64(0)
+	// Bound retained Form-image clip snapshots across the whole traversal. During
+	// command construction both the flattened working clips and the command's
+	// deep copy are live, so preflight two copies before allocating either.
+	const clipSegmentBudget = 1 << 16
+	usedClipSegments := 0
 	maxDecoded := contentOpts.MaxDecodedBytes
 	if maxDecoded == 0 {
 		maxDecoded = 64 << 20
@@ -158,14 +163,28 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				}
 				invocationPathClips, err := pathClipStateAtOffset(form.Operations, paths, invocation.Offset, contentOpts.MaxGraphicsStateDepth, formInitialClips)
 				if err != nil { return err }
-				activeClips, err := displayClipRegionsFromPathClips(invocationPathClips, 0.1, 1<<16)
-				if err != nil { return err }
+				var activeClips []display.ClipRegion
+				clipSegments := 0
+				if len(invocationPathClips) != 0 {
+					remaining := clipSegmentBudget - usedClipSegments
+					workingLimit := remaining / 2 // flattened working copy + command-owned deep copy
+					if workingLimit <= 0 {
+						return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form image clip snapshots exceed segment budget %d", clipSegmentBudget))
+					}
+					activeClips, err = displayClipRegionsFromPathClips(invocationPathClips, 0.1, workingLimit)
+					if err != nil { return err }
+					clipSegments = displayClipRegionsSegmentCount(activeClips)
+					if !formImageClipSnapshotBudgetFits(usedClipSegments, clipSegments, clipSegmentBudget) {
+						return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form image clip snapshots exceed segment budget %d", clipSegmentBudget))
+					}
+				}
 				command, drawable, err := formImageDisplayCommand(decoded, invocation.CTM, activeClips, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset))
 				if err != nil {
 					return err
 				}
 				if drawable {
 					usedPixelBytes += int64(len(decoded.Pixels))
+					usedClipSegments += clipSegments
 					decoded.Pixels = nil // the immutable DisplayList image owns its copy.
 					out.Append(command)
 				}
@@ -349,4 +368,15 @@ func consumeFormDecodedByteBudget(used, added, limit int64) (int64, error) {
 		return used, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form tree exceeds decoded-byte budget %d", limit))
 	}
 	return used + added, nil
+}
+
+
+// formImageClipSnapshotBudgetFits accounts for the temporary flattened clips
+// and the independent command-owned deep copy that coexist during emission.
+func formImageClipSnapshotBudgetFits(used, added, limit int) bool {
+	if used < 0 || added < 0 || limit < 0 || used > limit {
+		return false
+	}
+	remaining := limit - used
+	return added <= remaining/2
 }
