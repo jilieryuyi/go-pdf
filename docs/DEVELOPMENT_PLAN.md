@@ -5523,7 +5523,7 @@ No source implementation is considered integrated merely because it appears in t
 - Scope: this API handles text within one Form; recursive nested-Form traversal and inherited caller clipping still require integration into the combined recursive DisplayList pipeline.
 - Status: code and focused tests committed; Go runtime verification remains pending.
 
-### 354. Recursively merge nested Form text into combined DisplayLists
+### 353. Merge page-invoked Form text into combined DisplayLists
 
 - Add a page-level Form text emitter that resolves each page Do invocation in its resource scope and reuses BuildFormTextDisplayList for glyph outline, rendering-mode, and Form BBox behavior.
 - Assign each Form glyph a hierarchical paint key rooted at the page invocation offset, allowing Form text to interleave with page and Form path/image commands.
