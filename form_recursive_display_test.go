@@ -1,0 +1,70 @@
+package pdf
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/display"
+	"github.com/jilieryuyi/go-pdf/geometry"
+)
+
+func TestBuildPageFormPathDisplayListRecursivelyPreservesPaintOrderAndClips(t *testing.T) {
+	rootPayload := []byte("1 1 m 2 1 l 2 2 l f /Inner Do 3 3 m 4 3 l 4 4 l f")
+	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Matrix [1 0 0 1 5 6] /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >>",
+		rootPayload,
+		child.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageFormPathDisplayListContext(context.Background(), 0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 3 { t.Fatalf("command count = %d, want parent/child/parent paths", list.Len()) }
+	for i, command := range list.Commands {
+		if command.Kind != display.KindPath || command.Path == nil {
+			t.Fatalf("command %d = %+v, want path", i, command)
+		}
+	}
+	first := list.Commands[0].Path.Contours[0].Points[0]
+	if first != (geometry.Point{X: 3, Y: 4}) { t.Fatalf("first parent path point = %#v", first) }
+	childCommand := list.Commands[1]
+	childFirst := childCommand.Path.Contours[0].Points[0]
+	if childFirst != (geometry.Point{X: 8, Y: 10}) { t.Fatalf("child path point = %#v, want (8,10)", childFirst) }
+	if len(childCommand.Path.ActiveClips) != 2 {
+		t.Fatalf("child active clip count = %d, want ancestor and own BBoxes", len(childCommand.Path.ActiveClips))
+	}
+	last := list.Commands[2].Path.Contours[0].Points[0]
+	if last != (geometry.Point{X: 5, Y: 6}) { t.Fatalf("last parent path point = %#v, want (5,6)", last) }
+}
+
+func TestBuildPageFormPathDisplayListHonorsRecursionLimits(t *testing.T) {
+	rootPayload := []byte("/Inner Do")
+	childPayload := []byte("q Q")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Inner 6 0 R >> >>",
+		rootPayload,
+		child.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 128, 1, 16); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("depth-limit error = %v, want resource limit", err)
+	}
+	if _, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 128, 8, 1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("object-limit error = %v, want resource limit", err)
+	}
+}
