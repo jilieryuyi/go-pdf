@@ -31,6 +31,9 @@ func (d *Document) BuildPageDisplayList(pageIndex int, opts ContentParseOptions,
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageDisplayList"); err != nil {
 		return nil, err
 	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageDisplayList")
+	}
 	paths, err := d.TracePagePaths(pageIndex, opts)
 	if err != nil {
 		return nil, err
@@ -45,6 +48,9 @@ func (d *Document) BuildPageDisplayList(pageIndex int, opts ContentParseOptions,
 func (d *Document) BuildPageDisplayListForDisplay(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageDisplayListForDisplay"); err != nil {
 		return nil, err
+	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageDisplayListForDisplay")
 	}
 	page, err := d.Page(pageIndex)
 	if err != nil {
@@ -227,6 +233,9 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegments, "BuildPageCombinedDisplayList"); err != nil {
 		return nil, err
 	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageCombinedDisplayList")
+	}
 	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
 	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
 	if err != nil { return nil, err }
@@ -263,6 +272,9 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegments, "BuildPageCombinedDisplayListForDisplay"); err != nil {
 		return nil, err
+	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageCombinedDisplayListForDisplay")
 	}
 	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
 	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
@@ -691,6 +703,9 @@ func lessPaintOrder(a, b display.Command) bool {
 // bounds the aggregate number of outline commands for the page; zero selects
 // a conservative default.
 func (d *Document) BuildPageTextDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int) (*display.List, error) {
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageTextDisplayList")
+	}
 	return d.buildPageTextDisplayList(pageIndex, opts, expansion, maxSegments, geometry.Identity())
 }
 
@@ -698,6 +713,9 @@ func (d *Document) BuildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 // outlines remain in page user space and Command.Transform carries the
 // checked page CropBox/Rotate/UserUnit transform.
 func (d *Document) BuildPageTextDisplayListForDisplay(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int) (*display.List, error) {
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageTextDisplayListForDisplay")
+	}
 	page, err := d.Page(pageIndex)
 	if err != nil { return nil, err }
 	transform, err := page.UserToDisplayMatrixChecked()
@@ -863,6 +881,9 @@ func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometr
 	}
 	if !finiteMatrix(callerCTM) {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildFormTextDisplayList", fmt.Errorf("caller transform must be finite"))
+	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildFormTextDisplayList")
 	}
 	events, err := d.TraceFormText(form, callerCTM, opts)
 	if err != nil { return nil, err }

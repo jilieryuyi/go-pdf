@@ -1,3 +1,12 @@
+### 437. Reject nil Document in page and Form DisplayList builders
+
+- Guard page path, page text, combined page, and standalone Form text DisplayList entry points.
+- Preserve flatten-option validation precedence for path and combined builders.
+- Add table-driven nil-receiver regressions and explicit invalid-option precedence checks.
+- Synchronize the architecture contract.
+- Status: implementation, regression, and architecture note committed; runtime Go verification is not available through the GitHub source-editing environment.
+
+
 ### 436. Reject nil Document in DisplayList builders
 
 - Guard page image and recursive Form image/path/text DisplayList context entry points before cancellation, page lookup, or budget access.

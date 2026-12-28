@@ -2440,3 +2440,10 @@ builders reject nil *Document receivers at their context-aware entry points.
 The receiver check precedes cancellation checks and document budget access, so
 invalid receivers consistently produce structured ErrInvalidInput. Regression
 coverage exercises user-space and display-space entry points.
+
+### Nil-receiver validation for page and Form DisplayList builders
+
+The page path, page text, combined page, and standalone Form text DisplayList
+builders now reject nil Document receivers directly. Path/combined builders
+retain their existing flatten-option validation precedence; after valid options,
+a nil receiver returns structured ErrInvalidInput before page lookup or tracing.
