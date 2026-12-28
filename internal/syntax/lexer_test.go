@@ -61,3 +61,36 @@ func TestLexerHexStringDecodesOddNibbleWithoutIntermediateNibbles(t *testing.T) 
 		t.Fatalf("decoded hex bytes = %x, want abc0", token.Bytes)
 	}
 }
+
+func TestLexerLiteralStringCountsCompleteSourceTokenAgainstLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		max int
+		wantErr bool
+	}{
+		{name: "empty string closing delimiter", input: "()", max: 1, wantErr: true},
+		{name: "empty string exact limit", input: "()", max: 2},
+		{name: "ordinary string closing delimiter", input: "(a)", max: 2, wantErr: true},
+		{name: "line continuation source bytes", input: "(\\\\\\n)", max: 3, wantErr: true},
+		{name: "octal escape source bytes", input: "(\\\\123)", max: 5, wantErr: true},
+		{name: "ordinary string exact limit", input: "(a)", max: 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lexer := NewLexer([]byte(tc.input), LexerOptions{MaxTokenBytes: tc.max})
+			token, err := lexer.Next()
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("Next() accepted %q with MaxTokenBytes=%d", tc.input, tc.max)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Next() rejected exact-limit token %q: %v", tc.input, err)
+			}
+			if token.Kind != TokenLiteralString || token.End-token.Offset != len(tc.input) {
+				t.Fatalf("token = %#v, want complete literal string spanning %d source bytes", token, len(tc.input))
+			}
+		})
+	}
+}
