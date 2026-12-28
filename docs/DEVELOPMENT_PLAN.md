@@ -42409,3 +42409,12 @@ and accepted values on LZW streams.
 - Reacquire the resolver mutex after the waiter reaches its in-flight lookup, proving it has joined the published call before releasing the panicking producer.
 - Keep the regression bounded with an explicit timeout and preserve assertions for panic propagation, waiter release, cache emptiness, and in-flight cleanup.
 - Status: deterministic test and plan entry committed; Go 1.26 runtime verification pending.
+
+
+### 474. Make resolver resource leases panic-safe
+
+- Ensure a panic from the parent decoded-byte reservation callback publishes an error to every in-flight waiter, removes the shared decode entry, releases resolver-owned decoded-byte capacity, and then propagates the original panic to the producer.
+- Ensure a panic from the final decoded-byte release callback cannot leak the resolver's aggregate budget or retain a completed in-flight entry.
+- Make source-read reservation and release callbacks panic-safe so resolver-owned read slots and byte budgets are always returned.
+- Add regressions for producer panic with an attached waiter, decoded release panic, and source-read reserve/release callback panics.
+- Status: implementation, regression tests, and lifecycle documentation committed; Go 1.26 runtime verification pending.
