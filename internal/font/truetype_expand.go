@@ -121,7 +121,7 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 		XMin: composite.XMin, YMin: composite.YMin,
 		XMax: composite.XMax, YMax: composite.YMax,
 		Composite: false,
-		Instructions: append([]byte(nil), composite.Instructions...),
+		Instructions: composite.Instructions,
 	}
 	for index, component := range composite.Components {
 		if s.totalComponents >= s.opts.MaxTotalComponents {
@@ -134,6 +134,9 @@ func (s *trueTypeExpansionState) expand(gid uint16, depth int) (*TrueTypeGlyph, 
 		}
 		if len(child.Points) > s.opts.MaxPoints-len(result.Points) {
 			return nil, fmt.Errorf("TrueType expanded glyph exceeds point limit %d", s.opts.MaxPoints)
+		}
+		if len(child.ContourEnds) > s.opts.MaxContours-len(result.ContourEnds) || len(child.ContourEnds) > math.MaxInt16-len(result.ContourEnds) {
+			return nil, fmt.Errorf("TrueType expansion exceeds contour limit %d", s.opts.MaxContours)
 		}
 		base := len(result.Points)
 		result.Points, err = appendTrueTypeComponentPoints(result.Points, child.Points, component)
