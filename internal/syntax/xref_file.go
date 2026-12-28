@@ -39,7 +39,7 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	if err != nil && err != io.EOF {
 		return 0, fmt.Errorf("read PDF tail: %w", err)
 	}
-	if n < len(buf) && err == nil { return 0, io.ErrUnexpectedEOF }
+	if n < len(buf) { return 0, io.ErrUnexpectedEOF }
 	buf = buf[:n]
 	marker := []byte("startxref")
 	searchEnd := len(buf)
@@ -124,7 +124,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	buf := make([]byte, int(readSize))
 	n, err := src.ReadAt(buf, int64(offset))
 	if err != nil && err != io.EOF { return XRefTable{}, fmt.Errorf("read xref section: %w", err) }
-	if n < len(buf) && err == nil { return XRefTable{}, io.ErrUnexpectedEOF }
+	if n < len(buf) { return XRefTable{}, io.ErrUnexpectedEOF }
 	buf = buf[:n]
 	lexer := NewLexer(buf, opts.Table.Parser.Lexer)
 	first, firstErr := lexer.Next()
@@ -163,7 +163,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			if readErr != nil && readErr != io.EOF {
 				return XRefTable{}, fmt.Errorf("read hybrid /XRefStm at %d: %w", supplementOffset, readErr)
 			}
-			if n < len(supplementData) && readErr == nil {
+			if n < len(supplementData) {
 				return XRefTable{}, io.ErrUnexpectedEOF
 			}
 			supplement, err := ParseXRefStream(supplementData[:n], opts.Table)

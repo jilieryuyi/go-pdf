@@ -4,9 +4,23 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 )
+
+type shortReadAt struct {
+	data []byte
+	offset int64
+}
+
+func (r shortReadAt) ReadAt(p []byte, off int64) (int, error) {
+	n, err := bytes.NewReader(r.data).ReadAt(p, off)
+	if off == r.offset && n > 0 {
+		return n - 1, io.EOF
+	}
+	return n, err
+}
 
 func TestLocateStartXRef(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
@@ -60,6 +74,22 @@ func TestLocateStartXRefSkipsTrailingCommentDecoy(t *testing.T) {
 	}
 	if got != expected {
 		t.Fatalf("startxref = %d, want %d", got, expected)
+	}
+}
+
+func TestLocateStartXRefRejectsShortReaderAt(t *testing.T) {
+	data := []byte("startxref\n0\n%%EOF\n")
+	_, err := LocateStartXRef(bytes.NewReader(data), int64(len(data)+1), 1024)
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("short tail read error = %v, want io.ErrUnexpectedEOF", err)
+	}
+}
+
+func TestParseXRefAtRejectsShortReaderAt(t *testing.T) {
+	data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+	_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)+1), 0, XRefFileOptions{})
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("short xref read error = %v, want io.ErrUnexpectedEOF", err)
 	}
 }
 
@@ -165,6 +195,26 @@ func TestParseHybridXRefAddsCompressedEntries(t *testing.T) {
 	}
 	if _, ok := got.Trailer["Root"].(Reference); !ok {
 		t.Fatalf("classic trailer Root missing: %#v", got.Trailer["Root"])
+	}
+}
+
+func TestParseHybridXRefRejectsShortSupplementRead(t *testing.T) {
+	classic := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /XRefStm %010d >>\n"
+	placeholder := fmt.Sprintf(classic, 0)
+	supplementOffset := len(placeholder)
+	classicData := []byte(fmt.Sprintf(classic, supplementOffset))
+	records := []byte{1, 0, 0, 0, 0, 0, 0}
+	stream := fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
+	data := append(append([]byte(nil), classicData...), []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	reader := shortReadAt{data: data, offset: int64(supplementOffset)}
+	_, err := ParseXRefAt(reader, int64(len(data)), 0, XRefFileOptions{
+		MaxSectionBytes: int64(len(classicData)),
+	})
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("short hybrid supplement read error = %v, want io.ErrUnexpectedEOF", err)
 	}
 }
 
