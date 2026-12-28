@@ -440,7 +440,7 @@ func TestApplyCombinedClipStateTracksETAndGraphicsRestore(t *testing.T) {
 		{Name: "q", Offset: 30},
 		{Name: "Q", Offset: 50},
 	}
-	if err := applyCombinedClipState(commands, operations, 8); err != nil {
+	if err := applyCombinedClipState(commands, operations, nil, 8, 0); err != nil {
 		t.Fatal(err)
 	}
 	if len(commands[0].Glyph.ActiveClips) != 0 || len(commands[1].Path.ActiveClips) != 0 {
@@ -615,7 +615,13 @@ func TestApplyCombinedClipStateCapturesClipsForImages(t *testing.T) {
 		{Kind: display.KindPath, ContentOffset: 10, Path: &display.Path{Clip: true, Contours: cloneDisplayContours(triangle)}},
 		{Kind: display.KindImage, ContentOffset: 20, Image: &display.RGBAImage{}},
 	}
-	if err := applyCombinedClipState(commands, nil, 8); err != nil { t.Fatal(err) }
+	pageClip := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		{Kind: PathClose},
+	}}
+	if err := applyCombinedClipState(commands, nil, []PathPaint{pageClip}, 8, 0); err != nil { t.Fatal(err) }
 	if len(commands[1].ActiveClips) != 1 || len(commands[1].ActiveClips[0].Contours) != 1 {
 		t.Fatalf("image active clips = %+v", commands[1].ActiveClips)
 	}
@@ -647,7 +653,13 @@ func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
 			ActiveClips: []display.ClipRegion{formClip},
 		},
 	}
-	if err := applyCombinedClipState(commands, nil, 0); err != nil {
+	pageClip := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		{Kind: PathClose},
+	}}
+	if err := applyCombinedClipState(commands, nil, []PathPaint{pageClip}, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 	got := commands[1].ActiveClips
@@ -707,7 +719,13 @@ func TestCombinedDisplayListSegmentBudgetIncludesReplayedPageClips(t *testing.T)
 		}},
 		{Kind: display.KindImage, ContentOffset: 20},
 	}
-	if err := applyCombinedClipState(commands, nil, 8); err != nil {
+	pageClip := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+		{Kind: PathClose},
+	}}
+	if err := applyCombinedClipState(commands, nil, []PathPaint{pageClip}, 8, 8); err != nil {
 		t.Fatalf("replay page clipping state: %v", err)
 	}
 	// The clipping path contributes three segments, and its retained copy on
