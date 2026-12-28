@@ -2650,3 +2650,13 @@ positive limits and applies the parser's documented defaults when an internal
 or partially initialized resolver carries zero values. This keeps both
 validation phases consistent and prevents a zero member budget from rejecting
 otherwise valid compressed objects.
+
+### Resolver cache reservation callback locking
+
+Parent cache-byte reservation and release callbacks are external code and are
+never invoked while the resolver mutex is held. Cache admission reserves bytes
+before entering the publication critical section; cancellation, closed-state
+checks, cache insertion, and in-flight completion are then serialized under
+the mutex. Eviction and Close detach entries under the mutex and release their
+parent reservations afterward, allowing callbacks to safely re-enter resolver
+inspection methods.
