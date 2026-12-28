@@ -232,10 +232,11 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 	}
 
 	var cacheRelease func()
+	var cacheReserveErr error
 	if resolveErr == nil && r.opts.ReserveCachedBytes != nil {
 		retained := estimateIndirectObjectSize(object)
 		if retained <= r.opts.MaxCachedBytes {
-			cacheRelease, _ = r.opts.ReserveCachedBytes(retained)
+			cacheRelease, cacheReserveErr = r.opts.ReserveCachedBytes(retained)
 		}
 	}
 
@@ -247,7 +248,7 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 		object = IndirectObject{}
 		resolveErr = err
 	}
-	if resolveErr == nil {
+	if resolveErr == nil && cacheReserveErr == nil {
 		if element, ok := r.cache[ref]; ok {
 			r.lru.MoveToFront(element)
 			object = element.Value.(cachedObject).object
