@@ -2286,3 +2286,15 @@ Recursive Form path expansion enforces a traversal-wide retained-geometry segmen
 
 
 Recursive Form path expansion replays q/Q and W/W* clipping events with a per-Form incremental tracker. Nested Do snapshots are requested in content order, so each operation is consumed once rather than rescanning the Form stream from its beginning for every child invocation. Each snapshot remains a deep copy, preserving ownership and preventing child traversal from mutating its parent's graphics state.
+
+
+### Recursive Form image clip replay
+
+Recursive Form image expansion uses one incremental path-clip tracker per Form
+content stream. Since Form `Do` invocations are visited in source order, each
+`q`/`Q` graphics-state transition and completed `W`/`W*` clip event is consumed
+once. Image and nested-Form invocations obtain independent deep-copy snapshots
+at their offsets; a `Q` restore therefore removes clips introduced inside the
+saved graphics state without replaying the preceding Form stream for every
+invocation. Snapshot ownership and the existing flattened/command clip budget
+remain unchanged.
