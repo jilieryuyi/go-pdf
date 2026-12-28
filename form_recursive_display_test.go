@@ -390,6 +390,20 @@ func TestPathClipStateTrackerAppliesEarlierClipBeforeSavingGraphicsState(t *test
 	initial := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 1}}}}}}
 	clip := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{{Kind: PathLine, Points: [3]geometry.Point{{X: 2, Y: 2}}}}}
 	operations := []ContentOperation{{Name: "q", Offset: 20}, {Name: "Q", Offset: 30}}
+	// A snapshot between the clip paint and the next q must include the clip,
+	// even though no graphics-state operation has advanced the replay loop.
+	between, err := newPathClipStateTracker(operations, []PathPaint{clip}, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mid, err := between.SnapshotAt(15)
+	if err != nil {
+		t.Fatalf("snapshot between clip and q: %v", err)
+	}
+	if len(mid) != 2 {
+		t.Fatalf("clip count between paint and q = %d, want 2", len(mid))
+	}
+	between.ReleaseSnapshot(mid)
 	tracker, err := newPathClipStateTracker(operations, []PathPaint{clip}, 8, initial)
 	if err != nil {
 		t.Fatal(err)

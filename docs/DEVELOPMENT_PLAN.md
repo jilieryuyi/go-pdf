@@ -1,8 +1,9 @@
-### 400. Apply completed Form clip paths before later q/Q operators
+### 400. Replay completed Form clip paths at their actual offsets
 
 - Process clip paints with offsets strictly earlier than each graphics-state operator before saving or restoring the clip state.
+- Include completed clip paints before the requested snapshot offset even when no later graphics-state operator advances the replay loop.
 - Preserve equal-offset handling after the operator to retain the existing operator-boundary semantics.
-- Add a regression where a clip path precedes q and must survive Q restoration.
+- Add regressions for snapshots between clip paints and q, and for clip preservation across Q restoration.
 - Status: implementation and regression committed; runtime verification is blocked by the reported incomplete Windows Go standard-library installation.
 
 ### 399. Enforce the initial Form clip geometry budget before cloning

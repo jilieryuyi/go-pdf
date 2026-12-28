@@ -259,6 +259,23 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 		}
 		tracker.operationIndex++
 	}
+	// A clip paint may occur after the last graphics-state operator before
+	// the requested snapshot offset. Consume those paints too; otherwise a
+	// snapshot between operators would omit already-completed clipping paths.
+	for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset < offset {
+		paint := tracker.paints[tracker.paintIndex]
+		if paint.Clip {
+			activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+			if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, len(paint.Segments)) {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, paint.Offset))
+			}
+			tracker.active = append(tracker.active, PathClipRegion{
+				Segments: append([]PathSegment(nil), paint.Segments...),
+				EvenOdd: paint.ClipEvenOdd,
+			})
+		}
+		tracker.paintIndex++
+	}
 	activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
 	if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, activeSegments) {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("outstanding clipping snapshots exceed segment budget %d at byte %d (active=%d retained=%d snapshots=%d)", pathClipTrackerGeometryBudget, offset, activeSegments, tracker.retainedSegments, tracker.snapshotSegments))
