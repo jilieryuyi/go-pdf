@@ -2528,3 +2528,13 @@ a second slice. The parser drops its reference to that backing array before
 collecting operands for the next operation. This avoids the per-operation
 slice copy while ensuring later appends cannot overwrite operands retained by
 earlier operations. Operand-free operations retain a nil operand slice.
+
+### Content parser operand-budget enforcement order
+
+The parser checks the top-level operand count before constructing the next
+operand. This includes the true, false, and null keyword operands as well as
+composite values such as arrays and dictionaries. Checking before recursive
+construction prevents an operand that cannot be retained from consuming
+additional object allocations and parser work. Nested array elements and
+dictionary entries continue to use their own per-container MaxOperands bound,
+while MaxObjects remains the aggregate bound across all parsed values and keys.
