@@ -3,6 +3,7 @@ package pdf
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -250,4 +251,57 @@ func rebuildSimpleFontPDFWithText() []byte {
 	out.WriteString("trailer\n<< /Size 8 /Root 1 0 R >>\n")
 	fmt.Fprintf(&out, "startxref\n%d\n%%%%EOF\n", xref)
 	return out.Bytes()
+}
+
+
+func TestTraceFormTextUsesFormFontScopeAndCallerTransform(t *testing.T) {
+	fontObject := []byte("6 0 obj\\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\\nendobj\\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >>",
+		[]byte("BT /FForm 10 Tf 1 0 0 1 3 4 Tm (A) Tj ET"),
+		fontObject,
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	form, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+
+	caller := geometry.Matrix{A: 2, D: 3, E: 10, F: 20}
+	events, err := doc.TraceFormText(form, caller, PageTextOptions{})
+	if err != nil { t.Fatal(err) }
+	if len(events) != 1 { t.Fatalf("Form glyph count = %d, want 1", len(events)) }
+	got := events[0]
+	if !got.HasSimpleGlyph || got.FontResource != "FForm" || got.SimpleGlyph.Code != 'A' ||
+		got.SimpleGlyph.Width != 625 {
+		t.Fatalf("Form glyph/font resource = %+v", got)
+	}
+	if got.Origin != (geometry.Point{X: 3, Y: 4}) {
+		t.Fatalf("Form-local text origin = %#v, want (3,4)", got.Origin)
+	}
+	if got.CTM != caller || got.DeviceOrigin != (geometry.Point{X: 16, Y: 32}) {
+		t.Fatalf("Form glyph transform = CTM %#v device origin %#v", got.CTM, got.DeviceOrigin)
+	}
+	if got.StrokeWidth != 1 || got.MiterLimit != 10 {
+		t.Fatalf("Form glyph default graphics state = width %v miter %v", got.StrokeWidth, got.MiterLimit)
+	}
+}
+
+func TestTraceFormTextRejectsForeignFormAndNonFiniteTransform(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] >>", []byte("q Q"))
+	first, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer first.Close()
+	form, err := first.ParsePageFormXObject(0, "Fm1", ContentParseOptions{})
+	if err != nil { t.Fatal(err) }
+	second, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer second.Close()
+	if _, err := second.TraceFormText(form, geometry.Identity(), PageTextOptions{}); err == nil {
+		t.Fatal("expected foreign Form to be rejected")
+	}
+	invalid := geometry.Matrix{A: math.NaN(), D: 1}
+	if _, err := first.TraceFormText(form, invalid, PageTextOptions{}); err == nil {
+		t.Fatal("expected non-finite caller transform to be rejected")
+	}
 }
