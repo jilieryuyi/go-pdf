@@ -2509,3 +2509,13 @@ dictionaries and inline-image dictionaries. Without charging keys, an input
 could create many distinct map entries while consuming only the budget for
 their values, weakening the intended bound on parser allocations. Key budget
 is charged before reading and constructing each corresponding value.
+
+### Content parser decoded-token byte ownership
+
+The syntax lexer allocates decoded byte buffers for names and strings. The
+content parser transfers those lexer-owned buffers directly into the resulting
+syntax objects instead of copying them again. The lexer does not expose slices
+of the caller's original content-stream input for decoded names or strings, so
+this removes a redundant allocation and copy without retaining an alias to the
+caller's input buffer. The parser must treat each decoded token payload as
+transferred ownership after conversion.
