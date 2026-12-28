@@ -697,7 +697,8 @@ func TestApplyCombinedClipStatePreservesFormImageClips(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("image active clip count = %d, want page and Form clips", len(got))
 	}
-	if len(got[0].Contours) != 1 || len(got[0].Contours[0].Points) != 4 ||
+	if len(got[0].Contours) != 1 || len(got[0].Contours[0].Points) != 3 ||
+		!got[0].Contours[0].Closed ||
 		got[0].Contours[0].Points[0] != (geometry.Point{X: 0, Y: 0}) {
 		t.Fatalf("page clip was not prepended: %+v", got[0])
 	}
