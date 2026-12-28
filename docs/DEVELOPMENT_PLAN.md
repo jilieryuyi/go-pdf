@@ -5782,3 +5782,12 @@ and accepted values on LZW streams.
 - Seed valid single- and multi-member streams plus empty and impossible headers.
 - Cap fuzz input, object count, and decoded-byte budget to focus on parser correctness and panic resistance.
 - Status: fuzz target and architecture documentation committed; execute `go test ./internal/syntax -run=^$ -fuzz=FuzzParseObjectStreamDecoded` locally for extended fuzzing.
+
+
+### 383. Align combined clipping replay call sites
+
+- Remove a duplicate short declaration in the display-space combined-list builder that prevented compilation.
+- Update every clipping replay call to pass the page path trace, graphics-state depth, and segment budget explicitly.
+- Update focused tests to model page clipping with `PathPaint` clip events, matching the production replay contract where clip-only paths need not be visible paint commands.
+- Preserve Form-local image clips while prepending replayed page clips and retain segment-budget coverage.
+- Status: source and regression-test updates committed; runtime Go verification remains pending in this session.
