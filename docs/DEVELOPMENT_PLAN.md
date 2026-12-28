@@ -1,3 +1,10 @@
+### 428. Verify conservative image scan bounds under affine transforms
+
+- Add a differential coverage check that compares the bounded scan rectangle with direct inverse sampling for fractional scale/translation, rotation, shear, reflection, negative scale, and combined affine transforms.
+- Reject non-finite transformed image corners explicitly.
+- Add a benchmark for a small image rasterized into a substantially larger tile to track the scan-range optimization.
+- Status: regression coverage and benchmark committed; execution remains pending a functioning Go build cache/toolchain.
+
 ### 427. Bound image raster loops to transformed image extents
 
 - Transform the four image-edge corners to obtain a conservative target-space axis-aligned envelope.
