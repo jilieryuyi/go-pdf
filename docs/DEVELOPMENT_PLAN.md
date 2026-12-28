@@ -41679,3 +41679,11 @@ and accepted values on LZW streams.
 - Translate only that sentinel to the public ErrResourceLimit classification in text clipping; malformed outline geometry remains a malformed-PDF error at the caller.
 - Add low-level sentinel tests and a text-clip regression for a curved outline that exceeds a positive budget during subdivision (not only the zero-budget preflight).
 - Status: implementation and regression tests committed; Go runtime verification pending.
+
+
+### 413. Preserve glyph quadratic leaf-budget sentinel
+
+- Wrap the quadratic flattener's emitted-leaf budget exhaustion with `ErrGlyphSegmentLimit`, matching the existing zero-budget and straight-edge paths.
+- Keep segment-index context through the caller's `%w` wrapper so `errors.Is` works without losing diagnostic detail.
+- The existing `TestGlyphFlattenReportsSegmentBudgetSentinel` exercises the positive-budget subdivision path that previously returned an unclassified error.
+- Status: implementation and regression coverage committed; runtime Go verification remains pending in the remote GitHub editing session.
