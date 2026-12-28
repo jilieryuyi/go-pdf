@@ -132,7 +132,9 @@ func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float
 	list := &display.List{}
 	used := 0
 	for index, path := range paths {
-		if !path.Fill && !path.Stroke && path.Clip {
+		// This recursive emitter retains only painted commands. Clip-only
+		// paths remain in the tracker state, not in the DisplayList.
+		if !path.Fill && !path.Stroke {
 			continue
 		}
 		remaining := aggregateLimit - used
