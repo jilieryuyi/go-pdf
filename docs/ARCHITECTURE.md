@@ -2656,10 +2656,12 @@ otherwise valid compressed objects.
 Parent cache-byte reservation and release callbacks are external code and are
 never invoked while the resolver mutex is held. Cache admission reserves bytes
 before entering the publication critical section; cancellation, closed-state
-checks, cache insertion, and in-flight completion are then serialized under
-the mutex. Eviction and Close detach entries under the mutex and release their
-parent reservations afterward, allowing callbacks to safely re-enter resolver
-inspection methods.
+checks, cache insertion, and in-flight completion are then serialized under the
+mutex. Eviction and Close detach entries under the mutex and release their
+parent reservations afterward. Callbacks may safely re-enter cache inspection
+methods, but must not synchronously call Resolve or ResolveContext: reservation
+runs before the current in-flight resolve is published, so recursively resolving
+the same reference would wait for the callback itself to return.
 
 ### Object Stream metadata preflight defaults
 
