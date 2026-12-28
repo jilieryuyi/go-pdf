@@ -11,6 +11,7 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/internal/font"
+	pdfimage "github.com/jilieryuyi/go-pdf/internal/image"
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
@@ -686,5 +687,65 @@ func TestNormalizeIndexedLookupStreamHonorsCancellation(t *testing.T) {
 	}
 	if err := normalizeIndexedLookupStream(ctx, dictionary, 8); err == nil {
 		t.Fatal("expected context cancellation")
+	}
+}
+
+
+func TestApplyImageColorKeyMask(t *testing.T) {
+	spec := pdfimage.InlineSpec{Width: 3, Height: 1, BitsPerComponent: 8, Components: 3, ColorSpace: "DeviceRGB", RowBytes: 9, SampleBytes: 9}
+	samples := []byte{
+		10, 20, 30,
+		40, 50, 60,
+		70, 80, 90,
+	}
+	rgba := []byte{
+		10, 20, 30, 255,
+		40, 50, 60, 255,
+		70, 80, 90, 255,
+	}
+	mask := syntax.Array{
+		syntax.Number(40), syntax.Number(40),
+		syntax.Number(50), syntax.Number(50),
+		syntax.Number(60), syntax.Number(60),
+	}
+	if err := applyImageColorKeyMask(context.Background(), mask, spec, samples, rgba); err != nil {
+		t.Fatal(err)
+	}
+	if rgba[3] != 255 || rgba[7] != 0 || rgba[11] != 255 {
+		t.Fatalf("alpha values = %d, %d, %d; want 255, 0, 255", rgba[3], rgba[7], rgba[11])
+	}
+}
+
+func TestApplyImageColorKeyMaskPackedSamples(t *testing.T) {
+	spec := pdfimage.InlineSpec{Width: 4, Height: 1, BitsPerComponent: 2, Components: 1, ColorSpace: "DeviceGray", RowBytes: 1, SampleBytes: 1}
+	samples := []byte{0b00011011}
+	rgba := []byte{0, 0, 0, 255, 1, 1, 1, 255, 2, 2, 2, 255, 3, 3, 3, 255}
+	mask := syntax.Array{syntax.Number(1), syntax.Number(2)}
+	if err := applyImageColorKeyMask(context.Background(), mask, spec, samples, rgba); err != nil {
+		t.Fatal(err)
+	}
+	if rgba[3] != 255 || rgba[7] != 0 || rgba[11] != 0 || rgba[15] != 255 {
+		t.Fatalf("alpha values = %d, %d, %d, %d; want 255, 0, 0, 255", rgba[3], rgba[7], rgba[11], rgba[15])
+	}
+}
+
+func TestApplyImageColorKeyMaskRejectsMalformedRanges(t *testing.T) {
+	spec := pdfimage.InlineSpec{Width: 1, Height: 1, BitsPerComponent: 8, Components: 1, ColorSpace: "DeviceGray", RowBytes: 1, SampleBytes: 1}
+	tests := []struct {
+		name string
+		mask syntax.Array
+	}{
+		{name: "wrong range count", mask: syntax.Array{syntax.Number(0)}},
+		{name: "fractional bound", mask: syntax.Array{syntax.Number(0.5), syntax.Number(1)}},
+		{name: "out of range", mask: syntax.Array{syntax.Number(0), syntax.Number(256)}},
+		{name: "reversed", mask: syntax.Array{syntax.Number(2), syntax.Number(1)}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rgba := []byte{1, 2, 3, 255}
+			if err := applyImageColorKeyMask(context.Background(), tt.mask, spec, []byte{1}, rgba); err == nil {
+				t.Fatal("expected malformed color-key mask error")
+			}
+		})
 	}
 }
