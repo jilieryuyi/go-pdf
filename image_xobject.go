@@ -280,15 +280,23 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 		return nil, ctxErr
 	}
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "image-pixels", "DecodePageImageXObject", err) }
-	if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
-		return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
-	}
-	if rawSoftMask, exists := stream.Dictionary["SMask"]; exists {
+	rawSoftMask, hasSoftMask := stream.Dictionary["SMask"]
+	if !hasSoftMask {
+		if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
+			return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
+		}
+	} else {
 		switch value := rawSoftMask.(type) {
 		case syntax.Null:
+			if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
+				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
+			}
 		case syntax.Name:
 			if string(value) != "None" {
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask name must be /None"))
+			}
+			if err := applyImageColorKeyMask(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
+				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
 			}
 		case syntax.Reference:
 			indirectMask, resolveErr := d.pdfState.objects.ResolveContext(ctx, value)
