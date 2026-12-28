@@ -383,6 +383,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
 				fmt.Errorf("active clipping geometry exceeds segment limit %d", clipSegmentLimit))
 		}
+		region.Contours = cloneDisplayContours(region.Contours)
 		active = append(active, region)
 		activeClipSegments += count
 		return nil
@@ -468,7 +469,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				// offset, do not push the same region a second time.
 				if command.Path.Clip && !pageClipTraceAtCommand {
 					if err := appendActiveClip(display.ClipRegion{
-						Contours: cloneDisplayContours(command.Path.Contours),
+						Contours: command.Path.Contours,
 						EvenOdd: command.Path.ClipEvenOdd,
 					}); err != nil { return err }
 				}
