@@ -2846,3 +2846,13 @@ payload and concatenated Flate streams. Read/checksum failures take precedence
 over close and trailing-data diagnostics. This mirrors the strict termination
 policy used for XRef streams while retaining Object Stream cancellation and
 output-budget enforcement.
+
+
+### Compressed stream resource-limit propagation
+
+XRef Stream and Object Stream FlateDecode paths use bounded output readers and
+wrap decompression failures with `%w`, preserving `errors.Is(err, ErrResourceLimit)`
+for callers. If the output budget is exceeded before the compressed stream reaches
+EOF, decoding stops immediately; the remaining encoded bytes are not classified
+as trailing data because the decoder has not established the end of the Flate
+member. Regression coverage verifies this distinction for Object Streams.
