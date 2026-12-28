@@ -334,3 +334,10 @@ func TestDecodeWithBudgetTracksFlateBufferGrowth(t *testing.T) {
 	if peak <= int64(len(payload)) { t.Fatalf("peak reservation = %d, want old/new backing-array overlap", peak) }
 	if used != 0 { t.Fatalf("budget leaked %d bytes", used) }
 }
+
+func TestDecodeWithoutFiltersClassifiesDecodedByteBudget(t *testing.T) {
+	_, err := DecodeWithBudget([]byte("q Q"), nil, 1, nil)
+	if !errors.Is(err, ErrDecodedByteLimit) {
+		t.Fatalf("decoded-byte budget error = %v, want ErrDecodedByteLimit", err)
+	}
+}

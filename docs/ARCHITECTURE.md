@@ -1786,3 +1786,12 @@ invocation-time transform for that clip; subsequent Form-local `cm` operators
 change child placement without moving the enclosing clip. Recursive child
 resource resolution, clip-stack composition across nested Forms, and emitting
 Form display-list commands remain separate integration work.
+
+
+### Decoded stream budget error classification
+
+The content decoder exposes a stable `ErrDecodedByteLimit` sentinel when an
+unfiltered stream exceeds its decoded-output ceiling. The document layer maps
+that condition to `ErrResourceLimit`, rather than classifying a valid but
+oversized stream as malformed PDF input. This preserves the distinction
+between invalid syntax and caller-imposed resource ceilings.

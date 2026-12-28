@@ -4,9 +4,13 @@ import (
 	"bytes"
 	"compress/zlib"
 	"encoding/ascii85"
+	"errors"
 	"fmt"
 	"io"
 )
+
+// ErrDecodedByteLimit identifies a decoded stream that exceeds its output budget.
+var ErrDecodedByteLimit = errors.New("decoded-byte budget exceeded")
 
 // Filter describes one PDF stream filter and its optional predictor parameters.
 type Filter struct {
@@ -32,7 +36,7 @@ func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error)
 func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reserve func(int64) (func(), error)) ([]byte, error) {
 	if maxOutputBytes <= 0 { return nil, fmt.Errorf("decoded-byte budget must be positive") }
 	if len(filters) == 0 {
-		if int64(len(data)) > maxOutputBytes { return nil, fmt.Errorf("input exceeds decoded-byte budget %d", maxOutputBytes) }
+		if int64(len(data)) > maxOutputBytes { return nil, fmt.Errorf("%w: input exceeds decoded-byte budget %d", ErrDecodedByteLimit, maxOutputBytes) }
 		release, err := reserveDecodedBuffer(reserve, int64(len(data)))
 		if err != nil { return nil, err }
 		defer func() { if release != nil { release() } }()

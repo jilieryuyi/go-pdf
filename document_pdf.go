@@ -636,6 +636,9 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 // classifying malformed filter data as malformed PDF content.
 func classifyContentDecodeError(op string, err error) error {
 	if IsCode(err, ErrResourceLimit) { return err }
+	if errors.Is(err, content.ErrDecodedByteLimit) {
+		return wrapError(ErrResourceLimit, "content", op, err)
+	}
 	return wrapError(ErrMalformedPDF, "content", op, err)
 }
 

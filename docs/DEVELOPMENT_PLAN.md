@@ -5242,3 +5242,11 @@ No source implementation is considered integrated merely because it appears in t
 - Validate the BBox before emitting invocation records.
 - Keep resource resolution, recursive Form expansion, nested clip-stack composition, and DisplayList emission outside this trace-only increment.
 - Status: implementation, focused matrix/order/state/limit/BBox regression tests, and architecture documentation committed; runtime Go verification pending.
+
+
+### 319. Preserve decoded-byte budget error classification
+
+- Distinguish decoded-output budget exhaustion from malformed stream syntax in the content decoder.
+- Expose a stable sentinel for the unfiltered-stream budget path and map it to the public `ErrResourceLimit` classification.
+- Add decoder-level and Form XObject regression coverage.
+- Status: sentinel, public error classification, and focused regression tests committed; runtime Go verification pending.
