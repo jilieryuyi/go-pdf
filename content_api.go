@@ -100,9 +100,12 @@ func publicContentValue(object syntax.Object) (ContentValue, error) {
 	case syntax.Number:
 		return ContentValue{Kind: ContentNumber, Number: float64(value)}, nil
 	case syntax.Name:
-		return ContentValue{Kind: ContentName, Bytes: append([]byte(nil), value...)}, nil
+		// The parser already copied token bytes out of the caller's input. Transfer
+		// ownership here instead of duplicating potentially large strings again.
+		return ContentValue{Kind: ContentName, Bytes: value}, nil
 	case syntax.String:
-		return ContentValue{Kind: ContentString, Bytes: append([]byte(nil), value...)}, nil
+		// The parser already owns this byte slice; public conversion transfers it.
+		return ContentValue{Kind: ContentString, Bytes: value}, nil
 	case syntax.Boolean:
 		return ContentValue{Kind: ContentBoolean, Boolean: bool(value)}, nil
 	case syntax.Null:
