@@ -2712,3 +2712,8 @@ decrement the shared reference count more than once, release the aggregate or
 parent-document decoded-byte reservation while another consumer still uses the
 buffer, or detach the shared in-flight entry prematurely. The final distinct
 consumer still releases the shared buffer reservation exactly once.
+
+
+### Deterministic resolver in-flight waiter tests
+
+Concurrency regressions for `ObjectResolver` use observable synchronization rather than fixed sleeps when they need to prove that a waiter has joined an in-flight operation. A test context can signal from the second `Err` check, which occurs while `resolveContext` holds the resolver mutex. Reacquiring that mutex after receiving the signal proves the waiter has completed the protected in-flight lookup before the producer is released. This avoids scheduler-dependent timing assumptions while keeping the test bounded by an explicit timeout.
