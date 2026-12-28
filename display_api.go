@@ -366,7 +366,6 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	pathIndex := 0
 	for commandIndex := range commands {
 		command := &commands[commandIndex]
-		pageClipAppliedAtCommand := false
 		for opIndex < len(operations) && operations[opIndex].Offset <= command.ContentOffset {
 			op := operations[opIndex]
 			switch op.Name {
@@ -382,30 +381,32 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				active = stack[len(stack)-1]
 				stack = stack[:len(stack)-1]
 			}
-			for pathIndex < len(pagePaths) && pagePaths[pathIndex].Offset <= op.Offset {
+			for pathIndex < len(pagePaths) && pagePaths[pathIndex].Offset < op.Offset {
 				path := pagePaths[pathIndex]
 				if path.Clip {
 					contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
 					if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
 					active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
-					if path.Offset == command.ContentOffset { pageClipAppliedAtCommand = true }
 				}
 				pathIndex++
 			}
 			opIndex++
 		}
-		// Consume any clip event before this command even when the parser
-		// emitted no operator at the same byte offset (defensive for merged
-		// Form/page command streams).
-		for pathIndex < len(pagePaths) && pagePaths[pathIndex].Offset <= command.ContentOffset {
+		// Consume clip events strictly before this command. Events at the
+		// same source offset take effect after the command, matching PDF path
+		// clipping semantics (the path being clipped is not clipped by itself).
+		for pathIndex < len(pagePaths) && pagePaths[pathIndex].Offset < command.ContentOffset {
 			path := pagePaths[pathIndex]
 			if path.Clip {
 				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
 				if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
 				active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
-				if path.Offset == command.ContentOffset { pageClipAppliedAtCommand = true }
 			}
 			pathIndex++
+		}
+		pageClipTraceAtCommand := false
+		for i := pathIndex; i < len(pagePaths) && pagePaths[i].Offset == command.ContentOffset; i++ {
+			if pagePaths[i].Clip { pageClipTraceAtCommand = true; break }
 		}
 		switch command.Kind {
 		case display.KindText:
@@ -430,7 +431,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				// been painted. Page traces normally carry the same clip-only
 				// path separately; when that event was consumed at this exact
 				// offset, do not push the same region a second time.
-				if command.Path.Clip && !pageClipAppliedAtCommand {
+				if command.Path.Clip && !pageClipTraceAtCommand {
 					active = append(active, display.ClipRegion{
 						Contours: cloneDisplayContours(command.Path.Contours),
 						EvenOdd: command.Path.ClipEvenOdd,
@@ -446,6 +447,17 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 				inheritedClips = cloneDisplayClipRegions(command.ActiveClips)
 			}
 			command.ActiveClips = append(cloneDisplayClipRegions(active), inheritedClips...)
+		}
+		// A trace event at this command's offset is committed only after the
+		// command has captured its pre-clip state.
+		for pathIndex < len(pagePaths) && pagePaths[pathIndex].Offset <= command.ContentOffset {
+			path := pagePaths[pathIndex]
+			if path.Clip {
+				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
+				if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
+				active = append(active, display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd})
+			}
+			pathIndex++
 		}
 	}
 	return nil
