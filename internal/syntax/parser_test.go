@@ -5,6 +5,21 @@ import (
 	"testing"
 )
 
+func TestParseIndirectObjectStreamLength(t *testing.T) {
+	data := []byte("1 0 obj\n<< /Length 3 >>\nstream\nabc\nendstream\nendobj")
+	got, err := ParseIndirectObject(data, ParserOptions{})
+	if err != nil {
+		t.Fatalf("ParseIndirectObject: %v", err)
+	}
+	stream, ok := got.Value.(Stream)
+	if !ok {
+		t.Fatalf("indirect object value = %T, want Stream", got.Value)
+	}
+	if string(stream.Data) != "abc" {
+		t.Fatalf("stream data = %q, want %q", stream.Data, "abc")
+	}
+}
+
 func TestParsePrimitiveAndCompositeObjects(t *testing.T) {
 	got, err := ParseObject([]byte("<< /Type /Catalog /Count 2 /Kids [1 0 R 3 2 R] /Flag true /Empty null >>"), ParserOptions{})
 	if err != nil {
