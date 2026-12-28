@@ -42709,3 +42709,9 @@ and accepted values on LZW streams.
 - Reject an older revision whose object-number namespace is larger than the newer revision's `/Size`; valid incremental updates may preserve or increase `/Size`, but cannot shrink it.
 - Add regressions for shrinking and non-decreasing classic XRef revision chains.
 - Status: implementation and regression tests committed; local Go 1.26 runtime verification pending.
+
+### 503. Cover XRef Stream revision /Size monotonicity
+
+- Add a regression where the newest XRef stream points to an older classic XRef revision whose `/Size` is larger.
+- Verify the cross-format revision chain applies the same object-number namespace monotonicity rule as classic-only chains.
+- Status: regression test and development-plan entry committed; local Go verification pending.
