@@ -446,3 +446,30 @@ func TestConsumeFormDecodedByteBudgetRejectsInvalidAndOverflowingCounts(t *testi
 		t.Fatalf("overflowing addition error = %v, want ErrResourceLimit", err)
 	}
 }
+
+
+func TestFormImageClipSnapshotBudgetFits(t *testing.T) {
+	tests := []struct {
+		name string
+		used, added, limit int
+		want bool
+	}{
+		{name: "empty", used: 0, added: 0, limit: 8, want: true},
+		{name: "two copies fit exactly", used: 2, added: 3, limit: 8, want: true},
+		{name: "one copy only does not fit", used: 2, added: 4, limit: 8, want: false},
+		{name: "retained budget exhausted", used: 8, added: 0, limit: 8, want: true},
+		{name: "retained budget exhausted with geometry", used: 8, added: 1, limit: 8, want: false},
+		{name: "used exceeds limit", used: 9, added: 0, limit: 8, want: false},
+		{name: "negative used", used: -1, added: 0, limit: 8, want: false},
+		{name: "negative addition", used: 0, added: -1, limit: 8, want: false},
+		{name: "negative limit", used: 0, added: 0, limit: -1, want: false},
+		{name: "native integer boundary", used: 0, added: int(^uint(0) >> 1), limit: int(^uint(0) >> 1), want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := formImageClipSnapshotBudgetFits(tt.used, tt.added, tt.limit); got != tt.want {
+				t.Fatalf("formImageClipSnapshotBudgetFits(%d, %d, %d) = %v, want %v", tt.used, tt.added, tt.limit, got, tt.want)
+			}
+		})
+	}
+}
