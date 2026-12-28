@@ -42418,3 +42418,11 @@ and accepted values on LZW streams.
 - Make source-read reservation and release callbacks panic-safe so resolver-owned read slots and byte budgets are always returned.
 - Add regressions for producer panic with an attached waiter, decoded release panic, and source-read reserve/release callback panics.
 - Status: implementation, regression tests, and lifecycle documentation committed; Go 1.26 runtime verification pending.
+
+
+### 475. Verify source ReaderAt panic lease cleanup
+
+- Add a ReaderAt implementation that panics during a reserved source read.
+- Verify the original panic remains observable and both resolver-owned aggregate read bytes and concurrent read slots are returned.
+- Cover the underlying I/O panic path in addition to the parent reservation and release callback panic paths from item 474.
+- Status: regression coverage committed; Go 1.26 runtime verification pending CI.
