@@ -13,6 +13,7 @@ import (
 // FormXObject is a parsed Form XObject snapshot. Operations and resource names
 // are caller-owned; DecodedBytes reports the decoded stream length.
 type FormXObject struct {
+	owner *Document
 	BBox geometry.Rect
 	Matrix geometry.Matrix
 	Operations []ContentOperation
@@ -200,6 +201,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		return nil, wrapError(ErrMalformedPDF, "form-content", op, err)
 	}
 	out := &FormXObject{
+		owner: d,
 		BBox: geometry.Rect{Min: geometry.Point{X: box[0], Y: box[1]}, Max: geometry.Point{X: box[2], Y: box[3]}},
 		Matrix: matrix,
 		ResourceNames: resourceNames,
