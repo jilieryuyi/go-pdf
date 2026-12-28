@@ -241,6 +241,14 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 		if IsCode(err, ErrResourceLimit) { return nil, err }
 		return nil, wrapError(ErrMalformedPDF, "image-decode", "DecodePageImageXObject", err)
 	}
+	// DecodeWithBudget releases the final-stage lease when it returns the
+	// caller-owned sample slice. Keep that live buffer accounted while RGBA
+	// conversion allocates its output, matching DecodePageContents semantics.
+	releaseSamples, err := d.budget.ReserveLease("decoded_bytes", int64(len(samples)))
+	if err != nil {
+		return nil, err
+	}
+	defer releaseSamples()
 	pixelLimit := opts.MaxPixelBytes
 	if pixelLimit <= 0 { pixelLimit = 512 << 20 }
 	if int64(spec.Width) > pixelLimit/4/int64(spec.Height) {

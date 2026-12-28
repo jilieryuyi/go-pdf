@@ -1,3 +1,10 @@
+### 360. Keep decoded image samples budgeted during RGBA conversion
+
+- Reacquire a decoded-byte lease for the caller-owned sample buffer after the filter decoder returns.
+- Hold the lease until sample-to-RGBA conversion completes, so the temporary packed samples are not unaccounted while the output allocation is live.
+- Align image XObject decoding with the existing page-content concatenation accounting pattern.
+- Status: implementation committed; runtime Go verification pending.
+
 ### 359. Make recursive Form decoded-byte accounting overflow-safe
 
 - Centralize traversal-wide decoded-byte accounting for every parsed Form stream.

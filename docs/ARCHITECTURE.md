@@ -2025,3 +2025,9 @@ budget. Accounting validates non-negative values and checks the increment agains
 remaining capacity before addition, so integer overflow cannot wrap the total
 below the configured limit. Child parsing also receives the remaining budget as
 an early decode bound.
+
+
+Image XObject decoding retains a decoded-byte lease for the returned packed
+sample buffer until RGBA conversion completes. The filter decoder's internal
+leases cover intermediate stages; this caller-side lease accounts for the
+final sample slice during the overlapping output allocation.
