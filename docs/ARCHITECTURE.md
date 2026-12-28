@@ -1,3 +1,7 @@
+### Incremental affine image sampling
+
+The image rasterizer initializes inverse image and inverse clip coordinates at the first target pixel center. Within a row it advances each coordinate by the inverse matrix's x-column; between rows it advances the row origin by the y-column. This removes per-pixel target-point construction and repeated affine matrix transforms while retaining pixel-center nearest-neighbor sampling and the independent intersection test for each active clip. A transformed-clip regression covers both horizontal and vertical stepping.
+
 ### Clipped image rasterization working set
 
 Image rasterization converts each command's immutable clip contours into polygon views and resolves the corresponding fill rule once before scanning the tile. The per-pixel loop reuses those prepared views for every sample, avoiding temporary contour-slice allocations proportional to tile pixel count. Each clip region is still tested independently, preserving intersection semantics and each region's even-odd or nonzero fill rule.
