@@ -42885,4 +42885,4 @@ and accepted values on LZW streams.
 - Retain the original value token on parsed indirect objects and apply the same exact-token validation when resolving an indirect /Length reference.
 - Preserve the existing byte-budget, platform-int, source-window, and errors.Is(err, ErrResourceLimit) behavior.
 - Add direct-parser and ObjectResolver regressions for fractional values that round to an integer.
-- Status: implementation and regression tests committed directly to main; Go runtime verification pending.
+- Status: implementation and regression tests committed directly to main; verified by the non-cached `go test ./internal/syntax -run 'TestParseStreamRejectsFractionalLengthRoundedToInteger|TestObjectResolverRejectsFractionalIndirectLengthRoundedToInteger' -count=1 -timeout=120s` run recorded in the root `debug.log`. The full `internal/syntax` package test and `go vet ./...` also passed in that log.
