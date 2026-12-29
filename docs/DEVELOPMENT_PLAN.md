@@ -43028,3 +43028,11 @@ and accepted values on LZW streams.
 - Preserve shared payload access until every consumer has completed parsing; keep release idempotence and external reservation callback ordering unchanged.
 - Add a regression that retains the internal completion record and verifies its payload reference is cleared only after the final lease is released.
 - Status: implementation and regression test committed directly to main; targeted Go runtime verification pending.
+
+
+### 538. Validate exact /DecodeParms /Predictor integer tokens
+
+- Reject parsed /Predictor values whose fractional source spelling rounds to the supported numeric value 1 in float64.
+- Reuse the retained nested dictionary token metadata and exact unsigned-integer validation; preserve tokenless caller-constructed Stream behavior.
+- Add parser-to-decoder regressions for an exact integer Predictor and a fractional spelling that rounds to one.
+- Status: implementation and regression tests committed directly to main; targeted Go runtime verification pending.
