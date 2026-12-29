@@ -423,7 +423,7 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 func validateXRefFreeList(entries map[uint32]XRefEntry) error {
 	head, exists := entries[0]
 	if !exists {
-		return nil
+		return fmt.Errorf("xref free-list head object 0 is missing")
 	}
 	if head.Kind != XRefFree || head.Generation != math.MaxUint16 {
 		return fmt.Errorf("xref free-list head object 0 must be free with generation %d", uint16(math.MaxUint16))
