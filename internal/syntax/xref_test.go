@@ -37,9 +37,9 @@ func TestParseClassicXRefTable(t *testing.T) {
 
 func TestParseClassicXRefPreservesUint64OffsetPrecision(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		offset string
-		want uint64
+		name    string
+		offset  string
+		want    uint64
 		wantErr bool
 	}{
 		{name: "above float64 exact integer range", offset: "9007199254740993", want: 9007199254740993},
@@ -276,7 +276,6 @@ func TestParseXRefAtRecognizesXRefStream(t *testing.T) {
 	}
 }
 
-
 func TestXRefBudgetErrorsPreserveResourceLimit(t *testing.T) {
 	t.Run("classic entries", func(t *testing.T) {
 		src := []byte("xref\n0 2\n0000000000 65535 f\n0000000001 00000 n\ntrailer << /Size 2 >>")
@@ -319,7 +318,6 @@ func TestParseXRefStreamRejectsOverlappingIndexRanges(t *testing.T) {
 	}
 }
 
-
 func TestParseXRefStreamPreflightsOverlappingIndexBeforeDecode(t *testing.T) {
 	// Invalid Flate bytes ensure that the overlap diagnostic wins only when
 	// /Index metadata is rejected before stream decoding is attempted.
@@ -342,7 +340,6 @@ func TestParseXRefStreamRejectsIndexBeyondSize(t *testing.T) {
 		t.Fatal("expected /Index range beyond /Size to be rejected")
 	}
 }
-
 
 func TestParseXRefTableRejectsEntriesBeyondTrailerSize(t *testing.T) {
 	cases := []struct {
@@ -431,13 +428,13 @@ func TestParseXRefStreamRejectsReservedObjectZeroAsObjectStream(t *testing.T) {
 
 func TestXRefUnsignedIntegerTokenSignBoundaries(t *testing.T) {
 	tests := []struct {
-		name      string
-		raw       string
-		max       uint64
-		want      uint64
-		wantOK    bool
-		want32OK  bool
-		want64OK  bool
+		name     string
+		raw      string
+		max      uint64
+		want     uint64
+		wantOK   bool
+		want32OK bool
+		want64OK bool
 	}{
 		{name: "plus zero", raw: "+0", max: uint64(^uint32(0)), want: 0, wantOK: true, want32OK: true, want64OK: true},
 		{name: "plus maximum uint32", raw: "+4294967295", max: uint64(^uint32(0)), want: uint64(^uint32(0)), wantOK: true, want32OK: true, want64OK: true},
@@ -492,8 +489,8 @@ func TestParseXRefAcceptsLeadingPlusOnUnsignedIntegerTokens(t *testing.T) {
 
 func TestParseClassicXRefSubsectionIntegersUseExactDecimalValues(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		header string
+		name    string
+		header  string
 		wantErr bool
 	}{
 		{name: "maximum uint32 start", header: "4294967295 0", wantErr: false},
