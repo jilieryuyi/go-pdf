@@ -202,6 +202,9 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 			entry := XRefEntry{}
 			switch fields[0] {
 			case 0:
+				if fields[1] > math.MaxUint32 || fields[1] >= uint64(size) {
+					return XRefTable{}, fmt.Errorf("free-list next object %d exceeds xref stream /Size %d", fields[1], uint64(size))
+				}
 				if fields[2] > math.MaxUint16 {
 					return XRefTable{}, fmt.Errorf("free generation overflow")
 				}
@@ -377,6 +380,11 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 						return XRefTable{}, fmt.Errorf("xref object number %d exceeds trailer /Size %d", objectNumber, uint64(size))
 					}
 				}
+				for objectNumber, entry := range result.Entries {
+					if entry.Kind == XRefFree && entry.Offset >= uint64(size) {
+						return XRefTable{}, fmt.Errorf("xref free-list next object %d for object %d exceeds trailer /Size %d", entry.Offset, objectNumber, uint64(size))
+					}
+				}
 			}
 			return result, nil
 		}
@@ -420,6 +428,9 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			offset, e := strconv.ParseUint(string(offsetToken.Raw), 10, 64)
 			if e != nil {
 				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d: %w", offsetToken.Offset, e)
+			}
+			if string(statusToken.Raw) == "f" && offset > math.MaxUint32 {
+				return XRefTable{}, fmt.Errorf("free-list next object %d exceeds uint32 object-number range", offset)
 			}
 			if !isIntegerToken(generationToken) || generationToken.Number < 0 || generationToken.Number > math.MaxUint16 {
 				return XRefTable{}, fmt.Errorf("invalid xref generation at byte %d", generationToken.Offset)
