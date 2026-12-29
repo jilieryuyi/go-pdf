@@ -10,6 +10,15 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefPreservesPartialTailReadError|TestParseHybridXRefPreservesPartialSupplementReadError|TestLocateStartXRefPreservesPartialBackwardPrefixReadError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.403s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.241s
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefAcceptsFullTailReadWithError|TestLocateStartXRefAcceptsFullBackwardPrefixReadWithError|TestParseXRefAtAcceptsFullSectionReadWithError|TestParseHybridXRefAcceptsFullSupplementReadWithError)$' -count=1 -timeout=120s =====
+--- FAIL: TestParseHybridXRefAcceptsFullSupplementReadWithError (0.00s)
+    xref_file_test.go:1253: ParseXRefAt() returned error after a full hybrid supplement read: parse hybrid /XRefStm at 70: parse xref stream: expected endobj at byte 68: got kind=9 raw="st"
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.462s
+FAIL
+
+===== exit 1 =====
