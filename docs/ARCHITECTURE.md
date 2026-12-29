@@ -2624,7 +2624,7 @@ perform these checks before converting the validated value to int. This keeps
 the MaxInt rounding guard portable while preserving the named numeric type.
 
 
-Object-stream metadata is validated before Flate decoding: /ObjStm type, positive /N, /First, the configured member-count budget, and the requested type-2 xref member index are checked before allocating decoded bytes. After decoding, the parser validates /First against the actual decoded length and verifies the complete member header and object-number/index association.
+Object-stream metadata is validated before Flate decoding: /ObjStm type, positive /N, /First, the configured member-count budget, and the requested type-2 xref member index are checked before allocating decoded bytes. After decoding, the parser validates /First against the actual decoded length and verifies the complete member header and object-number/index association. Each selected compressed member is then parsed as exactly one PDF object; any trailing non-whitespace token inside its bounded member range is rejected.
 
 
 Type-2 cross-reference entries identify their containing object stream by object number without a generation field. The resolver therefore requires the referenced /ObjStm to be an in-use generation-zero indirect object before resolving or decoding it; it does not silently follow a nonzero-generation container reference.
