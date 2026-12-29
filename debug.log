@@ -6,16 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ed2800c..9a0d190  main       -> origin/main
-Updating ed2800c..9a0d190
+   5116b80..7aea8a3  main       -> origin/main
+Updating 5116b80..7aea8a3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 ++++++
- internal/syntax/xref_file_test.go | 47 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 54 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          |  9 ++++++++-
+ internal/syntax/xref_file_test.go | 28 ++++++++++++++++++++++++++++
+ 2 files changed, 36 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefFilePreservesPartialSectionReadError|TestParseXRefChainPreservesPartialPrevReadError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.234s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.814s
 
 ===== exit 0 =====
