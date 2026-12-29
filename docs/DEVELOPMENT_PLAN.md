@@ -43020,3 +43020,11 @@ and accepted values on LZW streams.
 - Update each bounded ReaderAt call site to evaluate the byte count before interpreting the accompanying error.
 - Status: implementation and regression tests committed directly to main; user-provided Go runtime verification passed for all seven targeted cases (three incomplete-read error-preservation cases and four complete-read-with-error cases).
 
+
+
+### 537. Drop decoded object-stream payloads after the final lease
+
+- When the last consumer releases a shared decoded /ObjStm payload, clear the completion record's byte-slice reference as well as removing the in-flight map entry and returning the aggregate reservation.
+- Preserve shared payload access until every consumer has completed parsing; keep release idempotence and external reservation callback ordering unchanged.
+- Add a regression that retains the internal completion record and verifies its payload reference is cleared only after the final lease is released.
+- Status: implementation and regression test committed directly to main; targeted Go runtime verification pending.
