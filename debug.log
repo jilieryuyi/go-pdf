@@ -6,21 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   153a1b1..b30003a  main       -> origin/main
-Updating 153a1b1..b30003a
+   8dc3347..71b38e5  main       -> origin/main
+Updating 8dc3347..71b38e5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++++
- internal/syntax/xref_file_test.go | 20 ++++++++++++++++++++
- 2 files changed, 27 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          |  7 +++++
+ internal/syntax/xref_file_test.go | 56 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 63 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRefChecksTailWindowPrefix$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.608s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefChecksTailWindowPrefix|TestLocateStartXRefChecksEntireLinePrefixOutsideTailWindow|TestLocateStartXRefScansLongTailWindowLinePrefixInChunks|TestLocateStartXRefBoundsLongLinePrefixScan)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.227s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefPropagatesTailReadError|TestLocateStartXRefPropagatesLinePrefixReadError|TestParseXRefAtPropagatesSectionReadError|TestParseHybridXRefPropagatesSupplementReadError)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.700s
 
 ===== exit 0 =====
