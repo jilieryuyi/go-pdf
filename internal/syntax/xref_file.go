@@ -428,17 +428,21 @@ func validateXRefFreeList(entries map[uint32]XRefEntry) error {
 	if head.Kind != XRefFree || head.Generation != math.MaxUint16 {
 		return fmt.Errorf("xref free-list head object 0 must be free with generation %d", uint16(math.MaxUint16))
 	}
+
+	// At most len(entries)-1 distinct nonzero entries can be visited before
+	// the chain terminates at object zero. Counting traversals detects every
+	// possible cycle without allocating a second map proportional to the
+	// attacker-controlled XRef entry count.
 	current := head.Offset
-	visited := make(map[uint32]struct{})
+	var traversed uint64
 	for current != 0 {
+		if traversed >= uint64(len(entries)) {
+			return fmt.Errorf("xref free-list cycle detected after %d links", traversed)
+		}
 		if current > math.MaxUint32 {
 			return fmt.Errorf("xref free-list link %d exceeds object-number range", current)
 		}
 		number := uint32(current)
-		if _, duplicate := visited[number]; duplicate {
-			return fmt.Errorf("xref free-list cycle at object %d", number)
-		}
-		visited[number] = struct{}{}
 		entry, ok := entries[number]
 		if !ok {
 			return fmt.Errorf("xref free-list object %d has no cross-reference entry", number)
@@ -446,6 +450,7 @@ func validateXRefFreeList(entries map[uint32]XRefEntry) error {
 		if entry.Kind != XRefFree {
 			return fmt.Errorf("xref free-list object %d points to a non-free entry", number)
 		}
+		traversed++
 		current = entry.Offset
 	}
 	return nil
