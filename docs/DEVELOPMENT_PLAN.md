@@ -1,3 +1,9 @@
+### 539. Verify object reuse and generation changes across XRef revisions
+
+- Exercise an object that is active at generation 0, becomes a free tombstone at generation 1, and is later reintroduced as an active generation-1 object.
+- Verify newest-entry precedence in the merged revision chain and reject stale generation-0 references through ObjectResolver while accepting generation 1.
+- Status: regression test and architecture documentation committed directly to main; local Go runtime verification pending.
+
 ### 538. Bound XRef free-list cycle detection without a second entry-sized map
 
 - Replace the per-object visited map used while validating the merged free-object chain with a traversal counter bounded by the merged XRef entry count.
