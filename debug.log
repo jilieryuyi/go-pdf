@@ -6,20 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1db1b42..033aa5d  main       -> origin/main
-Updating 1db1b42..033aa5d
+   0a2c5f2..41f5789  main       -> origin/main
+Updating 0a2c5f2..41f5789
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ docs/ARCHITECTURE.md              | 12 +++++++++++
+ docs/DEVELOPMENT_PLAN.md          | 14 +++++++++++++
+ internal/syntax/xref_file.go      | 17 ++++++++++------
+ internal/syntax/xref_file_test.go | 42 +++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 79 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefPreservesPartialTailReadError|TestParseHybridXRefPreservesPartialSupplementReadError|TestLocateStartXRefPreservesPartialBackwardPrefixReadError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.344s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefAcceptsFullTailReadWithError|TestLocateStartXRefAcceptsFullBackwardPrefixReadWithError|TestParseXRefAtAcceptsFullSectionReadWithError|TestParseHybridXRefAcceptsFullSupplementReadWithError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.340s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestValidateXRefFreeList.*|TestParseXRefChainRequiresReservedObjectZero)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.327s
 
 ===== exit 0 =====

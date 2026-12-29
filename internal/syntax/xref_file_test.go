@@ -763,7 +763,6 @@ func TestValidateXRefFreeList(t *testing.T) {
 	}
 }
 
-
 func TestParseXRefChainRequiresReservedObjectZero(t *testing.T) {
 	data := []byte("xref\n1 1\n0000000000 00000 n\ntrailer << /Size 2 >>\n")
 	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
@@ -1121,7 +1120,6 @@ func TestParseXRefChainPropagatesPrevReadError(t *testing.T) {
 	}
 }
 
-
 type partialFailingReadAt struct {
 	data   []byte
 	offset int64
@@ -1183,7 +1181,6 @@ func TestParseXRefChainPreservesPartialPrevReadError(t *testing.T) {
 		t.Fatalf("ParseXRefChain partial previous revision read error = %v, want injected reader error", err)
 	}
 }
-
 
 func TestLocateStartXRefPreservesPartialTailReadError(t *testing.T) {
 	data := []byte("startxref\n0\n%%EOF\n")
@@ -1263,8 +1260,6 @@ func TestParseHybridXRefAcceptsFullSupplementReadWithError(t *testing.T) {
 		t.Fatalf("ParseXRefAt() returned error after a full hybrid supplement read: %v", err)
 	}
 }
-
-
 
 func TestValidateXRefFreeListDetectsCycleAfterLongPrefix(t *testing.T) {
 	const count = 4096
