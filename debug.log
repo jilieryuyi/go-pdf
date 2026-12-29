@@ -6,16 +6,28 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8dc3347..71b38e5  main       -> origin/main
-Updating 8dc3347..71b38e5
+   44d4c3a..f693595  main       -> origin/main
+Updating 44d4c3a..f693595
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++
- internal/syntax/xref_file_test.go | 56 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 63 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          |  7 +++++++
+ internal/syntax/xref_file_test.go | 30 ++++++++++++++++++++++++++++++
+ 2 files changed, 37 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefPropagatesTailReadError|TestLocateStartXRefPropagatesLinePrefixReadError|TestParseXRefAtPropagatesSectionReadError|TestParseHybridXRefPropagatesSupplementReadError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.700s
+===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	9.094s
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefFilePropagatesSectionReadError|TestParseXRefChainPropagatesPrevReadError)$' -count=1 -timeout=120s =====
+--- FAIL: TestParseXRefFilePropagatesSectionReadError (0.00s)
+    xref_file_test.go:1094: ParseXRefFile section read error = startxref not found in last 86 bytes, want injected reader error
+--- FAIL: TestParseXRefChainPropagatesPrevReadError (0.00s)
+    xref_file_test.go:1110: previous revision read error = xref at offset 64: parse xref stream: invalid indirect object number at byte 0, want injected reader error
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	9.000s
+FAIL
+
+===== exit 1 =====
