@@ -5,37 +5,26 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   ffb9938..32a308a  main       -> origin/main
-Updating ffb9938..32a308a
-Fast-forward
- docs/DEVELOPMENT_PLAN.md                  |  7 +++++++
- internal/syntax/object.go                 |  2 ++
- internal/syntax/parser.go                 | 20 +++++++++++++++++---
- internal/syntax/xref.go                   | 22 ++++++++++++++++++----
- internal/syntax/xref_stream_range_test.go | 12 ++++++++++++
- 5 files changed, 56 insertions(+), 7 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c git push origin --delete fix/xref-eof-marker-boundary fix/xref-eof-marker-boundary-rebased =====
-error: unable to delete 'fix/xref-eof-marker-boundary': remote ref does not exist
-error: unable to delete 'fix/xref-eof-marker-boundary-rebased': remote ref does not exist
-error: failed to push some refs to 'https://github.com/jilieryuyi/go-pdf.git'
-
-===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	22.610s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	5.464s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	22.284s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.200s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c git push origin --delete ... =====
+fatal: invalid refspec ':...'
+
+===== exit 128 =====
