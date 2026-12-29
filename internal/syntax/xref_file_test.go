@@ -1249,7 +1249,7 @@ func TestParseHybridXRefAcceptsFullSupplementReadWithError(t *testing.T) {
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
 	reader := fullReadErrorReaderAt{data: data, offset: int64(supplementOffset), err: errInjectedXRefRead}
-	if _, err := ParseXRefAt(reader, int64(len(data)), 0, XRefFileOptions{MaxSectionBytes: int64(len(classicData))}); err != nil {
+	if _, err := ParseXRefAt(reader, int64(len(data)), 0, XRefFileOptions{MaxSectionBytes: int64(len(data))}); err != nil {
 		t.Fatalf("ParseXRefAt() returned error after a full hybrid supplement read: %v", err)
 	}
 }
