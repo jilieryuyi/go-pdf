@@ -5,21 +5,16 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   d2d238c..337d962  main       -> origin/main
-Updating d2d238c..337d962
-Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Already up to date.
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamBudgetErrorsPreserveResourceLimit$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.109s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.138s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodeObjectStreamRejectsTrailingFlateBytes|TestDecodeObjectStreamRejectsCorruptFlateChecksum|TestDecodeObjectStreamRejectsTruncatedFlateData)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.124s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.148s
 
 ===== exit 0 =====
