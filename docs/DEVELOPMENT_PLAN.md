@@ -3,7 +3,7 @@
 - Add an end-to-end fuzz target around ParseXRefFile so startxref discovery, classic XRef tables, XRef streams, hybrid supplements, and /Prev revision traversal share one bounded mutation path.
 - Seed valid classic-table, XRef-stream, hybrid-reference, and incremental /Prev files plus malformed and self-referential revision-chain inputs.
 - Cap tail/section reads, revision count, entry count, parser nesting, object count, collection sizes, token size, and total fuzz input size.
-- Status: hybrid seed compile failure reported in root debug.log was fixed by separating the classic-table byte seed from the hybrid table string; the corrected target is committed directly to main. Fuzz execution remains pending until the targeted command is rerun.
+- Status: fixed the hybrid seed's compile-time name/type collision and committed the correction directly to main. User-provided debug.log confirms the targeted 30-second FuzzParseXRefFile run passed after 12,460,184 executions, with 303 new interesting inputs (309 total). The same log's gofmt -d command emitted a whole-file diff; formatting/line-ending normalization still needs a clean follow-up check.
 
 ### 548. Enforce monotonic /Size across adjacent XRef revisions
 
