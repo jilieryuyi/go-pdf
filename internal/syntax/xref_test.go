@@ -456,9 +456,9 @@ func TestParseXRefStreamPredictorIgnoresNestedArrayDictionary(t *testing.T) {
 		t.Fatal(err)
 	}
 	encoded := compressed.Bytes()
-	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode /DecodeParms << /Predictor 1 /Other [<< /Predictor 2 >>] >> >> stream\\n", len(encoded)))
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode /DecodeParms << /Predictor 1 /Other [<< /Predictor 2 >>] >> >> stream\n", len(encoded)))
 	src = append(src, encoded...)
-	src = append(src, []byte("\\nendstream endobj")...)
+	src = append(src, []byte("\nendstream endobj")...)
 	if _, err := ParseXRefStream(src, XRefOptions{}); err != nil {
 		t.Fatalf("ParseXRefStream rejected direct Predictor 1 due to an unrelated nested dictionary: %v", err)
 	}
