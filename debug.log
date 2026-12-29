@@ -6,20 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   239f69c..3175d82  main       -> origin/main
-Updating 239f69c..3175d82
+   d973310..03ae826  main       -> origin/main
+Updating d973310..03ae826
 Fast-forward
- docs/ARCHITECTURE.md              |  9 +++++++++
- docs/DEVELOPMENT_PLAN.md          |  9 +++++++++
- internal/syntax/xref.go           | 18 +++++++++++++++---
- internal/syntax/xref_file_test.go | 17 ++++++++++++++++-
- internal/syntax/xref_test.go      | 22 ++++++++++++++++++++++
- 5 files changed, 71 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md     |  8 ++++++++
+ internal/syntax/xref_test.go | 39 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 47 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.527s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.614s
 
 ===== exit 0 =====
 
@@ -28,17 +25,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.527s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.751s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.302s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.422s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefAcceptsLeadingPlusOnUnsignedIntegerTokens|TestParseXRefChainAcceptsLeadingPlusOnPrevOffset|TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.196s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestXRefUnsignedIntegerTokenSignBoundaries|TestParseXRefAcceptsLeadingPlusOnUnsignedIntegerTokens|TestParseXRefChainAcceptsLeadingPlusOnPrevOffset|TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.520s
 
 ===== exit 0 =====
