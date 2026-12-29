@@ -42956,3 +42956,11 @@ and accepted values on LZW streams.
 - Use ReaderAt implementations that return a non-empty prefix and a non-EOF error in the same call; assert errors.Is preserves the injected failure.
 - Keep parser implementation unchanged unless the new regressions expose a defect.
 - Status: regression tests and development-plan entry committed directly to main; targeted runtime verification pending.
+
+
+### 535. Preserve partial ReaderAt errors during backward startxref prefix scans
+
+- Exercise the bounded backward scan that validates a startxref candidate whose line begins before the configured PDF tail window.
+- Make ReaderAt return one byte together with a non-EOF I/O error during that backward prefix read, after the initial tail read succeeds.
+- Assert errors.Is preserves the original failure; keep production locator behavior unchanged.
+- Status: regression test and development-plan entry committed directly to main; targeted runtime verification pending.
