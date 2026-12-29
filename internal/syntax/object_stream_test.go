@@ -698,6 +698,18 @@ func TestDecodedObjectStreamReservationCallbacksCanReenter(t *testing.T) {
 	}
 }
 
+func TestObjectStreamMemberRejectsTrailingObject(t *testing.T) {
+	decoded := []byte("5 0 42 null")
+	stream := Stream{Dictionary: Dictionary{
+		"Type":  Name("ObjStm"),
+		"N":     Number(1),
+		"First": Number(4),
+	}, Data: decoded}
+	if _, err := parseObjectStreamDecoded(stream, decoded, 5, 0, ObjectStreamOptions{MaxDecodedBytes: 64}); err == nil || !strings.Contains(err.Error(), "unexpected trailing token") {
+		t.Fatalf("parse object-stream member error = %v, want trailing-token rejection", err)
+	}
+}
+
 func TestObjectStreamRejectsEmptyUnrequestedFinalMember(t *testing.T) {
 	// The requested first member is valid, but the second member starts exactly
 	// at the end of the decoded payload and therefore has an empty data range.
