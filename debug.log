@@ -10,19 +10,19 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.692s
-ok  	github.com/jilieryuyi/go-pdf/display	0.356s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.489s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.758s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.514s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.321s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.899s
+ok  	github.com/jilieryuyi/go-pdf	1.847s
+ok  	github.com/jilieryuyi/go-pdf/display	1.644s
+ok  	github.com/jilieryuyi/go-pdf/geometry	1.243s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.359s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	1.289s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	1.267s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.410s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	0.851s
+ok  	github.com/jilieryuyi/go-pdf	0.570s
 
 ===== exit 0 =====
 
@@ -65,5 +65,23 @@ and the repository exists.
 
 ===== C:\Program Files\Git\bin\bash.exe -c git push origin main =====
 Everything up-to-date
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c git status =====
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   debug.log
+
+no changes added to commit (use "git add" and/or "git commit -a")
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go version =====
+go version go1.26.5 windows/amd64
 
 ===== exit 0 =====
