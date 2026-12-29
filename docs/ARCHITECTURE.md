@@ -2992,12 +2992,16 @@ increment generations itself because it does not allocate or release objects;
 a writer must encode the increment when creating the newer cross-reference
 revision.
 
-### Object-stream member range validation
+### Object-stream member header and range validation
 
-Every declared object-stream member offset must point inside the decoded member
-data and identify a non-empty range. This is validated for the entire header,
-not only for the member selected by a particular type-2 XRef entry; otherwise
-a malformed unrequested final member could be silently accepted.
+The /ObjStm header must contain exactly /N object-number/offset pairs.
+Object numbers are unique, the first member offset is zero, and subsequent
+offsets are strictly increasing. Every offset must identify a non-empty range
+inside the decoded member data. These invariants are checked across the entire
+header, not only for the member selected by a type-2 XRef entry; malformed
+duplicate identities or an invalid unrequested final member cannot be hidden
+by resolving an earlier member. The selected header index must also name the
+same object number as the corresponding type-2 XRef entry.
 
 ### Reference expansion direct-container depth budget
 
