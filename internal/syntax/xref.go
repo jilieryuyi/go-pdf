@@ -43,9 +43,7 @@ type XRefOptions struct {
 
 const maxXRefStreamEncodedBytes = (64 << 20) + (64 << 10)
 
-// normalizeXRefParserOptions keeps XRef stream input bounded before the
-// indirect-object parser copies its declared stream payload. The extra 64 KiB
-// accommodates normal DEFLATE framing overhead at the maximum decoded budget.
+// exactUnsignedIntegerToken parses a raw PDF integer token without float64 rounding.
 func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
 	if token.Kind != TokenNumber || len(token.Raw) == 0 { return 0, false }
 	value, err := strconv.ParseUint(string(token.Raw), 10, 64)
@@ -53,6 +51,9 @@ func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
 	return value, true
 }
 
+// normalizeXRefParserOptions keeps XRef stream input bounded before the
+// indirect-object parser copies its declared stream payload. The extra 64 KiB
+// accommodates normal DEFLATE framing overhead at the maximum decoded budget.
 func normalizeXRefParserOptions(opts ParserOptions) ParserOptions {
 	if opts.MaxStreamBytes <= 0 || opts.MaxStreamBytes > maxXRefStreamEncodedBytes {
 		opts.MaxStreamBytes = maxXRefStreamEncodedBytes
