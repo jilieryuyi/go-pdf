@@ -4,7 +4,7 @@
 - Reject cross-reference-stream free pointers outside uint32 or the stream's declared /Size.
 - Reject classic-table free pointers outside uint32 and, when /Size is present, outside the trailer's object namespace.
 - Preserve zero as the free-list terminator and retain valid sparse/incremental free-entry overlays.
-- Status: production validation and focused classic-table/XRef-stream regressions committed directly to main. The XRef-stream over-range fixture was corrected to declare a one-entry /Index range; user-side formatting and runtime verification are pending.
+- Status: production validation and focused classic-table/XRef-stream regressions committed directly to main. The corrected /Index fixture, gofmt, go vet, both focused Free-list pointer regressions, and uncached plus package-level internal/syntax tests passed in the user-provided root debug.log.
 
 ### 546. Reject fractional classic XRef entry fields
 
