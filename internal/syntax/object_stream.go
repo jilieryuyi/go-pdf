@@ -254,6 +254,16 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 				if !ok || number != 1 {
 					return nil, fmt.Errorf("object stream predictors other than 1 are unsupported")
 				}
+				// Parsed PDF streams retain the original nested numeric token.
+				// Check it as well as the float64 value so a fractional spelling
+				// that rounds to 1 cannot bypass the supported-predictor boundary.
+				if stream.IntegerTokens != nil {
+					token, exists := stream.NestedIntegerTokens["DecodeParms.Predictor"]
+					exact, exactOK := exactUnsignedIntegerToken(token, 1)
+					if !exists || !exactOK || exact != 1 {
+						return nil, fmt.Errorf("object stream /DecodeParms /Predictor must be the exact integer 1")
+					}
+				}
 			}
 		}
 	}
