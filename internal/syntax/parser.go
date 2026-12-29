@@ -24,6 +24,8 @@ type Parser struct {
 	buf   []Token
 	objects int
 	topLevelIntegerTokens map[string]Token
+	topLevelArrayTokens map[string][]Token
+	topLevelArrayKey string
 }
 
 func NewParser(data []byte, opts ParserOptions) *Parser {
@@ -72,11 +74,22 @@ func (p *Parser) parse(depth int) (Object,error) {
 		return String(append([]byte(nil),tok.Bytes...)),nil
 	case TokenArrayStart:
 		out:=make(Array,0)
+		captureKey := ""
+		if depth == 1 && p.topLevelArrayKey != "" { captureKey = p.topLevelArrayKey }
+		directTokens := make([]Token, 0)
 		for {
 			next,e:=p.peek(0); if e!=nil{return nil,e}
-			if next.Kind==TokenArrayEnd { _,_=p.next(); return out,nil }
+			if next.Kind==TokenArrayEnd {
+				_,_=p.next()
+				if captureKey != "" {
+					if p.topLevelArrayTokens == nil { p.topLevelArrayTokens = make(map[string][]Token) }
+					p.topLevelArrayTokens[captureKey] = directTokens
+				}
+				return out,nil
+			}
 			if next.Kind==TokenEOF{return nil,fmt.Errorf("unterminated array at byte %d",tok.Offset)}
 			if len(out)>=p.opts.MaxArrayElements{return nil,fmt.Errorf("%w: array element limit exceeded at byte %d",ErrResourceLimit,tok.Offset)}
+			if captureKey != "" { directTokens = append(directTokens, next) }
 			v,e:=p.parse(depth+1); if e!=nil{return nil,e}; out=append(out,v)
 		}
 	case TokenDictStart:
@@ -91,7 +104,8 @@ func (p *Parser) parse(depth int) (Object,error) {
 			name:=string(key.Bytes)
 			if _,exists:=out[name]; exists{return nil,fmt.Errorf("duplicate dictionary key %q at byte %d",name,key.Offset)}
 			valueToken,e:=p.peek(0); if e!=nil{return nil,e}
-			value,e:=p.parse(depth+1); if e!=nil{return nil,e}
+			if depth == 0 && valueToken.Kind == TokenArrayStart { p.topLevelArrayKey = name }
+			value,e:=p.parse(depth+1); if depth == 0 { p.topLevelArrayKey = "" }; if e!=nil{return nil,e}
 			if depth==0 && isIntegerToken(valueToken) {
 				if p.topLevelIntegerTokens == nil { p.topLevelIntegerTokens = make(map[string]Token) }
 				p.topLevelIntegerTokens[name] = valueToken
@@ -250,7 +264,7 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 			return IndirectObject{}, fmt.Errorf("expected endstream at byte %d (declared stream length %d)", markerStart, length)
 		}
 		streamEnd := markerStart + len("endstream")
-		value = Stream{Dictionary:dict, Data:data[dataStart:dataEnd], DataOffset:dataStart, IntegerTokens:p.topLevelIntegerTokens}
+		value = Stream{Dictionary:dict, Data:data[dataStart:dataEnd], DataOffset:dataStart, IntegerTokens:p.topLevelIntegerTokens, ArrayIntegerTokens:p.topLevelArrayTokens}
 		// Resume tokenization after the raw binary region.
 		p.lexer.pos = streamEnd
 		p.buf = nil

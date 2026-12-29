@@ -32,3 +32,15 @@ func TestParseXRefStreamAcceptsObjectStreamNumberWithinSize(t *testing.T) {
 		t.Fatalf("compressed entry = %#v, want object stream 1", entry)
 	}
 }
+
+func TestParseXRefStreamRejectsRoundedFractionalArrayIntegers(t *testing.T) {
+	tests := []struct { name, dictionary, want string }{
+		{name: "W", dictionary: "/W [1.00000000000000001 4 2]", want: "invalid xref stream /W[0]"},
+		{name: "Index", dictionary: "/W [1 0 0] /Index [0 1.00000000000000001]", want: "invalid xref stream /Index[1]"},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+		src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 2 %s /Length 0 >> stream\n\nendstream endobj", tt.dictionary))
+		_, err := ParseXRefStream(src, XRefOptions{})
+		if err == nil || !strings.Contains(err.Error(), tt.want) { t.Fatalf("parse error = %v, want %q", err, tt.want) }
+	}) }
+}

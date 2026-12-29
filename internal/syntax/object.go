@@ -54,5 +54,7 @@ type Stream struct {
 	// IntegerTokens retains original top-level dictionary integer tokens.
 	// It allows format layers to validate offsets without float64 rounding.
 	IntegerTokens map[string]Token
+	// ArrayIntegerTokens retains original direct-element tokens for top-level dictionary arrays.
+	ArrayIntegerTokens map[string][]Token
 }
 func (Stream) isPDFObject() {}

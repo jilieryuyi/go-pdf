@@ -46,6 +46,13 @@ const maxXRefStreamEncodedBytes = (64 << 20) + (64 << 10)
 // normalizeXRefParserOptions keeps XRef stream input bounded before the
 // indirect-object parser copies its declared stream payload. The extra 64 KiB
 // accommodates normal DEFLATE framing overhead at the maximum decoded budget.
+func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
+	if token.Kind != TokenNumber || len(token.Raw) == 0 { return 0, false }
+	value, err := strconv.ParseUint(string(token.Raw), 10, 64)
+	if err != nil || value > maximum { return 0, false }
+	return value, true
+}
+
 func normalizeXRefParserOptions(opts ParserOptions) ParserOptions {
 	if opts.MaxStreamBytes <= 0 || opts.MaxStreamBytes > maxXRefStreamEncodedBytes {
 		opts.MaxStreamBytes = maxXRefStreamEncodedBytes
@@ -77,12 +84,15 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 	}
 	var w [3]int
 	totalWidth := 0
+	widthTokens := stream.ArrayIntegerTokens["W"]
 	for i, value := range widths {
 		number, ok := value.(Number)
-		if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > 8 {
+		exact, tokenOK := uint64(0), false
+		if i < len(widthTokens) { exact, tokenOK = exactUnsignedIntegerToken(widthTokens[i], 8) }
+		if !ok || !tokenOK || number < 0 || math.Trunc(float64(number)) != float64(number) || number > 8 || uint64(number) != exact {
 			return XRefTable{}, fmt.Errorf("invalid xref stream /W[%d]", i)
 		}
-		w[i] = int(number)
+		w[i] = int(exact)
 		totalWidth += w[i]
 	}
 	if totalWidth == 0 {
@@ -99,12 +109,15 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 			return XRefTable{}, fmt.Errorf("invalid xref stream /Index")
 		}
 		index = make([]uint64, len(values))
+		indexTokens := stream.ArrayIntegerTokens["Index"]
 		for i, value := range values {
 			number, ok := value.(Number)
-			if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > math.MaxUint32 {
+			exact, tokenOK := uint64(0), false
+			if i < len(indexTokens) { exact, tokenOK = exactUnsignedIntegerToken(indexTokens[i], math.MaxUint32) }
+			if !ok || !tokenOK || number < 0 || math.Trunc(float64(number)) != float64(number) || number > math.MaxUint32 || uint64(number) != exact {
 				return XRefTable{}, fmt.Errorf("invalid xref stream /Index[%d]", i)
 			}
-			index[i] = uint64(number)
+			index[i] = exact
 		}
 	}
 	// Validate the declared object-number ranges before decoding the stream.

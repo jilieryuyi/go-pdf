@@ -42818,3 +42818,10 @@ and accepted values on LZW streams.
 - Preserve valid end-of-file and whitespace-terminated markers, as well as fallback to an earlier valid `startxref` candidate when a later candidate is malformed.
 - Add regression cases for exact end-of-file, newline, PDF whitespace, token text, and delimiter boundaries.
 - Status: implementation, five boundary regressions, and the explicit fallback regression committed directly to main; Go 1.26.5 targeted tests for both boundary validation and malformed-candidate fallback passed.
+
+### 517. Validate XRef stream array integers from their original tokens
+
+- Preserve the original direct-element tokens for top-level dictionary arrays while parsing stream dictionaries.
+- Validate every /W and explicit /Index element as an exact unsigned decimal integer before conversion; do not rely on float64 integrality checks that can accept fractional decimals rounded to an integer.
+- Add regressions for values such as 1.00000000000000001 in both arrays, which round to 1 in float64 but are not valid integer tokens.
+- Status: implementation and regression tests committed directly to main; Go 1.26 runtime verification pending.
