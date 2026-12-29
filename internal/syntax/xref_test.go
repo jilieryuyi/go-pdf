@@ -446,7 +446,6 @@ func TestParseClassicXRefSubsectionIntegersUseExactDecimalValues(t *testing.T) {
 	}
 }
 
-
 func TestParseXRefStreamPredictorIgnoresNestedArrayDictionary(t *testing.T) {
 	var compressed bytes.Buffer
 	writer := zlib.NewWriter(&compressed)
