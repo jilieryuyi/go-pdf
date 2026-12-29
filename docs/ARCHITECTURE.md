@@ -3076,3 +3076,15 @@ token using the same exact unsigned 64-bit validation as trailer `/Prev` and
 `/XRefStm` offsets. PDF's optional leading plus sign is accepted; negative,
 fractional, bare-sign, and overflowing values are rejected without passing
 through the float64-backed PDF number representation.
+
+
+### Constant-space XRef free-list validation
+
+Complete XRef revision-chain validation walks the free-object list rooted at
+reserved object zero using a traversal counter bounded by the number of merged
+XRef entries. This detects cycles without allocating a second visited-object
+map proportional to attacker-controlled free-list length. Every traversed link
+is still checked for uint32 range, entry presence, and free-entry type; valid
+chains may terminate early at object zero. The traversal bound follows from the
+fact that at most len(entries)-1 distinct nonzero entries can precede object
+zero.
