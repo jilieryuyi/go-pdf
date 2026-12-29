@@ -527,6 +527,54 @@ func TestDecodeObjectStreamRejectsTruncatedFlateData(t *testing.T) {
 	}
 }
 
+func TestObjectStreamAcceptsSingleEntryFilterAndDecodeParmsArrays(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("5 0 42")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Filter": Array{Name("FlateDecode")},
+			"DecodeParms": Array{Dictionary{"Predictor": Number(1)}},
+		},
+		Data: encoded.Bytes(),
+	}
+	got, err := decodeObjectStreamDataContext(context.Background(), stream, 64)
+	if err != nil {
+		t.Fatalf("decode single-entry filter and DecodeParms arrays: %v", err)
+	}
+	if string(got) != "5 0 42" {
+		t.Fatalf("decoded object stream = %q, want %q", got, "5 0 42")
+	}
+}
+
+func TestObjectStreamRejectsMultipleFilterArrayEntries(t *testing.T) {
+	stream := Stream{
+		Dictionary: Dictionary{"Filter": Array{Name("FlateDecode"), Name("FlateDecode")}},
+		Data:       []byte("not decoded"),
+	}
+	if _, err := decodeObjectStreamDataContext(context.Background(), stream, 64); err == nil || !strings.Contains(err.Error(), "single /FlateDecode filter") {
+		t.Fatalf("decode multiple-filter array error = %v, want single-filter rejection", err)
+	}
+}
+
+func TestObjectStreamRejectsMismatchedSingleEntryDecodeParmsArray(t *testing.T) {
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Filter":      Array{Name("FlateDecode")},
+			"DecodeParms": Array{Null{}, Null{}},
+		},
+		Data: []byte("not decoded"),
+	}
+	if _, err := decodeObjectStreamDataContext(context.Background(), stream, 64); err == nil || !strings.Contains(err.Error(), "one entry") {
+		t.Fatalf("decode mismatched DecodeParms array error = %v, want one-entry rejection", err)
+	}
+}
+
 func TestObjectStreamRejectsDecodeParmsWithoutFilter(t *testing.T) {
 	stream := Stream{
 		Dictionary: Dictionary{"DecodeParms": Dictionary{"Predictor": Number(1)}},
