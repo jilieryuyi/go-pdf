@@ -44,7 +44,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	0.289s
+ok  	github.com/jilieryuyi/go-pdf	0.349s
 
 ===== exit 0 =====
 
@@ -54,12 +54,12 @@ go version go1.26.5 windows/amd64
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.347s
-ok  	github.com/jilieryuyi/go-pdf/display	0.167s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.191s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.129s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.148s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.214s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.373s
+ok  	github.com/jilieryuyi/go-pdf	0.407s
+ok  	github.com/jilieryuyi/go-pdf/display	0.585s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.516s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.154s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.548s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.566s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.281s
 
 ===== exit 0 =====
