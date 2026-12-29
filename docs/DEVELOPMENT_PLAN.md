@@ -1,9 +1,15 @@
+### 541. Lock down object-stream header uniqueness and member boundaries
+
+- Add regressions for duplicate object numbers, a nonzero first member offset, and an out-of-range offset on an unrequested final member.
+- Preserve full-header validation even when resolving an earlier compressed member; malformed later members must not be hidden by the requested XRef index.
+- Status: regression coverage committed directly to main; targeted Go runtime verification pending.
+
 ### 540. Reject compressed members whose object-stream container is no longer live
 
 - Cover type-2 XRef entries whose container is missing, free, compressed, or in-use at a nonzero generation.
 - Add an end-to-end incremental XRef-stream regression where a newer revision frees a container still referenced by an older compressed-member entry.
 - Require the container to be an ordinary in-use generation-zero object before reading or decoding it.
-- Status: regression coverage and architecture documentation committed directly to main; local Go runtime verification pending.
+- Status: regression coverage and architecture documentation committed directly to main; the user-provided targeted Go test command passed (see the current root debug.log).
 
 ### 539. Verify object reuse and generation changes across XRef revisions
 
