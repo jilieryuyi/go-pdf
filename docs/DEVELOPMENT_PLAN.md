@@ -42972,5 +42972,5 @@ and accepted values on LZW streams.
 - Verify bounded tail discovery, backward line-prefix validation, classic XRef section reads, and hybrid /XRefStm supplement reads consume the complete data rather than treating it as a short read failure.
 - Continue preserving non-EOF errors when the read is incomplete; incomplete reads with EOF or no error remain unexpected-EOF failures.
 - Update each bounded ReaderAt call site to evaluate the byte count before interpreting the accompanying error.
-- Status: regression tests and implementation committed directly to main; user-provided runtime verification pending.
+- Status: implementation and regression tests committed directly to main; user-provided Go runtime verification passed for all seven targeted cases (three incomplete-read error-preservation cases and four complete-read-with-error cases).
 
