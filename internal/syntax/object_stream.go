@@ -196,22 +196,60 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 		}
 		return stream.Data, nil
 	}
-	name, ok := filter.(Name)
-	if !ok || !bytes.Equal(name, []byte("FlateDecode")) {
+	var name Name
+	switch value := filter.(type) {
+	case Name:
+		name = value
+	case Array:
+		// /Filter permits an array even when it contains only one filter.
+		// Supporting exactly one entry preserves the single-filter boundary.
+		if len(value) != 1 {
+			return nil, fmt.Errorf("object stream supports only a single /FlateDecode filter")
+		}
+		var ok bool
+		name, ok = value[0].(Name)
+		if !ok {
+			return nil, fmt.Errorf("object stream /Filter array must contain /FlateDecode")
+		}
+	default:
+		return nil, fmt.Errorf("object stream supports only a single /FlateDecode filter")
+	}
+	if !bytes.Equal(name, []byte("FlateDecode")) {
 		return nil, fmt.Errorf("object stream supports only a single /FlateDecode filter")
 	}
 	if hasParams {
-		dict, ok := params.(Dictionary)
-		if !ok {
-			return nil, fmt.Errorf("object stream /DecodeParms must be a dictionary")
+		var dict Dictionary
+		switch value := params.(type) {
+		case Dictionary:
+			dict = value
+		case Array:
+			// Some producers retain array form when /Filter is an array of
+			// one item. Its sole parameter entry must match that filter.
+			if len(value) != 1 {
+				return nil, fmt.Errorf("object stream /DecodeParms array must contain one entry")
+			}
+			switch entry := value[0].(type) {
+			case Dictionary:
+				dict = entry
+			case Null:
+				// Null means that the sole filter has no non-default parameters.
+			default:
+				return nil, fmt.Errorf("object stream /DecodeParms array entry must be a dictionary or null")
+			}
+		case Null:
+			// A null parameter value is equivalent to omitted default parameters.
+		default:
+			return nil, fmt.Errorf("object stream /DecodeParms must be a dictionary or one-entry array")
 		}
-		if _, exists := dict["EarlyChange"]; exists {
-			return nil, fmt.Errorf("object stream /DecodeParms /EarlyChange requires LZWDecode")
-		}
-		if predictor, exists := dict["Predictor"]; exists {
-			number, ok := predictor.(Number)
-			if !ok || number != 1 {
-				return nil, fmt.Errorf("object stream predictors other than 1 are unsupported")
+		if dict != nil {
+			if _, exists := dict["EarlyChange"]; exists {
+				return nil, fmt.Errorf("object stream /DecodeParms /EarlyChange requires LZWDecode")
+			}
+			if predictor, exists := dict["Predictor"]; exists {
+				number, ok := predictor.(Number)
+				if !ok || number != 1 {
+					return nil, fmt.Errorf("object stream predictors other than 1 are unsupported")
+				}
 			}
 		}
 	}
