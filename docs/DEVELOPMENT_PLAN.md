@@ -3,7 +3,7 @@
 - Accept /Filter [/FlateDecode] as the one-filter array form for XRef streams while continuing to reject multiple filters.
 - Accept a matching one-entry /DecodeParms array containing a dictionary or null, with exact Predictor token validation retained.
 - Add regressions for successful array-form decoding, multiple-filter rejection, parameter-array length mismatch, and invalid array entries.
-- Status: implementation and regression tests committed directly to main; targeted Go runtime verification pending.
+- Status: implementation and regression tests committed directly to main; user-provided go vet and complete internal/syntax package test passed (see root debug.log).
 
 ### 544. Validate exact object-stream header integers
 
