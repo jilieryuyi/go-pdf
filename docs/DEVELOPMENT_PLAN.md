@@ -42928,3 +42928,10 @@ and accepted values on LZW streams.
 - Add a regression where a non-whitespace byte lies beyond the configured backward-scan budget; the locator must reject the candidate without extending the scan.
 - Keep the production scan chunk size and maximum-read behavior unchanged.
 - Status: regression tests and development-plan entry committed directly to main; local Go runtime verification pending.
+
+### 531. Verify XRef ReaderAt I/O error propagation
+
+- Inject non-EOF ReaderAt failures into the bounded PDF-tail read and the backward line-prefix read used by startxref discovery.
+- Verify ParseXRefAt preserves the underlying I/O error from a primary XRef section read and a hybrid /XRefStm supplement read.
+- Assert errors.Is can identify the original reader error through each public parsing path; keep production parsing behavior unchanged.
+- Status: regression tests and development-plan entry committed directly to main; local Go runtime verification pending.
