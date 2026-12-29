@@ -9,20 +9,26 @@ Already up to date.
 
 ===== exit 0 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c git push origin main =====
+To https://github.com/jilieryuyi/go-pdf.git
+   0e0be1d..f19b8e6  main -> main
+
+===== exit 0 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.551s
-ok  	github.com/jilieryuyi/go-pdf/display	0.280s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.252s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.331s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.305s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.220s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.459s
+ok  	github.com/jilieryuyi/go-pdf	0.717s
+ok  	github.com/jilieryuyi/go-pdf/display	0.523s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.505s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.158s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.564s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.185s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.643s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	0.301s
+ok  	github.com/jilieryuyi/go-pdf	0.291s
 
 ===== exit 0 =====
 
@@ -59,15 +65,16 @@ and the repository exists.
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c git status =====
-On branch main
-Your branch is up to date with 'origin/main'.
+===== C:\Program Files\Git\bin\bash.exe -c git push --force =====
+Everything up-to-date
 
-Changes not staged for commit:
-  (use "git add <file>..." to update what will be committed)
-  (use "git restore <file>..." to discard changes in working directory)
-	modified:   debug.log
+===== exit 0 =====
 
-no changes added to commit (use "git add" and/or "git commit -a")
+===== C:\Program Files\Git\bin\bash.exe -c git push --force-with-lease =====
+Everything up-to-date
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c git fetch origin =====
 
 ===== exit 0 =====
