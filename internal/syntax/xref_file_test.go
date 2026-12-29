@@ -765,7 +765,7 @@ func TestValidateXRefFreeList(t *testing.T) {
 
 
 func TestParseXRefChainRequiresReservedObjectZero(t *testing.T) {
-	data := []byte("xref\\n1 1\\n0000000000 00000 n\\ntrailer << /Size 2 >>\\n")
+	data := []byte("xref\n1 1\n0000000000 00000 n\ntrailer << /Size 2 >>\n")
 	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
 	if err == nil || !strings.Contains(err.Error(), "object 0") {
 		t.Fatalf("xref chain error = %v, want missing reserved object 0 rejection", err)
