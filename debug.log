@@ -5,16 +5,11 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   7c7b34f..98e2e97  main       -> origin/main
-Updating 7c7b34f..98e2e97
-Fast-forward
- internal/syntax/xref_file_test.go | 81 +++------------------------------------
- 1 file changed, 6 insertions(+), 75 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefPreservesPartialTailReadError|TestParseHybridXRefPreservesPartialSupplementReadError|TestLocateStartXRefPreservesPartialBackwardPrefixReadError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.933s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.403s
 
 ===== exit 0 =====
