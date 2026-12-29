@@ -43073,14 +43073,6 @@ and accepted values on LZW streams.
 - Status: implementation and regression test committed directly to main; targeted Go runtime verification pending.
 
 
-### 539. Assert complete XRef file fuzz seed behavior
-
-- Share one bounded seed corpus between the file-level fuzz target and deterministic regression tests.
-- Ensure the XRef-stream seed is structurally valid, with an in-range `/Size`, complete `/Index` records, and an object-zero free-list head.
-- Assert successful parsing and expected merged entries for classic tables, XRef streams, hybrid supplements, and incremental `/Prev` chains.
-- Assert malformed startxref and self-referential `/Prev` seeds are rejected, so fuzz baseline loading cannot be mistaken for successful path coverage.
-- Status: shared seed construction, corrected valid XRef-stream fixture, deterministic success/rejection assertions, and fuzz-option reuse committed directly to main; user runtime verification pending.
-
 ### 538. Validate exact /DecodeParms /Predictor integer tokens
 
 - Reject parsed /Predictor values whose fractional source spelling rounds to the supported numeric value 1 in float64.
@@ -43088,3 +43080,11 @@ and accepted values on LZW streams.
 - Reuse exact unsigned-integer validation and preserve tokenless caller-constructed Stream behavior.
 - Add parser-to-decoder regressions for integer and rounded-fractional Predictor values in both supported parameter forms.
 - Status: implementation and regression tests committed directly to main; targeted Go runtime verification pending.
+
+### 539. Assert complete XRef file fuzz seed behavior
+
+- Share one bounded seed corpus between the file-level fuzz target and deterministic regression tests.
+- Ensure the XRef-stream seed is structurally valid, with an in-range `/Size`, complete `/Index` records, and an object-zero free-list head.
+- Assert successful parsing and expected merged entries for classic tables, XRef streams, hybrid supplements, and incremental `/Prev` chains.
+- Assert malformed startxref and self-referential `/Prev` seeds are rejected, so fuzz baseline loading cannot be mistaken for successful path coverage.
+- Status: shared seed construction, corrected valid XRef-stream fixture, deterministic success/rejection assertions, and fuzz-option reuse committed directly to main; user runtime verification pending.
