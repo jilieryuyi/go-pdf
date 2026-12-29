@@ -749,6 +749,7 @@ func TestValidateXRefFreeList(t *testing.T) {
 		want    string
 	}{
 		{name: "missing target", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: 4, Generation: ^uint16(0)}}, want: "has no cross-reference entry"},
+		{name: "missing head", entries: map[uint32]XRefEntry{1: {Kind: XRefFree}}, want: "head object 0 is missing"},
 		{name: "in-use target", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: 4, Generation: ^uint16(0)}, 4: {Kind: XRefInUse}}, want: "non-free entry"},
 		{name: "cycle", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: 4, Generation: ^uint16(0)}, 4: {Kind: XRefFree, Offset: 5}, 5: {Kind: XRefFree, Offset: 4}}, want: "cycle"},
 		{name: "out of range", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: uint64(^uint32(0)) + 1, Generation: ^uint16(0)}}, want: "exceeds object-number range"},
@@ -759,6 +760,15 @@ func TestValidateXRefFreeList(t *testing.T) {
 				t.Fatalf("free-list validation error = %v, want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+
+func TestParseXRefChainRequiresReservedObjectZero(t *testing.T) {
+	data := []byte("xref\\n1 1\\n0000000000 00000 n\\ntrailer << /Size 2 >>\\n")
+	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+	if err == nil || !strings.Contains(err.Error(), "object 0") {
+		t.Fatalf("xref chain error = %v, want missing reserved object 0 rejection", err)
 	}
 }
 
