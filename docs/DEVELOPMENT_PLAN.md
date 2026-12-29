@@ -1,3 +1,10 @@
+### 538. Bound XRef free-list cycle detection without a second entry-sized map
+
+- Replace the per-object visited map used while validating the merged free-object chain with a traversal counter bounded by the merged XRef entry count.
+- Preserve object-number range checks, missing-entry detection, non-free target rejection, and valid early termination at object zero.
+- Add long-chain regressions for both a terminating free list and a cycle reached after a long acyclic prefix.
+- Status: implementation, regression tests, and architecture documentation committed; local Go runtime verification pending.
+
 ### 537. Require the reserved free-list head in complete XRef chains
 
 - Reject a completed XRef revision chain when the merged cross-reference entries omit object 0.
