@@ -1110,3 +1110,50 @@ func TestParseXRefChainPropagatesPrevReadError(t *testing.T) {
 		t.Fatalf("previous revision read error = %v, want injected reader error", err)
 	}
 }
+
+
+type partialFailingReadAt struct {
+	data   []byte
+	offset int64
+	err    error
+}
+
+func (r partialFailingReadAt) ReadAt(p []byte, off int64) (int, error) {
+	if off == r.offset {
+		if len(p) > 0 && off >= 0 && off < int64(len(r.data)) {
+			return copy(p[:1], r.data[off:off+1]), r.err
+		}
+		return 0, r.err
+	}
+	return bytes.NewReader(r.data).ReadAt(p, off)
+}
+
+func TestParseXRefFilePreservesPartialSectionReadError(t *testing.T) {
+	prefix := []byte("%PDF-1.7\\n")
+	xrefOffset := len(prefix)
+	section := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n")
+	data := append(append([]byte(nil), prefix...), section...)
+	data = append(data, []byte(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", xrefOffset))...)
+
+	reader := partialFailingReadAt{data: data, offset: int64(xrefOffset), err: errInjectedXRefRead}
+	_, err := ParseXRefFile(reader, int64(len(data)), XRefFileOptions{})
+	if !errors.Is(err, errInjectedXRefRead) {
+		t.Fatalf("ParseXRefFile partial section read error = %v, want injected reader error", err)
+	}
+}
+
+func TestParseXRefChainPreservesPartialPrevReadError(t *testing.T) {
+	prefix := []byte("%PDF-1.7\\n")
+	previousOffset := len(prefix)
+	previous := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n")
+	data := append(append([]byte(nil), prefix...), previous...)
+	newestOffset := len(data)
+	newest := []byte(fmt.Sprintf("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 /Prev %d >>\\n", previousOffset))
+	data = append(data, newest...)
+
+	reader := partialFailingReadAt{data: data, offset: int64(previousOffset), err: errInjectedXRefRead}
+	_, err := ParseXRefChain(reader, int64(len(data)), uint64(newestOffset), XRefFileOptions{})
+	if !errors.Is(err, errInjectedXRefRead) {
+		t.Fatalf("ParseXRefChain partial previous revision read error = %v, want injected reader error", err)
+	}
+}
