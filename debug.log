@@ -9,20 +9,6 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c git checkout . ===== =====
-error: pathspec '=====' did not match any file(s) known to git
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c git pull ===== =====
-fatal: '=====' does not appear to be a git repository
-fatal: Could not read from remote repository.
-
-Please make sure you have the correct access rights
-and the repository exists.
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
@@ -38,13 +24,20 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	0.326s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	0.349s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	0.356s
+ok  	github.com/jilieryuyi/go-pdf/display	0.213s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.123s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.144s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.195s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.176s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.307s
 
 ===== exit 0 =====
 
@@ -53,13 +46,27 @@ go version go1.26.5 windows/amd64
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.407s
-ok  	github.com/jilieryuyi/go-pdf/display	0.585s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.516s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.154s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.548s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.566s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.281s
+===== C:\Program Files\Git\bin\bash.exe -c git checkout . ===== =====
+error: pathspec '=====' did not match any file(s) known to git
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c git pull ===== =====
+fatal: '=====' does not appear to be a git repository
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c git status --short --branch =====
+## main...origin/main
+ M debug.log
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c git log -1 --oneline =====
+ce742d6 debug test
 
 ===== exit 0 =====
