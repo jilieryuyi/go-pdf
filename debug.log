@@ -6,18 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b685fb4..5ab5c42  main       -> origin/main
-Updating b685fb4..5ab5c42
+   f7952a8..d2797e4  main       -> origin/main
+Updating f7952a8..d2797e4
 Fast-forward
- docs/ARCHITECTURE.md                  | 16 ++++++++-----
- docs/DEVELOPMENT_PLAN.md              |  8 ++++++-
- internal/syntax/object_stream_test.go | 45 +++++++++++++++++++++++++++++++++++
- 3 files changed, 62 insertions(+), 7 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverRejectsCompressedEntryWithStoredGeneration|TestObjectResolverRejectsCompressedEntryWithInvalidObjectStreamState|TestObjectResolverRejectsSelfReferentialObjectStreamWithoutDeadlock|TestParseXRefChainRejectsCompressedMemberWithFreedObjectStream|TestParseHybridXRefSupplementOverridesOlderFreeTombstone)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.623s
+ docs/DEVELOPMENT_PLAN.md              |  4 ++--
+ internal/syntax/object_stream_test.go | 10 ++++++++--
+ 2 files changed, 10 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -25,12 +19,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.623s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderRejectsMalformedMemberMetadata|TestObjectStreamHeaderScanKeepsRequestedMemberWithoutIndexArrays|TestObjectStreamRejectsImpossibleMemberCountBeforeHeaderScan|TestObjectResolverRejectsCompressedObjectIndexMismatch)$' -count=1 -timeout=120s =====
---- FAIL: TestObjectStreamHeaderRejectsMalformedMemberMetadata (0.00s)
-    --- FAIL: TestObjectStreamHeaderRejectsMalformedMemberMetadata/first_member_offset_is_not_zero (0.00s)
-        object_stream_test.go:753: parse malformed object-stream header error = object stream /N 2 cannot fit in /First 4 bytes, want "first object stream member offset must be zero"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.421s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderRejectsMalformedMemberMetadata|TestObjectStreamHeaderScanKeepsRequestedMemberWithoutIndexArrays|TestObjectStreamRejectsImpossibleMemberCountBeforeHeaderScan|TestObjectStreamRejectsEmptyUnrequestedFinalMember|TestObjectResolverRejectsCompressedObjectIndexMismatch)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.788s
 
-===== exit 1 =====
+===== exit 0 =====
