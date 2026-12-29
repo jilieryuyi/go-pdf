@@ -51,7 +51,7 @@ func TestLocateStartXRefUnsignedOffsetSigns(t *testing.T) {
 		{name: "uint64 overflow", offset: "18446744073709551616", wantError: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			data := fmt.Sprintf("startxref\\n%s\\n%%%%EOF\\n", tc.offset)
+			data := fmt.Sprintf("startxref\n%s\n%%%%EOF\n", tc.offset)
 			got, err := LocateStartXRef(strings.NewReader(data), int64(len(data)), 1024)
 			if tc.wantError {
 				if err == nil {
