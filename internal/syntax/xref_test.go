@@ -169,6 +169,48 @@ func TestParseXRefStreamRejectsInvalidSingleFilterArrays(t *testing.T) {
 	}
 }
 
+func TestParseXRefStreamRejectsOutOfRangeFreeListPointers(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		next uint32
+		size int
+	}{
+		{name: "next object equals size", next: 1, size: 1},
+		{name: "next object exceeds size", next: 2, size: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := []byte{0, byte(tc.next >> 24), byte(tc.next >> 16), byte(tc.next >> 8), byte(tc.next), 0xff, 0xff}
+			src := []byte(fmt.Sprintf("1 0 obj << /Type /XRef /Size %d /W [1 4 2] /Length %d >> stream\n", tc.size, len(raw)))
+			src = append(src, raw...)
+			src = append(src, []byte("\nendstream endobj")...)
+			if _, err := ParseXRefStream(src, XRefOptions{}); err == nil || !strings.Contains(err.Error(), "free-list next object") {
+				t.Fatalf("ParseXRefStream error = %v, want out-of-range free-list pointer rejection", err)
+			}
+		})
+	}
+}
+
+func TestParseXRefTableRejectsOutOfRangeFreeListPointers(t *testing.T) {
+	for _, tc := range []struct {
+		name, next, size string
+		want             string
+	}{
+		{name: "next object equals size", next: "1", size: "1", want: "exceeds trailer /Size"},
+		{name: "next object exceeds uint32 without size", next: "4294967296", want: "exceeds uint32 object-number range"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			size := ""
+			if tc.size != "" {
+				size = " /Size " + tc.size
+			}
+			src := []byte("xref\n0 1\n" + tc.next + " 65535 f\ntrailer <<" + size + " >>")
+			if _, err := ParseXRefTable(src, XRefOptions{}); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("ParseXRefTable error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestParseXRefStreamBasic(t *testing.T) {
 	raw := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 123, 0, 0, 2, 0, 0, 0, 5, 0, 1}
 	src := []byte(fmt.Sprintf("9 0 obj\n<< /Type /XRef /Size 6 /Index [0 3] /W [1 4 2] /Root 1 0 R /Length %d >>\nstream\n", len(raw)))
