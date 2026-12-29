@@ -35,10 +35,10 @@ func hasWhitespaceLinePrefix(src io.ReaderAt, start, maxScan int64) (bool, error
 		}
 		chunk := make([]byte, int(chunkLen))
 		readN, err := src.ReadAt(chunk, cursor-chunkLen)
-		if err != nil && err != io.EOF {
-			return false, err
-		}
 		if readN != len(chunk) {
+			if err != nil && err != io.EOF {
+				return false, err
+			}
 			return false, io.ErrUnexpectedEOF
 		}
 		for i := len(chunk) - 1; i >= 0; i-- {
@@ -74,10 +74,10 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	start := size - maxTailBytes
 	buf := make([]byte, int(maxTailBytes))
 	n, err := src.ReadAt(buf, start)
-	if err != nil && err != io.EOF {
-		return 0, fmt.Errorf("read PDF tail: %w", err)
-	}
 	if n < len(buf) {
+		if err != nil && err != io.EOF {
+			return 0, fmt.Errorf("read PDF tail: %w", err)
+		}
 		return 0, io.ErrUnexpectedEOF
 	}
 	buf = buf[:n]
@@ -197,10 +197,10 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	}
 	buf := make([]byte, int(readSize))
 	n, err := src.ReadAt(buf, int64(offset))
-	if err != nil && err != io.EOF {
-		return XRefTable{}, fmt.Errorf("read xref section: %w", err)
-	}
 	if n < len(buf) {
+		if err != nil && err != io.EOF {
+			return XRefTable{}, fmt.Errorf("read xref section: %w", err)
+		}
 		return XRefTable{}, io.ErrUnexpectedEOF
 	}
 	buf = buf[:n]
@@ -250,10 +250,10 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			}
 			supplementData := make([]byte, int(readSize))
 			n, readErr := src.ReadAt(supplementData, int64(supplementOffset))
-			if readErr != nil && readErr != io.EOF {
-				return XRefTable{}, fmt.Errorf("read hybrid /XRefStm at %d: %w", supplementOffset, readErr)
-			}
 			if n < len(supplementData) {
+				if readErr != nil && readErr != io.EOF {
+					return XRefTable{}, fmt.Errorf("read hybrid /XRefStm at %d: %w", supplementOffset, readErr)
+				}
 				return XRefTable{}, io.ErrUnexpectedEOF
 			}
 			supplement, err := ParseXRefStream(supplementData[:n], opts.Table)
