@@ -663,6 +663,26 @@ func TestParseXRefChainRejectsShrinkingSizeFromXRefStream(t *testing.T) {
 	}
 }
 
+func TestParseXRefChainRejectsSizeGrowthAfterIntermediateShrink(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	old := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 80 >>\n"
+	data := append(prefix, []byte(old)...)
+
+	middleOffset := len(data)
+	middle := fmt.Sprintf("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 50 /Prev %d >>\n", oldOffset)
+	data = append(data, []byte(middle)...)
+
+	newestOffset := len(data)
+	newest := fmt.Sprintf("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 100 /Prev %d >>\n", middleOffset)
+	data = append(data, []byte(newest)...)
+
+	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestOffset), XRefFileOptions{})
+	if err == nil || !strings.Contains(err.Error(), "older xref revision /Size 80 exceeds newer revision /Size 50") {
+		t.Fatalf("non-monotonic adjacent revision /Size error = %v", err)
+	}
+}
+
 func TestParseXRefChainFollowsPrevFromXRefStream(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
