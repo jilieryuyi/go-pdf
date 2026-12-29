@@ -6,11 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c6865d2..c0c0f3f  main       -> origin/main
-Updating c6865d2..c0c0f3f
+   60f388f..01b54d6  main       -> origin/main
+Updating 60f388f..01b54d6
 Fast-forward
  docs/DEVELOPMENT_PLAN.md | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefRejectsShortTailBoundaryRead|TestLocateStartXRefRejectsShortReaderAt|TestParseXRefAtRejectsShortReaderAt|TestParseHybridXRefRejectsShortSupplementRead)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.149s
 
 ===== exit 0 =====
 
@@ -21,7 +26,7 @@ Your branch is up to date with 'origin/main'.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefRejectsShortTailBoundaryRead|TestLocateStartXRefRejectsShortReaderAt|TestParseXRefAtRejectsShortReaderAt|TestParseHybridXRefRejectsShortSupplementRead)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.537s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseClassicXRefPreservesUint64OffsetPrecision|TestParseClassicXRefSubsectionIntegersUseExactDecimalValues)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.175s
 
 ===== exit 0 =====
