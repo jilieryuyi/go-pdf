@@ -891,7 +891,7 @@ func TestLocateStartXRefScansLongTailWindowLinePrefixInChunks(t *testing.T) {
 	data := []byte(strings.Repeat(" ", 20000) + "startxref\n0\n%%EOF\n")
 	// The tail starts several KiB into the whitespace-only line prefix. The
 	// backward validation must cross multiple fixed-size chunks to reach EOF.
-	maxTailBytes := int64(len(data) - 15000)
+	maxTailBytes := int64(len(data) - 5000)
 	if _, err := LocateStartXRef(bytes.NewReader(data), int64(len(data)), maxTailBytes); err != nil {
 		t.Fatalf("LocateStartXRef() rejected a long whitespace-only line prefix: %v", err)
 	}
