@@ -590,7 +590,8 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation { return 0, fmt.Errorf("stream length object identity mismatch") }
 			number, ok := object.Value.(Number)
 			numericLength := float64(number)
-			if !ok || number < 0 || math.Trunc(numericLength) != numericLength || numericLength >= float64(math.MaxInt64) {
+			exactLength, tokenOK := exactUnsignedIntegerToken(object.ValueToken, math.MaxInt64)
+			if !ok || !tokenOK || number < 0 || math.Trunc(numericLength) != numericLength || numericLength >= float64(math.MaxInt64) || uint64(number) != exactLength {
 				return 0, fmt.Errorf("stream length reference must resolve to an integer within %d bytes", r.opts.MaxObjectBytes)
 			}
 			// Compare integer values, not float64-converted limits: limits above

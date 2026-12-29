@@ -203,6 +203,10 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 	if objKeyword.Kind != TokenKeyword || string(objKeyword.Raw) != "obj" {
 		return IndirectObject{}, fmt.Errorf("expected obj keyword at byte %d", objKeyword.Offset)
 	}
+	valueToken, err := p.peek(0)
+	if err != nil {
+		return IndirectObject{}, err
+	}
 	value, err := p.parse(0)
 	if err != nil {
 		return IndirectObject{}, err
@@ -217,6 +221,13 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 		lengthValue, exists := dict["Length"]
 		if !exists { return IndirectObject{}, fmt.Errorf("stream dictionary has no /Length at byte %d", next.Offset) }
 		lengthNumber, ok := lengthValue.(Number)
+		if ok {
+			lengthToken, tokenOK := p.topLevelIntegerTokens["Length"]
+			exactLength, exactOK := exactUnsignedIntegerToken(lengthToken, math.MaxInt64)
+			if !tokenOK || !exactOK || lengthNumber < 0 || uint64(lengthNumber) != exactLength {
+				return IndirectObject{}, fmt.Errorf("stream /Length must be an exact non-negative integer at byte %d", next.Offset)
+			}
+		}
 		if !ok {
 			lengthRef, isReference := lengthValue.(Reference)
 			if !isReference || resolve == nil {
@@ -301,6 +312,7 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 		Value: value,
 		Offset: objectNumber.Offset,
 		End: endobj.End,
+		ValueToken: valueToken,
 	}, nil
 }
 

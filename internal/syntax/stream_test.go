@@ -99,6 +99,27 @@ func TestObjectResolverRejectsNonNumericIndirectStreamLength(t *testing.T) {
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err == nil || !strings.Contains(err.Error(), "must resolve to an integer") { t.Fatalf("resolve error = %v", err) }
 }
 
+func TestParseStreamRejectsFractionalLengthRoundedToInteger(t *testing.T) {
+	src := []byte("1 0 obj << /Length 1.00000000000000001 >>\nstream\nx\nendstream endobj")
+	if _, err := ParseIndirectObject(src, ParserOptions{}); err == nil || !strings.Contains(err.Error(), "exact non-negative integer") {
+		t.Fatalf("ParseIndirectObject error = %v, want exact /Length token rejection", err)
+	}
+}
+
+func TestObjectResolverRejectsFractionalIndirectLengthRoundedToInteger(t *testing.T) {
+	lengthObject := "8 0 obj 1.00000000000000001 endobj\n"
+	streamObject := "7 0 obj << /Length 8 0 R >> stream\nx\nendstream endobj"
+	data := []byte(lengthObject + streamObject)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: uint64(len(lengthObject))},
+		8: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err == nil || !strings.Contains(err.Error(), "must resolve to an integer") {
+		t.Fatalf("Resolve error = %v, want exact indirect /Length token rejection", err)
+	}
+}
+
 func TestParseStreamLengthRejectsFloat64IntBoundaryBeforeConversion(t *testing.T) {
 	// float64(MaxInt) rounds to 2^63 on 64-bit platforms. Converting this
 	// declared length directly to int can therefore wrap to a negative value.

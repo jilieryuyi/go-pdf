@@ -38,6 +38,10 @@ type IndirectObject struct {
 	ObjectNumber uint32
 	Generation   uint16
 	Value        Object
+	// ValueToken retains the original token that begins this object's value.
+	// It lets format-specific consumers validate integer-valued scalars without
+	// losing lexical precision through the float64-backed Number type.
+	ValueToken   Token
 	Offset       int
 	End          int
 }

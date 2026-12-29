@@ -42877,3 +42877,12 @@ and accepted values on LZW streams.
 - Limit nested integer-token capture to values directly contained by the immediate one-level nested dictionary; do not let dictionaries reached through arrays or deeper dictionaries overwrite metadata for direct values.
 - Add an XRef Stream regression where /DecodeParms /Predictor is integer 1 and an unrelated dictionary inside /DecodeParms /Other array contains /Predictor 2; the valid direct setting must remain accepted.
 - Status: parser fix, integration regression, architecture note, and development-plan entry committed directly to main; verified by the non-cached targeted regression command recorded in the root `debug.log` (`TestParseXRefStreamPredictorIgnoresNestedArrayDictionary` and `TestParseXRefStreamRejectsFractionalPredictorRoundedToOne` both passed).
+
+
+### 525. Validate direct and indirect stream lengths from original integer tokens
+
+- Reject direct stream dictionary /Length values unless their original token is an exact non-negative integer; decimals such as 1.00000000000000001 must not round to 1 and be accepted.
+- Retain the original value token on parsed indirect objects and apply the same exact-token validation when resolving an indirect /Length reference.
+- Preserve the existing byte-budget, platform-int, source-window, and errors.Is(err, ErrResourceLimit) behavior.
+- Add direct-parser and ObjectResolver regressions for fractional values that round to an integer.
+- Status: implementation and regression tests committed directly to main; Go runtime verification pending.

@@ -3061,3 +3061,6 @@ nested stream dictionaries so format-specific validation can preserve this
 lexical distinction. Token capture is limited to values directly contained by
 the immediate nested dictionary; dictionaries reached through arrays or
 deeper nested dictionaries cannot overwrite a direct value's token metadata.
+
+
+Stream /Length values are required to be exact non-negative integer tokens. The parser retains the original value token for indirect objects so indirect stream-length resolution can reject decimal spellings that round to an integer in the float64-backed Number representation. Direct stream dictionary /Length values are validated against the original top-level integer token before any byte-budget or slice calculations.
