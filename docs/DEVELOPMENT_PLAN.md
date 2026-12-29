@@ -1,8 +1,8 @@
 ### 541. Lock down object-stream header uniqueness and member boundaries
 
-- Add regressions for duplicate object numbers, a nonzero first member offset, and an out-of-range offset on an unrequested final member.
+- Add regressions for duplicate object numbers, a nonzero first member offset, an out-of-range offset on an unrequested final member, and extra header pairs beyond /N.
 - Preserve full-header validation even when resolving an earlier compressed member; malformed later members must not be hidden by the requested XRef index.
-- Status: regression coverage committed directly to main; targeted Go runtime verification pending.
+- Status: regression coverage committed directly to main; targeted Go runtime verification pending after correcting an initially invalid test fixture.
 
 ### 540. Reject compressed members whose object-stream container is no longer live
 
