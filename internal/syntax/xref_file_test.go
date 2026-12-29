@@ -1348,7 +1348,6 @@ func TestParseXRefChainReusesFreedObjectAtIncrementedGeneration(t *testing.T) {
 	}
 }
 
-
 func TestParseXRefChainRejectsCompressedMemberWithFreedObjectStream(t *testing.T) {
 	data := []byte("%PDF-1.7\n")
 	objectStreamOffset := len(data)

@@ -14,7 +14,7 @@ import (
 type blockingReaderAt struct {
 	started chan struct{}
 	release chan struct{}
-	data []byte
+	data    []byte
 }
 
 type panicReaderAt struct {
@@ -339,7 +339,6 @@ func TestParseIndirectObjectPrefixAllowsFollowingObjects(t *testing.T) {
 	}
 }
 
-
 type countingReaderAt struct {
 	reader   *bytes.Reader
 	requests []int
@@ -430,7 +429,7 @@ func TestObjectResolverProgressiveWindowHonorsMaximum(t *testing.T) {
 }
 
 type windowCaptureReaderAt struct {
-	data []byte
+	data   []byte
 	window []byte
 }
 
@@ -512,7 +511,6 @@ func TestObjectResolverStreamWindowPreservesAbsoluteOffsets(t *testing.T) {
 		t.Fatalf("object offset = %d, want %d", got.Offset, len(prefix))
 	}
 }
-
 
 // concurrentReaderAt measures overlapping reads while remaining safe for
 // concurrent callers, as required by the io.ReaderAt contract.
@@ -682,7 +680,6 @@ func TestObjectResolverCoalescesConcurrentSameReference(t *testing.T) {
 	}
 }
 
-
 func TestNewObjectResolverRejectsExcessiveConcurrentReadLimit(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
@@ -704,11 +701,10 @@ func TestNewObjectResolverDefaultsConcurrentReadLimit(t *testing.T) {
 	}
 }
 
-
 func TestNewObjectResolverRejectsReadWindowLargerThanAggregateBudget(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
-		InitialReadBytes: 8 << 10,
+		InitialReadBytes:       8 << 10,
 		MaxConcurrentReadBytes: 4 << 10,
 	})
 	if err == nil || !strings.Contains(err.Error(), "initial read window") {
@@ -718,41 +714,55 @@ func TestNewObjectResolverRejectsReadWindowLargerThanAggregateBudget(t *testing.
 
 func TestSourceReadBudgetWaitsAndHonorsCancellation(t *testing.T) {
 	budget := newSourceReadBudget(8)
-	if err := budget.acquire(context.Background(), 8); err != nil { t.Fatal(err) }
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- budget.acquire(ctx, 1) }()
 	cancel()
-	if err := <-done; !errors.Is(err, context.Canceled) { t.Fatalf("waiting acquire error = %v, want context.Canceled", err) }
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("waiting acquire error = %v, want context.Canceled", err)
+	}
 	budget.release(8)
-	if err := budget.acquire(context.Background(), 8); err != nil { t.Fatalf("budget was not released: %v", err) }
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatalf("budget was not released: %v", err)
+	}
 	budget.release(8)
 }
 
 func TestSourceReadBudgetRejectsSingleWindowOverBudget(t *testing.T) {
 	budget := newSourceReadBudget(4)
 	err := budget.acquire(context.Background(), 5)
-	if err == nil || !strings.Contains(err.Error(), "exceeds aggregate byte budget") { t.Fatalf("acquire error = %v, want over-budget error", err) }
+	if err == nil || !strings.Contains(err.Error(), "exceeds aggregate byte budget") {
+		t.Fatalf("acquire error = %v, want over-budget error", err)
+	}
 }
-
 
 func TestObjectResolverReleasesReadBudgetAfterParsing(t *testing.T) {
 	data := []byte("7 0 obj << /Length 4 >> stream\nDATA\nendstream endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		7: {Kind: XRefInUse, Offset: 0, Generation: 0},
 	}}, ResolverOptions{InitialReadBytes: int64(len(data)), MaxObjectBytes: int64(len(data)), MaxConcurrentReadBytes: int64(len(data))})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	object, err := resolver.Resolve(Reference{ObjectNumber: 7})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	data[bytes.Index(data, []byte("DATA"))] = 'X'
 	stream, ok := object.Value.(Stream)
-	if !ok || string(stream.Data) != "DATA" { t.Fatalf("stream payload = %q, want owned DATA copy", stream.Data) }
+	if !ok || string(stream.Data) != "DATA" {
+		t.Fatalf("stream payload = %q, want owned DATA copy", stream.Data)
+	}
 	resolver.readBudget.mu.Lock()
 	used := resolver.readBudget.used
 	resolver.readBudget.mu.Unlock()
-	if used != 0 { t.Fatalf("read budget retained %d bytes after parse", used) }
+	if used != 0 {
+		t.Fatalf("read budget retained %d bytes after parse", used)
+	}
 }
-
 
 func TestObjectResolverIndirectLengthDoesNotDeadlockReadBudget(t *testing.T) {
 	data := []byte("7 0 obj << /Length 8 0 R >> stream\nDATA\nendstream endobj\n8 0 obj 4 endobj")
@@ -760,7 +770,9 @@ func TestObjectResolverIndirectLengthDoesNotDeadlockReadBudget(t *testing.T) {
 		7: {Kind: XRefInUse, Offset: 0, Generation: 0},
 		8: {Kind: XRefInUse, Offset: uint64(bytes.Index(data, []byte("8 0 obj"))), Generation: 0},
 	}}, ResolverOptions{InitialReadBytes: int64(len(data)), MaxObjectBytes: int64(len(data)), MaxConcurrentReadBytes: int64(len(data))})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	_, err = resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
@@ -769,16 +781,19 @@ func TestObjectResolverIndirectLengthDoesNotDeadlockReadBudget(t *testing.T) {
 	}
 }
 
-
 func TestSourceReadSlotLeaseHeldUntilRelease(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("data")), 4, XRefTable{}, ResolverOptions{
-		InitialReadBytes: 4,
-		MaxConcurrentReads: 1,
+		InitialReadBytes:       4,
+		MaxConcurrentReads:     1,
 		MaxConcurrentReadBytes: 4,
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	data, n, readErr, release := resolver.readAtWindowContext(context.Background(), 4, 0, true)
-	if readErr != nil || n != 4 || string(data) != "data" { t.Fatalf("read = %q, %d, %v", data, n, readErr) }
+	if readErr != nil || n != 4 || string(data) != "data" {
+		t.Fatalf("read = %q, %d, %v", data, n, readErr)
+	}
 	_, _, nestedErr, nestedRelease := resolver.readAtWindowContext(context.Background(), 1, 0, false)
 	nestedRelease()
 	if nestedErr == nil || !strings.Contains(nestedErr.Error(), "concurrent read slot") {
@@ -786,32 +801,39 @@ func TestSourceReadSlotLeaseHeldUntilRelease(t *testing.T) {
 	}
 	release()
 	_, _, nextErr, nextRelease := resolver.readAtWindowContext(context.Background(), 4, 0, true)
-	if nextErr != nil { t.Fatalf("read slot was not released: %v", nextErr) }
+	if nextErr != nil {
+		t.Fatalf("read slot was not released: %v", nextErr)
+	}
 	nextRelease()
 }
 
 func TestSourceReadLeaseReleaseIsIdempotent(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("data")), 4, XRefTable{}, ResolverOptions{
-		InitialReadBytes: 4,
-		MaxConcurrentReads: 1,
+		InitialReadBytes:       4,
+		MaxConcurrentReads:     1,
 		MaxConcurrentReadBytes: 4,
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	_, _, _, release := resolver.readAtWindowContext(context.Background(), 4, 0, true)
 	release()
 	release()
 	resolver.readBudget.mu.Lock()
 	used := resolver.readBudget.used
 	resolver.readBudget.mu.Unlock()
-	if used != 0 { t.Fatalf("budget after repeated release = %d", used) }
-	if len(resolver.readSlots) != 0 { t.Fatalf("read slots after repeated release = %d", len(resolver.readSlots)) }
+	if used != 0 {
+		t.Fatalf("budget after repeated release = %d", used)
+	}
+	if len(resolver.readSlots) != 0 {
+		t.Fatalf("read slots after repeated release = %d", len(resolver.readSlots))
+	}
 }
-
 
 func TestNewObjectResolverRejectsDecodedObjectStreamBudgetBelowPerStreamLimit(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 8 << 20,
+		MaxDecodedObjectStreamBytes:           8 << 20,
 		MaxConcurrentDecodedObjectStreamBytes: 4 << 20,
 	})
 	if err == nil || !strings.Contains(err.Error(), "per-object-stream decoded byte limit") {
@@ -821,7 +843,9 @@ func TestNewObjectResolverRejectsDecodedObjectStreamBudgetBelowPerStreamLimit(t 
 
 func TestDecodedObjectStreamBudgetWaitsAndHonorsCancellation(t *testing.T) {
 	budget := newSourceReadBudgetWithLabel(8, "decoded object-stream allocation")
-	if err := budget.acquire(context.Background(), 8); err != nil { t.Fatal(err) }
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- budget.acquire(ctx, 1) }()
@@ -830,13 +854,17 @@ func TestDecodedObjectStreamBudgetWaitsAndHonorsCancellation(t *testing.T) {
 		t.Fatalf("waiting decode reservation error = %v, want context.Canceled", err)
 	}
 	budget.release(8)
-	if err := budget.acquire(context.Background(), 8); err != nil { t.Fatalf("decode reservation was not released: %v", err) }
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatalf("decode reservation was not released: %v", err)
+	}
 	budget.release(8)
 }
 
 func TestDecodedObjectStreamBudgetRejectsConcurrentOvercommit(t *testing.T) {
 	budget := newSourceReadBudgetWithLabel(8, "decoded object-stream allocation")
-	if err := budget.acquire(context.Background(), 6); err != nil { t.Fatal(err) }
+	if err := budget.acquire(context.Background(), 6); err != nil {
+		t.Fatal(err)
+	}
 	err := budget.tryAcquire(context.Background(), 3)
 	if err == nil || !strings.Contains(err.Error(), "decoded object-stream allocation") {
 		t.Fatalf("second reservation error = %v, want aggregate decode budget error", err)
@@ -844,17 +872,22 @@ func TestDecodedObjectStreamBudgetRejectsConcurrentOvercommit(t *testing.T) {
 	budget.release(6)
 }
 
-
 func TestParseObjectStreamDecodedUsesSharedPayload(t *testing.T) {
 	decoded := []byte("7 0 8 4 null true")
 	stream := Stream{Dictionary: Dictionary{
 		"Type": Name("ObjStm"), "N": Number(2), "First": Number(8),
 	}}
 	first, err := parseObjectStreamDecoded(stream, decoded, 7, 0, ObjectStreamOptions{MaxDecodedBytes: 64})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	second, err := parseObjectStreamDecoded(stream, decoded, 8, 1, ObjectStreamOptions{MaxDecodedBytes: 64})
-	if err != nil { t.Fatal(err) }
-	if _, ok := first.(Null); !ok { t.Fatalf("first member = %#v", first) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := first.(Null); !ok {
+		t.Fatalf("first member = %#v", first)
+	}
 	if second != Boolean(true) {
 		t.Fatalf("decoded members = %#v, %#v", first, second)
 	}
@@ -862,23 +895,31 @@ func TestParseObjectStreamDecodedUsesSharedPayload(t *testing.T) {
 
 func TestDecodedObjectStreamConcurrentUsersShareReservation(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	key := Reference{ObjectNumber: 9}
 	stream := Stream{Data: []byte("plain")}
 	first, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	second, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(first) != len(second) || &first[0] != &second[0] {
 		t.Fatal("concurrent users did not share decoded payload")
 	}
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	used := resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if used != 8 { t.Fatalf("reserved bytes = %d, want one reservation of 8", used) }
+	if used != 8 {
+		t.Fatalf("reserved bytes = %d, want one reservation of 8", used)
+	}
 	// Concurrent defensive releases of one lease must consume exactly one
 	// shared reference, even while another consumer still owns its lease.
 	var releaseWait sync.WaitGroup
@@ -893,18 +934,21 @@ func TestDecodedObjectStreamConcurrentUsersShareReservation(t *testing.T) {
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	used = resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if used != 8 { t.Fatalf("reservation released while second user active: %d", used) }
+	if used != 8 {
+		t.Fatalf("reservation released while second user active: %d", used)
+	}
 	releaseSecond()
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	used = resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if used != 0 { t.Fatalf("reservation after last user = %d", used) }
+	if used != 0 {
+		t.Fatalf("reservation after last user = %d", used)
+	}
 }
-
 
 func TestObjectResolverClosePreservesActiveDecodedObjectStreamLeases(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 	})
 	if err != nil {
@@ -948,7 +992,6 @@ func TestObjectResolverClosePreservesActiveDecodedObjectStreamLeases(t *testing.
 	}
 }
 
-
 func TestDecodedObjectStreamReleaseCallbackCanReenterSameKey(t *testing.T) {
 	var resolver *ObjectResolver
 	var reserveMu sync.Mutex
@@ -956,7 +999,7 @@ func TestDecodedObjectStreamReleaseCallbackCanReenterSameKey(t *testing.T) {
 	key := Reference{ObjectNumber: 19}
 	stream := Stream{Data: []byte("payload")}
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 		ReserveDecodedBytes: func(int64) (func(), error) {
 			reserveMu.Lock()
@@ -1011,13 +1054,14 @@ func TestDecodedObjectStreamReleaseCallbackCanReenterSameKey(t *testing.T) {
 	}
 }
 
-
 func TestNewObjectResolverDefaultsAggregateDecodedBudgetToPerStreamLimit(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes: 512 << 20,
 	})
-	if err != nil { t.Fatalf("constructor rejected default aggregate budget: %v", err) }
+	if err != nil {
+		t.Fatalf("constructor rejected default aggregate budget: %v", err)
+	}
 	if got := resolver.decodedObjectStreamBudget.limit; got != 512<<20 {
 		t.Fatalf("aggregate decoded budget = %d, want 512 MiB", got)
 	}
@@ -1026,14 +1070,13 @@ func TestNewObjectResolverDefaultsAggregateDecodedBudgetToPerStreamLimit(t *test
 func TestNewObjectResolverStillRejectsExplicitSmallAggregateDecodedBudget(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 512 << 20,
+		MaxDecodedObjectStreamBytes:           512 << 20,
 		MaxConcurrentDecodedObjectStreamBytes: 64 << 20,
 	})
 	if err == nil || !strings.Contains(err.Error(), "per-object-stream decoded byte limit") {
 		t.Fatalf("constructor error = %v, want explicit incompatible aggregate budget error", err)
 	}
 }
-
 
 func TestObjectResolverObjectStreamOptionsNormalizeZeroValues(t *testing.T) {
 	resolver := &ObjectResolver{}
@@ -1048,15 +1091,23 @@ func TestObjectResolverObjectStreamOptionsNormalizeZeroValues(t *testing.T) {
 
 func TestDecodedObjectStreamCanceledProducerDoesNotPoisonWaiter(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 	})
-	if err != nil { t.Fatal(err) }
-	if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
 	key := Reference{ObjectNumber: 13}
 	stream := Stream{Data: []byte("payload")}
 	producerCtx, cancelProducer := context.WithCancel(context.Background())
-	type result struct { data []byte; release func(); err error }
+	type result struct {
+		data    []byte
+		release func()
+		err     error
+	}
 	producer := make(chan result, 1)
 	go func() {
 		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
@@ -1068,8 +1119,12 @@ func TestDecodedObjectStreamCanceledProducerDoesNotPoisonWaiter(t *testing.T) {
 		resolver.mu.Lock()
 		original = resolver.decodedObjectStreams[key]
 		resolver.mu.Unlock()
-		if original != nil { break }
-		if time.Now().After(deadline) { t.Fatal("producer did not publish in-flight call") }
+		if original != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("producer did not publish in-flight call")
+		}
 		time.Sleep(time.Millisecond)
 	}
 	waiter := make(chan result, 1)
@@ -1082,8 +1137,12 @@ func TestDecodedObjectStreamCanceledProducerDoesNotPoisonWaiter(t *testing.T) {
 		resolver.mu.Lock()
 		refs := original.refs
 		resolver.mu.Unlock()
-		if refs == 2 { break }
-		if time.Now().After(deadline) { t.Fatal("waiter did not join canceled producer") }
+		if refs == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("waiter did not join canceled producer")
+		}
 		time.Sleep(time.Millisecond)
 	}
 	cancelProducer()
@@ -1093,8 +1152,12 @@ func TestDecodedObjectStreamCanceledProducerDoesNotPoisonWaiter(t *testing.T) {
 		resolver.mu.Lock()
 		retryCall = resolver.decodedObjectStreams[key]
 		resolver.mu.Unlock()
-		if retryCall != nil && retryCall != original { break }
-		if time.Now().After(deadline) { t.Fatal("waiter did not retry after producer cancellation") }
+		if retryCall != nil && retryCall != original {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("waiter did not retry after producer cancellation")
+		}
 		time.Sleep(time.Millisecond)
 	}
 	resolver.decodedObjectStreamBudget.release(8)
@@ -1113,21 +1176,31 @@ func TestDecodedObjectStreamCanceledProducerDoesNotPoisonWaiter(t *testing.T) {
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	used := resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if used != 0 { t.Fatalf("decoded budget after retry = %d, want 0", used) }
+	if used != 0 {
+		t.Fatalf("decoded budget after retry = %d, want 0", used)
+	}
 }
 
 func TestDecodedObjectStreamCanceledWaiterDoesNotReleaseProducerReservation(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	// Occupy the full aggregate budget so the first caller remains the
 	// in-flight producer while the second caller joins and is canceled.
-	if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil { t.Fatal(err) }
+	if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
 	key := Reference{ObjectNumber: 12}
 	stream := Stream{Data: []byte("payload")}
-	type result struct { data []byte; release func(); err error }
+	type result struct {
+		data    []byte
+		release func()
+		err     error
+	}
 	producer := make(chan result, 1)
 	go func() {
 		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
@@ -1138,15 +1211,21 @@ func TestDecodedObjectStreamCanceledWaiterDoesNotReleaseProducerReservation(t *t
 		resolver.mu.Lock()
 		present := resolver.decodedObjectStreams[key] != nil
 		resolver.mu.Unlock()
-		if present { break }
-		if time.Now().After(deadline) { t.Fatal("producer did not publish in-flight call") }
+		if present {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("producer did not publish in-flight call")
+		}
 		time.Sleep(time.Millisecond)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	waiter := make(chan error, 1)
 	go func() {
 		_, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
-		if release != nil { release() }
+		if release != nil {
+			release()
+		}
 		waiter <- acquireErr
 	}()
 	// Wait until the waiter has retained its reference before canceling it.
@@ -1155,10 +1234,16 @@ func TestDecodedObjectStreamCanceledWaiterDoesNotReleaseProducerReservation(t *t
 		resolver.mu.Lock()
 		call := resolver.decodedObjectStreams[key]
 		refs := 0
-		if call != nil { refs = call.refs }
+		if call != nil {
+			refs = call.refs
+		}
 		resolver.mu.Unlock()
-		if refs == 2 { break }
-		if time.Now().After(deadline) { t.Fatal("waiter did not join producer call") }
+		if refs == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("waiter did not join producer call")
+		}
 		time.Sleep(time.Millisecond)
 	}
 	cancel()
@@ -1167,13 +1252,19 @@ func TestDecodedObjectStreamCanceledWaiterDoesNotReleaseProducerReservation(t *t
 	}
 	resolver.decodedObjectStreamBudget.release(8)
 	got := <-producer
-	if got.err != nil { t.Fatalf("producer acquire: %v", got.err) }
-	if string(got.data) != "payload" { t.Fatalf("decoded payload = %q", got.data) }
+	if got.err != nil {
+		t.Fatalf("producer acquire: %v", got.err)
+	}
+	if string(got.data) != "payload" {
+		t.Fatalf("decoded payload = %q", got.data)
+	}
 	got.release()
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	used := resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if used != 0 { t.Fatalf("aggregate budget after final release = %d, want 0", used) }
+	if used != 0 {
+		t.Fatalf("aggregate budget after final release = %d, want 0", used)
+	}
 }
 
 func TestEstimateObjectSizeAccountsForBackingCapacity(t *testing.T) {
@@ -1243,7 +1334,6 @@ func TestEstimateArraySizeIncludesReferencesBeyondLength(t *testing.T) {
 	}
 }
 
-
 type dataAndErrorReaderAt struct {
 	data []byte
 	err  error
@@ -1311,7 +1401,7 @@ func TestObjectResolverReleasesParentReadBudgetLease(t *testing.T) {
 		7: {Kind: XRefInUse, Offset: 0},
 	}}, ResolverOptions{
 		InitialReadBytes: 32,
-		MaxObjectBytes: 128,
+		MaxObjectBytes:   128,
 		ReserveReadBytes: func(n int64) (func(), error) {
 			calls++
 			active += n
@@ -1340,9 +1430,11 @@ func TestObjectResolverReadBudgetLeaseFailureDoesNotLeakLocalBudget(t *testing.T
 		7: {Kind: XRefInUse, Offset: 0},
 	}}, ResolverOptions{
 		InitialReadBytes: 32,
-		MaxObjectBytes: 128,
+		MaxObjectBytes:   128,
 		ReserveReadBytes: func(int64) (func(), error) {
-			if fail { return nil, fmt.Errorf("parent budget exhausted") }
+			if fail {
+				return nil, fmt.Errorf("parent budget exhausted")
+			}
 			return func() {}, nil
 		},
 	})
@@ -1362,7 +1454,7 @@ func TestDecodedObjectStreamUsesSharedParentBudgetLease(t *testing.T) {
 	active := int64(0)
 	calls := 0
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 		ReserveDecodedBytes: func(n int64) (func(), error) {
 			calls++
@@ -1371,22 +1463,31 @@ func TestDecodedObjectStreamUsesSharedParentBudgetLease(t *testing.T) {
 			return func() { once.Do(func() { active -= n }) }, nil
 		},
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	key := Reference{ObjectNumber: 19}
 	stream := Stream{Data: []byte("plain")}
 	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	_, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if calls != 1 || active != 8 {
 		t.Fatalf("parent lease calls=%d active=%d, want one 8-byte shared lease", calls, active)
 	}
 	releaseFirst()
-	if active != 8 { t.Fatalf("parent lease released before final consumer: %d", active) }
+	if active != 8 {
+		t.Fatalf("parent lease released before final consumer: %d", active)
+	}
 	releaseSecond()
-	if active != 0 { t.Fatalf("parent lease after final consumer = %d, want 0", active) }
+	if active != 0 {
+		t.Fatalf("parent lease after final consumer = %d, want 0", active)
+	}
 }
-
 
 func TestObjectResolverRejectsNewResolveAfterClose(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
@@ -1474,7 +1575,7 @@ func TestObjectResolverCloseDuringInflightResolveReleasesReservation(t *testing.
 	reader := &blockingReaderAt{
 		started: make(chan struct{}, 1),
 		release: make(chan struct{}),
-		data: data,
+		data:    data,
 	}
 	var leaseMu sync.Mutex
 	activeLeases := 0
@@ -1501,7 +1602,7 @@ func TestObjectResolverCloseDuringInflightResolveReleasesReservation(t *testing.
 
 	type result struct {
 		object IndirectObject
-		err error
+		err    error
 	}
 	done := make(chan result, 1)
 	go func() {
@@ -1570,7 +1671,7 @@ func TestObjectResolverCacheReservationPanicReleasesInflightWaiters(t *testing.T
 	}
 
 	type resolveResult struct {
-		err error
+		err        error
 		panicValue any
 	}
 	firstDone := make(chan resolveResult, 1)
@@ -1717,20 +1818,30 @@ func TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose(t *testi
 			return func() { once.Do(func() { active -= n }) }, nil
 		},
 	})
-	if err != nil { t.Fatal(err) }
-	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatal(err)
+	}
 	if active != resolver.CachedBytes() || active == 0 {
 		t.Fatalf("parent cache bytes=%d resolver cache bytes=%d", active, resolver.CachedBytes())
 	}
-	if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil { t.Fatal(err) }
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil {
+		t.Fatal(err)
+	}
 	if active != resolver.CachedBytes() || resolver.CachedObjects() != 1 {
 		t.Fatalf("after eviction parent=%d resolver=%d objects=%d", active, resolver.CachedBytes(), resolver.CachedObjects())
 	}
-	if err := resolver.Close(); err != nil { t.Fatal(err) }
+	if err := resolver.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if active != 0 || resolver.CachedBytes() != 0 || resolver.CachedObjects() != 0 {
 		t.Fatalf("after close parent=%d resolver=%d objects=%d", active, resolver.CachedBytes(), resolver.CachedObjects())
 	}
-	if err := resolver.Close(); err != nil { t.Fatalf("repeated close: %v", err) }
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated close: %v", err)
+	}
 }
 
 func TestObjectResolverConcurrentEvictionAndCloseReleaseEachLeaseOnce(t *testing.T) {
@@ -1894,7 +2005,9 @@ func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 	}}, ResolverOptions{
 		ReserveCachedBytes: func(int64) (func(), error) { return nil, fmt.Errorf("parent cache budget exhausted") },
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
 		t.Fatalf("cache admission failure must not fail object resolution: %v", err)
 	}
@@ -1902,7 +2015,6 @@ func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 		t.Fatalf("object cached despite parent budget rejection: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
 	}
 }
-
 
 func TestObjectResolverPreservesParserResourceLimit(t *testing.T) {
 	data := []byte("7 0 obj [[null]] endobj")
@@ -1920,10 +2032,9 @@ func TestObjectResolverPreservesParserResourceLimit(t *testing.T) {
 	}
 }
 
-
 func TestDecodedObjectStreamReservationPanicReleasesWaitersAndBudget(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 64,
+		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
 	})
 	if err != nil {
@@ -2008,7 +2119,7 @@ func TestDecodedObjectStreamReservationPanicReleasesWaitersAndBudget(t *testing.
 
 func TestDecodedObjectStreamReleasePanicReturnsLocalBudget(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 64,
+		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
 		ReserveDecodedBytes: func(int64) (func(), error) {
 			return func() { panic("decoded release panic") }, nil
@@ -2047,9 +2158,9 @@ func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing
 	data := []byte("7 0 obj null endobj")
 	t.Run("reservation panic", func(t *testing.T) {
 		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
-			InitialReadBytes: 32,
+			InitialReadBytes:       32,
 			MaxConcurrentReadBytes: 64,
-			ReserveReadBytes: func(int64) (func(), error) { panic("read reservation panic") },
+			ReserveReadBytes:       func(int64) (func(), error) { panic("read reservation panic") },
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -2071,7 +2182,7 @@ func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing
 	})
 	t.Run("release panic", func(t *testing.T) {
 		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
-			InitialReadBytes: 32,
+			InitialReadBytes:       32,
 			MaxConcurrentReadBytes: 64,
 			ReserveReadBytes: func(int64) (func(), error) {
 				return func() { panic("read release panic") }, nil
@@ -2099,7 +2210,7 @@ func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing
 
 	t.Run("ReaderAt panic", func(t *testing.T) {
 		resolver, err := NewObjectResolver(panicReaderAt{value: "ReaderAt panic"}, 64, XRefTable{}, ResolverOptions{
-			InitialReadBytes: 32,
+			InitialReadBytes:       32,
 			MaxConcurrentReadBytes: 64,
 		})
 		if err != nil {
@@ -2123,7 +2234,7 @@ func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing
 
 	t.Run("ReaderAt and release panic preserve ReaderAt panic", func(t *testing.T) {
 		resolver, err := NewObjectResolver(panicReaderAt{value: "original ReaderAt panic"}, 64, XRefTable{}, ResolverOptions{
-			InitialReadBytes: 32,
+			InitialReadBytes:       32,
 			MaxConcurrentReadBytes: 64,
 			ReserveReadBytes: func(int64) (func(), error) {
 				return func() { panic("secondary release panic") }, nil
@@ -2174,7 +2285,6 @@ func TestObjectResolverRejectsSelfReferentialObjectStreamWithoutDeadlock(t *test
 	}
 }
 
-
 func TestObjectResolverRejectsCompressedEntryWithStoredGeneration(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
@@ -2193,7 +2303,9 @@ func TestObjectResolverGenerationUpperBoundAndFreeTombstone(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		7: {Kind: XRefInUse, Offset: 0, Generation: ^uint16(0)},
 	}}, ResolverOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 7, Generation: ^uint16(0)}); err != nil {
 		t.Fatalf("maximum-generation object should resolve: %v", err)
 	}
@@ -2203,7 +2315,9 @@ func TestObjectResolverGenerationUpperBoundAndFreeTombstone(t *testing.T) {
 	freeResolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		7: {Kind: XRefFree, Generation: ^uint16(0)},
 	}}, ResolverOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, generation := range []uint16{0, ^uint16(0)} {
 		_, err := freeResolver.Resolve(Reference{ObjectNumber: 7, Generation: generation})
 		if err == nil || !strings.Contains(err.Error(), "free in xref at generation 65535") {
@@ -2212,14 +2326,13 @@ func TestObjectResolverGenerationUpperBoundAndFreeTombstone(t *testing.T) {
 	}
 }
 
-
 func TestObjectResolverRejectsCompressedEntryWithInvalidObjectStreamState(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	tests := []struct {
-		name       string
+		name        string
 		streamEntry XRefEntry
-		include    bool
-		want       string
+		include     bool
+		want        string
 	}{
 		{name: "missing container", want: "object stream 8 is not a normal in-use object"},
 		{name: "free container", streamEntry: XRefEntry{Kind: XRefFree, Generation: 1}, include: true, want: "object stream 8 is not a normal in-use object"},
