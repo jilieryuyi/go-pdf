@@ -42894,4 +42894,4 @@ and accepted values on LZW streams.
 - Prevent decimal spellings such as 1.00000000000000001 and 4.00000000000000001 from rounding to accepted whole numbers.
 - Distinguish parser-produced streams with an empty token map from manually constructed Stream values, retaining the latter's existing tokenless behavior.
 - Add direct parsing and metadata-preflight regressions for fractional /N and /First.
-- Status: implementation and regression tests committed directly to main; Go runtime verification pending.
+- Status: implementation and regression tests committed directly to main; verified by the non-cached `go test ./internal/syntax -run 'TestObjectStreamMetadataRejectsFractionalIntegersRoundedToWhole|TestValidateObjectStreamMetadataDefaultsZeroBudgets|TestObjectResolverReadsCompressedObjects' -count=1 -timeout=120s` and `go test ./internal/syntax -count=1 -timeout=120s` runs recorded in the root `debug.log`; `go vet ./...` also passed.
