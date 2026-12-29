@@ -6,22 +6,15 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   745a85e..caa6246  main       -> origin/main
-Updating 745a85e..caa6246
+   a2d0422..7e96ccc  main       -> origin/main
+Updating a2d0422..7e96ccc
 Fast-forward
- docs/ARCHITECTURE.md                  |  2 +-
- docs/DEVELOPMENT_PLAN.md              |  7 ++++
- internal/syntax/object_stream.go      | 62 ++++++++++++++++++++++++++++-------
- internal/syntax/object_stream_test.go | 48 +++++++++++++++++++++++++++
- 4 files changed, 106 insertions(+), 13 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              |  2 +-
+ internal/syntax/object_stream_test.go | 19 +++++++++++++++++++
+ 2 files changed, 20 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/object_stream.go internal/syntax/object_stream_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamAcceptsSingleEntryFilterAndDecodeParmsArrays|TestObjectStreamRejectsMultipleFilterArrayEntries|TestObjectStreamRejectsMismatchedSingleEntryDecodeParmsArray|TestObjectStreamRejectsDecodeParmsWithoutFilter|TestObjectStreamRejectsLZWDecodeParmsOnFlateFilter|TestDecodeObjectStreamRejectsTrailingFlateBytes|TestDecodeObjectStreamRejectsCorruptFlateChecksum|TestDecodeObjectStreamRejectsTruncatedFlateData)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.804s
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
