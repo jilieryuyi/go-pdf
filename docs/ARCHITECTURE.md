@@ -255,6 +255,8 @@ separate implementation tasks.
 
 A classic trailer's `/XRefStm` target is read as a bounded byte window and parsed directly with the XRef Stream parser. It is not dispatched recursively through the general XRef section reader. This prevents nested classic sections from extending a recursive hybrid-reference chain. Classic table entries retain precedence when the supplemental stream repeats an object number.
 
+File-level XRef offsets are exact structural locations: `startxref` and trailer `/Prev` must point to the first byte of the classic `xref` keyword or XRef-stream indirect-object header, and `/XRefStm` must point to the first byte of its stream object's header. `ParseXRefAt` rejects leading whitespace or comments at these file-level locations. The standalone `ParseXRefTable` and `ParseXRefStream` parsers remain permissive when parsing caller-supplied slices, preserving their lower-level compatibility.
+
 
 ## Parsed document entry point
 
@@ -2994,3 +2996,13 @@ a malformed unrequested final member could be silently accepted.
 ### Reference expansion direct-container depth budget
 
 `ReferenceResolver` applies `MaxDepth` to direct Array, Dictionary, and Stream nesting as well as indirect-reference expansion. This bounds caller-constructed cyclic object graphs that bypass the syntax parser's own nesting checks. The node-count budget remains an independent aggregate bound; it is not used as a substitute for recursion-depth protection.
+
+
+### Required XRef revision namespace size
+
+A complete XRef revision chain requires a valid trailer or XRef stream /Size
+in every revision. /Size defines that revision's object-number namespace and
+is also required to validate monotonic namespace growth across incremental
+updates. The lower-level classic-table parser may still parse isolated partial
+table fragments without /Size; the complete file/revision-chain entry point
+must not treat such fragments as complete PDF revisions.

@@ -154,6 +154,44 @@ func TestParseXRefAtAndPrevChain(t *testing.T) {
 	if got.Offset != newOffset { t.Fatalf("merged offset = %d, want %d", got.Offset, newOffset) }
 }
 
+func TestParseXRefAtRejectsOffsetsBeforeSectionStart(t *testing.T) {
+	t.Run("classic table", func(t *testing.T) {
+		data := []byte(" \nxref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+		_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+		if err == nil || !strings.Contains(err.Error(), "does not point to the section start") {
+			t.Fatalf("classic leading-whitespace offset error = %v", err)
+		}
+	})
+
+	t.Run("xref stream", func(t *testing.T) {
+		records := []byte{0, 0, 255, 255}
+		stream := fmt.Sprintf(" \n1 0 obj\n<< /Type /XRef /Size 2 /W [1 1 2] /Index [0 1] /Length %d >>\nstream\n", len(records))
+		data := append([]byte(stream), records...)
+		data = append(data, []byte("\nendstream\nendobj\n")...)
+		_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+		if err == nil || !strings.Contains(err.Error(), "does not point to the section start") {
+			t.Fatalf("XRef stream leading-whitespace offset error = %v", err)
+		}
+	})
+
+	t.Run("hybrid supplement", func(t *testing.T) {
+		classic := "xref\n0 1\n0000000000 65535 f\n"
+		placeholder := fmt.Sprintf("trailer << /Size 11 /XRefStm %010d >>\n", 0)
+		supplementOffset := len(classic) + len(placeholder)
+		trailer := fmt.Sprintf("trailer << /Size 11 /XRefStm %010d >>\n", supplementOffset)
+		data := []byte(classic + trailer)
+		records := []byte{2, 0, 0, 0, 10, 0, 0}
+		stream := fmt.Sprintf(" 3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+		data = append(data, []byte(stream)...)
+		data = append(data, records...)
+		data = append(data, []byte("\nendstream\nendobj\n")...)
+		_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+		if err == nil || !strings.Contains(err.Error(), "hybrid /XRefStm offset") {
+			t.Fatalf("hybrid leading-whitespace offset error = %v", err)
+		}
+	})
+}
+
 func TestParseHybridXRefChainFollowsClassicPrev(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
@@ -761,5 +799,44 @@ func TestLocateStartXRefChecksEntireLinePrefixOutsideTailWindow(t *testing.T) {
 	maxTailBytes := int64(len(data) - len("x "))
 	if _, err := LocateStartXRef(bytes.NewReader(data), int64(len(data)), maxTailBytes); err == nil {
 		t.Fatal("accepted startxref after whitespace when the rest of its line prefix contains a non-whitespace byte")
+	}
+}
+
+
+func TestParseXRefChainRequiresSizeInEveryRevision(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		olderHasSize  bool
+		newerHasSize  bool
+		wantRevision  string
+	}{
+		{name: "newest revision missing Size", olderHasSize: true, newerHasSize: false, wantRevision: "newest"},
+		{name: "older revision missing Size", olderHasSize: false, newerHasSize: true, wantRevision: "older"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prefix := []byte("%PDF-1.7\n")
+			oldOffset := len(prefix)
+			oldTrailer := "trailer <<"
+			if tc.olderHasSize {
+				oldTrailer += " /Size 1"
+			}
+			oldTrailer += " >>\n"
+			old := "xref\n0 1\n0000000000 65535 f\n" + oldTrailer
+			data := append(prefix, []byte(old)...)
+
+			newOffset := len(data)
+			newTrailer := "trailer <<"
+			if tc.newerHasSize {
+				newTrailer += " /Size 1"
+			}
+			newTrailer += fmt.Sprintf(" /Prev %d >>\n", oldOffset)
+			newer := "xref\n0 1\n0000000000 65535 f\n" + newTrailer
+			data = append(data, []byte(newer)...)
+
+			_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{})
+			if err == nil || !strings.Contains(err.Error(), "missing required trailer /Size") {
+				t.Fatalf("%s revision /Size error = %v, want missing /Size rejection", tc.wantRevision, err)
+			}
+		})
 	}
 }

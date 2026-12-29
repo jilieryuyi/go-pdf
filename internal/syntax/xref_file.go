@@ -193,6 +193,12 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	if err != nil {
 		return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, err)
 	}
+	// File-level offsets (startxref and /Prev) must identify the first byte
+	// of the XRef section, not merely whitespace or comments preceding it.
+	// Keep the lower-level table/stream parsers permissive for standalone use.
+	if table.Offset != 0 {
+		return XRefTable{}, fmt.Errorf("xref offset %d does not point to the section start (first token is %d bytes later)", offset, table.Offset)
+	}
 	// A classic trailer may point to a supplemental XRef stream in a
 	// hybrid-reference file. The stream contributes entries that cannot be
 	// represented by the classic table (notably type-2 compressed entries).
@@ -224,6 +230,9 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			supplement, err := ParseXRefStream(supplementData[:n], opts.Table)
 			if err != nil {
 				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
+			}
+			if supplement.Offset != 0 {
+				return XRefTable{}, fmt.Errorf("hybrid /XRefStm offset %d does not point to the stream object start (object header is %d bytes later)", supplementOffset, supplement.Offset)
 			}
 			// A hybrid-reference revision has one object-number namespace.
 			// The classic trailer and its supplemental stream must therefore
@@ -298,17 +307,19 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		// /Size is the object-number namespace boundary for each revision.
 		// Incremental updates may grow it, but an older revision must never
 		// advertise a larger namespace than the newer revision that supersedes it.
-		if rawSize, exists := table.Trailer["Size"]; exists {
-			revisionSize, ok := rawSize.(Number)
-			if !ok || revisionSize < 0 || math.Trunc(float64(revisionSize)) != float64(revisionSize) || revisionSize > math.MaxUint32 {
-				return XRefTable{}, fmt.Errorf("invalid trailer /Size in xref revision at offset %d", current)
-			}
-			if !hasNewestSize {
-				newestSize = uint64(revisionSize)
-				hasNewestSize = true
-			} else if uint64(revisionSize) > newestSize {
-				return XRefTable{}, fmt.Errorf("older xref revision /Size %d exceeds newer revision /Size %d", uint64(revisionSize), newestSize)
-			}
+		rawSize, exists := table.Trailer["Size"]
+		if !exists {
+			return XRefTable{}, fmt.Errorf("xref revision at offset %d is missing required trailer /Size", current)
+		}
+		revisionSize, ok := rawSize.(Number)
+		if !ok || revisionSize < 0 || math.Trunc(float64(revisionSize)) != float64(revisionSize) || revisionSize > math.MaxUint32 {
+			return XRefTable{}, fmt.Errorf("invalid trailer /Size in xref revision at offset %d", current)
+		}
+		if !hasNewestSize {
+			newestSize = uint64(revisionSize)
+			hasNewestSize = true
+		} else if uint64(revisionSize) > newestSize {
+			return XRefTable{}, fmt.Errorf("older xref revision /Size %d exceeds newer revision /Size %d", uint64(revisionSize), newestSize)
 		}
 		if revision == 0 {
 			merged.Offset = table.Offset

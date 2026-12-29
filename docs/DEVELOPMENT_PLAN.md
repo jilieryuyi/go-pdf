@@ -42774,3 +42774,19 @@ and accepted values on LZW streams.
 - Add malformed and valid boundary regressions.
 - Existing hybrid fixtures used object-stream object number 10 with `/Size 4`, and the basic stream fixture used object-stream number 5 with `/Size 3`; update their declared namespace to `/Size 11` and `/Size 6` respectively while retaining sparse `/Index` ranges where appropriate.
 - Status: implementation and boundary regressions committed; fixture namespace corrections added after the first full-suite run exposed previously undersized synthetic `/Size` values. Re-run targeted, full, and race tests on Go 1.26 before merge.
+
+
+### 512. Require /Size in every complete XRef revision
+
+- Reject a complete ParseXRefChain revision when its classic trailer omits /Size; XRef streams already require this field during stream parsing.
+- Require every older revision to declare /Size as well, so namespace monotonicity cannot silently become unverified when the newest or an intermediate trailer omits it.
+- Preserve ParseXRefTable compatibility for callers that intentionally parse isolated partial classic-table fragments.
+- Add regressions for a missing /Size in both the newest and an older revision, and document the boundary between partial-section parsing and complete-chain parsing.
+- Status: implementation, regression tests, architecture note, and plan entry committed to the review branch; Go 1.26 runtime verification pending.
+### 513. Require exact structural starts for file-level XRef offsets
+
+- Require `ParseXRefAt` offsets (used by `startxref` and `/Prev`) to identify the first byte of the classic `xref` keyword or XRef-stream indirect-object header; reject offsets that land in preceding whitespace or comments.
+- Apply the same exact-start rule to hybrid trailer `/XRefStm` offsets, rather than accepting a stream object found later in the supplied byte window.
+- Preserve standalone `ParseXRefTable` and `ParseXRefStream` compatibility with leading whitespace in caller-provided slices.
+- Add regressions for classic tables, XRef streams, and hybrid supplements whose supplied offsets point before their structural starts; retain successful exact-offset coverage.
+- Status: implementation, regression tests, and architecture documentation committed to the review branch; Go runtime verification required.
