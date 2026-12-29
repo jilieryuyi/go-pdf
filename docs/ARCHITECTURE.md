@@ -3088,3 +3088,11 @@ is still checked for uint32 range, entry presence, and free-entry type; valid
 chains may terminate early at object zero. The traversal bound follows from the
 fact that at most len(entries)-1 distinct nonzero entries can precede object
 zero.
+
+
+### Incremental XRef object reuse and generation identity
+
+A revision-chain regression covers an object moving from in-use generation 0 to a
+free tombstone at generation 1 and then back to in-use at generation 1. The
+merged XRef must select the newest entry, and the object resolver must reject
+the stale generation-0 reference while resolving the incremented generation.
