@@ -116,7 +116,7 @@ func (p *Parser) parse(depth int) (Object,error) {
 				if p.topLevelIntegerTokens == nil { p.topLevelIntegerTokens = make(map[string]Token) }
 				p.topLevelIntegerTokens[name] = valueToken
 			}
-			if depth == 1 && len(p.dictionaryPath) == 1 && valueToken.Kind == TokenNumber {
+			if depth >= 1 && len(p.dictionaryPath) == 1 && valueToken.Kind == TokenNumber {
 				if p.nestedIntegerTokens == nil { p.nestedIntegerTokens = make(map[string]Token) }
 				p.nestedIntegerTokens[p.dictionaryPath[0]+"."+name] = valueToken
 			}
