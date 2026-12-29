@@ -6,28 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   44d4c3a..f693595  main       -> origin/main
-Updating 44d4c3a..f693595
+   c9cd381..13e66e3  main       -> origin/main
+Updating c9cd381..13e66e3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++++
- internal/syntax/xref_file_test.go | 30 ++++++++++++++++++++++++++++++
- 2 files changed, 37 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          | 2 +-
+ internal/syntax/xref_file_test.go | 6 +++---
+ 2 files changed, 4 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	9.094s
+ok  	github.com/jilieryuyi/go-pdf	0.563s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefFilePropagatesSectionReadError|TestParseXRefChainPropagatesPrevReadError)$' -count=1 -timeout=120s =====
---- FAIL: TestParseXRefFilePropagatesSectionReadError (0.00s)
-    xref_file_test.go:1094: ParseXRefFile section read error = startxref not found in last 86 bytes, want injected reader error
 --- FAIL: TestParseXRefChainPropagatesPrevReadError (0.00s)
     xref_file_test.go:1110: previous revision read error = xref at offset 64: parse xref stream: invalid indirect object number at byte 0, want injected reader error
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	9.000s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	9.305s
 FAIL
 
 ===== exit 1 =====
