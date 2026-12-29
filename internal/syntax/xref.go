@@ -256,21 +256,55 @@ func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
 		copy(decoded, stream.Data)
 		return decoded, nil
 	}
-	name, ok := filter.(Name)
-	if !ok || !bytes.Equal(name, []byte("FlateDecode")) {
+	var filterName Name
+	switch value := filter.(type) {
+	case Name:
+		filterName = value
+	case Array:
+		if len(value) != 1 {
+			return nil, fmt.Errorf("xref stream supports only a single /FlateDecode filter")
+		}
+		var ok bool
+		filterName, ok = value[0].(Name)
+		if !ok {
+			return nil, fmt.Errorf("xref stream /Filter array must contain /FlateDecode")
+		}
+	default:
+		return nil, fmt.Errorf("xref stream supports only a single /FlateDecode filter")
+	}
+	if !bytes.Equal(filterName, []byte("FlateDecode")) {
 		return nil, fmt.Errorf("xref stream supports only a single /FlateDecode filter")
 	}
 	if params, exists := stream.Dictionary["DecodeParms"]; exists {
-		dict, ok := params.(Dictionary)
-		if !ok {
-			return nil, fmt.Errorf("xref DecodeParms must be a dictionary")
+		var dict Dictionary
+		switch value := params.(type) {
+		case Dictionary:
+			dict = value
+		case Array:
+			if len(value) != 1 {
+				return nil, fmt.Errorf("xref stream /DecodeParms array must contain one entry")
+			}
+			switch entry := value[0].(type) {
+			case Dictionary:
+				dict = entry
+			case Null:
+				// Null means that the sole filter has no non-default parameters.
+			default:
+				return nil, fmt.Errorf("xref stream /DecodeParms array entry must be a dictionary or null")
+			}
+		case Null:
+			// A null parameter value is equivalent to omitted default parameters.
+		default:
+			return nil, fmt.Errorf("xref DecodeParms must be a dictionary or one-entry array")
 		}
-		if predictor, exists := dict["Predictor"]; exists {
-			number, ok := predictor.(Number)
-			token, tokenOK := stream.NestedIntegerTokens["DecodeParms.Predictor"]
-			exact, exactOK := exactUnsignedIntegerToken(token, 1)
-			if !ok || !tokenOK || !exactOK || number != 1 || exact != 1 {
-				return nil, fmt.Errorf("xref stream predictors other than integer 1 are unsupported")
+		if dict != nil {
+			if predictor, exists := dict["Predictor"]; exists {
+				number, ok := predictor.(Number)
+				token, tokenOK := stream.NestedIntegerTokens["DecodeParms.Predictor"]
+				exact, exactOK := exactUnsignedIntegerToken(token, 1)
+				if !ok || !tokenOK || !exactOK || number != 1 || exact != 1 {
+					return nil, fmt.Errorf("xref stream predictors other than integer 1 are unsupported")
+				}
 			}
 		}
 	}
