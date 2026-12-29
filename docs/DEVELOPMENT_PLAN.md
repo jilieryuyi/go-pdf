@@ -1,3 +1,11 @@
+### 547. Bound XRef free-list pointers to the object namespace
+
+- Validate every free-entry next-object pointer, including links not traversed from object 0.
+- Reject cross-reference-stream free pointers outside uint32 or the stream's declared /Size.
+- Reject classic-table free pointers outside uint32 and, when /Size is present, outside the trailer's object namespace.
+- Preserve zero as the free-list terminator and retain valid sparse/incremental free-entry overlays.
+- Status: production validation and focused classic-table/XRef-stream regressions committed directly to main; user-side Go formatting and runtime verification pending.
+
 ### 546. Reject fractional classic XRef entry fields
 
 - Add regressions proving classic XRef entry offsets and generations reject fractional numeric tokens.
