@@ -3,7 +3,7 @@
 - Add regressions proving classic XRef entry offsets and generations reject fractional numeric tokens.
 - Include fractional spellings that round to otherwise valid integers in float64, including the maximum generation value.
 - Preserve exact decimal parsing for large valid offsets and existing generation bounds.
-- Status: regression tests committed directly to main; targeted Go runtime verification pending.
+- Status: regression tests committed directly to main; user-provided gofmt, go vet, targeted regression test, and uncached complete internal/syntax package test all passed (see root debug.log).
 
 ### 545. Accept single-entry XRef stream filter arrays
 
@@ -30,7 +30,7 @@
 
 - Add a regression where a requested member contains one valid PDF object followed by another object token within the same member range.
 - The production path delegates the complete bounded member slice to ParseObject, whose contract rejects trailing non-comment tokens; the regression locks this behavior against future prefix-only parsing changes.
-- Status: regression test committed directly to main; targeted Go runtime verification pending.
+- Status: regression test committed directly to main; user-provided uncached complete internal/syntax package test passed, exercising this regression (see root debug.log).
 
 ### 541. Lock down object-stream header uniqueness and member boundaries
 
@@ -49,21 +49,21 @@
 
 - Exercise an object that is active at generation 0, becomes a free tombstone at generation 1, and is later reintroduced as an active generation-1 object.
 - Verify newest-entry precedence in the merged revision chain and reject stale generation-0 references through ObjectResolver while accepting generation 1.
-- Status: regression test and architecture documentation committed directly to main; local Go runtime verification pending.
+- Status: regression test and architecture documentation committed directly to main; user-provided uncached complete internal/syntax package test passed, exercising the revision-chain regression (see root debug.log).
 
 ### 538. Bound XRef free-list cycle detection without a second entry-sized map
 
 - Replace the per-object visited map used while validating the merged free-object chain with a traversal counter bounded by the merged XRef entry count.
 - Preserve object-number range checks, missing-entry detection, non-free target rejection, and valid early termination at object zero.
 - Add long-chain regressions for both a terminating free list and a cycle reached after a long acyclic prefix.
-- Status: implementation, regression tests, and architecture documentation committed; local Go runtime verification pending.
+- Status: implementation, regression tests, and architecture documentation committed directly to main; user-provided uncached complete internal/syntax package test passed, exercising the free-list regressions (see root debug.log).
 
 ### 537. Require the reserved free-list head in complete XRef chains
 
 - Reject a completed XRef revision chain when the merged cross-reference entries omit object 0.
 - Preserve partial subsection parsing and incremental revisions that inherit object 0 from an older revision.
 - Add direct free-list validation and end-to-end revision-chain regressions for a missing reserved object 0 entry.
-- Status: implementation and regression tests committed directly to main; user-provided runtime verification pending.
+- Status: implementation and regression tests committed directly to main; user-provided uncached complete internal/syntax package test passed, exercising the free-list head regressions (see root debug.log).
 
 ### 487. Reject short ReaderAt reads for declared PDF file sizes
 
