@@ -6,16 +6,19 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4a8fcfd..ceeb473  main       -> origin/main
-Updating 4a8fcfd..ceeb473
+   aae024a..1aaef50  main       -> origin/main
+Updating aae024a..1aaef50
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+ docs/ARCHITECTURE.md         |  4 +++-
+ docs/DEVELOPMENT_PLAN.md     |  7 +++++++
+ internal/syntax/parser.go    |  2 +-
+ internal/syntax/xref_test.go | 18 ++++++++++++++++++
+ 4 files changed, 29 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.538s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.509s
 
 ===== exit 0 =====
 
@@ -24,17 +27,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.538s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	9.227s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.352s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefStreamRejectsFractionalPredictorRoundedToOne' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.344s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefStreamPredictorIgnoresNestedArrayDictionary|TestParseXRefStreamRejectsFractionalPredictorRoundedToOne' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.428s
 
 ===== exit 0 =====
