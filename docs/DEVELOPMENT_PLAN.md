@@ -42774,5 +42774,3 @@ and accepted values on LZW streams.
 - Add malformed and valid boundary regressions.
 - Existing hybrid fixtures used object-stream object number 10 with `/Size 4`, and the basic stream fixture used object-stream number 5 with `/Size 3`; update their declared namespace to `/Size 11` and `/Size 6` respectively while retaining sparse `/Index` ranges where appropriate.
 - Status: implementation and boundary regressions committed; fixture namespace corrections added after the first full-suite run exposed previously undersized synthetic `/Size` values. Re-run targeted, full, and race tests on Go 1.26 before merge.
-=======
->>>>>>> fix/startxref-tail-boundary-509
