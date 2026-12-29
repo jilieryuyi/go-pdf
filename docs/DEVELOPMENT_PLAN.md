@@ -24,7 +24,7 @@
 - Remove the float64-to-float64 comparison between a direct `/Length` value and `MaxStreamBytes`, which can round an integer budget upward above 2^53.
 - First reject values at or beyond the platform `int` conversion boundary, then compare the safely representable length and configured budget as integers.
 - Add a regression that asserts `errors.Is(err, ErrResourceLimit)` for a declared length of 2^53+4 against a budget of 2^53+3.
-- Status: implementation, regression test, and documentation committed; repository test execution remains unavailable in this environment.
+- Status: implementation, regression test, and documentation committed; Go 1.26.5 targeted stream-length budget regression passed, including errors.Is(err, ErrResourceLimit) for the 2^53+4 length against the 2^53+3 budget.
 
 ### 474. Compare indirect stream lengths against byte budgets as integers
 
