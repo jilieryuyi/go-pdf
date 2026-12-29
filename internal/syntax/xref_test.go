@@ -65,6 +65,24 @@ func TestParseClassicXRefPreservesUint64OffsetPrecision(t *testing.T) {
 	}
 }
 
+func TestParseClassicXRefRejectsFractionalEntryIntegers(t *testing.T) {
+	for _, tc := range []struct {
+		name, offset, generation string
+	}{
+		{name: "fractional offset", offset: "1.00000000000000001", generation: "00000"},
+		{name: "fractional offset rounded to integer", offset: "9007199254740993.00000000001", generation: "00000"},
+		{name: "fractional generation", offset: "1", generation: "1.00000000000000001"},
+		{name: "fractional generation rounded to maximum", offset: "1", generation: "65535.00000000001"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte("xref\\n1 1\\n" + tc.offset + " " + tc.generation + " n\\ntrailer << /Size 2 >>")
+			if _, err := ParseXRefTable(src, XRefOptions{}); err == nil {
+				t.Fatalf("ParseXRefTable accepted fractional entry fields: offset=%q generation=%q", tc.offset, tc.generation)
+			}
+		})
+	}
+}
+
 func TestParseXRefRejectsMalformedTables(t *testing.T) {
 	cases := []string{
 		"notxref",
