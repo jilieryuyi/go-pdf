@@ -84,7 +84,8 @@ func TestLocateStartXRefChecksTailWindowPrefix(t *testing.T) {
 		data      string
 		wantError bool
 	}{
-		{name: "non-whitespace before window", data: "xstartxref\n0\n%%EOF\n", wantError: true},
+		{name: "non-whitespace before marker at window boundary", data: "xstartxref\n0\n%%EOF\n", wantError: true},
+		{name: "non-whitespace before whitespace-prefixed marker inside window", data: "x  startxref\n0\n%%EOF\n", wantError: true},
 		{name: "whitespace before window", data: " startxref\n0\n%%EOF\n"},
 		{name: "marker at beginning of file", data: "startxref\n0\n%%EOF\n"},
 	} {
