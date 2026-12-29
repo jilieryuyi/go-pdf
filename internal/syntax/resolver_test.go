@@ -943,6 +943,9 @@ func TestDecodedObjectStreamConcurrentUsersShareReservation(t *testing.T) {
 	if sharedCall == nil {
 		t.Fatal("shared decoded-object-stream call disappeared before the final lease")
 	}
+	if sharedCall.data == nil {
+		t.Fatal("decoded payload was cleared while a consumer still held a lease")
+	}
 	releaseSecond()
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	used = resolver.decodedObjectStreamBudget.used
