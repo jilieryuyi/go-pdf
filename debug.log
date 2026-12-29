@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4d3585f..3407ed1  main       -> origin/main
-Updating 4d3585f..3407ed1
+   59c11dd..c0fae74  main       -> origin/main
+Updating 59c11dd..c0fae74
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  | 7 +++++++
- internal/syntax/xref.go                   | 4 +++-
- internal/syntax/xref_stream_range_test.go | 8 ++++++++
- 3 files changed, 18 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md     | 7 +++++++
+ internal/syntax/xref.go      | 4 +++-
+ internal/syntax/xref_test.go | 4 ++++
+ 3 files changed, 14 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -21,17 +21,48 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.432s
+ok  	github.com/jilieryuyi/go-pdf	19.447s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.357s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.887s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c git push origin --delete ... =====
-fatal: invalid refspec ':...'
+===== C:\Program Files\Git\bin\bash.exe -c go version =====
+go version go1.26.5 windows/amd64
 
-===== exit 128 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	0.952s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefTableRejectsEntriesBeyondTrailerSize' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.310s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.403s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	0.886s
+ok  	github.com/jilieryuyi/go-pdf/display	0.443s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.424s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.424s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.488s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.379s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.730s
+
+===== exit 0 =====
