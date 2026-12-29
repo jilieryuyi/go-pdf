@@ -6,18 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c8db8a4..5042832  main       -> origin/main
-Updating c8db8a4..5042832
+   fdae1d5..3626f42  main       -> origin/main
+Updating fdae1d5..3626f42
 Fast-forward
- docs/ARCHITECTURE.md              |  9 +++++++++
- docs/DEVELOPMENT_PLAN.md          | 18 +++++++++++++++++
- internal/syntax/xref_file.go      |  9 ++++++---
- internal/syntax/xref_file_test.go | 42 +++++++++++++++++++++++++++++++++++++++
- 4 files changed, 75 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          |  8 ++++++++
+ internal/syntax/xref_file.go      | 15 +++++++--------
+ internal/syntax/xref_file_test.go |  3 ++-
+ 3 files changed, 17 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRefUnsignedOffsetSigns$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.616s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.702s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRefChecksTailWindowPrefix$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.456s
 
 ===== exit 0 =====
