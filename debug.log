@@ -6,16 +6,20 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   32e6882..6465e1b  main       -> origin/main
-Updating 32e6882..6465e1b
+   13f542d..da050e1  main       -> origin/main
+Updating 13f542d..da050e1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 4 ++--
- internal/syntax/xref_file_test.go | 2 +-
- 2 files changed, 3 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          |  10 +++
+ internal/syntax/xref_file.go      |  24 ++++----
+ internal/syntax/xref_file_test.go | 126 ++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 148 insertions(+), 12 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefPreservesPartialTailReadError|TestParseHybridXRefPreservesPartialSupplementReadError|TestLocateStartXRefPreservesPartialBackwardPrefixReadError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.741s
+# github.com/jilieryuyi/go-pdf/internal/syntax
+internal\syntax\xref_file_test.go:1217:2: expected declaration, found prefix
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
