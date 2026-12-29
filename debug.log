@@ -5,24 +5,31 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   ee7afd8..30d073e  fix/xref-eof-marker-boundary-v2 -> origin/fix/xref-eof-marker-boundary-v2
-Already up to date.
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c git switch fix/xref-eof-marker-boundary-v2 =====
-Switched to a new branch 'fix/xref-eof-marker-boundary-v2'
-M	debug.log
-branch 'fix/xref-eof-marker-boundary-v2' set up to track 'origin/fix/xref-eof-marker-boundary-v2'.
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
+Updating cdd63bf..bfc8583
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md          |  2 +-
+ internal/syntax/xref_file_test.go | 12 ++++++++++++
+ 2 files changed, 13 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRefRequiresEOFMarkerBoundary$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.858s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.123s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c git switch main =====
+Already on 'main'
+M	debug.log
+Your branch is up to date with 'origin/main'.
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_file_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRef(RequiresEOFMarkerBoundary|FallsBackWhenLaterEOFBoundaryIsMalformed)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.120s
 
 ===== exit 0 =====
