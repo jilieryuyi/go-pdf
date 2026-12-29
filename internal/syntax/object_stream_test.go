@@ -711,3 +711,48 @@ func TestObjectStreamRejectsEmptyUnrequestedFinalMember(t *testing.T) {
 		t.Fatalf("parse object stream error = %v, want empty final member rejection", err)
 	}
 }
+
+
+func TestObjectStreamHeaderRejectsMalformedMemberMetadata(t *testing.T) {
+	cases := []struct {
+		name     string
+		first    Number
+		data     string
+		wantText string
+	}{
+		{
+			name:     "duplicate object number",
+			first:    8,
+			data:     "5 0 5 4 42 null",
+			wantText: "duplicate object number",
+		},
+		{
+			name:     "first member offset is not zero",
+			first:    4,
+			data:     "5 1 42",
+			wantText: "first object stream member offset must be zero",
+		},
+		{
+			name:     "unrequested final member offset is outside data",
+			first:    8,
+			data:     "5 0 6 4 42",
+			wantText: "object stream member offset does not identify a non-empty data range",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			stream := Stream{
+				Dictionary: Dictionary{
+					"Type":  Name("ObjStm"),
+					"N":     Number(2),
+					"First": tc.first,
+				},
+				Data: []byte(tc.data),
+			}
+			_, err := parseObjectStreamDecoded(stream, stream.Data, 5, 0, ObjectStreamOptions{MaxDecodedBytes: 64})
+			if err == nil || !strings.Contains(err.Error(), tc.wantText) {
+				t.Fatalf("parse malformed object-stream header error = %v, want %q", err, tc.wantText)
+			}
+		})
+	}
+}
