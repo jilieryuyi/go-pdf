@@ -937,12 +937,28 @@ func TestDecodedObjectStreamConcurrentUsersShareReservation(t *testing.T) {
 	if used != 8 {
 		t.Fatalf("reservation released while second user active: %d", used)
 	}
+	resolver.mu.Lock()
+	sharedCall := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	if sharedCall == nil {
+		t.Fatal("shared decoded-object-stream call disappeared before the final lease")
+	}
 	releaseSecond()
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	used = resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if used != 0 {
-		t.Fatalf("reservation after last user = %d", used)
+		t.Fatalf("reservation after last user = %d, want 0", used)
+	}
+	resolver.mu.Lock()
+	payloadReleased := sharedCall.data == nil
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if !payloadReleased {
+		t.Fatal("decoded payload remains referenced after the final lease is released")
+	}
+	if remainingCalls != 0 {
+		t.Fatalf("decoded calls after final lease = %d, want 0", remainingCalls)
 	}
 }
 
