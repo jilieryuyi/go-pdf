@@ -1,3 +1,9 @@
+### 542. Reject trailing tokens inside compressed object-stream members
+
+- Add a regression where a requested member contains one valid PDF object followed by another object token within the same member range.
+- Require compressed-member parsing to consume the complete bounded member slice, rather than accepting a valid prefix and ignoring trailing syntax.
+- Status: regression test committed directly to main; targeted Go runtime verification pending.
+
 ### 541. Lock down object-stream header uniqueness and member boundaries
 
 - Add regressions for duplicate object numbers, a nonzero first member offset, an out-of-range offset on an unrequested final member, and extra header pairs beyond /N.
