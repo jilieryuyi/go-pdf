@@ -3067,3 +3067,12 @@ Stream /Length values are required to be exact non-negative integer tokens. The 
 
 
 Parsed object streams validate /N and /First against their original integer tokens, not only their float64-backed numeric values. This rejects fractional spellings that round to whole numbers while preserving the tokenless path for caller-constructed Stream values.
+
+
+### Exact startxref offset integers
+
+The byte offset following `startxref` is parsed from its original decimal
+token using the same exact unsigned 64-bit validation as trailer `/Prev` and
+`/XRefStm` offsets. PDF's optional leading plus sign is accepted; negative,
+fractional, bare-sign, and overflowing values are rejected without passing
+through the float64-backed PDF number representation.

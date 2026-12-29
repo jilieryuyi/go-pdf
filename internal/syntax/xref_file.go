@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"strconv"
 )
 
 // XRefFileOptions bounds file-tail discovery, individual xref sections and
@@ -132,10 +131,14 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 			pos++
 		}
 		numStart := pos
+		if pos < len(buf) && buf[pos] == '+' {
+			pos++
+		}
+		digitStart := pos
 		for pos < len(buf) && buf[pos] >= '0' && buf[pos] <= '9' {
 			pos++
 		}
-		if numStart == pos {
+		if digitStart == pos {
 			candidateErr = fmt.Errorf("startxref has no decimal offset")
 			continue
 		}
@@ -160,7 +163,7 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 			candidateErr = fmt.Errorf("%%EOF marker must be followed by whitespace or end of file")
 			continue
 		}
-		offset, err := strconv.ParseUint(string(buf[numStart:numEnd]), 10, 64)
+		offset, err := parseXRefUint64Token(Token{Kind: TokenNumber, Raw: buf[numStart:numEnd]})
 		if err != nil {
 			candidateErr = fmt.Errorf("invalid startxref offset: %w", err)
 			continue

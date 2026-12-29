@@ -36,6 +36,39 @@ func TestLocateStartXRef(t *testing.T) {
 	}
 }
 
+func TestLocateStartXRefUnsignedOffsetSigns(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		offset    string
+		want      uint64
+		wantError bool
+	}{
+		{name: "explicit positive zero", offset: "+0", want: 0},
+		{name: "explicit positive offset", offset: "+12", want: 12},
+		{name: "bare positive sign", offset: "+", wantError: true},
+		{name: "negative offset", offset: "-1", wantError: true},
+		{name: "fractional offset", offset: "1.0", wantError: true},
+		{name: "uint64 overflow", offset: "18446744073709551616", wantError: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := fmt.Sprintf("startxref\\n%s\\n%%%%EOF\\n", tc.offset)
+			got, err := LocateStartXRef(strings.NewReader(data), int64(len(data)), 1024)
+			if tc.wantError {
+				if err == nil {
+					t.Fatalf("LocateStartXRef() accepted offset %q", tc.offset)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("LocateStartXRef() error = %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("LocateStartXRef() = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestLocateStartXRefChecksTailWindowPrefix(t *testing.T) {
 	for _, tc := range []struct {
 		name      string

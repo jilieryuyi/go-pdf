@@ -42895,3 +42895,12 @@ and accepted values on LZW streams.
 - Distinguish parser-produced streams with an empty token map from manually constructed Stream values, retaining the latter's existing tokenless behavior.
 - Add direct parsing and metadata-preflight regressions for fractional /N and /First.
 - Status: implementation and regression tests committed directly to main; verified by the non-cached `go test ./internal/syntax -run 'TestObjectStreamMetadataRejectsFractionalIntegersRoundedToWhole|TestValidateObjectStreamMetadataDefaultsZeroBudgets|TestObjectResolverReadsCompressedObjects' -count=1 -timeout=120s` and `go test ./internal/syntax -count=1 -timeout=120s` runs recorded in the root `debug.log`; `go vet ./...` also passed.
+
+
+### 527. Accept explicit positive signs in startxref offsets
+
+- Parse the startxref byte offset using the same exact unsigned-token rules as trailer /Prev and /XRefStm values.
+- Accept a leading plus sign permitted by PDF integer syntax without introducing float64 rounding.
+- Continue rejecting bare signs, negative values, fractional spellings, and uint64 overflow.
+- Add direct locator regressions for valid positive offsets and malformed unsigned-integer boundaries.
+- Status: implementation and regression tests committed directly to main; targeted Go runtime verification pending.
