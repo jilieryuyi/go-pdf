@@ -1024,3 +1024,59 @@ func TestParseXRefChainAcceptsLeadingPlusOnPrevOffset(t *testing.T) {
 	}
 }
 
+var errInjectedXRefRead = errors.New("injected xref reader failure")
+
+type failingReadAt struct {
+	data   []byte
+	offset int64
+	err    error
+}
+
+func (r failingReadAt) ReadAt(p []byte, off int64) (int, error) {
+	if off == r.offset {
+		return 0, r.err
+	}
+	return bytes.NewReader(r.data).ReadAt(p, off)
+}
+
+func TestLocateStartXRefPropagatesTailReadError(t *testing.T) {
+	data := []byte("startxref\n0\n%%EOF\n")
+	_, err := LocateStartXRef(failingReadAt{data: data, offset: 0, err: errInjectedXRefRead}, int64(len(data)), int64(len(data)))
+	if !errors.Is(err, errInjectedXRefRead) {
+		t.Fatalf("tail read error = %v, want injected reader error", err)
+	}
+}
+
+func TestLocateStartXRefPropagatesLinePrefixReadError(t *testing.T) {
+	data := []byte(" startxref\n0\n%%EOF\n")
+	_, err := LocateStartXRef(failingReadAt{data: data, offset: 0, err: errInjectedXRefRead}, int64(len(data)), int64(len(data)-1))
+	if !errors.Is(err, errInjectedXRefRead) {
+		t.Fatalf("line-prefix read error = %v, want injected reader error", err)
+	}
+}
+
+func TestParseXRefAtPropagatesSectionReadError(t *testing.T) {
+	data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+	_, err := ParseXRefAt(failingReadAt{data: data, offset: 0, err: errInjectedXRefRead}, int64(len(data)), 0, XRefFileOptions{})
+	if !errors.Is(err, errInjectedXRefRead) {
+		t.Fatalf("xref section read error = %v, want injected reader error", err)
+	}
+}
+
+func TestParseHybridXRefPropagatesSupplementReadError(t *testing.T) {
+	classic := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /XRefStm %010d >>\n"
+	placeholder := fmt.Sprintf(classic, 0)
+	supplementOffset := len(placeholder)
+	classicData := []byte(fmt.Sprintf(classic, supplementOffset))
+	records := []byte{1, 0, 0, 0, 0, 0, 0}
+	stream := fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
+	data := append(append([]byte(nil), classicData...), []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	reader := failingReadAt{data: data, offset: int64(supplementOffset), err: errInjectedXRefRead}
+	_, err := ParseXRefAt(reader, int64(len(data)), 0, XRefFileOptions{MaxSectionBytes: int64(len(classicData))})
+	if !errors.Is(err, errInjectedXRefRead) {
+		t.Fatalf("hybrid supplement read error = %v, want injected reader error", err)
+	}
+}
