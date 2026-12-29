@@ -42948,4 +42948,11 @@ and accepted values on LZW streams.
 - Exercise the public ParseXRefFile and ParseXRefChain entry points with ReaderAt implementations that return one byte together with a non-EOF I/O error.
 - Assert errors.Is still identifies the injected failure when a section read or an older /Prev revision read makes partial progress before failing.
 - Keep production parsing behavior unchanged; this task adds regression coverage for the ReaderAt partial-read error contract.
-- Status: regression tests and development-plan entry committed directly to main; targeted Go runtime verification pending.
+- Status: regression tests and development-plan entry committed directly to main; both targeted tests passed in the user-provided root debug.log (exit 0, 9.234s).
+
+### 534. Preserve partial ReaderAt errors in startxref and hybrid XRef reads
+
+- Extend partial-read error propagation coverage to the initial bounded tail read used by LocateStartXRef and the supplemental /XRefStm read used by ParseXRefAt.
+- Use ReaderAt implementations that return a non-empty prefix and a non-EOF error in the same call; assert errors.Is preserves the injected failure.
+- Keep parser implementation unchanged unless the new regressions expose a defect.
+- Status: regression tests and development-plan entry committed directly to main; targeted runtime verification pending.
