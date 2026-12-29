@@ -5,17 +5,24 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   cb07db7..1a33718  main       -> origin/main
-Updating cb07db7..1a33718
-Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  7 +++++++
- internal/syntax/object_stream.go      | 10 ++++++----
- internal/syntax/object_stream_test.go | 35 +++++++++++++++++++++++++++++++++++
- 3 files changed, 48 insertions(+), 4 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/object_stream.go internal/syntax/object_stream_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderRequiresExactIntegerTokens$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.434s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.569s
 
 ===== exit 0 =====

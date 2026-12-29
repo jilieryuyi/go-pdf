@@ -43,18 +43,18 @@ func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
 
 func TestObjectStreamHeaderRequiresExactIntegerTokens(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		header string
+		name      string
+		header    string
 		wantError string
 	}{
 		{
-			name: "member number fraction rounds to integer",
-			header: "5.00000000000000001 0 ",
+			name:      "member number fraction rounds to integer",
+			header:    "5.00000000000000001 0 ",
 			wantError: "invalid object stream member number",
 		},
 		{
-			name: "member offset fraction rounds to zero",
-			header: "5 0.0000000000000000000000000000000000000001 ",
+			name:      "member offset fraction rounds to zero",
+			header:    "5 0.0000000000000000000000000000000000000001 ",
 			wantError: "invalid object stream member offset",
 		},
 	} {
@@ -62,8 +62,8 @@ func TestObjectStreamHeaderRequiresExactIntegerTokens(t *testing.T) {
 			decoded := []byte(tc.header + "42")
 			stream := Stream{
 				Dictionary: Dictionary{
-					"Type": Name("ObjStm"),
-					"N": Number(1),
+					"Type":  Name("ObjStm"),
+					"N":     Number(1),
 					"First": Number(len(tc.header)),
 				},
 				Data: decoded,
