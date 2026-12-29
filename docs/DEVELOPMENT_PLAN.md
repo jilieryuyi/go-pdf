@@ -42941,4 +42941,4 @@ and accepted values on LZW streams.
 - Verify ParseXRefFile preserves an underlying I/O failure from the XRef section read after successful startxref discovery.
 - Verify ParseXRefChain preserves an underlying I/O failure while following a valid trailer /Prev link to an older revision.
 - Assert errors.Is identifies the original reader error through both public entry points; keep production parsing behavior unchanged.
-- Status: initial user-run tests exposed malformed fixture string escapes (literal `\\n` instead of line breaks); corrected the fixture construction. Targeted runtime verification pending.
+- Status: ParseXRefFile propagation test passed in user-provided debug.log; ParseXRefChain test exposed a second fixture with literal `\\n` escapes, now corrected. Targeted runtime verification pending.
