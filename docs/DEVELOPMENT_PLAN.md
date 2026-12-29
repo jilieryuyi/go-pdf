@@ -3,7 +3,7 @@
 - Treat every read shorter than its requested bounded window as an unexpected EOF, including the normal io.EOF returned by ReaderAt when the supplied file size exceeds the underlying data.
 - Apply the same completeness check to startxref tail discovery, individual XRef sections, and hybrid /XRefStm reads so truncated sources cannot be parsed as complete files.
 - Add regressions for short reads in tail discovery, classic XRef section parsing, and hybrid supplement parsing.
-- Status: implementation and regression tests committed; Go 1.26 runtime verification pending.
+- Status: implementation and regression tests committed; Go 1.26.5 targeted tests for short reads in tail discovery, classic XRef section parsing, and hybrid supplement parsing passed.
 
 ### 486. Lock exact uint64 parsing for classic XRef offsets
 
