@@ -1264,3 +1264,35 @@ func TestParseHybridXRefAcceptsFullSupplementReadWithError(t *testing.T) {
 	}
 }
 
+
+
+func TestValidateXRefFreeListDetectsCycleAfterLongPrefix(t *testing.T) {
+	const count = 4096
+	entries := make(map[uint32]XRefEntry, count+1)
+	entries[0] = XRefEntry{Kind: XRefFree, Offset: 1, Generation: ^uint16(0)}
+	for objectNumber := uint32(1); objectNumber < count; objectNumber++ {
+		entries[objectNumber] = XRefEntry{Kind: XRefFree, Offset: uint64(objectNumber + 1)}
+	}
+	// The final link loops back into the chain after a long acyclic prefix.
+	entries[count] = XRefEntry{Kind: XRefFree, Offset: uint64(count / 2)}
+
+	if err := validateXRefFreeList(entries); err == nil || !strings.Contains(err.Error(), "cycle") {
+		t.Fatalf("long free-list cycle error = %v, want cycle rejection", err)
+	}
+}
+
+func TestValidateXRefFreeListAcceptsLongTerminatingChain(t *testing.T) {
+	const count = 4096
+	entries := make(map[uint32]XRefEntry, count+1)
+	entries[0] = XRefEntry{Kind: XRefFree, Offset: 1, Generation: ^uint16(0)}
+	for objectNumber := uint32(1); objectNumber <= count; objectNumber++ {
+		next := uint64(objectNumber + 1)
+		if objectNumber == count {
+			next = 0
+		}
+		entries[objectNumber] = XRefEntry{Kind: XRefFree, Offset: next}
+	}
+	if err := validateXRefFreeList(entries); err != nil {
+		t.Fatalf("long terminating free-list chain rejected: %v", err)
+	}
+}
