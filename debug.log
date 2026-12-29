@@ -6,11 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a9577b1..f612c5e  main       -> origin/main
-Updating a9577b1..f612c5e
+   8f838ec..33ee992  main       -> origin/main
+Updating 8f838ec..33ee992
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md     |  7 ++++++
+ internal/syntax/xref.go      | 56 +++++++++++++++++++++++++++++++++++---------
+ internal/syntax/xref_test.go | 51 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 103 insertions(+), 11 deletions(-)
 
 ===== exit 0 =====
 
@@ -19,6 +21,6 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.784s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.396s
 
 ===== exit 0 =====
