@@ -6,20 +6,20 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f2cff14..46ce48b  main       -> origin/main
-Updating f2cff14..46ce48b
+   69a0486..f2f66e8  main       -> origin/main
+Updating 69a0486..f2f66e8
 Fast-forward
  docs/DEVELOPMENT_PLAN.md | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverRejectsIndirectStreamLengthAtInt64FloatBoundary$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.211s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamBudgetErrorsPreserveResourceLimit$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.165s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamBudgetErrorsPreserveResourceLimit$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.207s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodeObjectStreamRejectsTrailingFlateBytes|TestDecodeObjectStreamRejectsCorruptFlateChecksum|TestDecodeObjectStreamRejectsTruncatedFlateData)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.287s
 
 ===== exit 0 =====
