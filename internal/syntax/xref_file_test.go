@@ -1347,3 +1347,51 @@ func TestParseXRefChainReusesFreedObjectAtIncrementedGeneration(t *testing.T) {
 		t.Fatalf("resolved identity = %d %d, want 1 1", resolved.ObjectNumber, resolved.Generation)
 	}
 }
+
+
+func TestParseXRefChainRejectsCompressedMemberWithFreedObjectStream(t *testing.T) {
+	data := []byte("%PDF-1.7\n")
+	objectStreamOffset := len(data)
+	data = append(data, []byte("8 0 obj\nnull\nendobj\n")...)
+
+	xrefStreamOffset := len(data)
+	records := []byte{
+		0, 0, 0, 0, 0, 0xff, 0xff, // object 0: free-list head
+		2, 0, 0, 0, 8, 0, 0, // object 7: compressed in object stream 8, index 0
+		1, byte(objectStreamOffset >> 24), byte(objectStreamOffset >> 16), byte(objectStreamOffset >> 8), byte(objectStreamOffset), 0, 0, // object 8: initially in use
+		1, byte(xrefStreamOffset >> 24), byte(xrefStreamOffset >> 16), byte(xrefStreamOffset >> 8), byte(xrefStreamOffset), 0, 0, // object 9: xref stream
+	}
+	stream := fmt.Sprintf(
+		"9 0 obj\n<< /Type /XRef /Size 10 /W [1 4 2] /Index [0 1 7 3] /Length %d >>\nstream\n",
+		len(records),
+	)
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	newestXRefOffset := len(data)
+	newest := fmt.Sprintf(
+		"xref\n8 1\n0000000000 00001 f\ntrailer << /Size 10 /Prev %d >>\n",
+		xrefStreamOffset,
+	)
+	data = append(data, []byte(newest)...)
+
+	merged, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestXRefOffset), XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain() error = %v", err)
+	}
+	if entry := merged.Entries[7]; entry.Kind != XRefCompressed || entry.ObjectStream != 8 {
+		t.Fatalf("compressed member entry = %#v; want object stream 8", entry)
+	}
+	if entry := merged.Entries[8]; entry.Kind != XRefFree || entry.Generation != 1 {
+		t.Fatalf("newest object-stream container entry = %#v; want free generation 1", entry)
+	}
+
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), merged, ResolverOptions{})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7, Generation: 0}); err == nil || !strings.Contains(err.Error(), "object stream 8 is not a normal in-use object") {
+		t.Fatalf("Resolve() for stale compressed member error = %v; want freed-container rejection", err)
+	}
+}
