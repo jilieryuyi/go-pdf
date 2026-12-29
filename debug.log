@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e4bf1a6..ddbb642  main       -> origin/main
-Updating e4bf1a6..ddbb642
+   0fc079a..9614fc7  main       -> origin/main
+Updating 0fc079a..9614fc7
 Fast-forward
- docs/ARCHITECTURE.md                  |  2 +-
- docs/DEVELOPMENT_PLAN.md              | 10 +++++++++-
- internal/syntax/object_stream_test.go | 32 --------------------------------
- 3 files changed, 10 insertions(+), 34 deletions(-)
+ docs/DEVELOPMENT_PLAN.md               | 43117 +------------------------------
+ internal/syntax/xref_file_fuzz_test.go |    13 +-
+ 2 files changed, 12 insertions(+), 43118 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,31 +19,44 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ObjectStream|CompressedObject|ParseXRefFileFuzzSeeds' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.477s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file_fuzz_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseObjectStreamDecoded$' -fuzztime=30s -count=1 -timeout=120s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/4 completed
-fuzz: elapsed: 1s, gathering baseline coverage: 4/4 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 473356 (157036/sec), new interesting: 185 (total: 189)
-fuzz: elapsed: 6s, execs: 1019751 (182945/sec), new interesting: 229 (total: 233)
-fuzz: elapsed: 9s, execs: 1923060 (301008/sec), new interesting: 289 (total: 293)
-fuzz: elapsed: 12s, execs: 2924718 (333931/sec), new interesting: 319 (total: 323)
-fuzz: elapsed: 15s, execs: 4012849 (362882/sec), new interesting: 342 (total: 346)
-fuzz: elapsed: 18s, execs: 5244971 (410695/sec), new interesting: 352 (total: 356)
-fuzz: elapsed: 21s, execs: 6406415 (387163/sec), new interesting: 355 (total: 359)
-fuzz: elapsed: 24s, execs: 7402008 (331801/sec), new interesting: 365 (total: 369)
-fuzz: elapsed: 27s, execs: 8414963 (337461/sec), new interesting: 371 (total: 375)
-fuzz: elapsed: 30s, execs: 9388624 (324726/sec), new interesting: 377 (total: 381)
-fuzz: elapsed: 31s, execs: 9388624 (0/sec), new interesting: 377 (total: 381)
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefFileFuzzSeeds' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.367s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefChain$' -fuzztime=15s -count=1 -timeout=120s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/1 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 1/1 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 273953 (91024/sec), new interesting: 168 (total: 169)
+fuzz: elapsed: 6s, execs: 1119980 (281565/sec), new interesting: 287 (total: 288)
+fuzz: elapsed: 9s, execs: 2193050 (359253/sec), new interesting: 344 (total: 345)
+fuzz: elapsed: 12s, execs: 3173257 (326823/sec), new interesting: 367 (total: 368)
+fuzz: elapsed: 15s, execs: 4329689 (385360/sec), new interesting: 378 (total: 379)
+fuzz: elapsed: 16s, execs: 4329689 (0/sec), new interesting: 378 (total: 379)
 PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	31.734s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	24.813s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzLocateStartXRef$' -fuzztime=15s -count=1 -timeout=120s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/2 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 2/2 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 454382 (151393/sec), new interesting: 33 (total: 35)
+fuzz: elapsed: 6s, execs: 1624062 (389869/sec), new interesting: 68 (total: 70)
+fuzz: elapsed: 9s, execs: 2766357 (380737/sec), new interesting: 80 (total: 82)
+fuzz: elapsed: 12s, execs: 4003684 (412535/sec), new interesting: 88 (total: 90)
+fuzz: elapsed: 15s, execs: 5206966 (401126/sec), new interesting: 94 (total: 96)
+fuzz: elapsed: 16s, execs: 5206966 (0/sec), new interesting: 94 (total: 96)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.766s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.833s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.630s
 
 ===== exit 0 =====
