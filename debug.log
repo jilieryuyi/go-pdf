@@ -5,16 +5,12 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Updating cdd63bf..bfc8583
+From https://github.com/jilieryuyi/go-pdf
+   c6865d2..c0c0f3f  main       -> origin/main
+Updating c6865d2..c0c0f3f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  2 +-
- internal/syntax/xref_file_test.go | 12 ++++++++++++
- 2 files changed, 13 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRefRequiresEOFMarkerBoundary$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.123s
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -25,11 +21,7 @@ Your branch is up to date with 'origin/main'.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_file_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRef(RequiresEOFMarkerBoundary|FallsBackWhenLaterEOFBoundaryIsMalformed)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.120s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefRejectsShortTailBoundaryRead|TestLocateStartXRefRejectsShortReaderAt|TestParseXRefAtRejectsShortReaderAt|TestParseHybridXRefRejectsShortSupplementRead)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.537s
 
 ===== exit 0 =====
