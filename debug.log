@@ -26,22 +26,22 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	2.044s
+ok  	github.com/jilieryuyi/go-pdf	0.497s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.958s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.455s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	2.053s
-ok  	github.com/jilieryuyi/go-pdf/display	1.629s
-ok  	github.com/jilieryuyi/go-pdf/geometry	1.601s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.535s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	1.739s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	1.515s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.973s
+ok  	github.com/jilieryuyi/go-pdf	1.017s
+ok  	github.com/jilieryuyi/go-pdf/display	0.503s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.483s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.542s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.524s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.448s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.858s
 
 ===== exit 0 =====
