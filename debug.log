@@ -6,19 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   aae024a..1aaef50  main       -> origin/main
-Updating aae024a..1aaef50
+   3ca79bc..5dd3975  main       -> origin/main
+Updating 3ca79bc..5dd3975
 Fast-forward
- docs/ARCHITECTURE.md         |  4 +++-
- docs/DEVELOPMENT_PLAN.md     |  7 +++++++
- internal/syntax/parser.go    |  2 +-
- internal/syntax/xref_test.go | 18 ++++++++++++++++++
- 4 files changed, 29 insertions(+), 2 deletions(-)
+ docs/ARCHITECTURE.md           |  3 +++
+ docs/DEVELOPMENT_PLAN.md       | 11 ++++++++++-
+ internal/syntax/object.go      |  4 ++++
+ internal/syntax/parser.go      | 12 ++++++++++++
+ internal/syntax/resolver.go    |  3 ++-
+ internal/syntax/stream_test.go | 21 +++++++++++++++++++++
+ 6 files changed, 52 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.509s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.678s
 
 ===== exit 0 =====
 
@@ -27,17 +29,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.509s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	9.227s
+ok  	github.com/jilieryuyi/go-pdf	9.290s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.352s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.402s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefStreamPredictorIgnoresNestedArrayDictionary|TestParseXRefStreamRejectsFractionalPredictorRoundedToOne' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.428s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseStreamRejectsFractionalLengthRoundedToInteger|TestObjectResolverRejectsFractionalIndirectLengthRoundedToInteger' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.702s
 
 ===== exit 0 =====
