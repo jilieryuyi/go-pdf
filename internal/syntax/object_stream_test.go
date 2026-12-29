@@ -821,3 +821,22 @@ func TestObjectStreamHeaderRejectsMalformedMemberMetadata(t *testing.T) {
 		})
 	}
 }
+
+// A compressed member occupies the complete byte range up to the next
+// member (or the end of the decoded object stream). A valid object prefix
+// must not hide a second object or arbitrary trailing syntax in that range.
+func TestObjectStreamMemberRejectsTrailingObjectToken(t *testing.T) {
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(1),
+			"First": Number(4),
+		},
+		Data: []byte("5 0 42 99"),
+	}
+
+	_, err := parseObjectStream(stream, 5, 0, ObjectStreamOptions{})
+	if err == nil || !strings.Contains(err.Error(), "unexpected trailing token") {
+		t.Fatalf("parse compressed member error = %v, want trailing-token rejection", err)
+	}
+}
