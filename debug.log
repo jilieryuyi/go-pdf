@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   207e597..fa67ac7  main       -> origin/main
-Updating 207e597..fa67ac7
+   2b8eeaa..68cdbc3  main       -> origin/main
+Updating 2b8eeaa..68cdbc3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md     |  2 +-
- internal/syntax/xref_test.go | 15 ++++++++++-----
- 2 files changed, 11 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          |  9 ++++++++-
+ internal/syntax/xref_file.go      | 13 ++++++-------
+ internal/syntax/xref_file_test.go | 20 ++++++++++++++++++++
+ 3 files changed, 34 insertions(+), 8 deletions(-)
 
 ===== exit 0 =====
 
@@ -24,16 +25,24 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.602s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.940s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.458s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.642s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRef(Stream|Table)RejectsOutOfRangeFreeListPointers' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.324s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_file.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_file_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefChain(RejectsSizeGrowthAfterIntermediateShrink|RejectsShrinkingSizeFromXRefStream)' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.291s
 
 ===== exit 0 =====
