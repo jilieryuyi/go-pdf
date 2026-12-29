@@ -10,7 +10,7 @@ import (
 )
 
 type shortReadAt struct {
-	data []byte
+	data   []byte
 	offset int64
 }
 
@@ -28,8 +28,12 @@ func TestLocateStartXRef(t *testing.T) {
 	body := append(prefix, []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")...)
 	body = append(body, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefOffset))...)
 	got, err := LocateStartXRef(bytes.NewReader(body), int64(len(body)), 1024)
-	if err != nil { t.Fatal(err) }
-	if got != uint64(xrefOffset) { t.Fatalf("startxref = %d, want %d", got, xrefOffset) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != uint64(xrefOffset) {
+		t.Fatalf("startxref = %d, want %d", got, xrefOffset)
+	}
 }
 
 func TestLocateStartXRefChecksTailWindowPrefix(t *testing.T) {
@@ -138,10 +142,16 @@ func TestParseXRefAtAndPrevChain(t *testing.T) {
 	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", newOffset))...)
 	reader := bytes.NewReader(data)
 	start, err := LocateStartXRef(reader, int64(len(data)), 1024)
-	if err != nil { t.Fatal(err) }
-	if start != uint64(newOffset) { t.Fatalf("startxref = %d, want %d", start, newOffset) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if start != uint64(newOffset) {
+		t.Fatalf("startxref = %d, want %d", start, newOffset)
+	}
 	got, err := ParseXRefFile(reader, int64(len(data)), XRefFileOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if e := got.Entries[1]; e.Offset != 29 || e.Generation != 1 {
 		t.Fatalf("new revision did not override old entry: %#v", e)
 	}
@@ -151,7 +161,9 @@ func TestParseXRefAtAndPrevChain(t *testing.T) {
 	if _, ok := got.Trailer["Root"].(Reference); !ok {
 		t.Fatalf("older Root key not inherited: %#v", got.Trailer["Root"])
 	}
-	if got.Offset != newOffset { t.Fatalf("merged offset = %d, want %d", got.Offset, newOffset) }
+	if got.Offset != newOffset {
+		t.Fatalf("merged offset = %d, want %d", got.Offset, newOffset)
+	}
 }
 
 func TestParseXRefAtRejectsOffsetsBeforeSectionStart(t *testing.T) {
@@ -300,7 +312,6 @@ func TestParseXRefChainEnforcesAggregateEntryBudget(t *testing.T) {
 	}
 }
 
-
 func TestParseHybridXRefAddsCompressedEntries(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	classicOffset := len(prefix)
@@ -364,7 +375,6 @@ func TestParseHybridXRefRejectsInvalidOffset(t *testing.T) {
 	}
 }
 
-
 func TestParseHybridXRefRequiresDirectStreamSupplement(t *testing.T) {
 	prefix := []byte("xref\n0 1\n0000000000 65535 f\n")
 	placeholder := "trailer << /Size 1 /XRefStm 0000000000 >>\n"
@@ -378,7 +388,6 @@ func TestParseHybridXRefRequiresDirectStreamSupplement(t *testing.T) {
 		t.Fatal("expected non-stream /XRefStm target to be rejected")
 	}
 }
-
 
 func TestParseHybridXRefRejectsMismatchedSize(t *testing.T) {
 	prefix := []byte("xref\n0 1\n0000000000 65535 f\n")
@@ -429,7 +438,7 @@ func TestParseXRefChainAppliesAggregateBudgetBeforeReadingSectionEntries(t *test
 	// parser attempts to read the missing second record.
 	data := []byte("xref\n0 2\n0000000000 65535 f\n")
 	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{
-		Table: XRefOptions{MaxEntries: 100},
+		Table:           XRefOptions{MaxEntries: 100},
 		MaxTotalEntries: 1,
 	})
 	if !errors.Is(err, ErrResourceLimit) {
@@ -494,7 +503,6 @@ func TestParseHybridXRefClassicEntryTakesPrecedenceOverSupplement(t *testing.T) 
 	}
 }
 
-
 func TestParseXRefTrailerOffsetsRejectUnsafeFloat64Integers(t *testing.T) {
 	const unsafe = "9007199254740993" // rounds to 2^53 when parsed as float64
 
@@ -515,7 +523,7 @@ func TestParseXRefTrailerOffsetsRejectUnsafeFloat64Integers(t *testing.T) {
 
 func TestParseXRefTrailerOffsetRejectsFractionAndNegative(t *testing.T) {
 	for _, tc := range []struct {
-		name string
+		name  string
 		value string
 	}{
 		{name: "fraction", value: "1.5"},
@@ -533,7 +541,6 @@ func TestParseXRefTrailerOffsetRejectsFractionAndNegative(t *testing.T) {
 		})
 	}
 }
-
 
 func TestParseXRefChainNewerFreeEntryAndTrailerOverrideOlderRevision(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
@@ -557,7 +564,6 @@ func TestParseXRefChainNewerFreeEntryAndTrailerOverrideOlderRevision(t *testing.
 		t.Fatalf("effective /Root = %#v; want newest revision reference 2 0 R", got.Trailer["Root"])
 	}
 }
-
 
 func TestParseXRefChainRejectsShrinkingSizeFromXRefStream(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
@@ -611,10 +617,9 @@ func TestParseXRefChainFollowsPrevFromXRefStream(t *testing.T) {
 	}
 }
 
-
 func TestClassicXRefRequiresReservedObjectZero(t *testing.T) {
 	for _, tc := range []struct {
-		name string
+		name  string
 		entry string
 	}{
 		{name: "in-use", entry: "0000000000 00000 n"},
@@ -631,7 +636,7 @@ func TestClassicXRefRequiresReservedObjectZero(t *testing.T) {
 
 func TestXRefStreamRequiresReservedObjectZero(t *testing.T) {
 	for _, tc := range []struct {
-		name string
+		name   string
 		record []byte
 	}{
 		{name: "in-use", record: []byte{1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0}},
@@ -648,7 +653,6 @@ func TestXRefStreamRequiresReservedObjectZero(t *testing.T) {
 	}
 }
 
-
 func TestValidateXRefFreeList(t *testing.T) {
 	valid := map[uint32]XRefEntry{
 		0: {Kind: XRefFree, Offset: 1, Generation: ^uint16(0)},
@@ -661,9 +665,9 @@ func TestValidateXRefFreeList(t *testing.T) {
 	}
 
 	cases := []struct {
-		name string
+		name    string
 		entries map[uint32]XRefEntry
-		want string
+		want    string
 	}{
 		{name: "missing target", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: 4, Generation: ^uint16(0)}}, want: "has no cross-reference entry"},
 		{name: "in-use target", entries: map[uint32]XRefEntry{0: {Kind: XRefFree, Offset: 4, Generation: ^uint16(0)}, 4: {Kind: XRefInUse}}, want: "non-free entry"},
@@ -678,7 +682,6 @@ func TestValidateXRefFreeList(t *testing.T) {
 		})
 	}
 }
-
 
 func TestParseXRefAtRejectsObjectOffsetsOutsideFile(t *testing.T) {
 	t.Run("classic table", func(t *testing.T) {
@@ -733,7 +736,6 @@ func TestParseXRefChainPreservesIntermediateFreeTombstone(t *testing.T) {
 	}
 }
 
-
 func TestParseHybridXRefSupplementOverridesOlderFreeTombstone(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
@@ -774,7 +776,6 @@ func TestParseHybridXRefSupplementOverridesOlderFreeTombstone(t *testing.T) {
 	}
 }
 
-
 func TestParseHybridXRefRejectsSupplementOffsetOutsideFile(t *testing.T) {
 	classic := "xref\n0 1\n0000000000 65535 f\n"
 	placeholder := "trailer << /Size 3 /XRefStm 0000000000 >>\n"
@@ -807,13 +808,12 @@ func TestLocateStartXRefChecksEntireLinePrefixOutsideTailWindow(t *testing.T) {
 	}
 }
 
-
 func TestParseXRefChainRequiresSizeInEveryRevision(t *testing.T) {
 	for _, tc := range []struct {
-		name          string
-		olderHasSize  bool
-		newerHasSize  bool
-		wantRevision  string
+		name         string
+		olderHasSize bool
+		newerHasSize bool
+		wantRevision string
 	}{
 		{name: "newest revision missing Size", olderHasSize: true, newerHasSize: false, wantRevision: "newest"},
 		{name: "older revision missing Size", olderHasSize: false, newerHasSize: true, wantRevision: "older"},
@@ -899,7 +899,7 @@ func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T
 	supplement = append(supplement, []byte("\nendstream\nendobj")...)
 	size := int64(supplementOffset) + int64(len(supplement))
 	reader := sparseXRefReaderAt{
-		0: classic,
+		0:                       classic,
 		int64(supplementOffset): supplement,
 	}
 	got, err := ParseXRefAt(reader, size, 0, XRefFileOptions{})

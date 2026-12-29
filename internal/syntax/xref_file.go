@@ -11,10 +11,10 @@ import (
 // XRefFileOptions bounds file-tail discovery, individual xref sections and
 // revision-chain traversal.
 type XRefFileOptions struct {
-	Table       XRefOptions
-	MaxTailBytes int64
+	Table           XRefOptions
+	MaxTailBytes    int64
 	MaxSectionBytes int64
-	MaxRevisions int
+	MaxRevisions    int
 	MaxTotalEntries int
 }
 
@@ -70,7 +70,7 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 		maxTailBytes = size
 	}
 	if maxTailBytes > int64(^uint(0)>>1) {
-		maxTailBytes = int64(^uint(0)>>1)
+		maxTailBytes = int64(^uint(0) >> 1)
 	}
 	start := size - maxTailBytes
 	buf := make([]byte, int(maxTailBytes))
@@ -78,7 +78,9 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	if err != nil && err != io.EOF {
 		return 0, fmt.Errorf("read PDF tail: %w", err)
 	}
-	if n < len(buf) { return 0, io.ErrUnexpectedEOF }
+	if n < len(buf) {
+		return 0, io.ErrUnexpectedEOF
+	}
 	buf = buf[:n]
 	marker := []byte("startxref")
 	searchEnd := len(buf)
@@ -126,9 +128,13 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 			candidateErr = fmt.Errorf("startxref keyword must be followed by whitespace")
 			continue
 		}
-		for pos < len(buf) && isPDFWhitespace(buf[pos]) { pos++ }
+		for pos < len(buf) && isPDFWhitespace(buf[pos]) {
+			pos++
+		}
 		numStart := pos
-		for pos < len(buf) && buf[pos] >= '0' && buf[pos] <= '9' { pos++ }
+		for pos < len(buf) && buf[pos] >= '0' && buf[pos] <= '9' {
+			pos++
+		}
 		if numStart == pos {
 			candidateErr = fmt.Errorf("startxref has no decimal offset")
 			continue
@@ -168,20 +174,34 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	if src == nil || size <= 0 || offset >= uint64(size) || offset > math.MaxInt64 {
 		return XRefTable{}, fmt.Errorf("invalid xref source offset")
 	}
-	if opts.MaxSectionBytes <= 0 { opts.MaxSectionBytes = 16 << 20 }
-	if opts.MaxSectionBytes > int64(^uint(0)>>1) { opts.MaxSectionBytes = int64(^uint(0)>>1) }
-	if offset > uint64(^uint(0)>>1) { return XRefTable{}, fmt.Errorf("xref offset exceeds platform integer range") }
+	if opts.MaxSectionBytes <= 0 {
+		opts.MaxSectionBytes = 16 << 20
+	}
+	if opts.MaxSectionBytes > int64(^uint(0)>>1) {
+		opts.MaxSectionBytes = int64(^uint(0) >> 1)
+	}
+	if offset > uint64(^uint(0)>>1) {
+		return XRefTable{}, fmt.Errorf("xref offset exceeds platform integer range")
+	}
 	remaining := size - int64(offset)
 	readSize := opts.MaxSectionBytes
-	if remaining < readSize { readSize = remaining }
+	if remaining < readSize {
+		readSize = remaining
+	}
 	buf := make([]byte, int(readSize))
 	n, err := src.ReadAt(buf, int64(offset))
-	if err != nil && err != io.EOF { return XRefTable{}, fmt.Errorf("read xref section: %w", err) }
-	if n < len(buf) { return XRefTable{}, io.ErrUnexpectedEOF }
+	if err != nil && err != io.EOF {
+		return XRefTable{}, fmt.Errorf("read xref section: %w", err)
+	}
+	if n < len(buf) {
+		return XRefTable{}, io.ErrUnexpectedEOF
+	}
 	buf = buf[:n]
 	lexer := NewLexer(buf, opts.Table.Parser.Lexer)
 	first, firstErr := lexer.Next()
-	if firstErr != nil { return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, firstErr) }
+	if firstErr != nil {
+		return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, firstErr)
+	}
 	var table XRefTable
 	if first.Kind == TokenKeyword && string(first.Raw) == "xref" {
 		table, err = ParseXRefTable(buf, opts.Table)
@@ -287,8 +307,12 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 // ParseXRefChain follows classic trailer /Prev links from newest to oldest.
 // Newer entries and trailer keys take precedence over older revisions.
 func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFileOptions) (XRefTable, error) {
-	if opts.MaxRevisions <= 0 { opts.MaxRevisions = 64 }
-	if opts.MaxTotalEntries <= 0 { opts.MaxTotalEntries = 2_000_000 }
+	if opts.MaxRevisions <= 0 {
+		opts.MaxRevisions = 64
+	}
+	if opts.MaxTotalEntries <= 0 {
+		opts.MaxTotalEntries = 2_000_000
+	}
 	// A revision cannot contribute more entries than the entire chain is
 	// allowed to retain. Push the aggregate ceiling into each section parser
 	// so oversized sections are rejected before their entry maps are built.
@@ -304,10 +328,14 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		if revision >= opts.MaxRevisions {
 			return XRefTable{}, fmt.Errorf("%w: xref revision chain exceeds limit %d", ErrResourceLimit, opts.MaxRevisions)
 		}
-		if seen[current] { return XRefTable{}, fmt.Errorf("xref /Prev cycle at offset %d", current) }
+		if seen[current] {
+			return XRefTable{}, fmt.Errorf("xref /Prev cycle at offset %d", current)
+		}
 		seen[current] = true
 		table, err := ParseXRefAt(src, size, current, opts)
-		if err != nil { return XRefTable{}, err }
+		if err != nil {
+			return XRefTable{}, err
+		}
 		// /Size is the object-number namespace boundary for each revision.
 		// Incremental updates may grow it, but an older revision must never
 		// advertise a larger namespace than the newer revision that supersedes it.
@@ -342,14 +370,22 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 			}
 		}
 		for key, value := range table.Trailer {
-			if _, exists := merged.Trailer[key]; !exists { merged.Trailer[key] = value }
+			if _, exists := merged.Trailer[key]; !exists {
+				merged.Trailer[key] = value
+			}
 		}
-		if merged.TrailerIntegerTokens == nil { merged.TrailerIntegerTokens = make(map[string]Token) }
+		if merged.TrailerIntegerTokens == nil {
+			merged.TrailerIntegerTokens = make(map[string]Token)
+		}
 		for key, token := range table.TrailerIntegerTokens {
-			if _, exists := merged.TrailerIntegerTokens[key]; !exists { merged.TrailerIntegerTokens[key] = token }
+			if _, exists := merged.TrailerIntegerTokens[key]; !exists {
+				merged.TrailerIntegerTokens[key] = token
+			}
 		}
 		prev, exists := table.Trailer["Prev"]
-		if !exists { break }
+		if !exists {
+			break
+		}
 		token, tokenOK := table.TrailerIntegerTokens["Prev"]
 		previousOffset, tokenErr := parseXRefUint64Token(token)
 		if _, ok := prev.(Number); !ok || !tokenOK || tokenErr != nil {
@@ -423,21 +459,28 @@ func validateXRefEntryFileOffsets(entries map[uint32]XRefEntry, size int64) erro
 
 // isPDFWhitespace implements the six PDF whitespace bytes.
 func isPDFWhitespace(b byte) bool {
-	switch b { case 0, 9, 10, 12, 13, 32: return true }
+	switch b {
+	case 0, 9, 10, 12, 13, 32:
+		return true
+	}
 	return false
 }
 
 // isPDFDelimiter implements the PDF delimiter characters.
 func isPDFDelimiter(b byte) bool {
-	switch b { case '(', ')', '<', '>', '[', ']', '{', '}', '/', '%': return true }
+	switch b {
+	case '(', ')', '<', '>', '[', ']', '{', '}', '/', '%':
+		return true
+	}
 	return false
 }
-
 
 // ParseXRefFile locates startxref and parses the complete classic XRef revision
 // chain using bounded ReaderAt windows.
 func ParseXRefFile(src io.ReaderAt, size int64, opts XRefFileOptions) (XRefTable, error) {
 	start, err := LocateStartXRef(src, size, opts.MaxTailBytes)
-	if err != nil { return XRefTable{}, err }
+	if err != nil {
+		return XRefTable{}, err
+	}
 	return ParseXRefChain(src, size, start, opts)
 }
