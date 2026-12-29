@@ -1080,3 +1080,33 @@ func TestParseHybridXRefPropagatesSupplementReadError(t *testing.T) {
 		t.Fatalf("hybrid supplement read error = %v, want injected reader error", err)
 	}
 }
+
+func TestParseXRefFilePropagatesSectionReadError(t *testing.T) {
+	prefix := []byte("%PDF-1.7\\n")
+	xrefOffset := len(prefix)
+	section := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n")
+	data := append(append([]byte(nil), prefix...), section...)
+	data = append(data, []byte(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", xrefOffset))...)
+
+	reader := failingReadAt{data: data, offset: int64(xrefOffset), err: errInjectedXRefRead}
+	_, err := ParseXRefFile(reader, int64(len(data)), XRefFileOptions{})
+	if !errors.Is(err, errInjectedXRefRead) {
+		t.Fatalf("ParseXRefFile section read error = %v, want injected reader error", err)
+	}
+}
+
+func TestParseXRefChainPropagatesPrevReadError(t *testing.T) {
+	prefix := []byte("%PDF-1.7\\n")
+	previousOffset := len(prefix)
+	previous := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n")
+	data := append(append([]byte(nil), prefix...), previous...)
+	newestOffset := len(data)
+	newest := []byte(fmt.Sprintf("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 /Prev %d >>\\n", previousOffset))
+	data = append(data, newest...)
+
+	reader := failingReadAt{data: data, offset: int64(previousOffset), err: errInjectedXRefRead}
+	_, err := ParseXRefChain(reader, int64(len(data)), uint64(newestOffset), XRefFileOptions{})
+	if !errors.Is(err, errInjectedXRefRead) {
+		t.Fatalf("previous revision read error = %v, want injected reader error", err)
+	}
+}
