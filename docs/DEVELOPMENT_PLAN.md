@@ -1,3 +1,10 @@
+### 543. Accept single-entry object-stream filter arrays
+
+- Accept /Filter [/FlateDecode] as the one-filter array form while continuing to reject multiple filters.
+- Accept a matching one-entry /DecodeParms array and validate its sole dictionary or null entry.
+- Add regressions for successful decoding, multiple-filter rejection, and mismatched parameter-array length.
+- Status: implementation and regression tests committed directly to main; targeted Go runtime verification pending.
+
 ### 542. Reject trailing tokens inside compressed object-stream members
 
 - Add a regression where a requested member contains one valid PDF object followed by another object token within the same member range.
