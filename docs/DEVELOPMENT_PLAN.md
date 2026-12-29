@@ -42817,4 +42817,4 @@ and accepted values on LZW streams.
 - Reject marker-prefix matches such as `%%EOFjunk` and `%%EOF%` instead of accepting them as a valid terminal marker.
 - Preserve valid end-of-file and whitespace-terminated markers, as well as fallback to an earlier valid `startxref` candidate when a later candidate is malformed.
 - Add regression cases for exact end-of-file, newline, PDF whitespace, token text, and delimiter boundaries.
-- Status: implementation and five boundary regressions committed directly to main; Go 1.26.5 targeted test passed. Added an explicit fallback regression for an earlier valid candidate after a later malformed EOF boundary; its verification is pending.
+- Status: implementation, five boundary regressions, and the explicit fallback regression committed directly to main; Go 1.26.5 targeted tests for both boundary validation and malformed-candidate fallback passed.
