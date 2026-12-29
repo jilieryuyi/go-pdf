@@ -453,6 +453,11 @@ func TestParseXRefStreamRejectsFractionalPredictorRoundedToOne(t *testing.T) {
 		wantErr   bool
 	}{
 		{name: "integer one", predictor: "1", wantErr: false},
+		{name: "positive integer one", predictor: "+1", wantErr: false},
+		{name: "zero", predictor: "0", wantErr: true},
+		{name: "unsupported integer", predictor: "2", wantErr: true},
+		{name: "negative integer", predictor: "-1", wantErr: true},
+		{name: "integral decimal notation", predictor: "1.0", wantErr: true},
 		{name: "fraction rounds to one", predictor: "1.00000000000000001", wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
