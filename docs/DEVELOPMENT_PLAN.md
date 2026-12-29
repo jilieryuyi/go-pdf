@@ -42856,3 +42856,11 @@ and accepted values on LZW streams.
 - Verify malformed sign combinations, bare signs, signed negatives, fractional values, uint32 overflow, and uint64 overflow remain rejected by exact unsigned-token parsing.
 - Keep the parsing implementation unchanged unless the boundary tests expose a defect.
 - Status: regression tests and development-plan entry committed directly to main; Go runtime verification pending.
+
+### 522. Validate XRef Stream /DecodeParms /Predictor from its original token
+
+- Preserve the original numeric token for direct values in one-level nested stream dictionaries, including /DecodeParms /Predictor.
+- Require the supported XRef stream Predictor value to be the exact integer token 1; reject decimal values that round to 1 in the float64-backed Number representation.
+- Keep valid integer /Predictor 1 behavior and existing filter/parameter pairing checks.
+- Add a regression for /Predictor 1.00000000000000001 alongside the valid integer case.
+- Status: implementation and regression test committed directly to main; runtime verification pending.

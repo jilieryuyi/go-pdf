@@ -56,5 +56,8 @@ type Stream struct {
 	IntegerTokens map[string]Token
 	// ArrayIntegerTokens retains original direct-element tokens for top-level dictionary arrays.
 	ArrayIntegerTokens map[string][]Token
+	// NestedIntegerTokens retains numeric tokens in one-level nested dictionaries,
+	// keyed by their top-level and nested dictionary names.
+	NestedIntegerTokens map[string]Token
 }
 func (Stream) isPDFObject() {}

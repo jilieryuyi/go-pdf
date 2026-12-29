@@ -3049,3 +3049,13 @@ represent unsigned integer values accept that sign while still parsing the
 original token bytes directly, without float64 conversion. A plus sign does
 not make an empty or otherwise malformed token valid, and negative values,
 fractions, and values outside the field's unsigned range remain rejected.
+
+### Exact XRef Stream Predictor integer
+
+XRef stream decoding currently supports only Predictor 1. The nested
+/DecodeParms /Predictor value is validated from its original numeric token,
+not only its float64-backed Number representation. Decimal values such as
+1.00000000000000001 must not round to 1 and be accepted as an integer
+predictor setting. The parser retains direct numeric tokens in one-level
+nested stream dictionaries so format-specific validation can preserve this
+lexical distinction.

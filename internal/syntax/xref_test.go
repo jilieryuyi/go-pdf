@@ -445,3 +445,36 @@ func TestParseClassicXRefSubsectionIntegersUseExactDecimalValues(t *testing.T) {
 		})
 	}
 }
+
+func TestParseXRefStreamRejectsFractionalPredictorRoundedToOne(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		predictor string
+		wantErr   bool
+	}{
+		{name: "integer one", predictor: "1", wantErr: false},
+		{name: "fraction rounds to one", predictor: "1.00000000000000001", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var compressed bytes.Buffer
+			writer := zlib.NewWriter(&compressed)
+			if _, err := writer.Write([]byte{0, 0, 0, 0, 0, 255, 255}); err != nil {
+				t.Fatal(err)
+			}
+			if err := writer.Close(); err != nil {
+				t.Fatal(err)
+			}
+			encoded := compressed.Bytes()
+			src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode /DecodeParms << /Predictor %s >> >> stream\n", len(encoded), tc.predictor))
+			src = append(src, encoded...)
+			src = append(src, []byte("\nendstream endobj")...)
+			_, err := ParseXRefStream(src, XRefOptions{})
+			if tc.wantErr && (err == nil || !strings.Contains(err.Error(), "integer 1")) {
+				t.Fatalf("ParseXRefStream error = %v, want exact integer Predictor rejection", err)
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("ParseXRefStream rejected integer Predictor 1: %v", err)
+			}
+		})
+	}
+}

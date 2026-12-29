@@ -267,8 +267,10 @@ func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
 		}
 		if predictor, exists := dict["Predictor"]; exists {
 			number, ok := predictor.(Number)
-			if !ok || number != 1 {
-				return nil, fmt.Errorf("xref stream predictors other than 1 are unsupported")
+			token, tokenOK := stream.NestedIntegerTokens["DecodeParms.Predictor"]
+			exact, exactOK := exactUnsignedIntegerToken(token, 1)
+			if !ok || !tokenOK || !exactOK || number != 1 || exact != 1 {
+				return nil, fmt.Errorf("xref stream predictors other than integer 1 are unsupported")
 			}
 		}
 	}

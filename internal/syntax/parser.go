@@ -26,6 +26,8 @@ type Parser struct {
 	topLevelIntegerTokens map[string]Token
 	topLevelArrayTokens map[string][]Token
 	topLevelArrayKey string
+	nestedIntegerTokens map[string]Token
+	dictionaryPath []string
 }
 
 func NewParser(data []byte, opts ParserOptions) *Parser {
@@ -105,10 +107,18 @@ func (p *Parser) parse(depth int) (Object,error) {
 			if _,exists:=out[name]; exists{return nil,fmt.Errorf("duplicate dictionary key %q at byte %d",name,key.Offset)}
 			valueToken,e:=p.peek(0); if e!=nil{return nil,e}
 			if depth == 0 && valueToken.Kind == TokenArrayStart { p.topLevelArrayKey = name }
-			value,e:=p.parse(depth+1); if depth == 0 { p.topLevelArrayKey = "" }; if e!=nil{return nil,e}
+			p.dictionaryPath = append(p.dictionaryPath, name)
+			value,e:=p.parse(depth+1)
+			p.dictionaryPath = p.dictionaryPath[:len(p.dictionaryPath)-1]
+			if depth == 0 { p.topLevelArrayKey = "" }
+			if e!=nil{return nil,e}
 			if depth==0 && isIntegerToken(valueToken) {
 				if p.topLevelIntegerTokens == nil { p.topLevelIntegerTokens = make(map[string]Token) }
 				p.topLevelIntegerTokens[name] = valueToken
+			}
+			if depth > 0 && len(p.dictionaryPath) == 1 && valueToken.Kind == TokenNumber {
+				if p.nestedIntegerTokens == nil { p.nestedIntegerTokens = make(map[string]Token) }
+				p.nestedIntegerTokens[p.dictionaryPath[0]+"."+name] = valueToken
 			}
 			out[name]=value
 		}
@@ -264,7 +274,7 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 			return IndirectObject{}, fmt.Errorf("expected endstream at byte %d (declared stream length %d)", markerStart, length)
 		}
 		streamEnd := markerStart + len("endstream")
-		value = Stream{Dictionary:dict, Data:data[dataStart:dataEnd], DataOffset:dataStart, IntegerTokens:p.topLevelIntegerTokens, ArrayIntegerTokens:p.topLevelArrayTokens}
+		value = Stream{Dictionary:dict, Data:data[dataStart:dataEnd], DataOffset:dataStart, IntegerTokens:p.topLevelIntegerTokens, ArrayIntegerTokens:p.topLevelArrayTokens, NestedIntegerTokens:p.nestedIntegerTokens}
 		// Resume tokenization after the raw binary region.
 		p.lexer.pos = streamEnd
 		p.buf = nil
