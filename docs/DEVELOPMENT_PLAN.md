@@ -42964,3 +42964,13 @@ and accepted values on LZW streams.
 - Make ReaderAt return one byte together with a non-EOF I/O error during that backward prefix read, after the initial tail read succeeds.
 - Assert errors.Is preserves the original failure; keep production locator behavior unchanged.
 - Status: regression test committed directly to main; user-provided debug.log confirms the injected partial-read error is preserved (exit 0, 8.715s). The fixture was subsequently corrected to use actual PDF line endings; rerun the targeted test before final acceptance.
+
+
+### 536. Honor complete ReaderAt reads that also return an error
+
+- Cover the io.ReaderAt contract case where a requested buffer is filled completely while the same call also returns a non-nil error.
+- Verify bounded tail discovery, backward line-prefix validation, classic XRef section reads, and hybrid /XRefStm supplement reads consume the complete data rather than treating it as a short read failure.
+- Continue preserving non-EOF errors when the read is incomplete; incomplete reads with EOF or no error remain unexpected-EOF failures.
+- Update each bounded ReaderAt call site to evaluate the byte count before interpreting the accompanying error.
+- Status: regression tests and implementation committed directly to main; user-provided runtime verification pending.
+
