@@ -17,7 +17,7 @@
 - Accept /Filter [/FlateDecode] as the one-filter array form while continuing to reject multiple filters.
 - Accept a matching one-entry /DecodeParms array and validate its sole dictionary or null entry.
 - Add regressions for successful decoding, multiple-filter rejection, and mismatched parameter-array length.
-- Status: implementation and regression tests committed directly to main; targeted Go runtime verification pending.
+- Status: implementation and regression tests committed directly to main; user-provided go vet and complete internal/syntax package test passed, exercising the new regressions (see root debug.log).
 
 ### 542. Reject trailing tokens inside compressed object-stream members
 
