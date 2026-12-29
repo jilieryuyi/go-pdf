@@ -17,7 +17,7 @@
 - Keep PDF exponent notation outside the PDF number grammar, and reject numeric tokens that `strconv.ParseFloat` silently rounds from a non-zero decimal to zero.
 - Retain valid signed zero and the largest finite float64 value; reject overflow and positive/negative underflow before a token enters the PDF object model.
 - Add lexer regressions for overflow, underflow, the largest finite float64 decimal, and signed zero.
-- Status: implementation, regression tests, and documentation committed; local project tests remain unverified.
+- Status: implementation, regression tests, and documentation committed; Go 1.26.5 targeted lexer regression for overflow, positive/negative underflow, largest finite float64, and signed zero passed.
 
 ### 475. Keep direct stream length budget checks in integer space
 
