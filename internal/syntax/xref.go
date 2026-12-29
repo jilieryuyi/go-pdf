@@ -100,7 +100,9 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 		return XRefTable{}, fmt.Errorf("xref stream /W cannot be all zero")
 	}
 	size, ok := stream.Dictionary["Size"].(Number)
-	if !ok || size < 0 || math.Trunc(float64(size)) != float64(size) || size > math.MaxUint32 {
+	sizeToken, tokenOK := stream.IntegerTokens["Size"]
+	exactSize, exactOK := exactUnsignedIntegerToken(sizeToken, math.MaxUint32)
+	if !ok || !tokenOK || !exactOK || size < 0 || math.Trunc(float64(size)) != float64(size) || size > math.MaxUint32 || uint64(size) != exactSize {
 		return XRefTable{}, fmt.Errorf("invalid xref stream /Size")
 	}
 	index := []uint64{0, uint64(size)}

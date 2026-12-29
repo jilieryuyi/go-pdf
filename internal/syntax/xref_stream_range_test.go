@@ -44,3 +44,11 @@ func TestParseXRefStreamRejectsRoundedFractionalArrayIntegers(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), tt.want) { t.Fatalf("parse error = %v, want %q", err, tt.want) }
 	}) }
 }
+
+func TestParseXRefStreamRejectsRoundedFractionalSize(t *testing.T) {
+	src := []byte("4 0 obj << /Type /XRef /Size 1.00000000000000001 /W [1 0 0] /Length 0 >> stream\n\nendstream endobj")
+	_, err := ParseXRefStream(src, XRefOptions{})
+	if err == nil || !strings.Contains(err.Error(), "invalid xref stream /Size") {
+		t.Fatalf("parse error = %v, want invalid /Size", err)
+	}
+}

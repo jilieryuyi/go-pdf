@@ -42825,3 +42825,10 @@ and accepted values on LZW streams.
 - Validate every /W and explicit /Index element as an exact unsigned decimal integer before conversion; do not rely on float64 integrality checks that can accept fractional decimals rounded to an integer.
 - Add regressions for values such as 1.00000000000000001 in both arrays, which round to 1 in float64 but are not valid integer tokens.
 - Status: implementation and regression tests committed directly to main; Go 1.26 runtime verification pending.
+
+### 518. Validate XRef Stream /Size from its original integer token
+
+- Validate the required XRef Stream /Size using its original direct dictionary token and an exact unsigned 32-bit parse.
+- Reject fractional decimal values that float64 rounds to an integer, matching the exact-token guarantees already applied to /W and /Index.
+- Add a regression for /Size 1.00000000000000001.
+- Status: implementation and regression test committed directly to main; local Go 1.26 runtime verification pending.
