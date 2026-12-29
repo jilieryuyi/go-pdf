@@ -42870,3 +42870,10 @@ and accepted values on LZW streams.
 - Extend the Predictor regression matrix to cover ordinary integer 1, explicitly positive integer +1, zero, unsupported integer values, negative values, integral decimal notation, and a fractional decimal that rounds to 1 in float64.
 - Preserve the implementation from task #522; this task locks down the supported Predictor contract and exact-token behavior.
 - Status: expanded regression matrix committed directly to main; verified by the non-cached targeted Predictor boundary test recorded in the root `debug.log`.
+
+
+### 524. Scope nested stream numeric-token metadata to direct dictionary values
+
+- Limit nested integer-token capture to values directly contained by the immediate one-level nested dictionary; do not let dictionaries reached through arrays or deeper dictionaries overwrite metadata for direct values.
+- Add an XRef Stream regression where /DecodeParms /Predictor is integer 1 and an unrelated dictionary inside /DecodeParms /Other array contains /Predictor 2; the valid direct setting must remain accepted.
+- Status: parser fix, integration regression, architecture note, and development-plan entry committed directly to main; Go runtime verification pending.

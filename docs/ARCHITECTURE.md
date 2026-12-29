@@ -3058,4 +3058,6 @@ not only its float64-backed Number representation. Decimal values such as
 1.00000000000000001 must not round to 1 and be accepted as an integer
 predictor setting. The parser retains direct numeric tokens in one-level
 nested stream dictionaries so format-specific validation can preserve this
-lexical distinction.
+lexical distinction. Token capture is limited to values directly contained by
+the immediate nested dictionary; dictionaries reached through arrays or
+deeper nested dictionaries cannot overwrite a direct value's token metadata.

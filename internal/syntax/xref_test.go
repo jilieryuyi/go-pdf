@@ -446,6 +446,25 @@ func TestParseClassicXRefSubsectionIntegersUseExactDecimalValues(t *testing.T) {
 	}
 }
 
+
+func TestParseXRefStreamPredictorIgnoresNestedArrayDictionary(t *testing.T) {
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write([]byte{0, 0, 0, 0, 0, 255, 255}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	encoded := compressed.Bytes()
+	src := []byte(fmt.Sprintf("4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode /DecodeParms << /Predictor 1 /Other [<< /Predictor 2 >>] >> >> stream\\n", len(encoded)))
+	src = append(src, encoded...)
+	src = append(src, []byte("\\nendstream endobj")...)
+	if _, err := ParseXRefStream(src, XRefOptions{}); err != nil {
+		t.Fatalf("ParseXRefStream rejected direct Predictor 1 due to an unrelated nested dictionary: %v", err)
+	}
+}
+
 func TestParseXRefStreamRejectsFractionalPredictorRoundedToOne(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
