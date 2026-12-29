@@ -41,6 +41,54 @@ func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
 	}}
 }
 
+func TestObjectStreamDecodeParmsPredictorRequiresExactIntegerToken(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("5 0 42")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		name      string
+		predictor string
+		wantError bool
+	}{
+		{name: "integer", predictor: "1"},
+		{name: "fraction rounds to one", predictor: "1.00000000000000001", wantError: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(fmt.Sprintf(
+				"1 0 obj << /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /DecodeParms << /Predictor %s >> /Length %d >>\\nstream\\n%s\\nendstream endobj",
+				tc.predictor, encoded.Len(), encoded.Bytes(),
+			))
+			object, err := ParseIndirectObject(src, ParserOptions{})
+			if err != nil {
+				t.Fatalf("parse object stream: %v", err)
+			}
+			stream, ok := object.Value.(Stream)
+			if !ok {
+				t.Fatalf("parsed value type = %T, want Stream", object.Value)
+			}
+			decoded, err := decodeObjectStreamData(stream, 64)
+			if tc.wantError {
+				if err == nil || !strings.Contains(err.Error(), "exact integer 1") {
+					t.Fatalf("decode error = %v, want exact Predictor integer rejection", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("decode valid integer Predictor: %v", err)
+			}
+			if string(decoded) != "5 0 42" {
+				t.Fatalf("decoded object stream = %q, want %q", decoded, "5 0 42")
+			}
+		})
+	}
+}
+
 func TestObjectStreamMetadataRejectsFractionalIntegersRoundedToWhole(t *testing.T) {
 	cases := []struct{ name, n, first string }{
 		{name: "fractional N rounds to one", n: "1.00000000000000001", first: "4"},
