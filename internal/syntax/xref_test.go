@@ -111,11 +111,11 @@ func TestParseXRefStreamAcceptsSingleEntryFilterAndDecodeParmsArrays(t *testing.
 	}
 	encoded := compressed.Bytes()
 	src := []byte(fmt.Sprintf(
-		"1 0 obj << /Type /XRef /Size 1 /W [1 0 2] /Filter [/FlateDecode] /DecodeParms [ << /Predictor 1 >> ] /Length %d >> stream\\n",
+		"1 0 obj << /Type /XRef /Size 1 /W [1 0 2] /Filter [/FlateDecode] /DecodeParms [ << /Predictor 1 >> ] /Length %d >> stream\n",
 		len(encoded),
 	))
 	src = append(src, encoded...)
-	src = append(src, []byte("\\nendstream endobj")...)
+	src = append(src, []byte("\nendstream endobj")...)
 	got, err := ParseXRefStream(src, XRefOptions{})
 	if err != nil {
 		t.Fatalf("parse single-entry filter and DecodeParms arrays: %v", err)
@@ -139,7 +139,7 @@ func TestParseXRefStreamRejectsInvalidSingleFilterArrays(t *testing.T) {
 				params = " /DecodeParms " + tc.params
 			}
 			src := []byte(fmt.Sprintf(
-				"1 0 obj << /Type /XRef /Size 1 /W [1 0 2] /Filter %s%s /Length 0 >> stream\\n\\nendstream endobj",
+				"1 0 obj << /Type /XRef /Size 1 /W [1 0 2] /Filter %s%s /Length 0 >> stream\n\nendstream endobj",
 				tc.filter, params,
 			))
 			_, err := ParseXRefStream(src, XRefOptions{})
