@@ -42876,4 +42876,4 @@ and accepted values on LZW streams.
 
 - Limit nested integer-token capture to values directly contained by the immediate one-level nested dictionary; do not let dictionaries reached through arrays or deeper dictionaries overwrite metadata for direct values.
 - Add an XRef Stream regression where /DecodeParms /Predictor is integer 1 and an unrelated dictionary inside /DecodeParms /Other array contains /Predictor 2; the valid direct setting must remain accepted.
-- Status: parser fix, integration regression, architecture note, and development-plan entry committed directly to main; Go runtime verification pending.
+- Status: parser fix, integration regression, architecture note, and development-plan entry committed directly to main; verified by the non-cached targeted regression command recorded in the root `debug.log` (`TestParseXRefStreamPredictorIgnoresNestedArrayDictionary` and `TestParseXRefStreamRejectsFractionalPredictorRoundedToOne` both passed).
