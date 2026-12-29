@@ -42904,3 +42904,12 @@ and accepted values on LZW streams.
 - Continue rejecting bare signs, negative values, fractional spellings, and uint64 overflow.
 - Add direct locator regressions for valid positive offsets and malformed unsigned-integer boundaries.
 - Status: implementation and regression tests committed directly to main; targeted Go runtime verification pending.
+
+
+### 528. Distinguish startxref unsigned-token overflow from file-range rejection
+
+- Expand the startxref offset regression matrix to cover leading zeroes, repeated and mixed signs, signed fractions, and trailing token text.
+- Verify the exact uint64 maximum is parsed successfully as an unsigned token and rejected only by the subsequent file-size check.
+- Verify uint64 overflow is rejected by exact token parsing, before file-range validation.
+- Preserve the production parser behavior; this is a focused regression-hardening task for the recently added explicit-positive-sign support.
+- Status: regression coverage and development-plan entry committed directly to main; local Go runtime verification pending.
