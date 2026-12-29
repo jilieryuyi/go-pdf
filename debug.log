@@ -6,20 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   edd68c0..9aa7621  main       -> origin/main
-Updating edd68c0..9aa7621
+   0313476..6bf6cad  main       -> origin/main
+Updating 0313476..6bf6cad
 Fast-forward
- docs/ARCHITECTURE.md                  |  3 +++
- docs/DEVELOPMENT_PLAN.md              |  9 +++++++++
- internal/syntax/object_stream.go      | 21 +++++++++++++++++----
- internal/syntax/object_stream_test.go | 19 +++++++++++++++++++
- internal/syntax/parser.go             |  5 +++++
- 5 files changed, 53 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.405s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.354s
 
 ===== exit 0 =====
 
@@ -28,17 +24,21 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.405s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.376s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.560s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectStreamMetadataRejectsFractionalIntegersRoundedToWhole|TestValidateObjectStreamMetadataDefaultsZeroBudgets|TestObjectResolverReadsCompressedObjects' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.427s
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRef|TestParseHybridXRef' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.556s
 
 ===== exit 0 =====
