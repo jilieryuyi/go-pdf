@@ -360,6 +360,45 @@ func TestParseXRefStreamRejectsReservedObjectZeroAsObjectStream(t *testing.T) {
 	}
 }
 
+func TestXRefUnsignedIntegerTokenSignBoundaries(t *testing.T) {
+	tests := []struct {
+		name      string
+		raw       string
+		max       uint64
+		want      uint64
+		wantOK    bool
+		want32OK  bool
+		want64OK  bool
+	}{
+		{name: "plus zero", raw: "+0", max: uint64(^uint32(0)), want: 0, wantOK: true, want32OK: true, want64OK: true},
+		{name: "plus maximum uint32", raw: "+4294967295", max: uint64(^uint32(0)), want: uint64(^uint32(0)), wantOK: true, want32OK: true, want64OK: true},
+		{name: "plus exceeds uint32", raw: "+4294967296", max: uint64(^uint32(0)), want64OK: true},
+		{name: "bare plus", raw: "+", max: ^uint64(0)},
+		{name: "double plus", raw: "++1", max: ^uint64(0)},
+		{name: "plus negative", raw: "+-1", max: ^uint64(0)},
+		{name: "plus fraction", raw: "+1.0", max: ^uint64(0)},
+		{name: "negative zero", raw: "-0", max: ^uint64(0)},
+		{name: "uint64 overflow", raw: "+18446744073709551616", max: ^uint64(0)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			token := Token{Kind: TokenNumber, Raw: []byte(tc.raw)}
+			got, ok := exactUnsignedIntegerToken(token, tc.max)
+			if ok != tc.wantOK || (ok && got != tc.want) {
+				t.Fatalf("exactUnsignedIntegerToken(%q) = (%d, %v), want (%d, %v)", tc.raw, got, ok, tc.want, tc.wantOK)
+			}
+			_, err32 := parseXRefUint32Token(token)
+			_, err64 := parseXRefUint64Token(token)
+			if (err32 == nil) != tc.want32OK {
+				t.Fatalf("parseXRefUint32Token(%q) error = %v, want success %v", tc.raw, err32, tc.want32OK)
+			}
+			if (err64 == nil) != tc.want64OK {
+				t.Fatalf("parseXRefUint64Token(%q) error = %v, want success %v", tc.raw, err64, tc.want64OK)
+			}
+		})
+	}
+}
+
 func TestParseXRefAcceptsLeadingPlusOnUnsignedIntegerTokens(t *testing.T) {
 	t.Run("classic subsection and trailer size", func(t *testing.T) {
 		src := []byte("xref\n+0 +1\n0000000000 65535 f\ntrailer << /Size +1 >>")

@@ -42848,3 +42848,11 @@ and accepted values on LZW streams.
 - Keep fixed-width classic XRef entry offset fields strict to their existing decimal field syntax.
 - Add classic-table, XRef-stream, revision-chain, and hybrid-reference regressions.
 - Status: implementation, regression coverage, architecture note, and development-plan entry committed directly to main; Go runtime verification pending.
+
+
+### 521. Lock down unsigned XRef integer sign boundaries
+
+- Add direct token-level regressions for explicit positive signs at zero and the uint32 maximum.
+- Verify malformed sign combinations, bare signs, signed negatives, fractional values, uint32 overflow, and uint64 overflow remain rejected by exact unsigned-token parsing.
+- Keep the parsing implementation unchanged unless the boundary tests expose a defect.
+- Status: regression tests and development-plan entry committed directly to main; Go runtime verification pending.
