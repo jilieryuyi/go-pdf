@@ -1187,7 +1187,7 @@ func TestParseHybridXRefPreservesPartialSupplementReadError(t *testing.T) {
 }
 
 func TestLocateStartXRefPreservesPartialBackwardPrefixReadError(t *testing.T) {
-	data := []byte("        startxref\\n0\\n%%EOF\\n")
+	data := []byte("        startxref\n0\n%%EOF\n")
 	tailStart := int64(len("        "))
 	reader := partialFailingReadAt{data: data, offset: 0, err: errInjectedXRefRead}
 
