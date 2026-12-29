@@ -1,6 +1,7 @@
 ### 540. Reject compressed members whose object-stream container is no longer live
 
 - Cover type-2 XRef entries whose container is missing, free, compressed, or in-use at a nonzero generation.
+- Add an end-to-end incremental XRef-stream regression where a newer revision frees a container still referenced by an older compressed-member entry.
 - Require the container to be an ordinary in-use generation-zero object before reading or decoding it.
 - Status: regression coverage and architecture documentation committed directly to main; local Go runtime verification pending.
 
