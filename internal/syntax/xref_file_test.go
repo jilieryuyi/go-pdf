@@ -1185,3 +1185,15 @@ func TestParseHybridXRefPreservesPartialSupplementReadError(t *testing.T) {
 		t.Fatalf("hybrid /XRefStm partial read error = %v, want injected reader error", err)
 	}
 }
+
+func TestLocateStartXRefPreservesPartialBackwardPrefixReadError(t *testing.T) {
+	data := []byte("        startxref\\n0\\n%%EOF\\n")
+	tailStart := int64(len("        "))
+	reader := partialFailingReadAt{data: data, offset: 0, err: errInjectedXRefRead}
+
+	_, err := LocateStartXRef(reader, int64(len(data)), int64(len(data))-tailStart)
+	if !errors.Is(err, errInjectedXRefRead) {
+		t.Fatalf("LocateStartXRef partial backward prefix read error = %v, want injected reader error", err)
+	}
+}
+
