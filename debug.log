@@ -10,19 +10,19 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.766s
-ok  	github.com/jilieryuyi/go-pdf/display	0.437s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.613s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.418s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.456s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.613s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.696s
+ok  	github.com/jilieryuyi/go-pdf	0.369s
+ok  	github.com/jilieryuyi/go-pdf/display	0.162s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.140s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.546s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.181s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.522s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.306s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	0.442s
+ok  	github.com/jilieryuyi/go-pdf	0.423s
 
 ===== exit 0 =====
 
@@ -50,21 +50,6 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c git push origin main =====
-Everything up-to-date
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c git push --force =====
-Everything up-to-date
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c git push --force-with-lease =====
-Everything up-to-date
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c git push =====
 Everything up-to-date
 
 ===== exit 0 =====
