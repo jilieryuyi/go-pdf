@@ -14,33 +14,23 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	1.196s
-ok  	github.com/jilieryuyi/go-pdf/display	0.751s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.688s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.711s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.730s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.768s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.865s
+ok  	github.com/jilieryuyi/go-pdf	1.931s
+ok  	github.com/jilieryuyi/go-pdf/display	1.398s
+ok  	github.com/jilieryuyi/go-pdf/geometry	1.317s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.359s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	1.376s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	1.337s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.576s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	2.512s
+ok  	github.com/jilieryuyi/go-pdf	2.062s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.160s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go version =====
-go version go1.26.5 windows/amd64
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefStreamRejectsRoundedFractionalArrayIntegers|TestParseXRefStreamRejectsRoundedFractionalSize|TestParseXRefTableRejectsEntriesBeyondTrailerSize)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.493s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.524s
 
 ===== exit 0 =====
