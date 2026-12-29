@@ -10,7 +10,7 @@
 - Add regression coverage for classic cross-reference offsets above 2^53, the maximum uint64 value, and decimal overflow beyond uint64.
 - Verify that the classic XRef parser preserves the original decimal integer by parsing the token's raw bytes rather than relying on its float64-backed numeric value.
 - Keep the offset field's full uint64 range available while rejecting values outside that range.
-- Status: regression coverage and documentation committed; local project test execution remains unavailable.
+- Status: regression coverage and documentation committed; Go 1.26.5 targeted tests for offsets above 2^53, exact subsection integers, maximum uint64, and overflow rejection passed.
 
 ### 485. Reject decimal numbers that silently underflow to float64 zero
 
