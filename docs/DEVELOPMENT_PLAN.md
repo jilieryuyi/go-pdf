@@ -1,3 +1,10 @@
+### 546. Reject fractional classic XRef entry fields
+
+- Add regressions proving classic XRef entry offsets and generations reject fractional numeric tokens.
+- Include fractional spellings that round to otherwise valid integers in float64, including the maximum generation value.
+- Preserve exact decimal parsing for large valid offsets and existing generation bounds.
+- Status: regression tests committed directly to main; targeted Go runtime verification pending.
+
 ### 545. Accept single-entry XRef stream filter arrays
 
 - Accept /Filter [/FlateDecode] as the one-filter array form for XRef streams while continuing to reject multiple filters.
