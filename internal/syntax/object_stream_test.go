@@ -41,6 +41,41 @@ func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
 	}}
 }
 
+func TestObjectStreamHeaderRequiresExactIntegerTokens(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		header string
+		wantError string
+	}{
+		{
+			name: "member number fraction rounds to integer",
+			header: "5.00000000000000001 0 ",
+			wantError: "invalid object stream member number",
+		},
+		{
+			name: "member offset fraction rounds to zero",
+			header: "5 0.0000000000000000000000000000000000000001 ",
+			wantError: "invalid object stream member offset",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			decoded := []byte(tc.header + "42")
+			stream := Stream{
+				Dictionary: Dictionary{
+					"Type": Name("ObjStm"),
+					"N": Number(1),
+					"First": Number(len(tc.header)),
+				},
+				Data: decoded,
+			}
+			_, err := parseObjectStreamDecoded(stream, decoded, 5, 0, ObjectStreamOptions{MaxDecodedBytes: 64})
+			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("parse object-stream header error = %v, want %q", err, tc.wantError)
+			}
+		})
+	}
+}
+
 func TestObjectStreamDecodeParmsPredictorRequiresExactIntegerToken(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
