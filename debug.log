@@ -26,18 +26,18 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	0.401s
+ok  	github.com/jilieryuyi/go-pdf	0.505s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.620s
-ok  	github.com/jilieryuyi/go-pdf/display	0.325s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.282s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.345s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.389s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.370s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.450s
+ok  	github.com/jilieryuyi/go-pdf	0.382s
+ok  	github.com/jilieryuyi/go-pdf/display	0.192s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.134s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.155s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.192s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.216s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.350s
 
 ===== exit 0 =====
 
@@ -60,16 +60,21 @@ On branch main
 Your branch is up to date with 'origin/main'.
 
 Changes not staged for commit:
-  (use "git add/rm <file>..." to update what will be committed)
+  (use "git add <file>..." to update what will be committed)
   (use "git restore <file>..." to discard changes in working directory)
 	modified:   debug.log
-	deleted:    go-pdf
 
 no changes added to commit (use "git add" and/or "git commit -a")
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c git log =====
+commit bb19c65ac26513f03a9cdc7f4b40f5d189f147d7
+Author: huangxiaoan <huangxiaoan@wps.cn>
+Date:   Tue Dec 29 09:32:15 2026 +0000
+
+    debug test
+
 commit d7a45aa33abfc86b84a44facbfbe136788bb0dd2
 Author: huangxiaoan <huangxiaoan@wps.cn>
 Date:   Tue Dec 29 09:30:57 2026 +0000
@@ -16362,7 +16367,6 @@ Date:   Sun Dec 27 12:25:19 2026 +0800
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go version =====
-go version go1.26.5 windows/amd64
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
