@@ -2211,3 +2211,36 @@ func TestObjectResolverGenerationUpperBoundAndFreeTombstone(t *testing.T) {
 		}
 	}
 }
+
+
+func TestObjectResolverRejectsCompressedEntryWithInvalidObjectStreamState(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	tests := []struct {
+		name       string
+		streamEntry XRefEntry
+		include    bool
+		want       string
+	}{
+		{name: "missing container", want: "object stream 8 is not a normal in-use object"},
+		{name: "free container", streamEntry: XRefEntry{Kind: XRefFree, Generation: 1}, include: true, want: "object stream 8 is not a normal in-use object"},
+		{name: "compressed container", streamEntry: XRefEntry{Kind: XRefCompressed}, include: true, want: "object stream 8 is not a normal in-use object"},
+		{name: "nonzero container generation", streamEntry: XRefEntry{Kind: XRefInUse, Generation: 1}, include: true, want: "object stream 8 must have generation zero"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			entries := map[uint32]XRefEntry{
+				7: {Kind: XRefCompressed, ObjectStream: 8, ObjectStreamIndex: 0},
+			}
+			if tc.include {
+				entries[8] = tc.streamEntry
+			}
+			resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: entries}, ResolverOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := resolver.Resolve(Reference{ObjectNumber: 7, Generation: 0}); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("compressed object resolution error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
