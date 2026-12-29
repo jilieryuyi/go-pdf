@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"fmt"
 	"testing"
 )
 
@@ -16,7 +17,6 @@ func FuzzParseXRefTable(f *testing.F) {
 	})
 }
 
-
 // FuzzParseXRefFile exercises the complete file-level XRef path, including
 // startxref discovery, classic tables, XRef streams, hybrid supplements and
 // incremental /Prev traversal. All parser budgets remain deliberately small
@@ -29,6 +29,22 @@ func FuzzParseXRefFile(f *testing.F) {
 	xrefStream = append(xrefStream, 0, 0xff, 0xff)
 	xrefStream = append(xrefStream, []byte("\nendstream\nendobj\nstartxref\n0\n%%EOF")...)
 	f.Add(xrefStream)
+
+	oldRevision := "xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n"
+	newOffset := len(oldRevision)
+	incremental := oldRevision + fmt.Sprintf("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 /Prev 0 >>\\nstartxref\\n%d\\n%%%%EOF", newOffset)
+	f.Add([]byte(incremental))
+
+	classic := "xref\\n0 1\\n0000000000 65535 f\\n"
+	placeholder := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\\n", 0)
+	supplementOffset := len(classic) + len(placeholder)
+	trailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\\n", supplementOffset)
+	records := []byte{1, byte(supplementOffset >> 24), byte(supplementOffset >> 16), byte(supplementOffset >> 8), byte(supplementOffset), 0, 0}
+	supplement := fmt.Sprintf("1 0 obj\\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\\nstream\\n", len(records))
+	hybrid := []byte(classic + trailer + supplement)
+	hybrid = append(hybrid, records...)
+	hybrid = append(hybrid, []byte("\\nendstream\\nendobj\\nstartxref\\n0\\n%%EOF")...)
+	f.Add(hybrid)
 
 	f.Add([]byte("startxref\n0\n%%EOF"))
 	f.Add([]byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF"))
