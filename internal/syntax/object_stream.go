@@ -99,19 +99,21 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 		if err != nil {
 			return nil, fmt.Errorf("object stream header offset %d: %w", i, err)
 		}
-		if !isIntegerToken(numberToken) || numberToken.Number <= 0 || numberToken.Number > math.MaxUint32 {
+		numberValue, numberOK := exactUnsignedIntegerToken(numberToken, math.MaxUint32)
+		if !numberOK || numberValue == 0 || numberToken.Number <= 0 || uint64(numberToken.Number) != numberValue {
 			return nil, fmt.Errorf("invalid object stream member number at index %d", i)
 		}
-		if !isIntegerToken(offsetToken) || offsetToken.Number < 0 || offsetToken.Number > float64(math.MaxUint32) {
+		offsetValue, offsetOK := exactUnsignedIntegerToken(offsetToken, math.MaxUint32)
+		if !offsetOK || uint64(offsetToken.Number) != offsetValue {
 			return nil, fmt.Errorf("invalid object stream member offset at index %d", i)
 		}
-		number := uint32(numberToken.Number)
+		number := uint32(numberValue)
 		if _, exists := seenNumbers[number]; exists {
 			return nil, fmt.Errorf("duplicate object number %d in object stream header", number)
 		}
 		seenNumbers[number] = struct{}{}
 
-		offset := uint64(offsetToken.Number)
+		offset := offsetValue
 		if i == 0 && offset != 0 {
 			return nil, fmt.Errorf("first object stream member offset must be zero")
 		}
