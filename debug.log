@@ -6,15 +6,30 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a2d0422..7e96ccc  main       -> origin/main
-Updating a2d0422..7e96ccc
+   ad48d44..e91597f  main       -> origin/main
+Updating ad48d44..e91597f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  2 +-
- internal/syntax/object_stream_test.go | 19 +++++++++++++++++++
- 2 files changed, 20 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
+ internal/syntax/resolver.go      | 10 +++++++++-
+ internal/syntax/resolver_test.go | 21 ++++++++++++++++++++-
+ 3 files changed, 37 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver.go internal/syntax/resolver_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamConcurrentUsersShareReservation$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.149s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamConcurrentUsersShareReservation$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.479s
 
 ===== exit 0 =====

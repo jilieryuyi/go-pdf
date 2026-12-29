@@ -13,8 +13,8 @@ import (
 var ErrObjectResolverClosed = errors.New("object resolver is closed")
 
 const (
-	maxConcurrentSourceReads = 1024
-	maxConcurrentSourceReadBytes = int64(1 << 30)
+	maxConcurrentSourceReads         = 1024
+	maxConcurrentSourceReadBytes     = int64(1 << 30)
 	defaultConcurrentSourceReadBytes = int64(64 << 20)
 )
 
@@ -40,7 +40,7 @@ type ResolverOptions struct {
 	// ReserveReadBytes and ReserveDecodedBytes optionally connect resolver-owned
 	// transient allocations to a parent document budget. Returned releases are
 	// called when the corresponding allocation is no longer retained.
-	ReserveReadBytes func(int64) (func(), error)
+	ReserveReadBytes    func(int64) (func(), error)
 	ReserveDecodedBytes func(int64) (func(), error)
 	// ReserveCachedBytes optionally accounts retained cache entries in a parent budget.
 	// The reservation callback runs without the resolver mutex held and may re-enter
@@ -52,44 +52,44 @@ type ResolverOptions struct {
 }
 
 type cachedObject struct {
-	ref    Reference
-	object IndirectObject
-	size   int64
+	ref     Reference
+	object  IndirectObject
+	size    int64
 	release func()
 }
 
 type resolveCall struct {
-	done chan struct{}
+	done   chan struct{}
 	object IndirectObject
-	err error
+	err    error
 }
 
 type decodedObjectStreamCall struct {
-	done chan struct{}
-	data []byte
-	err error
-	refs int
-	reserved bool
+	done             chan struct{}
+	data             []byte
+	err              error
+	refs             int
+	reserved         bool
 	producerCanceled bool
-	releaseExternal func()
+	releaseExternal  func()
 }
 
 // ObjectResolver resolves indirect references using a previously parsed XRef.
 type ObjectResolver struct {
-	mu         sync.Mutex
-	source     io.ReaderAt
-	size       int64
-	xref       XRefTable
-	opts       ResolverOptions
-	cache      map[Reference]*list.Element
-	inflight   map[Reference]*resolveCall
-	lru        *list.List
-	cacheBytes int64
-	closed bool
-	readSlots  chan struct{}
-	readBudget *sourceReadBudget
+	mu                        sync.Mutex
+	source                    io.ReaderAt
+	size                      int64
+	xref                      XRefTable
+	opts                      ResolverOptions
+	cache                     map[Reference]*list.Element
+	inflight                  map[Reference]*resolveCall
+	lru                       *list.List
+	cacheBytes                int64
+	closed                    bool
+	readSlots                 chan struct{}
+	readBudget                *sourceReadBudget
 	decodedObjectStreamBudget *sourceReadBudget
-	decodedObjectStreams map[Reference]*decodedObjectStreamCall
+	decodedObjectStreams      map[Reference]*decodedObjectStreamCall
 }
 
 // NewObjectResolver creates a bounded random-access resolver. The source must
@@ -160,13 +160,13 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	xref.Entries = entries
 	return &ObjectResolver{
 		source: source, size: size, xref: xref, opts: opts,
-		cache:    make(map[Reference]*list.Element),
-		inflight: make(map[Reference]*resolveCall),
-		lru:      list.New(),
-		readSlots: make(chan struct{}, opts.MaxConcurrentReads),
-		readBudget: newSourceReadBudget(opts.MaxConcurrentReadBytes),
+		cache:                     make(map[Reference]*list.Element),
+		inflight:                  make(map[Reference]*resolveCall),
+		lru:                       list.New(),
+		readSlots:                 make(chan struct{}, opts.MaxConcurrentReads),
+		readBudget:                newSourceReadBudget(opts.MaxConcurrentReadBytes),
 		decodedObjectStreamBudget: newSourceReadBudgetWithLabel(opts.MaxConcurrentDecodedObjectStreamBytes, "decoded object-stream allocation"),
-		decodedObjectStreams: make(map[Reference]*decodedObjectStreamCall),
+		decodedObjectStreams:      make(map[Reference]*decodedObjectStreamCall),
 	}, nil
 }
 
@@ -351,7 +351,9 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		budgetErr = r.readBudget.tryAcquire(ctx, size)
 	}
 	if budgetErr != nil {
-		if slotAcquired { <-r.readSlots }
+		if slotAcquired {
+			<-r.readSlots
+		}
 		return nil, 0, budgetErr, func() {}
 	}
 	var releaseExternal func()
@@ -362,9 +364,13 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 			// callback panics. The panic remains visible to the caller.
 			defer func() {
 				r.readBudget.release(size)
-				if slotAcquired { <-r.readSlots }
+				if slotAcquired {
+					<-r.readSlots
+				}
 			}()
-			if releaseExternal != nil { releaseExternal() }
+			if releaseExternal != nil {
+				releaseExternal()
+			}
 		})
 	}
 	completed := false
@@ -378,7 +384,9 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 			}()
 			panic(recovered)
 		}
-		if !completed { release() }
+		if !completed {
+			release()
+		}
 	}()
 	if r.opts.ReserveReadBytes != nil {
 		releaseExternal, budgetErr = r.opts.ReserveReadBytes(size)
@@ -401,10 +409,10 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 }
 
 type sourceReadBudget struct {
-	label string
-	mu sync.Mutex
-	used int64
-	limit int64
+	label   string
+	mu      sync.Mutex
+	used    int64
+	limit   int64
 	changed chan struct{}
 }
 
@@ -417,7 +425,9 @@ func newSourceReadBudgetWithLabel(limit int64, label string) *sourceReadBudget {
 }
 
 func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
-	if err := ctx.Err(); err != nil { return err }
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if size <= 0 || size > b.limit {
 		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
 	}
@@ -435,7 +445,9 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
 	}
 	for {
-		if err := ctx.Err(); err != nil { return err }
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		b.mu.Lock()
 		if b.used <= b.limit-size {
 			b.used += size
@@ -445,7 +457,8 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 		changed := b.changed
 		b.mu.Unlock()
 		select {
-		case <-ctx.Done(): return ctx.Err()
+		case <-ctx.Done():
+			return ctx.Err()
 		case <-changed:
 		}
 	}
@@ -458,7 +471,6 @@ func (b *sourceReadBudget) release(size int64) {
 	b.changed = make(chan struct{})
 	b.mu.Unlock()
 }
-
 
 func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset uint64) (IndirectObject, error) {
 	window := r.opts.InitialReadBytes
@@ -481,8 +493,8 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		data = data[:n]
 
 		object, parseErr := ParseIndirectObjectPrefixWithLengthResolver(data, r.opts.Parser, func(ref Reference) (Number, error) {
-				return r.resolveStreamLengthContext(ctx, ref)
-			})
+			return r.resolveStreamLengthContext(ctx, ref)
+		})
 		if parseErr == nil {
 			if stream, ok := object.Value.(Stream); ok {
 				owned := make([]byte, len(stream.Data))
@@ -559,13 +571,23 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		return 0, err
 	}
 	entry, ok := r.xref.Entries[ref.ObjectNumber]
-	if !ok || entry.Kind != XRefInUse { return 0, fmt.Errorf("stream length object %d is not in use", ref.ObjectNumber) }
-	if entry.Generation != ref.Generation { return 0, fmt.Errorf("stream length object %d generation mismatch", ref.ObjectNumber) }
-	if entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 { return 0, fmt.Errorf("stream length object %d offset is outside file", ref.ObjectNumber) }
+	if !ok || entry.Kind != XRefInUse {
+		return 0, fmt.Errorf("stream length object %d is not in use", ref.ObjectNumber)
+	}
+	if entry.Generation != ref.Generation {
+		return 0, fmt.Errorf("stream length object %d generation mismatch", ref.ObjectNumber)
+	}
+	if entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 {
+		return 0, fmt.Errorf("stream length object %d offset is outside file", ref.ObjectNumber)
+	}
 	remaining := r.size - int64(entry.Offset)
 	window := r.opts.InitialReadBytes
-	if window > r.opts.MaxObjectBytes { window = r.opts.MaxObjectBytes }
-	if window > remaining { window = remaining }
+	if window > r.opts.MaxObjectBytes {
+		window = r.opts.MaxObjectBytes
+	}
+	if window > remaining {
+		window = remaining
+	}
 	for {
 		if err := ctx.Err(); err != nil {
 			return 0, err
@@ -587,7 +609,9 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		if parseErr == nil {
 			// A complete scalar object is valid even if ReaderAt also reports an
 			// error for the unused remainder of the requested window.
-			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation { return 0, fmt.Errorf("stream length object identity mismatch") }
+			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
+				return 0, fmt.Errorf("stream length object identity mismatch")
+			}
 			number, ok := object.Value.(Number)
 			numericLength := float64(number)
 			exactLength, tokenOK := exactUnsignedIntegerToken(object.ValueToken, math.MaxInt64)
@@ -604,12 +628,22 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		if readErr != nil && readErr != io.EOF {
 			return 0, fmt.Errorf("read stream length object %d: %w", ref.ObjectNumber, readErr)
 		}
-		if n < int(window) && readErr == io.EOF { return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr) }
-		if window >= r.opts.MaxObjectBytes || window >= remaining { return 0, fmt.Errorf("parse stream length object %d within %d-byte limit: %w", ref.ObjectNumber, window, parseErr) }
+		if n < int(window) && readErr == io.EOF {
+			return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr)
+		}
+		if window >= r.opts.MaxObjectBytes || window >= remaining {
+			return 0, fmt.Errorf("parse stream length object %d within %d-byte limit: %w", ref.ObjectNumber, window, parseErr)
+		}
 		next := window * 2
-		if next < window || next > r.opts.MaxObjectBytes { next = r.opts.MaxObjectBytes }
-		if next > remaining { next = remaining }
-		if next <= window { return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr) }
+		if next < window || next > r.opts.MaxObjectBytes {
+			next = r.opts.MaxObjectBytes
+		}
+		if next > remaining {
+			next = remaining
+		}
+		if next <= window {
+			return 0, fmt.Errorf("parse stream length object %d: %w", ref.ObjectNumber, parseErr)
+		}
 		window = next
 	}
 }
@@ -790,8 +824,8 @@ func (r *ObjectResolver) objectStreamOptions() ObjectStreamOptions {
 		maxDecodedBytes = 64 << 20
 	}
 	return ObjectStreamOptions{
-		Parser: r.opts.Parser,
-		MaxObjects: maxObjects,
+		Parser:          r.opts.Parser,
+		MaxObjects:      maxObjects,
 		MaxDecodedBytes: maxDecodedBytes,
 	}
 }
@@ -799,10 +833,10 @@ func (r *ObjectResolver) objectStreamOptions() ObjectStreamOptions {
 // readCompressedObject resolves an object stored inside an /ObjStm.
 func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Reference, stream Stream) ([]byte, func(), error) {
 	if ctx == nil {
-		return nil, func(){}, fmt.Errorf("nil context")
+		return nil, func() {}, fmt.Errorf("nil context")
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, func(){}, err
+		return nil, func() {}, err
 	}
 
 retry:
@@ -813,11 +847,11 @@ retry:
 		select {
 		case <-ctx.Done():
 			r.releaseDecodedObjectStream(key, call)
-			return nil, func(){}, ctx.Err()
+			return nil, func() {}, ctx.Err()
 		case <-call.done:
 			if err := ctx.Err(); err != nil {
 				r.releaseDecodedObjectStream(key, call)
-				return nil, func(){}, err
+				return nil, func() {}, err
 			}
 			if call.err != nil {
 				retryProducer := call.producerCanceled
@@ -826,7 +860,7 @@ retry:
 				if retryProducer {
 					goto retry
 				}
-				return nil, func(){}, err
+				return nil, func() {}, err
 			}
 			return call.data, r.decodedObjectStreamRelease(key, call), nil
 		}
@@ -886,7 +920,7 @@ retry:
 	r.mu.Unlock()
 	if call.err != nil {
 		r.releaseDecodedObjectStream(key, call)
-		return nil, func(){}, call.err
+		return nil, func() {}, call.err
 	}
 	return call.data, r.decodedObjectStreamRelease(key, call), nil
 }
@@ -961,7 +995,9 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		return IndirectObject{}, fmt.Errorf("validate object stream %d metadata: %w", entry.ObjectStream, err)
 	}
 	decoded, release, err := r.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, stream)
-	if err != nil { return IndirectObject{}, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err) }
+	if err != nil {
+		return IndirectObject{}, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err)
+	}
 	defer release()
 	value, err := parseObjectStreamDecoded(stream, decoded, ref.ObjectNumber, entry.ObjectStreamIndex, r.objectStreamOptions())
 	if err != nil {
