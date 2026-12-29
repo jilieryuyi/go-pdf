@@ -42863,10 +42863,10 @@ and accepted values on LZW streams.
 - Require the supported XRef stream Predictor value to be the exact integer token 1; reject decimal values that round to 1 in the float64-backed Number representation.
 - Keep valid integer /Predictor 1 behavior and existing filter/parameter pairing checks.
 - Add a regression for /Predictor 1.00000000000000001 alongside the valid integer case.
-- Status: implementation and regression test committed directly to main; runtime verification pending.
+- Status: implementation and regression test committed directly to main; verified by the non-cached `go test ./internal/syntax -count=1 -timeout=120s` run recorded in the root `debug.log`.
 
 ### 523. Cover XRef Stream Predictor lexical and numeric boundaries
 
 - Extend the Predictor regression matrix to cover ordinary integer 1, explicitly positive integer +1, zero, unsupported integer values, negative values, integral decimal notation, and a fractional decimal that rounds to 1 in float64.
 - Preserve the implementation from task #522; this task locks down the supported Predictor contract and exact-token behavior.
-- Status: expanded regression matrix committed directly to main; runtime verification pending.
+- Status: expanded regression matrix committed directly to main; verified by the non-cached targeted Predictor boundary test recorded in the root `debug.log`.
