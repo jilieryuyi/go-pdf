@@ -1160,7 +1160,7 @@ func TestParseXRefChainPreservesPartialPrevReadError(t *testing.T) {
 
 
 func TestLocateStartXRefPreservesPartialTailReadError(t *testing.T) {
-	data := []byte("startxref\\n0\\n%%EOF\\n")
+	data := []byte("startxref\n0\n%%EOF\n")
 	reader := partialFailingReadAt{data: data, offset: 0, err: errInjectedXRefRead}
 	_, err := LocateStartXRef(reader, int64(len(data)), int64(len(data)))
 	if !errors.Is(err, errInjectedXRefRead) {
@@ -1169,15 +1169,15 @@ func TestLocateStartXRefPreservesPartialTailReadError(t *testing.T) {
 }
 
 func TestParseHybridXRefPreservesPartialSupplementReadError(t *testing.T) {
-	classic := "xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 2 /XRefStm %010d >>\\n"
+	classic := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /XRefStm %010d >>\n"
 	placeholder := fmt.Sprintf(classic, 0)
 	supplementOffset := len(placeholder)
 	classicData := []byte(fmt.Sprintf(classic, supplementOffset))
 	records := []byte{1, 0, 0, 0, 0, 0, 0}
-	stream := fmt.Sprintf("1 0 obj\\n<< /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >>\\nstream\\n", len(records))
+	stream := fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
 	data := append(append([]byte(nil), classicData...), []byte(stream)...)
 	data = append(data, records...)
-	data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
 
 	reader := partialFailingReadAt{data: data, offset: int64(supplementOffset), err: errInjectedXRefRead}
 	_, err := ParseXRefAt(reader, int64(len(data)), 0, XRefFileOptions{MaxSectionBytes: int64(len(classicData))})
