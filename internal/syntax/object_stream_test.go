@@ -41,6 +41,25 @@ func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
 	}}
 }
 
+func TestObjectStreamMetadataRejectsFractionalIntegersRoundedToWhole(t *testing.T) {
+	cases := []struct { name, n, first string }{
+		{name: "fractional N rounds to one", n: "1.00000000000000001", first: "4"},
+		{name: "fractional First rounds to four", n: "1", first: "4.00000000000000001"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(fmt.Sprintf("1 0 obj << /Type /ObjStm /N %s /First %s /Length 0 >>\\nstream\\n\\nendstream endobj", tc.n, tc.first))
+			object, err := ParseIndirectObject(src, ParserOptions{})
+			if err != nil { t.Fatalf("parse object stream: %v", err) }
+			stream, ok := object.Value.(Stream)
+			if !ok { t.Fatalf("parsed value type = %T, want Stream", object.Value) }
+			if _, _, err := validateObjectStreamMetadata(stream, 0, ObjectStreamOptions{}); err == nil {
+				t.Fatal("expected fractional object-stream integer token to be rejected")
+			}
+		})
+	}
+}
+
 func TestValidateObjectStreamMetadataDefaultsZeroBudgets(t *testing.T) {
 	stream := Stream{Dictionary: Dictionary{
 		"Type": Name("ObjStm"),

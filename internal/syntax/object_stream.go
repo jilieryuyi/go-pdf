@@ -47,14 +47,14 @@ func validateObjectStreamMetadata(stream Stream, expectedIndex uint32, opts Obje
 	if !ok || !bytes.Equal(typ, []byte("ObjStm")) {
 		return 0, 0, fmt.Errorf("object stream must have /Type /ObjStm")
 	}
-	n, ok := objectStreamInteger(stream.Dictionary, "N")
+	n, ok := objectStreamInteger(stream, "N")
 	if !ok || n == 0 {
 		return 0, 0, fmt.Errorf("invalid object stream /N")
 	}
 	if n > uint64(opts.MaxObjects) {
 		return 0, 0, fmt.Errorf("%w: object stream /N %d exceeds object budget %d", ErrResourceLimit, n, opts.MaxObjects)
 	}
-	first, ok := objectStreamInteger(stream.Dictionary, "First")
+	first, ok := objectStreamInteger(stream, "First")
 	if !ok {
 		return 0, 0, fmt.Errorf("invalid object stream /First")
 	}
@@ -151,11 +151,24 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 	return value, nil
 }
 
-func objectStreamInteger(dict Dictionary, key string) (uint64, bool) {
-	value, ok := dict[key].(Number)
+func objectStreamInteger(stream Stream, key string) (uint64, bool) {
+	value, ok := stream.Dictionary[key].(Number)
 	if !ok || value < 0 || math.Trunc(float64(value)) != float64(value) || float64(value) > float64(math.MaxUint32) {
 		return 0, false
 	}
+	if stream.IntegerTokens != nil {
+		token, exists := stream.IntegerTokens[key]
+		if !exists {
+			return 0, false
+		}
+		exact, exactOK := exactUnsignedIntegerToken(token, math.MaxUint32)
+		if !exactOK || uint64(value) != exact {
+			return 0, false
+		}
+		return exact, true
+	}
+	// A nil token map is reserved for Stream values assembled by callers,
+	// which have no original PDF spelling to validate.
 	return uint64(value), true
 }
 

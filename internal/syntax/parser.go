@@ -285,6 +285,11 @@ func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requ
 			return IndirectObject{}, fmt.Errorf("expected endstream at byte %d (declared stream length %d)", markerStart, length)
 		}
 		streamEnd := markerStart + len("endstream")
+		if p.topLevelIntegerTokens == nil {
+			// A non-nil token map distinguishes parsed streams with no direct
+			// integer-valued dictionary entries from caller-constructed streams.
+			p.topLevelIntegerTokens = make(map[string]Token)
+		}
 		value = Stream{Dictionary:dict, Data:data[dataStart:dataEnd], DataOffset:dataStart, IntegerTokens:p.topLevelIntegerTokens, ArrayIntegerTokens:p.topLevelArrayTokens, NestedIntegerTokens:p.nestedIntegerTokens}
 		// Resume tokenization after the raw binary region.
 		p.lexer.pos = streamEnd
