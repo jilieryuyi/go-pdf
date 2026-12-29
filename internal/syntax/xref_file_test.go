@@ -99,6 +99,30 @@ func TestLocateStartXRefRequiresImmediateEOFMarker(t *testing.T) {
 	}
 }
 
+func TestLocateStartXRefRequiresEOFMarkerBoundary(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		data      string
+		wantError bool
+	}{
+		{name: "exact marker at end", data: "startxref\n0\n%%EOF"},
+		{name: "marker followed by newline", data: "startxref\n0\n%%EOF\n"},
+		{name: "marker followed by PDF whitespace", data: "startxref\n0\n%%EOF "},
+		{name: "marker followed by token text", data: "startxref\n0\n%%EOFjunk", wantError: true},
+		{name: "marker followed by delimiter", data: "startxref\n0\n%%EOF%", wantError: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := LocateStartXRef(strings.NewReader(tc.data), int64(len(tc.data)), 1024)
+			if tc.wantError && err == nil {
+				t.Fatalf("accepted malformed %%EOF boundary in %q", tc.data)
+			}
+			if !tc.wantError && err != nil {
+				t.Fatalf("LocateStartXRef() error = %v", err)
+			}
+		})
+	}
+}
+
 func TestLocateStartXRefSkipsTrailingCommentDecoy(t *testing.T) {
 	const expected = 12
 	data := fmt.Sprintf("%%PDF-1.7\nstartxref\n%d\n%%%%EOF\n%% trailing comment mentions startxref\n999\n%%%%EOF\n", expected)

@@ -3031,3 +3031,8 @@ The lexer checks for the `ID` operator directly while the parser is inside an
 inline-image dictionary. This prevents an unseparated ASCII payload from being
 consumed as an ordinary keyword token or incorrectly rejected by the regular
 token-size limit; the image-data budget remains the governing limit.
+
+
+### Terminal startxref EOF marker boundary
+
+The file-level `LocateStartXRef` parser requires the immediate `%%EOF` marker after the decimal startxref offset. If bytes follow the marker inside the bounded tail, the next byte must be PDF whitespace; a non-whitespace suffix is not accepted as part of the terminal marker. End-of-buffer remains valid, and malformed later candidates do not prevent the parser from considering an earlier valid revision marker.
