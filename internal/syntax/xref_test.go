@@ -132,6 +132,7 @@ func TestParseXRefStreamRejectsInvalidSingleFilterArrays(t *testing.T) {
 		{name: "multiple filters", filter: "[/FlateDecode /FlateDecode]", want: "single /FlateDecode filter"},
 		{name: "parameter array length mismatch", filter: "[/FlateDecode]", params: "[null null]", want: "DecodeParms array must contain one entry"},
 		{name: "invalid parameter array entry", filter: "[/FlateDecode]", params: "[true]", want: "DecodeParms array entry must be a dictionary or null"},
+		{name: "rounded fractional array Predictor", filter: "[/FlateDecode]", params: "[<< /Predictor 1.00000000000000001 >>]", want: "predictors other than integer 1 are unsupported"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			params := ""
