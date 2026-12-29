@@ -75,7 +75,7 @@ func TestParseClassicXRefRejectsFractionalEntryIntegers(t *testing.T) {
 		{name: "fractional generation rounded to maximum", offset: "1", generation: "65535.00000000001"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte("xref\\n1 1\\n" + tc.offset + " " + tc.generation + " n\\ntrailer << /Size 2 >>")
+			src := []byte("xref\n1 1\n" + tc.offset + " " + tc.generation + " n\ntrailer << /Size 2 >>")
 			if _, err := ParseXRefTable(src, XRefOptions{}); err == nil {
 				t.Fatalf("ParseXRefTable accepted fractional entry fields: offset=%q generation=%q", tc.offset, tc.generation)
 			}
