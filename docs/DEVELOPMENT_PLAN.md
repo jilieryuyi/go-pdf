@@ -42921,3 +42921,10 @@ and accepted values on LZW streams.
 - Preserve valid candidates whose preceding line prefix consists only of PDF whitespace, along with the existing bounded backward-read and short-read behavior.
 - Add a regression for a tail window beginning at whitespace between a non-whitespace token byte and the startxref keyword.
 - Status: parser fix, regression test, and development-plan entry committed directly to main; local Go runtime verification pending.
+
+### 530. Exercise bounded multi-chunk startxref line-prefix validation
+
+- Add a regression where a valid whitespace-only line prefix crosses multiple 4 KiB backward-read chunks before reaching the beginning of the file.
+- Add a regression where a non-whitespace byte lies beyond the configured backward-scan budget; the locator must reject the candidate without extending the scan.
+- Keep the production scan chunk size and maximum-read behavior unchanged.
+- Status: regression tests and development-plan entry committed directly to main; local Go runtime verification pending.
