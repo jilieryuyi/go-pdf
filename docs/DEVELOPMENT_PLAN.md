@@ -67,7 +67,7 @@
 - Normalize XRef parser options so the indirect-object parser applies a dedicated encoded-stream ceiling before slicing the declared payload.
 - Preserve caller limits below the ceiling and clamp unset or larger values to 64 MiB plus 64 KiB of DEFLATE framing allowance.
 - Add regressions for default, oversized, and explicitly smaller parser limits.
-- Status: implementation, regression test, and architecture documentation committed; local Go runtime verification unavailable in this environment (Go 1.23.2; project requires Go 1.26+; repository checkout not mounted).
+- Status: implementation, regression test, and architecture documentation committed; Go 1.26.5 targeted regression `TestNormalizeXRefParserOptionsBoundsEncodedStreamBytes` passed; full repository tests remain unverified.
 
 ### 468. Preflight overlapping XRef stream /Index ranges
 
