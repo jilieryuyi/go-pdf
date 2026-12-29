@@ -1291,3 +1291,60 @@ func TestValidateXRefFreeListAcceptsLongTerminatingChain(t *testing.T) {
 		t.Fatalf("long terminating free-list chain rejected: %v", err)
 	}
 }
+
+
+func TestParseXRefChainReusesFreedObjectAtIncrementedGeneration(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldObjectOffset := len(prefix)
+	oldObject := []byte("1 0 obj\nnull\nendobj\n")
+	data := append(append([]byte(nil), prefix...), oldObject...)
+
+	oldXRefOffset := len(data)
+	oldXRef := "xref\n0 2\n0000000000 65535 f\n" +
+		fmt.Sprintf("%010d 00000 n\n", oldObjectOffset) +
+		"trailer << /Size 2 >>\n"
+	data = append(data, []byte(oldXRef)...)
+
+	middleXRefOffset := len(data)
+	middleXRef := fmt.Sprintf(
+		"xref\n0 2\n0000000001 65535 f\n0000000000 00001 f\ntrailer << /Size 2 /Prev %d >>\n",
+		oldXRefOffset,
+	)
+	data = append(data, []byte(middleXRef)...)
+
+	newObjectOffset := len(data)
+	newObject := []byte("1 1 obj\nnull\nendobj\n")
+	data = append(data, newObject...)
+
+	newestXRefOffset := len(data)
+	newestXRef := fmt.Sprintf(
+		"xref\n0 2\n0000000000 65535 f\n%010d 00001 n\ntrailer << /Size 2 /Prev %d >>\n",
+		newObjectOffset,
+		middleXRefOffset,
+	)
+	data = append(data, []byte(newestXRef)...)
+
+	got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestXRefOffset), XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain() error = %v", err)
+	}
+	entry, ok := got.Entries[1]
+	if !ok || entry.Kind != XRefInUse || entry.Generation != 1 || entry.Offset != uint64(newObjectOffset) {
+		t.Fatalf("reused object entry = %#v, present=%v; want in-use generation 1 at %d", entry, ok, newObjectOffset)
+	}
+
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), got, ResolverOptions{})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1, Generation: 0}); err == nil {
+		t.Fatal("stale generation-0 reference resolved after object reuse")
+	}
+	resolved, err := resolver.Resolve(Reference{ObjectNumber: 1, Generation: 1})
+	if err != nil {
+		t.Fatalf("Resolve() for incremented generation: %v", err)
+	}
+	if resolved.ObjectNumber != 1 || resolved.Generation != 1 {
+		t.Fatalf("resolved identity = %d %d, want 1 1", resolved.ObjectNumber, resolved.Generation)
+	}
+}
