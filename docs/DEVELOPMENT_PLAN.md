@@ -42942,3 +42942,10 @@ and accepted values on LZW streams.
 - Verify ParseXRefChain preserves an underlying I/O failure while following a valid trailer /Prev link to an older revision.
 - Assert errors.Is identifies the original reader error through both public entry points; keep production parsing behavior unchanged.
 - Status: ParseXRefFile propagation test passed in user-provided debug.log; ParseXRefChain test exposed a second fixture with literal `\\n` escapes, now corrected. Targeted runtime verification pending.
+
+### 533. Preserve ReaderAt errors after partial XRef reads
+
+- Exercise the public ParseXRefFile and ParseXRefChain entry points with ReaderAt implementations that return one byte together with a non-EOF I/O error.
+- Assert errors.Is still identifies the injected failure when a section read or an older /Prev revision read makes partial progress before failing.
+- Keep production parsing behavior unchanged; this task adds regression coverage for the ReaderAt partial-read error contract.
+- Status: regression tests and development-plan entry committed directly to main; targeted Go runtime verification pending.
