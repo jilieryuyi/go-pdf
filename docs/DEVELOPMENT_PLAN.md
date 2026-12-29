@@ -42955,7 +42955,7 @@ and accepted values on LZW streams.
 - Extend partial-read error propagation coverage to the initial bounded tail read used by LocateStartXRef and the supplemental /XRefStm read used by ParseXRefAt.
 - Use ReaderAt implementations that return a non-empty prefix and a non-EOF error in the same call; assert errors.Is preserves the injected failure.
 - Keep parser implementation unchanged unless the new regressions expose a defect.
-- Status: regression tests and development-plan entry committed directly to main; targeted runtime verification pending.
+- Status: regression tests and development-plan entry committed directly to main; all targeted tests passed in the user-provided root debug.log (exit 0, 8.715s).
 
 
 ### 535. Preserve partial ReaderAt errors during backward startxref prefix scans
@@ -42963,4 +42963,4 @@ and accepted values on LZW streams.
 - Exercise the bounded backward scan that validates a startxref candidate whose line begins before the configured PDF tail window.
 - Make ReaderAt return one byte together with a non-EOF I/O error during that backward prefix read, after the initial tail read succeeds.
 - Assert errors.Is preserves the original failure; keep production locator behavior unchanged.
-- Status: regression test and development-plan entry committed directly to main; targeted runtime verification pending.
+- Status: regression test committed directly to main; user-provided debug.log confirms the injected partial-read error is preserved (exit 0, 8.715s). The fixture was subsequently corrected to use actual PDF line endings; rerun the targeted test before final acceptance.
