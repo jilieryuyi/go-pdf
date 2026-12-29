@@ -1,53 +1,28 @@
 
 ===== git checkout . =====
-Updated 1 path from the index
+Updated 0 paths from the index
 
 ===== exit 0 =====
 
 ===== git pull =====
+From https://github.com/jilieryuyi/go-pdf
+   ee7afd8..30d073e  fix/xref-eof-marker-boundary-v2 -> origin/fix/xref-eof-marker-boundary-v2
 Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+===== C:\Program Files\Git\bin\bash.exe -c git switch fix/xref-eof-marker-boundary-v2 =====
+Switched to a new branch 'fix/xref-eof-marker-boundary-v2'
+M	debug.log
+branch 'fix/xref-eof-marker-boundary-v2' set up to track 'origin/fix/xref-eof-marker-boundary-v2'.
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c git switch fix/xref-eof-marker-boundary-rebased =====
-error: Your local changes to the following files would be overwritten by checkout:
-	debug.log
-Please commit your changes or stash them before you switch branches.
-Aborting
-
-===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRefRequiresEOFMarkerBoundary$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.150s [no tests to run]
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.858s
 
 ===== exit 0 =====
