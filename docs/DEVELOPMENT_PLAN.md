@@ -43096,3 +43096,11 @@ and accepted values on LZW streams.
 - Prevent core.autocrlf settings from rewriting Go source to CRLF and causing gofmt -d to report an otherwise unchanged whole-file diff.
 - Preserve existing source content and avoid broad unrelated renormalization in this commit.
 - Status: added a Go-source LF checkout rule directly to main; user should refresh the affected working-tree file and rerun gofmt -d to verify the checkout behavior.
+
+### 541. Fuzz bounded object-stream member parsing
+
+- Add a file-local fuzz target for decoded /ObjStm payload parsing, varying bounded /N, /First, and requested member-index metadata alongside arbitrary decoded bytes.
+- Seed valid, malformed, and empty payloads so the fuzz baseline exercises both successful and rejected header/payload paths.
+- Cap each input at 64 KiB and /N at 32 objects to keep each fuzz iteration bounded.
+- Keep production parsing unchanged; this task adds parser robustness coverage.
+- Status: fuzz target and architecture note committed directly to main; user-provided Go runtime verification pending.

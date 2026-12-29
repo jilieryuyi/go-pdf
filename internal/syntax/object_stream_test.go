@@ -925,3 +925,35 @@ func TestObjectStreamMemberRejectsTrailingObjectToken(t *testing.T) {
 		t.Fatalf("parse compressed member error = %v, want trailing-token rejection", err)
 	}
 }
+
+// FuzzParseObjectStreamDecoded exercises bounded /ObjStm member-header and
+// payload parsing with arbitrary decoded bytes and small attacker-controlled
+// metadata values. The byte and object budgets keep each fuzz iteration bounded.
+func FuzzParseObjectStreamDecoded(f *testing.F) {
+	f.Add([]byte("5 0 42"), uint8(1), uint8(4), uint8(0))
+	f.Add([]byte("5 0 6 3 42 [1 2]"), uint8(2), uint8(8), uint8(1))
+	f.Add([]byte("5 1 null"), uint8(1), uint8(4), uint8(0))
+	f.Add([]byte{}, uint8(1), uint8(0), uint8(0))
+
+	f.Fuzz(func(t *testing.T, decoded []byte, rawCount, rawFirst, rawIndex uint8) {
+		const maxDecodedBytes = 64 << 10
+		if len(decoded) > maxDecodedBytes {
+			t.Skip()
+		}
+
+		objectCount := uint64(rawCount%32) + 1
+		expectedIndex := uint32(rawIndex) % uint32(objectCount)
+		stream := Stream{
+			Dictionary: Dictionary{
+				"Type":  Name("ObjStm"),
+				"N":     Number(objectCount),
+				"First": Number(rawFirst),
+			},
+			Data: decoded,
+		}
+		_, _ = parseObjectStreamDecoded(stream, decoded, 5, expectedIndex, ObjectStreamOptions{
+			MaxObjects:      32,
+			MaxDecodedBytes: maxDecodedBytes,
+		})
+	})
+}

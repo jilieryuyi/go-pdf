@@ -3109,3 +3109,10 @@ container remains an ordinary in-use object at generation zero. Missing,
 free, compressed, or nonzero-generation containers are rejected before any
 container read, preventing stale compressed-member entries from reviving a
 container invalidated by a later incremental revision.
+
+### Bounded object-stream parser fuzzing
+
+The decoded /ObjStm member parser has a fuzz target that varies the payload,
+member count, /First boundary, and requested member index. Each iteration
+uses a 64 KiB decoded-payload ceiling and a 32-object metadata ceiling, keeping
+malformed-header and member-range exploration bounded.
