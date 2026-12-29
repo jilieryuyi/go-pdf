@@ -10,7 +10,7 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseClassicXRefPreservesUint64OffsetPrecision|TestParseClassicXRefSubsectionIntegersUseExactDecimalValues)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.192s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.113s
 
 ===== exit 0 =====
 
@@ -22,6 +22,6 @@ Your branch is up to date with 'origin/main'.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerRejectsPDFNumbersOutsideFloat64Range$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.208s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.162s
 
 ===== exit 0 =====
