@@ -3096,3 +3096,12 @@ A revision-chain regression covers an object moving from in-use generation 0 to 
 free tombstone at generation 1 and then back to in-use at generation 1. The
 merged XRef must select the newest entry, and the object resolver must reject
 the stale generation-0 reference while resolving the incremented generation.
+
+
+### Compressed XRef members require a live generation-zero object stream
+
+A type-2 XRef entry is resolvable only while its referenced object-stream
+container remains an ordinary in-use object at generation zero. Missing,
+free, compressed, or nonzero-generation containers are rejected before any
+container read, preventing stale compressed-member entries from reviving a
+container invalidated by a later incremental revision.
