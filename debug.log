@@ -6,13 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ad48d44..e91597f  main       -> origin/main
-Updating ad48d44..e91597f
+   626506a..d6ba305  main       -> origin/main
+Updating 626506a..d6ba305
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
- internal/syntax/resolver.go      | 10 +++++++++-
- internal/syntax/resolver_test.go | 21 ++++++++++++++++++++-
- 3 files changed, 37 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              |  9 +++++++
+ internal/syntax/object_stream.go      | 10 +++++++
+ internal/syntax/object_stream_test.go | 50 +++++++++++++++++++++++++++++++++++
+ internal/syntax/parser.go             |  2 +-
+ 4 files changed, 70 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,16 +21,21 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver.go internal/syntax/resolver_test.go =====
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamConcurrentUsersShareReservation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.149s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.885s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamConcurrentUsersShareReservation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.479s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/parser.go internal/syntax/object_stream.go internal/syntax/object_stream_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamDecodeParmsPredictorRequiresExactIntegerToken$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.134s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.822s
 
 ===== exit 0 =====

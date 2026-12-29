@@ -52,9 +52,9 @@ func TestObjectStreamDecodeParmsPredictorRequiresExactIntegerToken(t *testing.T)
 	}
 
 	for _, tc := range []struct {
-		name       string
+		name        string
 		decodeParms string
-		wantError  bool
+		wantError   bool
 	}{
 		{name: "integer", decodeParms: "<< /Predictor 1 >>"},
 		{name: "fraction rounds to one", decodeParms: "<< /Predictor 1.00000000000000001 >>", wantError: true},
