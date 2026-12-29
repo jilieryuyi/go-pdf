@@ -17,60 +17,131 @@ func FuzzParseXRefTable(f *testing.F) {
 	})
 }
 
-// FuzzParseXRefFile exercises the complete file-level XRef path, including
-// startxref discovery, classic tables, XRef streams, hybrid supplements and
-// incremental /Prev traversal. All parser budgets remain deliberately small
-// so malformed inputs cannot turn the fuzz target into an unbounded workload.
-func FuzzParseXRefFile(f *testing.F) {
-	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\nstartxref\n0\n%%EOF")
-	f.Add(classic)
+type xrefFileFuzzSeed struct {
+	name             string
+	data             []byte
+	wantSuccess      bool
+	wantEntry1       bool
+	wantEntry1Offset uint64
+	wantTableOffset  int
+}
 
-	xrefStream := []byte("1 0 obj\n<< /Type /XRef /Size 1 /W [1 0 2] /Length 3 >>\nstream\n")
-	xrefStream = append(xrefStream, 0, 0xff, 0xff)
+// xrefFileFuzzSeeds is shared by the fuzz target and a deterministic test.
+// Keeping expected outcomes here ensures every seed is a meaningful parser
+// input rather than merely a corpus item that the fuzz engine can load.
+func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
+	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\nstartxref\n0\n%%EOF")
+
+	// A complete two-entry XRef stream: object zero is the free-list head,
+	// and object one (the stream itself) is an in-use entry at byte offset zero.
+	xrefRecords := []byte{
+		0, 0, 0, 0, 0, 0xff, 0xff,
+		1, 0, 0, 0, 0, 0, 0,
+	}
+	xrefStream := []byte(fmt.Sprintf(
+		"1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [0 2] /Length %d >>\nstream\n",
+		len(xrefRecords),
+	))
+	xrefStream = append(xrefStream, xrefRecords...)
 	xrefStream = append(xrefStream, []byte("\nendstream\nendobj\nstartxref\n0\n%%EOF")...)
-	f.Add(xrefStream)
 
 	oldRevision := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n"
 	newOffset := len(oldRevision)
-	incremental := oldRevision + fmt.Sprintf("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n%d\n%%%%EOF", newOffset)
-	f.Add([]byte(incremental))
+	incremental := oldRevision + fmt.Sprintf(
+		"xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n%d\n%%%%EOF",
+		newOffset,
+	)
 
 	classicTable := "xref\n0 1\n0000000000 65535 f\n"
 	placeholder := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", 0)
 	supplementOffset := len(classicTable) + len(placeholder)
 	trailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", supplementOffset)
-	records := []byte{1, byte(supplementOffset >> 24), byte(supplementOffset >> 16), byte(supplementOffset >> 8), byte(supplementOffset), 0, 0}
-	supplement := fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n", len(records))
+	supplementRecords := []byte{
+		1,
+		byte(supplementOffset >> 24),
+		byte(supplementOffset >> 16),
+		byte(supplementOffset >> 8),
+		byte(supplementOffset),
+		0, 0,
+	}
+	supplement := fmt.Sprintf(
+		"1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n",
+		len(supplementRecords),
+	)
 	hybrid := []byte(classicTable + trailer + supplement)
-	hybrid = append(hybrid, records...)
+	hybrid = append(hybrid, supplementRecords...)
 	hybrid = append(hybrid, []byte("\nendstream\nendobj\nstartxref\n0\n%%EOF")...)
-	f.Add(hybrid)
 
-	f.Add([]byte("startxref\n0\n%%EOF"))
-	f.Add([]byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF"))
+	return []xrefFileFuzzSeed{
+		{name: "classic table", data: classic, wantSuccess: true},
+		{name: "xref stream", data: xrefStream, wantSuccess: true, wantEntry1: true},
+		{name: "incremental Prev chain", data: []byte(incremental), wantSuccess: true, wantTableOffset: newOffset},
+		{name: "hybrid supplement", data: hybrid, wantSuccess: true, wantEntry1: true, wantEntry1Offset: uint64(supplementOffset)},
+		{name: "missing xref section", data: []byte("startxref\n0\n%%EOF")},
+		{name: "self-referential Prev", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF")},
+	}
+}
 
+func xrefFileFuzzOptions() XRefFileOptions {
+	return XRefFileOptions{
+		MaxTailBytes:    64 << 10,
+		MaxSectionBytes: 64 << 10,
+		MaxRevisions:    16,
+		MaxTotalEntries: 4096,
+		Table: XRefOptions{
+			MaxEntries: 4096,
+			Parser: ParserOptions{
+				MaxDepth:         32,
+				MaxObjects:       8192,
+				MaxArrayElements: 4096,
+				MaxDictEntries:   4096,
+				Lexer: LexerOptions{
+					MaxTokenBytes: 1 << 16,
+				},
+			},
+		},
+	}
+}
+
+func TestParseXRefFileFuzzSeeds(t *testing.T) {
+	for _, seed := range xrefFileFuzzSeeds() {
+		t.Run(seed.name, func(t *testing.T) {
+			got, err := ParseXRefFile(bytes.NewReader(seed.data), int64(len(seed.data)), xrefFileFuzzOptions())
+			if seed.wantSuccess {
+				if err != nil {
+					t.Fatalf("ParseXRefFile() error = %v, want success", err)
+				}
+			} else {
+				if err == nil {
+					t.Fatal("ParseXRefFile() succeeded, want malformed seed rejection")
+				}
+				return
+			}
+			if got.Offset != seed.wantTableOffset {
+				t.Fatalf("merged XRef offset = %d, want %d", got.Offset, seed.wantTableOffset)
+			}
+			if seed.wantEntry1 {
+				entry, ok := got.Entries[1]
+				if !ok || entry.Kind != XRefInUse || entry.Offset != seed.wantEntry1Offset {
+					t.Fatalf("object 1 entry = %#v, present=%v; want in-use offset %d", entry, ok, seed.wantEntry1Offset)
+				}
+			}
+		})
+	}
+}
+
+// FuzzParseXRefFile exercises the complete file-level XRef path, including
+// startxref discovery, classic tables, XRef streams, hybrid supplements and
+// incremental /Prev traversal. All parser budgets remain deliberately small
+// so malformed inputs cannot turn the fuzz target into an unbounded workload.
+func FuzzParseXRefFile(f *testing.F) {
+	for _, seed := range xrefFileFuzzSeeds() {
+		f.Add(seed.data)
+	}
 	f.Fuzz(func(t *testing.T, data []byte) {
 		if len(data) > 1<<20 {
 			t.Skip()
 		}
-		opts := XRefFileOptions{
-			MaxTailBytes:    64 << 10,
-			MaxSectionBytes: 64 << 10,
-			MaxRevisions:    16,
-			MaxTotalEntries: 4096,
-			Table: XRefOptions{
-				MaxEntries: 4096,
-				Parser: ParserOptions{
-					MaxDepth:         32,
-					MaxObjects:       8192,
-					MaxArrayElements: 4096,
-					MaxDictEntries:   4096,
-					Lexer: LexerOptions{
-						MaxTokenBytes: 1 << 16,
-					},
-				},
-			},
-		}
-		_, _ = ParseXRefFile(bytes.NewReader(data), int64(len(data)), opts)
+		_, _ = ParseXRefFile(bytes.NewReader(data), int64(len(data)), xrefFileFuzzOptions())
 	})
 }
