@@ -38,17 +38,23 @@ func TestLocateStartXRef(t *testing.T) {
 
 func TestLocateStartXRefUnsignedOffsetSigns(t *testing.T) {
 	for _, tc := range []struct {
-		name      string
-		offset    string
-		want      uint64
-		wantError bool
+		name            string
+		offset          string
+		want            uint64
+		wantError       bool
+		wantErrorDetail string
 	}{
 		{name: "explicit positive zero", offset: "+0", want: 0},
 		{name: "explicit positive offset", offset: "+12", want: 12},
+		{name: "leading zeroes", offset: "+00012", want: 12},
 		{name: "bare positive sign", offset: "+", wantError: true},
+		{name: "repeated positive signs", offset: "++12", wantError: true},
+		{name: "mixed signs", offset: "+-1", wantError: true},
 		{name: "negative offset", offset: "-1", wantError: true},
-		{name: "fractional offset", offset: "1.0", wantError: true},
-		{name: "uint64 overflow", offset: "18446744073709551616", wantError: true},
+		{name: "fractional offset", offset: "+1.0", wantError: true},
+		{name: "suffix after offset", offset: "+12x", wantError: true},
+		{name: "uint64 maximum reaches file-range validation", offset: "+18446744073709551615", wantError: true, wantErrorDetail: "outside file size"},
+		{name: "uint64 overflow", offset: "+18446744073709551616", wantError: true, wantErrorDetail: "invalid startxref offset"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := fmt.Sprintf("startxref\n%s\n%%%%EOF\n", tc.offset)
@@ -56,6 +62,9 @@ func TestLocateStartXRefUnsignedOffsetSigns(t *testing.T) {
 			if tc.wantError {
 				if err == nil {
 					t.Fatalf("LocateStartXRef() accepted offset %q", tc.offset)
+				}
+				if tc.wantErrorDetail != "" && !strings.Contains(err.Error(), tc.wantErrorDetail) {
+					t.Fatalf("LocateStartXRef() error = %v, want detail %q", err, tc.wantErrorDetail)
 				}
 				return
 			}
