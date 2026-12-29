@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   389e542..73ff193  main       -> origin/main
-Updating 389e542..73ff193
+   207e597..fa67ac7  main       -> origin/main
+Updating 207e597..fa67ac7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md     |  8 ++++++++
- internal/syntax/xref.go      | 11 +++++++++++
- internal/syntax/xref_test.go | 42 ++++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 61 insertions(+)
+ docs/DEVELOPMENT_PLAN.md     |  2 +-
+ internal/syntax/xref_test.go | 15 ++++++++++-----
+ 2 files changed, 11 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
@@ -25,21 +24,16 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestParseXRefStreamRejectsOutOfRangeFreeListPointers (0.00s)
-    --- FAIL: TestParseXRefStreamRejectsOutOfRangeFreeListPointers/next_object_exceeds_size (0.00s)
-        xref_test.go:187: ParseXRefStream error = xref stream data length mismatch, want out-of-range free-list pointer rejection
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.610s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.602s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
---- FAIL: TestParseXRefStreamRejectsOutOfRangeFreeListPointers (0.00s)
-    --- FAIL: TestParseXRefStreamRejectsOutOfRangeFreeListPointers/next_object_exceeds_size (0.00s)
-        xref_test.go:187: ParseXRefStream error = xref stream data length mismatch, want out-of-range free-list pointer rejection
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.574s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.458s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRef(Stream|Table)RejectsOutOfRangeFreeListPointers' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.324s
+
+===== exit 0 =====
