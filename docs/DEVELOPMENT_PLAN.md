@@ -3,7 +3,7 @@
 - Compare each older revision's /Size with its immediate newer revision, not only with the newest revision in the chain.
 - Reject multi-revision chains where /Size shrinks and later grows again, which otherwise escaped the newest-only comparison.
 - Add a three-revision regression with /Size values 100 → 50 → 80.
-- Status: implementation and regression committed directly to main; user-side formatting and runtime verification pending.
+- Status: implementation and three-revision regression committed directly to main; user-provided go vet, gofmt for implementation and test, focused adjacent-size regressions, and uncached plus package-level internal/syntax tests passed in root debug.log.
 
 ### 547. Bound XRef free-list pointers to the object namespace
 
