@@ -61,7 +61,7 @@ func TestObjectStreamDecodeParmsPredictorRequiresExactIntegerToken(t *testing.T)
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(fmt.Sprintf(
-				"1 0 obj << /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /DecodeParms << /Predictor %s >> /Length %d >>\\nstream\\n%s\\nendstream endobj",
+				"1 0 obj << /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /DecodeParms << /Predictor %s >> /Length %d >>\nstream\n%s\nendstream endobj",
 				tc.predictor, encoded.Len(), encoded.Bytes(),
 			))
 			object, err := ParseIndirectObject(src, ParserOptions{})
