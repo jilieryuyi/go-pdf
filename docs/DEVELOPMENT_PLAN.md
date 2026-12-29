@@ -31,7 +31,7 @@
 - Avoid float64 rounding when comparing a resolved PDF `/Length` against `MaxObjectBytes`: limits above 2^53 can round upward and admit a representable length that exceeds the configured integer budget.
 - After validating that the parsed number is a non-negative integral value below the int64 conversion boundary, compare its int64 value directly with the int64 budget.
 - Add a regression with a budget of 2^53+3 and a declared length of 2^53+4.
-- Status: implementation, regression test, and documentation committed; full repository tests remain unverified in the available environment.
+- Status: implementation and regression test committed; targeted Go 1.26.5 regression test passed (`TestObjectResolverRejectsIndirectStreamLengthAboveRoundedByteBudget`); full repository tests remain unverified.
 
 ### 473. Reject indirect stream lengths at the int64 float boundary
 
