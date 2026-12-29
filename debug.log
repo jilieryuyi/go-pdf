@@ -1,0 +1,52 @@
+
+===== git checkout . =====
+Updated 0 paths from the index
+
+===== exit 0 =====
+
+===== git pull =====
+Already up to date.
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+--- FAIL: TestParseXRefAtRejectsOffsetsBeforeSectionStart (0.00s)
+    --- FAIL: TestParseXRefAtRejectsOffsetsBeforeSectionStart/xref_stream (0.00s)
+        xref_file_test.go:173: XRef stream leading-whitespace offset error = xref at offset 0: xref stream object 0 must be free with generation 65535
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.576s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	27.270s
+ok  	github.com/jilieryuyi/go-pdf/display	10.229s
+ok  	github.com/jilieryuyi/go-pdf/geometry	10.210s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	14.119s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	27.026s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	14.069s
+--- FAIL: TestParseXRefAtRejectsOffsetsBeforeSectionStart (0.00s)
+    --- FAIL: TestParseXRefAtRejectsOffsetsBeforeSectionStart/xref_stream (0.00s)
+        xref_file_test.go:173: XRef stream leading-whitespace offset error = xref at offset 0: xref stream object 0 must be free with generation 65535
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	10.322s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+--- FAIL: TestParseXRefAtRejectsOffsetsBeforeSectionStart (0.00s)
+    --- FAIL: TestParseXRefAtRejectsOffsetsBeforeSectionStart/xref_stream (0.00s)
+        xref_file_test.go:173: XRef stream leading-whitespace offset error = xref at offset 0: xref stream object 0 must be free with generation 65535
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.411s
+FAIL
+
+===== exit 1 =====
