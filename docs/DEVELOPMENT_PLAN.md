@@ -42832,3 +42832,10 @@ and accepted values on LZW streams.
 - Reject fractional decimal values that float64 rounds to an integer, matching the exact-token guarantees already applied to /W and /Index.
 - Add a regression for /Size 1.00000000000000001.
 - Status: implementation and regression test committed directly to main; local Go 1.26 runtime verification pending.
+
+### 519. Validate classic trailer /Size from its original integer token
+
+- Validate an optional classic XRef trailer /Size using its original decimal token and an exact unsigned 32-bit parse.
+- Reject fractional values that float64 rounds to an integer, while preserving the existing partial-table compatibility when /Size is absent.
+- Add a regression for /Size 1.00000000000000001.
+- Status: implementation, regression coverage, and development-plan entry committed directly to main; local Go 1.26 runtime verification pending.

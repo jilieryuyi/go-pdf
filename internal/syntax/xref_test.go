@@ -292,6 +292,10 @@ func TestParseXRefTableRejectsEntriesBeyondTrailerSize(t *testing.T) {
 			name: "invalid fractional size",
 			src:  "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1.5 >>",
 		},
+		{
+			name: "fractional size rounded to integer",
+			src:  "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1.00000000000000001 >>",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

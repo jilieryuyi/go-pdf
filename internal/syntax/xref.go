@@ -327,7 +327,9 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			// subsection records.
 			if rawSize, exists := trailer["Size"]; exists {
 				size, ok := rawSize.(Number)
-				if !ok || size < 0 || math.Trunc(float64(size)) != float64(size) || size > math.MaxUint32 {
+				sizeToken, tokenOK := result.TrailerIntegerTokens["Size"]
+				exactSize, exactOK := exactUnsignedIntegerToken(sizeToken, math.MaxUint32)
+				if !ok || !tokenOK || !exactOK || size < 0 || math.Trunc(float64(size)) != float64(size) || size > math.MaxUint32 || uint64(size) != exactSize {
 					return XRefTable{}, fmt.Errorf("invalid trailer /Size")
 				}
 				for objectNumber := range result.Entries {
