@@ -5,11 +5,16 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-pdf
+   061c77c..d300cb4  main       -> origin/main
+Updating 061c77c..d300cb4
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefStreamRejectsTrailingFlateBytes|TestParseXRefStreamRejectsCorruptFlateChecksum)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.264s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestNormalizeXRefParserOptionsBoundsEncodedStreamBytes$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.106s
 
 ===== exit 0 =====
