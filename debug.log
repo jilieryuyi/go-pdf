@@ -31,7 +31,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	1.099s
+ok  	github.com/jilieryuyi/go-pdf	0.654s
 
 ===== exit 0 =====
 
@@ -40,22 +40,22 @@ ok  	github.com/jilieryuyi/go-pdf	1.099s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefTableRejectsEntriesBeyondTrailerSize' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.618s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.517s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.153s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.321s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	1.373s
-ok  	github.com/jilieryuyi/go-pdf/display	1.045s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.912s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.972s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.989s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.965s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.168s
+ok  	github.com/jilieryuyi/go-pdf	0.613s
+ok  	github.com/jilieryuyi/go-pdf/display	0.353s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.279s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.317s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.353s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.280s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.453s
 
 ===== exit 0 =====
