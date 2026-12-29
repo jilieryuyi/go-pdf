@@ -42913,3 +42913,11 @@ and accepted values on LZW streams.
 - Verify uint64 overflow is rejected by exact token parsing, before file-range validation.
 - Preserve the production parser behavior; this is a focused regression-hardening task for the recently added explicit-positive-sign support.
 - Status: regression coverage and development-plan entry committed directly to main; local Go runtime verification pending.
+
+### 529. Validate the complete startxref line prefix at the tail-window boundary
+
+- When a startxref candidate's line begins before the bounded tail window, validate the entire preceding line prefix even if the candidate is not the first byte in the window.
+- Reject an embedded keyword preceded inside the window by whitespace but preceded outside it by a non-whitespace byte.
+- Preserve valid candidates whose preceding line prefix consists only of PDF whitespace, along with the existing bounded backward-read and short-read behavior.
+- Add a regression for a tail window beginning at whitespace between a non-whitespace token byte and the startxref keyword.
+- Status: parser fix, regression test, and development-plan entry committed directly to main; local Go runtime verification pending.
