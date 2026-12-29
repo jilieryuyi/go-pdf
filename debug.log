@@ -6,20 +6,20 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   797e763..661bea9  main       -> origin/main
-Updating 797e763..661bea9
+   1db1b42..033aa5d  main       -> origin/main
+Updating 1db1b42..033aa5d
 Fast-forward
- internal/syntax/xref_file_test.go | 2 +-
+ docs/DEVELOPMENT_PLAN.md | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefPreservesPartialTailReadError|TestParseHybridXRefPreservesPartialSupplementReadError|TestLocateStartXRefPreservesPartialBackwardPrefixReadError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.670s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.344s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefAcceptsFullTailReadWithError|TestLocateStartXRefAcceptsFullBackwardPrefixReadWithError|TestParseXRefAtAcceptsFullSectionReadWithError|TestParseHybridXRefAcceptsFullSupplementReadWithError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.822s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.340s
 
 ===== exit 0 =====
