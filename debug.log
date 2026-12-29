@@ -10,19 +10,19 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.369s
-ok  	github.com/jilieryuyi/go-pdf/display	0.162s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.140s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.546s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.181s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.522s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.306s
+ok  	github.com/jilieryuyi/go-pdf	0.399s
+ok  	github.com/jilieryuyi/go-pdf/display	0.165s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.165s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.166s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.196s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.177s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.314s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	0.423s
+ok  	github.com/jilieryuyi/go-pdf	0.322s
 
 ===== exit 0 =====
 
