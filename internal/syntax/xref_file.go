@@ -329,8 +329,8 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 	merged := XRefTable{Entries: make(map[uint32]XRefEntry), Trailer: make(Dictionary)}
 	seen := make(map[uint64]bool)
 	var current uint64 = startOffset
-	var newestSize uint64
-	hasNewestSize := false
+	var newerRevisionSize uint64
+	hasNewerRevisionSize := false
 	for revision := 0; ; revision++ {
 		if revision >= opts.MaxRevisions {
 			return XRefTable{}, fmt.Errorf("%w: xref revision chain exceeds limit %d", ErrResourceLimit, opts.MaxRevisions)
@@ -358,12 +358,11 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		if !tokenOK || sizeErr != nil {
 			return XRefTable{}, fmt.Errorf("invalid trailer /Size in xref revision at offset %d", current)
 		}
-		if !hasNewestSize {
-			newestSize = revisionSize
-			hasNewestSize = true
-		} else if revisionSize > newestSize {
-			return XRefTable{}, fmt.Errorf("older xref revision /Size %d exceeds newer revision /Size %d", revisionSize, newestSize)
+		if hasNewerRevisionSize && revisionSize > newerRevisionSize {
+			return XRefTable{}, fmt.Errorf("older xref revision /Size %d exceeds newer revision /Size %d", revisionSize, newerRevisionSize)
 		}
+		newerRevisionSize = revisionSize
+		hasNewerRevisionSize = true
 		if revision == 0 {
 			merged.Offset = table.Offset
 			merged.TrailerOffset = table.TrailerOffset
