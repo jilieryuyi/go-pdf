@@ -127,6 +127,18 @@ func TestLocateStartXRefRequiresEOFMarkerBoundary(t *testing.T) {
 	}
 }
 
+func TestLocateStartXRefFallsBackWhenLaterEOFBoundaryIsMalformed(t *testing.T) {
+	const expected = 12
+	data := fmt.Sprintf("startxref\n%d\n%%%%EOF\nstartxref\n0\n%%%%EOFjunk", expected)
+	got, err := LocateStartXRef(strings.NewReader(data), int64(len(data)), 1024)
+	if err != nil {
+		t.Fatalf("LocateStartXRef() error = %v", err)
+	}
+	if got != expected {
+		t.Fatalf("startxref = %d, want earlier valid offset %d", got, expected)
+	}
+}
+
 func TestLocateStartXRefSkipsTrailingCommentDecoy(t *testing.T) {
 	const expected = 12
 	data := fmt.Sprintf("%%PDF-1.7\nstartxref\n%d\n%%%%EOF\n%% trailing comment mentions startxref\n999\n%%%%EOF\n", expected)
