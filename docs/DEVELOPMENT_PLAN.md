@@ -1,3 +1,10 @@
+### 549. Fuzz the complete XRef file parsing path
+
+- Add an end-to-end fuzz target around ParseXRefFile so startxref discovery, classic XRef tables, XRef streams, hybrid supplements, and /Prev revision traversal share one bounded mutation path.
+- Seed valid classic-table and XRef-stream files plus malformed and self-referential revision-chain inputs.
+- Cap tail/section reads, revision count, entry count, parser nesting, object count, collection sizes, token size, and total fuzz input size.
+- Status: target and seeds committed; fuzz execution is pending. The available local Go toolchain is 1.23.2 while the repository requires Go 1.26, and no repository checkout is mounted in this execution environment. Existing user-provided debug.log evidence applies to the preceding XRef regression batch, not this new fuzz target.
+
 ### 548. Enforce monotonic /Size across adjacent XRef revisions
 
 - Compare each older revision's /Size with its immediate newer revision, not only with the newest revision in the chain.
