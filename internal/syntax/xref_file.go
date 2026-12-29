@@ -106,14 +106,13 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 		if !linePrefixValid {
 			continue
 		}
-		if idx > 0 {
-			if !isPDFWhitespace(buf[idx-1]) {
-				continue
-			}
-		} else if start > 0 {
-			// The marker begins at the bounded tail window. Verify the complete
-			// preceding line prefix, not just its final byte, without reading
-			// more than maxTailBytes outside the already bounded tail.
+		if idx > 0 && !isPDFWhitespace(buf[idx-1]) {
+			continue
+		}
+		if lineStart == 0 && start > 0 {
+			// The candidate's line begins before the bounded tail window. Verify
+			// the complete preceding line prefix, even when whitespace from the
+			// beginning of the window already precedes the marker.
 			valid, prefixErr := hasWhitespaceLinePrefix(src, start, maxTailBytes)
 			if prefixErr != nil {
 				return 0, fmt.Errorf("read line prefix before PDF tail: %w", prefixErr)
