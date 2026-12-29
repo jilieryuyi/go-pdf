@@ -1082,11 +1082,11 @@ func TestParseHybridXRefPropagatesSupplementReadError(t *testing.T) {
 }
 
 func TestParseXRefFilePropagatesSectionReadError(t *testing.T) {
-	prefix := []byte("%PDF-1.7\\n")
+	prefix := []byte("%PDF-1.7\n")
 	xrefOffset := len(prefix)
-	section := []byte("xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n")
+	section := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
 	data := append(append([]byte(nil), prefix...), section...)
-	data = append(data, []byte(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", xrefOffset))...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefOffset))...)
 
 	reader := failingReadAt{data: data, offset: int64(xrefOffset), err: errInjectedXRefRead}
 	_, err := ParseXRefFile(reader, int64(len(data)), XRefFileOptions{})
