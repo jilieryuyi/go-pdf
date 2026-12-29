@@ -103,13 +103,16 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 	if err := p.addObject(offset); err != nil { return nil, nil, err }
 	dictionary := make(syntax.Dictionary)
 	for {
-		key, err := p.next()
-		if err != nil { return nil, nil, err }
-		if key.Kind == syntax.TokenKeyword && string(key.Raw) == "ID" {
-			data, err := p.lexer.ReadInlineImageData(p.opts.MaxInlineImageBytes)
+		allowMissingSeparator := inlineImageAllowsMissingIDSeparator(dictionary)
+		if key, ok, err := p.lexer.NextInlineImageID(allowMissingSeparator); err != nil {
+			return nil, nil, err
+		} else if ok {
+			data, err := p.lexer.ReadInlineImageDataAfterID(key, p.opts.MaxInlineImageBytes, allowMissingSeparator)
 			if err != nil { return nil, nil, fmt.Errorf("inline image at byte %d: %w", offset, err) }
 			return dictionary, data, nil
 		}
+		key, err := p.next()
+		if err != nil { return nil, nil, err }
 		if key.Kind == syntax.TokenEOF { return nil, nil, fmt.Errorf("inline image at byte %d has no ID operator", offset) }
 		if key.Kind != syntax.TokenName { return nil, nil, fmt.Errorf("inline image dictionary key must be a name at byte %d", key.Offset) }
 		if len(dictionary) >= p.opts.MaxOperands { return nil, nil, fmt.Errorf("inline image dictionary entry limit exceeds %d at byte %d", p.opts.MaxOperands, offset) }
@@ -124,6 +127,31 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 		value, err := p.value(valueToken, 0)
 		if err != nil { return nil, nil, fmt.Errorf("inline image dictionary key %q: %w", name, err) }
 		dictionary[name] = value
+	}
+}
+
+func inlineImageAllowsMissingIDSeparator(dictionary syntax.Dictionary) bool {
+	// The abbreviated key takes precedence when both forms are present.
+	filter, ok := dictionary["F"]
+	if !ok { filter = dictionary["Filter"] }
+	var first syntax.Name
+	switch value := filter.(type) {
+	case syntax.Name:
+		first = value
+	case syntax.Array:
+		if len(value) == 0 { return false }
+		// The final filter in the array is applied first during decoding.
+		name, ok := value[len(value)-1].(syntax.Name)
+		if !ok { return false }
+		first = name
+	default:
+		return false
+	}
+	switch string(first) {
+	case "AHx", "ASCIIHexDecode", "A85", "ASCII85Decode":
+		return true
+	default:
+		return false
 	}
 }
 

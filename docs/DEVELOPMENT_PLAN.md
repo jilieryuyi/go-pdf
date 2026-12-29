@@ -42790,3 +42790,12 @@ and accepted values on LZW streams.
 - Preserve standalone `ParseXRefTable` and `ParseXRefStream` compatibility with leading whitespace in caller-provided slices.
 - Add regressions for classic tables, XRef streams, and hybrid supplements whose supplied offsets point before their structural starts; retain successful exact-offset coverage.
 - Status: implementation, regression tests, and architecture documentation committed to the review branch; Go runtime verification required.
+
+
+### 514. Honor ASCII inline-image ID separator exceptions
+
+- Permit an omitted separator after `ID` only when the final or only filter (the filter applied first during decoding) is ASCIIHexDecode or ASCII85Decode.
+- Honor inline-image `/F` precedence over `/Filter`, filter-name abbreviations, and the final element of filter arrays; skip permitted leading ASCII-filter whitespace.
+- Handle payload bytes lexed together with the `ID` keyword without weakening the ordinary lexer path.
+- Preserve inline-image byte-budget and EI-boundary checks; add positive and negative parser regressions.
+- Status: implementation and regression tests committed to a dedicated branch; Go 1.26.5 runtime verification is required before merging.

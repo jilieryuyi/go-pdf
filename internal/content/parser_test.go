@@ -43,6 +43,39 @@ func TestParseRejectsDanglingOperandsAndMalformedInlineImages(t *testing.T) {
 	}
 }
 
+func TestParseInlineImageIDSeparatorFilterExceptions(t *testing.T) {
+	tests := []struct { name, input, wantData string; wantErr bool }{
+		{name: "abbreviated ASCIIHex", input: "BI /F /AHx ID4142> EI", wantData: "4142>"},
+		{name: "full ASCIIHex", input: "BI /Filter /ASCIIHexDecode ID4142> EI", wantData: "4142>"},
+		{name: "abbreviated ASCII85 final filter", input: "BI /F [/Fl /A85] IDz~> EI", wantData: "z~>"},
+		{name: "full ASCII85 final filter", input: "BI /Filter [/FlateDecode /ASCII85Decode] IDz~> EI", wantData: "z~>"},
+		{name: "ASCIIHex skips leading whitespace", input: "BI /F /AHx ID \r\n 4142> EI", wantData: "4142>"},
+		{name: "abbreviated key takes precedence", input: "BI /F /Fl /Filter /AHx IDx EI", wantErr: true},
+		{name: "non-final ASCII85 filter is not exception", input: "BI /F [/A85 /Fl] IDx EI", wantErr: true},
+		{name: "ordinary filter requires separator", input: "BI /F /Fl IDx EI", wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			operations, err := Parse([]byte(tc.input), Options{})
+			if tc.wantErr { if err == nil { t.Fatalf("Parse(%q) succeeded, want error", tc.input) }; return }
+			if err != nil { t.Fatalf("Parse(%q): %v", tc.input, err) }
+			if len(operations) != 1 || operations[0].Name != "BI" { t.Fatalf("operations = %#v", operations) }
+			if got := string(operations[0].InlineImageData); got != tc.wantData { t.Fatalf("inline image data = %q, want %q", got, tc.wantData) }
+		})
+	}
+}
+
+func TestParseInlineImageASCIIHexPayloadDoesNotUseTokenBudget(t *testing.T) {
+	payload := bytes.Repeat([]byte("A"), 32)
+	input := append([]byte("BI /F /AHx ID"), payload...)
+	input = append(input, []byte(" EI")...)
+	operations, err := Parse(input, Options{MaxTokenBytes: 8, MaxInlineImageBytes: 64})
+	if err != nil { t.Fatalf("Parse large ASCIIHex payload: %v", err) }
+	if len(operations) != 1 || !bytes.Equal(operations[0].InlineImageData, payload) {
+		t.Fatalf("operations = %#v; expected one inline image with %d payload bytes", operations, len(payload))
+	}
+}
+
 func TestParseInlineImagePreservesBinaryAndResumesOperators(t *testing.T) {
 	input := append([]byte("q BI /W 2 /H 1 /BPC 8 /CS /RGB ID\r\n"), []byte{0x00, 0xff, 'E', 'I', 'x', 0x80}...)
 	input = append(input, []byte("\r\nEI Q")...)

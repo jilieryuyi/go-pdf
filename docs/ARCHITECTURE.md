@@ -3006,3 +3006,22 @@ is also required to validate monotonic namespace growth across incremental
 updates. The lower-level classic-table parser may still parse isolated partial
 table fragments without /Size; the complete file/revision-chain entry point
 must not treat such fragments as complete PDF revisions.
+
+
+### Inline image ID separator handling
+
+Inline image parsing recognizes the PDF exception to the usual single-whitespace
+separator after the `ID` operator only when the final or only filter (the
+filter applied first during decoding) is `ASCIIHexDecode` or `ASCII85Decode`.
+The abbreviated `/F` key takes precedence over `/Filter`; for a filter array,
+the final array element is applied first during decoding. These ASCII filters
+also permit leading whitespace to be skipped before encoded data. Because an
+unseparated ASCII payload can be lexed as part of the `ID` keyword, the lexer
+checks for `ID` directly before ordinary tokenization. The existing
+inline-image byte budget and `EI` boundary checks remain active.
+
+
+The lexer checks for the `ID` operator directly while the parser is inside an
+inline-image dictionary. This prevents an unseparated ASCII payload from being
+consumed as an ordinary keyword token or incorrectly rejected by the regular
+token-size limit; the image-data budget remains the governing limit.

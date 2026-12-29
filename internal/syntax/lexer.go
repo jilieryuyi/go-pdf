@@ -255,25 +255,71 @@ func (l *Lexer) checkTokenStart(start int) error {
 }
 
  
+// NextInlineImageID recognizes the ID operator directly from the source before
+// ordinary tokenization can absorb an unseparated ASCII image payload into an
+// oversized keyword token. It is only used while parsing an inline-image
+// dictionary.
+func (l *Lexer) NextInlineImageID(allowMissingSeparator bool) (Token, bool, error) {
+	l.skipSpaceAndComments()
+	start := l.pos
+	if start+2 > len(l.data) || l.data[start] != 'I' || l.data[start+1] != 'D' {
+		return Token{}, false, nil
+	}
+	if start+2 < len(l.data) && !isWhiteSpace(l.data[start+2]) && !allowMissingSeparator {
+		return Token{}, false, nil
+	}
+	l.pos += 2
+	return Token{Kind: TokenKeyword, Raw: l.data[start:l.pos], Offset: start, End: l.pos}, true, nil
+}
+
 // ReadInlineImageData consumes the single whitespace separator after an inline
 // image ID operator, copies the image bytes, and advances past the EI marker.
 // EI recognition follows the PDF whitespace/delimiter heuristic; because image
 // data is arbitrary binary, a matching byte sequence inside the payload is
 // inherently ambiguous without codec-specific knowledge of the image length.
 func (l *Lexer) ReadInlineImageData(maxBytes int) ([]byte, error) {
+	return l.readInlineImageData(maxBytes, false)
+}
+
+// ReadInlineImageDataAfterID consumes image data after an ID token. It also
+// supports ASCII-filter payload bytes that were lexed into the ID token.
+func (l *Lexer) ReadInlineImageDataAfterID(token Token, maxBytes int, allowMissingSeparator bool) ([]byte, error) {
+	if token.Kind != TokenKeyword || len(token.Raw) < 2 || string(token.Raw[:2]) != "ID" {
+		return nil, fmt.Errorf("invalid inline image ID token")
+	}
+	if token.Offset < 0 || token.Offset > len(l.data)-2 || !bytes.Equal(l.data[token.Offset:token.Offset+2], []byte("ID")) {
+		return nil, fmt.Errorf("inline image ID token has an invalid source offset")
+	}
+	if len(token.Raw) > 2 {
+		if !allowMissingSeparator || token.Offset+len(token.Raw) > len(l.data) || !bytes.Equal(l.data[token.Offset:token.Offset+len(token.Raw)], token.Raw) {
+			return nil, fmt.Errorf("inline image ID must be followed by a whitespace separator at byte %d", token.Offset+2)
+		}
+		l.pos = token.Offset + 2
+	}
+	return l.readInlineImageData(maxBytes, allowMissingSeparator)
+}
+
+func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([]byte, error) {
 	if maxBytes <= 0 {
 		return nil, fmt.Errorf("inline image byte budget must be positive")
 	}
 	if maxBytes > int(^uint(0)>>1)-2 {
 		return nil, fmt.Errorf("inline image byte budget exceeds platform scan limits")
 	}
-	if l.pos >= len(l.data) || !isWhiteSpace(l.data[l.pos]) {
-		return nil, fmt.Errorf("inline image ID must be followed by a whitespace separator at byte %d", l.pos)
-	}
-	if l.data[l.pos] == '\r' && l.pos+1 < len(l.data) && l.data[l.pos+1] == '\n' {
-		l.pos += 2
+	if allowMissingSeparator {
+		// ASCIIHexDecode and ASCII85Decode permit omitted separators and
+		// arbitrary leading whitespace before their encoded payload.
+		for l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
+			l.pos++
+		}
+	} else if l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
+		if l.data[l.pos] == '\r' && l.pos+1 < len(l.data) && l.data[l.pos+1] == '\n' {
+			l.pos += 2
+		} else {
+			l.pos++
+		}
 	} else {
-		l.pos++
+		return nil, fmt.Errorf("inline image ID must be followed by a whitespace separator at byte %d", l.pos)
 	}
 	start := l.pos
 	for i := start; i+1 < len(l.data); i++ {
