@@ -171,16 +171,21 @@ func TestParseXRefStreamRejectsInvalidSingleFilterArrays(t *testing.T) {
 
 func TestParseXRefStreamRejectsOutOfRangeFreeListPointers(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		next uint32
-		size int
+		name  string
+		next  uint32
+		size  int
+		index string
 	}{
 		{name: "next object equals size", next: 1, size: 1},
-		{name: "next object exceeds size", next: 2, size: 2},
+		{name: "next object exceeds size", next: 2, size: 2, index: "[1 1]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			raw := []byte{0, byte(tc.next >> 24), byte(tc.next >> 16), byte(tc.next >> 8), byte(tc.next), 0xff, 0xff}
-			src := []byte(fmt.Sprintf("1 0 obj << /Type /XRef /Size %d /W [1 4 2] /Length %d >> stream\n", tc.size, len(raw)))
+			index := ""
+			if tc.index != "" {
+				index = " /Index " + tc.index
+			}
+			src := []byte(fmt.Sprintf("1 0 obj << /Type /XRef /Size %d%s /W [1 4 2] /Length %d >> stream\n", tc.size, index, len(raw)))
 			src = append(src, raw...)
 			src = append(src, []byte("\nendstream endobj")...)
 			if _, err := ParseXRefStream(src, XRefOptions{}); err == nil || !strings.Contains(err.Error(), "free-list next object") {
