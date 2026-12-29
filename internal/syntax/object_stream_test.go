@@ -737,6 +737,12 @@ func TestObjectStreamHeaderRejectsMalformedMemberMetadata(t *testing.T) {
 			data:     "5 0 6 4 42",
 			wantText: "object stream member offset does not identify a non-empty data range",
 		},
+		{
+			name:     "header contains more than N pairs",
+			first:    12,
+			data:     "5 0 6 4 7 8 42 null",
+			wantText: "object stream header contains more than /N pairs",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
