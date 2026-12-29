@@ -42809,3 +42809,12 @@ and accepted values on LZW streams.
 - Parse classic XRef subsection start and count integers from raw decimal tokens so headers such as 4294967296 are rejected instead of rounded into range.
 - Preserve the exact-start, `/Size` monotonicity, reserved-object-zero, and compressed object-stream namespace validations already on main; add sparse-file regressions for offsets above 2^53-1 and exact subsection integer boundary cases.
 - Status: implementation and regression tests committed to the review branch; merged with main and verified with targeted syntax tests.
+
+
+### 516. Require a token boundary after the terminal %%EOF marker
+
+- After locating the immediate `%%EOF` marker for a `startxref` candidate, require the marker to end at the file boundary or be followed by PDF whitespace.
+- Reject marker-prefix matches such as `%%EOFjunk` and `%%EOF%` instead of accepting them as a valid terminal marker.
+- Preserve valid end-of-file and whitespace-terminated markers, as well as fallback to an earlier valid `startxref` candidate when a later candidate is malformed.
+- Add regression cases for exact end-of-file, newline, PDF whitespace, token text, and delimiter boundaries.
+- Status: implementation and regression tests ported onto current main; Go 1.26.5 targeted verification pending.

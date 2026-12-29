@@ -155,6 +155,11 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 			candidateErr = fmt.Errorf("startxref is not followed by %%EOF")
 			continue
 		}
+		eofEnd := pos + len("%%EOF")
+		if eofEnd < len(buf) && !isPDFWhitespace(buf[eofEnd]) {
+			candidateErr = fmt.Errorf("%%EOF marker must be followed by whitespace or end of file")
+			continue
+		}
 		offset, err := strconv.ParseUint(string(buf[numStart:numEnd]), 10, 64)
 		if err != nil {
 			candidateErr = fmt.Errorf("invalid startxref offset: %w", err)
