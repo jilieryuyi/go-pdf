@@ -43087,4 +43087,12 @@ and accepted values on LZW streams.
 - Ensure the XRef-stream seed is structurally valid, with an in-range `/Size`, complete `/Index` records, and an object-zero free-list head.
 - Assert successful parsing and expected merged entries for classic tables, XRef streams, hybrid supplements, and incremental `/Prev` chains.
 - Assert malformed startxref and self-referential `/Prev` seeds are rejected, so fuzz baseline loading cannot be mistaken for successful path coverage.
-- Status: shared seed construction, corrected valid XRef-stream fixture, deterministic success/rejection assertions, and fuzz-option reuse committed directly to main; user runtime verification pending.
+- Status: shared seed construction, corrected valid XRef-stream fixture, deterministic success/rejection assertions, and fuzz-option reuse committed directly to main. User-provided root debug.log confirms all six deterministic seeds passed and the 30-second FuzzParseXRefFile run passed after 12,016,019 executions, with 20 new interesting inputs (357 total). The same log still reports a whole-file gofmt diff; line-ending normalization is tracked separately in task #540.
+
+
+### 540. Make Go source checkout line endings deterministic
+
+- Add repository attributes that require LF line endings for tracked Go source files on Windows and Unix workstations.
+- Prevent core.autocrlf settings from rewriting Go source to CRLF and causing gofmt -d to report an otherwise unchanged whole-file diff.
+- Preserve existing source content and avoid broad unrelated renormalization in this commit.
+- Status: added a Go-source LF checkout rule directly to main; user should refresh the affected working-tree file and rerun gofmt -d to verify the checkout behavior.
