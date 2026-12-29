@@ -3,7 +3,7 @@
 - Parse each /ObjStm member object number and relative offset from its original PDF numeric token instead of trusting float64 integer checks.
 - Reject fractional source spellings that round to an integer (including zero) before converting header values to uint32.
 - Add regressions for rounded fractional member numbers and offsets while retaining the existing valid integer-header coverage.
-- Status: implementation and regression tests committed directly to main; targeted Go runtime verification pending.
+- Status: implementation and regression tests committed directly to main; user-provided gofmt, go vet, targeted regression test, and complete internal/syntax package test all passed (see root debug.log).
 
 ### 543. Accept single-entry object-stream filter arrays
 
