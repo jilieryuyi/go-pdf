@@ -6,15 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ca0e834..cd8ea31  main       -> origin/main
-Updating ca0e834..cd8ea31
+   d4a7bcc..2a95408  main       -> origin/main
+Updating d4a7bcc..2a95408
 Fast-forward
- internal/syntax/xref_file_test.go | 8 ++++----
- 1 file changed, 4 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          |  8 ++++++++
+ internal/syntax/xref_file_test.go | 12 ++++++++++++
+ 2 files changed, 20 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefFilePreservesPartialSectionReadError|TestParseXRefChainPreservesPartialPrevReadError)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.238s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLocateStartXRefPreservesPartialTailReadError|TestParseHybridXRefPreservesPartialSupplementReadError|TestLocateStartXRefPreservesPartialBackwardPrefixReadError)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.715s
 
 ===== exit 0 =====
