@@ -100,6 +100,56 @@ func TestNormalizeXRefParserOptionsBoundsEncodedStreamBytes(t *testing.T) {
 	}
 }
 
+func TestParseXRefStreamAcceptsSingleEntryFilterAndDecodeParmsArrays(t *testing.T) {
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write([]byte{0, 255, 255}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	encoded := compressed.Bytes()
+	src := []byte(fmt.Sprintf(
+		"1 0 obj << /Type /XRef /Size 1 /W [1 0 2] /Filter [/FlateDecode] /DecodeParms [ << /Predictor 1 >> ] /Length %d >> stream\\n",
+		len(encoded),
+	))
+	src = append(src, encoded...)
+	src = append(src, []byte("\\nendstream endobj")...)
+	got, err := ParseXRefStream(src, XRefOptions{})
+	if err != nil {
+		t.Fatalf("parse single-entry filter and DecodeParms arrays: %v", err)
+	}
+	if entry := got.Entries[0]; entry.Kind != XRefFree || entry.Generation != 65535 {
+		t.Fatalf("entry 0 = %#v, want reserved free entry", entry)
+	}
+}
+
+func TestParseXRefStreamRejectsInvalidSingleFilterArrays(t *testing.T) {
+	for _, tc := range []struct {
+		name, filter, params, want string
+	}{
+		{name: "multiple filters", filter: "[/FlateDecode /FlateDecode]", want: "single /FlateDecode filter"},
+		{name: "parameter array length mismatch", filter: "[/FlateDecode]", params: "[null null]", want: "DecodeParms array must contain one entry"},
+		{name: "invalid parameter array entry", filter: "[/FlateDecode]", params: "[true]", want: "DecodeParms array entry must be a dictionary or null"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			params := ""
+			if tc.params != "" {
+				params = " /DecodeParms " + tc.params
+			}
+			src := []byte(fmt.Sprintf(
+				"1 0 obj << /Type /XRef /Size 1 /W [1 0 2] /Filter %s%s /Length 0 >> stream\\n\\nendstream endobj",
+				tc.filter, params,
+			))
+			_, err := ParseXRefStream(src, XRefOptions{})
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("parse error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestParseXRefStreamBasic(t *testing.T) {
 	raw := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 123, 0, 0, 2, 0, 0, 0, 5, 0, 1}
 	src := []byte(fmt.Sprintf("9 0 obj\n<< /Type /XRef /Size 6 /Index [0 3] /W [1 4 2] /Root 1 0 R /Length %d >>\nstream\n", len(raw)))
