@@ -5,17 +5,12 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   0313476..6bf6cad  main       -> origin/main
-Updating 0313476..6bf6cad
-Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Already up to date.
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.354s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.564s
 
 ===== exit 0 =====
 
@@ -39,6 +34,6 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRef|TestParseHybridXRef' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.556s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.522s
 
 ===== exit 0 =====
