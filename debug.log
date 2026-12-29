@@ -6,22 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   21cbcab..d035365  main       -> origin/main
-Updating 21cbcab..d035365
+   b685fb4..5ab5c42  main       -> origin/main
+Updating b685fb4..5ab5c42
 Fast-forward
- docs/ARCHITECTURE.md              |  9 ++++++++
- docs/DEVELOPMENT_PLAN.md          |  7 ++++++
- internal/syntax/resolver_test.go  | 33 +++++++++++++++++++++++++++
- internal/syntax/xref_file_test.go | 48 +++++++++++++++++++++++++++++++++++++++
- 4 files changed, 97 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_test.go internal/syntax/xref_file_test.go =====
+ docs/ARCHITECTURE.md                  | 16 ++++++++-----
+ docs/DEVELOPMENT_PLAN.md              |  8 ++++++-
+ internal/syntax/object_stream_test.go | 45 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 62 insertions(+), 7 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverRejectsCompressedEntryWithStoredGeneration|TestObjectResolverRejectsCompressedEntryWithInvalidObjectStreamState|TestObjectResolverRejectsSelfReferentialObjectStreamWithoutDeadlock|TestParseXRefChainRejectsCompressedMemberWithFreedObjectStream|TestParseHybridXRefSupplementOverridesOlderFreeTombstone)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.836s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.623s
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/object_stream_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderRejectsMalformedMemberMetadata|TestObjectStreamHeaderScanKeepsRequestedMemberWithoutIndexArrays|TestObjectStreamRejectsImpossibleMemberCountBeforeHeaderScan|TestObjectResolverRejectsCompressedObjectIndexMismatch)$' -count=1 -timeout=120s =====
+--- FAIL: TestObjectStreamHeaderRejectsMalformedMemberMetadata (0.00s)
+    --- FAIL: TestObjectStreamHeaderRejectsMalformedMemberMetadata/first_member_offset_is_not_zero (0.00s)
+        object_stream_test.go:753: parse malformed object-stream header error = object stream /N 2 cannot fit in /First 4 bytes, want "first object stream member offset must be zero"
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.421s
+FAIL
+
+===== exit 1 =====

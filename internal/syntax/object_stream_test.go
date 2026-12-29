@@ -42,7 +42,7 @@ func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
 }
 
 func TestObjectStreamMetadataRejectsFractionalIntegersRoundedToWhole(t *testing.T) {
-	cases := []struct { name, n, first string }{
+	cases := []struct{ name, n, first string }{
 		{name: "fractional N rounds to one", n: "1.00000000000000001", first: "4"},
 		{name: "fractional First rounds to four", n: "1", first: "4.00000000000000001"},
 	}
@@ -50,9 +50,13 @@ func TestObjectStreamMetadataRejectsFractionalIntegersRoundedToWhole(t *testing.
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(fmt.Sprintf("1 0 obj << /Type /ObjStm /N %s /First %s /Length 0 >>\nstream\n\nendstream endobj", tc.n, tc.first))
 			object, err := ParseIndirectObject(src, ParserOptions{})
-			if err != nil { t.Fatalf("parse object stream: %v", err) }
+			if err != nil {
+				t.Fatalf("parse object stream: %v", err)
+			}
 			stream, ok := object.Value.(Stream)
-			if !ok { t.Fatalf("parsed value type = %T, want Stream", object.Value) }
+			if !ok {
+				t.Fatalf("parsed value type = %T, want Stream", object.Value)
+			}
 			if _, _, err := validateObjectStreamMetadata(stream, 0, ObjectStreamOptions{}); err == nil {
 				t.Fatal("expected fractional object-stream integer token to be rejected")
 			}
@@ -62,8 +66,8 @@ func TestObjectStreamMetadataRejectsFractionalIntegersRoundedToWhole(t *testing.
 
 func TestValidateObjectStreamMetadataDefaultsZeroBudgets(t *testing.T) {
 	stream := Stream{Dictionary: Dictionary{
-		"Type": Name("ObjStm"),
-		"N": Number(2),
+		"Type":  Name("ObjStm"),
+		"N":     Number(2),
 		"First": Number(8),
 	}, Data: []byte("5 0 6 3 42 [1 2]")}
 	n, first, err := validateObjectStreamMetadata(stream, 0, ObjectStreamOptions{})
@@ -77,7 +81,7 @@ func TestValidateObjectStreamMetadataDefaultsZeroBudgets(t *testing.T) {
 
 func TestDecodedObjectStreamCanceledProducerHandsOffToWaiter(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes: 64,
+		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
 	})
 	if err != nil {
@@ -333,8 +337,8 @@ func TestReadObjectStreamBoundedAllowsEmptyPayload(t *testing.T) {
 
 func TestObjectStreamRejectsImpossibleMemberCountBeforeHeaderScan(t *testing.T) {
 	stream := Stream{Dictionary: Dictionary{
-		"Type": Name("ObjStm"),
-		"N": Number(100000),
+		"Type":  Name("ObjStm"),
+		"N":     Number(100000),
 		"First": Number(3),
 	}, Data: []byte("5 0 42")}
 	if _, err := parseObjectStreamDecoded(stream, stream.Data, 5, 0, ObjectStreamOptions{}); err == nil || !strings.Contains(err.Error(), "cannot fit in /First") {
@@ -345,8 +349,8 @@ func TestObjectStreamRejectsImpossibleMemberCountBeforeHeaderScan(t *testing.T) 
 func TestObjectStreamParsedMemberOwnsByteValues(t *testing.T) {
 	decoded := []byte("5 0 [(hello) /Name]")
 	stream := Stream{Dictionary: Dictionary{
-		"Type": Name("ObjStm"),
-		"N": Number(1),
+		"Type":  Name("ObjStm"),
+		"N":     Number(1),
 		"First": Number(4),
 	}, Data: decoded}
 	value, err := parseObjectStreamDecoded(stream, decoded, 5, 0, ObjectStreamOptions{MaxDecodedBytes: 64})
@@ -380,8 +384,8 @@ func TestObjectStreamParsedMemberOwnsByteValues(t *testing.T) {
 
 func TestObjectStreamHeaderScanKeepsRequestedMemberWithoutIndexArrays(t *testing.T) {
 	stream := Stream{Dictionary: Dictionary{
-		"Type": Name("ObjStm"),
-		"N": Number(2),
+		"Type":  Name("ObjStm"),
+		"N":     Number(2),
 		"First": Number(8),
 	}, Data: []byte("7 0 8 4 null true")}
 	value, err := parseObjectStreamDecoded(stream, stream.Data, 8, 1, ObjectStreamOptions{MaxDecodedBytes: 64})
@@ -428,7 +432,6 @@ func TestDecodeObjectStreamDataContextRejectsCanceledContext(t *testing.T) {
 	}
 }
 
-
 func TestObjectStreamBudgetErrorsPreserveResourceLimit(t *testing.T) {
 	t.Run("member count", func(t *testing.T) {
 		stream := Stream{Dictionary: Dictionary{
@@ -471,7 +474,6 @@ func TestObjectStreamBudgetErrorsPreserveResourceLimit(t *testing.T) {
 		}
 	})
 }
-
 
 func TestDecodeObjectStreamRejectsTrailingFlateBytes(t *testing.T) {
 	var encoded bytes.Buffer
@@ -558,13 +560,12 @@ func TestObjectStreamRejectsLZWDecodeParmsOnFlateFilter(t *testing.T) {
 	}
 }
 
-
 func TestParseObjectStreamValidatesMetadataBeforeDecode(t *testing.T) {
 	stream := Stream{
 		Dictionary: Dictionary{
-			"Type": Name("Wrong!"),
-			"N": Number(1),
-			"First": Number(4),
+			"Type":   Name("Wrong!"),
+			"N":      Number(1),
+			"First":  Number(4),
 			"Filter": Name("UnsupportedDecode"),
 		},
 		Data: []byte("not a valid compressed stream"),
@@ -594,7 +595,6 @@ func TestObjectResolverValidatesObjectStreamMetadataBeforeDecode(t *testing.T) {
 	}
 }
 
-
 func TestObjectResolverRejectsNonZeroObjectStreamGeneration(t *testing.T) {
 	data, xref := makeObjectStreamPDF(t, false)
 	entry := xref.Entries[10]
@@ -619,7 +619,7 @@ func TestDecodedObjectStreamReservationCallbacksCanReenter(t *testing.T) {
 	releaseCalls := 0
 
 	resolver, err = NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes:         64,
+		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
 		ReserveDecodedBytes: func(size int64) (func(), error) {
 			_ = resolver.CachedObjects()
@@ -703,15 +703,14 @@ func TestObjectStreamRejectsEmptyUnrequestedFinalMember(t *testing.T) {
 	// at the end of the decoded payload and therefore has an empty data range.
 	decoded := []byte("5 0 6 4 null")
 	stream := Stream{Dictionary: Dictionary{
-		"Type": Name("ObjStm"),
-		"N": Number(2),
+		"Type":  Name("ObjStm"),
+		"N":     Number(2),
 		"First": Number(8),
 	}, Data: decoded}
 	if _, err := parseObjectStreamDecoded(stream, decoded, 5, 0, ObjectStreamOptions{MaxDecodedBytes: 64}); err == nil || !strings.Contains(err.Error(), "non-empty data range") {
 		t.Fatalf("parse object stream error = %v, want empty final member rejection", err)
 	}
 }
-
 
 func TestObjectStreamHeaderRejectsMalformedMemberMetadata(t *testing.T) {
 	cases := []struct {
