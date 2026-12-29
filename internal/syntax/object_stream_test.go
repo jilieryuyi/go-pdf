@@ -538,7 +538,7 @@ func TestObjectStreamAcceptsSingleEntryFilterAndDecodeParmsArrays(t *testing.T) 
 	}
 	stream := Stream{
 		Dictionary: Dictionary{
-			"Filter": Array{Name("FlateDecode")},
+			"Filter":      Array{Name("FlateDecode")},
 			"DecodeParms": Array{Dictionary{"Predictor": Number(1)}},
 		},
 		Data: encoded.Bytes(),

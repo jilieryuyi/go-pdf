@@ -35,7 +35,9 @@ func parseObjectStream(stream Stream, expectedNumber uint32, expectedIndex uint3
 		return nil, err
 	}
 	decoded, err := decodeObjectStreamData(stream, opts.MaxDecodedBytes)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	return parseObjectStreamDecoded(stream, decoded, expectedNumber, expectedIndex, opts)
 }
 
@@ -75,7 +77,9 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 	if err != nil {
 		return nil, err
 	}
-	if int64(len(decoded)) > opts.MaxDecodedBytes { return nil, fmt.Errorf("%w: decoded object stream exceeds %d-byte budget", ErrResourceLimit, opts.MaxDecodedBytes) }
+	if int64(len(decoded)) > opts.MaxDecodedBytes {
+		return nil, fmt.Errorf("%w: decoded object stream exceeds %d-byte budget", ErrResourceLimit, opts.MaxDecodedBytes)
+	}
 	if first > uint64(len(decoded)) {
 		return nil, fmt.Errorf("object stream /First exceeds decoded data")
 	}

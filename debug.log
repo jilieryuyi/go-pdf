@@ -6,26 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3d6219d..de5a756  main       -> origin/main
-Updating 3d6219d..de5a756
+   745a85e..caa6246  main       -> origin/main
+Updating 745a85e..caa6246
 Fast-forward
  docs/ARCHITECTURE.md                  |  2 +-
- docs/DEVELOPMENT_PLAN.md              |  8 +++++++-
- internal/syntax/object_stream_test.go | 12 ++++++++++++
- 3 files changed, 20 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              |  7 ++++
+ internal/syntax/object_stream.go      | 62 ++++++++++++++++++++++++++++-------
+ internal/syntax/object_stream_test.go | 48 +++++++++++++++++++++++++++
+ 4 files changed, 106 insertions(+), 13 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderRejectsMalformedMemberMetadata|TestObjectStreamHeaderScanKeepsRequestedMemberWithoutIndexArrays|TestObjectStreamRejectsImpossibleMemberCountBeforeHeaderScan|TestObjectStreamRejectsEmptyUnrequestedFinalMember|TestObjectResolverRejectsCompressedObjectIndexMismatch)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.382s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/object_stream.go internal/syntax/object_stream_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/object_stream_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamMemberRejectsTrailingObject|TestObjectStreamHeaderRejectsMalformedMemberMetadata|TestObjectStreamHeaderScanKeepsRequestedMemberWithoutIndexArrays|TestObjectStreamRejectsImpossibleMemberCountBeforeHeaderScan|TestObjectStreamRejectsEmptyUnrequestedFinalMember|TestObjectResolverRejectsCompressedObjectIndexMismatch)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.284s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamAcceptsSingleEntryFilterAndDecodeParmsArrays|TestObjectStreamRejectsMultipleFilterArrayEntries|TestObjectStreamRejectsMismatchedSingleEntryDecodeParmsArray|TestObjectStreamRejectsDecodeParmsWithoutFilter|TestObjectStreamRejectsLZWDecodeParmsOnFlateFilter|TestDecodeObjectStreamRejectsTrailingFlateBytes|TestDecodeObjectStreamRejectsCorruptFlateChecksum|TestDecodeObjectStreamRejectsTruncatedFlateData)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.804s
 
 ===== exit 0 =====
