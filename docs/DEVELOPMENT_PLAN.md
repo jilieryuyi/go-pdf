@@ -1,3 +1,10 @@
+### 544. Validate exact object-stream header integers
+
+- Parse each /ObjStm member object number and relative offset from its original PDF numeric token instead of trusting float64 integer checks.
+- Reject fractional source spellings that round to an integer (including zero) before converting header values to uint32.
+- Add regressions for rounded fractional member numbers and offsets while retaining the existing valid integer-header coverage.
+- Status: implementation and regression tests committed directly to main; targeted Go runtime verification pending.
+
 ### 543. Accept single-entry object-stream filter arrays
 
 - Accept /Filter [/FlateDecode] as the one-filter array form while continuing to reject multiple filters.
