@@ -48,7 +48,7 @@ func TestObjectStreamMetadataRejectsFractionalIntegersRoundedToWhole(t *testing.
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(fmt.Sprintf("1 0 obj << /Type /ObjStm /N %s /First %s /Length 0 >>\\nstream\\n\\nendstream endobj", tc.n, tc.first))
+			src := []byte(fmt.Sprintf("1 0 obj << /Type /ObjStm /N %s /First %s /Length 0 >>\nstream\n\nendstream endobj", tc.n, tc.first))
 			object, err := ParseIndirectObject(src, ParserOptions{})
 			if err != nil { t.Fatalf("parse object stream: %v", err) }
 			stream, ok := object.Value.(Stream)
