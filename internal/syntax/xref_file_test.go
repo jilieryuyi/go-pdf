@@ -887,6 +887,26 @@ func TestLocateStartXRefChecksEntireLinePrefixOutsideTailWindow(t *testing.T) {
 	}
 }
 
+func TestLocateStartXRefScansLongTailWindowLinePrefixInChunks(t *testing.T) {
+	data := []byte(strings.Repeat(" ", 20000) + "startxref\n0\n%%EOF\n")
+	// The tail starts several KiB into the whitespace-only line prefix. The
+	// backward validation must cross multiple fixed-size chunks to reach EOF.
+	maxTailBytes := int64(len(data) - 15000)
+	if _, err := LocateStartXRef(bytes.NewReader(data), int64(len(data)), maxTailBytes); err != nil {
+		t.Fatalf("LocateStartXRef() rejected a long whitespace-only line prefix: %v", err)
+	}
+}
+
+func TestLocateStartXRefBoundsLongLinePrefixScan(t *testing.T) {
+	data := []byte("x" + strings.Repeat(" ", 20000) + "startxref\n0\n%%EOF\n")
+	// The non-whitespace byte is farther back than the permitted prefix scan.
+	// The locator must reject the candidate rather than scan without a bound.
+	maxTailBytes := int64(10000)
+	if _, err := LocateStartXRef(bytes.NewReader(data), int64(len(data)), maxTailBytes); err == nil {
+		t.Fatal("accepted a candidate whose complete line prefix exceeds the bounded backward scan")
+	}
+}
+
 func TestParseXRefChainRequiresSizeInEveryRevision(t *testing.T) {
 	for _, tc := range []struct {
 		name         string
