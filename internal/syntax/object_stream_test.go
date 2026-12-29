@@ -727,8 +727,8 @@ func TestObjectStreamHeaderRejectsMalformedMemberMetadata(t *testing.T) {
 		},
 		{
 			name:     "first member offset is not zero",
-			first:    4,
-			data:     "5 1 42",
+			first:    8,
+			data:     "5 1 6 4 42 null",
 			wantText: "first object stream member offset must be zero",
 		},
 		{
