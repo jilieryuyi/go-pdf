@@ -42934,4 +42934,11 @@ and accepted values on LZW streams.
 - Inject non-EOF ReaderAt failures into the bounded PDF-tail read and the backward line-prefix read used by startxref discovery.
 - Verify ParseXRefAt preserves the underlying I/O error from a primary XRef section read and a hybrid /XRefStm supplement read.
 - Assert errors.Is can identify the original reader error through each public parsing path; keep production parsing behavior unchanged.
+- Status: regression tests and development-plan entry committed directly to main; all four targeted tests passed in the user-provided root debug.log (exit 0, 8.700s).
+
+### 532. Preserve ReaderAt failures through complete XRef entry points
+
+- Verify ParseXRefFile preserves an underlying I/O failure from the XRef section read after successful startxref discovery.
+- Verify ParseXRefChain preserves an underlying I/O failure while following a valid trailer /Prev link to an older revision.
+- Assert errors.Is identifies the original reader error through both public entry points; keep production parsing behavior unchanged.
 - Status: regression tests and development-plan entry committed directly to main; local Go runtime verification pending.
