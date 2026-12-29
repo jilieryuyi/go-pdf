@@ -6,11 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   2cd6a7b..da29696  main       -> origin/main
-Updating 2cd6a7b..da29696
+   389e542..73ff193  main       -> origin/main
+Updating 389e542..73ff193
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 +++++-----
- 1 file changed, 5 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md     |  8 ++++++++
+ internal/syntax/xref.go      | 11 +++++++++++
+ internal/syntax/xref_test.go | 42 ++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 61 insertions(+)
 
 ===== exit 0 =====
 
@@ -23,11 +25,21 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.537s
+--- FAIL: TestParseXRefStreamRejectsOutOfRangeFreeListPointers (0.00s)
+    --- FAIL: TestParseXRefStreamRejectsOutOfRangeFreeListPointers/next_object_exceeds_size (0.00s)
+        xref_test.go:187: ParseXRefStream error = xref stream data length mismatch, want out-of-range free-list pointer rejection
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.610s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.324s
+--- FAIL: TestParseXRefStreamRejectsOutOfRangeFreeListPointers (0.00s)
+    --- FAIL: TestParseXRefStreamRejectsOutOfRangeFreeListPointers/next_object_exceeds_size (0.00s)
+        xref_test.go:187: ParseXRefStream error = xref stream data length mismatch, want out-of-range free-list pointer rejection
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.574s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
