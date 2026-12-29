@@ -1,3 +1,10 @@
+### 537. Require the reserved free-list head in complete XRef chains
+
+- Reject a completed XRef revision chain when the merged cross-reference entries omit object 0.
+- Preserve partial subsection parsing and incremental revisions that inherit object 0 from an older revision.
+- Add direct free-list validation and end-to-end revision-chain regressions for a missing reserved object 0 entry.
+- Status: implementation and regression tests committed directly to main; user-provided runtime verification pending.
+
 ### 487. Reject short ReaderAt reads for declared PDF file sizes
 
 - Treat every read shorter than its requested bounded window as an unexpected EOF, including the normal io.EOF returned by ReaderAt when the supplied file size exceeds the underlying data.
