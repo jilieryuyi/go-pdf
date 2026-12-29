@@ -1292,7 +1292,6 @@ func TestValidateXRefFreeListAcceptsLongTerminatingChain(t *testing.T) {
 	}
 }
 
-
 func TestParseXRefChainReusesFreedObjectAtIncrementedGeneration(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldObjectOffset := len(prefix)

@@ -6,22 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0a2c5f2..41f5789  main       -> origin/main
-Updating 0a2c5f2..41f5789
+   90948e2..9992649  main       -> origin/main
+Updating 90948e2..9992649
 Fast-forward
- docs/ARCHITECTURE.md              | 12 +++++++++++
- docs/DEVELOPMENT_PLAN.md          | 14 +++++++++++++
- internal/syntax/xref_file.go      | 17 ++++++++++------
- internal/syntax/xref_file_test.go | 42 +++++++++++++++++++++++++++++++++++++++
- 4 files changed, 79 insertions(+), 6 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
+ docs/ARCHITECTURE.md              |  8 ++++++
+ docs/DEVELOPMENT_PLAN.md          |  6 +++++
+ internal/syntax/xref_file_test.go | 57 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 71 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestValidateXRefFreeList.*|TestParseXRefChainRequiresReservedObjectZero)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.327s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.187s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_file_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefChainReusesFreedObjectAtIncrementedGeneration|TestParseXRefChainPreservesIntermediateFreeTombstone|TestParseXRefChainNewerFreeEntryAndTrailerOverrideOlderRevision|TestObjectResolverChecksGenerationAndBodyIdentity)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.262s
 
 ===== exit 0 =====
