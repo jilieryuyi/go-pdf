@@ -52,17 +52,19 @@ func TestObjectStreamDecodeParmsPredictorRequiresExactIntegerToken(t *testing.T)
 	}
 
 	for _, tc := range []struct {
-		name      string
-		predictor string
-		wantError bool
+		name       string
+		decodeParms string
+		wantError  bool
 	}{
-		{name: "integer", predictor: "1"},
-		{name: "fraction rounds to one", predictor: "1.00000000000000001", wantError: true},
+		{name: "integer", decodeParms: "<< /Predictor 1 >>"},
+		{name: "fraction rounds to one", decodeParms: "<< /Predictor 1.00000000000000001 >>", wantError: true},
+		{name: "single-entry array integer", decodeParms: "[ << /Predictor 1 >> ]"},
+		{name: "single-entry array fraction rounds to one", decodeParms: "[ << /Predictor 1.00000000000000001 >> ]", wantError: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(fmt.Sprintf(
-				"1 0 obj << /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /DecodeParms << /Predictor %s >> /Length %d >>\nstream\n%s\nendstream endobj",
-				tc.predictor, encoded.Len(), encoded.Bytes(),
+				"1 0 obj << /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /DecodeParms %s /Length %d >>\\nstream\\n%s\\nendstream endobj",
+				tc.decodeParms, encoded.Len(), encoded.Bytes(),
 			))
 			object, err := ParseIndirectObject(src, ParserOptions{})
 			if err != nil {
