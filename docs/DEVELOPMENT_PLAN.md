@@ -43103,4 +43103,12 @@ and accepted values on LZW streams.
 - Seed valid, malformed, and empty payloads so the fuzz baseline exercises both successful and rejected header/payload paths.
 - Cap each input at 64 KiB and /N at 32 objects to keep each fuzz iteration bounded.
 - Keep production parsing unchanged; this task adds parser robustness coverage.
-- Status: fuzz target and architecture note committed directly to main; user-provided Go runtime verification pending.
+- Status: the user workspace already contained `FuzzParseObjectStreamDecoded` in `object_stream_fuzz_test.go`; this duplicate definition was removed in task #542. The pre-existing fuzz target is retained as the canonical coverage.
+
+### 542. Remove duplicate object-stream fuzz target
+
+- Preserve the existing `FuzzParseObjectStreamDecoded` in `object_stream_fuzz_test.go`, which already varies bounded payload bytes, `/N`, `/First`, and the requested member index.
+- Remove the duplicate declaration accidentally added to `object_stream_test.go`, which caused package compilation to fail with a redeclared function.
+- Correct the architecture note to document the existing target's actual 64 KiB input and 16-object limits.
+- Keep the user's existing fuzz file unchanged.
+- Status: duplicate definition removed; targeted compilation and fuzz execution pending user-provided debug.log verification.

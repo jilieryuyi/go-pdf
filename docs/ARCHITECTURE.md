@@ -3114,5 +3114,5 @@ container invalidated by a later incremental revision.
 
 The decoded /ObjStm member parser has a fuzz target that varies the payload,
 member count, /First boundary, and requested member index. Each iteration
-uses a 64 KiB decoded-payload ceiling and a 32-object metadata ceiling, keeping
+uses a 64 KiB input ceiling and a 16-object metadata ceiling, keeping
 malformed-header and member-range exploration bounded.
