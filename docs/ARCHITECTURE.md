@@ -2912,16 +2912,22 @@ converting the float64-backed token number. This preserves offsets above 2^53
 and the full uint64 range while rejecting decimal values beyond `MaxUint64`.
 
 
-### Trailer XRef offset precision
+### Trailer and subsection integer precision
 
-Trailer `/Prev` and `/XRefStm` offsets are represented by the parser's
-float64-backed `Number` type. Integers above 2^53-1 cannot be reliably
-recovered from that representation: a decimal such as 9007199254740993 may
-already have rounded to 9007199254740992. The XRef file reader therefore
-rejects trailer offsets above 2^53-1 before converting them to uint64 or using
-them as file positions. This conservative bound prevents a rounded offset from
-redirecting revision-chain or hybrid-stream reads. Classic XRef entry offsets
-remain independently parsed from their raw decimal tokens and retain uint64
+Trailer `/Prev`, `/XRefStm`, and `/Size` values are still exposed through the
+float64-backed `Number` type for general dictionary consumers. Integers above
+2^53-1 cannot be reliably recovered from that representation: a decimal such
+as 9007199254740993 may already have rounded to 9007199254740992. The XRef
+file reader therefore parses these trailer integers from their original
+decimal tokens instead of the rounded `Number`. The parser retains those
+top-level integer tokens on `Dictionary`-producing streams as `IntegerTokens`
+and on XRef tables as `TrailerIntegerTokens`. Trailer offsets are validated as
+unsigned uint64 values and rejected when fractional, negative, out of range,
+or outside the file, and are never used as rounded file positions. Classic
+XRef subsection start and count integers are likewise parsed with
+`strconv.ParseUint` on their raw decimal tokens so large headers cannot be
+silently rounded into an in-range value. Classic XRef entry offsets remain
+independently parsed from their raw decimal tokens and retain uint64
 precision.
 
 

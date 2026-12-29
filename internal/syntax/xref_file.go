@@ -162,8 +162,6 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	}
 }
 
-const maxSafeXRefTrailerOffset = (1 << 53) - 1
-
 // ParseXRefAt reads one bounded classic xref section at an absolute file
 // offset. It never reads the entire remainder of a potentially huge PDF.
 func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, error) {
@@ -204,9 +202,13 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	// represented by the classic table (notably type-2 compressed entries).
 	if first.Kind == TokenKeyword && string(first.Raw) == "xref" {
 		if raw, exists := table.Trailer["XRefStm"]; exists {
-			supplementOffset, err := parseXRefTrailerOffset(raw, size, "XRefStm")
-			if err != nil {
-				return XRefTable{}, err
+			token, tokenOK := table.TrailerIntegerTokens["XRefStm"]
+			supplementOffset, tokenErr := parseXRefUint64Token(token)
+			if _, ok := raw.(Number); !ok || !tokenOK || tokenErr != nil {
+				return XRefTable{}, fmt.Errorf("invalid trailer /XRefStm offset: must be an unsigned integer")
+			}
+			if supplementOffset >= uint64(size) {
+				return XRefTable{}, fmt.Errorf("trailer /XRefStm offset %d is outside file size %d", supplementOffset, size)
 			}
 			if supplementOffset == offset {
 				return XRefTable{}, fmt.Errorf("hybrid /XRefStm points to its own xref table")
@@ -238,14 +240,16 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			// The classic trailer and its supplemental stream must therefore
 			// agree on /Size; otherwise the supplement could introduce entries
 			// outside the namespace advertised by the effective trailer.
-			classicSize, classicHasSize := table.Trailer["Size"].(Number)
-			streamSize, streamHasSize := supplement.Trailer["Size"].(Number)
-			if !classicHasSize || !streamHasSize || classicSize != streamSize {
+			classicSizeToken, classicTokenOK := table.TrailerIntegerTokens["Size"]
+			streamSizeToken, streamTokenOK := supplement.TrailerIntegerTokens["Size"]
+			classicSize, classicErr := parseXRefUint32Token(classicSizeToken)
+			streamSize, streamErr := parseXRefUint32Token(streamSizeToken)
+			if _, classicHasSize := table.Trailer["Size"].(Number); !classicHasSize || !classicTokenOK || classicErr != nil || !streamTokenOK || streamErr != nil || classicSize != streamSize {
 				return XRefTable{}, fmt.Errorf("hybrid /XRefStm /Size does not match classic trailer /Size")
 			}
 			for objectNumber := range supplement.Entries {
-				if uint64(objectNumber) >= uint64(classicSize) {
-					return XRefTable{}, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, uint64(classicSize))
+				if uint64(objectNumber) >= classicSize {
+					return XRefTable{}, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, classicSize)
 				}
 			}
 			maxEntries := opts.Table.MaxEntries
@@ -311,15 +315,19 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		if !exists {
 			return XRefTable{}, fmt.Errorf("xref revision at offset %d is missing required trailer /Size", current)
 		}
-		revisionSize, ok := rawSize.(Number)
-		if !ok || revisionSize < 0 || math.Trunc(float64(revisionSize)) != float64(revisionSize) || revisionSize > math.MaxUint32 {
+		if _, ok := rawSize.(Number); !ok {
+			return XRefTable{}, fmt.Errorf("invalid trailer /Size in xref revision at offset %d", current)
+		}
+		sizeToken, tokenOK := table.TrailerIntegerTokens["Size"]
+		revisionSize, sizeErr := parseXRefUint32Token(sizeToken)
+		if !tokenOK || sizeErr != nil {
 			return XRefTable{}, fmt.Errorf("invalid trailer /Size in xref revision at offset %d", current)
 		}
 		if !hasNewestSize {
-			newestSize = uint64(revisionSize)
+			newestSize = revisionSize
 			hasNewestSize = true
-		} else if uint64(revisionSize) > newestSize {
-			return XRefTable{}, fmt.Errorf("older xref revision /Size %d exceeds newer revision /Size %d", uint64(revisionSize), newestSize)
+		} else if revisionSize > newestSize {
+			return XRefTable{}, fmt.Errorf("older xref revision /Size %d exceeds newer revision /Size %d", revisionSize, newestSize)
 		}
 		if revision == 0 {
 			merged.Offset = table.Offset
@@ -336,11 +344,19 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		for key, value := range table.Trailer {
 			if _, exists := merged.Trailer[key]; !exists { merged.Trailer[key] = value }
 		}
+		if merged.TrailerIntegerTokens == nil { merged.TrailerIntegerTokens = make(map[string]Token) }
+		for key, token := range table.TrailerIntegerTokens {
+			if _, exists := merged.TrailerIntegerTokens[key]; !exists { merged.TrailerIntegerTokens[key] = token }
+		}
 		prev, exists := table.Trailer["Prev"]
 		if !exists { break }
-		previousOffset, err := parseXRefTrailerOffset(prev, size, "Prev")
-		if err != nil {
-			return XRefTable{}, err
+		token, tokenOK := table.TrailerIntegerTokens["Prev"]
+		previousOffset, tokenErr := parseXRefUint64Token(token)
+		if _, ok := prev.(Number); !ok || !tokenOK || tokenErr != nil {
+			return XRefTable{}, fmt.Errorf("invalid trailer /Prev offset: must be an unsigned integer")
+		}
+		if previousOffset >= uint64(size) {
+			return XRefTable{}, fmt.Errorf("trailer /Prev offset %d is outside file size %d", previousOffset, size)
 		}
 		if previousOffset > current {
 			return XRefTable{}, fmt.Errorf("xref /Prev offset %d must be earlier than current xref offset %d", previousOffset, current)
@@ -392,10 +408,6 @@ func validateXRefFreeList(entries map[uint32]XRefEntry) error {
 	return nil
 }
 
-// parseXRefTrailerOffset validates a trailer offset without accepting values
-// whose original integer cannot be distinguished after float64 parsing.
-// PDF Number is float64-backed, so values above 2^53-1 may already have been
-// rounded before reaching this function.
 // validateXRefEntryFileOffsets rejects active-object offsets that cannot
 // address a byte in the source file. Free-entry offsets are object-number links,
 // and compressed-entry fields identify object-stream members, so neither is a
@@ -407,18 +419,6 @@ func validateXRefEntryFileOffsets(entries map[uint32]XRefEntry, size int64) erro
 		}
 	}
 	return nil
-}
-
-func parseXRefTrailerOffset(raw Object, size int64, key string) (uint64, error) {
-	number, ok := raw.(Number)
-	if !ok || number < 0 || math.Trunc(float64(number)) != float64(number) || number > maxSafeXRefTrailerOffset {
-		return 0, fmt.Errorf("invalid trailer /%s offset: must be an integer no greater than %d", key, maxSafeXRefTrailerOffset)
-	}
-	offset := uint64(number)
-	if offset >= uint64(size) {
-		return 0, fmt.Errorf("trailer /%s offset %d is outside file size %d", key, offset, size)
-	}
-	return offset, nil
 }
 
 // isPDFWhitespace implements the six PDF whitespace bytes.

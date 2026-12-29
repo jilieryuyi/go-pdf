@@ -516,14 +516,19 @@ func TestParseXRefTrailerOffsetsRejectUnsafeFloat64Integers(t *testing.T) {
 func TestParseXRefTrailerOffsetRejectsFractionAndNegative(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		value Number
+		value string
 	}{
-		{name: "fraction", value: 1.5},
-		{name: "negative", value: -1},
+		{name: "fraction", value: "1.5"},
+		{name: "negative", value: "-1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := parseXRefTrailerOffset(tc.value, 100, "Prev"); err == nil {
-				t.Fatalf("accepted invalid trailer offset %v", tc.value)
+			data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev " + tc.value + " >>\n")
+			if _, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{}); err == nil || !strings.Contains(err.Error(), "/Prev") {
+				t.Fatalf("/Prev error = %v, want invalid trailer offset rejection", err)
+			}
+			data = []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm " + tc.value + " >>\n")
+			if _, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{}); err == nil || !strings.Contains(err.Error(), "/XRefStm") {
+				t.Fatalf("/XRefStm error = %v, want invalid trailer offset rejection", err)
 			}
 		})
 	}
@@ -838,5 +843,70 @@ func TestParseXRefChainRequiresSizeInEveryRevision(t *testing.T) {
 				t.Fatalf("%s revision /Size error = %v, want missing /Size rejection", tc.wantRevision, err)
 			}
 		})
+	}
+}
+
+// sparseXRefReaderAt models a sparse file: regions without stored bytes read
+// back as zero-filled holes while the requested window is fully satisfied.
+type sparseXRefReaderAt map[int64][]byte
+
+func (r sparseXRefReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	for i := range p {
+		p[i] = 0
+	}
+	for start, data := range r {
+		if start >= off+int64(len(p)) || start+int64(len(data)) <= off {
+			continue
+		}
+		from := int64(0)
+		if off > start {
+			from = off - start
+		}
+		to := int64(len(data))
+		if off+int64(len(p))-start < to {
+			to = off + int64(len(p)) - start
+		}
+		copy(p[start+from-off:], data[from:to])
+	}
+	return len(p), nil
+}
+
+func TestParseXRefChainPreservesPrevOffsetAboveFloat64Precision(t *testing.T) {
+	const previousOffset uint64 = 9007199254740993
+	previous := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+	newestOffset := previousOffset + uint64(len(previous))
+	newest := []byte(fmt.Sprintf("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev %d >>\n", previousOffset))
+	size := int64(newestOffset) + int64(len(newest))
+	reader := sparseXRefReaderAt{
+		int64(previousOffset): previous,
+		int64(newestOffset):   newest,
+	}
+	got, err := ParseXRefChain(reader, size, newestOffset, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain with exact /Prev offset: %v", err)
+	}
+	if _, ok := got.Entries[0]; !ok {
+		t.Fatal("previous revision entry was not loaded")
+	}
+}
+
+func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T) {
+	const supplementOffset uint64 = 9007199254740993
+	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /XRefStm 9007199254740993 >>\n")
+	records := []byte{1, 0, 0, 0, 42, 0, 0}
+	supplement := []byte(fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n", len(records)))
+	supplement = append(supplement, records...)
+	supplement = append(supplement, []byte("\nendstream\nendobj")...)
+	size := int64(supplementOffset) + int64(len(supplement))
+	reader := sparseXRefReaderAt{
+		0: classic,
+		int64(supplementOffset): supplement,
+	}
+	got, err := ParseXRefAt(reader, size, 0, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefAt with exact /XRefStm offset: %v", err)
+	}
+	if entry, ok := got.Entries[1]; !ok || entry.Kind != XRefInUse || entry.Offset != 42 {
+		t.Fatalf("supplement entry = %#v, present=%v", entry, ok)
 	}
 }

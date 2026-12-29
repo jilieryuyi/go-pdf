@@ -42579,6 +42579,7 @@ and accepted values on LZW streams.
 - Add regressions using 9007199254740993 for both trailer keys, plus fractional and negative helper cases.
 - Document the conservative bound and distinguish it from classic XRef entry offsets, which preserve raw uint64 decimal precision.
 - Status: implementation and regression tests committed; local execution unavailable in the current environment.
+- Superseded by entry 515: exact integer tokens now let trailer offsets above 2^53-1 be honored instead of rejected by a conservative float64 bound.
 
 
 ### 486. Lock incremental revision tombstone and trailer precedence
@@ -42799,3 +42800,12 @@ and accepted values on LZW streams.
 - Handle payload bytes lexed together with the `ID` keyword without weakening the ordinary lexer path.
 - Preserve inline-image byte-budget and EI-boundary checks; add positive and negative parser regressions.
 - Status: implementation and regression tests committed to a dedicated branch; Go 1.26.5 runtime verification is required before merging.
+
+
+### 515. Retain exact XRef integer tokens
+
+- Retain original top-level dictionary integer tokens on parsed streams (`Stream.IntegerTokens`) and XRef tables (`XRefTable.TrailerIntegerTokens`) so format layers can validate offsets without float64 rounding.
+- Parse trailer `/Prev`, `/XRefStm`, and `/Size` offsets from those exact tokens, rejecting fractional, negative, out-of-range, or out-of-file values.
+- Parse classic XRef subsection start and count integers from raw decimal tokens so headers such as 4294967296 are rejected instead of rounded into range.
+- Preserve the exact-start, `/Size` monotonicity, reserved-object-zero, and compressed object-stream namespace validations already on main; add sparse-file regressions for offsets above 2^53-1 and exact subsection integer boundary cases.
+- Status: implementation and regression tests committed to the review branch; merged with main and verified with targeted syntax tests.
