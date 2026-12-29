@@ -928,7 +928,7 @@ func TestParseXRefChainPreservesPrevOffsetAboveFloat64Precision(t *testing.T) {
 
 func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T) {
 	const supplementOffset uint64 = 9007199254740993
-	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /XRefStm 9007199254740993 >>\n")
+	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /XRefStm +9007199254740993 >>\n")
 	records := []byte{1, 0, 0, 0, 42, 0, 0}
 	supplement := []byte(fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n", len(records)))
 	supplement = append(supplement, records...)
@@ -946,3 +946,18 @@ func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T
 		t.Fatalf("supplement entry = %#v, present=%v", entry, ok)
 	}
 }
+
+func TestParseXRefChainAcceptsLeadingPlusOnPrevOffset(t *testing.T) {
+	previous := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+	newestOffset := uint64(len(previous))
+	newest := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev +0 >>\n")
+	data := append(append([]byte(nil), previous...), newest...)
+	got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), newestOffset, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain rejected positive signed /Prev: %v", err)
+	}
+	if _, ok := got.Entries[0]; !ok {
+		t.Fatal("previous revision entry was not loaded")
+	}
+}
+

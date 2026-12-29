@@ -360,6 +360,28 @@ func TestParseXRefStreamRejectsReservedObjectZeroAsObjectStream(t *testing.T) {
 	}
 }
 
+func TestParseXRefAcceptsLeadingPlusOnUnsignedIntegerTokens(t *testing.T) {
+	t.Run("classic subsection and trailer size", func(t *testing.T) {
+		src := []byte("xref\n+0 +1\n0000000000 65535 f\ntrailer << /Size +1 >>")
+		got, err := ParseXRefTable(src, XRefOptions{})
+		if err != nil {
+			t.Fatalf("ParseXRefTable rejected positive signed integers: %v", err)
+		}
+		if len(got.Entries) != 1 || got.Trailer["Size"] != Number(1) {
+			t.Fatalf("parsed table = %#v", got)
+		}
+	})
+	t.Run("xref stream arrays and size", func(t *testing.T) {
+		raw := []byte{0, 0, 0, 0, 0, 255, 255}
+		src := []byte(fmt.Sprintf("1 0 obj << /Type /XRef /Size +1 /W [+1 +4 +2] /Index [+0 +1] /Length %d >> stream\n", len(raw)))
+		src = append(src, raw...)
+		src = append(src, []byte("\nendstream endobj")...)
+		if _, err := ParseXRefStream(src, XRefOptions{}); err != nil {
+			t.Fatalf("ParseXRefStream rejected positive signed integers: %v", err)
+		}
+	})
+}
+
 func TestParseClassicXRefSubsectionIntegersUseExactDecimalValues(t *testing.T) {
 	for _, tc := range []struct {
 		name  string

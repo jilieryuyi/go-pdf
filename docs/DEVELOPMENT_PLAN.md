@@ -42839,3 +42839,12 @@ and accepted values on LZW streams.
 - Reject fractional values that float64 rounds to an integer, while preserving the existing partial-table compatibility when /Size is absent.
 - Add a regression for /Size 1.00000000000000001.
 - Status: implementation, regression coverage, and development-plan entry committed directly to main; local Go 1.26 runtime verification pending.
+
+
+### 520. Accept explicit positive signs in XRef integer tokens
+
+- PDF number syntax permits an optional leading plus sign; accept +N for unsigned XRef integer fields instead of rejecting a valid positive integer solely because ParseUint does not accept the sign.
+- Preserve raw-token parsing and all existing range, fraction, negative-value, and float64-rounding protections for XRef stream /W, /Index, and /Size, classic trailer /Size, subsection start/count, /Prev, and /XRefStm.
+- Keep fixed-width classic XRef entry offset fields strict to their existing decimal field syntax.
+- Add classic-table, XRef-stream, revision-chain, and hybrid-reference regressions.
+- Status: implementation, regression coverage, architecture note, and development-plan entry committed directly to main; Go runtime verification pending.

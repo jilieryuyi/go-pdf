@@ -3040,3 +3040,12 @@ file boundary or be followed by PDF whitespace. A non-whitespace byte directly
 after the five-byte marker makes that candidate malformed. The locator may
 continue searching earlier candidates, preserving its fallback behavior when a
 later decoy or malformed candidate appears in the tail.
+
+
+### Explicit positive signs in XRef integer values
+
+PDF numeric tokens permit an optional leading plus sign. XRef fields that
+represent unsigned integer values accept that sign while still parsing the
+original token bytes directly, without float64 conversion. A plus sign does
+not make an empty or otherwise malformed token valid, and negative values,
+fractions, and values outside the field's unsigned range remain rejected.

@@ -46,7 +46,11 @@ const maxXRefStreamEncodedBytes = (64 << 20) + (64 << 10)
 // exactUnsignedIntegerToken parses a raw PDF integer token without float64 rounding.
 func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
 	if token.Kind != TokenNumber || len(token.Raw) == 0 { return 0, false }
-	value, err := strconv.ParseUint(string(token.Raw), 10, 64)
+	raw := token.Raw
+	if len(raw) > 0 && raw[0] == '+' {
+		raw = raw[1:]
+	}
+	value, err := strconv.ParseUint(string(raw), 10, 64)
 	if err != nil || value > maximum { return 0, false }
 	return value, true
 }
@@ -415,7 +419,11 @@ func parseXRefUint32Token(tok Token) (uint64, error) {
 	if tok.Kind != TokenNumber || containsByte(tok.Raw, '.') {
 		return 0, fmt.Errorf("expected an unsigned integer token")
 	}
-	value, err := strconv.ParseUint(string(tok.Raw), 10, 32)
+	raw := tok.Raw
+	if len(raw) > 0 && raw[0] == '+' {
+		raw = raw[1:]
+	}
+	value, err := strconv.ParseUint(string(raw), 10, 32)
 	if err != nil {
 		return 0, fmt.Errorf("unsigned 32-bit integer out of range: %w", err)
 	}
@@ -426,7 +434,11 @@ func parseXRefUint64Token(tok Token) (uint64, error) {
 	if tok.Kind != TokenNumber || containsByte(tok.Raw, '.') || len(tok.Raw) == 0 || tok.Raw[0] == '-' {
 		return 0, fmt.Errorf("expected an unsigned integer token")
 	}
-	value, err := strconv.ParseUint(string(tok.Raw), 10, 64)
+	raw := tok.Raw
+	if len(raw) > 0 && raw[0] == '+' {
+		raw = raw[1:]
+	}
+	value, err := strconv.ParseUint(string(raw), 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("unsigned 64-bit integer out of range: %w", err)
 	}
