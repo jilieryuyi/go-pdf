@@ -906,7 +906,15 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 	last := call.refs == 0
 	releaseBudget := last && call.reserved
 	var releaseExternal func()
-	if last && r.decodedObjectStreams[key] == call { delete(r.decodedObjectStreams, key) }
+	if last {
+		// No consumer may still be parsing this payload after the final lease
+		// is returned. Drop the call's reference immediately so a retained
+		// completion record cannot keep the decoded allocation alive.
+		call.data = nil
+		if r.decodedObjectStreams[key] == call {
+			delete(r.decodedObjectStreams, key)
+		}
+	}
 	if releaseBudget {
 		call.reserved = false
 		releaseExternal = call.releaseExternal
