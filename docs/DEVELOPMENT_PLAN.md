@@ -1,3 +1,11 @@
+### 627. Clean up decoded-byte leases when reservation rejection cleanup panics
+
+- Exercise `ReserveDecodedBytes` returning both a non-nil release callback and a reservation error, with that callback itself panicking.
+- Preserve the original release-callback panic, invoke the external callback exactly once, and return resolver-owned decoded-byte capacity.
+- Verify the failed in-flight decode is removed and a subsequent decode for the same key can reserve, publish, and release successfully.
+- Verify no decoded-byte reservation or in-flight entry remains after the retry lease is released.
+- Status: regression test committed directly to `main`; focused, Race, syntax package, formatting, and vet verification pending.
+
 ### 626. Preserve progressive-window ReaderAt panic during lease cleanup
 
 - Force the first object read window to be incomplete, then panic from the second `ReaderAt` call while its external lease-release callback also panics.
@@ -46,7 +54,7 @@
 - Handle the defensive callback case where `ReserveDecodedBytes` returns both a non-nil release function and an error.
 - Return the reservation error without publishing decoded bytes, release the external lease exactly once, and return resolver-owned decoded-byte capacity.
 - Verify the decoded in-flight entry is removed and no failed lease escapes to the caller.
-- Status: verified by the latest root `debug.log`: `TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError` is included in the passing `internal/syntax` package run (4.005s); `go vet ./...` passed and repository-wide `gofmt -d` was clean. The new test was exercised by the package run; a dedicated focused Race run remains pending.
+- Status: verified by the root `debug.log` committed at `0b566f578e8f85f48c48b62ed9725d00eed313d4`: `TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError` passed directly (0.053s), its dedicated `-race` run passed (1.070s), the full `internal/syntax` package passed (0.425s), `go vet ./...` passed, and `gofmt -d internal/syntax/resolver_test.go` was clean.
 
 ### 619. Release a parent cache lease returned alongside a reservation error
 
