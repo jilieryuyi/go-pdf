@@ -366,8 +366,7 @@ func ascii85OutputCapacity(payload []byte) int64 {
 	return capacity
 }
 
-// isASCII85Whitespace matches the five whitespace bytes accepted by
-// encoding/ascii85. Other control bytes, including NUL, are invalid data.
+// isASCII85Whitespace matches the PDF white-space characters, including NUL.
 func isASCII85Whitespace(b byte) bool {
 	switch b {
 	case 0, '\t', '\n', '\f', '\r', ' ':
