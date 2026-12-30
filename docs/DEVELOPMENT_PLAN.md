@@ -10,14 +10,14 @@
 - Queue 256 waiters behind one held slot, then release slots one at a time while asserting exact FIFO admission.
 - Force the head-index queue through its periodic compaction threshold and assert compaction occurred without changing waiter order.
 - Verify waiter accounting, logical queue length, backing capacity, and active task count all return to zero.
-- Status: regression committed to main; awaiting focused, Race, and all-package test logs.
+- Status: verified by the user-provided root `debug.log` at commit `c0bb795aadc7aff37f9d461a781551f410454da3`: the 256-waiter FIFO compaction regression passed, task-acquisition Race tests passed, uncached all-package tests passed, and `go vet ./...` passed.
 
 ### 763. Amortize FIFO task-slot dequeue operations
 
 - Add a head index so releasing a slot advances the FIFO queue without shifting every remaining waiter on each release.
 - Keep cancellation-by-identity, clear consumed references, compact periodically and before an append would otherwise allocate behind a consumed prefix, and reset the backing storage when the queue drains.
 - Update queue-accounting regressions to distinguish live waiters from consumed prefix entries.
-- Status: implementation committed to main; awaiting focused, Race, and all-package test logs.
+- Status: verified by the user-provided root `debug.log` at commit `c0bb795aadc7aff37f9d461a781551f410454da3`: the 256-waiter FIFO compaction regression passed, task-acquisition Race tests passed, uncached all-package tests passed, and `go vet ./...` passed.
 
 ### 762. Release empty FIFO queue backing storage
 
