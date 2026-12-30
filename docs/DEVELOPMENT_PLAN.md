@@ -43363,3 +43363,12 @@ and accepted values on LZW streams.
 - Verify /DecodeParms without /Filter is rejected before decompression.
 - Keep the encoded input and decoded output bounded at 64 KiB and retain deterministic assertions for each intended path.
 - Status: expanded deterministic seed coverage and mutation modes committed directly to main; runtime verification pending the next user-provided root debug.log.
+
+
+### 575. Fuzz raw object-stream Flate corruption and decoded-byte boundaries
+
+- Extend the raw PDF object-stream fuzz target with a valid Flate stream whose decoded output is exactly at the 64 KiB budget and one byte above it.
+- Add deterministic raw-PDF cases for a corrupted zlib checksum, truncated Flate data, and bytes trailing the completed Flate stream.
+- Retain the same exact /Length construction and invoke ParseIndirectObject before object-stream decoding so the tests cover the complete stream boundary.
+- Keep encoded fuzz inputs capped at 64 KiB and decoded output capped at 64 KiB.
+- Status: deterministic seeds and mutation modes committed directly to main; runtime verification pending the next user-provided root debug.log.
