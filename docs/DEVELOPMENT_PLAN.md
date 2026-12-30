@@ -44464,4 +44464,4 @@ and accepted values on LZW streams.
 - Exercise DecodePageContentStreamContext independently from DecodePageContentsContext because the two public APIs use distinct decode/lease paths.
 - Block the unresolved page stream's ReaderAt read, start Document.Close concurrently, and verify Close waits until the single-stream decode completes.
 - Verify the decode and Close both succeed after releasing the read, and document-owned state/source references are detached.
-- Status: deterministic regression committed directly to main; focused, Race, and formatting verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root `debug.log` at commit `a81d42859a90c5b99087f2ea7084fed83b6c1c6b`: the focused single-stream regression passed (10.407s), its Race run passed (7.345s), and `go vet ./...` passed. `gofmt -d document_pdf_test.go` exits 1 because of extensive pre-existing formatting differences and extra blank lines in the legacy test file; no broad formatting rewrite was applied.
