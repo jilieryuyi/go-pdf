@@ -502,6 +502,9 @@ func (b *sourceReadBudget) grantWaitersLocked() {
 		}
 		b.waiters[0] = nil
 		b.waiters = b.waiters[1:]
+		if len(b.waiters) == 0 {
+			b.waiters = nil
+		}
 		b.used += waiter.size
 		waiter.granted = true
 		close(waiter.ready)
@@ -569,6 +572,9 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 					copy(b.waiters[i:], b.waiters[i+1:])
 					b.waiters[len(b.waiters)-1] = nil
 					b.waiters = b.waiters[:len(b.waiters)-1]
+					if len(b.waiters) == 0 {
+						b.waiters = nil
+					}
 					break
 				}
 			}

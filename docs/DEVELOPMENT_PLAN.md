@@ -1,9 +1,15 @@
+### 776. Release source-read FIFO waiter storage when the queue drains
+
+- Clear the waiter slice backing storage when the final waiter is removed by cancellation or granted by FIFO admission.
+- Add deterministic regressions for both drain paths with deliberately reserved spare slice capacity, and assert the queue is nil after draining while byte accounting returns to zero.
+- Status: implementation and regression committed to main; awaiting focused, Race, full-suite, and vet results from the user's local Bash run.
+
 ### 775. Cancel the head MaxInt64 source-read waiter without stranding followers
 
 - Hold two bytes in a MaxInt64 budget, queue a MaxInt64-minus-one head waiter, then queue a one-byte follower.
 - Cancel the head waiter and verify it exits with context cancellation, is removed, and the follower is granted without requiring another release.
 - Drain both reservations and assert usage and waiter count return to zero.
-- Status: regression committed to main in `55a29e2a6365cbe3e21afcc02c6f1552ebfbcbe2`; awaiting focused and Race verification.
+- Status: verified by the user's root `debug.log` at log commit `0d02698d1b2b2b5fe13ae9642c1469c2879eb444`: focused regression, Race regression, uncached `go test ./... -count=1 -timeout=300s`, and `go vet ./...` all exited 0.
 
 ### 774. Preserve FIFO waiter order at the MaxInt64 source-read budget boundary
 

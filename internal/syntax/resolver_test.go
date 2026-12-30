@@ -1729,6 +1729,72 @@ func TestSourceReadBudgetRejectsWaiterQueueAtHardLimit(t *testing.T) {
 	}
 }
 
+func TestSourceReadBudgetReleasesEmptyWaiterQueueStorage(t *testing.T) {
+	tests := []struct {
+		name   string
+		cancel bool
+	}{
+		{name: "grant"},
+		{name: "cancel", cancel: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := newSourceReadBudget(8)
+			if err := budget.acquire(context.Background(), 8); err != nil {
+				t.Fatal(err)
+			}
+
+			// Preserve spare capacity so draining the final waiter must
+			// explicitly release the backing array rather than relying on
+			// slice growth or allocator behavior.
+			budget.mu.Lock()
+			budget.waiters = make([]*sourceReadBudgetWaiter, 0, 8)
+			budget.mu.Unlock()
+
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			done := make(chan error, 1)
+			go func() {
+				done <- budget.acquire(ctx, 8)
+			}()
+			waitForSourceReadBudgetWaiters(t, budget, 1)
+
+			if tc.cancel {
+				cancel()
+			} else {
+				budget.release(8)
+			}
+
+			select {
+			case err := <-done:
+				if tc.cancel {
+					if !errors.Is(err, context.Canceled) {
+						t.Fatalf("canceled acquire error = %v, want context.Canceled", err)
+					}
+				} else if err != nil {
+					t.Fatalf("granted acquire error = %v, want nil", err)
+				}
+			case <-time.After(time.Second):
+				t.Fatal("waiter did not leave the queue")
+			}
+
+			// Release the original reservation after cancellation, or the
+			// newly granted reservation after successful admission.
+			budget.release(8)
+			budget.mu.Lock()
+			waiters := budget.waiters
+			used := budget.used
+			budget.mu.Unlock()
+			if waiters != nil {
+				t.Fatalf("empty waiter queue retains backing storage: len=%d cap=%d", len(waiters), cap(waiters))
+			}
+			if used != 0 {
+				t.Fatalf("reserved bytes after queue drain = %d, want 0", used)
+			}
+		})
+	}
+}
+
 func TestSourceReadBudgetCancellationBurstPreservesSurvivorOrder(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	if err := budget.acquire(context.Background(), 8); err != nil {
