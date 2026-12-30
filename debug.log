@@ -6,36 +6,40 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1c900873..90b98eca  main       -> origin/main
-Updating 1c900873..90b98eca
+   fc93cd1c..90ed4836  main       -> origin/main
+Updating fc93cd1c..90ed4836
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  13 ++++-
- limits_test.go           | 129 +++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 140 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 10 ++++-
+ limits_test.go           | 98 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 107 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	5.156s
-ok  	github.com/jilieryuyi/go-pdf/display	0.071s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.043s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.055s
+--- FAIL: TestBudgetAcquireTaskFullQueueMiddleCancellationRefillsFIFO (0.00s)
+    limits_test.go:1986: admitted waiter = {index:19 err:<nil> release:true}, want index 0
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	5.273s
+ok  	github.com/jilieryuyi/go-pdf/display	0.072s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.045s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.056s
 ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.674s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.052s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.668s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTask(CanceledGrantedWaiterTransfersSlotThroughFIFOChain|ConsecutiveCanceledGrantsTransferSlotFIFO)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.060s
+ok  	github.com/jilieryuyi/go-pdf	0.079s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTask(CanceledGrantedWaiterTransfersSlotThroughFIFOChain|ConsecutiveCanceledGrantsTransferSlotFIFO)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	3.019s
+ok  	github.com/jilieryuyi/go-pdf	2.859s
 
 ===== exit 0 =====
