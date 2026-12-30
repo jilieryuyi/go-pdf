@@ -43278,4 +43278,5 @@ and accepted values on LZW streams.
 - Correct the second member's relative payload offset from 4 to 3; the next targeted run exposed that the previous offset selected the separator-adjacent byte and decoded the value `4` instead of `84`.
 - Add a file-level sibling-failure isolation case: object 5's member header identity is deliberately wrong while object 6 remains valid in the same payload; require object 5 to fail without poisoning object 6.
 - Assert the shared decoded-byte reservation is still acquired and released exactly once and that both the in-flight registry and aggregate budget are empty after mixed failure/success completion.
-- Status: synchronized two-member success and mixed failure/success isolation regressions committed directly to main; runtime verification pending user-provided root debug.log.
+- Add a file-level cancellation-isolation case: cancel one member's context only after it joins a shared in-flight decode, then require the uncanceled sibling producer to finish and release the single shared reservation.
+- Status: shared success, sibling failure isolation, and canceled-waiter regressions committed directly to main; runtime verification pending user-provided root debug.log.
