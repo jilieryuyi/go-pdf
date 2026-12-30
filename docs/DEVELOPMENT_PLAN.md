@@ -1,3 +1,10 @@
+### 676. Close concurrently while an eviction release callback is blocked and later panics
+
+- Configure a one-entry cache and resolve a second object so eviction releases the first external lease.
+- Block the eviction release callback, then call Close concurrently and require it to release the newly cached object's lease and return independently.
+- Unblock the eviction callback and make it panic; verify both leases were released exactly once and cache accounting remains empty.
+- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 675. Preserve all cache lease releases when an eviction callback panics
 
 - Retain two small objects under the cache byte budget, then resolve a larger object that requires evicting both entries.
