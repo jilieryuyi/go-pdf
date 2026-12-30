@@ -11,7 +11,7 @@ import (
 // for object 7, while the previous revision marks that object free. When
 // tableOverridesObject7 is true, the current classic table also contains a
 // conflicting free entry for object 7.
-func hybridRevisionFixture(tableOverridesObject7 bool) ([]byte, int) {
+func hybridRevisionFixture(tableOverridesObject7 bool) ([]byte, int, int) {
 	data := []byte("%PDF-1.7\n")
 	objectOffset := len(data)
 	data = append(data, []byte("7 0 obj\n(hybrid-visible)\nendobj\n")...)
@@ -53,7 +53,7 @@ func hybridRevisionFixture(tableOverridesObject7 bool) ([]byte, int) {
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
 	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", currentXRefOffset))...)
-	return data, objectOffset
+	return data, objectOffset, currentXRefOffset
 }
 
 func TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions(t *testing.T) {
