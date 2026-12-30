@@ -2,7 +2,7 @@
 
 - Force the first object read window to be incomplete, then panic from the second `ReaderAt` call while its external lease-release callback also panics.
 - Verify the original source panic remains observable, both progressive-window leases are released exactly once, and resolver-owned byte/slot reservations return to zero.
-- Status: regression test committed directly to `main`; focused, Race, syntax package, formatting, and vet verification pending.
+- Status: verified by the root `debug.log` committed at `95f2ccbe8a7b9412e6ac146b7182e875016eb0f8`: the focused regression passed (3.218s), its dedicated `-race` run passed (7.552s), `go vet ./...` passed, and `gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go` was clean. The test uses a single read slot, so reaching the second `ReaderAt` call also verifies the first progressive-window lease was released before retry. The full `internal/syntax` package run remains pending.
 
 ### 625. Return outer read leases when nested stream-length resolution panics
 
