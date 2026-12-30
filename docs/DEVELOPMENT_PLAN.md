@@ -1,3 +1,10 @@
+### 619. Release a parent cache lease returned alongside a reservation error
+
+- Exercise the defensive callback case where `ReserveCachedBytes` returns both a non-nil release function and an error.
+- Preserve the resolver's fail-open cache-admission behavior: return the successfully parsed object, do not publish a cache entry, and invoke the returned release exactly once.
+- Verify the in-flight entry is removed after the rejected cache admission.
+- Status: regression test `TestObjectResolverReleasesCacheLeaseReturnedWithReservationError` committed directly to `main`; formatting, focused test, syntax package, and vet verification are pending user-provided results.
+
 ### 618. Cancellation while an external cache reservation callback is blocked
 
 - Block the producer inside `ReserveCachedBytes` after parsing has completed, then join an independent in-flight waiter.
