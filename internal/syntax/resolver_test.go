@@ -4461,6 +4461,11 @@ func TestDecodedObjectStreamCanceledProducerRetryDoesNotRemoveReplacementCall(t 
 		entered: make(chan struct{}),
 		release: make(chan struct{}),
 	}
+	var releaseWaiterOnce sync.Once
+	releaseWaiter := func() {
+		releaseWaiterOnce.Do(func() { close(waiterContext.release) })
+	}
+	t.Cleanup(releaseWaiter)
 	oldWaiterDone := make(chan result, 1)
 	go func() {
 		data, release, acquireErr := resolver.acquireDecodedObjectStream(waiterContext, key, stream)
@@ -4528,7 +4533,7 @@ func TestDecodedObjectStreamCanceledProducerRetryDoesNotRemoveReplacementCall(t 
 
 	// Let the old waiter release its reference and retry while the replacement
 	// producer is still blocked on the held byte budget.
-	close(waiterContext.release)
+	releaseWaiter()
 	deadline = time.Now().Add(time.Second)
 	for {
 		resolver.mu.Lock()
