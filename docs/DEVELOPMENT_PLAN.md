@@ -2,7 +2,7 @@
 
 - Have the external `ReserveDecodedBytes` callback synchronously close the resolver, block until a waiter joins the in-flight decode, and then panic.
 - Verify the producer's original panic propagates, the waiter is awakened with the decode-panic error, the closed resolver remains closed, and the in-flight entry and aggregate decoded-byte budget are released.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: verified by the user-provided root debug.log: the focused regression passed with -race (7.576s), the syntax package passed independently, the full repository suite passed (other packages cached), and go vet ./... passed.
 
 ### 604. Release decoded budget when a reentrant reservation callback closes and rejects
 
