@@ -6,22 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3a89923..3d29460  main       -> origin/main
-Updating 3a89923..3d29460
+   ab6a14f..bf8559d  main       -> origin/main
+Updating ab6a14f..bf8559d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  9 +++++++++
- internal/syntax/object_stream.go      | 18 ++++++++++++++++++
- internal/syntax/object_stream_test.go | 18 ++++++++++++++++++
- internal/syntax/resolver.go           |  2 +-
- 4 files changed, 46 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md                   |  8 +++++
+ internal/syntax/reference_resolver.go      | 42 +++++++++++++++++++++++++-
+ internal/syntax/reference_resolver_test.go | 48 ++++++++++++++++++++++++++++++
+ 3 files changed, 97 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file_fuzz_test.go =====
 
 ===== exit 0 =====
 
@@ -30,12 +25,33 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	18.826s
+ok  	github.com/jilieryuyi/go-pdf	17.005s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.737s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.712s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/reference_resolver.go internal/syntax/reference_resolver_test.go =====
+diff internal/syntax/reference_resolver.go.orig internal/syntax/reference_resolver.go
+--- internal/syntax/reference_resolver.go.orig
++++ internal/syntax/reference_resolver.go
+@@ -74,7 +74,7 @@
+ }
+ 
+ type referenceWalkState struct {
+-	active  map[Reference]struct{}
++	active      map[Reference]struct{}
+ 	visited     int
+ 	nodes       int
+ 	copiedBytes int64
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestReferenceResolverPreservesStreamIntegerTokenMetadata|TestReferenceResolverCopiesStreamData' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.435s
 
 ===== exit 0 =====
