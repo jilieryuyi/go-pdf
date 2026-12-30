@@ -6,27 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5328373..9a2791b  main       -> origin/main
-Updating 5328373..9a2791b
+   efd41d0..ad00515  main       -> origin/main
+Updating efd41d0..ad00515
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 11 +++++++--
- internal/syntax/resolver_test.go | 52 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 61 insertions(+), 2 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.963s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.513s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.502s
+ docs/DEVELOPMENT_PLAN.md              |  9 +++++-
+ internal/syntax/object_stream_test.go | 59 +++++++++++++++++++++++++++++++++++
+ internal/syntax/resolver_test.go      |  4 +--
+ 3 files changed, 69 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -34,49 +20,21 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.502s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^FuzzObjectResolverCompressedEntryXRefConsistency$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^FuzzObjectResolverCompressedEntryXRefConsistency$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.507s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzObjectResolverCompressedEntryXRefConsistency$' -fuzztime=30s -timeout=60s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/6 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 6/6 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 970052 (322965/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 6s, execs: 2027060 (352739/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 9s, execs: 3028422 (333753/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 12s, execs: 4056166 (342592/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 15s, execs: 5056345 (333357/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 18s, execs: 6059891 (334573/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 21s, execs: 7014417 (318186/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 24s, execs: 7982077 (322453/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 27s, execs: 8863249 (293601/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 30s, execs: 9783056 (306756/sec), new interesting: 5 (total: 11)
-fuzz: elapsed: 30s, execs: 9783056 (0/sec), new interesting: 5 (total: 11)
-PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	32.864s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -7672,8 +7672,8 @@
- 			},
- 		}}
- 		resolver, err := NewObjectResolver(bytes.NewReader(source), int64(len(source)), xref, ResolverOptions{
--			MaxObjectBytes:              1 << 20,
--			MaxDecodedObjectStreamBytes: 1 << 20,
-+			MaxObjectBytes:                        1 << 20,
-+			MaxDecodedObjectStreamBytes:           1 << 20,
- 			MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
- 		})
- 		if err != nil {
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.375s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.988s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.533s
+
+===== exit 0 =====
