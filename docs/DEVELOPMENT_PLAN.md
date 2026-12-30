@@ -1,9 +1,16 @@
+### 672. Preserve admitted source-read leases across Close during external reservation
+
+- Block `ReserveReadBytes` after a source-read slot and local byte budget have been acquired.
+- Call Resolver.Close while the external reservation callback is blocked, then allow the callback and ReaderAt operation to finish.
+- Verify the admitted read remains valid, its lease stays accounted until release, and the external reservation, local byte budget, and slot are each released exactly once.
+- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 671. Prove Resolver Close does not wait for an external source-read lease release callback
 
 - Acquire a source-read lease, then block its external parent-budget release callback after the local read budget and slot have been returned.
 - Require Resolver.Close to return while the external callback remains blocked.
 - Unblock the callback and verify the parent reservation is released exactly once and local read-byte and slot accounting remains at zero.
-- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by root `debug.log`: focused regressions passed (0.077s), Race passed (14.205s), uncached syntax package passed (0.506s), full `go test ./... -timeout=300s`, `go vet ./...`, and gofmt checks passed.
 
 ### 670. Prove Resolver Close does not wait for an external decoded-lease release callback
 
