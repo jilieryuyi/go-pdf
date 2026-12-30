@@ -6,13 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   24eb5dfc..c7981078  main       -> origin/main
-Updating 24eb5dfc..c7981078
+   56a26ca2..762d0a7d  main       -> origin/main
+Updating 56a26ca2..762d0a7d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 +++++-
- limits.go                | 94 ++++++++++++++++++++++++++++++++++++------------
- limits_test.go           | 59 ++++++++++++++++++++++++++++++
- 3 files changed, 140 insertions(+), 23 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  8 ++++-
+ limits_test.go           | 87 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 94 insertions(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	3.081s
+ok  	github.com/jilieryuyi/go-pdf/display	0.071s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.043s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.056s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.053s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.665s
 
 ===== exit 0 =====
 
@@ -20,34 +30,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	3.148s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.469s
-ok  	github.com/jilieryuyi/go-pdf/display	0.072s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.060s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.076s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.721s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetAcquireTaskWaitersAreAdmittedFIFO|TestBudgetAcquireTaskCancellationReleasesQueueSlot|TestBudgetAcquireTaskRejectsQueueBeyondHardLimit|TestBudgetAcquireTaskAdmissionReleasesQueueSlot|TestBudgetAcquireTaskCancellationRacesWithRelease)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.075s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskCanceledMiddleWaiterPreservesFIFO$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.059s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTask' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	3.013s
+ok  	github.com/jilieryuyi/go-pdf	2.992s
 
 ===== exit 0 =====
