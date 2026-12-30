@@ -1,3 +1,10 @@
+### 600. Allow decoded object-stream release callbacks to close the resolver
+
+- Acquire a decoded object-stream lease with a parent release callback that synchronously calls `ObjectResolver.Close`.
+- Verify the callback completes without deadlocking resolver synchronization, the decoded lease returns its local budget before callback execution, and the decoded in-flight entry is removed.
+- Invoke the returned release closure again and verify the parent callback remains exactly-once.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 599. Return local read capacity before reentrant external release callbacks
 
 - Configure a single concurrent source-read slot and resolve one object.
