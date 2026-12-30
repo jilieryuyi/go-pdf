@@ -6,13 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0d486ff..bdc1428  main       -> origin/main
-Updating 0d486ff..bdc1428
+   6fa3ced..de250d7  main       -> origin/main
+Updating 6fa3ced..de250d7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
- internal/syntax/resolver_test.go | 11 ++++++++++-
- internal/syntax/xref_test.go     |  1 -
- 3 files changed, 18 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              | 12 ++++++++++--
+ internal/syntax/object_stream.go      | 10 +++++++++-
+ internal/syntax/object_stream_test.go | 32 ++++++++++++++++++++++++++++++++
+ internal/syntax/resolver_test.go      |  1 -
+ 4 files changed, 51 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,33 +22,25 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.046s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.642s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.982s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.569s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.749s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go internal/syntax/xref_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -7641,4 +7641,3 @@
- 		})
- 	}
- }
--
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadObjectStreamBoundedReadsOnlyOneBytePastBudget$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadObjectStreamBoundedReadsOnlyOneBytePastBudget$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.531s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream.go internal/syntax/object_stream_test.go internal/syntax/resolver_test.go internal/syntax/xref.go internal/syntax/xref_test.go =====
+
+===== exit 0 =====
