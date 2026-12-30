@@ -3552,7 +3552,6 @@ func TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObject(t *testin
 	}
 }
 
-
 func TestDecodedObjectStreamReleaseCallbackCanCloseResolver(t *testing.T) {
 	var resolver *ObjectResolver
 	var releaseCalls int
