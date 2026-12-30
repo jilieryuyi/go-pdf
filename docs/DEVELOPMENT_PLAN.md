@@ -19,7 +19,7 @@
 - Assert the supplemental entry overrides an older /Prev free entry when the current table omits it.
 - Assert an explicit current classic-table free entry overrides a conflicting same-revision supplemental entry.
 - Generalize deterministic seed expectations to verify object number, entry kind, generation, and offset before mutation.
-- Status: corrected the hybrid fuzz seeds to assert the current revision's actual XRef table offset. The next user test log exposed one remaining call site in the original hybrid precedence regression still unpacking the fixture's former two-value signature; updated that call to accept the third return value and discard the unused table offset. The logged vet, package, deterministic-seed, and fuzz commands all stopped at this compile error, so runtime verification remains pending.
+- Status: hybrid incremental precedence seeds now assert object number, kind, generation, offset, and current revision table offset. The latest user-provided `debug.log` confirms the deterministic `TestParseXRefFileFuzzSeeds` test and complete `internal/syntax` package test passed; the 30-second `FuzzParseXRefFile` run also completed successfully with all 404 baseline inputs loaded, exercising these hybrid seeds.
 
 ### 550. Verify hybrid XRef precedence across incremental revisions
 
@@ -34,7 +34,7 @@
 - Add an end-to-end fuzz target around ParseXRefFile so startxref discovery, classic XRef tables, XRef streams, hybrid supplements, and /Prev revision traversal share one bounded mutation path.
 - Seed valid classic-table, XRef-stream, hybrid-reference, and incremental /Prev files plus malformed and self-referential revision-chain inputs.
 - Cap tail/section reads, revision count, entry count, parser nesting, object count, collection sizes, token size, and total fuzz input size.
-- Status: fixed the hybrid seed's compile-time name/type collision and committed the correction directly to main. User-provided debug.log confirms the targeted 30-second FuzzParseXRefFile run passed after 12,460,184 executions, with 303 new interesting inputs (309 total). The same log's gofmt -d command emitted a whole-file diff; formatting/line-ending normalization still needs a clean follow-up check.
+- Status: the bounded end-to-end `FuzzParseXRefFile` target is committed directly to main. The latest user-provided `debug.log` confirms its 30-second run passed after 15,345,153 executions, with all 404 baseline inputs loaded and 2 new interesting inputs (406 total).
 
 ### 548. Enforce monotonic /Size across adjacent XRef revisions
 
