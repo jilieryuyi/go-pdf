@@ -175,7 +175,6 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	}
 }
 
-
 func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uint16, error) {
 	lexer := NewLexer(data, opts.Lexer)
 	objectToken, err := lexer.Next()
