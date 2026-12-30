@@ -43261,3 +43261,10 @@ and accepted values on LZW streams.
 - Exercise ParseXRefChain and ObjectResolver for both state transitions.
 - Correct the object-stream revision fixture's shift-operator formatting identified in the latest root debug.log.
 - Status: deterministic state-transition regressions and formatting correction committed directly to main; runtime verification pending user-provided debug log.
+
+### 567. Reject inherited compressed members after object-stream container retirement
+
+- Build incremental revisions that retain an older type-2 member entry while the latest revision frees its object-stream container; verify the merged container tombstone prevents resolution.
+- Cover reuse of the same container object number by an ordinary non-stream object; verify the inherited compressed member cannot interpret the replacement object as an object stream.
+- Assert the member entry remains inherited while the latest container state controls resolution.
+- Status: deterministic end-to-end container retirement and object-number reuse regressions committed directly to main; runtime verification pending user-provided debug log.
