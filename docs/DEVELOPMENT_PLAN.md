@@ -1,9 +1,17 @@
+### 610. Prevent stale canceled-producer cleanup from removing a replacement decode
+
+- Hold the aggregate decoded-byte budget while an old producer and waiter join the same object-stream key.
+- Cancel the old producer and gate the waiter's post-completion context check so a new producer can publish a replacement call before the waiter releases its old-call lease and retries.
+- Verify the retry joins the replacement call, the old call reaches zero references without clearing the new map entry, and both replacement callers share one decoded payload.
+- Verify all decoded-byte budget and in-flight entries return to zero after both replacement leases are released.
+- Status: deterministic regression committed directly to main; focused race verification pending the next user-provided root debug log.
+
 ### 609. Exercise producer and waiter cancellation racing on one decoded object stream
 
 - Repeatedly hold the aggregate decoded-byte budget, start a producer and a joined waiter for the same object-stream key, and cancel both contexts back-to-back after verifying both leases are retained.
 - Accept either select wake-up ordering while requiring both callers to report cancellation.
 - Verify each iteration removes the completed in-flight entry and returns all decoded-byte budget after the held reservation is released.
-- Status: regression test committed directly to main; focused race verification pending user-provided root debug log.
+- Status: verified by the user-provided root `debug.log`: `TestDecodedObjectStreamProducerAndAllWaitersCancelTogether` passed with `-race` (7.654s); the combined multiple-canceled-waiters and simultaneous producer/waiter cancellation race tests passed (1.182s); the syntax package passed (3.580s); `go vet ./...`, targeted `gofmt -d internal/syntax/resolver_test.go`, and repository-wide `gofmt -d` all passed.
 
 ### 608. Preserve decoded object-stream leases when multiple waiters cancel independently
 
@@ -11,7 +19,7 @@
 - Cancel half the waiters independently and verify each canceled waiter releases only its own reference while the producer and uncanceled waiters retain the shared call.
 - Release the held budget, verify the remaining waiters share the producer's decoded payload, and release all surviving leases.
 - Verify the aggregate byte budget and in-flight map return to zero after the final release.
-- Status: focused regression test passed under `-race` (7.749s), the syntax package passed (0.273s), and `go vet ./...` passed in the user-provided root `debug.log`. The same log exposed excess blank lines in the test file; formatting was normalized in commit `a3d3355`, with post-fix `gofmt` verification pending.
+- Status: the user-provided root `debug.log` confirms the combined multiple-canceled-waiters and simultaneous producer/waiter cancellation race tests passed (1.182s), the syntax package passed (3.580s), `go vet ./...` passed, and both targeted and repository-wide `gofmt -d` checks passed after the whitespace normalization.
 
 ### 607. Make decoded lease release panic safe under concurrent duplicate callers
 
