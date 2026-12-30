@@ -1994,8 +1994,8 @@ func TestSourceReadBudgetCancelsFullQueueInFIFOOrderAndReleasesStorage(t *testin
 	}
 }
 
-// BenchmarkSourceReadBudgetCancelQueueHead measures the cost of draining a
-// populated FIFO waiter queue by canceling waiters at different queue positions.
+// BenchmarkSourceReadBudgetCancelQueuePosition measures FIFO waiter removal
+// costs when cancellation repeatedly targets the head, middle, or tail.
 func BenchmarkSourceReadBudgetCancelQueuePosition(b *testing.B) {
 	for _, waiterCount := range []int{16, 256, maxSourceReadBudgetWaiters} {
 		for _, position := range []string{"head", "middle", "tail"} {
