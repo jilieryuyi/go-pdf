@@ -6,15 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6767700..8cb0ecb  main       -> origin/main
-Updating 6767700..8cb0ecb
+   0463cc0..7347ca5  main       -> origin/main
+Updating 0463cc0..7347ca5
 Fast-forward
- docs/ARCHITECTURE.md                           |   5 +
- docs/DEVELOPMENT_PLAN.md                       |  13 ++-
- internal/syntax/object_stream_pdf_fuzz_test.go |   8 +-
- internal/syntax/stream_length_fuzz_test.go     | 139 +++++++++++++++++++++++++
- 4 files changed, 160 insertions(+), 5 deletions(-)
- create mode 100644 internal/syntax/stream_length_fuzz_test.go
+ docs/ARCHITECTURE.md                       |  2 +-
+ docs/DEVELOPMENT_PLAN.md                   |  3 ++-
+ internal/syntax/stream_length_fuzz_test.go | 40 +++++++++++++++++++++++++++++-
+ 3 files changed, 42 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,49 +20,34 @@ Fast-forward
 
 ===== exit 0 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
+
+===== exit 0 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverIndirectStreamLengthFuzzSeeds|TestObjectResolverIndirectStreamLengthXRefStates|TestParseObjectStreamPDFStreamLengthFuzzSeeds)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.680s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverIndirectStreamLengthFuzzSeeds|TestObjectResolverIndirectStreamLengthXRefStates|TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget|TestParseObjectStreamPDFStreamLengthFuzzSeeds)$' -count=1 -timeout=120s =====
+--- FAIL: TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget (0.00s)
+    stream_length_fuzz_test.go:175: read reservations acquired=4 released=4 active=0, want 2, 2, 0
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	4.078s
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzObjectResolverIndirectStreamLength$' -fuzztime=30s -timeout=120s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/8 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 8/8 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 177634 (59187/sec), new interesting: 180 (total: 188)
-fuzz: elapsed: 6s, execs: 272790 (31714/sec), new interesting: 208 (total: 216)
-fuzz: elapsed: 9s, execs: 464474 (63909/sec), new interesting: 213 (total: 221)
-fuzz: elapsed: 12s, execs: 617912 (51137/sec), new interesting: 217 (total: 225)
-fuzz: elapsed: 15s, execs: 619025 (371/sec), new interesting: 217 (total: 225)
-fuzz: elapsed: 18s, execs: 711971 (30986/sec), new interesting: 219 (total: 227)
-fuzz: elapsed: 21s, execs: 775728 (21241/sec), new interesting: 221 (total: 229)
-fuzz: elapsed: 24s, execs: 775728 (0/sec), new interesting: 221 (total: 229)
-fuzz: elapsed: 27s, execs: 813528 (12577/sec), new interesting: 222 (total: 230)
-fuzz: elapsed: 30s, execs: 813528 (0/sec), new interesting: 222 (total: 230)
-fuzz: elapsed: 31s, execs: 813528 (0/sec), new interesting: 222 (total: 230)
-PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	34.929s
-
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/stream_length_fuzz_test.go internal/syntax/object_stream_pdf_fuzz_test.go =====
 diff internal/syntax/stream_length_fuzz_test.go.orig internal/syntax/stream_length_fuzz_test.go
 --- internal/syntax/stream_length_fuzz_test.go.orig
 +++ internal/syntax/stream_length_fuzz_test.go
-@@ -110,7 +110,6 @@
+@@ -138,7 +138,6 @@
  	}
  }
  
 -
- // TestObjectResolverIndirectStreamLengthXRefStates exercises the XRef checks
- // performed before reading the indirect /Length scalar and the body identity
- // check performed after parsing it.
+ func TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget(t *testing.T) {
+ 	data := append([]byte(indirectStreamLengthFixturePrefix), []byte("2 0 obj (unterminated endobj\n")...)
+ 	lengthOffset := uint64(len(indirectStreamLengthFixturePrefix))
 
 ===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
-
-===== exit 0 =====
