@@ -6,48 +6,149 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   137e1d8..8864f5b  main       -> origin/main
-Updating 137e1d8..8864f5b
+   d3d4fc2..49f0cac  main       -> origin/main
+Updating d3d4fc2..49f0cac
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- internal/syntax/resolver_test.go | 54 +++++++++++++++++++++++++++++++++++-----
- 2 files changed, 49 insertions(+), 7 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 3 +--
+ 2 files changed, 2 insertions(+), 3 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\resolver_test.go:1803:16: invalid operation: 64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})) (mismatched types int and int64)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketOverhead|MapAccountingAcrossBucketGrowthBoundaries|EmptyDictionaryMapStorage)|TestObjectResolverCacheEnforcesAggregateByteBudget|TestEstimateStreamSizeAccountsForBackingCapacity|TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose|TestObjectResolverEvictionReleasePanicStillReleasesAllLeases' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverCacheEnforcesAggregateByteBudget (0.00s)
+    resolver_test.go:487: cached objects = 1, want 2
+--- FAIL: TestEstimateStreamSizeAccountsForBackingCapacity (0.00s)
+    resolver_test.go:1805: stream estimate = 4240, want 4304
+--- FAIL: TestObjectResolverEvictionReleasePanicStillReleasesAllLeases (0.00s)
+panic: first eviction release failed [recovered, repanicked]
+
+goroutine 100 [running]:
+testing.tRunner.func1.2({0x7ff65d126000, 0x7ff65d1bcc70})
+	C:/Program Files/Go/src/testing/testing.go:1974 +0x239
+testing.tRunner.func1()
+	C:/Program Files/Go/src/testing/testing.go:1977 +0x349
+panic({0x7ff65d126000?, 0x7ff65d1bcc70?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContextAttempt.func1()
+	D:/go-pdf/internal/syntax/resolver.go:278 +0x87
+panic({0x7ff65d126000?, 0x7ff65d1bcc70?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.runCacheReservationReleases({0x1fd9f5d02298, 0x1, 0x7ff65d441340?})
+	D:/go-pdf/internal/syntax/resolver.go:745 +0x75
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContextAttempt(0x1fd9f596c000, {0x7ff65d1c0d28, 0x7ff65d441340}, {0x2, 0x0}, 0x0)
+	D:/go-pdf/internal/syntax/resolver.go:353 +0x17b6
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContext(...)
+	D:/go-pdf/internal/syntax/resolver.go:200
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).ResolveContext(0x1fd9f596c000, {0x7ff65d1c0d28, 0x7ff65d441340}, {0x5d1bf160?, 0x7ff6?})
+	D:/go-pdf/internal/syntax/resolver.go:190 +0xda
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).Resolve(...)
+	D:/go-pdf/internal/syntax/resolver.go:183
+github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverEvictionReleasePanicStillReleasesAllLeases(0x1fd9f5cc6200)
+	D:/go-pdf/internal/syntax/resolver_test.go:4248 +0x585
+testing.tRunner(0x1fd9f5cc6200, 0x7ff65d1b9678)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.406s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketOverhead|MapAccountingAcrossBucketGrowthBoundaries|EmptyDictionaryMapStorage)|TestObjectResolverCacheEnforcesAggregateByteBudget|TestEstimateStreamSizeAccountsForBackingCapacity|TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose|TestObjectResolverEvictionReleasePanicStillReleasesAllLeases' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverCacheEnforcesAggregateByteBudget (0.00s)
+    resolver_test.go:487: cached objects = 1, want 2
+--- FAIL: TestEstimateStreamSizeAccountsForBackingCapacity (0.00s)
+    resolver_test.go:1805: stream estimate = 4240, want 4304
+--- FAIL: TestObjectResolverEvictionReleasePanicStillReleasesAllLeases (0.00s)
+panic: first eviction release failed [recovered, repanicked]
+
+goroutine 98 [running]:
+testing.tRunner.func1.2({0x1404c1dc0, 0x14055c170})
+	C:/Program Files/Go/src/testing/testing.go:1974 +0x3f7
+testing.tRunner.func1()
+	C:/Program Files/Go/src/testing/testing.go:1977 +0x67f
+panic({0x1404c1dc0?, 0x14055c170?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContextAttempt.func1()
+	D:/go-pdf/internal/syntax/resolver.go:278 +0xc5
+panic({0x1404c1dc0?, 0x14055c170?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.runCacheReservationReleases({0xc000182040, 0x1, 0xc00073da60?})
+	D:/go-pdf/internal/syntax/resolver.go:745 +0x9a
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContextAttempt(0xc000734000, {0x140560948, 0x140805c60}, {0x2, 0x0}, 0x0)
+	D:/go-pdf/internal/syntax/resolver.go:353 +0x23f7
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContext(...)
+	D:/go-pdf/internal/syntax/resolver.go:200
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).ResolveContext(0xc000734000, {0x140560948, 0x140805c60}, {0x4055e940?, 0x1?})
+	D:/go-pdf/internal/syntax/resolver.go:190 +0xe7
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).Resolve(...)
+	D:/go-pdf/internal/syntax/resolver.go:183
+github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverEvictionReleasePanicStillReleasesAllLeases(0xc000002000)
+	D:/go-pdf/internal/syntax/resolver_test.go:4248 +0x932
+testing.tRunner(0xc000002000, 0x140558a68)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0x1cb
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0xb2b
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.547s
+FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:1803:16: invalid operation: 64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})) (mismatched types int and int64)
-ok  	github.com/jilieryuyi/go-pdf	2.840s
-ok  	github.com/jilieryuyi/go-pdf/display	2.623s
-ok  	github.com/jilieryuyi/go-pdf/geometry	2.529s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	2.633s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	2.612s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	2.628s
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	0.288s
+ok  	github.com/jilieryuyi/go-pdf/display	0.084s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.071s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.112s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.052s
+--- FAIL: TestObjectResolverCacheEnforcesAggregateByteBudget (0.00s)
+    resolver_test.go:487: cached objects = 1, want 2
+--- FAIL: TestEstimateStreamSizeAccountsForBackingCapacity (0.00s)
+    resolver_test.go:1805: stream estimate = 4240, want 4304
+--- FAIL: TestObjectResolverEvictionReleasePanicStillReleasesAllLeases (0.00s)
+panic: first eviction release failed [recovered, repanicked]
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketOverhead|MapAccountingAcrossBucketGrowthBoundaries|EmptyDictionaryMapStorage)|TestObjectResolverCacheEnforcesAggregateByteBudget|TestEstimateStreamSizeAccountsForBackingCapacity|TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose|TestObjectResolverEvictionReleasePanicStillReleasesAllLeases' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:1803:16: invalid operation: 64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})) (mismatched types int and int64)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketGrowthBoundaries|EmptyDictionaryMapStorage)|TestObjectResolverCacheEnforcesAggregateByteBudget|TestEstimateStreamSizeAccountsForBackingCapacity|TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose|TestObjectResolverEvictionReleasePanicStillReleasesAllLeases' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:1803:16: invalid operation: 64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})) (mismatched types int and int64)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+goroutine 498 [running]:
+testing.tRunner.func1.2({0x7ff6a43b6000, 0x7ff6a444cc70})
+	C:/Program Files/Go/src/testing/testing.go:1974 +0x239
+testing.tRunner.func1()
+	C:/Program Files/Go/src/testing/testing.go:1977 +0x349
+panic({0x7ff6a43b6000?, 0x7ff6a444cc70?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContextAttempt.func1()
+	D:/go-pdf/internal/syntax/resolver.go:278 +0x87
+panic({0x7ff6a43b6000?, 0x7ff6a444cc70?})
+	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
+github.com/jilieryuyi/go-pdf/internal/syntax.runCacheReservationReleases({0x10340eb66198, 0x1, 0x7ff6a46d1340?})
+	D:/go-pdf/internal/syntax/resolver.go:745 +0x75
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContextAttempt(0x10340f65e6c0, {0x7ff6a4450d28, 0x7ff6a46d1340}, {0x2, 0x0}, 0x0)
+	D:/go-pdf/internal/syntax/resolver.go:353 +0x17b6
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContext(...)
+	D:/go-pdf/internal/syntax/resolver.go:200
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).ResolveContext(0x10340f65e6c0, {0x7ff6a4450d28, 0x7ff6a46d1340}, {0xa444f160?, 0x7ff6?})
+	D:/go-pdf/internal/syntax/resolver.go:190 +0xda
+github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).Resolve(...)
+	D:/go-pdf/internal/syntax/resolver.go:183
+github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverEvictionReleasePanicStillReleasesAllLeases(0x10340f65ac00)
+	D:/go-pdf/internal/syntax/resolver_test.go:4248 +0x585
+testing.tRunner(0x10340f65ac00, 0x7ff6a4449678)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.274s
 FAIL
 
 ===== exit 1 =====
@@ -56,13 +157,14 @@ FAIL
 diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
 --- internal/syntax/resolver_test.go.orig
 +++ internal/syntax/resolver_test.go
-@@ -8969,7 +8969,6 @@
+@@ -1800,7 +1800,7 @@
+ 	data := make([]byte, 4, 4096)
+ 	stream := Stream{Data: data}
+ 	got := estimateIndirectObjectSize(IndirectObject{Value: stream})
+-	want := int64(64 + 64 + cap(data)) + int64(unsafe.Sizeof(Token{}))
++	want := int64(64+64+cap(data)) + int64(unsafe.Sizeof(Token{}))
+ 	if got != want {
+ 		t.Fatalf("stream estimate = %d, want %d", got, want)
  	}
- }
- 
--
- func TestEstimateDictionaryAccountsForMapBucketOverhead(t *testing.T) {
- 	value := Dictionary{"K": Null{}}
- 	got := estimateDictionarySize(value)
 
 ===== exit 1 =====
