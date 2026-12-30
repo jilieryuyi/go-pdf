@@ -5,24 +5,53 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream.go internal/syntax/object_stream_test.go internal/syntax/resolver.go internal/syntax/xref.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ObjectStream|ObjectResolverReadsCompressedObjects|ReadObjectStreamBounded' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.320s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'ObjectStream|ObjectResolverReadsCompressedObjects|ReadObjectStreamBounded' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.461s
+From https://github.com/jilieryuyi/go-pdf
+   722ae6f..74a62d2  main       -> origin/main
+Updating 722ae6f..74a62d2
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md          |  2 +-
+ internal/syntax/xref_file_test.go | 45 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 46 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file_test.go internal/syntax/xref_file.go =====
+diff internal/syntax/xref_file.go.orig internal/syntax/xref_file.go
+--- internal/syntax/xref_file.go.orig
++++ internal/syntax/xref_file.go
+@@ -175,7 +175,6 @@
+ 	}
+ }
+ 
+-
+ func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uint16, error) {
+ 	lexer := NewLexer(data, opts.Lexer)
+ 	objectToken, err := lexer.Next()
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ParseHybridXRef|ParseXRefAt|ParseXRefChain' -count=1 -timeout=180s =====
+--- FAIL: TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision (0.03s)
+    xref_file_test.go:1255: ParseXRefAt with exact /XRefStm offset: hybrid /XRefStm object 3 has no matching in-use cross-reference entry
+--- FAIL: TestParseHybridXRefAcceptsFullSupplementReadWithError (0.00s)
+    xref_file_test.go:1500: ParseXRefAt() returned error after a full hybrid supplement read: hybrid /XRefStm object 1 has no matching in-use cross-reference entry
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.313s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'ParseHybridXRef|ParseXRefAt|ParseXRefChain' -count=1 -timeout=240s =====
+--- FAIL: TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision (0.82s)
+    xref_file_test.go:1255: ParseXRefAt with exact /XRefStm offset: hybrid /XRefStm object 3 has no matching in-use cross-reference entry
+--- FAIL: TestParseHybridXRefAcceptsFullSupplementReadWithError (0.00s)
+    xref_file_test.go:1500: ParseXRefAt() returned error after a full hybrid supplement read: hybrid /XRefStm object 1 has no matching in-use cross-reference entry
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.335s
+FAIL
+
+===== exit 1 =====
