@@ -6,35 +6,35 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ed03594..352a5ee  main       -> origin/main
-Updating ed03594..352a5ee
+   3d54b89..63c1e7e  main       -> origin/main
+Updating 3d54b89..63c1e7e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  12 +++-
- internal/syntax/resolver_test.go | 129 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 140 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  12 ++-
+ internal/syntax/resolver_test.go | 153 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 164 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverIndependentAdmittedWaitersAcrossClose$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.174s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverAdmittedWaiterCancellationAfterClose$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.674s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverIndependentAdmittedWaitersAcrossClose$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.076s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverAdmittedWaiterCancellationAfterClose$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.327s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'CanceledProducer|RepeatedProducerCancellation|AdmittedWaiterRetriesAfterClose|AdmittedWaiterCancellationAfterClose|CloseDuringInflightResolve' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.141s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'CanceledProducer|RepeatedProducerCancellation|AdmittedWaiterRetriesAfterClose|AdmittedWaiterCancellationAfterClose|IndependentAdmittedWaitersAcrossClose' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.265s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.170s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.503s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
