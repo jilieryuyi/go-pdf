@@ -6,36 +6,35 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ba6eae9..2f2eec4  main       -> origin/main
-Updating ba6eae9..2f2eec4
+   d1a6f29..e68c6c9  main       -> origin/main
+Updating d1a6f29..e68c6c9
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 4 ++--
- internal/syntax/xref_fuzz_test.go | 2 +-
- 2 files changed, 3 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileFuzzSeeds$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.455s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefFile$' -fuzztime=30s -timeout=60s =====
 fuzz: elapsed: 0s, gathering baseline coverage: 0/411 completed
 fuzz: elapsed: 0s, gathering baseline coverage: 411/411 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 1125363 (374704/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 6s, execs: 2412065 (429271/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 9s, execs: 3759887 (449239/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 12s, execs: 5254334 (498275/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 15s, execs: 6653362 (466357/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 18s, execs: 8042335 (462947/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 21s, execs: 9421219 (459541/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 24s, execs: 10854919 (477761/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 27s, execs: 12320246 (488334/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 30s, execs: 13493753 (391356/sec), new interesting: 0 (total: 411)
-fuzz: elapsed: 31s, execs: 13493753 (0/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 3s, execs: 1298399 (432772/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 6s, execs: 2707734 (469585/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 9s, execs: 4247926 (513047/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 12s, execs: 5727491 (493751/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 15s, execs: 7140278 (470824/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 18s, execs: 8579946 (479747/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 21s, execs: 9970743 (463719/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 24s, execs: 11366533 (465131/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 27s, execs: 12733759 (454790/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 30s, execs: 14077917 (449138/sec), new interesting: 2 (total: 413)
+fuzz: elapsed: 31s, execs: 14077917 (0/sec), new interesting: 2 (total: 413)
 PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	40.138s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	31.370s
 
 ===== exit 0 =====
 
