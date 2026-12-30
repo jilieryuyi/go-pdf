@@ -398,6 +398,7 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 	var current uint64 = startOffset
 	var newerRevisionSize uint64
 	hasNewerRevisionSize := false
+	var totalRevisionEntries uint64
 	for revision := 0; ; revision++ {
 		if revision >= opts.MaxRevisions {
 			return XRefTable{}, fmt.Errorf("%w: xref revision chain exceeds limit %d", ErrResourceLimit, opts.MaxRevisions)
@@ -410,6 +411,13 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		if err != nil {
 			return XRefTable{}, err
 		}
+		// Bound total work across the entire revision chain, including repeated
+		// object numbers that are overridden by newer revisions. The merged-map
+		// limit alone does not constrain a chain that redefines the same entries.
+		if uint64(len(table.Entries)) > uint64(opts.MaxTotalEntries)-totalRevisionEntries {
+			return XRefTable{}, fmt.Errorf("%w: total xref revision entries exceed budget %d", ErrResourceLimit, opts.MaxTotalEntries)
+		}
+		totalRevisionEntries += uint64(len(table.Entries))
 		// /Size is the object-number namespace boundary for each revision.
 		// Incremental updates may grow it, but an older revision must never
 		// advertise a larger namespace than the newer revision that supersedes it.
