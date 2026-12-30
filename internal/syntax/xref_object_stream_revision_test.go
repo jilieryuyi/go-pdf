@@ -61,10 +61,10 @@ func xrefObjectStreamRevisionFixture(memberHeader, memberValue string) ([]byte, 
 
 func TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream(t *testing.T) {
 	tests := []struct {
-		name          string
-		memberHeader  string
-		memberValue   string
-		wantValue     Number
+		name           string
+		memberHeader   string
+		memberValue    string
+		wantValue      Number
 		wantResolveErr string
 	}{
 		{
