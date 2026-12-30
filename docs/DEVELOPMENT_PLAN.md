@@ -1,23 +1,30 @@
 ### 694. Validate resolver cache map accounting across allocation boundaries
+### 695. Audit resolver cache read-only ownership contract
+
+- Trace every production consumer of `ObjectResolver.Resolve` and `ResolveContext` results, including nested dictionaries, arrays, stream payloads, and token metadata.
+- Verify callers honor the documented read-only contract and do not mutate cached backing storage or invalidate byte-accounting assumptions.
+- Add a focused regression or clarify ownership/API documentation only if a concrete contract ambiguity or violating caller is found.
+- Status: queued; source review pending.
+
 
 - Exercise dictionary and Stream token-metadata maps at cardinalities around Go map bucket growth boundaries.
 - Verify the conservative per-map base and per-entry allowance do not undercount small maps or larger bucket slack.
 - Add a focused regression or refine the estimate only if a concrete undercount is demonstrated.
-- Status: source review and boundary regressions are committed; verification remains pending. The latest user debug.log confirms the corrected code now compiles and `go vet ./...` passes, but the focused, Race, and full test runs expose three stale fixture assumptions: the aggregate cache budget of 300 bytes and eviction-panic budget of 320 bytes cannot retain two parsed null objects because each also retains its ValueToken raw bytes; the Stream estimate expectation incorrectly added an extra 64-byte Stream base already excluded by the estimator's current ownership accounting. Raised the two test budgets to 400 bytes and corrected the expected Stream size to object base + ValueToken + data capacity. The log also reports gofmt changes the expected expression spacing; the revised expression is written in gofmt form. Re-run focused, Race, full suite, vet, and formatting checks before marking verified. Accounting is a conservative estimate, not an exact runtime heap measurement.
+- Status: verified. The latest user-provided `debug.log` records successful focused resolver cache-estimator tests, the corresponding Race run, `go test ./... -count=1 -timeout=300s` across all packages, `go vet ./...`, and a clean `gofmt -d internal/syntax/resolver_test.go`. The three stale fixture assumptions were corrected and all checks now pass. Cache byte accounting remains a conservative estimate, not an exact Go heap measurement.
 
 ### 693. Audit resolver cache metadata and dictionary key retention
 
 - Review all non-value fields retained by cached indirect objects, including source offsets, token metadata, stream dictionary keys, and cloned metadata maps.
 - Verify parser string/name conversion and map/slice growth do not leave source-window aliases or unaccounted backing allocations.
 - Add a focused regression or fix only for a demonstrated retention or accounting defect.
-- Status: implementation completed; awaiting user test-log verification. Confirmed ValueToken.Raw/Bytes and all Stream token metadata token slices are detached before the source read lease is released; stream payload bytes are copied into exact-sized owned storage; parser Name/String byte slices are copied; dictionary and token-metadata keys are retained as Go strings created from decoded bytes (not aliases into the ReaderAt window); and source offsets are scalar integers. Found that Dictionary and Stream metadata map estimates used a fixed 32-byte per-entry allowance and omitted the full bucket cost for small maps. Increased the estimate to include a 320-byte base for populated maps plus 64 bytes per entry, while retaining a smaller header allowance for allocated empty maps. Added focused one-entry, 32-entry, empty-map, and three-metadata-map regressions. Local execution is pending user-provided debug*.log evidence.
+- Status: implementation and source audit completed; verification confirmed by the latest full test suite. Confirmed ValueToken.Raw/Bytes and all Stream token metadata token slices are detached before the source read lease is released; stream payload bytes are copied into exact-sized owned storage; parser Name/String byte slices are copied; dictionary and token-metadata keys are retained as Go strings created from decoded bytes (not aliases into the ReaderAt window); and source offsets are scalar integers. Corrected Dictionary and Stream metadata map estimates to include a 320-byte base for populated maps plus 64 bytes per entry, with a smaller allowance for allocated empty maps. Focused map-accounting and bucket-boundary regressions pass.
 
 ### 692. Audit resolver cache accounting for parser token and object backing storage
 
 - Cross-check cache estimator coverage against every parser-produced Object and Stream field, including dictionary keys, token metadata, slice capacities, and nested arrays.
 - Verify decoded compressed members cannot retain parser input buffers through any value or metadata path.
 - Add a focused regression or fix only for a demonstrated cache-budget undercount or unintended backing-buffer retention.
-- Status: implementation completed; awaiting user test-log verification. Found that every parsed `IndirectObject` retains `ValueToken`, whose `Raw` slice points into the source read window. `readObject` released that window without detaching this token, and cache-size estimation omitted the token's struct and backing slices. The resolver now clones `ValueToken` before releasing the read lease and includes its struct, `Raw`, and `Bytes` capacities in the retained-size estimate. Added focused tests for token detachment and accounting. Parser-produced direct object graphs remain acyclic; array backing capacity is traversed in full, while dictionary keys and values are accounted.
+- Status: implementation and source audit completed; verification confirmed by the latest full test suite. The resolver clones `ValueToken` before releasing the source read lease and includes its struct, `Raw`, and `Bytes` capacities in retained-size estimates. Focused detachment/accounting regressions and the full package test suite pass.
 
 ### 691. Audit decoded object-stream cache retention and shared-buffer ownership
 
