@@ -1,8 +1,14 @@
+### 761. Exercise repeated FIFO queue refill, cancellation, and drain cycles
+
+- Run 16 deterministic queue-churn rounds with 12 waiters each, canceling alternating positions before releasing the held task slot.
+- Verify canceled waiters return cancellation, surviving waiters are admitted in FIFO order, and waiter count, queue slice, and active task count all return to zero after every round.
+- Status: regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+
 ### 760. Drain a fully populated task queue under cancellation/release races
 
 - Ensure 24 callers are actually present in the FIFO queue before racing cancellation of every waiter against release of the held slot.
 - Verify all callers return, both queue representations drain to zero, and no active task slot leaks regardless of whether cancellation or slot grant wins.
-- Status: regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+- Status: verified by the user-provided root `debug.log` at commit `4120e266386143f560a2edd30dc1a28ff19be85f`: the fully queued 24-waiter cancellation/release race passed, all task-acquisition Race tests passed, uncached all-package tests passed, and `go vet ./...` passed.
 
 ### 759. Exercise the real bounded task waiter queue at capacity
 
