@@ -1950,9 +1950,9 @@ func TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget(
 		streamOffset,
 	)
 	trailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", streamOffset)
-	data := append([]byte(classic+trailer), []byte(fmt.Sprintf(
+	data := append([]byte(classic+trailer), []byte(
 		"1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length 7 >>\nstream\n",
-	))...)
+	)...)
 	data = append(data, []byte{1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
 
