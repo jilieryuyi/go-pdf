@@ -1,8 +1,15 @@
+### 659. Reject partial decoded output when a Reader also reports an error
+
+- Add a Reader regression that returns payload bytes and a non-EOF error in the same call.
+- Preserve the original error and do not expose partial decoded bytes as a successful object-stream payload.
+
 ### 658. Lock down valid terminal Reader results and no-progress handling
 
 - Add a contract-compliant Reader regression that returns the final payload and `io.EOF` in the same call; preserve those bytes rather than dropping them.
 - Add a zero-byte, nil-error Reader regression and require `io.ErrNoProgress` rather than looping indefinitely.
 - Keep invalid negative/oversized count rejection and cancellation precedence covered by #657.
+- Status: verified by the user-provided root `debug.log`: both focused regressions passed normally and under Race; the complete `internal/syntax` package passed both cached and uncached runs, `go vet ./...` passed, and formatting checks were clean.
+
 
 ### 657. Reject invalid decoded-stream Reader counts safely
 

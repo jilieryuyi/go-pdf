@@ -1161,3 +1161,17 @@ func TestReadObjectStreamBoundedRejectsReaderNoProgress(t *testing.T) {
 		t.Fatalf("bounded read error = %v, want io.ErrNoProgress", err)
 	}
 }
+
+func TestReadObjectStreamBoundedRejectsPartialDataWithReaderError(t *testing.T) {
+	readErr := errors.New("decoded stream read failure")
+	got, err := readObjectStreamBounded(objectStreamTerminalReadResultReader{
+		data: []byte("partial payload"),
+		err:  readErr,
+	}, 64)
+	if !errors.Is(err, readErr) {
+		t.Fatalf("bounded read error = %v, want original reader error %v", err, readErr)
+	}
+	if got != nil {
+		t.Fatalf("bounded read returned partial payload %q alongside an error", got)
+	}
+}
