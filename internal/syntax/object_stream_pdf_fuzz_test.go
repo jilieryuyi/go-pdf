@@ -61,7 +61,7 @@ func TestParseObjectStreamPDFObjectFuzzSeeds(t *testing.T) {
 		{name: "fractional First rounded to integer", data: []byte("5 0 42"), nToken: []byte("1"), firstToken: []byte("4.00000000000000001"), wantError: "invalid object stream /First"},
 		{name: "negative First", data: []byte("5 0 42"), nToken: []byte("1"), firstToken: []byte("-1"), wantError: "invalid object stream /First"},
 		{name: "exponent First", data: []byte("5 0 42"), nToken: []byte("1"), firstToken: []byte("1e2"), wantError: "reject"},
-		{name: "missing member offset", data: []byte("5   "), nToken: []byte("1"), firstToken: []byte("4"), wantError: "object stream header offset"},
+		{name: "missing member offset", data: []byte("5   "), nToken: []byte("1"), firstToken: []byte("4"), wantError: "invalid object stream member offset at index 0"},
 		{name: "oversized member number", data: []byte("4294967296 0 42"), nToken: []byte("1"), firstToken: []byte("13"), wantError: "invalid object stream member number"},
 		{name: "oversized member offset", data: []byte("5 4294967296 42"), nToken: []byte("1"), firstToken: []byte("12"), wantError: "invalid object stream member offset"},
 		{name: "extra header pair", data: []byte("5 0 6 4 7 8 null true"), nToken: []byte("2"), firstToken: []byte("12"), wantError: "more than /N pairs"},
