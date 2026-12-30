@@ -44472,4 +44472,13 @@ and accepted values on LZW streams.
 - Exercise DecodePageContentStreamContext with a decoded-byte limit smaller than the stream payload and assert the error is classified as ErrResourceLimit.
 - Assert the document Budget has no active task slot after the failed operation, then run a successful decode and assert the slot is released again.
 - This directly covers deferred task admission cleanup on both an early decoder error and a successful return.
-- Status: deterministic regression committed directly to main; focused, Race, and formatting verification pending the next user-provided root debug log.
+- Status: deterministic regression committed directly to main and verified by the user-provided root debug.log recorded at commit 64d30f8f64234a45c39a4800ff2dac24a45530cf: `go test . -run '^TestPageContentDecodeReleasesTaskSlotAfterBudgetError
+ -count=1 -timeout=60s` passed (8.144s), the matching `-race` run passed (7.326s), and `go vet ./...` passed. The current log contains no gofmt result; the earlier logged whole-file `gofmt -d document_pdf_test.go` exposed extensive legacy formatting differences, so no mass reformat was applied.
+
+
+### 710. Keep Document.Close independent of queued single-stream page decoding
+
+- Hold the document's only task slot, queue `DecodePageContentStreamContext`, and start `Document.Close` while the decode is waiting for admission.
+- Verify `Close` completes without waiting for the queued decode, then release the held slot and require the queued operation to observe `ErrClosed`.
+- Assert the task-slot count returns to zero after both operations finish.
+- Status: regression test added directly to main; focused, Race, package, and formatting verification pending the next user-provided root debug log.
