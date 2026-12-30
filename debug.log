@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5bc880f..195d8a4  main       -> origin/main
-Updating 5bc880f..195d8a4
+   4fb64f9..5d96714  main       -> origin/main
+Updating 4fb64f9..5d96714
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |   9 +++-
- internal/syntax/resolver_test.go | 101 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 109 insertions(+), 1 deletion(-)
+ internal/syntax/resolver_test.go | 114 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 122 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -23,7 +23,7 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledWhileWaitingForReadBudgetReleasesSlot$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.562s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledWhileWaitingForReadSlot$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.523s
 
 ===== exit 0 =====
