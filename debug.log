@@ -6,17 +6,51 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   bedd109..6510ca6  main       -> origin/main
-Updating bedd109..6510ca6
+   44ac059..f743afd  main       -> origin/main
+Updating 44ac059..f743afd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md     |  8 ++++++++
- internal/syntax/xref_file.go | 21 ++++++++++++++++++---
- 2 files changed, 26 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          | 14 +++++++
+ internal/syntax/xref_file_test.go | 77 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 91 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.717s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz=FuzzParseXRefChainResourceBounds -fuzztime=60s -timeout=60s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/3 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 3/3 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 1093628 (364215/sec), new interesting: 216 (total: 219)
+fuzz: elapsed: 6s, execs: 1850817 (252607/sec), new interesting: 256 (total: 259)
+fuzz: elapsed: 9s, execs: 2681195 (276776/sec), new interesting: 293 (total: 296)
+fuzz: elapsed: 12s, execs: 3345415 (221421/sec), new interesting: 318 (total: 321)
+fuzz: elapsed: 15s, execs: 4138753 (264437/sec), new interesting: 332 (total: 335)
+fuzz: elapsed: 18s, execs: 4938755 (266637/sec), new interesting: 347 (total: 350)
+fuzz: elapsed: 21s, execs: 5719548 (260148/sec), new interesting: 356 (total: 359)
+fuzz: elapsed: 24s, execs: 6675275 (318482/sec), new interesting: 365 (total: 368)
+fuzz: elapsed: 27s, execs: 7588011 (304176/sec), new interesting: 382 (total: 385)
+fuzz: elapsed: 30s, execs: 8390765 (267865/sec), new interesting: 392 (total: 395)
+fuzz: elapsed: 33s, execs: 9174183 (261133/sec), new interesting: 400 (total: 403)
+fuzz: elapsed: 36s, execs: 10056979 (294300/sec), new interesting: 412 (total: 415)
+fuzz: elapsed: 39s, execs: 10871771 (271456/sec), new interesting: 420 (total: 423)
+fuzz: elapsed: 42s, execs: 11661638 (263375/sec), new interesting: 425 (total: 428)
+fuzz: elapsed: 45s, execs: 12424284 (254220/sec), new interesting: 432 (total: 435)
+fuzz: elapsed: 48s, execs: 13024931 (200225/sec), new interesting: 436 (total: 439)
+fuzz: elapsed: 51s, execs: 13533870 (169400/sec), new interesting: 439 (total: 442)
+fuzz: elapsed: 54s, execs: 14161050 (209239/sec), new interesting: 441 (total: 444)
+fuzz: elapsed: 57s, execs: 14919798 (253106/sec), new interesting: 444 (total: 447)
+fuzz: elapsed: 1m0s, execs: 15715489 (265197/sec), new interesting: 445 (total: 448)
+fuzz: elapsed: 1m1s, execs: 15715489 (0/sec), new interesting: 445 (total: 448)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	64.298s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.977s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.975s
 
 ===== exit 0 =====
 
@@ -24,21 +58,6 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.717s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseHybridXRefEnforcesCombinedUniqueEntryBudget|TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement|TestParseHybridXRefSharedEntryBudgetAllowsExactLimit' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.073s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseHybridXRefEnforcesCombinedUniqueEntryBudget|TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.604s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.485s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file_test.go =====
 
 ===== exit 0 =====
