@@ -339,6 +339,9 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	}
 	if cacheRelease != nil {
 		releases = append(releases, cacheRelease)
+		// Ownership transfers to the detached release list. Clear the local
+		// lease before invoking callbacks so panic cleanup cannot release it twice.
+		cacheRelease = nil
 	}
 	call.object = object
 	call.err = resolveErr
