@@ -1,9 +1,16 @@
+### 679. Re-resolve an evicted object from its own cache release callback
+
+- Fill a one-entry cache, then resolve another object to evict the first object.
+- From the first object's external release callback, re-enter the resolver and resolve that same evicted reference again.
+- Verify the nested resolution creates a fresh cache entry without deadlock, the outer resolution still returns its own object, and each reservation lease is released exactly once after Close.
+- Status: regression test added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 678. Allow cache eviction release callbacks to re-enter Resolve
 
 - Fill a one-entry cache, then resolve a second object so the first object's external lease-release callback runs after the cache lock is released.
 - From that callback, re-enter the same resolver to resolve a third object, forcing a nested eviction of the second object's lease.
 - Verify both nested and outer Resolve calls return the correct objects, the newest object remains cached, and all three leases are released exactly once after Close.
-- Status: regression test added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by root `debug.log` after pulling `56d7d98`: focused test passed (0.050s), Race passed (7.419s), uncached syntax package passed (0.517s), full `go test ./... -timeout=300s`, `go vet ./...`, and gofmt all passed.
 
 ### 677. Keep newly cached objects available while an eviction release callback is blocked and later panics
 
