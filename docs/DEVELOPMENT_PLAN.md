@@ -43796,3 +43796,11 @@ and accepted values on LZW streams.
 - Assert exactly three ReaderAt calls, one cached object, and no stale in-flight entry.
 - The test waits for each waiter to complete the in-flight lookup while holding the resolver mutex before canceling the current producer, making both handoffs deterministic.
 - Status: iterative retry and synchronized regression committed directly to main; focused, package-wide, Race, and vet verification pending user-provided debug*.log.
+
+### 590. Preserve admitted resolver waiter retries across Close
+
+- Start an object-resolution producer and join a second caller to its in-flight operation.
+- Cancel the producer and pause the waiter after the shared call completes but before it retries under its own context.
+- Close the resolver while the already-admitted waiter is paused, then allow its retry to proceed.
+- Verify the admitted waiter can finish, while the closed resolver retains no cached object and no stale in-flight entry; assert exactly two source reads.
+- Status: deterministic Close/retry regression committed directly to main; focused, package-wide, Race, and vet verification pending user-provided debug*.log.
