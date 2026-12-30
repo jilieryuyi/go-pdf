@@ -3131,3 +3131,8 @@ The object-stream fuzz suite includes a raw indirect-object target that construc
 ### Raw PDF object-stream filter fuzz boundary
 
 A separate raw-PDF fuzz target now constructs indirect `/ObjStm` stream objects with exact `/Length` values and runs them through `ParseIndirectObject` and `parseObjectStream`. It exercises unfiltered data, valid `/FlateDecode`, unsupported filters, and incompatible `/DecodeParms`, complementing the metadata/header target and the lower-level decoder fuzz target. Both encoded input and decoded output are capped at 64 KiB.
+
+
+### Raw object-stream Filter and DecodeParms representation fuzzing
+
+The raw-PDF object-stream fuzz target also varies PDF-level representation shapes for /Filter and /DecodeParms: single- versus multi-entry filter arrays, null and dictionary entries in one-element parameter arrays, malformed parameter-array lengths, supported and unsupported predictors, and fractional predictor tokens that round to an integer in float64. It additionally covers parameter dictionaries without a filter. These cases exercise dictionary/array parsing and exact numeric-token validation before Flate decoding; encoded and decoded data remain capped at 64 KiB.
