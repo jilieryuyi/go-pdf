@@ -1,6 +1,9 @@
 package syntax
 
-import "testing"
+import (
+	"strconv"
+	"testing"
+)
 
 // FuzzParseObjectStreamPDFObject exercises object-stream metadata and member
 // headers through the real indirect-object parser before bounded member parsing.
@@ -34,7 +37,7 @@ func FuzzParseObjectStreamPDFObject(f *testing.F) {
 		src = append(src, []byte(" /First ")...)
 		src = append(src, firstToken...)
 		src = append(src, []byte(" /Length ")...)
-		src = append(src, []byte(itoaObjectStreamLength(len(data)))...)
+		src = append(src, []byte(strconv.Itoa(len(data)))...)
 		src = append(src, []byte(" >>\nstream\n")...)
 		src = append(src, data...)
 		src = append(src, []byte("\nendstream\nendobj")...)
