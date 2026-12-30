@@ -1805,8 +1805,7 @@ func TestParseXRefChainRejectsClassicEntryOutsideRevisionSize(t *testing.T) {
 	data = append(data, []byte(xref)...)
 
 	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(xrefOffset), XRefFileOptions{})
-	if err == nil || !strings.Contains(err.Error(), "object number 3 outside trailer /Size 2") {
+	if err == nil || !strings.Contains(err.Error(), "xref object number 3 exceeds trailer /Size 2") {
 		t.Fatalf("ParseXRefChain() error = %v, want classic entry outside /Size rejection", err)
 	}
 }
-
