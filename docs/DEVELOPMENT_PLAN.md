@@ -1,10 +1,10 @@
 ### 617. Close during an in-flight cache reservation callback
 
 - Exercise the publication boundary where parsing has completed and the resolver is blocked inside the external `ReserveCachedBytes` callback.
-- Close the resolver before the callback returns its release function; verify Close completes without waiting for the callback and the completed object is returned uncached.
-- Verify the late-arriving external reservation is released exactly once and no cache entry is republished after Close.
+- Join a second Resolve waiter to the same in-flight operation, then close the resolver before the callback returns its release function.
+- Verify Close completes without waiting for the callback, both the admitted producer and waiter receive the parsed object, the result remains uncached, and the late-arriving external reservation is released exactly once.
 - Ensure the blocking callback gate is released during test cleanup to avoid leaked goroutines on early test failure.
-- Status: regression test added in commits `e412253` and `512a23c`; awaiting user-provided formatting, focused Race, package, and vet results.
+- Status: initial regression added in commits `e412253` and `512a23c`; commit `d5985a5` extends it to cover the in-flight waiter. The latest user-provided log verifies formatting, the syntax package, and vet; it does not contain a focused Race run for this test or include the waiter extension.
 
 ### 616. Drain all canceled object-stream waiter leases before retry
 
