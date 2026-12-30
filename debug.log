@@ -6,16 +6,47 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a912b54..487fc8c  main       -> origin/main
-Updating a912b54..487fc8c
+   0d8f94b..866162f  main       -> origin/main
+Updating 0d8f94b..866162f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 +++++-
- internal/syntax/resolver.go      |  7 +++++
- internal/syntax/resolver_test.go | 62 ++++++++++++++++++++++++++++++++++++++--
- 3 files changed, 75 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md     |  8 ++++++++
+ internal/syntax/xref.go      | 21 ++++++++++++---------
+ internal/syntax/xref_test.go | 43 +++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 63 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefStreamBoundsDecodedBytesToDeclaredRecords$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.631s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseXRefStreamBoundsDecodedBytesToDeclaredRecords$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.450s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+--- FAIL: TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter (0.00s)
+    resolver_test.go:6076: uncanceled waiter inherited producer cancellation: context canceled
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.515s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref.go internal/syntax/xref_test.go =====
+diff internal/syntax/xref_test.go.orig internal/syntax/xref_test.go
+--- internal/syntax/xref_test.go.orig
++++ internal/syntax/xref_test.go
+@@ -739,4 +739,3 @@
+ 		})
+ 	}
+ }
+-
+
+===== exit 1 =====
