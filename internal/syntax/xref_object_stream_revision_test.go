@@ -7,6 +7,85 @@ import (
 	"testing"
 )
 
+func xrefSharedObjectStreamMembersFixture() ([]byte, uint64) {
+	data := []byte("%PDF-1.7\n")
+	objectStreamOffset := len(data)
+	members := []byte("5 0 6 4 42 84")
+	objectStreamHeader := fmt.Sprintf(
+		"10 0 obj\n<< /Type /ObjStm /N 2 /First 8 /Length %d >>\nstream\n",
+		len(members),
+	)
+	data = append(data, []byte(objectStreamHeader)...)
+	data = append(data, members...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	xrefOffset := len(data)
+	records := []byte{
+		0, 0, 0, 0, 0, 0xff, 0xff, // object 0: free-list head
+		2, 0, 0, 0, 10, 0, 0, // object 5: object stream 10, member index 0
+		2, 0, 0, 0, 10, 0, 1, // object 6: object stream 10, member index 1
+		1, byte(objectStreamOffset >> 24), byte(objectStreamOffset >> 16), byte(objectStreamOffset >> 8), byte(objectStreamOffset), 0, 0,
+	}
+	xrefHeader := fmt.Sprintf(
+		"11 0 obj\n<< /Type /XRef /Size 12 /W [1 4 2] /Index [0 1 5 2 10 2] /Length %d >>\nstream\n",
+		5*7,
+	)
+	xrefObjectOffset := xrefOffset + len(xrefHeader)
+	records = append(records,
+		1, byte(xrefObjectOffset>>24), byte(xrefObjectOffset>>16), byte(xrefObjectOffset>>8), byte(xrefObjectOffset), 0, 0,
+	)
+	data = append(data, []byte(xrefHeader)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefObjectOffset))...)
+	return data, uint64(xrefObjectOffset)
+}
+
+func TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload(t *testing.T) {
+	data, startXRef := xrefSharedObjectStreamMembersFixture()
+	xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain() error = %v", err)
+	}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+	})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+	for _, tc := range []struct {
+		objectNumber uint32
+		want         Number
+	}{
+		{objectNumber: 5, want: Number(42)},
+		{objectNumber: 6, want: Number(84)},
+	} {
+		resolved, err := resolver.Resolve(Reference{ObjectNumber: tc.objectNumber, Generation: 0})
+		if err != nil {
+			t.Fatalf("Resolve(object %d) error = %v", tc.objectNumber, err)
+		}
+		if resolved.Value != tc.want {
+			t.Fatalf("object %d value = %#v, want %#v", tc.objectNumber, resolved.Value, tc.want)
+		}
+		resolver.mu.Lock()
+		remainingDecoded := len(resolver.decodedObjectStreams)
+		resolver.mu.Unlock()
+		if remainingDecoded != 0 {
+			t.Fatalf("decoded object-stream calls after resolving object %d = %d, want 0", tc.objectNumber, remainingDecoded)
+		}
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		used := resolver.decodedObjectStreamBudget.used
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		if used != 0 {
+			t.Fatalf("decoded object-stream budget after resolving object %d = %d, want 0", tc.objectNumber, used)
+		}
+	}
+	if got := resolver.CachedObjects(); got != 3 {
+		t.Fatalf("cached objects after resolving two members and their container = %d, want 3", got)
+	}
+}
+
 func xrefObjectStreamRevisionFixture(memberHeader, memberValue string) ([]byte, uint64) {
 	data := []byte("%PDF-1.7\n")
 	oldObjectStreamOffset := len(data)
