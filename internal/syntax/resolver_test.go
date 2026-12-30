@@ -5310,6 +5310,11 @@ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T
 	}
 	firstCtx, firstDone, firstPanic := newWaiter()
 	secondCtx, _, secondPanic := newWaiter()
+	var firstGateOnce, secondGateOnce sync.Once
+	releaseFirstGate := func() { firstGateOnce.Do(func() { close(firstCtx.release) }) }
+	releaseSecondGate := func() { secondGateOnce.Do(func() { close(secondCtx.release) }) }
+	t.Cleanup(releaseFirstGate)
+	t.Cleanup(releaseSecondGate)
 
 	deadline := time.Now().Add(time.Second)
 	var oldCall *decodedObjectStreamCall
@@ -5349,7 +5354,7 @@ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T
 		}
 	}
 
-	close(firstCtx.release)
+	releaseFirstGate()
 	deadline = time.Now().Add(time.Second)
 	for {
 		resolver.mu.Lock()
@@ -5364,7 +5369,7 @@ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T
 		time.Sleep(time.Millisecond)
 	}
 
-	close(secondCtx.release)
+	releaseSecondGate()
 	select {
 	case got := <-secondPanic:
 		if got != "old decoded reservation release panic" {
