@@ -6,59 +6,39 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b51706a..ad482e1  main       -> origin/main
-Updating b51706a..ad482e1
+   bedd109..6510ca6  main       -> origin/main
+Updating bedd109..6510ca6
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++++
- internal/syntax/xref.go           | 13 +++++++++++--
- internal/syntax/xref_file.go      |  5 +++--
- internal/syntax/xref_file_test.go | 33 +++++++++++++++++++++++++++++++++
- 4 files changed, 54 insertions(+), 4 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+ docs/DEVELOPMENT_PLAN.md     |  8 ++++++++
+ internal/syntax/xref_file.go | 21 ++++++++++++++++++---
+ 2 files changed, 26 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
---- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget (0.00s)
-    --- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget/exact_combined_unique-entry_limit (0.00s)
-        xref_file_test.go:604: ParseXRefAt at exact combined budget: parse hybrid /XRefStm at 99: PDF parser resource limit exceeded: xref stream record budget exceeds 2
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	5.533s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.717s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseHybridXRefEnforcesCombinedUniqueEntryBudget|TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement|TestParseHybridXRefSharedEntryBudgetAllowsExactLimit' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.073s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement|TestParseHybridXRefSharedEntryBudgetAllowsExactLimit' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.088s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseHybridXRefEnforcesCombinedUniqueEntryBudget|TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.604s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.655s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref.go internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file.go =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget (0.00s)
-    --- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget/exact_combined_unique-entry_limit (0.00s)
-        xref_file_test.go:604: ParseXRefAt at exact combined budget: parse hybrid /XRefStm at 99: PDF parser resource limit exceeded: xref stream record budget exceeds 2
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.501s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.485s
 
-===== exit 1 =====
+===== exit 0 =====
