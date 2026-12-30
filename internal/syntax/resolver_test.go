@@ -9976,3 +9976,54 @@ func TestSourceReadBudgetMaxInt64WaitersPreserveFIFO(t *testing.T) {
 		t.Fatalf("queued waiters after FIFO MaxInt64 test = %d, want 0", got)
 	}
 }
+
+
+func TestSourceReadBudgetMaxInt64CanceledHeadUnblocksFollower(t *testing.T) {
+	const maxInt64 = int64(^uint64(0) >> 1)
+	budget := newSourceReadBudget(maxInt64)
+	if err := budget.acquire(context.Background(), 2); err != nil {
+		t.Fatalf("acquire initial bytes: %v", err)
+	}
+
+	headCtx, cancelHead := context.WithCancel(context.Background())
+	defer cancelHead()
+	headReady := make(chan error, 1)
+	go func() {
+		headReady <- budget.acquire(headCtx, maxInt64-1)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	followerReady := make(chan error, 1)
+	go func() {
+		followerReady <- budget.acquire(context.Background(), 1)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+
+	cancelHead()
+	select {
+	case err := <-headReady:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("canceled head waiter error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled head waiter did not return")
+	}
+
+	select {
+	case err := <-followerReady:
+		if err != nil {
+			t.Fatalf("follower was not granted after head cancellation: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("follower remained blocked after canceled head was removed")
+	}
+
+	budget.release(2)
+	budget.release(1)
+	if got := budget.used; got != 0 {
+		t.Fatalf("used read bytes after canceled-head test = %d, want 0", got)
+	}
+	if got := len(budget.waiters); got != 0 {
+		t.Fatalf("queued waiters after canceled-head test = %d, want 0", got)
+	}
+}
