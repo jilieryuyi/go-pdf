@@ -44950,4 +44950,4 @@ and accepted values on LZW streams.
 - Fill the bounded task waiter queue to its hard limit, cancel a middle waiter, and wait for its removal before enqueuing a replacement.
 - Refill the queue to the exact limit and drain it, verifying every surviving waiter retains FIFO order and the replacement is admitted last.
 - Assert waiter counts, logical queue length, backing capacity, and active task accounting all return to zero.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: initial user log exposed a test-harness ordering flaw: waiter goroutines were launched in index order but not guaranteed to enqueue in that order, so result order was incorrectly compared with launch order. Updated the test to wait for each queue insertion before launching the next waiter. The corrected focused and Race runs are pending.
