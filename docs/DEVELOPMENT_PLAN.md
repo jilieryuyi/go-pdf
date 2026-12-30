@@ -43341,6 +43341,6 @@ and accepted values on LZW streams.
 
 - Factor bounded raw /ObjStm indirect-object construction into one helper shared by the fuzz target and deterministic seed regression.
 - Assert successful parsing for valid single-member and multi-member seeds, including the selected member value.
-- Assert precise rejection paths for duplicate object numbers, non-increasing offsets, fractional/negative/overflow metadata, and missing member-header tokens; exponent spellings must be rejected by the PDF lexical/parser boundary.
+- Assert precise rejection paths for duplicate object numbers, non-increasing offsets, oversized member numbers and offsets, missing and extra header tokens, and fractional/negative/overflow metadata; exponent spellings must be rejected by the PDF lexical/parser boundary.
 - Keep the fuzz input ceiling at 64 KiB, metadata tokens at 32 bytes, and object count at 16.
 - Status: deterministic regression added directly to main; runtime verification pending the next user-provided root debug log.
