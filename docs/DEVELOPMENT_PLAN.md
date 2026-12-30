@@ -4,7 +4,7 @@
 - Preserve the existing shared-call retry behavior for uncanceled waiters when the producer is canceled.
 - Add a deterministic context test that cancels exactly at the post-decode/pre-publication check.
 - Verify the external decoded-byte reservation is released exactly once and both the in-flight entry and resolver-owned decoded-byte budget return to zero.
-- Status: implementation and regression test committed directly to `main`; focused execution, Race verification, syntax package tests, and `go vet` are pending a local Go 1.26-capable checkout.
+- Status: implementation and regression test committed directly to `main`. The user-provided root `debug.log` confirms the focused regression passed with `-race` (7.568s), `go test ./internal/syntax -count=1 -timeout=120s` passed (3.716s), and `go vet ./...` passed. The same log reports `gofmt -d internal/syntax/resolver_test.go` exiting 1 because the new test helper's fields were not gofmt-aligned; this formatting issue was corrected in commit `4b33bb4`. A fresh gofmt check after that correction is still pending.
 
 ### 612. Verify external decoded reservation release across canceled producer retry
 
