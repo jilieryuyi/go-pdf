@@ -1,3 +1,9 @@
+### 642. Verify XRef Stream entry budgets are enforced before decoding
+
+- Add a malformed-Flate regression whose declared `/Index` exceeds `MaxEntries`.
+- Require `ErrResourceLimit` to take precedence over the invalid compressed payload, proving declared entry work is rejected before decompression.
+- Status: regression committed directly to `main`; execution, Race, formatting, and vet verification pending the next user-provided `debug*.log`.
+
 ### 641. Apply hybrid XRef unique-entry budgets without double-counting duplicates
 
 - Enforce the combined `MaxEntries` ceiling against unique object numbers across the classic table and supplemental XRef stream.

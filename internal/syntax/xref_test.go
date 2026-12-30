@@ -413,6 +413,26 @@ func TestXRefBudgetErrorsPreserveResourceLimit(t *testing.T) {
 	})
 }
 
+func TestParseXRefStreamPreflightsEntryBudgetBeforeDecode(t *testing.T) {
+	// Invalid Flate bytes ensure an oversized declared /Index is rejected
+	// before the parser attempts to decode the stream payload.
+	raw := []byte("not a zlib stream")
+	src := []byte(fmt.Sprintf(
+		"4 0 obj << /Type /XRef /Size 2 /W [1 4 2] /Index [0 2] /Length %d /Filter /FlateDecode >> stream\n",
+		len(raw),
+	))
+	src = append(src, raw...)
+	src = append(src, []byte("\nendstream endobj")...)
+
+	_, err := ParseXRefStream(src, XRefOptions{MaxEntries: 1})
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("ParseXRefStream() error = %v, want pre-decode ErrResourceLimit", err)
+	}
+	if strings.Contains(err.Error(), "open FlateDecode") || strings.Contains(err.Error(), "decode xref stream") {
+		t.Fatalf("stream was decoded before entry budget rejection: %v", err)
+	}
+}
+
 func TestParseXRefStreamRejectsOverlappingIndexRanges(t *testing.T) {
 	// /Index declares object 0 twice. Without duplicate detection, the second
 	// record silently overwrites the first in the resulting entry map.
