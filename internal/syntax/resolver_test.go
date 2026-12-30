@@ -2561,6 +2561,83 @@ func TestObjectResolverReadReservationFailureReleasesSlotAndRetries(t *testing.T
 	}
 }
 
+func TestObjectResolverCanceledDuringReaderAtReleasesReadLease(t *testing.T) {
+	data := []byte("0123456789abcdef0123456789abcdef")
+	reader := &blockingReaderAt{started: make(chan struct{}, 1), release: make(chan struct{}), data: data}
+	reserveCalls, releaseCalls := 0, 0
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       32,
+		MaxConcurrentReadBytes: 32,
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			reserveCalls++
+			return func() { releaseCalls++ }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	type readResult struct {
+		n       int
+		err     error
+		release func()
+	}
+	result := make(chan readResult, 1)
+	go func() {
+		_, n, readErr, release := resolver.readAtWindowContext(ctx, 32, 0, true)
+		result <- readResult{n: n, err: readErr, release: release}
+	}()
+	select {
+	case <-reader.started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("source read did not enter ReaderAt")
+	}
+	cancel()
+	select {
+	case got := <-result:
+		t.Fatalf("read returned before blocked ReaderAt was released: n=%d err=%v", got.n, got.err)
+	case <-time.After(20 * time.Millisecond):
+	}
+	close(reader.release)
+	var got readResult
+	select {
+	case got = <-result:
+	case <-time.After(2 * time.Second):
+		t.Fatal("source read did not finish after ReaderAt was released")
+	}
+	if !errors.Is(got.err, context.Canceled) {
+		t.Fatalf("read error after cancellation during ReaderAt = %v, want context.Canceled", got.err)
+	}
+	if got.n != len(data) {
+		t.Fatalf("ReaderAt byte count = %d, want %d", got.n, len(data))
+	}
+	if got.release == nil {
+		t.Fatal("canceled read returned a nil release callback")
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 32 || len(resolver.readSlots) != 1 {
+		t.Fatalf("local reservations before canceled-read release = (%d bytes, %d slots), want (32, 1)", used, len(resolver.readSlots))
+	}
+	if reserveCalls != 1 || releaseCalls != 0 {
+		t.Fatalf("external reservations before canceled-read release = %d/%d, want 1/0", reserveCalls, releaseCalls)
+	}
+	got.release()
+	resolver.readBudget.mu.Lock()
+	used = resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local reservations after canceled-read release = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+	if reserveCalls != 1 || releaseCalls != 1 {
+		t.Fatalf("external reservations after canceled-read release = %d/%d, want 1/1", reserveCalls, releaseCalls)
+	}
+}
+
 func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	t.Run("reservation panic", func(t *testing.T) {
