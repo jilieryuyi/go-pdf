@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   bf91336..2a05f45  main       -> origin/main
-Updating bf91336..2a05f45
+   6fb6435..324339c  main       -> origin/main
+Updating 6fb6435..324339c
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |  9 ++++++++-
- internal/syntax/resolver_test.go | 35 +++++++++++++++++++++++++++++++++++
- 2 files changed, 43 insertions(+), 1 deletion(-)
+ internal/syntax/resolver_test.go | 41 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 49 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,7 +20,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.262s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.678s
 
 ===== exit 0 =====
 
@@ -32,7 +32,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.262s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadReservationPanicReleasesLocalBudget$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.580s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleasePanicIsNotRetried$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.615s
 
 ===== exit 0 =====
