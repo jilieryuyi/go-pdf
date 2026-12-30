@@ -43908,4 +43908,12 @@ and accepted values on LZW streams.
 - Validate the merged classic/supplemental entry map before checking the supplemental XRef stream's self-entry, so malformed effective in-use offsets retain the specific out-of-file diagnostic.
 - Preserve classic-table precedence: an invalid supplemental duplicate must not override or invalidate a valid classic entry for the same object number.
 - Add regressions for an out-of-file supplemental self-entry and for an invalid duplicate masked by the classic table's valid self-entry.
-- Status: implementation and regressions committed directly to `main`; focused, Race, package-wide, formatting, and vet verification is pending the next user-provided root `debug*.log`.
+- Status: verified by the user-provided root `debug.log` after syncing through `d355c46d72a7dc402014c647af895968caaf9e93`: focused hybrid precedence regressions passed (0.590s), the same focused Race run passed (7.599s), the complete `internal/syntax` package passed (0.485s), `go vet ./...` passed, `go test ./... -timeout=300s` passed, and `gofmt -d` for all three XRef files produced no diff.
+
+
+### 638. Preserve classic-table authority for supplemental XRef self-entry duplicates
+
+- Add a regression proving a valid supplemental-stream self-entry cannot repair a mismatched classic-table entry for the same object number.
+- Add a companion case proving an out-of-file classic entry is rejected before the valid supplemental duplicate can be merged.
+- Retain the existing inverse case where a valid classic entry masks an invalid supplemental duplicate.
+- Status: tests committed directly to `main`; focused, Race, package-wide, formatting, and vet verification is pending the next user-provided root `debug*.log`.
