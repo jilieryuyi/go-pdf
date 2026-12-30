@@ -1,8 +1,16 @@
+### 777. Stress FIFO head cancellation across a full source-read waiter queue
+
+- Fill the bounded source-read budget waiter queue to its 1,024-entry hard limit in a deterministic admission order.
+- Cancel waiters from the head one at a time, requiring each canceled acquisition to return before the next cancellation.
+- After every removal, verify the next original waiter remains at the head, the byte reservation is unchanged, and the logical queue length decreases exactly once.
+- Verify the final cancellation clears the queue backing storage and releasing the held reservation returns all accounting to zero.
+- Status: stress regression committed directly to main; awaiting the user's focused and Race test logs.
+
 ### 776. Release source-read FIFO waiter storage when the queue drains
 
 - Clear the waiter slice backing storage when the final waiter is removed by cancellation or granted by FIFO admission.
 - Add deterministic regressions for both drain paths with deliberately reserved spare slice capacity, and assert the queue is nil after draining while byte accounting returns to zero.
-- Status: implementation and regression committed to main; awaiting focused, Race, full-suite, and vet results from the user's local Bash run.
+- Status: verified by the user's root `debug.log` at log commit `869659d5c94f2cf9ac956a80d3003808861ce084`: the focused regression and its Race run, the complete `TestSourceReadBudget` suite and its Race run, `go test ./... -count=1 -timeout=300s`, and `go vet ./...` all exited 0.
 
 ### 775. Cancel the head MaxInt64 source-read waiter without stranding followers
 

@@ -1913,6 +1913,87 @@ func TestSourceReadBudgetCancellationBurstPreservesSurvivorOrder(t *testing.T) {
 	}
 }
 
+func TestSourceReadBudgetCancelsFullQueueInFIFOOrderAndReleasesStorage(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	type waiter struct {
+		cancel context.CancelFunc
+		done   chan error
+	}
+	waiters := make([]waiter, maxSourceReadBudgetWaiters)
+	for i := range waiters {
+		ctx, cancel := context.WithCancel(context.Background())
+		waiters[i] = waiter{cancel: cancel, done: make(chan error, 1)}
+		go func(done chan error, ctx context.Context) {
+			done <- budget.acquire(ctx, 1)
+		}(waiters[i].done, ctx)
+		// Serialize admission so the cancellation order below is known to
+		// remove the current head on every iteration.
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
+	}
+	t.Cleanup(func() {
+		for i := range waiters {
+			waiters[i].cancel()
+		}
+	})
+
+	budget.mu.Lock()
+	initialQueue := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if len(initialQueue) != maxSourceReadBudgetWaiters {
+		t.Fatalf("initial waiter count = %d, want %d", len(initialQueue), maxSourceReadBudgetWaiters)
+	}
+
+	for i := range waiters {
+		waiters[i].cancel()
+		select {
+		case err := <-waiters[i].done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiter %d error = %v, want context.Canceled", i, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("head waiter %d did not leave the queue", i)
+		}
+
+		budget.mu.Lock()
+		remaining := len(budget.waiters)
+		used := budget.used
+		var next *sourceReadBudgetWaiter
+		if remaining != 0 {
+			next = budget.waiters[0]
+		}
+		queueStorageReleased := budget.waiters == nil
+		budget.mu.Unlock()
+
+		wantRemaining := maxSourceReadBudgetWaiters - i - 1
+		if remaining != wantRemaining {
+			t.Fatalf("waiters after canceling head %d = %d, want %d", i, remaining, wantRemaining)
+		}
+		if wantRemaining > 0 && next != initialQueue[i+1] {
+			t.Fatalf("head cancellation %d changed the next FIFO waiter", i)
+		}
+		if wantRemaining == 0 && !queueStorageReleased {
+			t.Fatal("fully canceled queue retained its backing storage")
+		}
+		if used != 8 {
+			t.Fatalf("reserved bytes after canceling waiter %d = %d, want 8", i, used)
+		}
+	}
+
+	budget.release(8)
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("final budget state: used=%d waiters=%d queueNil=%t, want 0/0/true", used, queued, queueNil)
+	}
+}
+
 func TestSourceReadBudgetWaitsAndHonorsCancellation(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	if err := budget.acquire(context.Background(), 8); err != nil {
