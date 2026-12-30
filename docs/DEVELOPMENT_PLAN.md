@@ -3,14 +3,14 @@
 - Configure the parent cache reservation callback to return both a non-nil release function and an error on its first call.
 - Verify the resolver still returns the successfully parsed object uncached, invokes the returned release exactly once, and retries the reservation on a later Resolve.
 - Make the retry reservation succeed, then verify Close releases its lease exactly once as well.
-- Status: regression test added; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by root `debug.log`: focused test passed (0.057s), Race passed (1.072s), syntax package passed (0.567s), `go vet ./...` passed, and `gofmt -d internal/syntax/resolver_test.go` produced no diff.
 
 ### 682. Wake in-flight waiters when the cache reservation callback panics
 
 - Block the cache reservation callback after a producer has parsed an object, then attach a concurrent waiter to the same in-flight resolution.
 - Panic from the external reservation callback and verify the producer propagates the original panic while publishing a terminal error to the waiter and removing the in-flight entry.
 - Retry the same reference after the panic and verify it resolves and caches successfully, with the successful reservation released exactly once by Close.
-- Status: regression test added; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by root `debug.log`: focused test passed (0.051s), Race passed (7.465s), syntax package passed (3.864s), full `go test ./...`, `go vet ./...`, and formatting checks passed.
 
 ### 681. Close the resolver from the cache reservation callback before publication
 
