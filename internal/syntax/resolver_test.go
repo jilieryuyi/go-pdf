@@ -6168,14 +6168,13 @@ func TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingle
 	}
 }
 
-
 func TestDecodedObjectStreamReservationErrorReleasePanicCleansUpAndRetries(t *testing.T) {
 	reservationErr := errors.New("parent decoded budget reservation rejected")
 	var mu sync.Mutex
 	reservationCalls := 0
 	releaseCalls := 0
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 		ReserveDecodedBytes: func(int64) (func(), error) {
 			mu.Lock()
