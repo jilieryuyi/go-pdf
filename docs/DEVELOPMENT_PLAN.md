@@ -1,3 +1,10 @@
+### 603. Allow decoded-byte reservation callbacks to close the resolver reentrantly
+
+- Invoke the external `ReserveDecodedBytes` callback and synchronously call `ObjectResolver.Close` from inside it.
+- Verify the admitted decode completes without deadlocking, retains both reservations for its returned lease, and releases the external callback and local budget exactly once after the final lease release.
+- Verify the resolver remains closed and the decoded in-flight entry is cleared.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 602. Preserve admitted decoded object-stream leases across concurrent Close
 
 - Block the producer inside the external decoded-byte reservation callback, close the resolver, then allow the admitted producer to complete.
