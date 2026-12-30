@@ -80,7 +80,6 @@ type referenceWalkState struct {
 	copiedBytes int64
 }
 
-
 func (r *ReferenceResolver) ensureChildNodeBudget(count int, state *referenceWalkState) error {
 	remaining := r.opts.MaxNodes - state.nodes
 	if count > remaining {
