@@ -6,23 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   57b57c45..1489a9b4  main       -> origin/main
-Updating 57b57c45..1489a9b4
+   32d02787..e991b75e  main       -> origin/main
+Updating 32d02787..e991b75e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  9 ++++++-
- limits_test.go           | 62 ++++++++++++++++++++++++++++++++++++++++++++----
- 2 files changed, 66 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 11 +++++++++--
+ limits_test.go           | 31 +++++++++++++++++++++++++++++++
+ 2 files changed, 40 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	9.282s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	8.939s
+ok  	github.com/jilieryuyi/go-pdf/display	0.073s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.048s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.652s
 
 ===== exit 0 =====
 
@@ -30,23 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetReleaseDoesNotConsumeLeaseReservations|TestBudgetConcurrentManualAndLeaseReleasesRemainIsolated|TestBudgetReserveLease.*)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.059s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetReservationAccountingAtMaxInt64Boundary$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.092s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBudgetReleaseDoesNotConsumeLeaseReservations|TestBudgetConcurrentManualAndLeaseReleasesRemainIsolated|TestBudgetReserveLease.*)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	3.544s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.035s
-ok  	github.com/jilieryuyi/go-pdf/display	0.074s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.060s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.096s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.059s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.737s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetReservationAccountingAtMaxInt64Boundary$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	3.787s
 
 ===== exit 0 =====
