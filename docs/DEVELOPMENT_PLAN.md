@@ -1,3 +1,11 @@
+### 550. Verify hybrid XRef precedence across incremental revisions
+
+- Add an end-to-end PDF fixture with a newest classic XRef table, its `/XRefStm` supplement, and an older `/Prev` revision.
+- Verify that a supplemental-stream in-use entry overrides an older revision's free entry when the current classic table has no entry for that object.
+- Verify that an explicit entry in the current classic table takes precedence over a conflicting entry in its same-revision supplemental stream.
+- Exercise ObjectResolver so the merged entry's generation and free/in-use semantics are checked at the public resolution boundary.
+- Status: regression test committed directly to main. Local gofmt and targeted/package tests have not yet been run in this session; run the supplied command and report the result before marking this item verified.
+
 ### 549. Fuzz the complete XRef file parsing path
 
 - Add an end-to-end fuzz target around ParseXRefFile so startxref discovery, classic XRef tables, XRef streams, hybrid supplements, and /Prev revision traversal share one bounded mutation path.
