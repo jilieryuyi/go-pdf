@@ -520,7 +520,7 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 		return err
 	}
 	if len(b.waiters) != 0 || b.used > b.limit-size {
-		return fmt.Errorf("%s %d cannot acquire immediately (remaining aggregate byte budget %d; used %d of %d)", b.label, size, b.limit-b.used, b.used, b.limit)
+		return fmt.Errorf("%s %d cannot fit remaining aggregate byte budget %d (used %d of %d; queued waiters %d)", b.label, size, b.limit-b.used, b.used, b.limit, len(b.waiters))
 	}
 	b.used += size
 	return nil
