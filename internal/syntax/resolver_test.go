@@ -3736,11 +3736,15 @@ func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing
 	})
 
 	t.Run("ReaderAt and release panic preserve ReaderAt panic", func(t *testing.T) {
+		releaseCalls := 0
 		resolver, err := NewObjectResolver(panicReaderAt{value: "original ReaderAt panic"}, 64, XRefTable{}, ResolverOptions{
 			InitialReadBytes:       32,
 			MaxConcurrentReadBytes: 64,
 			ReserveReadBytes: func(int64) (func(), error) {
-				return func() { panic("secondary release panic") }, nil
+				return func() {
+					releaseCalls++
+					panic("secondary release panic")
+				}, nil
 			},
 		})
 		if err != nil {
@@ -3754,6 +3758,9 @@ func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing
 			}()
 			_, _, _, _ = resolver.readAtWindowContext(context.Background(), 32, 0, true)
 		}()
+		if releaseCalls != 1 {
+			t.Fatalf("parent read lease release calls = %d, want exactly 1", releaseCalls)
+		}
 		resolver.readBudget.mu.Lock()
 		remaining := resolver.readBudget.used
 		resolver.readBudget.mu.Unlock()
@@ -5983,55 +5990,6 @@ func TestObjectResolverReadReservationErrorReleasePanicReturnsLocalBudget(t *tes
 	resolver.readBudget.mu.Unlock()
 	if used != 0 || len(resolver.readSlots) != 0 {
 		t.Fatalf("read reservations after release panic = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
-	}
-}
-
-func TestObjectResolverReaderAtPanicPreservedWhenReadLeaseReleaseAlsoPanics(t *testing.T) {
-	readerPanic := "source ReaderAt panic"
-	releasePanic := "parent read lease release panic"
-	var mu sync.Mutex
-	releaseCalls := 0
-	reader := callbackReaderAt(func([]byte, int64) (int, error) {
-		panic(readerPanic)
-	})
-	resolver, err := NewObjectResolver(reader, 4, XRefTable{}, ResolverOptions{
-		InitialReadBytes:       4,
-		MaxObjectBytes:         4,
-		MaxConcurrentReadBytes: 4,
-		MaxConcurrentReads:     1,
-		ReserveReadBytes: func(int64) (func(), error) {
-			return func() {
-				mu.Lock()
-				releaseCalls++
-				mu.Unlock()
-				panic(releasePanic)
-			}, nil
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	func() {
-		defer func() {
-			if got := recover(); got != readerPanic {
-				t.Fatalf("panic = %v, want original ReaderAt panic %q", got, readerPanic)
-			}
-		}()
-		_, _, _, _ = resolver.readAtWindowContext(context.Background(), 4, 0, true)
-	}()
-
-	mu.Lock()
-	gotReleaseCalls := releaseCalls
-	mu.Unlock()
-	if gotReleaseCalls != 1 {
-		t.Fatalf("parent read lease release calls = %d, want exactly 1", gotReleaseCalls)
-	}
-	resolver.readBudget.mu.Lock()
-	used := resolver.readBudget.used
-	resolver.readBudget.mu.Unlock()
-	if used != 0 || len(resolver.readSlots) != 0 {
-		t.Fatalf("local read reservations after ReaderAt/release panic = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
 	}
 }
 
