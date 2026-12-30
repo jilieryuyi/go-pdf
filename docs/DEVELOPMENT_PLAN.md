@@ -44449,3 +44449,11 @@ and accepted values on LZW streams.
 - Confirm an admitted synchronous decode holds the document read lock until its resolver and decoder work finishes, so Close cannot detach the resolver or close the owned source mid-operation.
 - Confirm a task waiting for a concurrency slot does not hold the document lock; after it acquires a slot it rechecks cancellation and then observes ErrClosed if Close won the lifecycle-lock race.
 - Audit result: the current ordering satisfies these invariants. No production change is indicated. The deterministic page-content resolver regression in item 705 is being corrected to force a cache miss via an indirect Contents array; its runtime verification remains pending.
+
+
+### 707. Keep Document.Close behind active page-content decoding
+
+- Reuse a deterministic PDF fixture whose /Contents indirect array points to a stream object that remains unresolved after OpenPDF.
+- Block the backing ReaderAt while DecodePageContentsContext resolves and decodes that stream, then start Document.Close concurrently.
+- Assert Close cannot detach the resolver/source before the admitted decode finishes, and both operations complete successfully after the read is released.
+- Status: regression committed directly to main; focused, Race, and formatting verification pending the next user-provided root debug log.
