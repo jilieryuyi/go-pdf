@@ -715,7 +715,7 @@ func TestDecodeWithBudgetLeaseReleasesPreviousStageOnLaterFilterFailure(t *testi
 func TestDecodeWithBudgetLeaseReleasesBothBuffersOnPredictorFailure(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
-	if _, err := writer.Write([]byte{10, 20, 30}); err != nil {
+	if _, err := writer.Write([]byte{5, 10, 20, 30}); err != nil {
 		t.Fatal(err)
 	}
 	if err := writer.Close(); err != nil {
@@ -735,7 +735,7 @@ func TestDecodeWithBudgetLeaseReleasesBothBuffersOnPredictorFailure(t *testing.T
 		Name: "FlateDecode", Predictor: 15, Colors: 1, Columns: 3, BitsPerComponent: 8,
 	}}, 64, reserve)
 	if err == nil {
-		t.Fatal("expected PNG predictor to reject a row without its filter byte")
+		t.Fatal("expected PNG predictor to reject an invalid row filter after allocating output")
 	}
 	if release != nil {
 		t.Fatal("unexpected final-buffer lease on predictor failure")

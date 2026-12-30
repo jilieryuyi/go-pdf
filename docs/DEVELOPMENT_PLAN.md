@@ -44618,6 +44618,14 @@ and accepted values on LZW streams.
 ### 727. Verify decoded-buffer lease cleanup across filter-chain and predictor failures
 
 - Decode a valid first-stage ASCIIHex stream, then force the second Flate filter to reject the intermediate bytes; assert the first-stage lease is released and no final lease escapes.
-- Decode a valid Flate stream whose output is an incomplete PNG predictor row; assert both the filter-output and predictor-output reservations are released on predictor failure.
+- Decode a valid Flate stream whose output contains a complete PNG predictor row with an invalid row-filter tag; assert failure occurs after predictor output allocation and both filter-output and predictor-output reservations are released.
 - Verify reservation overlap is observed before cleanup and all decoded-byte accounting returns to zero on both error paths.
-- Status: regression tests added; focused and Race verification pending.
+- Status: the original filter-chain and predictor lease-cleanup regressions passed in the user-provided root `debug.log` after commit `7ed86104d087447fe7616b66dd9de8e4793e3d1b`; a subsequent audit found the predictor fixture failed before output allocation, so task #728 strengthens that fixture to reach the post-allocation error path.
+
+
+### 728. Exercise predictor lease cleanup after output allocation
+
+- Change the PNG Predictor 15 failure fixture to a complete row with an invalid row-filter tag.
+- Ensure applyPredictor allocates its output slice before rejecting the tag, then verify both the predictor-output lease and the preceding Flate-output lease are released.
+- Keep the existing second-filter failure test and reservation-overlap assertions intact.
+- Status: strengthened regression committed; focused and Race verification pending.
