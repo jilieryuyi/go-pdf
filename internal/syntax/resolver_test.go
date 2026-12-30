@@ -1442,6 +1442,104 @@ func TestObjectResolverReleasesParentReadBudgetLease(t *testing.T) {
 	}
 }
 
+func TestObjectResolverCanceledDuringExternalReadReservationReleasesLease(t *testing.T) {
+	data := []byte("7 0 obj 42 endobj")
+	reservationEntered := make(chan struct{})
+	finishReservation := make(chan struct{})
+	var (
+		mu           sync.Mutex
+		reserveCalls int
+		releaseCalls int
+	)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes:       32,
+		MaxObjectBytes:         64,
+		MaxConcurrentReadBytes: 64,
+		ReserveReadBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reserveCalls++
+			call := reserveCalls
+			mu.Unlock()
+			if call == 1 {
+				close(reservationEntered)
+				<-finishReservation
+			}
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	result := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
+		result <- resolveResult{object: object, err: resolveErr}
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolve did not reach the external source-read reservation callback")
+	}
+
+	cancel()
+	close(finishReservation)
+	select {
+	case got := <-result:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("resolve after cancellation = %v, want context.Canceled", got.err)
+		}
+		if got.object.Value != nil {
+			t.Fatalf("resolved object after cancellation = %#v, want zero value", got.object)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolve did not finish after external source-read reservation returned")
+	}
+
+	resolver.readBudget.mu.Lock()
+	remainingBytes := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if remainingBytes != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local read reservations after cancellation = (%d bytes, %d slots), want (0, 0)", remainingBytes, len(resolver.readSlots))
+	}
+	mu.Lock()
+	gotReserveCalls := reserveCalls
+	gotReleaseCalls := releaseCalls
+	mu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("external read reservation calls/releases after cancellation = %d/%d, want 1/1", gotReserveCalls, gotReleaseCalls)
+	}
+
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 7}); err != nil {
+		t.Fatalf("resolve after canceled source-read reservation = %v, want successful retry", err)
+	}
+	resolver.readBudget.mu.Lock()
+	remainingBytes = resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if remainingBytes != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local read reservations after successful retry = (%d bytes, %d slots), want (0, 0)", remainingBytes, len(resolver.readSlots))
+	}
+	mu.Lock()
+	gotReserveCalls = reserveCalls
+	gotReleaseCalls = releaseCalls
+	mu.Unlock()
+	if gotReserveCalls != 2 || gotReleaseCalls != 2 {
+		t.Fatalf("external read reservation calls/releases after retry = %d/%d, want 2/2", gotReserveCalls, gotReleaseCalls)
+	}
+}
+
 func TestObjectResolverReadBudgetLeaseFailureDoesNotLeakLocalBudget(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	fail := true
