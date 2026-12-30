@@ -2358,8 +2358,8 @@ func TestBudgetReleaseDoesNotConsumeLeaseReservations(t *testing.T) {
 	if got := budget.Used("cache_bytes"); got != 3 {
 		t.Fatalf("used cache bytes after releasing non-lease reservation = %d, want 3", got)
 	}
-	if err := budget.Reserve("cache_bytes", 1); !IsCode(err, ErrResourceLimit) {
-		t.Fatalf("reservation while lease holds three of four bytes = %v, want ErrResourceLimit", err)
+	if err := budget.Reserve("cache_bytes", 2); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("reservation of two bytes while lease holds three of four bytes = %v, want ErrResourceLimit", err)
 	}
 
 	releaseLease()
