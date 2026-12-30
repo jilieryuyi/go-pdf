@@ -1,9 +1,16 @@
+### 593. Do not retry a read-lease release callback after it panics
+
+- Invoke the returned release closure twice when the external release callback panics on its first invocation.
+- Verify sync.Once prevents a second callback invocation even though the first invocation panicked.
+- Assert resolver-owned byte budget and read slot are released exactly once and remain at zero.
+- Status: regression test committed directly to main; focused local verification pending.
+
 ### 592. Release local read capacity when the external reservation callback panics
 
 - Trigger a deterministic panic from ReserveReadBytes after local read slot and byte budget acquisition.
 - Verify the original panic propagates unchanged and resolver-owned read capacity is returned completely.
 - Assert no source read occurs and no local byte or concurrency reservation leaks.
-- Status: regression test committed directly to main; focused local verification pending.
+- Status: verified by the user-provided root `debug.log`: formatting, the focused race test (7.580s), `go test ./internal/syntax -count=1 -timeout=60s` (3.262s), `go vet ./...`, and `go vet ./internal/syntax` all passed.
 
 ### 591. Cancel progressive object reads between window growth attempts
 
