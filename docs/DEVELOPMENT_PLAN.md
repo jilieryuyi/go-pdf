@@ -44795,4 +44795,13 @@ and accepted values on LZW streams.
 - Use a deterministic Context that becomes canceled only during the post-grant context check, after the waiter has been removed from the FIFO queue and its byte reservation has been charged.
 - Verify acquire returns context.Canceled and immediately releases the granted reservation exactly once.
 - Assert both aggregate reserved bytes and queued waiter count return to zero.
+- Status: verified by the user-provided root `debug.log` at log commit `12833860ee42c417d9ff925ccc0dd3d572a1bcb9`. The log pulled source through `ae4a4e2f`, then passed `go test ./... -timeout=300s` (including an uncached `internal/syntax` run), `go vet ./...`, the focused `TestSourceReadBudget` suite, and its `-race` run. The deterministic post-grant cancellation returned `context.Canceled` and left both reserved bytes and queued waiters at zero.
+
+
+### 751. Preserve FIFO survivors through a burst of waiter cancellations
+
+- Queue six equal-sized requests behind a fully reserved aggregate budget, then cancel alternating queued waiters.
+- Assert the remaining waiter objects retain their original identities and relative FIFO order after repeated slice compaction.
+- Release capacity incrementally and verify each surviving waiter is granted in order, with later survivors blocked until the current reservation is returned.
+- Assert all canceled requests have returned and both the aggregate reservation and waiter queue finish empty.
 - Status: regression committed; awaiting focused and Race test logs.

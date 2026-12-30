@@ -1464,6 +1464,120 @@ func TestSourceReadBudgetCancellationAfterGrantReleasesReservation(t *testing.T)
 	}
 }
 
+func TestSourceReadBudgetCancellationBurstPreservesSurvivorOrder(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	type waiter struct {
+		cancel   context.CancelFunc
+		acquired chan struct{}
+		release  chan struct{}
+		done     chan error
+	}
+	const waiterCount = 6
+	waiters := make([]waiter, waiterCount)
+	for i := range waiters {
+		ctx, cancel := context.WithCancel(context.Background())
+		waiters[i] = waiter{
+			cancel:   cancel,
+			acquired: make(chan struct{}),
+			release:  make(chan struct{}),
+			done:     make(chan error, 1),
+		}
+		go func(w waiter, ctx context.Context) {
+			err := budget.acquire(ctx, 8)
+			if err == nil {
+				close(w.acquired)
+				<-w.release
+				budget.release(8)
+			}
+			w.done <- err
+		}(waiters[i], ctx)
+	}
+	t.Cleanup(func() {
+		for i := range waiters {
+			waiters[i].cancel()
+			select {
+			case <-waiters[i].release:
+			default:
+				close(waiters[i].release)
+			}
+		}
+	})
+
+	waitForSourceReadBudgetWaiters(t, budget, waiterCount)
+	budget.mu.Lock()
+	queuedBeforeCancel := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if len(queuedBeforeCancel) != waiterCount {
+		t.Fatalf("queued waiters before cancellation burst = %d, want %d", len(queuedBeforeCancel), waiterCount)
+	}
+
+	for _, i := range []int{1, 3, 5} {
+		waiters[i].cancel()
+		select {
+		case err := <-waiters[i].done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("canceled waiter %d error = %v, want context.Canceled", i, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("canceled waiter %d did not return", i)
+		}
+	}
+
+	budget.mu.Lock()
+	remaining := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if len(remaining) != waiterCount/2 {
+		t.Fatalf("queued waiters after cancellation burst = %d, want %d", len(remaining), waiterCount/2)
+	}
+	for j, i := range []int{0, 2, 4} {
+		if remaining[j] != queuedBeforeCancel[i] {
+			t.Fatalf("survivor %d changed FIFO position or identity: got %p, want %p", i, remaining[j], queuedBeforeCancel[i])
+		}
+	}
+
+	budget.release(8)
+	for _, i := range []int{0, 2, 4} {
+		select {
+		case <-waiters[i].acquired:
+		case err := <-waiters[i].done:
+			t.Fatalf("survivor %d failed: %v", i, err)
+		case <-time.After(time.Second):
+			t.Fatalf("survivor %d was not granted after capacity became available", i)
+		}
+		select {
+		case <-waiters[(i+2)%waiterCount].acquired:
+			if i != 4 {
+				t.Fatalf("later survivor acquired before waiter %d released its reservation", i)
+			}
+		case <-time.After(20 * time.Millisecond):
+		}
+		close(waiters[i].release)
+		select {
+		case err := <-waiters[i].done:
+			if err != nil {
+				t.Fatalf("survivor %d completion: %v", i, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("survivor %d did not release its reservation", i)
+		}
+	}
+
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("reserved bytes after cancellation burst = %d, want 0", used)
+	}
+	if queued != 0 {
+		t.Fatalf("queued waiters after cancellation burst = %d, want 0", queued)
+	}
+}
+
 func TestSourceReadBudgetWaitsAndHonorsCancellation(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	if err := budget.acquire(context.Background(), 8); err != nil {
