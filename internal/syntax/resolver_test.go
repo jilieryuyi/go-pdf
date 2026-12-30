@@ -14,11 +14,11 @@ import (
 
 type cancelAfterErrContext struct {
 	context.Context
-	mu        sync.Mutex
-	checks    int
-	cancelAt  int
-	done      chan struct{}
-	canceled  bool
+	mu       sync.Mutex
+	checks   int
+	cancelAt int
+	done     chan struct{}
+	canceled bool
 }
 
 func (c *cancelAfterErrContext) Err() error {
