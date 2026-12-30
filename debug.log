@@ -6,12 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   52bf302..0045ef4  main       -> origin/main
-Updating 52bf302..0045ef4
+   e957a97..53d3587  main       -> origin/main
+Updating e957a97..53d3587
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   3 +-
- .../syntax/xref_object_stream_revision_test.go     | 129 +++++++++++++++++++++
- 2 files changed, 131 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md                            | 2 +-
+ internal/syntax/xref_object_stream_revision_test.go | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
@@ -20,23 +24,30 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileFuzzSeeds$' -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-internal\syntax\xref_object_stream_revision_test.go:766:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.107s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefFile$' -fuzztime=30s -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-internal\syntax\xref_object_stream_revision_test.go:766:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+fuzz: elapsed: 0s, gathering baseline coverage: 0/404 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 404/404 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 1368462 (456129/sec), new interesting: 0 (total: 404)
+fuzz: elapsed: 6s, execs: 2859928 (497023/sec), new interesting: 1 (total: 405)
+fuzz: elapsed: 9s, execs: 4349648 (496610/sec), new interesting: 1 (total: 405)
+fuzz: elapsed: 12s, execs: 5899678 (516444/sec), new interesting: 2 (total: 406)
+fuzz: elapsed: 15s, execs: 7352905 (484683/sec), new interesting: 2 (total: 406)
+fuzz: elapsed: 18s, execs: 8972048 (539725/sec), new interesting: 2 (total: 406)
+fuzz: elapsed: 21s, execs: 10425334 (484288/sec), new interesting: 2 (total: 406)
+fuzz: elapsed: 24s, execs: 12132733 (569258/sec), new interesting: 2 (total: 406)
+fuzz: elapsed: 27s, execs: 13674167 (513680/sec), new interesting: 2 (total: 406)
+fuzz: elapsed: 30s, execs: 15345153 (557021/sec), new interesting: 2 (total: 406)
+fuzz: elapsed: 31s, execs: 15345153 (0/sec), new interesting: 2 (total: 406)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	39.358s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-internal\syntax\xref_object_stream_revision_test.go:766:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.205s
 
-===== exit 1 =====
+===== exit 0 =====
