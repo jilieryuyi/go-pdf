@@ -1422,6 +1422,48 @@ func TestSourceReadBudgetCanceledMiddleWaiterPreservesFIFOOrder(t *testing.T) {
 	}
 }
 
+func TestSourceReadBudgetCancellationAfterGrantReleasesReservation(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &cancelAfterErrContext{
+		Context:  context.Background(),
+		cancelAt: 3, // Initial check, locked admission check, then post-grant check.
+		done:     make(chan struct{}),
+	}
+	done := make(chan error, 1)
+	go func() {
+		done <- budget.acquire(ctx, 8)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	// Grant the queued request before its post-grant context check. The
+	// cancellation is triggered by that check, so acquire must return the
+	// granted reservation instead of leaking the full aggregate budget.
+	budget.release(8)
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("post-grant acquire error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled post-grant waiter did not return")
+	}
+
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("reserved bytes after post-grant cancellation = %d, want 0", used)
+	}
+	if queued != 0 {
+		t.Fatalf("queued waiters after post-grant cancellation = %d, want 0", queued)
+	}
+}
+
 func TestSourceReadBudgetWaitsAndHonorsCancellation(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	if err := budget.acquire(context.Background(), 8); err != nil {

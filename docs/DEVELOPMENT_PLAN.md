@@ -44787,4 +44787,12 @@ and accepted values on LZW streams.
 - Queue three requests behind a fully reserved aggregate budget, cancel only the middle request, and verify it is removed without disturbing the head/tail order.
 - Release capacity and prove the head is granted first, the tail remains blocked until the head releases, and all byte reservations and queue entries return to zero.
 - Exercise the waiter-slice compaction path, including its post-cancellation accounting and completion behavior.
-- Status: regression committed; awaiting the next user-provided focused and Race test log.
+- Status: verified by the user-provided root `debug.log` at log commit `d5f8dfa8106144a6c5d079edff38d1b1e200c09e`. The log pulled source through `57758b7a`, then passed `go test ./... -timeout=300s`, `go vet ./...`, the focused `TestSourceReadBudget` suite, and its `-race` run. The middle waiter was removed by identity while preserving the original head/tail waiter identities and FIFO grant order.
+
+
+### 750. Release aggregate budget reservations when cancellation follows a grant
+
+- Use a deterministic Context that becomes canceled only during the post-grant context check, after the waiter has been removed from the FIFO queue and its byte reservation has been charged.
+- Verify acquire returns context.Canceled and immediately releases the granted reservation exactly once.
+- Assert both aggregate reserved bytes and queued waiter count return to zero.
+- Status: regression committed; awaiting focused and Race test logs.
