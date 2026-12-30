@@ -6168,6 +6168,107 @@ func TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingle
 	}
 }
 
+func TestDecodedObjectStreamReservationErrorReleasePanicWakesWaiters(t *testing.T) {
+	reservationErr := errors.New("parent decoded budget reservation rejected")
+	const waiterCount = 8
+	reservationStarted := make(chan struct{})
+	allowReservationReturn := make(chan struct{})
+	var unblockOnce sync.Once
+	unblockReservation := func() { unblockOnce.Do(func() { close(allowReservationReturn) }) }
+	defer unblockReservation()
+
+	var mu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reservationCalls++
+			mu.Unlock()
+			close(reservationStarted)
+			<-allowReservationReturn
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+				panic("decoded reservation error release panic")
+			}, reservationErr
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 43}
+	producerPanic := make(chan any, 1)
+	go func() {
+		defer func() { producerPanic <- recover() }()
+		_, _, _ = resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 43")})
+	}()
+	<-reservationStarted
+
+	waiterErrors := make(chan error, waiterCount)
+	for i := 0; i < waiterCount; i++ {
+		go func() {
+			_, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 43")})
+			if release != nil {
+				release()
+			}
+			waiterErrors <- err
+		}()
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[key]
+		refs := 0
+		if call != nil {
+			refs = call.refs
+		}
+		resolver.mu.Unlock()
+		if refs == waiterCount+1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("joined decoded-stream waiters = %d, want %d", refs-1, waiterCount)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	unblockReservation()
+	if got := <-producerPanic; got != "decoded reservation error release panic" {
+		t.Fatalf("producer reservation release panic = %v, want decoded reservation error release panic", got)
+	}
+	for i := 0; i < waiterCount; i++ {
+		err := <-waiterErrors
+		if err == nil || !strings.Contains(err.Error(), "decoded reservation error release panic") {
+			t.Fatalf("waiter %d error = %v, want decoded reservation release panic diagnostic", i, err)
+		}
+	}
+
+	mu.Lock()
+	gotReservations, gotReleases := reservationCalls, releaseCalls
+	mu.Unlock()
+	if gotReservations != 1 || gotReleases != 1 {
+		t.Fatalf("external decoded reservations/releases = %d/%d, want 1/1", gotReservations, gotReleases)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after waiter cleanup = %d, want 0", used)
+	}
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight entries after waiter cleanup = %d, want 0", remaining)
+	}
+}
+
 func TestDecodedObjectStreamReservationErrorReleasePanicCleansUpAndRetries(t *testing.T) {
 	reservationErr := errors.New("parent decoded budget reservation rejected")
 	var mu sync.Mutex
