@@ -2261,3 +2261,78 @@ func TestBudgetAcquireTaskHeadOffsetCancellationCompactsAndRefillsFIFO(t *testin
 		t.Fatalf("state after head-offset cancellation/refill: waiters=%d len=%d cap=%d active=%d, want 0/0/0/0", queued, queueLen, capacity, active)
 	}
 }
+
+type cancelOnSecondErrTaskContext struct {
+	context.Context
+	calls int
+}
+
+func (c *cancelOnSecondErrTaskContext) Err() error {
+	c.calls++
+	if c.calls >= 2 {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestBudgetAcquireTaskFullQueueCancellationWinsAdmissionLimitRace(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer heldRelease()
+
+	results := make(chan error, maxQueuedTasks)
+	for i := 0; i < maxQueuedTasks; i++ {
+		go func() {
+			_, err := budget.AcquireTask(context.Background())
+			results <- err
+		}()
+		deadline := time.After(10 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if queued == i+1 {
+				break
+			}
+			select {
+			case <-deadline:
+				t.Fatalf("waiter %d did not queue: queued=%d", i, queued)
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}
+
+	ctx := &cancelOnSecondErrTaskContext{Context: context.Background()}
+	if _, err := budget.AcquireTask(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("full-queue admission race error = %v, want context.Canceled instead of ErrResourceLimit", err)
+	}
+	if ctx.calls != 2 {
+		t.Fatalf("context Err calls = %d, want 2 to exercise cancellation after initial check", ctx.calls)
+	}
+
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != maxQueuedTasks || queueLen != maxQueuedTasks {
+		t.Fatalf("queue after canceled full-queue admission = %d/%d, want %d/%d", queued, queueLen, maxQueuedTasks, maxQueuedTasks)
+	}
+	if active != 1 {
+		t.Fatalf("active tasks after canceled full-queue admission = %d, want 1", active)
+	}
+
+	for i := 0; i < maxQueuedTasks; i++ {
+		select {
+		case err := <-results:
+			if err != nil {
+				t.Fatalf("background waiter unexpectedly returned: %v", err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("only %d of %d background waiters returned", i, maxQueuedTasks)
+		}
+	}
+}
