@@ -3666,6 +3666,137 @@ func TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter(t *testing.T) {
 	}
 }
 
+
+func TestObjectResolverRepeatedProducerCancellationRetriesIteratively(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	firstReadStarted := make(chan struct{}, 1)
+	secondReadStarted := make(chan struct{}, 1)
+	allowFirstRead := make(chan struct{})
+	allowSecondRead := make(chan struct{})
+	var readMu sync.Mutex
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readMu.Lock()
+		readCalls++
+		call := readCalls
+		readMu.Unlock()
+		switch call {
+		case 1:
+			firstReadStarted <- struct{}{}
+			<-allowFirstRead
+		case 2:
+			secondReadStarted <- struct{}{}
+			<-allowSecondRead
+		}
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes:       64,
+		MaxObjectBytes:         64,
+		MaxConcurrentReadBytes: 64,
+		MaxConcurrentReads:     1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 7}
+
+	firstCtx, cancelFirst := context.WithCancel(context.Background())
+	defer cancelFirst()
+	firstDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(firstCtx, ref)
+		firstDone <- resolveErr
+	}()
+	select {
+	case <-firstReadStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first producer did not enter ReaderAt")
+	}
+
+	secondCtx, cancelSecond := context.WithCancel(context.Background())
+	defer cancelSecond()
+	secondWaiter := &resolverWaiterContext{Context: secondCtx, secondErr: make(chan struct{})}
+	secondDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(secondWaiter, ref)
+		secondDone <- resolveErr
+	}()
+	select {
+	case <-secondWaiter.secondErr:
+	case <-time.After(2 * time.Second):
+		t.Fatal("second caller did not join the first in-flight resolution")
+	}
+
+	cancelFirst()
+	close(allowFirstRead)
+	select {
+	case err := <-firstDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("first producer error = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("first canceled producer did not finish")
+	}
+	select {
+	case <-secondReadStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("second caller did not retry as producer")
+	}
+
+	thirdWaiter := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
+	thirdDone := make(chan error, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(thirdWaiter, ref)
+		if resolveErr == nil && object.Value != (Null{}) {
+			resolveErr = fmt.Errorf("third caller resolved value %#v, want null", object.Value)
+		}
+		thirdDone <- resolveErr
+	}()
+	select {
+	case <-thirdWaiter.secondErr:
+	case <-time.After(2 * time.Second):
+		t.Fatal("third caller did not join the second in-flight resolution")
+	}
+
+	cancelSecond()
+	close(allowSecondRead)
+	select {
+	case err := <-secondDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("second producer error = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("second canceled producer did not finish")
+	}
+	select {
+	case err := <-thirdDone:
+		if err != nil {
+			t.Fatalf("third caller did not survive repeated producer cancellation: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("third caller did not retry after second producer cancellation")
+	}
+
+	readMu.Lock()
+	gotReadCalls := readCalls
+	readMu.Unlock()
+	if gotReadCalls != 3 {
+		t.Fatalf("ReaderAt calls = %d, want 3 after two canceled producers and one successful retry", gotReadCalls)
+	}
+	if resolver.CachedObjects() != 1 {
+		t.Fatalf("cached objects = %d, want 1", resolver.CachedObjects())
+	}
+	resolver.mu.Lock()
+	inflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 0 {
+		t.Fatalf("in-flight resolutions = %d, want 0", inflight)
+	}
+}
+
 func TestObjectResolverCanceledResolveDuringReaderAtDoesNotCacheAndRetries(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	readerStarted := make(chan struct{}, 1)
