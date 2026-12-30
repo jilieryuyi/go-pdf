@@ -6,84 +6,37 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0490dbac..7c72cc98  main       -> origin/main
-Updating 0490dbac..7c72cc98
+   f454935c..f89f9e47  main       -> origin/main
+Updating f454935c..f89f9e47
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                   |  11 ++-
- internal/syntax/reference_resolver.go      | 145 +++++++++++++++++++++++------
- internal/syntax/reference_resolver_test.go |  65 +++++++++++++
- 3 files changed, 192 insertions(+), 29 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                   | 17 ++++++++++-
+ internal/syntax/reference_resolver.go      | 41 ++++++++++++++++++++++++++
+ internal/syntax/reference_resolver_test.go | 46 ++++++++++++++++++++++++++++++
+ 3 files changed, 103 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver.go:569:24: undefined: cloneToken
-internal\syntax\resolver.go:845:25: undefined: cloneTokenMap
-internal\syntax\resolver.go:846:30: undefined: cloneTokenSliceMap
-internal\syntax\resolver.go:847:31: undefined: cloneTokenMap
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-FAIL	github.com/jilieryuyi/go-pdf/internal/content [build failed]
-FAIL	github.com/jilieryuyi/go-pdf/internal/font [build failed]
-FAIL	github.com/jilieryuyi/go-pdf/internal/image [build failed]
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	3.236s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver.go:569:24: undefined: cloneToken
-internal\syntax\resolver.go:845:25: undefined: cloneTokenMap
-internal\syntax\resolver.go:846:30: undefined: cloneTokenSliceMap
-internal\syntax\resolver.go:847:31: undefined: cloneTokenMap
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\resolver.go:569:24: undefined: cloneToken
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverChecksCancellation' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver.go:569:24: undefined: cloneToken
-internal\syntax\resolver.go:845:25: undefined: cloneTokenMap
-internal\syntax\resolver.go:846:30: undefined: cloneTokenSliceMap
-internal\syntax\resolver.go:847:31: undefined: cloneTokenMap
-internal\syntax\resolver_test.go:1824:12: undefined: cloneToken
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestReferenceResolverPreflightsContainerNodeBudget|TestReferenceResolverEnforcesNodeBudget)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.425s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReferenceResolverChecksCancellation' -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver.go:569:24: undefined: cloneToken
-internal\syntax\resolver.go:845:25: undefined: cloneTokenMap
-internal\syntax\resolver.go:846:30: undefined: cloneTokenSliceMap
-internal\syntax\resolver.go:847:31: undefined: cloneTokenMap
-internal\syntax\resolver_test.go:1824:12: undefined: cloneToken
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestReferenceResolverPreflightsContainerNodeBudget|TestReferenceResolverEnforcesNodeBudget)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.432s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver.go:569:24: undefined: cloneToken
-internal\syntax\resolver.go:845:25: undefined: cloneTokenMap
-internal\syntax\resolver.go:846:30: undefined: cloneTokenSliceMap
-internal\syntax\resolver.go:847:31: undefined: cloneTokenMap
-internal\syntax\resolver_test.go:1824:12: undefined: cloneToken
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.533s
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\resolver.go:569:24: undefined: cloneToken
-
-===== exit 1 =====
+===== exit 0 =====
