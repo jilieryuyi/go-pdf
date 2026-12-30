@@ -1426,11 +1426,11 @@ func TestDecodedObjectStreamConcurrentUsersShareReservation(t *testing.T) {
 	}
 	key := Reference{ObjectNumber: 9}
 	stream := Stream{Data: []byte("plain")}
-	first, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	first, _, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	second, _, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1498,11 +1498,11 @@ func TestObjectResolverClosePreservesActiveDecodedObjectStreamLeases(t *testing.
 	}
 	key := Reference{ObjectNumber: 17}
 	stream := Stream{Data: []byte("payload")}
-	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1555,7 +1555,7 @@ func TestDecodedObjectStreamReleaseCallbackCanReenterSameKey(t *testing.T) {
 				// A parent release callback is allowed to re-enter the
 				// resolver. The previous lease must have returned its local
 				// budget before this same-key decode tries to reserve it.
-				_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+				_, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 				if acquireErr != nil {
 					panic(acquireErr)
 				}
@@ -1567,7 +1567,7 @@ func TestDecodedObjectStreamReleaseCallbackCanReenterSameKey(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1652,7 +1652,7 @@ func TestDecodedObjectStreamCanceledProducerDoesNotPoisonWaiter(t *testing.T) {
 	}
 	producer := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 		producer <- result{data: data, release: release, err: acquireErr}
 	}()
 	deadline := time.Now().Add(time.Second)
@@ -1671,7 +1671,7 @@ func TestDecodedObjectStreamCanceledProducerDoesNotPoisonWaiter(t *testing.T) {
 	}
 	waiter := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		waiter <- result{data: data, release: release, err: acquireErr}
 	}()
 	deadline = time.Now().Add(time.Second)
@@ -1745,7 +1745,7 @@ func TestDecodedObjectStreamCanceledWaiterDoesNotReleaseProducerReservation(t *t
 	}
 	producer := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		producer <- result{data: data, release: release, err: acquireErr}
 	}()
 	deadline := time.Now().Add(time.Second)
@@ -1764,7 +1764,7 @@ func TestDecodedObjectStreamCanceledWaiterDoesNotReleaseProducerReservation(t *t
 	ctx, cancel := context.WithCancel(context.Background())
 	waiter := make(chan error, 1)
 	go func() {
-		_, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+		_, _, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
 		if release != nil {
 			release()
 		}
@@ -2236,11 +2236,11 @@ func TestDecodedObjectStreamUsesSharedParentBudgetLease(t *testing.T) {
 	}
 	key := Reference{ObjectNumber: 19}
 	stream := Stream{Data: []byte("plain")}
-	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3016,7 +3016,7 @@ func TestDecodedObjectStreamReservationPanicReleasesWaitersAndBudget(t *testing.
 	producerDone := make(chan any, 1)
 	go func() {
 		defer func() { producerDone <- recover() }()
-		_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		_, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		if acquireErr == nil {
 			release()
 		}
@@ -3029,7 +3029,7 @@ func TestDecodedObjectStreamReservationPanicReleasesWaitersAndBudget(t *testing.
 
 	waiterDone := make(chan error, 1)
 	go func() {
-		_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		_, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		if acquireErr == nil {
 			release()
 		}
@@ -3108,7 +3108,7 @@ func TestDecodedObjectStreamReservationPanicAfterReentrantCloseReleasesWaitersAn
 	producerDone := make(chan any, 1)
 	go func() {
 		defer func() { producerDone <- recover() }()
-		_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		_, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		if acquireErr == nil {
 			release()
 		}
@@ -3121,7 +3121,7 @@ func TestDecodedObjectStreamReservationPanicAfterReentrantCloseReleasesWaitersAn
 
 	waiterDone := make(chan error, 1)
 	go func() {
-		_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		_, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		if acquireErr == nil {
 			release()
 		}
@@ -3201,7 +3201,7 @@ func TestDecodedObjectStreamReleasePanicAfterReentrantCloseIsNotRetried(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 27}, Stream{Data: []byte("5 0 42")})
+	_, _, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 27}, Stream{Data: []byte("5 0 42")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3250,7 +3250,7 @@ func TestDecodedObjectStreamReleasePanicReturnsLocalBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 10}, Stream{Data: []byte("5 0 42")})
+	_, _, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 10}, Stream{Data: []byte("5 0 42")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -5631,7 +5631,7 @@ func TestDecodedObjectStreamReleaseCallbackCanCloseResolver(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, release, err := resolver.acquireDecodedObjectStream(
+	_, _, release, err := resolver.acquireDecodedObjectStream(
 		context.Background(),
 		Reference{ObjectNumber: 21},
 		Stream{Data: []byte("5 0 42")},
@@ -5693,7 +5693,7 @@ func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
 				if callNumber != 1 {
 					return
 				}
-				data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+				data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 				if acquireErr != nil {
 					panic(acquireErr)
 				}
@@ -5708,7 +5708,7 @@ func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -5771,7 +5771,7 @@ func TestDecodedObjectStreamCloseDuringExternalReservationPreservesAdmittedLease
 	}
 	done := make(chan acquireResult, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(
 			context.Background(),
 			Reference{ObjectNumber: 23},
 			Stream{Data: []byte("5 0 42")},
@@ -5853,7 +5853,7 @@ func TestDecodedObjectStreamReservationCallbackCanCloseResolver(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	data, release, err := resolver.acquireDecodedObjectStream(
+	data, _, release, err := resolver.acquireDecodedObjectStream(
 		context.Background(),
 		Reference{ObjectNumber: 24},
 		Stream{Data: []byte("5 0 42")},
@@ -5921,7 +5921,7 @@ func TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget(t *testi
 		t.Fatal(err)
 	}
 
-	_, release, err := resolver.acquireDecodedObjectStream(
+	_, _, release, err := resolver.acquireDecodedObjectStream(
 		context.Background(),
 		Reference{ObjectNumber: 25},
 		Stream{Data: []byte("5 0 42")},
@@ -5984,7 +5984,7 @@ func TestDecodedObjectStreamConcurrentReleasePanicAfterReentrantCloseIsNotRetrie
 		t.Fatal(err)
 	}
 
-	_, release, err := resolver.acquireDecodedObjectStream(
+	_, _, release, err := resolver.acquireDecodedObjectStream(
 		context.Background(),
 		Reference{ObjectNumber: 28},
 		Stream{Data: []byte("5 0 42")},
@@ -6088,7 +6088,7 @@ func TestDecodedObjectStreamMultipleCanceledWaitersPreserveRemainingLeases(t *te
 	}
 	producer := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		producer <- result{data: data, release: release, err: acquireErr}
 	}()
 
@@ -6117,7 +6117,7 @@ func TestDecodedObjectStreamMultipleCanceledWaitersPreserveRemainingLeases(t *te
 		ctx, cancel := context.WithCancel(context.Background())
 		waiters[i] = waiter{cancel: cancel, done: make(chan result, 1)}
 		go func(done chan result, ctx context.Context) {
-			data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			data, _, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
 			done <- result{data: data, release: release, err: acquireErr}
 		}(waiters[i].done, ctx)
 	}
@@ -6222,7 +6222,7 @@ func TestDecodedObjectStreamProducerAndAllWaitersCancelTogether(t *testing.T) {
 		producerDone := make(chan result, 1)
 		waiterDone := make(chan result, 1)
 		go func() {
-			_, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+			_, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 			if release != nil {
 				release()
 			}
@@ -6248,7 +6248,7 @@ func TestDecodedObjectStreamProducerAndAllWaitersCancelTogether(t *testing.T) {
 		}
 
 		go func() {
-			_, release, acquireErr := resolver.acquireDecodedObjectStream(waiterCtx, key, stream)
+			_, _, release, acquireErr := resolver.acquireDecodedObjectStream(waiterCtx, key, stream)
 			if release != nil {
 				release()
 			}
@@ -6339,7 +6339,7 @@ func TestDecodedObjectStreamCanceledProducerRetryDoesNotRemoveReplacementCall(t 
 	defer cancelProducer()
 	oldProducerDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 		oldProducerDone <- result{data: data, release: release, err: acquireErr}
 	}()
 
@@ -6371,7 +6371,7 @@ func TestDecodedObjectStreamCanceledProducerRetryDoesNotRemoveReplacementCall(t 
 	t.Cleanup(releaseWaiter)
 	oldWaiterDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(waiterContext, key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(waiterContext, key, stream)
 		oldWaiterDone <- result{data: data, release: release, err: acquireErr}
 	}()
 
@@ -6413,7 +6413,7 @@ func TestDecodedObjectStreamCanceledProducerRetryDoesNotRemoveReplacementCall(t 
 
 	newProducerDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		newProducerDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	deadline = time.Now().Add(time.Second)
@@ -6542,7 +6542,7 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 	}
 	producerDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		producerDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	select {
@@ -6553,7 +6553,7 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 
 	waiterDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		waiterDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	deadline := time.Now().Add(time.Second)
@@ -6605,7 +6605,7 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 		t.Fatalf("local decoded budget after reservation failure = %d, want 0", used)
 	}
 
-	data, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	data, _, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatalf("retry after parent reservation failure: %v", err)
 	}
@@ -6652,7 +6652,7 @@ func TestDecodedObjectStreamCancellationAfterDecodeBeforePublicationReleasesRese
 		t.Fatal(err)
 	}
 
-	data, release, err := resolver.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: 37}, Stream{
+	data, _, release, err := resolver.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: 37}, Stream{
 		Data: []byte("5 0 42"),
 	})
 	if !errors.Is(err, context.Canceled) {
@@ -6728,7 +6728,7 @@ func TestDecodedObjectStreamProducerAndWaitersCancelDuringExternalReservation(t 
 	}
 	producerDone := make(chan result, 1)
 	go func() {
-		_, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		_, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 		if release != nil {
 			release()
 		}
@@ -6749,7 +6749,7 @@ func TestDecodedObjectStreamProducerAndWaitersCancelDuringExternalReservation(t 
 		ctx, cancel := context.WithCancel(context.Background())
 		waiters[i] = waiter{cancel: cancel, done: make(chan result, 1)}
 		go func(done chan result, ctx context.Context) {
-			_, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			_, _, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
 			if release != nil {
 				release()
 			}
@@ -6875,7 +6875,7 @@ func TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWai
 	}
 	producerDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 		producerDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	select {
@@ -6886,7 +6886,7 @@ func TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWai
 
 	waiterDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		waiterDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	deadline := time.Now().Add(time.Second)
@@ -7039,7 +7039,7 @@ func TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter(t *tes
 	}
 	producerDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
 		producerDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	select {
@@ -7050,7 +7050,7 @@ func TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter(t *tes
 
 	waiterDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		waiterDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	deadline := time.Now().Add(time.Second)
@@ -7178,7 +7178,7 @@ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T
 	}
 	producerDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 		producerDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	select {
@@ -7202,7 +7202,7 @@ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T
 					panicked <- recovered
 				}
 			}()
-			data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			data, _, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
 			done <- result{data: data, release: release, err: acquireErr}
 		}()
 		return ctx, done, panicked
@@ -7363,7 +7363,7 @@ func TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry(t
 	}
 	producerDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 		producerDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	select {
@@ -7381,7 +7381,7 @@ func TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry(t
 		}
 		done := make(chan result, 1)
 		go func() {
-			data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			data, _, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
 			done <- result{data: data, release: release, err: acquireErr}
 		}()
 		return ctx, done
@@ -7556,7 +7556,7 @@ func TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError(t *testing
 	}
 
 	key := Reference{ObjectNumber: 41}
-	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 42")})
+	_, _, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 42")})
 	if !errors.Is(err, reservationErr) {
 		t.Fatalf("decoded reservation error = %v, want %v", err, reservationErr)
 	}
@@ -7792,14 +7792,14 @@ func TestDecodedObjectStreamReservationErrorReleasePanicWakesWaiters(t *testing.
 	producerPanic := make(chan any, 1)
 	go func() {
 		defer func() { producerPanic <- recover() }()
-		_, _, _ = resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 43")})
+		_, _, _, _ = resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 43")})
 	}()
 	<-reservationStarted
 
 	waiterErrors := make(chan error, waiterCount)
 	for i := 0; i < waiterCount; i++ {
 		go func() {
-			_, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 43")})
+			_, _, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 43")})
 			if release != nil {
 				release()
 			}
@@ -7891,7 +7891,7 @@ func TestDecodedObjectStreamReservationErrorReleasePanicCleansUpAndRetries(t *te
 				t.Fatalf("reservation release panic = %v, want decoded reservation error release panic", got)
 			}
 		}()
-		_, _, _ = resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 42")})
+		_, _, _, _ = resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 42")})
 	}()
 
 	mu.Lock()
@@ -7913,7 +7913,7 @@ func TestDecodedObjectStreamReservationErrorReleasePanicCleansUpAndRetries(t *te
 		t.Fatalf("decoded in-flight entries after reservation release panic = %d, want 0", remaining)
 	}
 
-	decoded, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 42")})
+	decoded, _, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 42")})
 	if err != nil {
 		t.Fatalf("retry after reservation release panic: %v", err)
 	}
@@ -8252,7 +8252,7 @@ func TestDecodedObjectStreamIndependentWaitersAcrossClose(t *testing.T) {
 	t.Cleanup(cancelProducer)
 	producerDone := make(chan result, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 		producerDone <- result{data: data, release: release, err: acquireErr}
 	}()
 	deadline := time.Now().Add(time.Second)
@@ -8293,7 +8293,7 @@ func TestDecodedObjectStreamIndependentWaitersAcrossClose(t *testing.T) {
 			openGate()
 		})
 		go func(w *waiter) {
-			data, release, acquireErr := resolver.acquireDecodedObjectStream(w.ctx, key, stream)
+			data, _, release, acquireErr := resolver.acquireDecodedObjectStream(w.ctx, key, stream)
 			w.done <- result{data: data, release: release, err: acquireErr}
 		}(&waiters[i])
 	}
@@ -8439,7 +8439,7 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 	cancellations[0] = currentCancel
 	currentDone := make(chan result, 1)
 	go func(ctx context.Context) {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
 		currentDone <- result{data: data, release: release, err: acquireErr}
 	}(currentCtx)
 	select {
@@ -8456,7 +8456,7 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 		cancellations[retry+1] = nextCancel
 		nextDone := make(chan result, 1)
 		go func(ctx context.Context, done chan<- result) {
-			data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			data, _, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
 			done <- result{data: data, release: release, err: acquireErr}
 		}(nextCtx, nextDone)
 
