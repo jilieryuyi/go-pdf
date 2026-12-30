@@ -1175,3 +1175,30 @@ func TestReadObjectStreamBoundedRejectsPartialDataWithReaderError(t *testing.T) 
 		t.Fatalf("bounded read returned partial payload %q alongside an error", got)
 	}
 }
+
+type cancelWithInvalidReadCountReader struct {
+	cancel context.CancelFunc
+	count  int
+}
+
+func (r cancelWithInvalidReadCountReader) Read([]byte) (int, error) {
+	r.cancel()
+	return r.count, nil
+}
+
+func TestReadObjectStreamBoundedCancellationPrecedesInvalidReadCount(t *testing.T) {
+	for _, count := range []int{-1, 3} {
+		t.Run(fmt.Sprintf("count_%d", count), func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			reader := cancelWithInvalidReadCountReader{cancel: cancel, count: count}
+			_, err := readObjectStreamBoundedContext(ctx, reader, 1)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("bounded read error = %v, want context.Canceled", err)
+			}
+			if strings.Contains(err.Error(), "invalid decoded object stream read count") {
+				t.Fatalf("bounded read reported invalid count instead of cancellation: %v", err)
+			}
+		})
+	}
+}

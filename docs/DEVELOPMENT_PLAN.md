@@ -1,7 +1,13 @@
+### 660. Preserve cancellation precedence over invalid Reader counts
+
+- Exercise negative and oversized Reader counts returned in the same call that cancels the context.
+- Require `context.Canceled` to win over the malformed-count diagnostic, preserving cancellation checks before processing untrusted Reader results.
+
 ### 659. Reject partial decoded output when a Reader also reports an error
 
 - Add a Reader regression that returns payload bytes and a non-EOF error in the same call.
 - Preserve the original error and do not expose partial decoded bytes as a successful object-stream payload.
+- Status: verified by the user-provided root `debug.log`: focused test and Race test passed, complete `internal/syntax` tests passed both cached and uncached, `go vet ./...` passed, and formatting checks were clean.
 
 ### 658. Lock down valid terminal Reader results and no-progress handling
 
