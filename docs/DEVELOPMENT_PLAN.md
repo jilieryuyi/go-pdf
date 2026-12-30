@@ -1,9 +1,16 @@
+### 694. Validate resolver cache map accounting across allocation boundaries
+
+- Exercise dictionary and Stream token-metadata maps at cardinalities around Go map bucket growth boundaries.
+- Verify the conservative per-map base and per-entry allowance do not undercount small maps or larger bucket slack.
+- Add a focused regression or refine the estimate only if a concrete undercount is demonstrated.
+- Status: pending source review and user test-log verification.
+
 ### 693. Audit resolver cache metadata and dictionary key retention
 
 - Review all non-value fields retained by cached indirect objects, including source offsets, token metadata, stream dictionary keys, and cloned metadata maps.
 - Verify parser string/name conversion and map/slice growth do not leave source-window aliases or unaccounted backing allocations.
 - Add a focused regression or fix only for a demonstrated retention or accounting defect.
-- Status: pending source review.
+- Status: implementation completed; awaiting user test-log verification. Confirmed ValueToken.Raw/Bytes and all Stream token metadata token slices are detached before the source read lease is released; stream payload bytes are copied into exact-sized owned storage; parser Name/String byte slices are copied; dictionary and token-metadata keys are retained as Go strings created from decoded bytes (not aliases into the ReaderAt window); and source offsets are scalar integers. Found that Dictionary and Stream metadata map estimates used a fixed 32-byte per-entry allowance and omitted the full bucket cost for small maps. Increased the estimate to include a 320-byte base for populated maps plus 64 bytes per entry, while retaining a smaller header allowance for allocated empty maps. Added focused one-entry, 32-entry, empty-map, and three-metadata-map regressions. Local execution is pending user-provided debug*.log evidence.
 
 ### 692. Audit resolver cache accounting for parser token and object backing storage
 
