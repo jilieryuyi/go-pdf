@@ -10,12 +10,12 @@ import (
 // XRefFileOptions bounds file-tail discovery, individual xref sections and
 // revision-chain traversal.
 type XRefFileOptions struct {
-	Table           XRefOptions
-	MaxTailBytes    int64
-	MaxSectionBytes int64
-	MaxRevisions            int
-	MaxTotalEntries         int
-	MaxTotalRevisionEntries int
+	Table                    XRefOptions
+	MaxTailBytes             int64
+	MaxSectionBytes          int64
+	MaxRevisions             int
+	MaxTotalEntries          int
+	MaxTotalRevisionEntries  int
 }
 
 // hasWhitespaceLinePrefix reports whether every byte between start and the
