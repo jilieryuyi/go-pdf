@@ -43184,3 +43184,11 @@ and accepted values on LZW streams.
 - Verify the aggregate merged-entry budget rejects the second distinct entry even though each individual revision contributes only one entry.
 - Keep production parsing unchanged; this task adds deterministic boundary regressions for chain-level resource ceilings.
 - Status: regression tests and development-plan entry committed directly to main; targeted Go runtime verification pending the next user-provided root debug.log.
+
+### 558. Confirm revision overlays do not double-count XRef entries
+
+- Build two revisions that both define object 1 while retaining object 0 as the free-list head.
+- Parse the two-revision chain with MaxTotalEntries set to the two unique object numbers, despite four total per-revision records being parsed.
+- Assert the merged map contains exactly two object numbers and the newer revision's object 1 entry wins.
+- This locks the aggregate budget semantics to unique retained object numbers rather than the sum of revision-local records.
+- Status: deterministic regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
