@@ -1674,9 +1674,10 @@ func TestParseHybridXRefAcceptsClassicTableSelfEntry(t *testing.T) {
 	data := append([]byte(classic), []byte(trailer)...)
 
 	// The classic table indexes object 3 (the supplemental XRef stream).
-	// The stream contributes object 2 but omits its own entry.
-	records := []byte{2, 0, 0, 0, 1, 0, 0}
-	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /Index [2 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
+	// The stream contributes object 2 and an out-of-file duplicate for
+	// object 3; classic-table precedence must keep the valid classic entry.
+	records := []byte{2, 0, 0, 0, 1, 0, 0, 1, 0x7f, 0xff, 0xff, 0xff, 0, 0}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /Index [2 2] /W [1 4 2] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(stream)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -1699,10 +1700,12 @@ func TestParseHybridXRefRejectsMismatchedSupplementSelfEntry(t *testing.T) {
 		entryType   byte
 		offsetDelta int
 		generation  uint16
+		wantError   string
 	}{
-		{name: "wrong offset", entryType: 1, offsetDelta: 1},
-		{name: "wrong generation", entryType: 1, generation: 1},
-		{name: "free entry", entryType: 0},
+		{name: "wrong offset", entryType: 1, offsetDelta: 1, wantError: "has no matching in-use cross-reference entry"},
+		{name: "wrong generation", entryType: 1, generation: 1, wantError: "has no matching in-use cross-reference entry"},
+		{name: "free entry", entryType: 0, wantError: "has no matching in-use cross-reference entry"},
+		{name: "out-of-file offset", entryType: 1, offsetDelta: 10000, wantError: "outside file size"},
 	}
 
 	for _, tt := range tests {
@@ -1731,8 +1734,8 @@ func TestParseHybridXRefRejectsMismatchedSupplementSelfEntry(t *testing.T) {
 			data = append(data, []byte("\nendstream\nendobj\n")...)
 
 			_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
-			if err == nil || !strings.Contains(err.Error(), "has no matching in-use cross-reference entry") {
-				t.Fatalf("mismatched hybrid XRef stream self-entry error = %v", err)
+			if err == nil || !strings.Contains(err.Error(), tt.wantError) {
+				t.Fatalf("mismatched hybrid XRef stream self-entry error = %v, want %q", err, tt.wantError)
 			}
 		})
 	}
