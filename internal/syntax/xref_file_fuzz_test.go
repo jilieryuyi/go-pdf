@@ -44,8 +44,6 @@ func FuzzParseXRefChain(f *testing.F) {
 	})
 }
 
-
-
 func xrefHybridSharedObjectStreamFixture() []byte {
 	data := []byte("%PDF-1.7\n")
 	objectStreamOffset := len(data)
@@ -82,6 +80,69 @@ func xrefHybridSharedObjectStreamFixture() []byte {
 	return data
 }
 
+
+func TestFuzzResolveXRefFileCompressedObjectsSeeds(t *testing.T) {
+	tests := []struct {
+		name string
+		data []byte
+	}{
+		{
+			name: "xref stream object stream",
+			data: func() []byte {
+				data, _ := xrefSharedObjectStreamMembersFixture(5)
+				return data
+			}(),
+		},
+		{
+			name: "hybrid xref object stream",
+			data: xrefHybridSharedObjectStreamFixture(),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := bytes.NewReader(tt.data)
+			xref, err := ParseXRefFile(source, int64(len(tt.data)), xrefFileFuzzOptions())
+			if err != nil {
+				t.Fatalf("ParseXRefFile() error = %v", err)
+			}
+
+			resolver, err := NewObjectResolver(source, int64(len(tt.data)), xref, ResolverOptions{
+				InitialReadBytes:                      4 << 10,
+				MaxObjectBytes:                        1 << 20,
+				MaxCachedObjects:                      128,
+				MaxCachedBytes:                        1 << 20,
+				MaxObjectStreamObjects:                128,
+				MaxDecodedObjectStreamBytes:           1 << 20,
+				MaxConcurrentReadBytes:                1 << 20,
+				MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
+			})
+			if err != nil {
+				t.Fatalf("NewObjectResolver() error = %v", err)
+			}
+			defer resolver.Close()
+
+			for objectNumber, want := range map[uint32]Number{5: 42, 6: 84} {
+				entry, ok := xref.Entries[objectNumber]
+				if !ok || entry.Kind != XRefCompressed {
+					t.Fatalf("XRef entry for object %d = %#v, present %t; want compressed entry", objectNumber, entry, ok)
+				}
+
+				got, err := resolver.ResolveContext(context.Background(), Reference{
+					ObjectNumber: objectNumber,
+					Generation:  0,
+				})
+				if err != nil {
+					t.Fatalf("ResolveContext(object %d) error = %v", objectNumber, err)
+				}
+				if got.Value != want {
+					t.Fatalf("resolved object %d = %#v, want %v", objectNumber, got.Value, want)
+				}
+			}
+		})
+	}
+}
+
 // FuzzResolveXRefFileCompressedObjects extends file-level XRef fuzzing through
 // object-stream resolution. Parsing alone does not exercise the type-2 entry
 // path, object-stream container lookup, member-index validation, or decoded
@@ -109,8 +170,8 @@ func FuzzResolveXRefFileCompressedObjects(f *testing.F) {
 			MaxCachedObjects:                   128,
 			MaxCachedBytes:                     1 << 20,
 			MaxObjectStreamObjects:             128,
-			MaxDecodedObjectStreamBytes:        1 << 20,
-			MaxConcurrentReadBytes:             1 << 20,
+			MaxDecodedObjectStreamBytes:           1 << 20,
+			MaxConcurrentReadBytes:                1 << 20,
 			MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
 		})
 		if err != nil {
