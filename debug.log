@@ -6,48 +6,47 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0cc0284e..f85079a5  main       -> origin/main
-Updating 0cc0284e..f85079a5
+   e2157f53..f4f28146  main       -> origin/main
+Updating e2157f53..f4f28146
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  9 ++++++++-
- document_pdf_test.go     | 23 +++++++++++++++++++++++
- 2 files changed, 31 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ document_pdf_test.go     | 4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestResolvePDFValueAcceptsReferenceDepthLimit$' -count=1 -timeout=60s =====
 --- FAIL: TestResolvePDFValueAcceptsReferenceDepthLimit (0.00s)
-    document_pdf_test.go:414: resolve chain at depth limit 128: parse object 1 at offset 0: expected endobj at byte 14: got kind=9 raw="endobj\\n2"
+    document_pdf_test.go:414: resolve chain at depth limit 128: indirect reference depth exceeds limit 128
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf	3.367s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+FAIL	github.com/jilieryuyi/go-pdf	2.996s
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestContentFilters|TestResolvePDFValue)' -count=1 -timeout=60s =====
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestResolvePDFValue(Enforces|Accepts)ReferenceDepthLimit$' -count=1 -timeout=60s =====
 --- FAIL: TestResolvePDFValueAcceptsReferenceDepthLimit (0.00s)
-    document_pdf_test.go:414: resolve chain at depth limit 128: parse object 1 at offset 0: expected endobj at byte 14: got kind=9 raw="endobj\\n2"
+    document_pdf_test.go:414: resolve chain at depth limit 128: indirect reference depth exceeds limit 128
 FAIL
 FAIL	github.com/jilieryuyi/go-pdf	0.061s
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestContentFilters|TestResolvePDFValue)' -count=1 -timeout=60s =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestResolvePDFValue(Enforces|Accepts)ReferenceDepthLimit$' -count=1 -timeout=120s =====
 --- FAIL: TestResolvePDFValueAcceptsReferenceDepthLimit (0.00s)
-    document_pdf_test.go:414: resolve chain at depth limit 128: parse object 1 at offset 0: expected endobj at byte 14: got kind=9 raw="endobj\\n2"
+    document_pdf_test.go:414: resolve chain at depth limit 128: indirect reference depth exceeds limit 128
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf	6.445s
+FAIL	github.com/jilieryuyi/go-pdf	3.509s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=180s =====
+--- FAIL: TestResolvePDFValueAcceptsReferenceDepthLimit (0.00s)
+    document_pdf_test.go:414: resolve chain at depth limit 128: indirect reference depth exceeds limit 128
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	0.405s
 FAIL
 
 ===== exit 1 =====
