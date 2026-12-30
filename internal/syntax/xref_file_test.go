@@ -72,10 +72,10 @@ func TestParseHybridXRefRejectsInvalidSupplementReaderCounts(t *testing.T) {
 		{name: "count exceeds buffer", oversized: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			classic := "xref\\n0 1\\n0000000000 65535 f\\n"
-			placeholder := "trailer << /Size 4 /XRefStm 0000000000 >>\\n"
+			classic := "xref\n0 1\n0000000000 65535 f\n"
+			placeholder := "trailer << /Size 4 /XRefStm 0000000000 >>\n"
 			supplementOffset := len(classic) + len(placeholder)
-			trailer := fmt.Sprintf("trailer << /Size 4 /XRefStm %010d >>\\n", supplementOffset)
+			trailer := fmt.Sprintf("trailer << /Size 4 /XRefStm %010d >>\n", supplementOffset)
 			data := []byte(classic + trailer)
 
 			records := []byte{
@@ -84,12 +84,12 @@ func TestParseHybridXRefRejectsInvalidSupplementReaderCounts(t *testing.T) {
 				byte(supplementOffset >> 8), byte(supplementOffset), 0, 0,
 			}
 			stream := fmt.Sprintf(
-				"3 0 obj\\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 2] /Length %d >>\\nstream\\n",
+				"3 0 obj\n<< /Type /XRef /Size 4 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n",
 				len(records),
 			)
 			data = append(data, []byte(stream)...)
 			data = append(data, records...)
-			data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+			data = append(data, []byte("\nendstream\nendobj\n")...)
 
 			reader := invalidXRefReadAtOffset{
 				data:      data,
