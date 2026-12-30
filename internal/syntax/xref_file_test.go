@@ -283,6 +283,40 @@ func TestParseXRefAtRejectsOffsetsBeforeSectionStart(t *testing.T) {
 	})
 }
 
+func TestParseHybridXRefClassicTrailerOverridesSupplementTrailer(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	classicTable := "xref\n0 1\n0000000000 65535 f\n"
+	placeholderTrailer := "trailer << /Size 11 /Root 2 0 R /Info 3 0 R /XRefStm 0000000000 >>\n"
+	streamOffset := len(prefix) + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer << /Size 11 /Root 2 0 R /Info 3 0 R /XRefStm %010d >>\n", streamOffset)
+	data := append(prefix, []byte(classicTable+trailer)...)
+
+	// The supplemental stream supplies entries, not replacement trailer
+	// values: the classic trailer remains authoritative for shared keys.
+	records := []byte{
+		1, 0, 0, 0, 9, 0, 0,
+		1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0,
+	}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Root 8 0 R /Info 9 0 R /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	got, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), uint64(len(prefix)), XRefFileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if root, ok := got.Trailer["Root"].(Reference); !ok || root.ObjectNumber != 2 {
+		t.Fatalf("effective hybrid /Root = %#v; want classic trailer reference 2 0 R", got.Trailer["Root"])
+	}
+	if info, ok := got.Trailer["Info"].(Reference); !ok || info.ObjectNumber != 3 {
+		t.Fatalf("effective hybrid /Info = %#v; want classic trailer reference 3 0 R", got.Trailer["Info"])
+	}
+	if entry, ok := got.Entries[2]; !ok || entry.Kind != XRefInUse || entry.Offset != 9 {
+		t.Fatalf("supplemental XRef entry 2 = %#v, present=%v", entry, ok)
+	}
+}
+
 func TestParseHybridXRefChainFollowsClassicPrev(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
@@ -790,10 +824,10 @@ func TestParseXRefTrailerOffsetRejectsFractionAndNegative(t *testing.T) {
 func TestParseXRefChainNewerFreeEntryAndTrailerOverrideOlderRevision(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
-	old := "xref\n0 2\n0000000000 65535 f\n0000000017 00000 n\ntrailer << /Size 3 /Root 1 0 R >>\n"
+	old := "xref\n0 2\n0000000000 65535 f\n0000000017 00000 n\ntrailer << /Size 6 /Root 1 0 R /Info 3 0 R /Encrypt 4 0 R /ID [(old-a) (old-b)] >>\n"
 	data := append(prefix, []byte(old)...)
 	newOffset := len(data)
-	newer := fmt.Sprintf("xref\n1 1\n0000000000 00001 f\ntrailer << /Size 3 /Root 2 0 R /Prev %d >>\n", oldOffset)
+	newer := fmt.Sprintf("xref\n1 1\n0000000000 00001 f\ntrailer << /Size 6 /Root 2 0 R /Info 5 0 R /ID [(new-a) (new-b)] /Prev %d >>\n", oldOffset)
 	data = append(data, []byte(newer)...)
 
 	got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newOffset), XRefFileOptions{})
@@ -807,6 +841,16 @@ func TestParseXRefChainNewerFreeEntryAndTrailerOverrideOlderRevision(t *testing.
 	root, ok := got.Trailer["Root"].(Reference)
 	if !ok || root.ObjectNumber != 2 || root.Generation != 0 {
 		t.Fatalf("effective /Root = %#v; want newest revision reference 2 0 R", got.Trailer["Root"])
+	}
+	if info, ok := got.Trailer["Info"].(Reference); !ok || info.ObjectNumber != 5 {
+		t.Fatalf("effective /Info = %#v; want newest revision reference 5 0 R", got.Trailer["Info"])
+	}
+	if encrypt, ok := got.Trailer["Encrypt"].(Reference); !ok || encrypt.ObjectNumber != 4 {
+		t.Fatalf("inherited /Encrypt = %#v; want older revision reference 4 0 R", got.Trailer["Encrypt"])
+	}
+	ids, ok := got.Trailer["ID"].(Array)
+	if !ok || len(ids) != 2 || string(ids[0].(String)) != "new-a" || string(ids[1].(String)) != "new-b" {
+		t.Fatalf("effective /ID = %#v; want newest revision identifier pair", got.Trailer["ID"])
 	}
 }
 
