@@ -756,8 +756,7 @@ func TestParseXRefChainAppliesRemainingRevisionBudgetToXRefStream(t *testing.T) 
 		if len(got.Entries) != 2 {
 			t.Fatalf("merged entry count = %d, want 2 unique object numbers", len(got.Entries))
 		}
-	}
-	)
+	})
 }
 
 func TestParseXRefChainDoesNotDoubleCountOverriddenEntries(t *testing.T) {
