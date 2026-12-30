@@ -1,8 +1,15 @@
+### 598. Close during multiple concurrent source ReaderAt calls
+
+- Admit two independent object resolves and hold both inside their external ReaderAt calls.
+- Have one ReaderAt callback close the resolver while the other read is still active.
+- Verify both admitted resolves finish, each external read lease releases exactly once, and no cache entries are published after closure.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 597. Allow ReaderAt implementations to close the resolver reentrantly
 
 - Use a custom ReaderAt that calls `Close` during an admitted source read.
 - Verify no resolver lock is held across the external ReaderAt call, the in-flight resolve completes, the read lease releases exactly once, and the closed resolver does not republish the object into cache.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: verified by the user-provided root `debug.log`: focused `-race` test passed (7.559s), syntax package tests passed (3.644s), and both vet commands passed.
 
 ### 596. Allow source-read release callbacks to close the resolver
 
