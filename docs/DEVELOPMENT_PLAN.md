@@ -3,7 +3,7 @@
 - The full syntax package run exposed that the post-decode cancellation fixture canceled on the fourth Err call, which is the decoder-entry check rather than the publication check (the shared budget performs two Err checks).
 - Make the fixture cancel on the fifth Err call, after decoding, and keep Err consistently returning context.Canceled once cancellation occurs, as required by the context contract.
 - Preserve the waiter retry, reservation release ordering, and final budget-accounting assertions.
-- Status: regression fixture corrected directly on main; focused test, Race, full package, gofmt, and vet verification pending fresh debug*.log evidence.
+- Verification: focused regression passed (normal and Race), full `internal/syntax` package passed, and `go vet ./...` passed in the latest supplied debug.log (all exit 0). The gofmt check identified an extra final blank line in this test file; formatting correction committed separately, with fresh gofmt verification pending.
 
 ### 654. Bound XRef stream decoding to the declared record payload
 
@@ -12,7 +12,7 @@
 - Preserve the independent 64 MiB hard ceiling, checksum validation, trailing encoded-byte rejection, and short-payload length diagnostics.
 - Add unfiltered and FlateDecode regressions with a one-record /Index and a highly oversized decoded payload.
 - Formatting follow-up: remove the trailing blank line reported by the #654 gofmt check; fresh gofmt verification remains pending.
-- Status: implementation and regressions committed directly to main; local test, Race, Vet, and gofmt verification are pending user-provided debug*.log evidence.
+- Verification: the focused XRef decoded-budget regression and its Race run passed in the preceding supplied debug.log; the latest complete `internal/syntax` package run also passed. The prior gofmt discrepancy in `xref_test.go` was corrected; current gofmt check now isolates the extra final blank line in `resolver_test.go`.
 
 ### 653. Recheck cancellation after acquiring the shared budget mutex
 
