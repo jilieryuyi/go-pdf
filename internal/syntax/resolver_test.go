@@ -7063,6 +7063,9 @@ func TestObjectResolverIndependentAdmittedWaitersAcrossClose(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	firstReadStarted := make(chan struct{}, 1)
 	allowFirstRead := make(chan struct{})
+	var releaseFirstOnce sync.Once
+	releaseFirst := func() { releaseFirstOnce.Do(func() { close(allowFirstRead) }) }
+	t.Cleanup(releaseFirst)
 	var readMu sync.Mutex
 	readCalls := 0
 	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
@@ -7155,9 +7158,6 @@ func TestObjectResolverIndependentAdmittedWaitersAcrossClose(t *testing.T) {
 	}
 
 	cancelProducer()
-	var releaseFirstOnce sync.Once
-	releaseFirst := func() { releaseFirstOnce.Do(func() { close(allowFirstRead) }) }
-	t.Cleanup(releaseFirst)
 	releaseFirst()
 	select {
 	case err := <-producerDone:
