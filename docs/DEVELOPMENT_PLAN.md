@@ -1,9 +1,17 @@
+### 556. Expand malformed XRef revision-pointer fuzz coverage
+
+- Add deterministic file-level fuzz seeds for negative, fractional, and uint64-overflowing classic trailer `/Prev` offsets.
+- Add matching malformed hybrid `/XRefStm` offset seeds.
+- Assert the parser rejects each malformed pointer through the intended unsigned-integer validation path, rather than accepting an incidental parse failure.
+- Preserve the existing valid classic, XRef-stream, hybrid, incremental, and malformed-chain seeds.
+- Status: six deterministic regression seeds added and committed directly to main; runtime verification pending.
+
 ### 555. Assert malformed XRef revision-pointer rejection in file fuzz seeds
 
 - Extend deterministic ParseXRefFile seeds beyond a self-referential /Prev link to cover a forward /Prev pointer, a self-referential hybrid /XRefStm pointer, and an /XRefStm offset outside the file.
 - Give malformed seeds expected error fragments so corpus loading verifies the intended validation path rather than accepting any incidental parse failure.
 - Preserve the shared bounded fuzz corpus and existing valid classic, stream, hybrid, and incremental fixtures.
-- Status: regression corpus and deterministic error-path assertions committed directly to main; user runtime verification pending.
+- Status: regression corpus and deterministic error-path assertions committed directly to main; the subsequent user-provided root debug.log records a successful complete `internal/syntax` package run and `go vet ./...`, covering the deterministic seed test.
 
 ### 554. Seed file-level XRef fuzzing with hybrid incremental precedence cases
 
