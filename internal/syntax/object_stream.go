@@ -75,9 +75,19 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 	return parseObjectStreamDecodedContext(context.Background(), stream, decoded, expectedNumber, expectedIndex, opts)
 }
 
-// parseObjectStreamDecodedContext checks cancellation while validating the
-// bounded object-stream header and immediately before parsing the selected member.
-func parseObjectStreamDecodedContext(ctx context.Context, stream Stream, decoded []byte, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
+// objectStreamHeader is an immutable index into one decoded /ObjStm payload.
+// Its two uint32 slices retain at most 8 bytes per declared member; /N is
+// bounded by ObjectStreamOptions.MaxObjects before either slice is allocated.
+type objectStreamHeader struct {
+	first       uint64
+	dataLength  uint64
+	numbers     []uint32
+	offsets     []uint32
+}
+
+// parseObjectStreamHeaderContext validates and indexes every /ObjStm header
+// pair once. The returned index is safe for concurrent read-only use.
+func parseObjectStreamHeaderContext(ctx context.Context, stream Stream, decoded []byte, opts ObjectStreamOptions) (*objectStreamHeader, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("nil context")
 	}
@@ -85,7 +95,7 @@ func parseObjectStreamDecodedContext(ctx context.Context, stream Stream, decoded
 		return nil, err
 	}
 	opts = normalizeObjectStreamOptions(opts)
-	n, first, err := validateObjectStreamMetadata(stream, expectedIndex, opts)
+	n, first, err := validateObjectStreamMetadata(stream, 0, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -96,21 +106,24 @@ func parseObjectStreamDecodedContext(ctx context.Context, stream Stream, decoded
 		return nil, fmt.Errorf("object stream /First exceeds decoded data")
 	}
 
-	header := NewLexer(decoded[:int(first)], opts.Parser.Lexer)
-	seenNumbers := make(map[uint32]struct{})
+	index := &objectStreamHeader{
+		first:      first,
+		dataLength: uint64(len(decoded)) - first,
+		numbers:    make([]uint32, int(n)),
+		offsets:    make([]uint32, int(n)),
+	}
+	headerLexer := NewLexer(decoded[:int(first)], opts.Parser.Lexer)
+	seenNumbers := make(map[uint32]struct{}, int(n))
 	var previousOffset uint64
-	var targetNumber uint32
-	var targetOffset uint64
-	var nextOffset uint64
 	for i := uint64(0); i < n; i++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		numberToken, err := header.Next()
+		numberToken, err := headerLexer.Next()
 		if err != nil {
 			return nil, fmt.Errorf("object stream header number %d: %w", i, err)
 		}
-		offsetToken, err := header.Next()
+		offsetToken, err := headerLexer.Next()
 		if err != nil {
 			return nil, fmt.Errorf("object stream header offset %d: %w", i, err)
 		}
@@ -128,39 +141,51 @@ func parseObjectStreamDecodedContext(ctx context.Context, stream Stream, decoded
 		}
 		seenNumbers[number] = struct{}{}
 
-		offset := offsetValue
-		if i == 0 && offset != 0 {
+		if i == 0 && offsetValue != 0 {
 			return nil, fmt.Errorf("first object stream member offset must be zero")
 		}
-		if i > 0 && offset <= previousOffset {
+		if i > 0 && offsetValue <= previousOffset {
 			return nil, fmt.Errorf("object stream member offsets are not strictly increasing")
 		}
-		if offset >= uint64(len(decoded))-first {
+		if offsetValue >= index.dataLength {
 			return nil, fmt.Errorf("object stream member offset does not identify a non-empty data range")
 		}
-		if i == uint64(expectedIndex) {
-			targetNumber = number
-			targetOffset = offset
-		} else if i == uint64(expectedIndex)+1 {
-			nextOffset = offset
-		}
-		previousOffset = offset
+		index.numbers[int(i)] = number
+		index.offsets[int(i)] = uint32(offsetValue)
+		previousOffset = offsetValue
 	}
-	trailing, err := header.Next()
+	trailing, err := headerLexer.Next()
 	if err != nil {
 		return nil, fmt.Errorf("object stream header trailer: %w", err)
 	}
 	if trailing.Kind != TokenEOF {
 		return nil, fmt.Errorf("object stream header contains more than /N pairs")
 	}
-	if targetNumber != expectedNumber {
-		return nil, fmt.Errorf("object stream index %d contains object %d, want %d", expectedIndex, targetNumber, expectedNumber)
-	}
+	return index, nil
+}
 
-	start := first + targetOffset
+// parseObjectStreamMemberContext parses one member using a previously
+// validated immutable header index.
+func parseObjectStreamMemberContext(ctx context.Context, decoded []byte, header *objectStreamHeader, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if header == nil || uint64(expectedIndex) >= uint64(len(header.numbers)) {
+		return nil, fmt.Errorf("object stream index %d exceeds indexed header", expectedIndex)
+	}
+	if header.first > uint64(len(decoded)) || header.dataLength != uint64(len(decoded))-header.first {
+		return nil, fmt.Errorf("object stream header index does not match decoded data")
+	}
+	if header.numbers[int(expectedIndex)] != expectedNumber {
+		return nil, fmt.Errorf("object stream index %d contains object %d, want %d", expectedIndex, header.numbers[int(expectedIndex)], expectedNumber)
+	}
+	start := header.first + uint64(header.offsets[int(expectedIndex)])
 	end := uint64(len(decoded))
-	if uint64(expectedIndex)+1 < n {
-		end = first + nextOffset
+	if uint64(expectedIndex)+1 < uint64(len(header.offsets)) {
+		end = header.first + uint64(header.offsets[int(expectedIndex)+1])
 	}
 	if start >= end || end > uint64(len(decoded)) {
 		return nil, fmt.Errorf("invalid object stream member range")
@@ -168,11 +193,31 @@ func parseObjectStreamDecodedContext(ctx context.Context, stream Stream, decoded
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	value, err := ParseObject(decoded[int(start):int(end)], opts.Parser)
+	value, err := ParseObject(decoded[int(start):int(end)], normalizeObjectStreamOptions(opts).Parser)
 	if err != nil {
 		return nil, fmt.Errorf("parse compressed object %d: %w", expectedNumber, err)
 	}
 	return value, nil
+}
+
+// parseObjectStreamDecodedContext checks cancellation while validating the
+// bounded object-stream header and immediately before parsing the selected member.
+func parseObjectStreamDecodedContext(ctx context.Context, stream Stream, decoded []byte, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	opts = normalizeObjectStreamOptions(opts)
+	if _, _, err := validateObjectStreamMetadata(stream, expectedIndex, opts); err != nil {
+		return nil, err
+	}
+	header, err := parseObjectStreamHeaderContext(ctx, stream, decoded, opts)
+	if err != nil {
+		return nil, err
+	}
+	return parseObjectStreamMemberContext(ctx, decoded, header, expectedNumber, expectedIndex, opts)
 }
 
 func objectStreamInteger(stream Stream, key string) (uint64, bool) {

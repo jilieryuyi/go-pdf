@@ -207,7 +207,7 @@ func TestDecodedObjectStreamCanceledProducerHandsOffToWaiter(t *testing.T) {
 	producerCtx, cancelProducer := context.WithCancel(context.Background())
 	producerDone := make(chan error, 1)
 	go func() {
-		_, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		_, _, _, _, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 		release()
 		producerDone <- acquireErr
 	}()
@@ -219,7 +219,7 @@ func TestDecodedObjectStreamCanceledProducerHandsOffToWaiter(t *testing.T) {
 
 	waiterDone := make(chan error, 1)
 	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		data, _, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		if acquireErr == nil {
 			if string(data) != "5 0 42" {
 				acquireErr = fmt.Errorf("waiter decoded %q, want original object-stream bytes", data)
@@ -1577,6 +1577,104 @@ func TestDecodedObjectStreamReservationCallbacksCanReenter(t *testing.T) {
 	resolver.mu.Unlock()
 	if remainingCalls != 0 {
 		t.Fatalf("decoded object-stream calls retained after release = %d, want 0", remainingCalls)
+	}
+}
+
+func TestObjectResolverSharesObjectStreamHeaderIndex(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(2),
+			"First": Number(8),
+		},
+		Data: []byte("5 0 6 3 42 [1 2]"),
+	}
+	decoded, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 10}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded object stream: %v", err)
+	}
+	defer release()
+
+	const workers = 32
+	headers := make([]*objectStreamHeader, workers)
+	errs := make([]error, workers)
+	var wait sync.WaitGroup
+	wait.Add(workers)
+	for i := 0; i < workers; i++ {
+		go func(index int) {
+			defer wait.Done()
+			headers[index], errs[index] = acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+		}(i)
+	}
+	wait.Wait()
+	for i := range headers {
+		if errs[i] != nil {
+			t.Fatalf("worker %d acquire header: %v", i, errs[i])
+		}
+		if headers[i] != headers[0] {
+			t.Fatalf("worker %d received a different header index", i)
+		}
+	}
+	if len(headers[0].numbers) != 2 || headers[0].numbers[0] != 5 || headers[0].numbers[1] != 6 {
+		t.Fatalf("indexed object numbers = %v, want [5 6]", headers[0].numbers)
+	}
+	for i, expected := range []struct {
+		number uint32
+		index  uint32
+		value  Object
+	}{
+		{number: 5, index: 0, value: Number(42)},
+		{number: 6, index: 1, value: Array{Number(1), Number(2)}},
+	} {
+		got, parseErr := parseObjectStreamMemberContext(context.Background(), decoded, headers[0], expected.number, expected.index, resolver.objectStreamOptions())
+		if parseErr != nil {
+			t.Fatalf("parse indexed member %d: %v", i, parseErr)
+		}
+		if fmt.Sprint(got) != fmt.Sprint(expected.value) {
+			t.Fatalf("indexed member %d = %#v, want %#v", i, got, expected.value)
+		}
+	}
+	release()
+	call.headerMu.Lock()
+	retainedHeader := call.header
+	call.headerMu.Unlock()
+	if retainedHeader != nil {
+		t.Fatal("last decoded-object-stream lease retained the parsed header index")
+	}
+}
+
+func BenchmarkObjectStreamCachedHeaderMembers(b *testing.B) {
+	const members = 1000
+	var headerBytes bytes.Buffer
+	for i := 0; i < members; i++ {
+		if _, err := fmt.Fprintf(&headerBytes, "%d %d ", i+1, i*5); err != nil {
+			b.Fatal(err)
+		}
+	}
+	decoded := append(headerBytes.Bytes(), bytes.Repeat([]byte("null "), members)...)
+	stream := Stream{Dictionary: Dictionary{
+		"Type":  Name("ObjStm"),
+		"N":     Number(members),
+		"First": Number(headerBytes.Len()),
+	}}
+	opts := ObjectStreamOptions{MaxObjects: members, MaxDecodedBytes: int64(len(decoded))}
+	index, err := parseObjectStreamHeaderContext(context.Background(), stream, decoded, opts)
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	b.SetBytes(int64(len(decoded)))
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		for member := 0; member < members; member++ {
+			if _, err := parseObjectStreamMemberContext(context.Background(), decoded, index, uint32(member+1), uint32(member), opts); err != nil {
+				b.Fatal(err)
+			}
+		}
 	}
 }
 

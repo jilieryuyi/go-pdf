@@ -76,6 +76,11 @@ type decodedObjectStreamCall struct {
 	reserved         bool
 	producerCanceled bool
 	releaseExternal  func()
+
+	headerMu       sync.Mutex
+	headerBuilding chan struct{}
+	header         *objectStreamHeader
+	headerErr      error
 }
 
 // ObjectResolver resolves indirect references using a previously parsed XRef.
@@ -1015,13 +1020,62 @@ func (r *ObjectResolver) objectStreamOptions() ObjectStreamOptions {
 	}
 }
 
-// readCompressedObject resolves an object stored inside an /ObjStm.
-func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Reference, stream Stream) ([]byte, func(), error) {
+// acquireObjectStreamHeader shares one immutable parsed header among all
+// consumers holding leases on the same decoded object-stream call. Canceled
+// builders do not publish their error, allowing another waiter to retry.
+func acquireObjectStreamHeader(ctx context.Context, call *decodedObjectStreamCall, stream Stream, decoded []byte, opts ObjectStreamOptions) (*objectStreamHeader, error) {
 	if ctx == nil {
-		return nil, func() {}, fmt.Errorf("nil context")
+		return nil, fmt.Errorf("nil context")
+	}
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		call.headerMu.Lock()
+		if call.header != nil {
+			header := call.header
+			call.headerMu.Unlock()
+			return header, nil
+		}
+		if call.headerErr != nil {
+			err := call.headerErr
+			call.headerMu.Unlock()
+			return nil, err
+		}
+		if building := call.headerBuilding; building != nil {
+			call.headerMu.Unlock()
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-building:
+				continue
+			}
+		}
+		building := make(chan struct{})
+		call.headerBuilding = building
+		call.headerMu.Unlock()
+
+		header, err := parseObjectStreamHeaderContext(ctx, stream, decoded, opts)
+		call.headerMu.Lock()
+		if err == nil {
+			call.header = header
+		} else if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+			call.headerErr = err
+		}
+		call.headerBuilding = nil
+		close(building)
+		call.headerMu.Unlock()
+		return header, err
+	}
+}
+
+// readCompressedObject resolves an object stored inside an /ObjStm.
+func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Reference, stream Stream) ([]byte, *decodedObjectStreamCall, func(), error) {
+	if ctx == nil {
+		return nil, nil, func() {}, fmt.Errorf("nil context")
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, func() {}, err
+		return nil, nil, func() {}, err
 	}
 
 retry:
@@ -1032,11 +1086,11 @@ retry:
 		select {
 		case <-ctx.Done():
 			r.releaseDecodedObjectStream(key, call)
-			return nil, func() {}, ctx.Err()
+			return nil, nil, func() {}, ctx.Err()
 		case <-call.done:
 			if err := ctx.Err(); err != nil {
 				r.releaseDecodedObjectStream(key, call)
-				return nil, func() {}, err
+				return nil, nil, func() {}, err
 			}
 			if call.err != nil {
 				retryProducer := call.producerCanceled
@@ -1050,7 +1104,7 @@ retry:
 					select {
 					case <-call.released:
 					case <-ctx.Done():
-						return nil, func() {}, ctx.Err()
+						return nil, nil, func() {}, ctx.Err()
 					}
 					if err := ctx.Err(); err != nil {
 						return nil, func() {}, err
@@ -1059,7 +1113,7 @@ retry:
 				}
 				return nil, func() {}, err
 			}
-			return call.data, r.decodedObjectStreamRelease(key, call), nil
+			return call.data, call, r.decodedObjectStreamRelease(key, call), nil
 		}
 	}
 	call := &decodedObjectStreamCall{done: make(chan struct{}), released: make(chan struct{}), refs: 1}
@@ -1133,9 +1187,9 @@ retry:
 	r.mu.Unlock()
 	if call.err != nil {
 		r.releaseDecodedObjectStream(key, call)
-		return nil, func() {}, call.err
+		return nil, nil, func() {}, call.err
 	}
-	return call.data, r.decodedObjectStreamRelease(key, call), nil
+	return call.data, call, r.decodedObjectStreamRelease(key, call), nil
 }
 
 // decodedObjectStreamRelease returns an idempotent lease release function.
@@ -1169,6 +1223,12 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 	}
 	r.mu.Unlock()
 	if last {
+		// No lease can still be using the parsed header. Drop its bounded
+		// index together with the decoded payload before releasing the budget.
+		call.headerMu.Lock()
+		call.header = nil
+		call.headerErr = nil
+		call.headerMu.Unlock()
 		// Wake canceled-call waiters only after the parent reservation has
 		// actually been returned. The defer also wakes them if that callback
 		// panics, while preserving the callback panic for the releasing caller.
@@ -1213,12 +1273,17 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	if _, _, err := validateObjectStreamMetadata(stream, entry.ObjectStreamIndex, r.objectStreamOptions()); err != nil {
 		return IndirectObject{}, fmt.Errorf("validate object stream %d metadata: %w", entry.ObjectStream, err)
 	}
-	decoded, release, err := r.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, stream)
+	decoded, decodedCall, release, err := r.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, stream)
 	if err != nil {
 		return IndirectObject{}, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err)
 	}
 	defer release()
-	value, err := parseObjectStreamDecodedContext(ctx, stream, decoded, ref.ObjectNumber, entry.ObjectStreamIndex, r.objectStreamOptions())
+	opts := r.objectStreamOptions()
+	header, err := acquireObjectStreamHeader(ctx, decodedCall, stream, decoded, opts)
+	if err != nil {
+		return IndirectObject{}, fmt.Errorf("index object stream %d header: %w", entry.ObjectStream, err)
+	}
+	value, err := parseObjectStreamMemberContext(ctx, decoded, header, ref.ObjectNumber, entry.ObjectStreamIndex, opts)
 	if err != nil {
 		return IndirectObject{}, fmt.Errorf("read compressed object %d from object stream %d: %w", ref.ObjectNumber, entry.ObjectStream, err)
 	}
