@@ -92,6 +92,12 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 		{name: "forward Prev offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 1 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "must be earlier than current xref offset"},
 		{name: "self-referential XRefStm", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm 0 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "hybrid /XRefStm points to its own xref table"},
 		{name: "out-of-file XRefStm offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm 999999 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "outside file size"},
+		{name: "negative Prev offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev -1 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "invalid trailer /Prev offset: must be an unsigned integer"},
+		{name: "fractional Prev offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0.5 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "invalid trailer /Prev offset: must be an unsigned integer"},
+		{name: "overflow Prev offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 18446744073709551616 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "invalid trailer /Prev offset: must be an unsigned integer"},
+		{name: "negative XRefStm offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm -1 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "invalid trailer /XRefStm offset: must be an unsigned integer"},
+		{name: "fractional XRefStm offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm 0.5 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "invalid trailer /XRefStm offset: must be an unsigned integer"},
+		{name: "overflow XRefStm offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm 18446744073709551616 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "invalid trailer /XRefStm offset: must be an unsigned integer"},
 	}
 }
 
