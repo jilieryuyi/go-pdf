@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   46a36cc..ce16e54  main       -> origin/main
-Updating 46a36cc..ce16e54
+   f040a02..98afbb0  main       -> origin/main
+Updating f040a02..98afbb0
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 +++++-
- internal/syntax/resolver_test.go | 77 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 86 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  15 +++++
+ internal/syntax/resolver.go      |   3 +
+ internal/syntax/resolver_test.go | 116 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 134 insertions(+)
 
 ===== exit 0 =====
 
@@ -23,7 +24,11 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadReservationFailureReleasesSlotAndRetries$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.667s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverRejectsInvalidReaderAtByteCount$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.597s
 
 ===== exit 0 =====
