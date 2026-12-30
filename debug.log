@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   12833860..50e6fcda  main       -> origin/main
-Updating 12833860..50e6fcda
+   bbc2498a..3c9cd6d2  main       -> origin/main
+Updating bbc2498a..3c9cd6d2
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 ++++
- internal/syntax/resolver_test.go | 114 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 123 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 4 ++++
+ 2 files changed, 5 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,32 +22,20 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestSourceReadBudgetCancellationBurstPreservesSurvivorOrder (0.00s)
-    resolver_test.go:1538: survivor 0 changed FIFO position or identity: got 0x257bbbc82000, want 0x257bbbe96150
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	4.360s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.753s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.116s
+
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s =====
---- FAIL: TestSourceReadBudgetCancellationBurstPreservesSurvivorOrder (0.00s)
-    resolver_test.go:1538: survivor 4 changed FIFO position or identity: got 0x33283228c168, want 0x33283228c180
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.939s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s =====
---- FAIL: TestSourceReadBudgetCancellationBurstPreservesSurvivorOrder (0.00s)
-    resolver_test.go:1538: survivor 0 changed FIFO position or identity: got 0xc000202108, want 0xc00018e060
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.574s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.506s
 
-===== exit 1 =====
+===== exit 0 =====
