@@ -1,8 +1,14 @@
+### 759. Exercise the real bounded task waiter queue at capacity
+
+- Replace the synthetic queue-counter setup with 1,024 actual blocked acquisitions and verify both the waiter counter and backing FIFO slice reach the configured hard limit.
+- Verify the next acquisition is rejected without changing active or queued accounting, pre-canceled contexts retain cancellation precedence, and canceling all queued callers drains both queue representations to zero.
+- Status: regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+
 ### 758. Preserve FIFO order when a queued task waiter is canceled
 
 - Add a deterministic three-waiter regression that cancels the middle waiter while the task slot is held.
 - Verify the canceled waiter exits with context cancellation, the remaining waiters are admitted in their original FIFO order, and queue/active accounting drains to zero.
-- Status: regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+- Status: verified by the user-provided root `debug.log` at commit `762d0a7d7bee847e2e0ed19da5c99cf2bdda6b86`: the middle-waiter cancellation regression passed, all task-acquisition Race tests passed, uncached all-package tests passed, and `go vet ./...` passed.
 
 ### 757. Preserve FIFO admission for document-scoped task waiters
 
