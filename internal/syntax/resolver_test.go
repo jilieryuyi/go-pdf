@@ -731,6 +731,107 @@ func TestSourceReadBudgetWaitsAndHonorsCancellation(t *testing.T) {
 	budget.release(8)
 }
 
+func TestObjectResolverCanceledWhileWaitingForReadBudgetReleasesSlot(t *testing.T) {
+	data := []byte("0123456789abcdef0123456789abcdef")
+	reader := &blockingReaderAt{started: make(chan struct{}, 1), release: make(chan struct{}), data: data}
+	var (
+		mu           sync.Mutex
+		reserveCalls int
+		releaseCalls int
+	)
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       32,
+		MaxObjectBytes:         32,
+		MaxConcurrentReadBytes: 32,
+		MaxConcurrentReads:     2,
+		ReserveReadBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reserveCalls++
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type readResult struct {
+		release func()
+		err     error
+	}
+	firstDone := make(chan readResult, 1)
+	go func() {
+		_, _, readErr, release := resolver.readAtWindowContext(context.Background(), 32, 0, true)
+		firstDone <- readResult{release: release, err: readErr}
+	}()
+	select {
+	case <-reader.started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first source read did not reach ReaderAt")
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	secondDone := make(chan readResult, 1)
+	go func() {
+		_, _, readErr, release := resolver.readAtWindowContext(ctx, 32, 0, true)
+		secondDone <- readResult{release: release, err: readErr}
+	}()
+	deadline := time.After(2 * time.Second)
+	for len(resolver.readSlots) != 2 {
+		select {
+		case <-deadline:
+			t.Fatal("second read did not acquire a slot before waiting for aggregate byte budget")
+		default:
+			time.Sleep(time.Millisecond)
+		}
+	}
+	cancel()
+	select {
+	case got := <-secondDone:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("second read while waiting for budget = %v, want context.Canceled", got.err)
+		}
+		if got.release == nil {
+			t.Fatal("second read returned nil release closure")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("second read did not stop after cancellation while waiting for budget")
+	}
+	if got := len(resolver.readSlots); got != 1 {
+		t.Fatalf("read slots after canceled waiter = %d, want 1 for the active first read", got)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 32 {
+		t.Fatalf("read budget after canceled waiter = %d, want 32 for the active first read", used)
+	}
+
+	close(reader.release)
+	first := <-firstDone
+	if first.err != nil {
+		t.Fatalf("first source read: %v", first.err)
+	}
+	first.release()
+	resolver.readBudget.mu.Lock()
+	used = resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("read reservations after releasing first read = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+	mu.Lock()
+	gotReserveCalls := reserveCalls
+	gotReleaseCalls := releaseCalls
+	mu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("external reservations with canceled budget waiter = %d/%d, want 1/1", gotReserveCalls, gotReleaseCalls)
+	}
+}
+
 func TestSourceReadBudgetRejectsSingleWindowOverBudget(t *testing.T) {
 	budget := newSourceReadBudget(4)
 	err := budget.acquire(context.Background(), 5)
