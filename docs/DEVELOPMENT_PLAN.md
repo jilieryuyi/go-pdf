@@ -1,9 +1,9 @@
-### 624. Preserve ReaderAt panic when read-lease cleanup also panics
+### 624. Verify exactly-once read-lease release when ReaderAt and cleanup both panic
 
-- Make the source `ReaderAt` panic after the parent read reservation has been acquired.
-- Make the parent lease release callback panic during deferred cleanup.
-- Verify the original source panic remains observable, the parent release is attempted exactly once, and resolver-owned byte/slot capacity is returned.
-- Status: regression test committed directly to `main`; focused, Race, syntax package, formatting, and vet verification pending.
+- Extend the existing dual-panic subtest rather than duplicate its already-covered ReaderAt/release panic scenario.
+- Count the parent release callback and assert it is invoked exactly once while the original ReaderAt panic remains observable.
+- Verify resolver-owned byte and read-slot capacity returns to zero.
+- Status: strengthened regression assertion committed directly to `main`; focused, Race, syntax package, formatting, and vet verification pending.
 
 ### 623. Verify read-lease release callback can resolve another object with one slot
 
