@@ -164,10 +164,10 @@ func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
 	compressed := compressObjectStreamFuzzSeed(t, plain)
 
 	tests := []struct {
-		name      string
-		encoded   []byte
-		mode      uint8
-		wantError          string
+		name              string
+		encoded           []byte
+		mode              uint8
+		wantError         string
 		wantResourceLimit bool
 	}{
 		{name: "unfiltered stream", encoded: plain, mode: 0},
