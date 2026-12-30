@@ -3,7 +3,7 @@
 - Hold two bytes in a MaxInt64 budget, queue a MaxInt64-minus-one head waiter, then queue a one-byte follower.
 - Cancel the head waiter and verify it exits with context cancellation, is removed, and the follower is granted without requiring another release.
 - Drain both reservations and assert usage and waiter count return to zero.
-- Status: regression committed to main; awaiting focused and Race verification.
+- Status: regression committed to main in `55a29e2a6365cbe3e21afcc02c6f1552ebfbcbe2`; awaiting focused and Race verification.
 
 ### 774. Preserve FIFO waiter order at the MaxInt64 source-read budget boundary
 
