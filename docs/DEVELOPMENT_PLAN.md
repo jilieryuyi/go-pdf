@@ -3,7 +3,7 @@
 - Acquire two leases for one shared decoded Object Stream and release the first lease.
 - Block the external reservation-release callback during final-lease release, then require Resolver.Close to return before that callback is unblocked.
 - Unblock the callback and verify the resolver remains closed, the in-flight decode map is empty, and the decoded-byte budget and external reservation are each released exactly once.
-- Status: deterministic regression added to `internal/syntax/object_stream_test.go`; focused, Race, syntax package, vet, and formatting verification pending fresh root `debug*.log` evidence.
+- Status: verified by the user-provided root `debug.log`: focused regression passed (0.089s), Race passed (8.071s), uncached syntax package passed (0.524s), and `go vet ./...` passed. The log exposed one gofmt alignment issue (exit 1); the formatting correction was committed separately, and a fresh formatting result is pending.
 
 ### 669. Race resolver Close against distinct decoded Object Stream lease releases
 
