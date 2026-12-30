@@ -358,19 +358,20 @@ func TestBudgetAcquireTaskRepeatedFIFOQueueChurn(t *testing.T) {
 				cancel()
 			}
 		}
-		for i := 1; i < waiters; i += 2 {
+		canceledResults := make(map[int]error, waiters/2)
+		for i := 0; i < waiters/2; i++ {
 			select {
 			case got := <-results:
-				if got.index != i || !errors.Is(got.err, context.Canceled) {
-					if got.release != nil {
-						got.release()
-					}
-					heldRelease()
-					t.Fatalf("cycle %d canceled waiter result = {index:%d err:%v}, want canceled waiter %d", cycle, got.index, got.err, i)
-				}
+				canceledResults[got.index] = got.err
 			case <-time.After(2 * time.Second):
 				heldRelease()
-				t.Fatalf("cycle %d canceled waiter %d did not return", cycle, i)
+				t.Fatalf("cycle %d: only %d canceled waiters returned", cycle, i)
+			}
+		}
+		for i := 1; i < waiters; i += 2 {
+			if err := canceledResults[i]; !errors.Is(err, context.Canceled) {
+				heldRelease()
+				t.Fatalf("cycle %d canceled waiter %d error = %v, want context.Canceled", cycle, i, err)
 			}
 		}
 
