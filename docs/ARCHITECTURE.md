@@ -3126,3 +3126,8 @@ A hybrid revision is merged as one revision before `/Prev` traversal continues. 
 ### Parsed object-stream PDF fuzz boundary
 
 The object-stream fuzz suite includes a raw indirect-object target that constructs a bounded PDF `/ObjStm` dictionary and stream, then passes it through `ParseIndirectObject` before metadata validation and compressed-member parsing. Its deterministic seed regression locks valid single- and multi-member cases plus rejection of malformed `/N` and `/First`, duplicate member numbers, non-increasing offsets, oversized member numbers and offsets, incomplete headers, and extra header pairs. This keeps lexical parsing and the normalized stream metadata boundary covered together; mutation fuzzing remains capped at 64 KiB of payload and 16 declared members.
+
+
+### Raw PDF object-stream filter fuzz boundary
+
+A separate raw-PDF fuzz target now constructs indirect `/ObjStm` stream objects with exact `/Length` values and runs them through `ParseIndirectObject` and `parseObjectStream`. It exercises unfiltered data, valid `/FlateDecode`, unsupported filters, and incompatible `/DecodeParms`, complementing the metadata/header target and the lower-level decoder fuzz target. Both encoded input and decoded output are capped at 64 KiB.
