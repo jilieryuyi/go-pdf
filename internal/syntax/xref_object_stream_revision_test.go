@@ -932,6 +932,42 @@ func xrefObjectStreamContainerTransitionFixture(free bool) ([]byte, uint64) {
 	return data, uint64(newestOffset)
 }
 
+
+
+func TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsReusedAtNonZeroGeneration(t *testing.T) {
+	data, previousOffset := xrefObjectStreamRevisionFixture("5 0 ", "99")
+	containerOffset := len(data)
+	data = append(data, []byte("10 1 obj\n<< /Type /Example >>\nendobj\n")...)
+	newestOffset := len(data)
+	newestXRef := fmt.Sprintf(
+		"xref\n0 1\n0000000000 65535 f\n10 1\n%010d 00001 n\ntrailer << /Size 12 /Prev %d >>\nstartxref\n%d\n%%%%EOF\n",
+		containerOffset, previousOffset, newestOffset,
+	)
+	data = append(data, []byte(newestXRef)...)
+
+	merged, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestOffset), XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain() error = %v", err)
+	}
+	memberEntry, ok := merged.Entries[5]
+	if !ok || memberEntry.Kind != XRefCompressed || memberEntry.ObjectStream != 10 {
+		t.Fatalf("inherited compressed member entry = %#v, present=%v", memberEntry, ok)
+	}
+	containerEntry, ok := merged.Entries[10]
+	if !ok || containerEntry.Kind != XRefInUse || containerEntry.Generation != 1 {
+		t.Fatalf("reused object-stream container entry = %#v, present=%v; want in-use generation 1", containerEntry, ok)
+	}
+
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), merged, ResolverOptions{})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+	_, err = resolver.Resolve(Reference{ObjectNumber: 5, Generation: 0})
+	if err == nil || !strings.Contains(err.Error(), "object stream 10 must have generation zero") {
+		t.Fatalf("Resolve(inherited compressed member) error = %v, want non-zero container generation rejection", err)
+	}
+}
+
 func TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsUnavailable(t *testing.T) {
 	tests := []struct {
 		name string
