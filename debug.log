@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5decbcb..9c26043  main       -> origin/main
-Updating 5decbcb..9c26043
+   683fb6b..e40d191  main       -> origin/main
+Updating 683fb6b..e40d191
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- limits_test.go           | 50 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 58 insertions(+)
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++
+ limits_test.go           | 69 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 77 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.889s
+ok  	github.com/jilieryuyi/go-pdf	7.864s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -27,7 +27,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.384s
+ok  	github.com/jilieryuyi/go-pdf	0.427s
 
 ===== exit 0 =====
 
@@ -36,16 +36,16 @@ ok  	github.com/jilieryuyi/go-pdf	0.384s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudget' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.078s
+ok  	github.com/jilieryuyi/go-pdf	1.596s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskWakesMultipleWaitersWithoutExceedingLimit$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.053s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskCancellationRacesWithRelease$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.055s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskWakesMultipleWaitersWithoutExceedingLimit$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.244s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskCancellationRacesWithRelease$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.336s
 
 ===== exit 0 =====
