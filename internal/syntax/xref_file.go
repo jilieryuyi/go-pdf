@@ -222,6 +222,12 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 }
 
 func parseXRefAtWithEntryCount(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, uint64, error) {
+	return parseXRefAtWithBudgets(src, size, offset, opts, math.MaxUint64)
+}
+
+// parseXRefAtWithBudgets keeps the public single-revision unique-entry budget
+// independent from the optional cumulative raw-record budget used by chains.
+func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions, maxRevisionRecords uint64) (XRefTable, uint64, error) {
 	if src == nil || size <= 0 || offset >= uint64(size) || offset > math.MaxInt64 {
 		return XRefTable{}, 0, fmt.Errorf("invalid xref source offset")
 	}
@@ -325,8 +331,17 @@ func parseXRefAtWithEntryCount(src io.ReaderAt, size int64, offset uint64, opts 
 			}
 			supplementOpts := opts.Table
 			supplementOpts.MaxEntries = maxEntries
-			remainingRevisionRecords := uint64(maxEntries) - parsedEntryCount
-			supplement, err := parseXRefStreamWithLimits(supplementData[:n], supplementOpts, table.Entries, remainingRevisionRecords)
+			// Direct ParseXRefAt callers constrain the merged unique-object set,
+			// not the raw sum of classic and supplemental records. Revision-chain
+			// callers additionally pass the remaining cumulative record budget.
+			maxSupplementRecordEntries := uint64(math.MaxUint64)
+			if maxRevisionRecords != math.MaxUint64 {
+				if parsedEntryCount > maxRevisionRecords {
+					return XRefTable{}, 0, fmt.Errorf("%w: total xref revision entries exceed budget %d", ErrResourceLimit, maxRevisionRecords)
+				}
+				maxSupplementRecordEntries = maxRevisionRecords - parsedEntryCount
+			}
+			supplement, err := parseXRefStreamWithLimits(supplementData[:n], supplementOpts, table.Entries, maxSupplementRecordEntries)
 			if err != nil {
 				return XRefTable{}, 0, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
 			}
@@ -442,7 +457,7 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 			}
 		}
 		revisionBudgetConstrained := remainingRevisionEntries < uint64(opts.Table.MaxEntries)
-		table, parsedEntryCount, err := parseXRefAtWithEntryCount(src, size, current, revisionOpts)
+		table, parsedEntryCount, err := parseXRefAtWithBudgets(src, size, current, revisionOpts, remainingRevisionEntries)
 		if err != nil {
 			if revisionBudgetConstrained && errors.Is(err, ErrResourceLimit) &&
 				(strings.Contains(err.Error(), "entry budget") || strings.Contains(err.Error(), "record budget") || strings.Contains(err.Error(), "combined xref")) {

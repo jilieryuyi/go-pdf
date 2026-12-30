@@ -43996,3 +43996,11 @@ and accepted values on LZW streams.
 - Add a companion case proving an out-of-file classic entry is rejected before the valid supplemental duplicate can be merged.
 - Retain the existing inverse case where a valid classic entry masks an invalid supplemental duplicate.
 - Status: verified by the latest user-provided root `debug.log`: the focused hybrid self-entry precedence test passed, its dedicated `-race` run passed, the full `internal/syntax` package passed (3.590s), `go vet ./...` passed, `go test ./... -timeout=300s` passed, and `gofmt -d internal/syntax/xref_file_test.go` was clean.
+
+
+### 644. Separate standalone hybrid unique-entry limits from revision-chain record budgets
+
+- Preserve `ParseXRefAt` compatibility: its `MaxEntries` limits the merged unique object-number set, so duplicate records in the supplemental stream do not consume a second unique slot.
+- Apply the additional raw-record ceiling only when `ParseXRefChain` supplies the remaining cumulative revision-work budget; subtract classic-table records before preflighting supplemental `/Index` ranges.
+- Retain pre-decode rejection for hybrid supplemental streams when a revision chain has exhausted its cumulative record budget.
+- The latest user-provided `debug.log` exposed the exact-limit regression in `TestParseHybridXRefEnforcesCombinedUniqueEntryBudget`; the fix and existing regression coverage are committed to `main`. Fresh focused, Race, package, and formatting verification pending.
