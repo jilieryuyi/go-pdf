@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   95ba3cd..035680d  main       -> origin/main
-Updating 95ba3cd..035680d
+   ff66349..fb2c896  main       -> origin/main
+Updating ff66349..fb2c896
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  6 +++---
- internal/syntax/resolver_test.go | 23 +++++++++++++++++++++++
- 2 files changed, 26 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 ++++-
+ internal/syntax/resolver_test.go | 91 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 100 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.713s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.769s
 
 ===== exit 0 =====
 
@@ -28,16 +28,21 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.713s
 
 ===== exit 0 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.431s
+
+===== exit 0 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStream(ReleasePanicWakesCanceledProducerWaiter|CanceledProducerWaitsForAllWaiterLeasesBeforeRetry)$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.843s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.681s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.152s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCancellationDuringCacheReservationReleasesLease$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.109s
 
 ===== exit 0 =====
