@@ -1128,25 +1128,25 @@ func TestDecodeObjectStreamDataRejectsInvalidDecodedBudgetBeforeFilterHandling(t
 	}
 }
 
-type terminalReadResultReader struct {
+type objectStreamTerminalReadResultReader struct {
 	data []byte
 	err  error
 }
 
-func (r terminalReadResultReader) Read(p []byte) (int, error) {
+func (r objectStreamTerminalReadResultReader) Read(p []byte) (int, error) {
 	n := copy(p, r.data)
 	return n, r.err
 }
 
-type noProgressReader struct{}
+type objectStreamNoProgressReader struct{}
 
-func (noProgressReader) Read([]byte) (int, error) {
+func (objectStreamNoProgressReader) Read([]byte) (int, error) {
 	return 0, nil
 }
 
 func TestReadObjectStreamBoundedAcceptsDataWithEOF(t *testing.T) {
 	payload := []byte("complete payload")
-	got, err := readObjectStreamBounded(terminalReadResultReader{data: payload, err: io.EOF}, int64(len(payload)))
+	got, err := readObjectStreamBounded(objectStreamTerminalReadResultReader{data: payload, err: io.EOF}, int64(len(payload)))
 	if err != nil {
 		t.Fatalf("bounded read with data and EOF: %v", err)
 	}
@@ -1156,7 +1156,7 @@ func TestReadObjectStreamBoundedAcceptsDataWithEOF(t *testing.T) {
 }
 
 func TestReadObjectStreamBoundedRejectsReaderNoProgress(t *testing.T) {
-	_, err := readObjectStreamBounded(noProgressReader{}, 16)
+	_, err := readObjectStreamBounded(objectStreamNoProgressReader{}, 16)
 	if !errors.Is(err, io.ErrNoProgress) {
 		t.Fatalf("bounded read error = %v, want io.ErrNoProgress", err)
 	}
