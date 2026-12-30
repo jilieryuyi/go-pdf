@@ -44828,4 +44828,12 @@ and accepted values on LZW streams.
 - Queue a large head waiter followed by a smaller waiter while the aggregate budget is fully reserved.
 - Release enough capacity for the smaller waiter only and verify it remains queued and ungranted behind the head waiter.
 - Release the additional capacity needed by the head and verify both waiters are granted in FIFO order with exact accounting.
-- Status: regression committed; previous test attempt timed out because the test released only 3 of the 9 bytes required by the head waiter. The release sequence is corrected; awaiting focused and Race test logs.
+- Status: verified by the user-provided root `debug.log` at log commit `f6f7f68b22a41ae1ac9f625d2a5b9c0a0cf4772b`. The log pulled source through `0341ac01` and passed the full Go test suite, focused `TestSourceReadBudget` suite, focused head-of-line FIFO test, Race suite, and `go vet ./...`.
+
+
+### 755. Reuse a source-read waiter queue slot after cancellation
+
+- Fill all but one queue slot with stable existing waiters and enqueue a cancellable waiter into the final slot.
+- Cancel it and verify the queue returns to its prior size without changing existing waiter identities or order.
+- Enqueue a replacement waiter to prove the freed slot is reusable, then cancel it and recheck queue integrity.
+- Status: regression committed; awaiting focused and Race test logs.

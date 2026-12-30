@@ -1627,6 +1627,73 @@ func TestSourceReadBudgetCancellationRacingWithGrantReleasesExactlyOnce(t *testi
 	}
 }
 
+func TestSourceReadBudgetCanceledWaiterFreesHardLimitQueueSlot(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	budget.mu.Lock()
+	budget.used = budget.limit
+	for i := 0; i < maxSourceReadBudgetWaiters-1; i++ {
+		budget.waiters = append(budget.waiters, &sourceReadBudgetWaiter{
+			size:  1,
+			ready: make(chan struct{}),
+		})
+	}
+	firstWaiter := budget.waiters[0]
+	budget.mu.Unlock()
+
+	firstCtx, cancelFirst := context.WithCancel(context.Background())
+	firstDone := make(chan error, 1)
+	go func() {
+		firstDone <- budget.acquire(firstCtx, 1)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, maxSourceReadBudgetWaiters)
+	cancelFirst()
+	select {
+	case err := <-firstDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("first canceled waiter error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("first waiter did not leave the full queue after cancellation")
+	}
+
+	budget.mu.Lock()
+	waitersAfterFirstCancel := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if len(waitersAfterFirstCancel) != maxSourceReadBudgetWaiters-1 {
+		t.Fatalf("waiter count after cancellation = %d, want %d", len(waitersAfterFirstCancel), maxSourceReadBudgetWaiters-1)
+	}
+	if waitersAfterFirstCancel[0] != firstWaiter {
+		t.Fatal("canceling the tail waiter changed the existing queue head")
+	}
+
+	secondCtx, cancelSecond := context.WithCancel(context.Background())
+	secondDone := make(chan error, 1)
+	go func() {
+		secondDone <- budget.acquire(secondCtx, 1)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, maxSourceReadBudgetWaiters)
+	cancelSecond()
+	select {
+	case err := <-secondDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("second canceled waiter error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("replacement waiter did not leave the queue after cancellation")
+	}
+
+	budget.mu.Lock()
+	finalWaiterCount := len(budget.waiters)
+	finalHead := budget.waiters[0]
+	budget.mu.Unlock()
+	if finalWaiterCount != maxSourceReadBudgetWaiters-1 {
+		t.Fatalf("final waiter count = %d, want %d", finalWaiterCount, maxSourceReadBudgetWaiters-1)
+	}
+	if finalHead != firstWaiter {
+		t.Fatal("replacement waiter admission changed existing FIFO queue order")
+	}
+}
+
 func TestSourceReadBudgetRejectsWaiterQueueAtHardLimit(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	budget.mu.Lock()
