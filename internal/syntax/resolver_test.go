@@ -3801,6 +3801,122 @@ func TestObjectResolverRepeatedProducerCancellationRetriesIteratively(t *testing
 	}
 }
 
+
+func TestObjectResolverAdmittedWaiterRetriesAfterClose(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	firstReadStarted := make(chan struct{}, 1)
+	allowFirstRead := make(chan struct{})
+	var readMu sync.Mutex
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readMu.Lock()
+		readCalls++
+		call := readCalls
+		readMu.Unlock()
+		if call == 1 {
+			firstReadStarted <- struct{}{}
+			<-allowFirstRead
+		}
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes:       64,
+		MaxObjectBytes:         64,
+		MaxConcurrentReadBytes: 64,
+		MaxConcurrentReads:     1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 7}
+
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	defer cancelProducer()
+	producerDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(producerCtx, ref)
+		producerDone <- resolveErr
+	}()
+	select {
+	case <-firstReadStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not enter ReaderAt")
+	}
+
+	waiterCtx := &gatedErrContext{
+		Context: context.Background(),
+		blockAt: 3,
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	waiterDone := make(chan error, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(waiterCtx, ref)
+		if resolveErr == nil && object.Value != (Null{}) {
+			resolveErr = fmt.Errorf("waiter resolved value %#v, want null", object.Value)
+		}
+		waiterDone <- resolveErr
+	}()
+	// Err calls one and two are the waiter's admission checks. Its third
+	// call occurs after the original producer completes and before retry.
+	for {
+		waiterCtx.mu.Lock()
+		calls := waiterCtx.calls
+		waiterCtx.mu.Unlock()
+		if calls >= 2 {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancelProducer()
+	close(allowFirstRead)
+	select {
+	case err := <-producerDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("producer error = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled producer did not finish")
+	}
+	select {
+	case <-waiterCtx.entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("waiter did not reach post-producer context check")
+	}
+
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	close(waiterCtx.release)
+	select {
+	case err := <-waiterDone:
+		if err != nil {
+			t.Fatalf("admitted waiter failed to retry after Close: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("admitted waiter did not finish after Close")
+	}
+
+	readMu.Lock()
+	gotReadCalls := readCalls
+	readMu.Unlock()
+	if gotReadCalls != 2 {
+		t.Fatalf("ReaderAt calls = %d, want 2", gotReadCalls)
+	}
+	if resolver.CachedObjects() != 0 {
+		t.Fatalf("cached objects after Close = %d, want 0", resolver.CachedObjects())
+	}
+	resolver.mu.Lock()
+	inflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 0 {
+		t.Fatalf("in-flight resolutions = %d, want 0", inflight)
+	}
+}
+
 func TestObjectResolverCanceledResolveDuringReaderAtDoesNotCacheAndRetries(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	readerStarted := make(chan struct{}, 1)
