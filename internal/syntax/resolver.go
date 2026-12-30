@@ -80,7 +80,6 @@ type decodedObjectStreamCall struct {
 	producerCanceled bool
 	releaseExternal       func()
 	headerReservation     int64
-	releaseHeaderExternal func()
 
 	headerMu       sync.Mutex
 	headerBuilding chan struct{}
@@ -1111,19 +1110,10 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 				if err != nil {
 					// A failed or canceled acquire never owns this reservation.
 					reservation = 0
+					if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+						err = fmt.Errorf("%w: %v", ErrResourceLimit, err)
+					}
 				}
-			}
-		}
-		if err == nil && r.opts.ReserveDecodedBytes != nil {
-			releaseExternal, err = r.opts.ReserveDecodedBytes(reservation)
-			if err != nil {
-				if releaseExternal != nil {
-					release := releaseExternal
-					releaseExternal = nil
-					release()
-				}
-				r.objectStreamHeaderBudget.release(reservation)
-				reservation = 0
 			}
 		}
 		if err == nil {
@@ -1137,7 +1127,6 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 		if err == nil {
 			call.header = header
 			call.headerReservation = reservation
-			call.releaseHeaderExternal = releaseExternal
 			reservation = 0
 			releaseExternal = nil
 		} else if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
@@ -1323,14 +1312,9 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 		call.headerErr = nil
 		headerReservation := call.headerReservation
 		call.headerReservation = 0
-		releaseHeaderExternal := call.releaseHeaderExternal
-		call.releaseHeaderExternal = nil
 		call.headerMu.Unlock()
 		if headerReservation > 0 {
 			r.objectStreamHeaderBudget.release(headerReservation)
-		}
-		if releaseHeaderExternal != nil {
-			releaseHeaderExternal()
 		}
 		// Wake canceled-call waiters only after the parent reservation has
 		// actually been returned. The defer also wakes them if that callback

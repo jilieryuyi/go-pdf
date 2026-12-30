@@ -1689,9 +1689,9 @@ func TestObjectResolverBudgetsObjectStreamHeaderIndex(t *testing.T) {
 	budgetMu.Lock()
 	gotReserved := reserved
 	budgetMu.Unlock()
-	wantReserved := resolver.opts.MaxDecodedObjectStreamBytes + 2*32
+	wantReserved := resolver.opts.MaxDecodedObjectStreamBytes
 	if gotReserved != wantReserved {
-		t.Fatalf("parent reservation = %d, want decoded plus header %d", gotReserved, wantReserved)
+		t.Fatalf("parent reservation = %d, want decoded payload reservation %d", gotReserved, wantReserved)
 	}
 	release()
 	budgetMu.Lock()
