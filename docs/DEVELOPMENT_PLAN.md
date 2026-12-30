@@ -3,7 +3,7 @@
 - Add an end-to-end `ParseXRefFile` corpus seed whose classic trailer `/XRefStm` points to whitespace immediately before the supplemental XRef stream object.
 - Assert rejection through the hybrid supplement's section-start offset validation, not merely an arbitrary parse failure.
 - Reuse the bounded `FuzzParseXRefFile` target and deterministic seed test.
-- Status: added the malformed hybrid fixture and an expected `hybrid /XRefStm offset` error assertion. Runtime verification is pending.
+- Status: added a dedicated end-to-end `ParseXRefFile` regression in `internal/syntax/xref_file_test.go` that points `/XRefStm` at leading whitespace and asserts the specific hybrid section-start diagnostic. Integration into the bounded `FuzzParseXRefFile` seed corpus and runtime verification remain pending.
 
 ### 558. Cover file-level XRef section-start offset boundaries
 
