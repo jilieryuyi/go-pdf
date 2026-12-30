@@ -3614,3 +3614,71 @@ func TestDecodedObjectStreamReleaseCallbackCanCloseResolver(t *testing.T) {
 		t.Fatalf("external decoded release callback retried = %d calls, want 1", releaseCalls)
 	}
 }
+
+
+func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
+	var resolver *ObjectResolver
+	var releaseCalls int
+	key := Reference{ObjectNumber: 22}
+	stream := Stream{Data: []byte("5 0 42")}
+	var nestedRelease func()
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			releaseCalls++
+			callNumber := releaseCalls
+			return func() {
+				if callNumber != 1 {
+					return
+				}
+				data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+				if acquireErr != nil {
+					panic(acquireErr)
+				}
+				if string(data) != "5 0 42" {
+					panic(fmt.Sprintf("reentrant decoded payload = %q", data))
+				}
+				nestedRelease = release
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatal(err)
+	}
+	released := make(chan struct{})
+	go func() {
+		release()
+		close(released)
+	}()
+	select {
+	case <-released:
+	case <-time.After(time.Second):
+		t.Fatal("decoded release callback deadlocked while reacquiring the same key")
+	}
+	if nestedRelease == nil {
+		t.Fatal("release callback did not acquire a replacement decoded lease")
+	}
+	nestedRelease()
+
+	if releaseCalls != 2 {
+		t.Fatalf("external decoded reservation release calls = %d, want 2", releaseCalls)
+	}
+	resolver.mu.Lock()
+	_, retained := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	if retained {
+		t.Fatal("decoded in-flight entry remained after reentrant lease release")
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded budget after reentrant reacquire = %d, want 0", used)
+	}
+}
