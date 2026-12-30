@@ -1994,6 +1994,60 @@ func TestSourceReadBudgetCancelsFullQueueInFIFOOrderAndReleasesStorage(t *testin
 	}
 }
 
+// BenchmarkSourceReadBudgetCancelQueueHead measures the cost of draining a
+// populated FIFO waiter queue by canceling its head in arrival order.
+func BenchmarkSourceReadBudgetCancelQueueHead(b *testing.B) {
+	for _, waiterCount := range []int{16, 256, maxSourceReadBudgetWaiters} {
+		b.Run(fmt.Sprintf("waiters-%d", waiterCount), func(b *testing.B) {
+			b.ReportAllocs()
+			b.ReportMetric(float64(waiterCount), "waiters/op")
+			b.StopTimer()
+			for iteration := 0; iteration < b.N; iteration++ {
+				budget := newSourceReadBudget(1)
+				if err := budget.acquire(context.Background(), 1); err != nil {
+					b.Fatal(err)
+				}
+
+				type queuedWaiter struct {
+					cancel context.CancelFunc
+					done   chan error
+				}
+				waiters := make([]queuedWaiter, waiterCount)
+				for i := range waiters {
+					ctx, cancel := context.WithCancel(context.Background())
+					waiters[i] = queuedWaiter{cancel: cancel, done: make(chan error, 1)}
+					go func(done chan error, ctx context.Context) {
+						done <- budget.acquire(ctx, 1)
+					}(waiters[i].done, ctx)
+				}
+				deadline := time.Now().Add(10 * time.Second)
+				for {
+					budget.mu.Lock()
+					queued := len(budget.waiters)
+					budget.mu.Unlock()
+					if queued == waiterCount {
+						break
+					}
+					if time.Now().After(deadline) {
+						b.Fatalf("queued waiters = %d, want %d", queued, waiterCount)
+					}
+					time.Sleep(time.Millisecond)
+				}
+
+				b.StartTimer()
+				for i := range waiters {
+					waiters[i].cancel()
+					if err := <-waiters[i].done; !errors.Is(err, context.Canceled) {
+						b.Fatalf("canceled waiter %d error = %v, want context.Canceled", i, err)
+					}
+				}
+				b.StopTimer()
+				budget.release(1)
+			}
+		})
+	}
+}
+
 func TestSourceReadBudgetWaitsAndHonorsCancellation(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	if err := budget.acquire(context.Background(), 8); err != nil {
