@@ -1,3 +1,9 @@
+### 597. Allow ReaderAt implementations to close the resolver reentrantly
+
+- Use a custom ReaderAt that calls `Close` during an admitted source read.
+- Verify no resolver lock is held across the external ReaderAt call, the in-flight resolve completes, the read lease releases exactly once, and the closed resolver does not republish the object into cache.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 596. Allow source-read release callbacks to close the resolver
 
 - Resolve an indirect object while the external source-read release callback calls `Close`.
