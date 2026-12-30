@@ -292,7 +292,6 @@ func TestReferenceResolverPreservesStreamIntegerTokenMetadata(t *testing.T) {
 	}
 }
 
-
 func TestReferenceResolverCountsStreamTokenMetadataCopyBudget(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj << /Length 3 >> stream\nabc\nendstream endobj")
 	limited, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 3})

@@ -225,7 +225,6 @@ func cloneTokenSliceMap(source map[string][]Token) map[string][]Token {
 	return cloned
 }
 
-
 func streamTokenMetadataBytes(stream Stream) (int64, error) {
 	var total int64
 	add := func(token Token) error {
