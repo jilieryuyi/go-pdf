@@ -1,3 +1,10 @@
+### 588. Normalize ReaderAt short reads that violate the io.ReaderAt contract
+
+- Require a non-nil error whenever the backing ReaderAt returns fewer bytes than the requested window.
+- Normalize a short read with a nil error to io.ErrUnexpectedEOF while preserving the valid partial byte count and acquired lease.
+- Add a regression proving the caller receives the partial data and normalized error, and that local byte budget, concurrency slot, and external reservation remain held until release.
+- Status: implementation and regression test committed directly to main; focused local verification pending.
+
 ### 587. Reject invalid ReaderAt byte counts without leaking source-read leases
 
 - Validate the byte count returned by the backing ReaderAt before exposing the buffer to parsers or callers.
