@@ -300,3 +300,72 @@ func TestBudgetAcquireTaskWakesMultipleWaitersWithoutExceedingLimit(t *testing.T
 		t.Fatalf("active tasks after all waiters completed = %d, want 0", got)
 	}
 }
+
+
+func TestBudgetAcquireTaskCancellationRacesWithRelease(t *testing.T) {
+	const waiters = 24
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	contexts := make([]context.Context, waiters)
+	cancels := make([]context.CancelFunc, waiters)
+	ready := make(chan struct{}, waiters)
+	results := make(chan error, waiters)
+	start := make(chan struct{})
+	var waitersWG sync.WaitGroup
+	waitersWG.Add(waiters)
+
+	for i := 0; i < waiters; i++ {
+		contexts[i], cancels[i] = context.WithCancel(context.Background())
+		go func(ctx context.Context) {
+			defer waitersWG.Done()
+			ready <- struct{}{}
+			<-start
+			release, err := budget.AcquireTask(ctx)
+			if err == nil {
+				release()
+			}
+			results <- err
+		}(contexts[i])
+	}
+
+	for i := 0; i < waiters; i++ {
+		<-ready
+	}
+	close(start)
+
+	var raceWG sync.WaitGroup
+	raceWG.Add(2)
+	go func() {
+		defer raceWG.Done()
+		for _, cancel := range cancels {
+			cancel()
+		}
+	}()
+	go func() {
+		defer raceWG.Done()
+		heldRelease()
+	}()
+	raceWG.Wait()
+
+	for i := 0; i < waiters; i++ {
+		select {
+		case err := <-results:
+			if err != nil && !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiter returned unexpected error: %v", err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("only %d of %d waiters returned", i, waiters)
+		}
+	}
+	waitersWG.Wait()
+	for _, cancel := range cancels {
+		cancel()
+	}
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after cancellation/release race = %d, want 0", got)
+	}
+}
