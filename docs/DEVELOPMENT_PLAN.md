@@ -307,7 +307,7 @@
 - Use a ReaderAt that returns a non-empty partial buffer together with a sentinel non-EOF error.
 - Verify readAtWindowContext preserves the partial byte count and error while transferring the acquired release callback to the caller.
 - Assert local byte budget, concurrent-read slot, and external reservation remain held until the caller invokes the callback, then return to zero exactly once.
-- Status: original partial-read lease regression is committed; added a second deterministic regression in `8162d171` proving a partial-read lease retains the sole concurrent-read slot and blocks a subsequent read until release. Focused and Race verification pending.
+- Status: original partial-read lease regression and slot-retention coverage are committed. The user-provided root `debug.log` confirms the package suite passed (3.745s), `go vet ./...` passed, and the targeted gofmt check was clean. The slot-retention test was subsequently tightened in `8d120df2` to use a synchronous non-waiting slot probe instead of a scheduler timing window; focused and Race verification of this refined test remain pending.
 
 ### 583. Verify cancellation while waiting for a concurrent source-read slot
 
