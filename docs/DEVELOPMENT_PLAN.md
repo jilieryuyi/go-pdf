@@ -44960,3 +44960,13 @@ and accepted values on LZW streams.
 - Refill each freed position with a new waiter, drain the queue, and verify all original survivors precede replacements in FIFO order.
 - Assert waiter count, logical queue length, backing capacity, and active task accounting return to zero.
 - Status: verified by the user-provided root `debug.log` pulled through `1a47b5e3`: the focused test and its `-race` run passed; `go test ./... -timeout=300s` and `go vet ./...` also passed.
+
+
+### 773. Compact a head-offset task queue after cancellation churn
+
+- Queue 256 waiters deterministically and drain 80 grants while retaining the next granted slot.
+- Cancel the tail segment while the queue head is nonzero until cancellation-triggered compaction threshold is reached.
+- Assert the remaining live suffix is compacted to head zero without changing FIFO order.
+- Append 96 replacement waiters and drain surviving originals before replacements.
+- Assert waiter count, queue length, backing capacity, and active task accounting return to zero.
+- Status: regression committed; awaiting focused and Race test logs.
