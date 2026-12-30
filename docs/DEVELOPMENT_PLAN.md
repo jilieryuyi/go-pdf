@@ -1,11 +1,16 @@
+### 633. Verify exact hybrid XRef section-budget boundary
+
+- Add a valid hybrid revision with one classic entry and two supplemental entries, including the stream's required self-entry.
+- Confirm the combined classic-plus-supplement count exactly equal to `MaxEntries` is accepted, complementing #632's over-budget rejection-before-decode case.
+- Status: boundary regression committed to `main`; execution remains unverified because the tester batch could not connect.
+ 
 ### 632. Share revision-entry limits across hybrid XRef sections
 
 - Pass only the remaining per-revision entry allowance into the supplemental /XRefStm parser after accounting for classic-table entries.
 - Reject a supplemental stream whose declared /Index exceeds the remaining allowance before decoding its payload.
 - Add a truncated-payload regression proving the resource-limit error takes precedence over stream-data-length validation when the combined classic-plus-stream entry count exceeds the budget.
 - Status: implementation and regression test committed to `main`; local execution remains unverified because the tester batch could not connect.
- 
-### 631. Lock down independent XRef unique-entry and revision-work budgets
+\n### 631. Lock down independent XRef unique-entry and revision-work budgets
 
 - Extend the overridden-entry regression to state both limits explicitly: two unique merged object numbers and three total entries processed across revisions.
 - Verify that the exact revision-work allowance succeeds while a lower allowance returns `ErrResourceLimit`.
