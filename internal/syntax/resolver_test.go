@@ -2631,6 +2631,8 @@ func TestDecodedObjectStreamReservationPanicReleasesWaitersAndBudget(t *testing.
 }
 
 func TestDecodedObjectStreamReservationPanicAfterReentrantCloseReleasesWaitersAndBudget(t *testing.T) {
+	reserveEntered := make(chan struct{})
+	allowPanic := make(chan struct{})
 	var resolver *ObjectResolver
 	var closeCalls int
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
@@ -2641,6 +2643,7 @@ func TestDecodedObjectStreamReservationPanicAfterReentrantCloseReleasesWaitersAn
 			if closeErr := resolver.Close(); closeErr != nil {
 				return nil, closeErr
 			}
+			close(reserveEntered)
 			<-allowPanic
 			panic("decoded reservation panic after close")
 		},
@@ -2649,18 +2652,6 @@ func TestDecodedObjectStreamReservationPanicAfterReentrantCloseReleasesWaitersAn
 		t.Fatal(err)
 	}
 
-	reserveEntered := make(chan struct{})
-	allowPanic = make(chan struct{})
-	// Install the gate before the producer can invoke the callback.
-	resolver.opts.ReserveDecodedBytes = func(int64) (func(), error) {
-		closeCalls++
-		if closeErr := resolver.Close(); closeErr != nil {
-			return nil, closeErr
-		}
-		close(reserveEntered)
-		<-allowPanic
-		panic("decoded reservation panic after close")
-	}
 	key := Reference{ObjectNumber: 26}
 	stream := Stream{Data: []byte("5 0 42")}
 	producerDone := make(chan any, 1)
