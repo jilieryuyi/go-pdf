@@ -552,6 +552,27 @@ func TestParseXRefChainEnforcesRevisionAndAggregateEntryBudgets(t *testing.T) {
 	})
 }
 
+func TestParseXRefChainDoesNotDoubleCountOverriddenEntries(t *testing.T) {
+	oldRevision := "xref\n0 2\n0000000000 65535 f\n0000000000 00000 n\ntrailer << /Size 2 >>\n"
+	newRevision := fmt.Sprintf("xref\n1 1\n0000000001 00001 n\ntrailer << /Size 2 /Prev %d >>\n", 0)
+	data := []byte(oldRevision + newRevision)
+	newestOffset := uint64(len(oldRevision))
+
+	got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), newestOffset, XRefFileOptions{
+		MaxRevisions:    2,
+		MaxTotalEntries: 2,
+	})
+	if err != nil {
+		t.Fatalf("ParseXRefChain rejected overridden entry within unique-entry budget: %v", err)
+	}
+	if len(got.Entries) != 2 {
+		t.Fatalf("merged entry count = %d, want 2 unique object numbers", len(got.Entries))
+	}
+	if entry := got.Entries[1]; entry.Offset != 1 || entry.Generation != 1 || entry.Kind != XRefInUse {
+		t.Fatalf("newer revision did not override duplicate object 1: %#v", entry)
+	}
+}
+
 func TestParseXRefChainAppliesAggregateBudgetBeforeReadingSectionEntries(t *testing.T) {
 	// The declared subsection has two entries but the input only contains one.
 	// A one-entry aggregate budget must reject the declaration before the
