@@ -43283,4 +43283,5 @@ and accepted values on LZW streams.
 - Assert both failed and retried decode reservations are released exactly once and the in-flight registry and aggregate decoded-byte budget return to zero.
 - Add a transient external decoded-byte reservation failure shared by two compressed members; verify both current callers observe the same failure, while a later independent member resolution retries decoding successfully.
 - Verify failed reservation cleanup and successful retry release leave no in-flight entry or aggregate decoded-byte budget usage.
-- Status: shared success, sibling failure isolation, canceled-waiter, canceled-producer retry, and transient reservation failure/retry regressions committed directly to main; runtime verification pending user-provided root debug.log.
+- Add a file-level reservation-panic case with two compressed members sharing one in-flight decode; require the producer panic to propagate, the sibling waiter to wake with a decode-panic error, and both resolution/decode registries plus the aggregate budget to be cleared.
+- Status: shared success, sibling failure isolation, canceled-waiter, canceled-producer retry, transient reservation failure/retry, and shared reservation-panic wakeup regressions committed directly to main; runtime verification pending user-provided root debug.log.
