@@ -1551,7 +1551,13 @@ func TestSourceReadBudgetReleaseRacingWithQueuedCancellationPreservesAccounting(
 			ctx, cancel := context.WithCancel(context.Background())
 			waiters[i] = waiter{cancel: cancel, done: make(chan error, 1)}
 			go func(ctx context.Context, done chan error) {
-				done <- budget.acquire(ctx, 2)
+				err := budget.acquire(ctx, 2)
+				if err == nil {
+					// A grant may win the cancellation race. Successful
+					// acquisitions own a lease and must return it.
+					budget.release(2)
+				}
+				done <- err
 			}(ctx, waiters[i].done)
 			waitForSourceReadBudgetWaiters(t, budget, i+1)
 		}
@@ -1577,8 +1583,8 @@ func TestSourceReadBudgetReleaseRacingWithQueuedCancellationPreservesAccounting(
 		for i := range waiters {
 			select {
 			case err := <-waiters[i].done:
-				if !errors.Is(err, context.Canceled) {
-					t.Fatalf("iteration %d waiter %d error = %v, want context.Canceled", iteration, i, err)
+				if err != nil && !errors.Is(err, context.Canceled) {
+					t.Fatalf("iteration %d waiter %d error = %v, want nil or context.Canceled", iteration, i, err)
 				}
 			case <-time.After(time.Second):
 				t.Fatalf("iteration %d waiter %d did not return", iteration, i)
