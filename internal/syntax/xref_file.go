@@ -254,6 +254,12 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	if err != nil {
 		return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, err)
 	}
+	// Validate active-object offsets before cross-checking an XRef stream's
+	// self-entry. This preserves the more specific out-of-file diagnostic
+	// when the stream's own entry is already outside the source file.
+	if err := validateXRefEntryFileOffsets(table.Entries, size); err != nil {
+		return XRefTable{}, err
+	}
 	// File-level offsets (startxref and /Prev) must identify the first byte
 	// of the XRef section, not merely whitespace or comments preceding it.
 	// Keep the lower-level table/stream parsers permissive for standalone use.
