@@ -1,3 +1,10 @@
+### 630. Cover cumulative XRef budget propagation through stream revisions
+
+- Add an XRef-stream-led revision chain whose older classic section exceeds the remaining cumulative entry allowance.
+- Verify the exact cumulative budget still accepts valid overridden entries across revisions.
+- Keep the new test distinct from classic-only coverage so the stream parser's `MaxEntries` propagation is exercised.
+- Status: regression test committed to `main`; execution remains unverified because the latest tester batch could not connect and the available root log predates this test.
+ 
 ### 629. Enforce cumulative XRef revision budget before parsing entries
 
 - Apply the remaining `MaxTotalRevisionEntries` allowance to each revision's section parser before it reads or allocates the revision entry map.
