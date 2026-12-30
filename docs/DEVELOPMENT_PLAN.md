@@ -10,7 +10,7 @@
 - Force the nested `ReaderAt` call to panic after the outer object read lease has been acquired, while both external lease-release callbacks also panic.
 - Verify the original nested `ReaderAt` panic is preserved, each independently acquired external lease has its own release callback invoked exactly once (with both callbacks panicking), and nested plus outer resolver-owned byte/slot reservations are returned during unwinding. The regression tracks each lease separately rather than relying only on an aggregate release count.
 - Defer lease release in both object parsing and indirect stream-length parsing, preserving the original panic if an external release callback also panics.
-- Status: production fix and strengthened dual-panic regression test committed directly to `main`; focused, Race, syntax package, formatting, and vet verification pending.
+- Status: verified by the root `debug.log` committed at `73f6a3042f43c3a30b3e760676a81643c952c3c3`: the focused regression passed (3.317s), its dedicated `-race` run passed (7.596s), `go test ./internal/syntax -count=1 -timeout=120s` passed (0.425s), `go vet ./...` passed, and `gofmt -d internal/syntax/resolver_test.go` was clean. The strengthened assertion tracks each acquired parent lease independently and confirms each release callback runs exactly once even though both callbacks panic; the original nested `ReaderAt` panic remains observable and local byte/slot reservations return to zero.
 
 ### 624. Verify exactly-once read-lease release when ReaderAt and cleanup both panic
 
