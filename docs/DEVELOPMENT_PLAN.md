@@ -1,10 +1,17 @@
+### 678. Allow cache eviction release callbacks to re-enter Resolve
+
+- Fill a one-entry cache, then resolve a second object so the first object's external lease-release callback runs after the cache lock is released.
+- From that callback, re-enter the same resolver to resolve a third object, forcing a nested eviction of the second object's lease.
+- Verify both nested and outer Resolve calls return the correct objects, the newest object remains cached, and all three leases are released exactly once after Close.
+- Status: regression test added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 677. Keep newly cached objects available while an eviction release callback is blocked and later panics
 
 - Fill a one-entry cache, then resolve a second object so the first object's external cache lease is evicted.
 - Block the detached eviction release callback and concurrently resolve the newly cached object; require the cache hit to return without waiting for the external callback.
 - Unblock the callback and make it panic; verify the producer propagates the callback panic while the new object remains cached and its lease is released exactly once by Close.
 - The producer panic path intentionally leaves the assignment target unchanged; the regression checks the recovered panic and retained cache state without inspecting a return value from the panicking call.
-- Status: regression test added and corrected in `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by root `debug.log`: focused test passed (0.049s), Race passed (7.506s), uncached syntax package passed (0.526s), full `go test ./... -timeout=300s`, `go vet ./...`, and gofmt all passed.
 
 ### 676. Close concurrently while an eviction release callback is blocked and later panics
 
