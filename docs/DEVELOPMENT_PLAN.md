@@ -1,3 +1,10 @@
+### 558. Cover file-level XRef section-start offset boundaries
+
+- Add end-to-end `ParseXRefFile` fuzz corpus seeds where `startxref` points to leading whitespace before a classic XRef table or XRef stream.
+- Assert both malformed files are rejected specifically because the supplied file offset does not identify the first byte of the XRef section.
+- Reuse the existing bounded `FuzzParseXRefFile` target and deterministic seed assertions; do not introduce a duplicate fuzz target.
+- Status: added two deterministic end-to-end seeds and expected error-fragment assertions. The current user-provided `debug.log` predates this change and contains no run of `TestParseXRefFileFuzzSeeds` or `FuzzParseXRefFile`; runtime verification is pending.
+
 ### 557. Fuzz startxref tail discovery independently
 
 - Add a focused fuzz target for `LocateStartXRef`, independent of downstream XRef section parsing, so tail-window scanning and marker validation receive concentrated mutations.
