@@ -788,6 +788,93 @@ func TestBudgetAcquireTaskAdmissionReleasesQueueSlot(t *testing.T) {
 }
 
 
+func TestBudgetAcquireTaskCanceledMiddleWaiterPreservesFIFO(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type result struct {
+		index   int
+		release func()
+		err     error
+	}
+	results := make(chan result, 3)
+	contexts := make([]context.Context, 3)
+	cancels := make([]context.CancelFunc, 3)
+	for i := range contexts {
+		contexts[i], cancels[i] = context.WithCancel(context.Background())
+		index := i
+		go func(ctx context.Context) {
+			release, err := budget.AcquireTask(ctx)
+			results <- result{index: index, release: release, err: err}
+		}(contexts[i])
+
+		deadline := time.After(time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if queued == i+1 {
+				break
+			}
+			select {
+			case <-deadline:
+				cancels[0]()
+				heldRelease()
+				t.Fatalf("waiter %d did not enter queue; queued = %d", i, queued)
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}
+
+	cancels[1]()
+	select {
+	case got := <-results:
+		if got.index != 1 || !errors.Is(got.err, context.Canceled) {
+			if got.release != nil {
+				got.release()
+			}
+			heldRelease()
+			t.Fatalf("canceled middle waiter result = {index:%d err:%v}, want canceled waiter 1", got.index, got.err)
+		}
+	case <-time.After(time.Second):
+		heldRelease()
+		t.Fatal("canceled middle waiter did not return")
+	}
+
+	heldRelease()
+	for _, want := range []int{0, 2} {
+		select {
+		case got := <-results:
+			if got.err != nil || got.release == nil {
+				t.Fatalf("waiter %d admission failed: %v", want, got.err)
+			}
+			if got.index != want {
+				got.release()
+				t.Fatalf("admitted waiter = %d, want %d", got.index, want)
+			}
+			got.release()
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d was not admitted", want)
+		}
+	}
+	for _, cancel := range cancels {
+		cancel()
+	}
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue)
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 {
+		t.Fatalf("wait queue after canceled-middle FIFO drain = %d/%d, want 0/0", queued, queueLen)
+	}
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after canceled-middle FIFO drain = %d, want 0", got)
+	}
+}
+
 func TestBudgetAcquireTaskWaitersAreAdmittedFIFO(t *testing.T) {
 	const waiters = 8
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
