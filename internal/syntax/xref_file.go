@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -215,8 +216,13 @@ func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uin
 // ParseXRefAt reads one bounded classic xref section at an absolute file
 // offset. It never reads the entire remainder of a potentially huge PDF.
 func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, error) {
+	table, _, err := parseXRefAtWithEntryCount(src, size, offset, opts)
+	return table, err
+}
+
+func parseXRefAtWithEntryCount(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, uint64, error) {
 	if src == nil || size <= 0 || offset >= uint64(size) || offset > math.MaxInt64 {
-		return XRefTable{}, fmt.Errorf("invalid xref source offset")
+		return XRefTable{}, 0, fmt.Errorf("invalid xref source offset")
 	}
 	if opts.MaxSectionBytes <= 0 {
 		opts.MaxSectionBytes = 16 << 20
@@ -225,7 +231,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 		opts.MaxSectionBytes = int64(^uint(0) >> 1)
 	}
 	if offset > uint64(^uint(0)>>1) {
-		return XRefTable{}, fmt.Errorf("xref offset exceeds platform integer range")
+		return XRefTable{}, 0, fmt.Errorf("xref offset exceeds platform integer range")
 	}
 	remaining := size - int64(offset)
 	readSize := opts.MaxSectionBytes
@@ -236,15 +242,15 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	n, err := src.ReadAt(buf, int64(offset))
 	if n < len(buf) {
 		if err != nil && err != io.EOF {
-			return XRefTable{}, fmt.Errorf("read xref section: %w", err)
+			return XRefTable{}, 0, fmt.Errorf("read xref section: %w", err)
 		}
-		return XRefTable{}, io.ErrUnexpectedEOF
+		return XRefTable{}, 0, io.ErrUnexpectedEOF
 	}
 	buf = buf[:n]
 	lexer := NewLexer(buf, opts.Table.Parser.Lexer)
 	first, firstErr := lexer.Next()
 	if firstErr != nil {
-		return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, firstErr)
+		return XRefTable{}, 0, fmt.Errorf("xref at offset %d: %w", offset, firstErr)
 	}
 	var table XRefTable
 	if first.Kind == TokenKeyword && string(first.Raw) == "xref" {
@@ -253,27 +259,28 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 		table, err = ParseXRefStream(buf, opts.Table)
 	}
 	if err != nil {
-		return XRefTable{}, fmt.Errorf("xref at offset %d: %w", offset, err)
+		return XRefTable{}, 0, fmt.Errorf("xref at offset %d: %w", offset, err)
 	}
+	parsedEntryCount := uint64(len(table.Entries))
 	// File-level offsets (startxref and /Prev) must identify the first byte
 	// of the XRef section, not merely whitespace or comments preceding it.
 	// Keep the lower-level table/stream parsers permissive for standalone use.
 	if table.Offset != 0 {
-		return XRefTable{}, fmt.Errorf("xref offset %d does not point to the section start (first token is %d bytes later)", offset, table.Offset)
+		return XRefTable{}, 0, fmt.Errorf("xref offset %d does not point to the section start (first token is %d bytes later)", offset, table.Offset)
 	}
 	// Validate active-object offsets before cross-checking an XRef stream's
 	// self-entry. This preserves the more specific out-of-file diagnostic
 	// when the stream's own entry is already outside the source file.
 	if err := validateXRefEntryFileOffsets(table.Entries, size); err != nil {
-		return XRefTable{}, err
+		return XRefTable{}, 0, err
 	}
 	if first.Kind != TokenKeyword || string(first.Raw) != "xref" {
 		streamObjectNumber, streamGeneration, identityErr := parseXRefStreamObjectIdentity(buf, opts.Table.Parser)
 		if identityErr != nil {
-			return XRefTable{}, fmt.Errorf("read XRef stream object identity at %d: %w", offset, identityErr)
+			return XRefTable{}, 0, fmt.Errorf("read XRef stream object identity at %d: %w", offset, identityErr)
 		}
 		if !xrefStreamHasMatchingSelfEntry(table.Entries, streamObjectNumber, streamGeneration, offset) {
-			return XRefTable{}, fmt.Errorf("XRef stream object %d has no matching in-use cross-reference entry", streamObjectNumber)
+			return XRefTable{}, 0, fmt.Errorf("XRef stream object %d has no matching in-use cross-reference entry", streamObjectNumber)
 		}
 	}
 	// A classic trailer may point to a supplemental XRef stream in a
@@ -284,13 +291,13 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			token, tokenOK := table.TrailerIntegerTokens["XRefStm"]
 			supplementOffset, tokenErr := parseXRefUint64Token(token)
 			if _, ok := raw.(Number); !ok || !tokenOK || tokenErr != nil {
-				return XRefTable{}, fmt.Errorf("invalid trailer /XRefStm offset: must be an unsigned integer")
+				return XRefTable{}, 0, fmt.Errorf("invalid trailer /XRefStm offset: must be an unsigned integer")
 			}
 			if supplementOffset >= uint64(size) {
-				return XRefTable{}, fmt.Errorf("trailer /XRefStm offset %d is outside file size %d", supplementOffset, size)
+				return XRefTable{}, 0, fmt.Errorf("trailer /XRefStm offset %d is outside file size %d", supplementOffset, size)
 			}
 			if supplementOffset == offset {
-				return XRefTable{}, fmt.Errorf("hybrid /XRefStm points to its own xref table")
+				return XRefTable{}, 0, fmt.Errorf("hybrid /XRefStm points to its own xref table")
 			}
 			// /XRefStm must point directly to an XRef stream. Do not call
 			// ParseXRefAt recursively here: nested classic tables could create
@@ -304,9 +311,9 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			n, readErr := src.ReadAt(supplementData, int64(supplementOffset))
 			if n < len(supplementData) {
 				if readErr != nil && readErr != io.EOF {
-					return XRefTable{}, fmt.Errorf("read hybrid /XRefStm at %d: %w", supplementOffset, readErr)
+					return XRefTable{}, 0, fmt.Errorf("read hybrid /XRefStm at %d: %w", supplementOffset, readErr)
 				}
-				return XRefTable{}, io.ErrUnexpectedEOF
+				return XRefTable{}, 0, io.ErrUnexpectedEOF
 			}
 			// The classic table and supplemental stream are two sections of
 			// one revision. Share the section entry budget before decoding the
@@ -315,28 +322,19 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			if maxEntries <= 0 {
 				maxEntries = 2_000_000
 			}
-			remainingEntries := maxEntries - len(table.Entries)
 			supplementOpts := opts.Table
-			if remainingEntries <= 0 {
-				// Zero means the parser default, so use a one-entry sentinel and
-				// reject any non-empty supplement immediately after parsing.
-				supplementOpts.MaxEntries = 1
-			} else {
-				supplementOpts.MaxEntries = remainingEntries
-			}
-			supplement, err := ParseXRefStream(supplementData[:n], supplementOpts)
+			supplementOpts.MaxEntries = maxEntries
+			supplement, err := parseXRefStreamWithExisting(supplementData[:n], supplementOpts, table.Entries)
 			if err != nil {
-				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
+				return XRefTable{}, 0, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
 			}
-			if len(supplement.Entries) > remainingEntries {
-				return XRefTable{}, fmt.Errorf("%w: hybrid xref revision entry budget exceeds %d", ErrResourceLimit, maxEntries)
-			}
+			parsedEntryCount += uint64(len(supplement.Entries))
 			streamObjectNumber, streamGeneration, identityErr := parseXRefStreamObjectIdentity(supplementData[:n], opts.Table.Parser)
 			if identityErr != nil {
-				return XRefTable{}, fmt.Errorf("read hybrid /XRefStm object identity at %d: %w", supplementOffset, identityErr)
+				return XRefTable{}, 0, fmt.Errorf("read hybrid /XRefStm object identity at %d: %w", supplementOffset, identityErr)
 			}
 			if supplement.Offset != 0 {
-				return XRefTable{}, fmt.Errorf("hybrid /XRefStm offset %d does not point to the stream object start (object header is %d bytes later)", supplementOffset, supplement.Offset)
+				return XRefTable{}, 0, fmt.Errorf("hybrid /XRefStm offset %d does not point to the stream object start (object header is %d bytes later)", supplementOffset, supplement.Offset)
 			}
 			// A hybrid-reference revision has one object-number namespace.
 			// The classic trailer and its supplemental stream must therefore
@@ -347,11 +345,11 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			classicSize, classicErr := parseXRefUint32Token(classicSizeToken)
 			streamSize, streamErr := parseXRefUint32Token(streamSizeToken)
 			if _, classicHasSize := table.Trailer["Size"].(Number); !classicHasSize || !classicTokenOK || classicErr != nil || !streamTokenOK || streamErr != nil || classicSize != streamSize {
-				return XRefTable{}, fmt.Errorf("hybrid /XRefStm /Size does not match classic trailer /Size")
+				return XRefTable{}, 0, fmt.Errorf("hybrid /XRefStm /Size does not match classic trailer /Size")
 			}
 			for objectNumber := range supplement.Entries {
 				if uint64(objectNumber) >= classicSize {
-					return XRefTable{}, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, classicSize)
+					return XRefTable{}, 0, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, classicSize)
 				}
 			}
 			for objectNumber, entry := range supplement.Entries {
@@ -359,7 +357,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 					continue
 				}
 				if len(table.Entries) >= maxEntries {
-					return XRefTable{}, fmt.Errorf("%w: hybrid xref entry budget exceeds %d", ErrResourceLimit, maxEntries)
+					return XRefTable{}, 0, fmt.Errorf("%w: hybrid xref entry budget exceeds %d", ErrResourceLimit, maxEntries)
 				}
 				table.Entries[objectNumber] = entry
 			}
@@ -368,7 +366,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			// out-of-file offset error for a malformed effective entry, while
 			// classic-table precedence still masks overridden supplement data.
 			if err := validateXRefEntryFileOffsets(table.Entries, size); err != nil {
-				return XRefTable{}, err
+				return XRefTable{}, 0, err
 			}
 			// A cross-reference stream is itself an indirect object. Its
 			// effective entry must identify this exact stream object; in a
@@ -376,14 +374,14 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			// table or the supplemental stream. Classic-table precedence is
 			// preserved when both sections define the same object number.
 			if !xrefStreamHasMatchingSelfEntry(table.Entries, streamObjectNumber, streamGeneration, supplementOffset) {
-				return XRefTable{}, fmt.Errorf("hybrid /XRefStm object %d has no matching in-use cross-reference entry", streamObjectNumber)
+				return XRefTable{}, 0, fmt.Errorf("hybrid /XRefStm object %d has no matching in-use cross-reference entry", streamObjectNumber)
 			}
 		}
 	}
 	base := int(offset)
 	maxInt := int(^uint(0) >> 1)
 	if table.Offset > maxInt-base || (table.TrailerOffset != 0 && table.TrailerOffset > maxInt-base) {
-		return XRefTable{}, fmt.Errorf("xref section offsets exceed platform integer range")
+		return XRefTable{}, 0, fmt.Errorf("xref section offsets exceed platform integer range")
 	}
 	table.Offset += base
 	// A zero TrailerOffset identifies an XRef stream, which has no classic
@@ -391,7 +389,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	if table.TrailerOffset != 0 {
 		table.TrailerOffset += base
 	}
-	return table, nil
+	return table, parsedEntryCount, nil
 }
 
 // ParseXRefChain follows classic trailer /Prev links from newest to oldest.
@@ -441,16 +439,18 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 				revisionOpts.Table.MaxEntries = int(remainingRevisionEntries)
 			}
 		}
-		table, err := ParseXRefAt(src, size, current, revisionOpts)
+		revisionBudgetConstrained := remainingRevisionEntries < uint64(opts.Table.MaxEntries)
+		table, parsedEntryCount, err := parseXRefAtWithEntryCount(src, size, current, revisionOpts)
 		if err != nil {
+			if revisionBudgetConstrained && errors.Is(err, ErrResourceLimit) {
+				return XRefTable{}, fmt.Errorf("%w: total xref revision entries exceed budget %d", ErrResourceLimit, opts.MaxTotalRevisionEntries)
+			}
 			return XRefTable{}, err
 		}
-		// Keep the post-parse check as a defensive invariant for hybrid
-		// sections and any future parser path that does not enforce MaxEntries.
-		if uint64(len(table.Entries)) > remainingRevisionEntries {
+		if parsedEntryCount > remainingRevisionEntries {
 			return XRefTable{}, fmt.Errorf("%w: total xref revision entries exceed budget %d", ErrResourceLimit, opts.MaxTotalRevisionEntries)
 		}
-		totalRevisionEntries += uint64(len(table.Entries))
+		totalRevisionEntries += parsedEntryCount
 		// /Size is the object-number namespace boundary for each revision.
 		// Incremental updates may grow it, but an older revision must never
 		// advertise a larger namespace than the newer revision that supersedes it.

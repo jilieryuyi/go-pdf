@@ -1,3 +1,11 @@
+### 641. Apply hybrid XRef unique-entry budgets without double-counting duplicates
+
+- Enforce the combined `MaxEntries` ceiling against unique object numbers across the classic table and supplemental XRef stream.
+- Preflight supplemental `/Index` ranges against the classic entry set before decoding, so duplicate object numbers do not consume the unique-entry budget twice and genuinely new entries still fail before stream decoding when over budget.
+- Count every parsed classic and supplemental record separately for `MaxTotalRevisionEntries`, including records whose object numbers are overridden or duplicated.
+- Normalize an early section-parser resource-limit rejection caused by the remaining cumulative revision budget to the cumulative-budget diagnostic.
+- Status: implementation committed directly to `main`; execution, Race, formatting, and vet verification pending the next user-provided `debug*.log`.
+
 ### 633. Verify exact hybrid XRef section-budget boundary
 
 - Add a valid hybrid revision with one classic entry and two supplemental entries, including the stream's required self-entry.

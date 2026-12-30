@@ -72,6 +72,13 @@ func normalizeXRefParserOptions(opts ParserOptions) ParserOptions {
 // ParseXRefStream parses an indirect /Type /XRef stream object. It supports
 // direct /Length, no filter or one /FlateDecode filter, and Predictor 1.
 func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
+	return parseXRefStreamWithExisting(data, opts, nil)
+}
+
+// parseXRefStreamWithExisting applies MaxEntries to the combined unique
+// object-number set. Existing classic-table entries do not consume the budget
+// a second time, but the full supplemental record count remains bounded.
+func parseXRefStreamWithExisting(data []byte, opts XRefOptions, existing map[uint32]XRefEntry) (XRefTable, error) {
 	if opts.MaxEntries <= 0 {
 		opts.MaxEntries = 2_000_000
 	}
@@ -169,6 +176,22 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 	for i := 1; i < len(ranges); i++ {
 		if ranges[i].start < ranges[i-1].end {
 			return XRefTable{}, fmt.Errorf("overlapping xref stream /Index ranges [%d,%d) and [%d,%d)", ranges[i-1].start, ranges[i-1].end, ranges[i].start, ranges[i].end)
+		}
+	}
+	remainingUniqueBudget := opts.MaxEntries - len(existing)
+	if remainingUniqueBudget < 0 {
+		return XRefTable{}, fmt.Errorf("%w: combined xref entry budget exceeds %d", ErrResourceLimit, opts.MaxEntries)
+	}
+	var newEntryCount uint64
+	for _, indexRange := range ranges {
+		for objectNumber := indexRange.start; objectNumber < indexRange.end; objectNumber++ {
+			if _, alreadyPresent := existing[uint32(objectNumber)]; alreadyPresent {
+				continue
+			}
+			newEntryCount++
+			if newEntryCount > uint64(remainingUniqueBudget) {
+				return XRefTable{}, fmt.Errorf("%w: combined xref entry budget exceeds %d", ErrResourceLimit, opts.MaxEntries)
+			}
 		}
 	}
 	decoded, err := decodeXRefStreamData(stream, opts)
