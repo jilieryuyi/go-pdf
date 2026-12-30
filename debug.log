@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9fd0ee2..cd0e88d  main       -> origin/main
-Updating 9fd0ee2..cd0e88d
+   d6b2f57..c6639cc  main       -> origin/main
+Updating d6b2f57..c6639cc
 Fast-forward
  docs/DEVELOPMENT_PLAN.md          |  8 ++++++++
- internal/syntax/xref_file_test.go | 41 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 49 insertions(+)
+ internal/syntax/xref_file_test.go | 21 +++++++++++++++++++++
+ 2 files changed, 29 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.300s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.392s
 
 ===== exit 0 =====
 
@@ -33,11 +33,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.300s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefChainEnforcesRevisionAndAggregateEntryBudgets$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.450s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.302s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefChainEnforcesRevisionAndAggregateEntryBudgets|TestParseXRefChainAppliesAggregateBudgetBeforeReadingSectionEntries|TestParseXRefFileFuzzSeeds)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.543s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.073s
 
 ===== exit 0 =====
