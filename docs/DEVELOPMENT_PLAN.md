@@ -1,9 +1,16 @@
+### 693. Audit resolver cache metadata and dictionary key retention
+
+- Review all non-value fields retained by cached indirect objects, including source offsets, token metadata, stream dictionary keys, and cloned metadata maps.
+- Verify parser string/name conversion and map/slice growth do not leave source-window aliases or unaccounted backing allocations.
+- Add a focused regression or fix only for a demonstrated retention or accounting defect.
+- Status: pending source review.
+
 ### 692. Audit resolver cache accounting for parser token and object backing storage
 
 - Cross-check cache estimator coverage against every parser-produced Object and Stream field, including dictionary keys, token metadata, slice capacities, and nested arrays.
 - Verify decoded compressed members cannot retain parser input buffers through any value or metadata path.
 - Add a focused regression or fix only for a demonstrated cache-budget undercount or unintended backing-buffer retention.
-- Status: pending source review.
+- Status: implementation completed; awaiting user test-log verification. Found that every parsed `IndirectObject` retains `ValueToken`, whose `Raw` slice points into the source read window. `readObject` released that window without detaching this token, and cache-size estimation omitted the token's struct and backing slices. The resolver now clones `ValueToken` before releasing the read lease and includes its struct, `Raw`, and `Bytes` capacities in the retained-size estimate. Added focused tests for token detachment and accounting. Parser-produced direct object graphs remain acyclic; array backing capacity is traversed in full, while dictionary keys and values are accounted.
 
 ### 691. Audit decoded object-stream cache retention and shared-buffer ownership
 
