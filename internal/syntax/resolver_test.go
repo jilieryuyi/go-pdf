@@ -2313,11 +2313,15 @@ func TestObjectResolverCancellationDuringCacheReservationReleasesLease(t *testin
 	t.Cleanup(allow)
 
 	var mu sync.Mutex
+	reserveCalls := 0
 	releaseCalls := 0
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		1: {Kind: XRefInUse, Offset: 0},
 	}}, ResolverOptions{
 		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reserveCalls++
+			mu.Unlock()
 			close(reservationEntered)
 			<-allowReservation
 			return func() {
@@ -2379,8 +2383,11 @@ func TestObjectResolverCancellationDuringCacheReservationReleasesLease(t *testin
 	}
 
 	mu.Lock()
-	gotReleases := releaseCalls
+	gotReserveCalls, gotReleases := reserveCalls, releaseCalls
 	mu.Unlock()
+	if gotReserveCalls != 1 {
+		t.Fatalf("cache reservation callbacks = %d, want exactly 1", gotReserveCalls)
+	}
 	if gotReleases != 1 {
 		t.Fatalf("cache reservation releases = %d, want exactly 1", gotReleases)
 	}
