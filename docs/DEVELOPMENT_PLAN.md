@@ -44766,3 +44766,11 @@ and accepted values on LZW streams.
 - Verify an already-admitted lease can finish reading its indexed member after Close, while new resolver work remains closed by the existing resolver contract.
 - Release the final lease and assert both header-index and decoded-payload aggregate reservations return to zero.
 - Status: lifecycle regression added; awaiting user-provided focused and Race test results.
+
+
+### 746. Return Object Stream header-index reservations after parse failure
+
+- Force a header-index build to reserve its full aggregate allowance and then fail while parsing a malformed object-count pair.
+- Assert the failed build immediately returns the entire header-index reservation even though its decoded-payload lease remains active.
+- Build a valid index for a separate decoded stream using the same aggregate budget, proving the failed build did not strand capacity; release both leases and assert the budget returns to zero.
+- Status: deterministic regression added; awaiting user-provided focused and Race test results.
