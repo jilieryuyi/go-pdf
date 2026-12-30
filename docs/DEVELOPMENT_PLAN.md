@@ -1,9 +1,16 @@
+### 673. Cover reentrant Resolver Close from a cached-object release callback
+
+- Cache an object with a parent cache-budget lease whose release callback calls Resolver.Close again.
+- Require the outer Close to finish without deadlock, the nested Close to return successfully, and the lease callback to execute exactly once.
+- Verify cache accounting remains empty after the reentrant and repeated Close calls.
+- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 672. Preserve admitted source-read leases across Close during external reservation
 
 - Block `ReserveReadBytes` after a source-read slot and local byte budget have been acquired.
 - Call Resolver.Close while the external reservation callback is blocked, then allow the callback and ReaderAt operation to finish.
 - Verify the admitted read remains valid, its lease stays accounted until release, and the external reservation, local byte budget, and slot are each released exactly once.
-- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by root `debug.log`: focused test passed (0.050s), Race passed (7.566s), uncached syntax package passed (0.510s), full `go test ./... -timeout=300s`, `go vet ./...`, and gofmt checks passed.
 
 ### 671. Prove Resolver Close does not wait for an external source-read lease release callback
 
