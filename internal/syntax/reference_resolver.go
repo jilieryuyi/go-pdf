@@ -314,10 +314,9 @@ func cloneTokenSliceMapContext(ctx context.Context, source map[string][]Token) (
 	return cloned, nil
 }
 
-
- // Legacy helpers remain available to ObjectResolver's cache-detachment path.
- // Their background context cannot be canceled; the Context variants are used
- // by ReferenceResolver when caller cancellation must be observed.
+// Legacy helpers remain available to ObjectResolver's cache-detachment path.
+// Their background context cannot be canceled; the Context variants are used
+// by ReferenceResolver when caller cancellation must be observed.
 func cloneToken(token Token) Token {
 	cloned, err := cloneTokenContext(context.Background(), token)
 	if err != nil {
