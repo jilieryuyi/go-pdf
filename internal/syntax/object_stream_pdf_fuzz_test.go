@@ -136,7 +136,7 @@ func FuzzParseObjectStreamPDFStream(f *testing.F) {
 	f.Add(compressed, uint8(9))
 	f.Add(plain, uint8(10))
 	f.Add(compressed, uint8(11))
-	exactBudget := append([]byte("5 0 null"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 null"))...)
+	exactBudget := append([]byte("5 0 42"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 42"))...)
 	overBudget := append(append([]byte(nil), exactBudget...), ' ')
 	exactCompressed := compressObjectStreamFuzzSeed(f, exactBudget)
 	overCompressed := compressObjectStreamFuzzSeed(f, overBudget)
@@ -180,8 +180,8 @@ func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
 		{name: "fractional Predictor rounded to one", encoded: compressed, mode: 9, wantError: "must be the exact integer 1"},
 		{name: "DecodeParms without Filter", encoded: plain, mode: 10, wantError: "requires a /Filter"},
 		{name: "multi-entry DecodeParms array", encoded: compressed, mode: 11, wantError: "array must contain one entry"},
-		{name: "decoded output exactly at budget", encoded: compressObjectStreamFuzzSeed(t, append([]byte("5 0 null"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 null"))...)), mode: 12},
-		{name: "decoded output exceeds budget", encoded: compressObjectStreamFuzzSeed(t, append(append([]byte("5 0 null"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 null"))...), ' ')), mode: 13, wantError: "resource limit"},
+		{name: "decoded output exactly at budget", encoded: compressObjectStreamFuzzSeed(t, append([]byte("5 0 42"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 42"))...)), mode: 12},
+		{name: "decoded output exceeds budget", encoded: compressObjectStreamFuzzSeed(t, append(append([]byte("5 0 42"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 42"))...), ' ')), mode: 13, wantError: "resource limit"},
 		{name: "corrupt Flate checksum", encoded: corruptObjectStreamFuzzChecksum(t, compressed), mode: 14, wantError: "decode object stream"},
 		{name: "truncated Flate stream", encoded: compressed[:len(compressed)-2], mode: 15, wantError: "decode object stream"},
 		{name: "trailing bytes after Flate stream", encoded: append(append([]byte(nil), compressed...), []byte("TAIL")...), mode: 16, wantError: "trailing bytes after FlateDecode"},
