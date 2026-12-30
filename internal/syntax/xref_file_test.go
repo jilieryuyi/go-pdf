@@ -1970,6 +1970,41 @@ func TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget(
 	}
 }
 
+func TestParseXRefChainAllowsExactHybridCumulativeRecordBudget(t *testing.T) {
+	placeholderClassic := "xref\n0 2\n0000000000 65535 f\n0000000000 00000 n\n"
+	placeholderTrailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", 0)
+	streamOffset := len(placeholderClassic) + len(placeholderTrailer)
+	classic := fmt.Sprintf(
+		"xref\n0 2\n0000000000 65535 f\n%010d 00000 n\n",
+		streamOffset,
+	)
+	trailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", streamOffset)
+	data := append([]byte(classic+trailer), []byte(
+		"1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length 7 >>\nstream\n",
+	)...)
+	data = append(data, []byte{1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	// The classic table contributes two records and the supplement contributes
+	// one duplicate record. The revision-work budget counts all three records,
+	// while the merged namespace still contains only two unique object numbers.
+	got, err := ParseXRefChain(
+		bytes.NewReader(data),
+		int64(len(data)),
+		0,
+		XRefFileOptions{MaxTotalRevisionEntries: 3},
+	)
+	if err != nil {
+		t.Fatalf("ParseXRefChain() at exact hybrid cumulative budget: %v", err)
+	}
+	if len(got.Entries) != 2 {
+		t.Fatalf("merged hybrid entry count = %d, want 2 unique object numbers", len(got.Entries))
+	}
+	if entry := got.Entries[1]; entry.Kind != XRefInUse || entry.Offset != uint64(streamOffset) {
+		t.Fatalf("classic self-entry precedence was not preserved: %#v", entry)
+	}
+}
+
 func TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode(t *testing.T) {
 	placeholderClassic := "xref\n0 2\n0000000000 65535 f\n0000000000 00000 n\n"
 	placeholderTrailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", 0)

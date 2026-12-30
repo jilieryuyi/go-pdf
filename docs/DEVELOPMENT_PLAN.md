@@ -44004,3 +44004,10 @@ and accepted values on LZW streams.
 - Apply the additional raw-record ceiling only when `ParseXRefChain` supplies the remaining cumulative revision-work budget; subtract classic-table records before preflighting supplemental `/Index` ranges.
 - Retain pre-decode rejection for hybrid supplemental streams when a revision chain has exhausted its cumulative record budget.
 - The latest user-provided `debug.log` exposed the exact-limit regression in `TestParseHybridXRefEnforcesCombinedUniqueEntryBudget`; the fix and existing regression coverage are committed to `main`. Fresh focused, Race, package, and formatting verification pending.
+
+
+### 645. Verify exact cumulative record-budget acceptance for hybrid revisions
+
+- Add the complementary boundary regression to the existing hybrid cumulative-budget rejection test.
+- Prove that a hybrid revision containing two classic records plus one duplicate supplemental record succeeds at an exact cumulative budget of three, while retaining only two unique merged object numbers and classic-table precedence.
+- This closes the exact-limit side of the revision-chain budget boundary; the previous debug log verifies the implementation on commit `6510ca626b393c7f3a4de3de091ccc4d0ddbfc7b`, while this new regression awaits fresh execution.
