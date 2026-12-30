@@ -4,7 +4,7 @@
 - Cancel the producer while its external reservation callback is blocked, then allow the callback to return a release function.
 - Verify the producer returns `context.Canceled`, the waiter retries instead of inheriting cancellation, and the old external reservation is released before the replacement reservation is acquired.
 - Verify both external release callbacks run exactly once and the replacement lease returns the local decoded-byte budget and in-flight map to zero.
-- Status: not yet verified. The latest user-provided `debug.log` did not execute this test and reported a trailing blank-line `gofmt` difference. The regression now explicitly detects if the replacement external reservation starts before the canceled producer's release callback has completed; focused race verification remains pending.
+- Status: not yet verified. The latest user-provided `debug.log` confirms `gofmt -d internal/syntax/resolver_test.go`, `go vet ./...`, the reservation-failure retry race test (9.627s), related cancellation/retry race tests (1.219s), and the full syntax package (4.055s) passed. It did not execute this canceled-producer external-reservation ordering test; focused race verification remains pending. The test explicitly detects if the replacement reservation starts before the canceled producer's release callback completes.
 
 ### 611. Verify shared decoded reservation failure wakes waiters and permits retry
 
