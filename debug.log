@@ -6,25 +6,51 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a81d428..1dedf73  main       -> origin/main
-Updating a81d428..1dedf73
+   64d30f8..0eeb0e3  main       -> origin/main
+Updating 64d30f8..0eeb0e3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- document_pdf_test.go     | 28 ++++++++++++++++++++++++++++
- 2 files changed, 36 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestPageContentDecodeReleasesTaskSlotAfterBudgetError$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	8.144s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestPageContentDecodeReleasesTaskSlotAfterBudgetError$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.326s
+ docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
+ document_pdf_test.go     | 51 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 60 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestPageContentDecodeReleasesTaskSlotAfterBudgetError$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	8.075s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestPageContentDecodeReleasesTaskSlotAfterBudgetError$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.352s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	0.395s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentCloseDoesNotWaitForQueuedSingleStreamPageDecode$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.074s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDocumentCloseDoesNotWaitForQueuedSingleStreamPageDecode$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	1.109s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.390s
 
 ===== exit 0 =====
