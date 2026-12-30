@@ -6,35 +6,27 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0d96b71..738ade0  main       -> origin/main
-Updating 0d96b71..738ade0
+   cce2edd..3c84e3c  main       -> origin/main
+Updating cce2edd..3c84e3c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  9 ++++++++-
- document.go              |  1 -
- document_test.go         | 51 ++++++++++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 59 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  9 ++++--
+ document_test.go         | 77 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 84 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestOpenPDFFileOwnsAndClosesFile$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.977s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	7.755s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d document.go document_test.go =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.318s
-ok  	github.com/jilieryuyi/go-pdf/display	0.071s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.073s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.051s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.585s
+ok  	github.com/jilieryuyi/go-pdf	8.203s
+ok  	github.com/jilieryuyi/go-pdf/display	0.107s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.041s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.055s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.059s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.043s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.555s
 
 ===== exit 0 =====
 
@@ -578,32 +570,16 @@ diff document_pdf_test.go.orig document_pdf_test.go
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.291s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d document_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d document.go document_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentConcurrentCloseWaitsForFirstCloser$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	4.643s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentCloseWaitsForActiveRead$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.071s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDocumentCloseWaitsForActiveRead$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	1.102s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentCloseDoesNotWaitForQueuedPageDecode$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.078s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDocumentConcurrentCloseWaitsForFirstCloser$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.361s
 
 ===== exit 0 =====
