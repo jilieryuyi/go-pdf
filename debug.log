@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   fdee024..8f8c408  main       -> origin/main
-Updating fdee024..8f8c408
+   176cf22..edf0b57  main       -> origin/main
+Updating 176cf22..edf0b57
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 ++++++-
- internal/syntax/resolver.go      |  8 +++++++
- internal/syntax/resolver_test.go | 51 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 67 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 +++++-
+ internal/syntax/resolver_test.go | 59 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 67 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -21,10 +20,20 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.005s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.731s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadReservationReleasesLeaseReturnedWithError$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolver(ReadReservationReleasesLeaseReturnedWithError|ReadLeaseCallbacksCannotLeakLocalBudgetOnPanic)$' -race -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.596s
 
 ===== exit 0 =====
