@@ -122,14 +122,22 @@ func (d *Document) Close() error {
 		}()
 	}
 	var closeErr error
+	var closerPanic any
 	if closer != nil {
-		closeErr = closer.Close()
+		func() {
+			defer func() { closerPanic = recover() }()
+			closeErr = closer.Close()
+		}()
 	}
 	// Resolver reservation callbacks are internal extension points and may
-	// panic. Preserve that panic, but do not let it skip closing the document's
-	// independently owned source file.
+	// panic. Preserve the first cleanup panic, but do not let it skip closing
+	// the document's independently owned source file. If the source closer also
+	// panics, the resolver panic remains the primary failure.
 	if resolverPanic != nil {
 		panic(resolverPanic)
+	}
+	if closerPanic != nil {
+		panic(closerPanic)
 	}
 	if closeErr != nil {
 		return wrapError(ErrIO, "close", "Document.Close", closeErr)
