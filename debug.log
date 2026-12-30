@@ -6,17 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0495d66..2a0916c  main       -> origin/main
-Updating 0495d66..2a0916c
+   05bae58..1dedd7d  main       -> origin/main
+Updating 05bae58..1dedd7d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 ++++++-
- internal/syntax/resolver_test.go | 56 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 65 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.981s
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -24,32 +19,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.981s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot$' -race -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.161s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.077s
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -5828,7 +5828,7 @@
- 	var mu sync.Mutex
- 	releaseCalls := 0
- 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
--		MaxDecodedObjectStreamBytes:          8,
-+		MaxDecodedObjectStreamBytes:           8,
- 		MaxConcurrentDecodedObjectStreamBytes: 8,
- 		ReserveDecodedBytes: func(int64) (func(), error) {
- 			return func() {
-
-===== exit 1 =====
