@@ -44536,4 +44536,12 @@ and accepted values on LZW streams.
 - Fill the cache-byte and temporary-byte budgets simultaneously using independent leases with different configured limits.
 - Verify each resource kind independently rejects over-budget reservations and releasing one kind does not change the other kind's usage.
 - Reacquire each full budget while the other kind remains fully leased, then release both and assert all accounting returns to zero.
-- Status: regression test committed directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root `debug.log` at repository commit `d1279dc06069d7edb4a54f4e67b9d2d5a93436d6`: the focused resource-kind isolation test passed (2.557s), its Race run passed (7.241s), `go test . -run '^TestBudget' -count=1 -timeout=60s` passed (0.086s), `go test ./... -timeout=300s` passed across all packages, and `go vet ./...` passed.
+
+
+### 718. Distinguish transient read/decode leases from cumulative object accounting
+
+- Correct the Budget.Reserve API comment: object counts are cumulative, while read-byte and decoded-byte buffers are operation-scoped and are legitimately accounted through ReserveLease at current call sites.
+- Reserve the full read and decoded byte budgets simultaneously, release each lease independently, and verify the other lease and cumulative object count remain unchanged.
+- Reacquire both full transient budgets after release to prove no accounting capacity leaked.
+- Status: API documentation correction and regression test committed directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
