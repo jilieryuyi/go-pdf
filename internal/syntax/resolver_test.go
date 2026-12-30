@@ -3630,6 +3630,90 @@ func TestObjectResolverCloseDuringExternalReadReservationPreservesAdmittedLease(
 	}
 }
 
+func TestObjectResolverEvictionReleasePanicStillReleasesAllLeases(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj\n3 0 obj (" + strings.Repeat("a", 120) + ") endobj")
+	offsets := []uint64{
+		uint64(strings.Index(data, "1 0 obj")),
+		uint64(strings.Index(data, "2 0 obj")),
+		uint64(strings.Index(data, "3 0 obj")),
+	}
+	var mu sync.Mutex
+	reservations := 0
+	active := 0
+	releases := []int{0, 0, 0}
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte(data)), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			1: {Kind: XRefInUse, Offset: offsets[0]},
+			2: {Kind: XRefInUse, Offset: offsets[1]},
+			3: {Kind: XRefInUse, Offset: offsets[2]},
+		},
+	}, ResolverOptions{
+		MaxCachedObjects: 3,
+		MaxCachedBytes:   260,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reservations++
+			lease := reservations
+			active++
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				releases[lease-1]++
+				active--
+				mu.Unlock()
+				if lease == 1 {
+					panic("first eviction release failed")
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, number := range []uint32{1, 2} {
+		if _, err := resolver.Resolve(Reference{ObjectNumber: number}); err != nil {
+			t.Fatalf("resolve object %d: %v", number, err)
+		}
+	}
+	if resolver.CachedObjects() != 2 {
+		t.Fatalf("cached objects before multi-entry eviction = %d, want 2", resolver.CachedObjects())
+	}
+
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _ = resolver.Resolve(Reference{ObjectNumber: 3})
+	}()
+	if recovered != "first eviction release failed" {
+		t.Fatalf("Resolve panic = %v, want first eviction release panic", recovered)
+	}
+
+	mu.Lock()
+	gotActive := active
+	gotReleases := append([]int(nil), releases...)
+	gotReservations := reservations
+	mu.Unlock()
+	if gotActive != 1 || gotReleases[0] != 1 || gotReleases[1] != 1 || gotReservations != 3 {
+		t.Fatalf("lease state after eviction panic: active=%d releases=%v reservations=%d, want 1, [1 1 0], 3", gotActive, gotReleases, gotReservations)
+	}
+	if resolver.CachedObjects() != 1 || resolver.CachedBytes() <= 0 {
+		t.Fatalf("cache after eviction panic = (%d objects, %d bytes), want only new object retained", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 3}); err != nil {
+		t.Fatalf("resolve newly cached object after eviction release panic: %v", err)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close after eviction release panic: %v", err)
+	}
+	mu.Lock()
+	gotActive = active
+	gotReleases = append([]int(nil), releases...)
+	mu.Unlock()
+	if gotActive != 0 || gotReleases[0] != 1 || gotReleases[1] != 1 || gotReleases[2] != 1 {
+		t.Fatalf("lease state after Close: active=%d releases=%v, want 0 and [1 1 1]", gotActive, gotReleases)
+	}
+}
+
 func TestObjectResolverConcurrentCloseDoesNotWaitForCacheReleaseCallback(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	releaseEntered := make(chan struct{})
