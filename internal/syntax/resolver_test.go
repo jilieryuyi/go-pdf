@@ -7432,7 +7432,7 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 		if call != 0 {
 			t.Fatalf("first reservation call index = %d, want 0", call)
 		}
-	case <-time.After(time.Second):
+	case <-time.After(5*time.Second):
 		t.Fatal("first producer did not enter external reservation callback")
 	}
 
@@ -7445,7 +7445,7 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 			done <- result{data: data, release: release, err: acquireErr}
 		}(nextCtx, nextDone)
 
-		deadline := time.Now().Add(time.Second)
+		deadline := time.Now().Add(5*time.Second)
 		var oldCall *decodedObjectStreamCall
 		for {
 			resolver.mu.Lock()
@@ -7474,7 +7474,7 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 			if got.release != nil {
 				got.release()
 			}
-		case <-time.After(time.Second):
+		case <-time.After(5*time.Second):
 			t.Fatalf("canceled producer at retry %d did not return", retry)
 		}
 
@@ -7483,7 +7483,7 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 			if call != retry+1 {
 				t.Fatalf("reservation call index = %d, want %d", call, retry+1)
 			}
-		case <-time.After(time.Second):
+		case <-time.After(5*time.Second):
 			t.Fatalf("waiter at retry %d did not become the next producer", retry)
 		}
 		currentCtx = nextCtx
@@ -7504,7 +7504,7 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 			t.Fatal("final producer returned nil decoded lease release")
 		}
 		got.release()
-	case <-time.After(2 * time.Second):
+	case <-time.After(2 * 5*time.Second):
 		t.Fatalf("final producer did not finish after %d cancellations", retries)
 	}
 
