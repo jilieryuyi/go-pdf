@@ -850,11 +850,15 @@ func estimateStreamTokenMetadataSize(stream Stream) int64 {
 		size = addSaturated(size, int64(cap(token.Bytes)))
 	}
 	for key, token := range stream.IntegerTokens {
-		size = addSaturated(size, 64+int64(len(key))+32)
+		size = addSaturated(size, 64)
+		size = addSaturated(size, int64(len(key)))
+		size = addSaturated(size, 32)
 		addToken(token)
 	}
 	for key, tokens := range stream.ArrayIntegerTokens {
-		size = addSaturated(size, 64+int64(len(key))+32)
+		size = addSaturated(size, 64)
+		size = addSaturated(size, int64(len(key)))
+		size = addSaturated(size, 32)
 		size = addSaturated(size, saturatedMul(int64(cap(tokens)), int64(unsafe.Sizeof(Token{}))))
 		for _, token := range tokens {
 			// Token structs are included in the backing-slice capacity above.
@@ -863,7 +867,9 @@ func estimateStreamTokenMetadataSize(stream Stream) int64 {
 		}
 	}
 	for key, token := range stream.NestedIntegerTokens {
-		size = addSaturated(size, 64+int64(len(key))+32)
+		size = addSaturated(size, 64)
+		size = addSaturated(size, int64(len(key)))
+		size = addSaturated(size, 32)
 		addToken(token)
 	}
 	return size
