@@ -342,7 +342,7 @@ func TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers(t *testing.
 	reserveEntered := make(chan struct{})
 	allowReserve := make(chan struct{})
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          1 << 20,
+		MaxDecodedObjectStreamBytes:           1 << 20,
 		MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
 		ReserveDecodedBytes: func(size int64) (func(), error) {
 			callbackMu.Lock()
@@ -474,6 +474,150 @@ func TestObjectResolverRejectsCompressedObjectIndexMismatch(t *testing.T) {
 	}
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 5}); err == nil {
 		t.Fatal("expected object stream index mismatch")
+	}
+}
+
+func TestObjectResolverCancelsWaiterForAggregateDecodedBudget(t *testing.T) {
+	makeObjectStream := func(objectNumber uint32, memberNumber uint32, value string) []byte {
+		header := []byte(fmt.Sprintf("%d 0 ", memberNumber))
+		payload := append(append([]byte(nil), header...), []byte(value)...)
+		object := []byte(fmt.Sprintf(
+			"%d 0 obj\n<< /Type /ObjStm /N 1 /First %d /Length %d >>\nstream\n",
+			objectNumber, len(header), len(payload),
+		))
+		object = append(object, payload...)
+		return append(object, []byte("\nendstream\nendobj\n")...)
+	}
+
+	first := makeObjectStream(10, 5, "42")
+	second := makeObjectStream(11, 7, "84")
+	source := append(append([]byte(nil), first...), second...)
+	xref := XRefTable{Entries: map[uint32]XRefEntry{
+		10: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		11: {Kind: XRefInUse, Offset: uint64(len(first)), Generation: 0},
+		5:  {Kind: XRefCompressed, ObjectStream: 10, ObjectStreamIndex: 0},
+		7:  {Kind: XRefCompressed, ObjectStream: 11, ObjectStreamIndex: 0},
+	}}
+
+	reserveEntered := make(chan struct{})
+	allowReserve := make(chan struct{})
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(source), int64(len(source)), xref, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(size int64) (func(), error) {
+			if size != 64 {
+				return nil, fmt.Errorf("decoded reservation size = %d, want 64", size)
+			}
+			callbackMu.Lock()
+			reserveCalls++
+			firstReservation := reserveCalls == 1
+			callbackMu.Unlock()
+			if firstReservation {
+				close(reserveEntered)
+				<-allowReserve
+			}
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := resolver.Close(); err != nil {
+			t.Errorf("close object resolver: %v", err)
+		}
+	}()
+
+	firstDone := make(chan error, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 5})
+		if resolveErr == nil && object.Value != Number(42) {
+			resolveErr = fmt.Errorf("first object value = %#v, want 42", object.Value)
+		}
+		firstDone <- resolveErr
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		close(allowReserve)
+		t.Fatal("first object stream did not acquire the aggregate decoded-byte budget")
+	}
+
+	waiterCtx, cancelWaiter := context.WithCancel(context.Background())
+	defer cancelWaiter()
+	waiterDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 7})
+		waiterDone <- resolveErr
+	}()
+
+	deadline := time.After(time.Second)
+	waiting := false
+	for !waiting {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[Reference{ObjectNumber: 11}]
+		waiting = call != nil
+		resolver.mu.Unlock()
+		if waiting {
+			break
+		}
+		select {
+		case <-deadline:
+			cancelWaiter()
+			close(allowReserve)
+			<-firstDone
+			t.Fatal("second object stream did not reach decoded-payload acquisition")
+		case <-time.After(time.Millisecond):
+		}
+	}
+	cancelWaiter()
+	select {
+	case got := <-waiterDone:
+		if !errors.Is(got, context.Canceled) {
+			close(allowReserve)
+			<-firstDone
+			t.Fatalf("second object resolution error = %v, want context.Canceled", got)
+		}
+	case <-time.After(time.Second):
+		close(allowReserve)
+		<-firstDone
+		t.Fatal("aggregate-budget waiter did not observe cancellation")
+	}
+
+	close(allowReserve)
+	select {
+	case got := <-firstDone:
+		if got != nil {
+			t.Fatalf("first object resolution failed after releasing budget: %v", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("first object resolution did not finish after releasing budget")
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("decoded reservation callbacks = (%d reserve, %d release), want (1, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded object-stream budget retained %d bytes after cancellation, want 0", remainingBudget)
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("in-flight decoded object-stream calls = %d after cancellation, want 0", remainingCalls)
 	}
 }
 
