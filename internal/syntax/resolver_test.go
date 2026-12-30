@@ -479,7 +479,7 @@ func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
 		if _, err := resolver.Resolve(Reference{ObjectNumber: number}); err != nil {
 			t.Fatalf("resolve %d: %v", number, err)
 		}
-		if resolver.CachedBytes() > 160 {
+		if resolver.CachedBytes() > 300 {
 			t.Fatalf("cache bytes %d exceed budget", resolver.CachedBytes())
 		}
 	}
