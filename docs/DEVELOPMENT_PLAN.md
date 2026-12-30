@@ -43169,3 +43169,10 @@ and accepted values on LZW streams.
 - Correct the referenceWalkState field alignment reported by the user's targeted gofmt check.
 - Add a boundary regression showing stream data alone fits a 3-byte budget but its copied Length token requires one additional byte; verify a 4-byte budget succeeds.
 - Status: implementation and targeted regression committed directly to main; user-provided debug.log verification pending.
+
+### 556. Correct the missing-startxref file fuzz seed
+
+- Make the deterministic malformed-file seed genuinely omit the startxref marker while retaining a recognizable classic XRef section.
+- Keep the expected startxref-not-found diagnostic tied to the locator failure rather than a later XRef-stream parse error caused by an invalid offset-zero fixture.
+- Preserve the production parser; this is a fuzz-corpus and regression-expectation correction.
+- Status: corrected seed committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
