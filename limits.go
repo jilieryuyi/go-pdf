@@ -87,13 +87,6 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 		}
 
 		b.taskMu.Lock()
-		if err := ctx.Err(); err != nil {
-			if queued {
-				b.taskWaiters--
-			}
-			b.taskMu.Unlock()
-			return nil, err
-		}
 		if b.activeTasks < b.limits.MaxConcurrentTasks {
 			if queued {
 				b.taskWaiters--
