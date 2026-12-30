@@ -3844,3 +3844,56 @@ func TestDecodedObjectStreamReservationCallbackCanCloseResolver(t *testing.T) {
 		t.Fatalf("decoded in-flight calls after final lease release = %d, want 0", remaining)
 	}
 }
+
+
+func TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget(t *testing.T) {
+	reservationErr := errors.New("decoded reservation rejected after close")
+	var resolver *ObjectResolver
+	var closeCalls int
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			closeCalls++
+			if closeErr := resolver.Close(); closeErr != nil {
+				return nil, closeErr
+			}
+			return nil, reservationErr
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, release, err := resolver.acquireDecodedObjectStream(
+		context.Background(),
+		Reference{ObjectNumber: 25},
+		Stream{Data: []byte("5 0 42")},
+	)
+	if release != nil {
+		t.Fatal("failed reservation returned a non-nil lease release callback")
+	}
+	if !errors.Is(err, reservationErr) {
+		t.Fatalf("acquire error = %v, want %v", err, reservationErr)
+	}
+	if closeCalls != 1 {
+		t.Fatalf("resolver Close calls from reservation callback = %d, want 1", closeCalls)
+	}
+
+	resolver.mu.Lock()
+	closed := resolver.closed
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if !closed {
+		t.Fatal("reservation callback did not close the resolver")
+	}
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight calls after failed reservation = %d, want 0", remaining)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded budget after failed external reservation = %d, want 0", used)
+	}
+}
