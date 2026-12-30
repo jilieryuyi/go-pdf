@@ -43281,4 +43281,6 @@ and accepted values on LZW streams.
 - Add a file-level cancellation-isolation case: cancel one member's context only after it joins a shared in-flight decode, then require the uncanceled sibling producer to finish and release the single shared reservation.
 - Add a file-level producer-cancellation/retry case: cancel the first member's producer after a sibling joins its in-flight decode; require the producer to return context cancellation while the uncanceled sibling retries the shared decode and succeeds.
 - Assert both failed and retried decode reservations are released exactly once and the in-flight registry and aggregate decoded-byte budget return to zero.
-- Status: shared success, sibling failure isolation, canceled-waiter, and canceled-producer retry regressions committed directly to main; runtime verification pending user-provided root debug.log.
+- Add a transient external decoded-byte reservation failure shared by two compressed members; verify both current callers observe the same failure, while a later independent member resolution retries decoding successfully.
+- Verify failed reservation cleanup and successful retry release leave no in-flight entry or aggregate decoded-byte budget usage.
+- Status: shared success, sibling failure isolation, canceled-waiter, canceled-producer retry, and transient reservation failure/retry regressions committed directly to main; runtime verification pending user-provided root debug.log.
