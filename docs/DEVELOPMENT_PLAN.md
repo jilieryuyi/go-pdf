@@ -1,8 +1,14 @@
+### 762. Release empty FIFO queue backing storage
+
+- Drop the task waiter slice backing array when cancellation or slot transfer removes its final entry, avoiding retention of the maximum-capacity waiter array by an otherwise idle Budget.
+- Extend the repeated queue-churn regression to assert that an empty queue also has zero capacity after each cycle.
+- Status: implementation and regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+
 ### 761. Exercise repeated FIFO queue refill, cancellation, and drain cycles
 
 - Run 16 deterministic queue-churn rounds with 12 waiters each, canceling alternating positions before releasing the held task slot.
 - Verify canceled waiters return cancellation, surviving waiters are admitted in FIFO order, and waiter count, queue slice, and active task count all return to zero after every round.
-- Status: regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+- Status: verified by the user-provided root `debug.log` at commit `99b865c76779625f67aab9460510e1be693d2a8d`: the 16-cycle queue churn regression passed, all task-acquisition Race tests passed, uncached all-package tests passed, and `go vet ./...` passed.
 
 ### 760. Drain a fully populated task queue under cancellation/release races
 
