@@ -728,3 +728,62 @@ func TestBudgetAcquireTaskRejectsQueueBeyondHardLimit(t *testing.T) {
 		t.Fatalf("active task count after rejected admission = %d, want 1", active)
 	}
 }
+
+
+func TestBudgetAcquireTaskAdmissionReleasesQueueSlot(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	acquired := make(chan func(), 1)
+	go func() {
+		release, err := budget.AcquireTask(context.Background())
+		if err != nil {
+			acquired <- nil
+			return
+		}
+		acquired <- release
+	}()
+
+	deadline := time.After(time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		budget.taskMu.Unlock()
+		if queued == 1 {
+			break
+		}
+		select {
+		case <-deadline:
+			heldRelease()
+			t.Fatal("task did not enter the waiter queue")
+		case <-time.After(time.Millisecond):
+		}
+	}
+
+	heldRelease()
+	var release func()
+	select {
+	case release = <-acquired:
+		if release == nil {
+			t.Fatal("queued task admission failed")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("queued task did not acquire the released slot")
+	}
+
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 {
+		t.Fatalf("queued task count after admission = %d, want 0", queued)
+	}
+	if active != 1 {
+		t.Fatalf("active task count after admission = %d, want 1", active)
+	}
+	release()
+}
+
