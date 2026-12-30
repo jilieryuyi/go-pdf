@@ -7424,10 +7424,10 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 	currentCtx, currentCancel := context.WithCancel(context.Background())
 	cancellations[0] = currentCancel
 	currentDone := make(chan result, 1)
-	go func() {
-		data, release, acquireErr := resolver.acquireDecodedObjectStream(currentCtx, key, stream)
+	go func(ctx context.Context) {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
 		currentDone <- result{data: data, release: release, err: acquireErr}
-	}()
+	}(currentCtx)
 	select {
 	case call := <-reservationEntered:
 		if call != 0 {
