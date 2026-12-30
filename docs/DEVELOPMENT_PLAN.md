@@ -1,9 +1,16 @@
+### 671. Prove Resolver Close does not wait for an external source-read lease release callback
+
+- Acquire a source-read lease, then block its external parent-budget release callback after the local read budget and slot have been returned.
+- Require Resolver.Close to return while the external callback remains blocked.
+- Unblock the callback and verify the parent reservation is released exactly once and local read-byte and slot accounting remains at zero.
+- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 670. Prove Resolver Close does not wait for an external decoded-lease release callback
 
 - Acquire two leases for one shared decoded Object Stream and release the first lease.
 - Block the external reservation-release callback during final-lease release, then require Resolver.Close to return before that callback is unblocked.
 - Unblock the callback and verify the resolver remains closed, the in-flight decode map is empty, and the decoded-byte budget and external reservation are each released exactly once.
-- Status: verified by the user-provided root `debug.log`: focused regression passed (0.089s), Race passed (8.071s), uncached syntax package passed (0.524s), and `go vet ./...` passed. The log exposed one gofmt alignment issue (exit 1); the formatting correction was committed separately, and a fresh formatting result is pending.
+- Status: verified by the user-provided root `debug.log`: focused regression passed (0.089s), Race passed (8.071s), uncached syntax package passed (0.524s), and `go vet ./...` passed. The log exposed one gofmt alignment issue (exit 1); the formatting correction was committed as `c048a8a15c435c973e0a364ed7414a0c4b820d37`. A fresh gofmt result is still pending.
 
 ### 669. Race resolver Close against distinct decoded Object Stream lease releases
 
