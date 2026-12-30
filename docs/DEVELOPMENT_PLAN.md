@@ -1,3 +1,10 @@
+### 655. Make the post-decode cancellation regression honor the Context contract
+
+- The full syntax package run exposed that the post-decode cancellation fixture canceled on the fourth Err call, which is the decoder-entry check rather than the publication check (the shared budget performs two Err checks).
+- Make the fixture cancel on the fifth Err call, after decoding, and keep Err consistently returning context.Canceled once cancellation occurs, as required by the context contract.
+- Preserve the waiter retry, reservation release ordering, and final budget-accounting assertions.
+- Status: regression fixture corrected directly on main; focused test, Race, full package, gofmt, and vet verification pending fresh debug*.log evidence.
+
 ### 654. Bound XRef stream decoding to the declared record payload
 
 - Derive the exact decoded-byte allowance from the declared XRef entry count and the sum of the three /W field widths, rather than granting a broad allowance based on the configured maximum entry count.

@@ -5958,6 +5958,7 @@ type cancelAtObjectStreamPublicationContext struct {
 	context.Context
 	mu               sync.Mutex
 	calls            int
+	canceled         bool
 	publicationCheck chan struct{}
 	allowPublication chan struct{}
 	done             chan struct{}
@@ -5968,10 +5969,17 @@ func (c *cancelAtObjectStreamPublicationContext) Err() error {
 	c.mu.Lock()
 	c.calls++
 	call := c.calls
+	canceled := c.canceled
 	c.mu.Unlock()
-	if call == 4 { // acquire, budget admission, decoder entry, then publication.
+	if canceled {
+		return context.Canceled
+	}
+	if call == 5 { // acquire, two budget checks, decoder entry, then publication.
 		close(c.publicationCheck)
 		<-c.allowPublication
+		c.mu.Lock()
+		c.canceled = true
+		c.mu.Unlock()
 		c.once.Do(func() { close(c.done) })
 		return context.Canceled
 	}
@@ -7633,3 +7641,4 @@ func TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting(t *tes
 		})
 	}
 }
+
