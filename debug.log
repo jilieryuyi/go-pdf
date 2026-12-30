@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1a1978d..7153119  main       -> origin/main
-Updating 1a1978d..7153119
+   cd2ae72..e83f849  main       -> origin/main
+Updating cd2ae72..e83f849
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   4 +-
- .../syntax/xref_object_stream_revision_test.go     | 111 ++++++++++++++++++++-
- 2 files changed, 112 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |  3 +-
+ .../syntax/xref_object_stream_revision_test.go     | 94 ++++++++++++++++++++++
+ 2 files changed, 96 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -23,16 +23,20 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer|TestObjectResolverCanceledCompressedMemberProducerRetriesForWaiter|TestObjectResolverRetriesSharedObjectStreamAfterTransientReservationFailure)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.896s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer|TestObjectResolverCanceledCompressedMemberProducerRetriesForWaiter|TestObjectResolverRetriesSharedObjectStreamAfterTransientReservationFailure|TestObjectResolverReservationPanicWakesSharedCompressedMemberWaiter)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.089s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer|TestObjectResolverCanceledCompressedMemberProducerRetriesForWaiter|TestObjectResolverRetriesSharedObjectStreamAfterTransientReservationFailure)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.974s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer|TestObjectResolverCanceledCompressedMemberProducerRetriesForWaiter|TestObjectResolverRetriesSharedObjectStreamAfterTransientReservationFailure|TestObjectResolverReservationPanicWakesSharedCompressedMemberWaiter)$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.501s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_object_stream_revision_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
