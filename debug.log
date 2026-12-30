@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e8666fa..17b5477  main       -> origin/main
-Updating e8666fa..17b5477
+   a73e2b1..a66a4f0  main       -> origin/main
+Updating a73e2b1..a66a4f0
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  3 ++-
- internal/syntax/xref_file.go      |  1 -
- internal/syntax/xref_file_test.go | 16 ++++++++++++----
- 3 files changed, 14 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          | 2 +-
+ internal/syntax/xref_file_test.go | 5 +++--
+ 2 files changed, 4 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,31 +19,24 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file_test.go internal/syntax/xref_file.go =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ParseHybridXRef|ParseXRefAt|ParseXRefChain' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.466s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ParseHybridXRef|ParseXRefAt|ParseXRefChain' -count=1 -timeout=180s =====
---- FAIL: TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision (0.03s)
-    xref_file_test.go:1260: ParseXRefAt with exact /XRefStm offset: hybrid /XRefStm object 3 has no matching in-use cross-reference entry
---- FAIL: TestParseHybridXRefAcceptsFullSupplementReadWithError (0.00s)
-    xref_file_test.go:1508: ParseXRefAt() returned error after a full hybrid supplement read: hybrid /XRefStm object 1 has no matching in-use cross-reference entry
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.281s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'ParseHybridXRef|ParseXRefAt|ParseXRefChain' -count=1 -timeout=240s =====
---- FAIL: TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision (0.78s)
-    xref_file_test.go:1260: ParseXRefAt with exact /XRefStm offset: hybrid /XRefStm object 3 has no matching in-use cross-reference entry
---- FAIL: TestParseHybridXRefAcceptsFullSupplementReadWithError (0.00s)
-    xref_file_test.go:1508: ParseXRefAt() returned error after a full hybrid supplement read: hybrid /XRefStm object 1 has no matching in-use cross-reference entry
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.215s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.378s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.498s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file.go internal/syntax/xref_file_test.go internal/syntax/xref_hybrid_revision_test.go =====
 
