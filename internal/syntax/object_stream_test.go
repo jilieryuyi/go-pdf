@@ -505,7 +505,7 @@ func TestObjectResolverCancelsWaiterForAggregateDecodedBudget(t *testing.T) {
 	reserveCalls := 0
 	releaseCalls := 0
 	resolver, err := NewObjectResolver(bytes.NewReader(source), int64(len(source)), xref, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          64,
+		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
 		ReserveDecodedBytes: func(size int64) (func(), error) {
 			if size != 64 {
@@ -576,6 +576,27 @@ func TestObjectResolverCancelsWaiterForAggregateDecodedBudget(t *testing.T) {
 			t.Fatal("second object stream did not reach decoded-payload acquisition")
 		case <-time.After(time.Millisecond):
 		}
+	}
+	// Give the second producer time to reach the aggregate-budget wait after
+	// its in-flight record becomes visible, rather than canceling during setup.
+	time.Sleep(10 * time.Millisecond)
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	usedBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if usedBudget != 64 {
+		cancelWaiter()
+		close(allowReserve)
+		<-firstDone
+		t.Fatalf("aggregate decoded-byte budget in use = %d, want 64 while first decode is held", usedBudget)
+	}
+	callbackMu.Lock()
+	reservationsBeforeCancel := reserveCalls
+	callbackMu.Unlock()
+	if reservationsBeforeCancel != 1 {
+		cancelWaiter()
+		close(allowReserve)
+		<-firstDone
+		t.Fatalf("external decoded reservations before cancel = %d, want 1", reservationsBeforeCancel)
 	}
 	cancelWaiter()
 	select {
