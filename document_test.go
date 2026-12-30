@@ -416,3 +416,34 @@ func TestDocumentClosePropagatesOwnedCloserPanicAfterCleanup(t *testing.T) {
 		t.Fatalf("owned closer calls after repeated Close = %d, want 1", closer.calls)
 	}
 }
+
+type reentrantReadCloser struct {
+	doc *Document
+	readErr error
+	calls int
+}
+
+func (c *reentrantReadCloser) Close() error {
+	c.calls++
+	_, c.readErr = c.doc.ReadAt(make([]byte, 1), 0)
+	return nil
+}
+
+func TestDocumentCloseAllowsOwnedCloserToCallDocumentMethods(t *testing.T) {
+	doc, err := Open(bytes.NewReader([]byte("data")), 4, OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closer := &reentrantReadCloser{doc: doc}
+	doc.closer = closer
+
+	if err := doc.Close(); err != nil {
+		t.Fatalf("Document.Close: %v", err)
+	}
+	if closer.calls != 1 {
+		t.Fatalf("owned closer calls = %d, want 1", closer.calls)
+	}
+	if !IsCode(closer.readErr, ErrClosed) {
+		t.Fatalf("ReadAt from owned closer = %v, want ErrClosed", closer.readErr)
+	}
+}
