@@ -1,3 +1,10 @@
+### 581. Verify cancellation during external source-read reservation
+
+- Pause ResolveContext inside the external ReserveReadBytes callback, cancel its context, and then allow the callback to return its release lease.
+- Verify the resolver returns context.Canceled before allocating or reading the source window, releases the external reservation exactly once, and returns its local byte budget and read slot.
+- Retry the same reference without cancellation and verify it resolves successfully and both external and local read reservations are released.
+- Status: deterministic regression committed directly to main; runtime verification is pending user-provided debug.log results.
+
 ### 580. Verify cancellation during external cache reservation
 
 - Pause ResolveContext inside the external ReserveCachedBytes callback, cancel its context, and then allow the callback to return its release lease.
