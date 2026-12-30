@@ -6,12 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dca8646..aa21619  main       -> origin/main
-Updating dca8646..aa21619
+   18696e2..87b2859  main       -> origin/main
+Updating 18696e2..87b2859
 Fast-forward
  docs/DEVELOPMENT_PLAN.md              |  9 +++-
- internal/syntax/object_stream_test.go | 79 +++++++++++++++++++++++++++++++++++
- 2 files changed, 87 insertions(+), 1 deletion(-)
+ internal/syntax/object_stream_test.go | 87 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 95 insertions(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
@@ -22,33 +26,6 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.001s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamDistinctLeasesReleaseConcurrently$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamDistinctLeasesReleaseConcurrently$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.455s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.560s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.461s
 
 ===== exit 0 =====
