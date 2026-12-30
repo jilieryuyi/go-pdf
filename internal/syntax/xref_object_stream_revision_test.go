@@ -763,7 +763,7 @@ func TestObjectResolverSharedReleasePanicDoesNotBlockSiblingMember(t *testing.T)
 			want = 84
 		}
 		if result.object.Value != want {
-			t.Errorf("object %d value = %#v, want %d", objectNumber, result.object.Value, want)
+			t.Errorf("object %d value = %#v, want %#v", objectNumber, result.object.Value, want)
 			continue
 		}
 		successCount++
