@@ -3870,9 +3870,11 @@ func TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget(t *testi
 		Reference{ObjectNumber: 25},
 		Stream{Data: []byte("5 0 42")},
 	)
-	if release != nil {
-		t.Fatal("failed reservation returned a non-nil lease release callback")
+	if release == nil {
+		t.Fatal("failed reservation returned a nil no-op release callback")
 	}
+	// The API returns a safe no-op release callback on acquisition errors.
+	release()
 	if !errors.Is(err, reservationErr) {
 		t.Fatalf("acquire error = %v, want %v", err, reservationErr)
 	}
