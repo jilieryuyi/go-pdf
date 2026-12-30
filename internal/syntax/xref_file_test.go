@@ -1684,13 +1684,12 @@ func TestParseHybridXRefAcceptsClassicTableSelfEntry(t *testing.T) {
 	}
 }
 
-
 func TestParseHybridXRefRejectsMismatchedSupplementSelfEntry(t *testing.T) {
 	tests := []struct {
-		name       string
-		entryType  byte
+		name        string
+		entryType   byte
 		offsetDelta int
-		generation uint16
+		generation  uint16
 	}{
 		{name: "wrong offset", entryType: 1, offsetDelta: 1},
 		{name: "wrong generation", entryType: 1, generation: 1},
