@@ -3,7 +3,7 @@
 - Acquire a decoded object-stream lease with a parent release callback that synchronously calls `ObjectResolver.Close`.
 - Verify the callback completes without deadlocking resolver synchronization, the decoded lease returns its local budget before callback execution, and the decoded in-flight entry is removed.
 - Invoke the returned release closure again and verify the parent callback remains exactly-once.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: verified by the user-provided root `debug.log`: `TestDecodedObjectStreamReleaseCallbackCanCloseResolver` passed with `-race` (7.501s), the syntax package tests passed (3.508s), the full repository test suite passed (some packages cached), and `go vet ./...` passed.
 
 ### 599. Return local read capacity before reentrant external release callbacks
 
