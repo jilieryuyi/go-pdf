@@ -12,6 +12,33 @@ import (
 	"time"
 )
 
+type cancelAfterErrContext struct {
+	context.Context
+	mu        sync.Mutex
+	checks    int
+	cancelAt  int
+	done      chan struct{}
+	canceled  bool
+}
+
+func (c *cancelAfterErrContext) Err() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.checks++
+	if c.checks < c.cancelAt {
+		return nil
+	}
+	if !c.canceled {
+		c.canceled = true
+		close(c.done)
+	}
+	return context.Canceled
+}
+
+func (c *cancelAfterErrContext) Done() <-chan struct{} {
+	return c.done
+}
+
 type callbackReaderAt func([]byte, int64) (int, error)
 
 func (r callbackReaderAt) ReadAt(p []byte, off int64) (int, error) {
@@ -4726,6 +4753,60 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if used != 0 {
 		t.Fatalf("local decoded budget after successful retry = %d, want 0", used)
+	}
+}
+
+func TestDecodedObjectStreamCancellationAfterDecodeBeforePublicationReleasesReservation(t *testing.T) {
+	ctx := &cancelAfterErrContext{
+		Context:  context.Background(),
+		cancelAt: 4, // acquire, budget admission, decoder entry, then publication.
+		done:     make(chan struct{}),
+	}
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			reservationCalls++
+			return func() { releaseCalls++ }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	data, release, err := resolver.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: 37}, Stream{
+		Data: []byte("5 0 42"),
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("acquire error = %v, want context.Canceled", err)
+	}
+	if data != nil {
+		t.Fatalf("canceled decode returned payload %q", data)
+	}
+	if release == nil {
+		t.Fatal("canceled decode returned nil release callback")
+	}
+	release()
+
+	if reservationCalls != 1 {
+		t.Fatalf("external reservation calls = %d, want 1", reservationCalls)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("external reservation releases = %d, want 1", releaseCalls)
+	}
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight calls after cancellation = %d, want 0", remaining)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after cancellation = %d, want 0", used)
 	}
 }
 
