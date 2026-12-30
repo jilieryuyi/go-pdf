@@ -1,9 +1,16 @@
+### 690. Audit resolver cache object graph retention and estimate consistency
+
+- Review retained object graph shapes (arrays, dictionaries, names, strings, and streams) against the cache size estimator, including backing-array capacity and nested values.
+- Check whether parser-produced objects can contain cycles or shared subgraphs that make accounting recurse indefinitely or materially undercount retained memory.
+- Add a focused regression or fix only if a concrete reachable graph/accounting defect is demonstrated.
+- Status: pending source and parser-model review.
+
 ### 689. Audit cache entry ownership across replacement, cancellation, and concurrent publication
 
 - Trace per-reference in-flight ownership when cache entries already exist, reservations fail, callers cancel, and Close races with publication.
 - Verify replacement/eviction cannot orphan or double-release parent cache reservations and cache byte counters remain synchronized with LRU membership.
 - Add a focused regression or fix only for a demonstrated ownership or accounting defect.
-- Status: pending source review and user-provided test-log evidence.
+- Status: completed against current `main`. Traced the per-reference cache-hit fast path, single in-flight producer publication, parent reservation success/rejection/error-with-release, cancellation before and during external reservation, Close races, LRU eviction, and callback re-entry. Confirmed a cache hit bypasses reservation; only the registered in-flight producer can publish a missing reference; competing publication rechecks the cache under `r.mu`; detached leases are released outside the lock; and Close atomically detaches the cache and zeroes accounting before callbacks. Existing focused regressions cover reservation failure/panic, close-before-publication, concurrent eviction-vs-Close, and release-once behavior. No orphaned or double-released cache lease was found, and no redundant test or code change was added.
 
 ### 688. Audit resolver resource-accounting boundaries and overflow handling
 
