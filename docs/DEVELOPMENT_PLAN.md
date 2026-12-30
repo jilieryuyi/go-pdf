@@ -3,7 +3,14 @@
 - Add sub-benchmarks for draining 16, 256, and the maximum 1,024 queued waiters by canceling in FIFO head order.
 - Exclude queue construction and goroutine admission from the timed region; measure cancellation/removal and waiter completion.
 - Use the benchmark as a baseline before changing the queue representation or cancellation algorithm.
-- Status: benchmark committed to main; awaiting local benchmark output.
+- Status: verified by the user's root `debug.log` on main: the 16-, 256-, and 1,024-waiter head-cancellation benchmarks completed (34.2 µs, 522.1 µs, and 2.112 ms respectively); the focused `TestSourceReadBudget` suite and its Race run, `go test ./... -count=1 -timeout=300s`, and `go vet ./...` all exited 0. No queue representation change is justified by this baseline alone.
+
+### 779. Benchmark source-read FIFO cancellation at head, middle, and tail positions
+
+- Extend the cancellation-churn benchmark to measure repeated removal from the head, middle, and tail of full queues at 16, 256, and 1,024 waiters.
+- Precompute each cancellation order before timing so the measured interval covers queue cancellation/removal and waiter completion, not benchmark bookkeeping.
+- Compare scan and compaction costs across positions before considering a queue representation change.
+- Status: benchmark committed to main; awaiting user benchmark and focused Race results.
 
 ### 777. Stress FIFO head cancellation across a full source-read waiter queue
 
