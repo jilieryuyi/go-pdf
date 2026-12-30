@@ -1694,6 +1694,57 @@ func TestParseHybridXRefAcceptsClassicTableSelfEntry(t *testing.T) {
 	}
 }
 
+func TestParseHybridXRefClassicSelfEntryTakesPrecedenceOverSupplement(t *testing.T) {
+	tests := []struct {
+		name      string
+		offset    func(int) int
+		wantError string
+	}{
+		{
+			name: "mismatched classic entry masks valid supplement",
+			offset: func(supplementOffset int) int {
+				return supplementOffset + 1
+			},
+			wantError: "has no matching in-use cross-reference entry",
+		},
+		{
+			name: "out-of-file classic entry is not repaired by supplement",
+			offset: func(supplementOffset int) int {
+				return supplementOffset + 10000
+			},
+			wantError: "outside file size",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			classicTemplate := "xref\n0 1\n0000000000 65535 f\n3 1\n0000000000 00000 n\n"
+			placeholder := "trailer << /Size 4 /XRefStm 0000000000 >>\n"
+			supplementOffset := len(classicTemplate) + len(placeholder)
+			classic := fmt.Sprintf("xref\n0 1\n0000000000 65535 f\n3 1\n%010d 00000 n\n", tc.offset(supplementOffset))
+			trailer := fmt.Sprintf("trailer << /Size 4 /XRefStm %010d >>\n", supplementOffset)
+			data := append([]byte(classic), []byte(trailer)...)
+
+			// The supplement provides a valid self-entry for object 3, but
+			// the classic table's duplicate remains authoritative.
+			records := []byte{
+				2, 0, 0, 0, 1, 0, 0,
+				1, byte(supplementOffset >> 24), byte(supplementOffset >> 16),
+				byte(supplementOffset >> 8), byte(supplementOffset), 0, 0,
+			}
+			stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /Index [2 2] /W [1 4 2] /Length %d >>\nstream\n", len(records))
+			data = append(data, []byte(stream)...)
+			data = append(data, records...)
+			data = append(data, []byte("\nendstream\nendobj\n")...)
+
+			_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("ParseXRefAt() error = %v, want %q", err, tc.wantError)
+			}
+		})
+	}
+}
+
 func TestParseHybridXRefRejectsMismatchedSupplementSelfEntry(t *testing.T) {
 	tests := []struct {
 		name        string
