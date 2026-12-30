@@ -6,42 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d1279dc..cf47f29  main       -> origin/main
-Updating d1279dc..cf47f29
+   592835b..9494bf4  main       -> origin/main
+Updating 592835b..9494bf4
 Fast-forward
  docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
- limits.go                |  3 ++-
- limits_test.go           | 51 ++++++++++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 62 insertions(+), 2 deletions(-)
+ form_tree_test.go        | 25 +++++++++++++++++++++++++
+ form_xobject.go          | 11 ++++++-----
+ 3 files changed, 40 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.892s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestParsePageFormXObjectReleasesDecodedBufferLeaseAfterParsing$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.501s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetReserveLeaseReleasesTransientReadAndDecodeBytes$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.055s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestParsePageFormXObjectReleasesDecodedBufferLeaseAfterParsing$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.254s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetReserveLeaseReleasesTransientReadAndDecodeBytes$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.358s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudget' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.716s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(Test.*Form|TestBudget)' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.094s
 
 ===== exit 0 =====
