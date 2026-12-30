@@ -6,27 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d881015e..0ff05d41  main       -> origin/main
-Updating d881015e..0ff05d41
+   3736eac4..6ac0f2dc  main       -> origin/main
+Updating 3736eac4..6ac0f2dc
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- document_pdf_test.go     | 8 ++++----
- 2 files changed, 5 insertions(+), 5 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go version =====
-go version go1.26.5 windows/amd64
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go env GOOS =====
-windows
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go env GOARCH =====
-amd64
+ docs/DEVELOPMENT_PLAN.md                   | 11 +++++-
+ internal/syntax/reference_resolver.go      | 22 ++++++++---
+ internal/syntax/reference_resolver_test.go | 59 ++++++++++++++++++++++++++++++
+ 3 files changed, 86 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
@@ -35,12 +21,35 @@ amd64
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	3.345s
+ok  	github.com/jilieryuyi/go-pdf	7.166s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.197s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverCopyBudgetUsesExactBackingCapacities$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.927s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReferenceResolver(CopyBudgetUsesExactBackingCapacities|EnforcesAggregateCopyBudget|CountsStreamTokenMetadataCopyBudget)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.590s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.238s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
 
 ===== exit 0 =====
