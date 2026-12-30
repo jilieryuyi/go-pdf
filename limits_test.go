@@ -480,6 +480,103 @@ func TestBudgetAcquireTaskFIFOHeadIndexCompactsWithoutReordering(t *testing.T) {
 	}
 }
 
+func TestBudgetAcquireTaskFIFOHeadIndexCancelAndRefill(t *testing.T) {
+	const initialWaiters = 8
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire held slot: %v", err)
+	}
+
+	type result struct {
+		index   int
+		release func()
+		err     error
+	}
+	results := make(chan result, initialWaiters+1)
+	contexts := make([]context.Context, initialWaiters+1)
+	cancels := make([]context.CancelFunc, initialWaiters+1)
+	startWaiter := func(index int) {
+		contexts[index], cancels[index] = context.WithCancel(context.Background())
+		go func(ctx context.Context) {
+			release, err := budget.AcquireTask(ctx)
+			results <- result{index: index, release: release, err: err}
+		}(contexts[index])
+		deadline := time.After(2 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			queueLen := len(budget.taskQueue) - budget.taskQueueHead
+			budget.taskMu.Unlock()
+			if queued == index+1 && queueLen == index+1 {
+				break
+			}
+			select {
+			case <-deadline:
+				t.Fatalf("waiter %d did not queue: count=%d len=%d", index, queued, queueLen)
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}
+	for i := 0; i < initialWaiters; i++ {
+		startWaiter(i)
+	}
+
+	heldRelease()
+	var first result
+	select {
+	case first = <-results:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first waiter was not granted")
+	}
+	if first.index != 0 || first.err != nil || first.release == nil {
+		t.Fatalf("first grant = {index:%d err:%v}, want waiter 0", first.index, first.err)
+	}
+
+	cancels[3]()
+	select {
+	case canceled := <-results:
+		if canceled.index != 3 || !errors.Is(canceled.err, context.Canceled) {
+			t.Fatalf("canceled waiter = {index:%d err:%v}, want waiter 3 canceled", canceled.index, canceled.err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled waiter 3 did not return")
+	}
+
+	startWaiter(initialWaiters)
+	first.release()
+	want := []int{1, 2, 4, 5, 6, 7, 8}
+	for _, expected := range want {
+		select {
+		case got := <-results:
+			if got.index != expected || got.err != nil || got.release == nil {
+				if got.release != nil {
+					got.release()
+				}
+				t.Fatalf("admitted waiter = {index:%d err:%v}, want waiter %d", got.index, got.err, expected)
+			}
+			got.release()
+		case <-time.After(2 * time.Second):
+			t.Fatalf("waiter %d was not admitted", expected)
+		}
+	}
+
+	for _, cancel := range cancels {
+		if cancel != nil {
+			cancel()
+		}
+	}
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	queueCap := cap(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 || queueCap != 0 || active != 0 {
+		t.Fatalf("queue did not drain after cancel/refill: queued=%d len=%d cap=%d active=%d", queued, queueLen, queueCap, active)
+	}
+}
+
 func TestBudgetAcquireTaskQueuedCancellationRacesWithReleaseDrainQueue(t *testing.T) {
 	const waiters = 24
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
