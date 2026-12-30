@@ -175,6 +175,35 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	}
 }
 
+
+func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uint16, error) {
+	lexer := NewLexer(data, opts.Lexer)
+	objectToken, err := lexer.Next()
+	if err != nil {
+		return 0, 0, err
+	}
+	objectNumber, err := parseXRefUint32Token(objectToken)
+	if err != nil {
+		return 0, 0, fmt.Errorf("invalid XRef stream object number: %w", err)
+	}
+	generationToken, err := lexer.Next()
+	if err != nil {
+		return 0, 0, err
+	}
+	generation, err := parseXRefUint32Token(generationToken)
+	if err != nil || generation > math.MaxUint16 {
+		return 0, 0, fmt.Errorf("invalid XRef stream object generation")
+	}
+	keyword, err := lexer.Next()
+	if err != nil {
+		return 0, 0, err
+	}
+	if keyword.Kind != TokenKeyword || string(keyword.Raw) != "obj" {
+		return 0, 0, fmt.Errorf("expected obj keyword after XRef stream object header")
+	}
+	return uint32(objectNumber), uint16(generation), nil
+}
+
 // ParseXRefAt reads one bounded classic xref section at an absolute file
 // offset. It never reads the entire remainder of a potentially huge PDF.
 func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, error) {
@@ -260,6 +289,10 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			if err != nil {
 				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
 			}
+			streamObjectNumber, streamGeneration, identityErr := parseXRefStreamObjectIdentity(supplementData[:n], opts.Table.Parser)
+			if identityErr != nil {
+				return XRefTable{}, fmt.Errorf("read hybrid /XRefStm object identity at %d: %w", supplementOffset, identityErr)
+			}
 			if supplement.Offset != 0 {
 				return XRefTable{}, fmt.Errorf("hybrid /XRefStm offset %d does not point to the stream object start (object header is %d bytes later)", supplementOffset, supplement.Offset)
 			}
@@ -297,12 +330,12 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			// hybrid revision that entry may come from either the classic
 			// table or the supplemental stream. Classic-table precedence is
 			// preserved when both sections define the same object number.
-			streamEntry, exists := table.Entries[supplement.xrefStreamObjectNumber]
-			if !supplement.hasXRefStreamObject || !exists ||
+			streamEntry, exists := table.Entries[streamObjectNumber]
+			if !exists ||
 				streamEntry.Kind != XRefInUse ||
 				streamEntry.Offset != supplementOffset ||
-				streamEntry.Generation != supplement.xrefStreamGeneration {
-				return XRefTable{}, fmt.Errorf("hybrid /XRefStm object %d has no matching in-use cross-reference entry", supplement.xrefStreamObjectNumber)
+				streamEntry.Generation != streamGeneration {
+				return XRefTable{}, fmt.Errorf("hybrid /XRefStm object %d has no matching in-use cross-reference entry", streamObjectNumber)
 			}
 		}
 	}
