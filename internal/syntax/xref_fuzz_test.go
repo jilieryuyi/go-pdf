@@ -127,6 +127,20 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 	hybrid = append(hybrid, supplementRecords...)
 	hybrid = append(hybrid, []byte("\nendstream\nendobj\nstartxref\n0\n%%EOF")...)
 
+	hybridLeadingWhitespaceTable := "xref\n0 1\n0000000000 65535 f\n"
+	hybridLeadingWhitespacePlaceholder := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", 0)
+	hybridLeadingWhitespaceOffset := len(hybridLeadingWhitespaceTable) + len(hybridLeadingWhitespacePlaceholder)
+	hybridLeadingWhitespaceTrailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", hybridLeadingWhitespaceOffset)
+	hybridLeadingWhitespace := []byte(hybridLeadingWhitespaceTable + hybridLeadingWhitespaceTrailer + " \n")
+	hybridLeadingWhitespaceRecords := []byte{1, 0, 0, 0, 0, 0, 0}
+	hybridLeadingWhitespaceStream := fmt.Sprintf(
+		"1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n",
+		len(hybridLeadingWhitespaceRecords),
+	)
+	hybridLeadingWhitespace = append(hybridLeadingWhitespace, []byte(hybridLeadingWhitespaceStream)...)
+	hybridLeadingWhitespace = append(hybridLeadingWhitespace, hybridLeadingWhitespaceRecords...)
+	hybridLeadingWhitespace = append(hybridLeadingWhitespace, []byte("\nendstream\nendobj\nstartxref\n0\n%%EOF")...)
+
 	hybridRevision, hybridObjectOffset, hybridRevisionXRefOffset := hybridRevisionFixture(false)
 	hybridTableOverride, _, hybridTableXRefOffset := hybridRevisionFixture(true)
 
@@ -144,6 +158,7 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 		{name: "older revision exceeds newer Size", data: shrinkingSize, wantErrorContains: "older xref revision /Size 3 exceeds newer revision /Size 2"},
 		{name: "classic startxref points to leading whitespace", data: classicLeadingWhitespace, wantErrorContains: "does not point to the section start"},
 		{name: "XRef stream startxref points to leading whitespace", data: streamLeadingWhitespace, wantErrorContains: "does not point to the section start"},
+		{name: "hybrid XRefStm points to leading whitespace", data: hybridLeadingWhitespace, wantErrorContains: "hybrid /XRefStm offset"},
 		{name: "missing startxref marker", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>"), wantErrorContains: "startxref not found"},
 		{name: "self-referential Prev", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "xref /Prev cycle"},
 		{name: "forward Prev offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 1 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "must be earlier than current xref offset"},
