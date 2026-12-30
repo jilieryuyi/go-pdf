@@ -43824,4 +43824,14 @@ and accepted values on LZW streams.
 - Close the resolver during the handoff and verify the canceled waiter returns its own context error without retrying.
 - Verify the still-active admitted waiter can retry and complete, without duplicate concurrent ownership or stale in-flight entries.
 - Assert source-read counts, empty post-Close cache, and complete in-flight cleanup.
-- Status: two-waiter regression committed directly to main, including once-only cleanup for the blocked producer; focused, Race, and package verification pending user-provided debug*.log.
+- Status: verified by the user-provided root debug.log after syncing through `63c1e7e`: focused regression passed (4.174s), focused Race regression passed (8.076s), cancellation/Close regression group passed (0.265s), full `internal/syntax` package passed (0.503s), and `go vet ./...` passed.
+
+
+### 593. Keep independent decoded object-stream waiters isolated across Close
+
+- Start a decoded object-stream producer blocked on the aggregate decoded-byte budget and admit two waiters with independent contexts.
+- Cancel the producer and pause both waiters at their post-completion context checks.
+- Close the resolver, cancel only one waiter, and verify it returns its own context error without retrying.
+- Verify the still-active admitted waiter waits for all old-call leases to drain, retries under its own context after Close, and obtains the decoded payload.
+- Assert the decoded budget and in-flight decoded-stream map are fully released after completion.
+- Status: deterministic regression committed directly to main; focused, Race, and package verification pending user-provided debug*.log.
