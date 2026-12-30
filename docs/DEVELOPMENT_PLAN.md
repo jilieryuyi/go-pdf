@@ -43794,4 +43794,5 @@ and accepted values on LZW streams.
 - Preserve the caller's own context and admitted-operation semantics across retries, including nested object-stream resolution.
 - Add a deterministic two-handoff regression: cancel the initial producer, let an active waiter become the next producer, cancel it while a third caller waits, and require the third caller to resolve successfully.
 - Assert exactly three ReaderAt calls, one cached object, and no stale in-flight entry.
-- Status: iterative retry and regression committed directly to main; focused, package-wide, Race, and vet verification pending user-provided debug*.log.
+- The test waits for each waiter to complete the in-flight lookup while holding the resolver mutex before canceling the current producer, making both handoffs deterministic.
+- Status: iterative retry and synchronized regression committed directly to main; focused, package-wide, Race, and vet verification pending user-provided debug*.log.
