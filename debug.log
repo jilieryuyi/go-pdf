@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   acf992b4..274abef5  main       -> origin/main
-Updating acf992b4..274abef5
+   445e6d07..cf131d02  main       -> origin/main
+Updating 445e6d07..cf131d02
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  7 +++
- internal/syntax/resolver_test.go | 92 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 99 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |  11 +++-
+ internal/syntax/resolver_test.go | 135 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 145 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	6.438s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.827s
 
 ===== exit 0 =====
 
@@ -30,12 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	6.438s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetArbitraryCancellationPreservesFullQueueOrder$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.439s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetArbitraryCancellationThenGrantsPreserveFIFO$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.444s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetArbitraryCancellationPreservesFullQueueOrder$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.039s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetArbitraryCancellationThenGrantsPreserveFIFO$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.028s
 
 ===== exit 0 =====
