@@ -667,6 +667,136 @@ func TestObjectResolverReservationPanicWakesSharedCompressedMemberWaiter(t *test
 	}
 }
 
+
+func TestObjectResolverSharedReleasePanicDoesNotBlockSiblingMember(t *testing.T) {
+	data, startXRef := xrefSharedObjectStreamMembersFixture(5)
+	xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain() error = %v", err)
+	}
+
+	reservationEntered := make(chan struct{})
+	allowReservation := make(chan struct{})
+	var callbackMu sync.Mutex
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-allowReservation
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+				panic("shared decoded release panic")
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+
+	type resolveResult struct {
+		object      IndirectObject
+		err         error
+		panicValue  any
+		objectNumber uint32
+	}
+	results := make(chan resolveResult, 2)
+	for _, objectNumber := range []uint32{5, 6} {
+		go func(objectNumber uint32) {
+			result := resolveResult{objectNumber: objectNumber}
+			defer func() {
+				result.panicValue = recover()
+				results <- result
+			}()
+			result.object, result.err = resolver.Resolve(Reference{ObjectNumber: objectNumber, Generation: 0})
+		}(objectNumber)
+	}
+
+	select {
+	case <-reservationEntered:
+	case <-time.After(time.Second):
+		t.Fatal("first compressed member did not enter decoded-byte reservation")
+	}
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[Reference{ObjectNumber: 10, Generation: 0}]
+		joined := call != nil && call.refs == 2
+		resolver.mu.Unlock()
+		if joined {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("second compressed member did not join the shared decoded payload")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	close(allowReservation)
+
+	gotResults := make(map[uint32]resolveResult, 2)
+	for range 2 {
+		select {
+		case result := <-results:
+			gotResults[result.objectNumber] = result
+		case <-time.After(time.Second):
+			t.Fatal("shared object-stream members did not finish after release panic")
+		}
+	}
+	panicCount := 0
+	successCount := 0
+	for objectNumber, result := range gotResults {
+		if result.panicValue != nil {
+			panicCount++
+			if result.panicValue != "shared decoded release panic" {
+				t.Errorf("object %d panic = %v, want shared decoded release panic", objectNumber, result.panicValue)
+			}
+			continue
+		}
+		if result.err != nil {
+			t.Errorf("object %d error = %v, want successful sibling resolution", objectNumber, result.err)
+			continue
+		}
+		want := Number(42)
+		if objectNumber == 6 {
+			want = 84
+		}
+		if result.object.Value != want {
+			t.Errorf("object %d value = %#v, want %d", objectNumber, result.object.Value, want)
+			continue
+		}
+		successCount++
+	}
+	if panicCount != 1 || successCount != 1 {
+		t.Fatalf("member outcomes = (%d panics, %d successes), want (1, 1)", panicCount, successCount)
+	}
+
+	callbackMu.Lock()
+	gotReleaseCalls := releaseCalls
+	callbackMu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("decoded-byte release callback calls = %d, want 1", gotReleaseCalls)
+	}
+	resolver.mu.Lock()
+	remainingDecoded := len(resolver.decodedObjectStreams)
+	remainingResolutions := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if remainingDecoded != 0 {
+		t.Fatalf("decoded object-stream calls after release panic = %d, want 0", remainingDecoded)
+	}
+	if remainingResolutions != 0 {
+		t.Fatalf("object resolution calls after release panic = %d, want 0", remainingResolutions)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded object-stream budget after release panic = %d, want 0", used)
+	}
+}
+
 func xrefObjectStreamRevisionFixture(memberHeader, memberValue string) ([]byte, uint64) {
 	data := []byte("%PDF-1.7\n")
 	oldObjectStreamOffset := len(data)
