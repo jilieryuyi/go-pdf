@@ -336,9 +336,29 @@ func TestObjectResolverReadsCompressedObjects(t *testing.T) {
 
 func TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers(t *testing.T) {
 	data, xref := makeObjectStreamPDF(t, true)
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	reserveEntered := make(chan struct{})
+	allowReserve := make(chan struct{})
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
-		MaxDecodedObjectStreamBytes:           1 << 20,
+		MaxDecodedObjectStreamBytes:          1 << 20,
 		MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
+		ReserveDecodedBytes: func(size int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			if size != 1<<20 {
+				return nil, fmt.Errorf("decoded reservation size = %d, want %d", size, 1<<20)
+			}
+			close(reserveEntered)
+			<-allowReserve
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -370,6 +390,34 @@ func TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers(t *testing.
 			results[index].err = resolveErr
 		}(i)
 	}
+
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		close(allowReserve)
+		wait.Wait()
+		t.Fatal("no caller entered the shared decoded-object-stream reservation")
+	}
+
+	deadline := time.After(time.Second)
+	attached := false
+	for !attached {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[Reference{ObjectNumber: 10}]
+		attached = call != nil && call.refs == 2
+		resolver.mu.Unlock()
+		if attached {
+			break
+		}
+		select {
+		case <-deadline:
+			close(allowReserve)
+			wait.Wait()
+			t.Fatal("the two distinct compressed members did not share one in-flight object-stream decode")
+		case <-time.After(time.Millisecond):
+		}
+	}
+	close(allowReserve)
 	wait.Wait()
 
 	for i, result := range results {
@@ -390,6 +438,25 @@ func TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers(t *testing.
 				t.Fatalf("worker %d resolved object 6 = %#v, want [1 2]", i, result.object.Value)
 			}
 		}
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("decoded reservation callbacks = (%d reserve, %d release), want (1, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded object-stream budget retained %d bytes after all callers completed", remainingBudget)
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("in-flight decoded object-stream calls = %d after all callers completed, want 0", remainingCalls)
 	}
 }
 
