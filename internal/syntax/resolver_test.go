@@ -3729,6 +3729,8 @@ func TestObjectResolverRepeatedProducerCancellationRetriesIteratively(t *testing
 	case <-time.After(2 * time.Second):
 		t.Fatal("second caller did not join the first in-flight resolution")
 	}
+	resolver.mu.Lock()
+	resolver.mu.Unlock()
 
 	cancelFirst()
 	close(allowFirstRead)
@@ -3760,6 +3762,8 @@ func TestObjectResolverRepeatedProducerCancellationRetriesIteratively(t *testing
 	case <-time.After(2 * time.Second):
 		t.Fatal("third caller did not join the second in-flight resolution")
 	}
+	resolver.mu.Lock()
+	resolver.mu.Unlock()
 
 	cancelSecond()
 	close(allowSecondRead)
