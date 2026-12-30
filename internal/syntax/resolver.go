@@ -566,15 +566,24 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		if parseErr == nil {
 			// ValueToken.Raw points into the source read window just like the
 			// stream metadata tokens. Detach it before releasing the read lease.
-			object.ValueToken = cloneToken(object.ValueToken)
-			if stream, ok := object.Value.(Stream); ok {
-				owned := make([]byte, len(stream.Data))
-				copy(owned, stream.Data)
-				stream.Data = owned
-				// Parser token Raw slices otherwise keep the entire source read
-				// window alive after its read lease is released.
-				stream = cloneStreamTokenMetadata(stream)
-				object.Value = stream
+			var cloneErr error
+			object.ValueToken, cloneErr = cloneTokenContext(ctx, object.ValueToken)
+			if cloneErr == nil {
+				if stream, ok := object.Value.(Stream); ok {
+					stream.Data, cloneErr = cloneByteSliceContext(ctx, stream.Data)
+					if cloneErr == nil {
+						// Parser token Raw slices otherwise keep the entire source read
+						// window alive after its read lease is released.
+						stream, cloneErr = cloneStreamTokenMetadataContext(ctx, stream)
+						if cloneErr == nil {
+							object.Value = stream
+						}
+					}
+				}
+			}
+			if cloneErr != nil {
+				releaseRead()
+				return IndirectObject{}, cloneErr
 			}
 		}
 		releaseRead()
@@ -842,10 +851,33 @@ func estimateIndirectObjectSize(object IndirectObject) int64 {
 // Token.Raw and Token.Bytes are slices and may otherwise retain a much larger
 // ReaderAt buffer than the token data itself.
 func cloneStreamTokenMetadata(stream Stream) Stream {
-	stream.IntegerTokens = cloneTokenMap(stream.IntegerTokens)
-	stream.ArrayIntegerTokens = cloneTokenSliceMap(stream.ArrayIntegerTokens)
-	stream.NestedIntegerTokens = cloneTokenMap(stream.NestedIntegerTokens)
-	return stream
+	cloned, err := cloneStreamTokenMetadataContext(context.Background(), stream)
+	if err != nil {
+		panic(err)
+	}
+	return cloned
+}
+
+// cloneStreamTokenMetadataContext detaches parser tokens while observing
+// cancellation between map entries and while copying token byte slices.
+func cloneStreamTokenMetadataContext(ctx context.Context, stream Stream) (Stream, error) {
+	var err error
+	stream.IntegerTokens, err = cloneTokenMapContext(ctx, stream.IntegerTokens)
+	if err != nil {
+		return Stream{}, err
+	}
+	stream.ArrayIntegerTokens, err = cloneTokenSliceMapContext(ctx, stream.ArrayIntegerTokens)
+	if err != nil {
+		return Stream{}, err
+	}
+	stream.NestedIntegerTokens, err = cloneTokenMapContext(ctx, stream.NestedIntegerTokens)
+	if err != nil {
+		return Stream{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return Stream{}, err
+	}
+	return stream, nil
 }
 
 func estimateStreamTokenMetadataSize(stream Stream) int64 {

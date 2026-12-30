@@ -585,6 +585,39 @@ func TestObjectResolverGrowsWindowForLargeObjects(t *testing.T) {
 	}
 }
 
+func TestObjectResolverChecksCancellationDuringStreamTokenMetadataClone(t *testing.T) {
+	tokens := make(map[string]Token, 128)
+	for i := 0; i < 128; i++ {
+		tokens[fmt.Sprintf("Length%d", i)] = Token{Raw: []byte("123"), Bytes: []byte("123")}
+	}
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 5,
+	}
+	_, err := cloneStreamTokenMetadataContext(ctx, Stream{IntegerTokens: tokens})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("stream token metadata clone error = %v, want context.Canceled", err)
+	}
+	if ctx.checks <= ctx.cancelAfter {
+		t.Fatalf("context checks = %d, want cancellation during ObjectResolver metadata clone", ctx.checks)
+	}
+}
+
+func TestObjectResolverChecksCancellationDuringStreamDataClone(t *testing.T) {
+	data := make([]byte, 96<<10)
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 2,
+	}
+	_, err := cloneByteSliceContext(ctx, data)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("stream data clone error = %v, want context.Canceled", err)
+	}
+	if ctx.checks <= ctx.cancelAfter {
+		t.Fatalf("context checks = %d, want cancellation during ObjectResolver stream data clone", ctx.checks)
+	}
+}
+
 func TestObjectResolverProgressiveWindowReleasesEachReadLease(t *testing.T) {
 	payload := bytes.Repeat([]byte("x"), 12<<10)
 	data := append([]byte("5 0 obj ("), payload...)

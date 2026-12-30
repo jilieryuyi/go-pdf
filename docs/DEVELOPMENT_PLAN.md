@@ -44703,6 +44703,14 @@ and accepted values on LZW streams.
 - Add Array and Dictionary regressions that assert an over-budget container is rejected before any child node is visited.
 - Status: verified by `debug.log` at `6d11e71f4a926b12f6924f0035f73dc4abcb8348`: focused node-budget tests, their Race run, and `go test ./internal/syntax -count=1 -timeout=180s` all passed. The root package test and root `go vet` also passed; `go test ./...` and `go vet ./...` are not recorded.
 
+### 739. Observe cancellation while ObjectResolver detaches parsed stream data
+
+- Use the existing chunked context-aware byte-slice clone for Stream.Data instead of an uninterruptible copy.
+- Detach ValueToken and all three Stream token metadata maps with Context-aware clone helpers before releasing the source read-window lease.
+- Preserve legacy non-context helper behavior while ensuring ResolveContext observes cancellation during potentially large detachment work.
+- Add deterministic cancellation regressions for stream-data and stream-token-metadata cloning.
+- Status: implementation, tests, and architecture documentation committed; focused, Race, syntax-package, full-suite, and vet verification pending.
+
 ### 738. Bound Stream token metadata container allocations
 
 - Add an independent aggregate MaxTokenMetadataEntries budget for Stream token-map entries and Token records; do not conflate map/slice metadata allocations with MaxCopiedBytes.
