@@ -317,6 +317,7 @@ func TestDecodeLZWRejectsInvalidParametersAndStreams(t *testing.T) {
 		limit int64
 	}{
 		{"invalid EarlyChange", packPDFLZWCodes([]int{256, 65, 257}, 1), Filter{Name: "LZWDecode", EarlyChange: &invalidEarlyChange}, 16},
+		{"missing initial clear", packPDFLZWCodes([]int{65, 257}, 1), Filter{Name: "LZWDecode"}, 16},
 		{"missing EOD", packPDFLZWCodes([]int{256, 65}, 1), Filter{Name: "LZWDecode"}, 16},
 		{"truncated code", []byte{0xff}, Filter{Name: "LZWDecode"}, 16},
 		{"output budget", packPDFLZWCodes([]int{256, 65, 66, 67, 257}, 1), Filter{Name: "LZWDecode"}, 2},

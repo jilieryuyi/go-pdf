@@ -21,6 +21,7 @@ type lzwReader struct {
 	phraseLen   int
 	phrasePos   int
 	ended       bool
+	sawClear     bool
 }
 
 func newLZWReader(data []byte, earlyChange int) (*lzwReader, error) {
@@ -93,11 +94,19 @@ func (r *lzwReader) nextPhrase() error {
 
 		switch code {
 		case 256: // Clear table.
+			r.sawClear = true
 			r.resetTable()
 			continue
 		case 257: // End of data.
+			if !r.sawClear {
+				return fmt.Errorf("LZW stream must begin with clear-table code")
+			}
 			r.ended = true
 			return io.EOF
+		}
+
+		if !r.sawClear {
+			return fmt.Errorf("LZW stream must begin with clear-table code")
 		}
 
 		if r.previous < 0 {
