@@ -9922,3 +9922,49 @@ func TestSourceReadBudgetMaxInt64Boundary(t *testing.T) {
 		t.Fatalf("used read bytes after second maximum release = %d, want 0", got)
 	}
 }
+
+
+func TestSourceReadBudgetMaxInt64WaitersPreserveFIFO(t *testing.T) {
+	const maxInt64 = int64(^uint64(0) >> 1)
+	budget := newSourceReadBudget(maxInt64)
+	ctx := context.Background()
+
+	if err := budget.acquire(ctx, 1); err != nil {
+		t.Fatalf("acquire initial byte: %v", err)
+	}
+	firstReady := make(chan error, 1)
+	go func() { firstReady <- budget.acquire(ctx, maxInt64-1) }()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	secondReady := make(chan error, 1)
+	go func() { secondReady <- budget.acquire(ctx, 1) }()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+
+	budget.release(1)
+	select {
+	case err := <-firstReady:
+		if err != nil { t.Fatalf("acquire first MaxInt64-sized waiter: %v", err) }
+	case <-time.After(time.Second):
+		t.Fatal("first waiter was not granted after capacity became available")
+	}
+	select {
+	case err := <-secondReady:
+		t.Fatalf("second waiter bypassed the first waiter: %v", err)
+	default:
+	}
+
+	budget.release(maxInt64 - 1)
+	select {
+	case err := <-secondReady:
+		if err != nil { t.Fatalf("acquire second waiter after first released: %v", err) }
+	case <-time.After(time.Second):
+		t.Fatal("second waiter was not granted after first reservation was released")
+	}
+	budget.release(1)
+	if got := budget.used; got != 0 {
+		t.Fatalf("used read bytes after FIFO MaxInt64 waiter releases = %d, want 0", got)
+	}
+	if got := len(budget.waiters); got != 0 {
+		t.Fatalf("queued waiters after FIFO MaxInt64 test = %d, want 0", got)
+	}
+}
