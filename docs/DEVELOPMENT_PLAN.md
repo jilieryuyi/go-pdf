@@ -6,6 +6,14 @@
 - Verify both external release callbacks run exactly once and the replacement lease returns the local decoded-byte budget and in-flight map to zero.
 - Status: verified by the user-provided root `debug.log`: the focused `TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWaiterRetry` passed with `-race` (1.078s), `gofmt -d internal/syntax/resolver_test.go` and `go vet ./...` passed. The preceding log also confirms the reservation-failure retry race test, related cancellation/retry race tests, and the syntax package passed. The focused ordering test asserts the replacement reservation cannot begin before the canceled producer's external release callback completes. Repeated stress execution remains recommended to exercise both waiter/producer release scheduling orders.
 
+
+### 613. Verify external decoded reservation cleanup when producer and waiter both cancel
+
+- Block the external decoded-byte reservation callback after a producer and waiter have joined the same in-flight object-stream call.
+- Cancel both contexts while the external callback is blocked, then allow it to return its release callback.
+- Verify both callers report `context.Canceled`, the external reservation is acquired and released exactly once, and the in-flight entry and local decoded-byte budget return to zero.
+- Status: deterministic regression committed directly to main; focused race verification pending the next user-provided root debug log.
+
 ### 611. Verify shared decoded reservation failure wakes waiters and permits retry
 
 - Block the first external decoded-byte reservation callback while a producer and waiter share the same in-flight object-stream call.
