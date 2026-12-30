@@ -1,9 +1,16 @@
+### 662. Reject invalid ReaderAt counts while traversing /Prev revisions
+
+- Build a two-revision classic XRef chain whose newest section reads normally and whose older section returns an invalid ReaderAt count.
+- Exercise both negative counts and counts larger than the supplied buffer at the exact older-revision offset.
+- Require ParseXRefChain to return the shared invalid-count diagnostic without slicing, indexing, or panicking on the malformed count.
+- Status: regression added to `internal/syntax/xref_file_test.go`; focused, Race, syntax package, vet, and formatting verification pending fresh root `debug*.log` evidence.
+
 ### 661. Reject invalid ReaderAt counts during hybrid XRef supplement reads
 
 - Exercise negative and oversized ReaderAt counts at the exact `/XRefStm` supplement offset, after the classic section has been read successfully.
 - Require the shared ReaderAt guard to reject malformed counts before supplemental stream slicing or decoding.
 - Preserve the valid hybrid fixture, including the required XRef stream self-entry.
-- Status: regression added to `internal/syntax/xref_file_test.go`; local focused, package, Race, vet, and formatting verification pending. The current execution container has Go 1.23.2 while the repository requires Go 1.26, and cannot resolve GitHub for a local checkout.
+- Status: verified by the user-provided root `debug.log`: the focused regression passed, its dedicated Race run passed, the complete `internal/syntax` package passed both normal and uncached runs, and `go vet ./...` passed (all exit 0). The log does not contain a fresh gofmt result.
 
 ### 660. Preserve cancellation precedence over invalid Reader counts
 

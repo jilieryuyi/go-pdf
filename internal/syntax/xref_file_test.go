@@ -104,6 +104,40 @@ func TestParseHybridXRefRejectsInvalidSupplementReaderCounts(t *testing.T) {
 	}
 }
 
+func TestParseXRefChainRejectsInvalidPrevReaderCounts(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		oversized bool
+	}{
+		{name: "negative count"},
+		{name: "count exceeds buffer", oversized: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prefix := []byte("%PDF-1.7\\n")
+			previousOffset := len(prefix)
+			previous := "xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n"
+			data := append(prefix, []byte(previous)...)
+
+			currentOffset := len(data)
+			current := fmt.Sprintf(
+				"xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 /Prev %d >>\\n",
+				previousOffset,
+			)
+			data = append(data, []byte(current)...)
+
+			reader := invalidXRefReadAtOffset{
+				data:      data,
+				offset:    int64(previousOffset),
+				oversized: tc.oversized,
+			}
+			_, err := ParseXRefChain(reader, int64(len(data)), uint64(currentOffset), XRefFileOptions{})
+			if err == nil || !strings.Contains(err.Error(), "invalid PDF ReaderAt read count") {
+				t.Fatalf("ParseXRefChain() error = %v, want invalid previous-revision ReaderAt count rejection", err)
+			}
+		})
+	}
+}
+
 func TestLocateStartXRef(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	xrefOffset := len(prefix)
