@@ -273,9 +273,9 @@ func parseObjectStreamPDFStreamFixtureWithLength(encoded []byte, mode uint8, len
 	src = append(src, dictionary...)
 	src = append(src, []byte(" /Length ")...)
 	src = append(src, lengthToken...)
-	src = append(src, []byte(" >>\\nstream\\n")...)
+	src = append(src, []byte(" >>\nstream\n")...)
 	src = append(src, encoded...)
-	src = append(src, []byte("\\nendstream\\nendobj")...)
+	src = append(src, []byte("\nendstream\nendobj")...)
 
 	object, err := ParseIndirectObject(src, ParserOptions{})
 	if err != nil {
@@ -290,7 +290,6 @@ func parseObjectStreamPDFStreamFixtureWithLength(encoded []byte, mode uint8, len
 		MaxDecodedBytes: maxBytes,
 	})
 }
-
 
 // FuzzParseObjectStreamPDFStreamLength varies the original PDF /Length token
 // independently from the stream bytes. This reaches exact integer validation
@@ -322,9 +321,9 @@ func FuzzParseObjectStreamPDFStreamLength(f *testing.F) {
 func TestParseObjectStreamPDFStreamLengthFuzzSeeds(t *testing.T) {
 	plain := []byte("5 0 42")
 	tests := []struct {
-		name       string
-		length     []byte
-		wantError  string
+		name      string
+		length    []byte
+		wantError string
 	}{
 		{name: "exact length", length: []byte("6")},
 		{name: "explicit positive sign", length: []byte("+6")},
