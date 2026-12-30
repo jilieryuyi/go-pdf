@@ -1,9 +1,17 @@
+### 674. Verify concurrent Resolver Close does not wait for a cache release callback
+
+- Cache an object with an external parent-budget lease whose release callback blocks.
+- Start the first Close and wait until its callback is blocked, then invoke Close concurrently a second time.
+- Require the second Close to return without waiting for the external callback, while cache accounting is already empty and the callback has run exactly once.
+- Unblock the callback and verify the first Close completes and the lease is not released again.
+- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 673. Cover reentrant Resolver Close from a cached-object release callback
 
 - Cache an object with a parent cache-budget lease whose release callback calls Resolver.Close again.
 - Require the outer Close to finish without deadlock, the nested Close to return successfully, and the lease callback to execute exactly once.
 - Verify cache accounting remains empty after the reentrant and repeated Close calls.
-- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by root `debug.log`: focused test passed (0.051s), Race passed (7.527s), uncached syntax package passed (0.529s), full `go test ./... -timeout=300s`, `go vet ./...`, and gofmt checks passed.
 
 ### 672. Preserve admitted source-read leases across Close during external reservation
 
