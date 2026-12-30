@@ -594,7 +594,7 @@ func TestObjectResolverChecksCancellationDuringStreamTokenMetadataClone(t *testi
 		Context:     context.Background(),
 		cancelAfter: 5,
 	}
-	_, err := cloneStreamTokenMetadataContext(ctx, Stream{IntegerTokens: tokens})
+	_, err := cloneStreamForReadWindowContext(ctx, Stream{IntegerTokens: tokens})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("stream token metadata clone error = %v, want context.Canceled", err)
 	}
@@ -609,7 +609,7 @@ func TestObjectResolverChecksCancellationDuringStreamDataClone(t *testing.T) {
 		Context:     context.Background(),
 		cancelAfter: 2,
 	}
-	_, err := cloneByteSliceContext(ctx, data)
+	_, err := cloneStreamForReadWindowContext(ctx, Stream{Data: data})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("stream data clone error = %v, want context.Canceled", err)
 	}

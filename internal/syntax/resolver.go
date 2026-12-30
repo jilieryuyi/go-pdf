@@ -570,14 +570,11 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			object.ValueToken, cloneErr = cloneTokenContext(ctx, object.ValueToken)
 			if cloneErr == nil {
 				if stream, ok := object.Value.(Stream); ok {
-					stream.Data, cloneErr = cloneByteSliceContext(ctx, stream.Data)
+					// Parser token Raw slices otherwise keep the entire source read
+					// window alive after its read lease is released.
+					stream, cloneErr = cloneStreamForReadWindowContext(ctx, stream)
 					if cloneErr == nil {
-						// Parser token Raw slices otherwise keep the entire source read
-						// window alive after its read lease is released.
-						stream, cloneErr = cloneStreamTokenMetadataContext(ctx, stream)
-						if cloneErr == nil {
-							object.Value = stream
-						}
+						object.Value = stream
 					}
 				}
 			}
@@ -856,6 +853,17 @@ func cloneStreamTokenMetadata(stream Stream) Stream {
 		panic(err)
 	}
 	return cloned
+}
+
+// cloneStreamForReadWindowContext detaches all Stream slices that refer to
+// the parser's transient ReaderAt window before its read lease is released.
+func cloneStreamForReadWindowContext(ctx context.Context, stream Stream) (Stream, error) {
+	var err error
+	stream.Data, err = cloneByteSliceContext(ctx, stream.Data)
+	if err != nil {
+		return Stream{}, err
+	}
+	return cloneStreamTokenMetadataContext(ctx, stream)
 }
 
 // cloneStreamTokenMetadataContext detaches parser tokens while observing
