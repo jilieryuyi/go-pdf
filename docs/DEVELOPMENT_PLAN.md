@@ -1,8 +1,14 @@
+### 760. Drain a fully populated task queue under cancellation/release races
+
+- Ensure 24 callers are actually present in the FIFO queue before racing cancellation of every waiter against release of the held slot.
+- Verify all callers return, both queue representations drain to zero, and no active task slot leaks regardless of whether cancellation or slot grant wins.
+- Status: regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+
 ### 759. Exercise the real bounded task waiter queue at capacity
 
 - Replace the synthetic queue-counter setup with 1,024 actual blocked acquisitions and verify both the waiter counter and backing FIFO slice reach the configured hard limit.
 - Verify the next acquisition is rejected without changing active or queued accounting, pre-canceled contexts retain cancellation precedence, and canceling all queued callers drains both queue representations to zero.
-- Status: regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+- Status: verified by the user-provided root `debug.log` at commit `cebbd4d72c2827ea07d56acc0e9f715435a227bf`: the real 1,024-waiter capacity regression passed, all task-acquisition Race tests passed, uncached all-package tests passed, and `go vet ./...` passed.
 
 ### 758. Preserve FIFO order when a queued task waiter is canceled
 
