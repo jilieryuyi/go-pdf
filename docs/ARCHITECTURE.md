@@ -3172,3 +3172,15 @@ After parsing an indirect object, ObjectResolver detaches the top-level token an
 ### Compressed object member storage independence
 
 `parseObjectStreamDecodedContext` parses only the selected member while the shared decoded object-stream lease is held. The Parser copies decoded Name and String bytes into their returned object values; it does not publish Lexer token slices. Consequently, releasing the decoded-stream lease after member parsing does not leave the cached compressed object retaining the entire decoded object-stream buffer. A regression mutates the decoded source after parsing and checks that returned Name/String values remain unchanged.
+
+
+### Object-stream header-index memory budget
+
+The resolver accounts parsed /ObjStm header indexes separately from decoded payloads.
+Before allocating the two retained uint32 index slices and the temporary duplicate-number
+set, it reserves a conservative 32 bytes per declared member from
+`MaxConcurrentObjectStreamHeaderBytes`. The same reservation is connected to the
+parent decoded-byte budget when `ReserveDecodedBytes` is configured, and is returned
+when the final decoded-stream lease is released. An index that cannot fit the aggregate
+budget is rejected before header-index allocation. The default aggregate header-index
+budget is 64 MiB and its hard ceiling is 1 GiB.

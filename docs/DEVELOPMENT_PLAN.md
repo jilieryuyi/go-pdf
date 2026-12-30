@@ -44725,3 +44725,12 @@ and accepted values on LZW streams.
 - Count empty ArrayIntegerTokens map entries even when their Token slices contain no records.
 - Add per-stream and aggregate regressions for rejection before metadata cloning and acceptance at the exact boundary, including nested dictionary token metadata.
 - Status: verified by user-provided root `debug.log` at log commit `a9c1e69038421f10b1f9de8f715b21e9c89392ca`, which pulled implementation through `17639ee110dd58a1a7fd2335d416f06e3cecebfd`; focused metadata-budget tests, their Race run, `go test ./internal/syntax -count=1 -timeout=180s`, `go test ./... -timeout=300s`, and `go vet ./...` all passed. Nested-map exact-boundary coverage is added in follow-up commit `test: cover nested token metadata entry budgets`.
+
+
+### 741. Bound shared Object Stream header-index memory
+
+- Reserve a conservative per-member header-index working-set allowance before allocating the parsed number/offset slices and duplicate-number set.
+- Bound aggregate live header-index reservations independently from decoded payload reservations; connect header-index reservations to the optional parent decoded-byte budget.
+- Release both internal and parent reservations with the final decoded-object-stream lease, including parse failures, cancellation, and callback panic paths.
+- Add regressions for parent-budget release and rejection before index allocation when the aggregate header-index budget is too small.
+- Status: implementation and focused regressions committed; awaiting user-provided debug.log verification. The reservation uses 32 bytes per declared member to cover the two uint32 arrays plus conservative map/growth overhead. The default aggregate index budget is 64 MiB, with a 1 GiB hard ceiling.

@@ -1108,6 +1108,10 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 			} else {
 				reservation = int64(n) * 32
 				err = r.objectStreamHeaderBudget.acquire(ctx, reservation)
+				if err != nil {
+					// A failed or canceled acquire never owns this reservation.
+					reservation = 0
+				}
 			}
 		}
 		if err == nil && r.opts.ReserveDecodedBytes != nil {
