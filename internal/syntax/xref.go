@@ -34,7 +34,6 @@ type XRefTable struct {
 	TrailerIntegerTokens map[string]Token
 	Offset               int
 	TrailerOffset        int
-
 }
 
 type XRefOptions struct {
