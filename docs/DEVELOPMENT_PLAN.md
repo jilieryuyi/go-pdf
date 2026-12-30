@@ -43892,7 +43892,7 @@ and accepted values on LZW streams.
 - Require the effective type-1 XRef entry for the stream object to match its absolute file offset and generation.
 - Reuse the same self-entry predicate for hybrid `/XRefStm` validation so standalone and supplemental streams enforce identical identity rules.
 - Add file-level regressions for a missing self-entry, an incorrect offset, a generation mismatch, and free or compressed self-entries; retain the existing valid standalone and hybrid fixtures.
-- Status: implementation and regression tests committed directly to `main` in commits `19846311258aaa7d3761824d55ad50122362995d`, `f0c7b058c1fcec653861254cf58f4f92828d90e8`, `4e53791faca0dc1d972f1ea38551d2b71b04bc57`, and `0acd26c15aa2eeb8e9a1e6f78f1b5db7d002e41c`. Local execution of the new tests, formatting, package tests, Race tests, and vet remains pending. The supplied pre-change `debug.log` records `go test ./... -timeout=300s` and `go vet ./...` passing before this change; it does not validate this implementation.
+- Status: verified by the user-provided root `debug.log` after syncing through `6520d46935e1300402297e31427a9882e7b99523`: focused XRef stream regressions passed (3.611s), the same focused Race run passed (7.567s), the complete `internal/syntax` package passed (0.493s), `go vet ./...` passed, and `go test ./... -timeout=300s` passed.
 
 
 ### 636. Correct XRef stream self-entry fixture offsets and preserve offset diagnostics
@@ -43900,4 +43900,12 @@ and accepted values on LZW streams.
 - Correct the incremental-revision XRef stream fixture so object 11's type-1 self-entry points to the beginning of the indirect object header, not the later stream payload.
 - Keep the strict standalone and hybrid XRef stream self-entry checks; do not weaken identity, generation, or absolute-offset matching to accommodate malformed fixtures.
 - Validate active XRef entry file offsets before standalone stream self-entry matching so an out-of-file self-entry retains the specific offset diagnostic.
-- Status: production ordering and the six affected incremental-revision fixtures were corrected and committed directly to main. User execution of focused, Race, package-wide, formatting, and vet checks is pending the next root debug*.log; no post-fix test pass is claimed.
+- Status: verified by the user-provided root `debug.log` after syncing through `6520d46935e1300402297e31427a9882e7b99523`: focused XRef stream and incremental-revision regressions passed (3.611s), the same focused Race run passed (7.567s), the complete `internal/syntax` package passed (0.493s), `go vet ./...` passed, and `go test ./... -timeout=300s` passed. The logged `gofmt -d` found one alignment difference in a nearby test struct; this is corrected in the follow-up formatting cleanup.
+
+
+### 637. Validate effective hybrid XRef entries before supplemental self-reference checks
+
+- Validate the merged classic/supplemental entry map before checking the supplemental XRef stream's self-entry, so malformed effective in-use offsets retain the specific out-of-file diagnostic.
+- Preserve classic-table precedence: an invalid supplemental duplicate must not override or invalidate a valid classic entry for the same object number.
+- Add regressions for an out-of-file supplemental self-entry and for an invalid duplicate masked by the classic table's valid self-entry.
+- Status: implementation and regressions committed directly to `main`; focused, Race, package-wide, formatting, and vet verification is pending the next user-provided root `debug*.log`.
