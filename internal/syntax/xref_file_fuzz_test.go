@@ -3,6 +3,7 @@ package syntax
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"sort"
 	"testing"
 )
@@ -44,6 +45,43 @@ func FuzzParseXRefChain(f *testing.F) {
 }
 
 
+
+func xrefHybridSharedObjectStreamFixture() []byte {
+	data := []byte("%PDF-1.7\n")
+	objectStreamOffset := len(data)
+	members := []byte("5 0 6 3 42 84")
+	objectStreamHeader := fmt.Sprintf(
+		"10 0 obj\n<< /Type /ObjStm /N 2 /First 8 /Length %d >>\nstream\n",
+		len(members),
+	)
+	data = append(data, []byte(objectStreamHeader)...)
+	data = append(data, members...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	classicXRefOffset := len(data)
+	classicTable := "xref\n0 1\n0000000000 65535 f\n"
+	placeholderTrailer := fmt.Sprintf("trailer << /Size 12 /XRefStm %010d >>\n", 0)
+	supplementOffset := classicXRefOffset + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer << /Size 12 /XRefStm %010d >>\n", supplementOffset)
+	data = append(data, []byte(classicTable+trailer)...)
+
+	records := []byte{
+		2, 0, 0, 0, 10, 0, 0, // object 5: object stream 10, member index 0
+		2, 0, 0, 0, 10, 0, 1, // object 6: object stream 10, member index 1
+		1, byte(objectStreamOffset >> 24), byte(objectStreamOffset >> 16), byte(objectStreamOffset >> 8), byte(objectStreamOffset), 0, 0,
+		1, byte(supplementOffset >> 24), byte(supplementOffset >> 16), byte(supplementOffset >> 8), byte(supplementOffset), 0, 0,
+	}
+	xrefHeader := fmt.Sprintf(
+		"11 0 obj\n<< /Type /XRef /Size 12 /W [1 4 2] /Index [5 2 10 2] /Length %d >>\nstream\n",
+		len(records),
+	)
+	data = append(data, []byte(xrefHeader)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", classicXRefOffset))...)
+	return data
+}
+
 // FuzzResolveXRefFileCompressedObjects extends file-level XRef fuzzing through
 // object-stream resolution. Parsing alone does not exercise the type-2 entry
 // path, object-stream container lookup, member-index validation, or decoded
@@ -51,8 +89,8 @@ func FuzzParseXRefChain(f *testing.F) {
 func FuzzResolveXRefFileCompressedObjects(f *testing.F) {
 	sharedMembers, _ := xrefSharedObjectStreamMembersFixture(5)
 	f.Add(sharedMembers)
-	hybridRevision, _, _ := hybridRevisionFixture(false)
-	f.Add(hybridRevision)
+	hybridSharedMembers := xrefHybridSharedObjectStreamFixture()
+	f.Add(hybridSharedMembers)
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		if len(data) > 1<<20 {
