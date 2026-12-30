@@ -864,7 +864,7 @@ func TestNormalizeIndexedLookupStream(t *testing.T) {
 			},
 		},
 	}
-	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 64); err != nil {
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 64, nil); err != nil {
 		t.Fatalf("normalize Indexed lookup: %v", err)
 	}
 	colorSpace := dictionary["ColorSpace"].(syntax.Array)
@@ -886,7 +886,7 @@ func TestNormalizeIndexedLookupStreamRejectsOversizedOutput(t *testing.T) {
 			syntax.Stream{Data: []byte{1, 2, 3, 4, 5, 6, 7}},
 		},
 	}
-	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 5); err == nil {
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 5, nil); err == nil {
 		t.Fatal("expected palette metadata budget error")
 	}
 }
@@ -902,7 +902,7 @@ func TestNormalizeIndexedLookupStreamHonorsCancellation(t *testing.T) {
 			syntax.Stream{Data: []byte{7}},
 		},
 	}
-	if err := normalizeIndexedLookupStream(ctx, dictionary, 8); err == nil {
+	if err := normalizeIndexedLookupStream(ctx, dictionary, 8, nil); err == nil {
 		t.Fatal("expected context cancellation")
 	}
 }
@@ -1295,5 +1295,33 @@ func TestDecodePageImageXObjectSoftMaskMatteUsesParentDecodeAndPixelOffsets(t *t
 	want := []byte{205, 104, 52, 128, 153, 2, 0, 128}
 	if !bytes.Equal(decoded.Pixels, want) {
 		t.Fatalf("Matte-restored multi-pixel RGB = %v, want %v", decoded.Pixels, want)
+	}
+}
+
+
+func TestNormalizeIndexedLookupStreamUsesDecodedBudgetLease(t *testing.T) {
+	dictionary := syntax.Dictionary{
+		"ColorSpace": syntax.Array{
+			syntax.Name("Indexed"),
+			syntax.Name("DeviceGray"),
+			syntax.Number(1),
+			syntax.Stream{Data: []byte{10, 20}},
+		},
+	}
+	var used int64
+	var peak int64
+	reserve := func(size int64) (func(), error) {
+		used += size
+		if used > peak { peak = used }
+		return func() { used -= size }, nil
+	}
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 8, reserve); err != nil {
+		t.Fatalf("normalize Indexed lookup: %v", err)
+	}
+	if peak != 2 {
+		t.Fatalf("peak decoded-byte reservation = %d, want 2", peak)
+	}
+	if used != 0 {
+		t.Fatalf("decoded-byte reservation after lookup decode = %d, want 0", used)
 	}
 }
