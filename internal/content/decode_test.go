@@ -52,7 +52,7 @@ func TestDecodeASCIIHex(t *testing.T) {
 }
 
 func TestDecodeASCIIHexReservationIgnoresPDFWhitespace(t *testing.T) {
-	for _, input := range []string{"6 1 >", "\\x006\\n1\\t>"} {
+	for _, input := range []string{"6 1 >", "\x006\n1\t>"} {
 		t.Run(fmt.Sprintf("% x", []byte(input)), func(t *testing.T) {
 			reserved := int64(0)
 			reserve := func(size int64) (func(), error) {
