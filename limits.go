@@ -167,6 +167,9 @@ func (b *Budget) removeTaskWaiterLocked(target *taskWaiter) {
 		b.taskQueue[len(b.taskQueue)-1] = nil
 		b.taskQueue = b.taskQueue[:len(b.taskQueue)-1]
 		b.taskWaiters--
+		if len(b.taskQueue) == 0 {
+			b.taskQueue = nil
+		}
 		return
 	}
 }
@@ -179,6 +182,9 @@ func (b *Budget) releaseTask() {
 		b.taskQueue[len(b.taskQueue)-1] = nil
 		b.taskQueue = b.taskQueue[:len(b.taskQueue)-1]
 		b.taskWaiters--
+		if len(b.taskQueue) == 0 {
+			b.taskQueue = nil
+		}
 		waiter.granted = true
 		close(waiter.ready)
 	} else {
