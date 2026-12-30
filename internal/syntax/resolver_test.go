@@ -1609,6 +1609,30 @@ func TestNewObjectResolverDefaultsAggregateDecodedBudgetToPerStreamLimit(t *test
 	}
 }
 
+func TestNewObjectResolverDefaultsObjectStreamHeaderBudgetIndependently(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           512 << 20,
+		MaxConcurrentDecodedObjectStreamBytes: 512 << 20,
+	})
+	if err != nil {
+		t.Fatalf("constructor rejected independent default header budget: %v", err)
+	}
+	if got := resolver.objectStreamHeaderBudget.limit; got != defaultConcurrentSourceReadBytes {
+		t.Fatalf("default object-stream header budget = %d, want %d", got, defaultConcurrentSourceReadBytes)
+	}
+}
+
+func TestNewObjectResolverRejectsExcessiveObjectStreamHeaderBudget(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		MaxConcurrentObjectStreamHeaderBytes: maxConcurrentSourceReadBytes + 1,
+	})
+	if err == nil || !strings.Contains(err.Error(), "maximum concurrent object-stream header bytes") || !strings.Contains(err.Error(), "exceeds hard limit") {
+		t.Fatalf("constructor error = %v, want excessive object-stream header budget error", err)
+	}
+}
+
 func TestNewObjectResolverStillRejectsExplicitSmallAggregateDecodedBudget(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	_, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
