@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d6844cf..56d7d98  main       -> origin/main
-Updating d6844cf..56d7d98
+   5063b8d..3a42e0a  main       -> origin/main
+Updating 5063b8d..3a42e0a
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |  9 +++-
- internal/syntax/resolver_test.go | 96 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 104 insertions(+), 1 deletion(-)
+ internal/syntax/resolver_test.go | 93 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 101 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.770s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.861s
 
 ===== exit 0 =====
 
@@ -34,17 +34,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.770s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleaseCallbackCanReenterResolve$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.050s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleaseCallbackCanReResolveEvictedObject$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleaseCallbackCanReenterResolve$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.419s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleaseCallbackCanReResolveEvictedObject$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.396s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.517s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.554s
 
 ===== exit 0 =====
