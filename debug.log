@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d2cd55b..ede39d9  main       -> origin/main
-Updating d2cd55b..ede39d9
+   92be36a..682f6c0  main       -> origin/main
+Updating 92be36a..682f6c0
 Fast-forward
- docs/ARCHITECTURE.md                       |   2 +-
- docs/DEVELOPMENT_PLAN.md                   |   9 +-
- internal/syntax/stream_length_fuzz_test.go | 164 ++++++++++++++++++++++++++++-
- 3 files changed, 171 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                   |  9 ++-
+ internal/syntax/stream_length_fuzz_test.go | 88 ++++++++++++++++++++++++++++++
+ 2 files changed, 96 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -24,12 +23,7 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.536s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent$' -count=100 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.281s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCloseDuringCacheReservationDoesNotRetainObject$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.589s
 
 ===== exit 0 =====
