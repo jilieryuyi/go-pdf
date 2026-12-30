@@ -8798,7 +8798,7 @@ func TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting(t *tes
 				t.Fatal(err)
 			}
 			budget.mu.Lock()
-			changed := budget.changed
+			waiters := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
 			budget.mu.Unlock()
 
 			func() {
@@ -8812,13 +8812,18 @@ func TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting(t *tes
 
 			budget.mu.Lock()
 			used := budget.used
-			currentChanged := budget.changed
+			currentWaiters := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
 			budget.mu.Unlock()
 			if used != 4 {
 				t.Fatalf("reserved bytes after rejected release = %d, want 4", used)
 			}
-			if currentChanged != changed {
-				t.Fatal("rejected release notified budget waiters")
+			if len(currentWaiters) != len(waiters) {
+				t.Fatalf("queued waiters after rejected release = %d, want %d", len(currentWaiters), len(waiters))
+			}
+			for i := range waiters {
+				if currentWaiters[i] != waiters[i] {
+					t.Fatal("rejected release modified the budget waiter queue")
+				}
 			}
 
 			budget.release(4)
