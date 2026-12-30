@@ -2346,6 +2346,9 @@ func TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease(t *testi
 	data := []byte("1 0 obj null endobj")
 	reservationEntered := make(chan struct{})
 	allowReservation := make(chan struct{})
+	var allowOnce sync.Once
+	allow := func() { allowOnce.Do(func() { close(allowReservation) }) }
+	t.Cleanup(allow)
 	var mu sync.Mutex
 	releases := 0
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
@@ -2386,7 +2389,7 @@ func TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease(t *testi
 	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
 		t.Fatalf("cache after Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
 	}
-	close(allowReservation)
+	allow()
 
 	select {
 	case got := <-done:
