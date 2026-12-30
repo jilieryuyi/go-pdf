@@ -181,7 +181,7 @@ func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
 		{name: "DecodeParms without Filter", encoded: plain, mode: 10, wantError: "requires a /Filter"},
 		{name: "multi-entry DecodeParms array", encoded: compressed, mode: 11, wantError: "array must contain one entry"},
 		{name: "decoded output exactly at budget", encoded: compressObjectStreamFuzzSeed(t, append([]byte("5 0 42"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 42"))...)), mode: 12},
-		{name: "decoded output exceeds budget", encoded: compressObjectStreamFuzzSeed(t, append(append([]byte("5 0 42"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 42"))...), ' ')), mode: 13, wantError: "resource_limit"},
+		{name: "decoded output exceeds budget", encoded: compressObjectStreamFuzzSeed(t, append(append([]byte("5 0 42"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 42"))...), ' ')), mode: 13, wantError: "decoded object stream exceeds"},
 		{name: "corrupt Flate checksum", encoded: corruptObjectStreamFuzzChecksum(t, compressed), mode: 14, wantError: "decode object stream"},
 		{name: "truncated Flate stream", encoded: compressed[:len(compressed)-2], mode: 15, wantError: "decode object stream"},
 		{name: "trailing bytes after Flate stream", encoded: append(append([]byte(nil), compressed...), []byte("TAIL")...), mode: 16, wantError: "trailing bytes after FlateDecode"},
