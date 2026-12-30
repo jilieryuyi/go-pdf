@@ -43192,3 +43192,11 @@ and accepted values on LZW streams.
 - Assert the merged map contains exactly two object numbers and the newer revision's object 1 entry wins.
 - This locks the aggregate budget semantics to unique retained object numbers rather than the sum of revision-local records.
 - Status: deterministic regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
+
+### 559. Enforce combined unique-entry limits for hybrid XRef revisions
+
+- Build a hybrid revision whose classic table and supplemental XRef stream overlap on object 1 while the supplement introduces objects 2 and 3.
+- Verify the classic definition remains authoritative for the overlapping object and the combined map succeeds at exactly four unique object numbers.
+- Verify a three-entry ceiling rejects the fourth unique object with ErrResourceLimit.
+- Cover the per-revision combined budget independently of the cross-revision aggregate budget.
+- Status: deterministic boundary regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
