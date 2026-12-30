@@ -60,7 +60,6 @@ func TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions(t *testing.T) {
 		tableOverridesObject7  bool
 		wantKind               XRefEntryKind
 		wantGeneration         uint16
-		wantOffset             int
 	}{
 		{
 			name:           "supplement overrides previous revision free entry",
