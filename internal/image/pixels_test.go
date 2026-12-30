@@ -51,6 +51,32 @@ func TestConvertInlineSamplesIndexedPalette(t *testing.T) {
 	if !bytes.Equal(pixels, []byte{255,0,0,255, 0,255,0,255}) { t.Fatalf("Indexed pixels = %v", pixels) }
 }
 
+func TestConvertInlineSamplesIndexedDefaultDecodeUsesFullSampleRange(t *testing.T) {
+	dict := syntax.Dictionary{
+		"W": syntax.Number(3), "H": syntax.Number(1), "BPC": syntax.Number(8),
+		"CS": syntax.Array{syntax.Name("Indexed"), syntax.Name("DeviceRGB"), syntax.Number(1), syntax.String([]byte{
+			10, 20, 30,
+			40, 50, 60,
+		})},
+	}
+	spec, err := InspectInlineImage(dict, InlineOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels, err := ConvertInlineSamples(spec, dict, []byte{0, 1, 255}, PixelOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []byte{
+		10, 20, 30, 255,
+		40, 50, 60, 255,
+		40, 50, 60, 255,
+	}
+	if !bytes.Equal(pixels, want) {
+		t.Fatalf("Indexed pixels with default Decode = %v, want %v", pixels, want)
+	}
+}
+
 func TestConvertInlineSamplesRejectsInvalidLengthDecodeAndBudget(t *testing.T) {
 	dict := syntax.Dictionary{"W": syntax.Number(1), "H": syntax.Number(1), "BPC": syntax.Number(8), "CS": syntax.Name("G")}
 	spec, err := InspectInlineImage(dict, InlineOptions{})

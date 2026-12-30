@@ -147,15 +147,11 @@ func inlineDecodeArray(dictionary syntax.Dictionary, spec InlineSpec) ([]float64
 	if spec.ColorSpace == "Indexed" { components = 1 }
 	defaultMax := 1.0
 	if spec.ColorSpace == "Indexed" {
+		// Indexed samples address the lookup table using the full sample
+		// range. The resulting index is clamped to hival by the palette
+		// lookup, so hival must not narrow the default /Decode interval.
 		defaultMax = float64((uint32(1) << uint(spec.BitsPerComponent)) - 1)
 		if spec.BitsPerComponent == 16 { defaultMax = 65535 }
-		for key, raw := range dictionary {
-			canonical, _ := inlineKey(key)
-			if canonical != "ColorSpace" { continue }
-			if colorArray, ok := raw.(syntax.Array); ok && len(colorArray) == 4 {
-				if hival, ok := colorArray[2].(syntax.Number); ok { defaultMax = float64(hival) }
-			}
-		}
 	}
 	if value == nil {
 		result := make([]float64, components*2)

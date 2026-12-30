@@ -44577,4 +44577,13 @@ and accepted values on LZW streams.
 - Set the decoded-byte budget to exactly the six-byte palette size and verify parent sample decoding is rejected while the palette lease is still held.
 - Set the budget to the combined seven-byte palette-plus-sample size and verify decoding succeeds with the expected RGBA pixel.
 - Verify both success and resource-limit failure release all decoded-byte leases.
-- Status: integration regression added; local focused and Race execution pending.
+- Status: user-provided root `debug.log` at commit `ffe12c5cba99056c4413e4716a8be7a7c1efb80e` showed the resource-limit case behaved as expected, but the combined-budget case failed its pixel assertion. Root cause is recorded in task #723: Indexed default `/Decode` was incorrectly narrowed to `/hival`. Regression remains pending re-verification after that fix.
+
+
+### 723. Correct the default Decode interval for Indexed image samples
+
+- Fix `inlineDecodeArray`: the default Indexed `/Decode` interval is the full representable sample range `[0, 2^BitsPerComponent-1]`, not `[0, hival]`.
+- Keep palette bounds enforcement at the lookup stage, where out-of-range decoded indices are clamped to the available Indexed palette entries.
+- Add a direct 8-bit Indexed conversion regression with `hival=1` and samples 0, 1, and 255. Verify indices 0 and 1 select their respective entries and 255 clamps to the final entry.
+- Re-run the existing end-to-end decoded-byte lease regression from task #722 after the fix.
+- Status: production fix and focused regression committed directly to main; local Go test and Race verification pending.
