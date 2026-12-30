@@ -30,7 +30,7 @@ func xrefObjectStreamRevisionFixture(memberHeader, memberValue string) ([]byte, 
 		len(records)+7,
 	))
 	records = append(records,
-		1, byte(xrefStreamOffset >> 24), byte(xrefStreamOffset >> 16), byte(xrefStreamOffset >> 8), byte(xrefStreamOffset), 0, 0, // object 11: XRef stream
+		1, byte(xrefStreamOffset>>24), byte(xrefStreamOffset>>16), byte(xrefStreamOffset>>8), byte(xrefStreamOffset), 0, 0, // object 11: XRef stream
 	)
 	xrefStream := fmt.Sprintf(
 		"11 0 obj\n<< /Type /XRef /Size 12 /W [1 4 2] /Index [0 1 5 1 10 2] /Length %d >>\nstream\n",
@@ -57,6 +57,70 @@ func xrefObjectStreamRevisionFixture(memberHeader, memberValue string) ([]byte, 
 	)
 	data = append(data, []byte(newXRef)...)
 	return data, uint64(newXRefOffset)
+}
+
+func xrefObjectStreamLatestOverrideFixture(kind XRefEntryKind) ([]byte, uint64) {
+	data, previousOffset := xrefObjectStreamRevisionFixture("5 0 ", "99")
+	var newestXRef string
+	if kind == XRefInUse {
+		objectOffset := len(data)
+		data = append(data, []byte("5 0 obj\n77\nendobj\n")...)
+		newestXRef = fmt.Sprintf(
+			"xref\n0 1\n0000000000 65535 f\n5 1\n%010d 00000 n\ntrailer << /Size 12 /Prev %d >>\n",
+			objectOffset, previousOffset,
+		)
+	} else {
+		newestXRef = fmt.Sprintf(
+			"xref\n0 1\n0000000005 65535 f\n5 1\n0000000000 00001 f\ntrailer << /Size 12 /Prev %d >>\n",
+			previousOffset,
+		)
+	}
+	newestOffset := len(data)
+	newestXRef += fmt.Sprintf("startxref\n%d\n%%%%EOF\n", newestOffset)
+	data = append(data, []byte(newestXRef)...)
+	return data, uint64(newestOffset)
+}
+
+func TestParseXRefChainCompressedMemberTransitionsToDirectOrFree(t *testing.T) {
+	tests := []struct {
+		name           string
+		kind           XRefEntryKind
+		wantValue      Number
+		wantResolveErr string
+	}{
+		{name: "compressed to direct in-use", kind: XRefInUse, wantValue: Number(77)},
+		{name: "compressed to free", kind: XRefFree, wantResolveErr: "is free"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data, newestOffset := xrefObjectStreamLatestOverrideFixture(tc.kind)
+			merged, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), newestOffset, XRefFileOptions{})
+			if err != nil {
+				t.Fatalf("ParseXRefChain() error = %v", err)
+			}
+			entry, ok := merged.Entries[5]
+			if !ok || entry.Kind != tc.kind {
+				t.Fatalf("merged object 5 entry = %#v, present=%v; want kind %v", entry, ok, tc.kind)
+			}
+			resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), merged, ResolverOptions{})
+			if err != nil {
+				t.Fatalf("NewObjectResolver() error = %v", err)
+			}
+			resolved, err := resolver.Resolve(Reference{ObjectNumber: 5, Generation: 0})
+			if tc.wantResolveErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantResolveErr) {
+					t.Fatalf("Resolve(object 5) error = %v, want substring %q", err, tc.wantResolveErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Resolve(object 5) error = %v", err)
+			}
+			if resolved.Value != tc.wantValue {
+				t.Fatalf("resolved object 5 = %#v, want %#v", resolved.Value, tc.wantValue)
+			}
+		})
+	}
 }
 
 func TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream(t *testing.T) {
