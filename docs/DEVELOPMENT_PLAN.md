@@ -43843,3 +43843,11 @@ and accepted values on LZW streams.
 - Exercise 32 consecutive producer cancellations through the decoded object-stream retry loop.
 - Verify every canceled producer returns its own context error, the final promoted producer succeeds, and all external/local reservations and in-flight entries are released.
 - Status: fully verified by user-provided root `debug.log` across two runs: the 32-handoff focused test passed (3.440s and 0.097s), Race passed (7.517s and 1.132s), the decoded-object-stream cancellation/waiter/Close/release/reservation regression group passed (0.285s), the complete `internal/syntax` package passed (0.486s), `go vet ./...` passed, and the follow-up `gofmt -d internal/syntax/resolver_test.go` check passed with no diff. All code and plan updates were committed directly to `main`.
+
+### 630. Validate hybrid XRef stream self-reference
+
+- Retain the indirect object number and generation parsed from each XRef stream.
+- When parsing a hybrid revision, require the effective merged XRef entry for the supplemental stream object to be an in-use entry whose absolute offset and generation match the actual stream object.
+- Accept the self-entry from either the classic table or the supplemental stream, while preserving classic-table precedence for duplicate object numbers.
+- Add deterministic regressions for a missing self-entry, supplemental self-entry acceptance, classic-table precedence, and malformed supplemental offsets.
+- Status: implementation and regression fixtures committed directly to main; focused, package-wide, Race, gofmt, and vet verification pending user-provided debug*.log.
