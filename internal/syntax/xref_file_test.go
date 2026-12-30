@@ -307,6 +307,36 @@ func TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement(t *testing.T) 
 	}
 }
 
+func TestParseHybridXRefSharedEntryBudgetAllowsExactLimit(t *testing.T) {
+	classic := "xref\n0 1\n0000000000 65535 f\n"
+	placeholderTrailer := "trailer << /Size 11 /XRefStm 0000000000 >>\n"
+	supplementOffset := len(classic) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer << /Size 11 /XRefStm %010d >>\n", supplementOffset)
+	data := []byte(classic + trailer)
+
+	// One classic entry plus two supplemental entries exactly consumes the
+	// three-entry budget. The second supplemental entry is the stream's own
+	// required in-use entry.
+	records := []byte{
+		2, 0, 0, 0, 10, 0, 0,
+		1, byte(supplementOffset >> 24), byte(supplementOffset >> 16), byte(supplementOffset >> 8), byte(supplementOffset), 0, 0,
+	}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	got, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{
+		Table: XRefOptions{MaxEntries: 3},
+	})
+	if err != nil {
+		t.Fatalf("ParseXRefAt() rejected exact hybrid section budget: %v", err)
+	}
+	if len(got.Entries) != 3 {
+		t.Fatalf("merged hybrid entry count = %d, want 3", len(got.Entries))
+	}
+}
+
 func TestParseHybridXRefClassicTrailerOverridesSupplementTrailer(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	classicTable := "xref\n0 1\n0000000000 65535 f\n"
