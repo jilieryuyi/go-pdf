@@ -44,12 +44,16 @@ func (l Limits) normalized() Limits {
 }
 
 // Budget tracks cumulative and currently-held resources safely across goroutines.
+// maxQueuedTasks bounds goroutines waiting for a document-scoped task slot.
+const maxQueuedTasks = 1024
+
 type Budget struct {
 	limits       Limits
 	mu           sync.Mutex
 	used         map[string]int64
 	taskMu       sync.Mutex
 	activeTasks  int
+	taskWaiters  int
 	taskChanged  chan struct{}
 }
 
@@ -65,18 +69,28 @@ func NewBudget(limits Limits) *Budget {
 // AcquireTask acquires one document-scoped concurrent-work slot.
 // The returned release function is safe to call more than once. Waiting honors
 // ctx cancellation; callers should defer the release function after success.
+// At most maxQueuedTasks callers may wait for a slot at once.
 func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "budget", "AcquireTask", fmt.Errorf("nil context"))
 	}
 
+	queued := false
 	for {
 		if err := ctx.Err(); err != nil {
+			if queued {
+				b.taskMu.Lock()
+				b.taskWaiters--
+				b.taskMu.Unlock()
+			}
 			return nil, err
 		}
 
 		b.taskMu.Lock()
 		if b.activeTasks < b.limits.MaxConcurrentTasks {
+			if queued {
+				b.taskWaiters--
+			}
 			b.activeTasks++
 			b.taskMu.Unlock()
 
@@ -90,17 +104,31 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 				once.Do(b.releaseTask)
 			}, nil
 		}
+		if !queued {
+			if b.taskWaiters >= maxQueuedTasks {
+				b.taskMu.Unlock()
+				return nil, &Error{
+					Code: ErrResourceLimit, Stage: "budget", Op: "AcquireTask",
+					Offset: -1, Object: -1, Page: -1,
+					Err: fmt.Errorf("queued task limit exceeded: limit %d", maxQueuedTasks),
+				}
+			}
+			b.taskWaiters++
+			queued = true
+		}
 		changed := b.taskChanged
 		b.taskMu.Unlock()
 
 		select {
 		case <-ctx.Done():
+			b.taskMu.Lock()
+			b.taskWaiters--
+			b.taskMu.Unlock()
 			return nil, ctx.Err()
 		case <-changed:
 		}
 	}
 }
-
 func (b *Budget) releaseTask() {
 	b.taskMu.Lock()
 	b.activeTasks--
