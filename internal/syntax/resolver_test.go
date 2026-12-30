@@ -2560,6 +2560,7 @@ func TestObjectResolverReadReservationFailureReleasesSlotAndRetries(t *testing.T
 		t.Fatalf("external reservations after retry = %d/%d, want 2/1", gotReserveCalls, gotReleaseCalls)
 	}
 }
+
 func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	t.Run("reservation panic", func(t *testing.T) {
