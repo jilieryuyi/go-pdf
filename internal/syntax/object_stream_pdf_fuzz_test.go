@@ -128,12 +128,20 @@ func FuzzParseObjectStreamPDFStream(f *testing.F) {
 	f.Add(compressed, uint8(1))
 	f.Add(plain, uint8(2))
 	f.Add(compressed, uint8(3))
+	f.Add(compressed, uint8(4))
+	f.Add(compressed, uint8(5))
+	f.Add(compressed, uint8(6))
+	f.Add(compressed, uint8(7))
+	f.Add(compressed, uint8(8))
+	f.Add(compressed, uint8(9))
+	f.Add(plain, uint8(10))
+	f.Add(compressed, uint8(11))
 
 	f.Fuzz(func(t *testing.T, encoded []byte, mode uint8) {
 		if len(encoded) > 64<<10 {
 			t.Skip()
 		}
-		_, _ = parseObjectStreamPDFStreamFixture(encoded, mode%4, 64<<10)
+		_, _ = parseObjectStreamPDFStreamFixture(encoded, mode%12, 64<<10)
 	})
 }
 
@@ -151,6 +159,14 @@ func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
 		{name: "FlateDecode stream", encoded: compressed, mode: 1},
 		{name: "unsupported filter", encoded: plain, mode: 2, wantError: "single /FlateDecode filter"},
 		{name: "incompatible DecodeParms", encoded: compressed, mode: 3, wantError: "EarlyChange requires LZWDecode"},
+		{name: "single-entry Filter array", encoded: compressed, mode: 4},
+		{name: "multi-entry Filter array", encoded: compressed, mode: 5, wantError: "single /FlateDecode filter"},
+		{name: "null DecodeParms array entry", encoded: compressed, mode: 6},
+		{name: "Predictor one in DecodeParms array", encoded: compressed, mode: 7},
+		{name: "unsupported Predictor", encoded: compressed, mode: 8, wantError: "predictors other than 1 are unsupported"},
+		{name: "fractional Predictor rounded to one", encoded: compressed, mode: 9, wantError: "must be the exact integer 1"},
+		{name: "DecodeParms without Filter", encoded: plain, mode: 10, wantError: "requires a /Filter"},
+		{name: "multi-entry DecodeParms array", encoded: compressed, mode: 11, wantError: "array must contain one entry"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -196,6 +212,22 @@ func parseObjectStreamPDFStreamFixture(encoded []byte, mode uint8, maxBytes int6
 		dictionary = append(dictionary, []byte(" /Filter /UnsupportedFilter")...)
 	case 3:
 		dictionary = append(dictionary, []byte(" /Filter /FlateDecode /DecodeParms << /EarlyChange 1 >>")...)
+	case 4:
+		dictionary = append(dictionary, []byte(" /Filter [/FlateDecode]")...)
+	case 5:
+		dictionary = append(dictionary, []byte(" /Filter [/FlateDecode /FlateDecode]")...)
+	case 6:
+		dictionary = append(dictionary, []byte(" /Filter /FlateDecode /DecodeParms [null]")...)
+	case 7:
+		dictionary = append(dictionary, []byte(" /Filter /FlateDecode /DecodeParms [<< /Predictor 1 >>]")...)
+	case 8:
+		dictionary = append(dictionary, []byte(" /Filter /FlateDecode /DecodeParms << /Predictor 2 >>")...)
+	case 9:
+		dictionary = append(dictionary, []byte(" /Filter /FlateDecode /DecodeParms << /Predictor 1.00000000000000001 >>")...)
+	case 10:
+		dictionary = append(dictionary, []byte(" /DecodeParms null")...)
+	case 11:
+		dictionary = append(dictionary, []byte(" /Filter /FlateDecode /DecodeParms [null null]")...)
 	}
 	src := make([]byte, 0, len(encoded)+len(dictionary)+80)
 	src = append(src, []byte("1 0 obj << ")...)
