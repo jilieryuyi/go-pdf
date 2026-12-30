@@ -2381,3 +2381,50 @@ func TestBudgetReleaseDoesNotConsumeLeaseReservations(t *testing.T) {
 		t.Fatalf("used cache bytes after releasing final reservation = %d, want 0", got)
 	}
 }
+
+
+func TestBudgetConcurrentManualAndLeaseReleasesRemainIsolated(t *testing.T) {
+	const reservations = 128
+	budget := NewBudget(Limits{MaxCachedBytes: reservations * 2})
+
+	releases := make([]func(), reservations)
+	for i := range releases {
+		release, err := budget.ReserveLease("cache_bytes", 1)
+		if err != nil {
+			t.Fatalf("reserve lease %d: %v", i, err)
+		}
+		releases[i] = release
+	}
+	if err := budget.Reserve("cache_bytes", reservations); err != nil {
+		t.Fatalf("reserve manual cache bytes: %v", err)
+	}
+	if got := budget.Used("cache_bytes"); got != reservations*2 {
+		t.Fatalf("used cache bytes before concurrent release = %d, want %d", got, reservations*2)
+	}
+
+	var workers sync.WaitGroup
+	workers.Add(reservations + 1)
+	for _, release := range releases {
+		release := release
+		go func() {
+			defer workers.Done()
+			release()
+			release()
+		}()
+	}
+	go func() {
+		defer workers.Done()
+		budget.Release("cache_bytes", reservations)
+	}()
+	workers.Wait()
+
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("used cache bytes after concurrent manual and lease releases = %d, want 0", got)
+	}
+	if got := budget.reserved["cache_bytes"]; got != 0 {
+		t.Fatalf("manually reserved cache bytes after release = %d, want 0", got)
+	}
+	if got := budget.leased["cache_bytes"]; got != 0 {
+		t.Fatalf("leased cache bytes after release = %d, want 0", got)
+	}
+}
