@@ -1811,14 +1811,14 @@ func TestParseXRefChainRejectsClassicEntryOutsideRevisionSize(t *testing.T) {
 }
 
 func TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions(t *testing.T) {
-	prefix := []byte("%PDF-1.7\\n")
+	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)
-	old := "xref\\n0 2\\n0000000000 65535 f\\n0000000000 00000 n\\ntrailer << /Size 2 >>\\n"
+	old := "xref\n0 2\n0000000000 65535 f\n0000000000 00000 n\ntrailer << /Size 2 >>\n"
 	data := append(append([]byte(nil), prefix...), []byte(old)...)
 
 	newOffset := len(data)
 	newer := fmt.Sprintf(
-		"xref\\n0 2\\n0000000000 65535 f\\n0000000000 00000 n\\ntrailer << /Size 2 /Prev %d >>\\n",
+		"xref\n0 2\n0000000000 65535 f\n0000000000 00000 n\ntrailer << /Size 2 /Prev %d >>\n",
 		oldOffset,
 	)
 	data = append(data, []byte(newer)...)
