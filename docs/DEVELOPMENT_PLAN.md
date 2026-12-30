@@ -1,9 +1,16 @@
+### 688. Audit resolver resource-accounting boundaries and overflow handling
+
+- Trace cache byte accounting and decoded/read budget arithmetic at configured limits, including platform integer conversions and cumulative updates.
+- Verify rejected reservations and failed parsing leave cache counters, active leases, and waiters consistent.
+- Add a focused regression or fix only when a concrete boundary defect is demonstrated.
+- Status: pending source review and user-provided test-log evidence.
+
 ### 687. Audit decoded object-stream and source-read lease panic cleanup
 
 - Trace decoded object-stream reservation/release ownership, waiter wakeups, and local budget return when external release callbacks panic or re-enter.
 - Trace source-read lease cleanup when reservation, ReaderAt, parsing, or external release callbacks panic.
 - Add or change code only for a concrete uncovered lifecycle defect; preserve original panics and ensure local capacity is returned exactly once.
-- Status: pending focused audit and root `debug*.log` evidence.
+- Status: completed against current `main`. Audited `acquireDecodedObjectStream`, `releaseDecodedObjectStream`, `readAtWindowContext`, `sourceReadBudget`, and `readObject`; cross-checked the reservation-error, producer/waiter cancellation, callback-panic, reentrant Close/reacquire, nested ReaderAt panic, idempotent release, and invalid-budget-release regressions. Confirmed local byte/slot capacity is returned before external callbacks, once-guards prevent callback retries after panic, decoded-call waiters are notified on final release even when the external callback panics, and invalid budget releases leave accounting/waiter state unchanged. No additional defect or uncovered observable invariant was found; no redundant test or code change was added.
 
 ### 686. Verify cache release panic isolation across eviction and Close
 
