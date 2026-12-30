@@ -1,3 +1,11 @@
+### 614. Honor cancellation after object-stream decoding and before publication
+
+- Treat a context cancellation observed after a successful decode but before the shared result is published as the producer's cancellation result.
+- Preserve the existing shared-call retry behavior for uncanceled waiters when the producer is canceled.
+- Add a deterministic context test that cancels exactly at the post-decode/pre-publication check.
+- Verify the external decoded-byte reservation is released exactly once and both the in-flight entry and resolver-owned decoded-byte budget return to zero.
+- Status: implementation and regression test committed directly to `main`; focused execution, Race verification, syntax package tests, and `go vet` are pending a local Go 1.26-capable checkout.
+
 ### 612. Verify external decoded reservation release across canceled producer retry
 
 - Block the first external decoded-byte reservation callback while a producer and an uncanceled waiter share the same in-flight call.
