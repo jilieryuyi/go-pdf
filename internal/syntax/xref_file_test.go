@@ -1970,6 +1970,39 @@ func TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget(
 	}
 }
 
+func TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode(t *testing.T) {
+	placeholderClassic := "xref\n0 2\n0000000000 65535 f\n0000000000 00000 n\n"
+	placeholderTrailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", 0)
+	streamOffset := len(placeholderClassic) + len(placeholderTrailer)
+	classic := fmt.Sprintf(
+		"xref\n0 2\n0000000000 65535 f\n%010d 00000 n\n",
+		streamOffset,
+	)
+	trailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", streamOffset)
+	raw := []byte("not a zlib stream")
+	data := append([]byte(classic+trailer), []byte(fmt.Sprintf(
+		"1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d /Filter /FlateDecode >>\nstream\n",
+		len(raw),
+	))...)
+	data = append(data, raw...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	// The classic table has already consumed both records in the revision
+	// budget. Reject the supplemental record before attempting Flate decoding.
+	_, err := ParseXRefChain(
+		bytes.NewReader(data),
+		int64(len(data)),
+		0,
+		XRefFileOptions{MaxTotalRevisionEntries: 2},
+	)
+	if !errors.Is(err, ErrResourceLimit) || !strings.Contains(err.Error(), "total xref revision entries exceed budget 2") {
+		t.Fatalf("ParseXRefChain() error = %v, want pre-decode cumulative budget rejection", err)
+	}
+	if strings.Contains(err.Error(), "open FlateDecode") || strings.Contains(err.Error(), "decode xref stream") {
+		t.Fatalf("supplemental stream decoded before cumulative budget rejection: %v", err)
+	}
+}
+
 func TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	oldOffset := len(prefix)

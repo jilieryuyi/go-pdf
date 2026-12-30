@@ -325,7 +325,8 @@ func parseXRefAtWithEntryCount(src io.ReaderAt, size int64, offset uint64, opts 
 			}
 			supplementOpts := opts.Table
 			supplementOpts.MaxEntries = maxEntries
-			supplement, err := parseXRefStreamWithExisting(supplementData[:n], supplementOpts, table.Entries)
+			remainingRevisionRecords := uint64(maxEntries) - parsedEntryCount
+			supplement, err := parseXRefStreamWithLimits(supplementData[:n], supplementOpts, table.Entries, remainingRevisionRecords)
 			if err != nil {
 				return XRefTable{}, 0, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
 			}

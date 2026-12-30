@@ -1,3 +1,10 @@
+### 643. Preflight hybrid supplemental records against remaining revision work budget
+
+- Keep the unique merged-object ceiling independent from the cumulative parsed-record ceiling when parsing a hybrid revision.
+- Subtract classic-table records before parsing the supplemental XRef stream, and reject an over-budget `/Index` before stream decompression.
+- Add a malformed-Flate regression proving the cumulative revision budget wins over a decompression error when the classic section has already exhausted the allowance.
+- Status: implementation and regression committed directly to `main`; execution, Race, formatting, and vet verification pending the next user-provided `debug*.log`.
+
 ### 642. Verify XRef Stream entry budgets are enforced before decoding
 
 - Add a malformed-Flate regression whose declared `/Index` exceeds `MaxEntries`.

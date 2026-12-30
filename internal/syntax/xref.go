@@ -79,8 +79,19 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 // object-number set. Existing classic-table entries do not consume the budget
 // a second time, but the full supplemental record count remains bounded.
 func parseXRefStreamWithExisting(data []byte, opts XRefOptions, existing map[uint32]XRefEntry) (XRefTable, error) {
+	return parseXRefStreamWithLimits(data, opts, existing, 0)
+}
+
+// parseXRefStreamWithLimits separates the unique merged-entry ceiling from the
+// maximum number of records this stream may contribute to its revision.
+func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint32]XRefEntry, maxRecordEntries uint64) (XRefTable, error) {
 	if opts.MaxEntries <= 0 {
 		opts.MaxEntries = 2_000_000
+	}
+	if maxRecordEntries == 0 && existing == nil {
+		maxRecordEntries = uint64(opts.MaxEntries)
+	} else if maxRecordEntries == 0 && len(existing) == 0 {
+		maxRecordEntries = uint64(opts.MaxEntries)
 	}
 	obj, err := ParseIndirectObjectPrefix(data, normalizeXRefParserOptions(opts.Parser))
 	if err != nil {
@@ -160,8 +171,8 @@ func parseXRefStreamWithExisting(data []byte, opts XRefOptions, existing map[uin
 			return XRefTable{}, fmt.Errorf("xref stream Index range [%d,%d) exceeds /Size %d", index[i], rangeEnd, uint64(size))
 		}
 		entryCount += index[i+1]
-		if entryCount > uint64(opts.MaxEntries) {
-			return XRefTable{}, fmt.Errorf("%w: xref stream entry budget exceeds %d", ErrResourceLimit, opts.MaxEntries)
+		if entryCount > maxRecordEntries {
+			return XRefTable{}, fmt.Errorf("%w: xref stream record budget exceeds %d", ErrResourceLimit, maxRecordEntries)
 		}
 		if index[i+1] != 0 {
 			ranges = append(ranges, indexRange{start: index[i], end: rangeEnd})
