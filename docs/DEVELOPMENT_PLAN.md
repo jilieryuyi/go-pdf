@@ -1,3 +1,10 @@
+### 764. Verify head-index FIFO compaction preserves admission order
+
+- Queue 256 waiters behind one held slot, then release slots one at a time while asserting exact FIFO admission.
+- Force the head-index queue through its periodic compaction threshold and assert compaction occurred without changing waiter order.
+- Verify waiter accounting, logical queue length, backing capacity, and active task count all return to zero.
+- Status: regression committed to main; awaiting focused, Race, and all-package test logs.
+
 ### 763. Amortize FIFO task-slot dequeue operations
 
 - Add a head index so releasing a slot advances the FIFO queue without shifting every remaining waiter on each release.
