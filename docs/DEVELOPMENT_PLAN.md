@@ -2,7 +2,7 @@
 
 - Queue a MaxInt64-minus-one request ahead of a one-byte request while one byte is held.
 - Release capacity and verify the head waiter is granted first, the second cannot bypass it, and all reservations drain to zero.
-- Initial focused, Race, and full-suite runs exposed a test setup error: the first reservation left exactly enough capacity for the nominal waiter, so it never queued. The setup now holds two bytes before requesting MaxInt64-1, forcing genuine FIFO contention. Corrected regression committed in `86dff4e504809183ac41489628c6c8dc49159fec`; awaiting rerun.
+- Initial focused, Race, and full-suite runs exposed a test setup error: the first reservation left exactly enough capacity for the nominal waiter, so it never queued. The setup now holds two bytes before requesting MaxInt64-1, forcing genuine FIFO contention. The corrected setup also drains both the remaining initial byte and the second waiter's byte before asserting zero usage. Final test adjustment committed in `accc146ce19215142d6874be6c109d8e1f813e6b`; awaiting rerun.
 
 ### 773. Preserve source-read budget accounting at the MaxInt64 boundary
 
