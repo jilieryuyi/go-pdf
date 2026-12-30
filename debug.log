@@ -5,13 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   deb37906..83612128  main       -> origin/main
-Updating deb37906..83612128
-Fast-forward
- docs/DEVELOPMENT_PLAN.md              | 2 +-
- internal/syntax/object_stream_test.go | 1 +
- 2 files changed, 2 insertions(+), 1 deletion(-)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -26,6 +20,6 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.164s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
