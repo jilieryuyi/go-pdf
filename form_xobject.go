@@ -181,17 +181,18 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 	if len(filters) == 0 && int64(len(stream.Data)) > maxDecoded {
 		return nil, wrapError(ErrResourceLimit, "content", op, fmt.Errorf("%w: input exceeds decoded-byte budget %d", content.ErrDecodedByteLimit, maxDecoded))
 	}
-	decoded, err := content.DecodeWithBudget(stream.Data, filters, maxDecoded, func(n int64) (func(), error) {
+	// Keep the decoder's final-buffer lease through parsing and conversion.
+	// DecodeWithBudget releases that lease before returning, which would leave
+	// the decoded slice briefly unaccounted before a second reservation.
+	decoded, releaseDecoded, err := content.DecodeWithBudgetLease(stream.Data, filters, maxDecoded, func(n int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", n)
 	})
 	if err != nil {
 		return nil, classifyContentDecodeError(op, err)
 	}
-	releaseDecoded, err := d.budget.ReserveLease("decoded_bytes", int64(len(decoded)))
-	if err != nil {
-		return nil, err
+	if releaseDecoded != nil {
+		defer releaseDecoded()
 	}
-	defer releaseDecoded()
 	operations, err := content.Parse(decoded, content.Options{
 		MaxTokenBytes: opts.MaxTokenBytes,
 		MaxInlineImageBytes: opts.MaxInlineImageBytes,
