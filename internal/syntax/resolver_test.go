@@ -1134,6 +1134,121 @@ func TestNewObjectResolverRejectsReadWindowLargerThanAggregateBudget(t *testing.
 	}
 }
 
+func waitForSourceReadBudgetWaiters(t *testing.T, budget *sourceReadBudget, want int) {
+	t.Helper()
+	deadline := time.Now().Add(time.Second)
+	for {
+		budget.mu.Lock()
+		got := len(budget.waiters)
+		budget.mu.Unlock()
+		if got == want {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("queued budget waiters = %d, want %d", got, want)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestSourceReadBudgetGrantsReservationsInFIFOOrder(t *testing.T) {
+	budget := newSourceReadBudget(10)
+	if err := budget.acquire(context.Background(), 10); err != nil {
+		t.Fatal(err)
+	}
+
+	largeAcquired := make(chan struct{})
+	smallAcquired := make(chan struct{})
+	releaseLarge := make(chan struct{})
+	releaseSmall := make(chan struct{})
+	errs := make(chan error, 2)
+	go func() {
+		if err := budget.acquire(context.Background(), 10); err != nil {
+			errs <- err
+			return
+		}
+		close(largeAcquired)
+		<-releaseLarge
+		budget.release(10)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	go func() {
+		if err := budget.acquire(context.Background(), 1); err != nil {
+			errs <- err
+			return
+		}
+		close(smallAcquired)
+		<-releaseSmall
+		budget.release(1)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+	budget.release(10)
+
+	select {
+	case <-largeAcquired:
+	case err := <-errs:
+		t.Fatalf("large FIFO waiter failed: %v", err)
+	case <-time.After(time.Second):
+		t.Fatal("large FIFO waiter was not granted")
+	}
+	select {
+	case <-smallAcquired:
+		t.Fatal("later small request bypassed the earlier large request")
+	case err := <-errs:
+		t.Fatalf("small FIFO waiter failed: %v", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+	close(releaseLarge)
+	select {
+	case <-smallAcquired:
+	case err := <-errs:
+		t.Fatalf("small FIFO waiter failed after capacity release: %v", err)
+	case <-time.After(time.Second):
+		t.Fatal("small FIFO waiter was not granted after the head waiter released")
+	}
+	close(releaseSmall)
+}
+
+func TestSourceReadBudgetCanceledHeadWaiterUnblocksQueue(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+	headCtx, cancelHead := context.WithCancel(context.Background())
+	headDone := make(chan error, 1)
+	go func() { headDone <- budget.acquire(headCtx, 8) }()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	tailAcquired := make(chan struct{})
+	tailRelease := make(chan struct{})
+	tailDone := make(chan error, 1)
+	go func() {
+		if err := budget.acquire(context.Background(), 1); err != nil {
+			tailDone <- err
+			return
+		}
+		close(tailAcquired)
+		<-tailRelease
+		budget.release(1)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+
+	cancelHead()
+	if err := <-headDone; !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled head waiter error = %v, want context.Canceled", err)
+	}
+	budget.release(8)
+	select {
+	case <-tailAcquired:
+	case err := <-tailDone:
+		t.Fatalf("tail waiter failed: %v", err)
+	case <-time.After(time.Second):
+		t.Fatal("tail waiter remained blocked after canceled head was removed")
+	}
+	close(tailRelease)
+}
+
 func TestSourceReadBudgetWaitsAndHonorsCancellation(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	if err := budget.acquire(context.Background(), 8); err != nil {
