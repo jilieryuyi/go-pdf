@@ -399,8 +399,9 @@ func TestBudgetAcquireTaskRepeatedFIFOQueueChurn(t *testing.T) {
 		queueLen := len(budget.taskQueue)
 		active := budget.activeTasks
 		budget.taskMu.Unlock()
-		if queued != 0 || queueLen != 0 || active != 0 {
-			t.Fatalf("cycle %d leaked state: queued=%d len=%d active=%d", cycle, queued, queueLen, active)
+		queueCap := cap(budget.taskQueue)
+		if queued != 0 || queueLen != 0 || queueCap != 0 || active != 0 {
+			t.Fatalf("cycle %d leaked state: queued=%d len=%d cap=%d active=%d", cycle, queued, queueLen, queueCap, active)
 		}
 	}
 }
