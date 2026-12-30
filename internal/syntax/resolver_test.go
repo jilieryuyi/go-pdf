@@ -1602,6 +1602,24 @@ func (r dataAndErrorReaderAt) ReadAt(p []byte, off int64) (int, error) {
 	return n, r.err
 }
 
+func TestObjectResolverAcceptsCompleteObjectWithShortReadWithoutError(t *testing.T) {
+	data := []byte("7 0 obj (complete) endobj")
+	resolver, err := NewObjectResolver(shortReadWithoutErrorReaderAt{data: data}, int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{7: {Kind: XRefInUse, Offset: 0}},
+	}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := resolver.Resolve(Reference{ObjectNumber: 7})
+	if err != nil {
+		t.Fatalf("complete object should be accepted despite short nil-error read: %v", err)
+	}
+	if value, ok := got.Value.(String); !ok || string(value) != "complete" {
+		t.Fatalf("resolved value = %#v, want string complete", got.Value)
+	}
+}
+
 func TestObjectResolverAcceptsCompleteObjectWithReaderAtError(t *testing.T) {
 	readErr := errors.New("unused ReaderAt tail unavailable")
 	data := []byte("7 0 obj (complete) endobj")
