@@ -24,7 +24,7 @@ type xrefFileFuzzSeed struct {
 	wantEntry          bool
 	wantEntryNumber    uint32
 	wantEntryKind      XRefEntryKind
-	wantEntryGeneration uint16
+	wantEntryGeneration  uint16
 	wantEntryOffset    uint64
 	wantTableOffset    int
 }
@@ -74,6 +74,9 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 	hybrid := []byte(classicTable + trailer + supplement)
 	hybrid = append(hybrid, supplementRecords...)
 	hybrid = append(hybrid, []byte("\nendstream\nendobj\nstartxref\n0\n%%EOF")...)
+
+	hybridRevision, hybridObjectOffset := hybridRevisionFixture(false)
+	hybridTableOverride, _ := hybridRevisionFixture(true)
 
 	return []xrefFileFuzzSeed{
 		{name: "classic table", data: classic, wantSuccess: true},
