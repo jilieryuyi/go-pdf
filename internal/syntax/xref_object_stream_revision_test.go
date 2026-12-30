@@ -667,7 +667,6 @@ func TestObjectResolverReservationPanicWakesSharedCompressedMemberWaiter(t *test
 	}
 }
 
-
 func TestObjectResolverSharedReleasePanicDoesNotBlockSiblingMember(t *testing.T) {
 	data, startXRef := xrefSharedObjectStreamMembersFixture(5)
 	xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
