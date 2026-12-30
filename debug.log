@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   2b4e5ac..dfeff52  main       -> origin/main
-Updating 2b4e5ac..dfeff52
+   ddc3de3..8b293c8  main       -> origin/main
+Updating ddc3de3..8b293c8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  8 +++
- .../syntax/xref_object_stream_revision_test.go     | 66 +++++++++++++++++++++-
- 2 files changed, 73 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md                           |  7 +++
+ .../syntax/xref_object_stream_revision_test.go     | 63 ++++++++++++++++++++++
+ 2 files changed, 70 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.229s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.345s
 
 ===== exit 0 =====
 
@@ -28,11 +28,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.229s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream|TestParseXRefChainCompressedMemberTransitionsToDirectOrFree)$' -count=1 -timeout=120s =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsUnavailable$' -count=1 -timeout=120s =====
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.049s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
