@@ -1,9 +1,16 @@
+### 594. Make concurrent source-read lease release idempotent
+
+- Start multiple goroutines that invoke the same source-read release closure concurrently.
+- Hold the external release callback open while callers contend on the once-only release path.
+- Verify the external callback runs exactly once and local byte budget and read slot return to zero without races.
+- Status: regression test committed directly to main; focused local verification pending.
+
 ### 593. Do not retry a read-lease release callback after it panics
 
 - Invoke the returned release closure twice when the external release callback panics on its first invocation.
 - Verify sync.Once prevents a second callback invocation even though the first invocation panicked.
 - Assert resolver-owned byte budget and read slot are released exactly once and remain at zero.
-- Status: regression test committed directly to main; focused local verification pending.
+- Status: verified by the user-provided root `debug.log`: formatting, the focused race test (7.615s), `go test ./internal/syntax -count=1 -timeout=60s` (3.678s), `go vet ./...`, and `go vet ./internal/syntax` all passed.
 
 ### 592. Release local read capacity when the external reservation callback panics
 
