@@ -44017,4 +44017,11 @@ and accepted values on LZW streams.
 - Add a FuzzParseXRefChainResourceBounds target with valid and self-referential /Prev seed documents.
 - Bound fuzz input size, section reads, revision traversal, merged entries, and cumulative parsed records; assert successful parses never exceed the configured merged-entry ceiling.
 - Exercise arbitrary startxref offsets to cover malformed offsets, /Prev cycles, truncated sections, and hybrid/classic parser dispatch without unbounded fuzz allocations.
-- Status: fuzz target and plan entry committed to main; execution, Race, and package verification remain pending fresh user-provided debug*.log evidence.
+- Status: verified in the user-provided root debug.log recorded by commit e9e013cd9e4a31aa3483eeca9e868f14fcff1172: 60-second fuzz completed 15,715,489 executions with 445 new interesting inputs and passed; go test ./internal/syntax -count=1, go test -race ./internal/syntax, go vet ./..., and gofmt -d internal/syntax/xref_file_test.go all exited successfully.
+
+### 647. Reject nested and self-referential compressed-object stream containers
+
+- Add resolver regressions for a type-2 compressed object whose declared /ObjStm container is itself a type-2 compressed object, and for a compressed object that names itself as its own container.
+- Assert these invalid XRef relationships are rejected before attempting to resolve or decode any container payload.
+- Preserve the PDF invariant that an object-stream container must be a normal in-use indirect object and cannot be the compressed member itself.
+- Status: regression tests committed directly to main; focused, package, Race, vet, and formatting verification pending fresh user-provided debug*.log evidence.
