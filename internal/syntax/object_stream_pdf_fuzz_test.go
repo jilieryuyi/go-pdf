@@ -305,7 +305,7 @@ func FuzzParseObjectStreamPDFStreamLength(f *testing.F) {
 		[]byte("9223372036854775808"),
 		[]byte("6e0"),
 		[]byte("5"),
-		[]byte("7"),
+		[]byte("8"),
 	} {
 		f.Add(plain, token)
 	}
@@ -333,7 +333,7 @@ func TestParseObjectStreamPDFStreamLengthFuzzSeeds(t *testing.T) {
 		{name: "uint64-sized length exceeds int64", length: []byte("9223372036854775808"), wantError: "stream /Length must be an exact non-negative integer"},
 		{name: "exponent spelling", length: []byte("6e0"), wantError: "unexpected keyword"},
 		{name: "declared length too short", length: []byte("5"), wantError: "expected endstream"},
-		{name: "declared length too long", length: []byte("7"), wantError: "expected endstream"},
+		{name: "declared length too long", length: []byte("8"), wantError: "expected endstream"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
