@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5c9369e..21f267e  main       -> origin/main
-Updating 5c9369e..21f267e
+   b958c7e..ff3a22c  main       -> origin/main
+Updating b958c7e..ff3a22c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 +++++++--
- internal/syntax/resolver_test.go | 45 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 53 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  6 +++++
+ internal/syntax/resolver_test.go | 54 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 60 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,7 +20,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.287s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.644s
 
 ===== exit 0 =====
 
@@ -36,7 +36,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.287s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanCloseResolver$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.467s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReaderAtCanCloseResolver$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.559s
 
 ===== exit 0 =====
