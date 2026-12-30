@@ -5985,3 +5985,59 @@ func TestObjectResolverReadReservationErrorReleasePanicReturnsLocalBudget(t *tes
 		t.Fatalf("read reservations after release panic = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
 	}
 }
+
+func TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot(t *testing.T) {
+	data := []byte("1 0 obj 11 endobj\n2 0 obj 22 endobj")
+	offset1 := strings.Index(string(data), "1 0 obj")
+	offset2 := strings.Index(string(data), "2 0 obj")
+	var resolver *ObjectResolver
+	var releaseCalls int
+	var nestedObject IndirectObject
+	var nestedErr error
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(offset1)},
+		2: {Kind: XRefInUse, Offset: uint64(offset2)},
+	}}, ResolverOptions{
+		InitialReadBytes:       64,
+		MaxObjectBytes:         64,
+		MaxConcurrentReads:     1,
+		MaxConcurrentReadBytes: 64,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				releaseCalls++
+				if releaseCalls == 1 {
+					nestedObject, nestedErr = resolver.Resolve(Reference{ObjectNumber: 2})
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := resolver.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatalf("resolve first object: %v", err)
+	}
+	if got, ok := first.Value.(Number); !ok || got != Number(11) {
+		t.Fatalf("first object value = %#v, want 11", first.Value)
+	}
+	if nestedErr != nil {
+		t.Fatalf("reentrant resolve from parent read release: %v", nestedErr)
+	}
+	if got, ok := nestedObject.Value.(Number); !ok || got != Number(22) {
+		t.Fatalf("reentrant object value = %#v, want 22", nestedObject.Value)
+	}
+	if releaseCalls != 2 {
+		t.Fatalf("parent read release calls = %d, want 2", releaseCalls)
+	}
+	if used := resolver.CachedObjects(); used != 2 {
+		t.Fatalf("cached objects after reentrant resolves = %d, want 2", used)
+	}
+	resolver.readBudget.mu.Lock()
+	usedBytes := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if usedBytes != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local read reservations after reentrant resolves = (%d bytes, %d slots), want (0, 0)", usedBytes, len(resolver.readSlots))
+	}
+}
