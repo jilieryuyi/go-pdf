@@ -44577,7 +44577,7 @@ and accepted values on LZW streams.
 - Set the decoded-byte budget to exactly the six-byte palette size and verify parent sample decoding is rejected while the palette lease is still held.
 - Set the budget to the combined seven-byte palette-plus-sample size and verify decoding succeeds with the expected RGBA pixel.
 - Verify both success and resource-limit failure release all decoded-byte leases.
-- Status: user-provided root `debug.log` at commit `ffe12c5cba99056c4413e4716a8be7a7c1efb80e` showed the resource-limit case behaved as expected, but the combined-budget case failed its pixel assertion. Root cause is recorded in task #723: Indexed default `/Decode` was incorrectly narrowed to `/hival`. Regression remains pending re-verification after that fix.
+- Status: verified by the user-provided root `debug.log` after commit `1f80b917f723cfcc6198e32c852f908bbb6e15ef`: the combined-budget case returned the expected RGBA pixel, the exact-palette-budget case returned `ErrResourceLimit`, both paths returned decoded-byte usage to zero, and the focused integration test exited 0.
 
 
 ### 723. Correct the default Decode interval for Indexed image samples
@@ -44586,4 +44586,14 @@ and accepted values on LZW streams.
 - Keep palette bounds enforcement at the lookup stage, where out-of-range decoded indices are clamped to the available Indexed palette entries.
 - Add a direct 8-bit Indexed conversion regression with `hival=1` and samples 0, 1, and 255. Verify indices 0 and 1 select their respective entries and 255 clamps to the final entry.
 - Re-run the existing end-to-end decoded-byte lease regression from task #722 after the fix.
-- Status: production fix and focused regression committed directly to main; local Go test and Race verification pending.
+- Status: verified by the user-provided root `debug.log` after commit `1f80b917f723cfcc6198e32c852f908bbb6e15ef`: `go test ./internal/image -run 'TestConvertInlineSamplesIndexed' -count=1 -timeout=60s` passed, its `-race` run passed, `go test ./... -timeout=300s` passed across all packages, and `go vet ./...` passed.
+
+
+### 724. Audit Indexed lookup stream cancellation and lease cleanup
+
+- Reject a nil or already-canceled context before inspecting or decoding an Indexed lookup stream.
+- Add regressions proving the decoded-byte lease is released when decoded palette length does not match the required palette size.
+- Add a deterministic cancellation-after-decode regression proving the lease is released rather than transferred to the caller.
+- Verify an already-canceled context does not invoke the reservation callback.
+- Preserve the successful lease-transfer path and the exact decoded-byte budget behavior verified by tasks #721 and #722.
+- Status: early context validation and focused lease-cleanup regressions committed directly to main; local targeted, Race, and full-suite verification pending.

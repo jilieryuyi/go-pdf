@@ -793,6 +793,12 @@ func applyImageColorKeyMask(ctx context.Context, raw syntax.Object, spec pdfimag
 // has already expanded indirect objects and bounded metadata copies; this
 // helper separately bounds filter output to the exact palette size.
 func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Dictionary, maxBytes int64, reserve func(int64) (func(), error), holdLease *func()) error {
+	if ctx == nil {
+		return fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	colorSpace, ok := dictionary["ColorSpace"].(syntax.Array)
 	if !ok || len(colorSpace) != 4 {
 		return nil

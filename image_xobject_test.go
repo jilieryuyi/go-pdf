@@ -1335,6 +1335,95 @@ func TestNormalizeIndexedLookupStreamUsesDecodedBudgetLease(t *testing.T) {
 }
 
 
+type cancelAfterIndexedLookupChecks struct {
+	context.Context
+	checks int
+	cancelAt int
+}
+
+func (c *cancelAfterIndexedLookupChecks) Err() error {
+	c.checks++
+	if c.checks >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestNormalizeIndexedLookupStreamReleasesLeaseOnLengthMismatch(t *testing.T) {
+	dictionary := syntax.Dictionary{
+		"ColorSpace": syntax.Array{
+			syntax.Name("Indexed"), syntax.Name("DeviceGray"), syntax.Number(1),
+			syntax.Stream{Data: []byte{10}},
+		},
+	}
+	var used int64
+	var held func()
+	reserve := func(size int64) (func(), error) {
+		used += size
+		return func() { used -= size }, nil
+	}
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 8, reserve, &held); err == nil {
+		t.Fatal("expected decoded palette length mismatch")
+	}
+	if used != 0 {
+		t.Fatalf("decoded-byte reservation after length mismatch = %d, want 0", used)
+	}
+	if held != nil {
+		t.Fatal("palette lease transferred despite length mismatch")
+	}
+}
+
+func TestNormalizeIndexedLookupStreamReleasesLeaseOnCancellation(t *testing.T) {
+	dictionary := syntax.Dictionary{
+		"ColorSpace": syntax.Array{
+			syntax.Name("Indexed"), syntax.Name("DeviceGray"), syntax.Number(1),
+			syntax.Stream{Data: []byte{10, 20}},
+		},
+	}
+	var used int64
+	var held func()
+	reserve := func(size int64) (func(), error) {
+		used += size
+		return func() { used -= size }, nil
+	}
+	ctx := &cancelAfterIndexedLookupChecks{Context: context.Background(), cancelAt: 2}
+	if err := normalizeIndexedLookupStream(ctx, dictionary, 8, reserve, &held); err != context.Canceled {
+		t.Fatalf("normalize error = %v, want context.Canceled", err)
+	}
+	if used != 0 {
+		t.Fatalf("decoded-byte reservation after cancellation = %d, want 0", used)
+	}
+	if held != nil {
+		t.Fatal("palette lease transferred after cancellation")
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context checks = %d, want 2", ctx.checks)
+	}
+}
+
+func TestNormalizeIndexedLookupStreamRejectsCanceledContextBeforeReserve(t *testing.T) {
+	dictionary := syntax.Dictionary{
+		"ColorSpace": syntax.Array{
+			syntax.Name("Indexed"), syntax.Name("DeviceGray"), syntax.Number(1),
+			syntax.Stream{Data: []byte{10, 20}},
+		},
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	reserveCalls := 0
+	reserve := func(int64) (func(), error) {
+		reserveCalls++
+		return func() {}, nil
+	}
+	if err := normalizeIndexedLookupStream(ctx, dictionary, 8, reserve, nil); err != context.Canceled {
+		t.Fatalf("normalize error = %v, want context.Canceled", err)
+	}
+	if reserveCalls != 0 {
+		t.Fatalf("reservation calls = %d, want 0", reserveCalls)
+	}
+}
+
+
 func TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode(t *testing.T) {
 	palette := []byte{10, 20, 30, 40, 50, 60}
 	paletteStream := bytes.NewBuffer(nil)
