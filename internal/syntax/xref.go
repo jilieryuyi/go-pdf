@@ -35,9 +35,6 @@ type XRefTable struct {
 	Offset               int
 	TrailerOffset        int
 
-	xrefStreamObjectNumber uint32
-	xrefStreamGeneration   uint16
-	hasXRefStreamObject    bool
 }
 
 type XRefOptions struct {
@@ -187,9 +184,6 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 		Trailer:              make(Dictionary),
 		TrailerIntegerTokens: stream.IntegerTokens,
 		Offset:               obj.Offset,
-		xrefStreamObjectNumber: obj.ObjectNumber,
-		xrefStreamGeneration:   obj.Generation,
-		hasXRefStreamObject:    true,
 	}
 	for key, value := range stream.Dictionary {
 		switch key {
