@@ -428,11 +428,6 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		if hasNewerRevisionSize && revisionSize > newerRevisionSize {
 			return XRefTable{}, fmt.Errorf("older xref revision /Size %d exceeds newer revision /Size %d", revisionSize, newerRevisionSize)
 		}
-		for objectNumber := range table.Entries {
-			if uint64(objectNumber) >= revisionSize {
-				return XRefTable{}, fmt.Errorf("xref revision at offset %d contains object number %d outside trailer /Size %d", current, objectNumber, revisionSize)
-			}
-		}
 		newerRevisionSize = revisionSize
 		hasNewerRevisionSize = true
 		if revision == 0 {
