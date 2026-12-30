@@ -187,6 +187,9 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 		Trailer:              make(Dictionary),
 		TrailerIntegerTokens: stream.IntegerTokens,
 		Offset:               obj.Offset,
+		xrefStreamObjectNumber: obj.ObjectNumber,
+		xrefStreamGeneration:   obj.Generation,
+		hasXRefStreamObject:    true,
 	}
 	for key, value := range stream.Dictionary {
 		switch key {
