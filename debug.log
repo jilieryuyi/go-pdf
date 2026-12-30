@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a29149a2..0341ac01  main       -> origin/main
-Updating a29149a2..0341ac01
+   f6f7f68b..930f1a3b  main       -> origin/main
+Updating f6f7f68b..930f1a3b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 9 +++------
- 2 files changed, 4 insertions(+), 7 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 +++++-
+ internal/syntax/resolver_test.go | 67 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 76 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,25 +22,20 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.041s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.192s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.182s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.164s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.569s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.602s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
 
 ===== exit 0 =====
