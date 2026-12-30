@@ -1,9 +1,16 @@
+### 691. Audit decoded object-stream cache retention and shared-buffer ownership
+
+- Trace decoded object-stream buffers from decode allocation through cache publication, concurrent consumers, cancellation, and final lease release.
+- Compare decoded-budget accounting with retained buffer capacity and any metadata or slices that can keep larger backing allocations alive.
+- Add a focused regression or fix only for a demonstrated retention or ownership defect.
+- Status: pending source and parser-model review.
+
 ### 690. Audit resolver cache object graph retention and estimate consistency
 
 - Review retained object graph shapes (arrays, dictionaries, names, strings, and streams) against the cache size estimator, including backing-array capacity and nested values.
 - Check whether parser-produced objects can contain cycles or shared subgraphs that make accounting recurse indefinitely or materially undercount retained memory.
 - Add a focused regression or fix only if a concrete reachable graph/accounting defect is demonstrated.
-- Status: pending source and parser-model review.
+- Status: implementation completed; awaiting user test-log verification. The resolver now detaches all three stream token-metadata maps from the source read window before releasing the read lease, and cache-size estimation includes map entries, token-slice backing capacity, token structs, and retained Raw/Bytes capacities using saturating arithmetic. Focused tests cover metadata accounting and source-buffer independence. Parser-produced object graphs are trees of direct objects with indirect references represented as scalar `Reference` values, so parsed graphs do not introduce recursive pointer cycles.
 
 ### 689. Audit cache entry ownership across replacement, cancellation, and concurrent publication
 
