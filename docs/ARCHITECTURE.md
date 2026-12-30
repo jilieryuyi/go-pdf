@@ -3116,3 +3116,8 @@ The decoded /ObjStm member parser has a fuzz target that varies the payload,
 member count, /First boundary, and requested member index. Each iteration
 uses a 64 KiB input ceiling and a 16-object metadata ceiling, keeping
 malformed-header and member-range exploration bounded.
+
+
+## Hybrid XRef precedence across incremental revisions
+
+A hybrid revision is merged as one revision before `/Prev` traversal continues. Entries explicitly present in its classic XRef table take precedence over duplicate entries in its `/XRefStm` supplement; the supplement fills only object numbers absent from that table. The resulting hybrid revision then takes precedence over every older revision, including older free tombstones. The end-to-end regression in `internal/syntax/xref_hybrid_revision_test.go` locks both precedence boundaries and verifies their effect through `ObjectResolver`.
