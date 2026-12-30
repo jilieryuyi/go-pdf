@@ -6,12 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e2f69d3..c18a64b  main       -> origin/main
-Updating e2f69d3..c18a64b
+   5fa45a2..5313808  main       -> origin/main
+Updating 5fa45a2..5313808
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 +++----
- internal/syntax/resolver_test.go | 65 ++++++++++++++++++++++++----------------
- 2 files changed, 45 insertions(+), 30 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -24,7 +23,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.879s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.419s
 
 ===== exit 0 =====
 
