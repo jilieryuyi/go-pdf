@@ -481,6 +481,20 @@ func (b *sourceReadBudget) release(size int64) {
 	b.mu.Unlock()
 }
 
+// releaseReadPreservingPanic returns a read lease during stack unwinding
+// without allowing a faulty external release callback to mask the original
+// parser or nested-resolution panic.
+func releaseReadPreservingPanic(release func()) {
+	if recovered := recover(); recovered != nil {
+		func() {
+			defer func() { _ = recover() }()
+			release()
+		}()
+		panic(recovered)
+	}
+	release()
+}
+
 func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset uint64) (IndirectObject, error) {
 	window := r.opts.InitialReadBytes
 	for {
@@ -488,6 +502,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			return IndirectObject{}, err
 		}
 		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(offset), true)
+		defer releaseReadPreservingPanic(releaseRead)
 		if err := ctx.Err(); err != nil {
 			releaseRead()
 			return IndirectObject{}, err
@@ -602,6 +617,7 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			return 0, err
 		}
 		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(entry.Offset), false)
+		defer releaseReadPreservingPanic(releaseRead)
 		if err := ctx.Err(); err != nil {
 			releaseRead()
 			return 0, err
