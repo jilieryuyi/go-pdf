@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3a2624b..e296b00  main       -> origin/main
-Updating 3a2624b..e296b00
+   401de6a..0a47d5d  main       -> origin/main
+Updating 401de6a..0a47d5d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  9 +++++++-
- document_test.go         | 58 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 66 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
+ document_test.go         | 22 +++++++++++++++++-----
+ 2 files changed, 26 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	14.550s
+ok  	github.com/jilieryuyi/go-pdf	8.259s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -31,11 +31,47 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentConcurrentCloseWaitsForCloserPanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	3.093s
+ok  	github.com/jilieryuyi/go-pdf	0.077s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDocumentConcurrentCloseWaitsForCloserPanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	9.680s
+ok  	github.com/jilieryuyi/go-pdf	7.405s
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d document_test.go =====
+diff document_test.go.orig document_test.go
+--- document_test.go.orig
++++ document_test.go
+@@ -320,7 +320,6 @@
+ 	}
+ }
+ 
+-
+ type panickingCloser struct {
+ 	panicValue any
+ 	calls      int
+@@ -418,9 +417,9 @@
+ }
+ 
+ type reentrantReadCloser struct {
+-	doc *Document
++	doc     *Document
+ 	readErr error
+-	calls int
++	calls   int
+ }
+ 
+ func (c *reentrantReadCloser) Close() error {
+@@ -451,7 +450,7 @@
+ type blockingPanickingCloser struct {
+ 	entered chan struct{}
+ 	release chan struct{}
+-	calls int
++	calls   int
+ }
+ 
+ func (c *blockingPanickingCloser) Close() error {
+
+===== exit 1 =====
