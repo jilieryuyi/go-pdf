@@ -308,7 +308,29 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 				}
 				return XRefTable{}, io.ErrUnexpectedEOF
 			}
-			supplement, err := ParseXRefStream(supplementData[:n], opts.Table)
+			// The classic table and supplemental stream are two sections of
+			// one revision. Share the section entry budget before decoding the
+			// supplement so their combined declared work cannot exceed MaxEntries.
+			maxEntries := opts.Table.MaxEntries
+			if maxEntries <= 0 {
+				maxEntries = 2_000_000
+			}
+			remainingEntries := maxEntries - len(table.Entries)
+			supplementOpts := opts.Table
+			if remainingEntries <= 0 {
+				// Zero means the parser default, so use a one-entry sentinel and
+				// reject any non-empty supplement immediately after parsing.
+				supplementOpts.MaxEntries = 1
+			} else {
+				supplementOpts.MaxEntries = remainingEntries
+			}
+			supplement, err := ParseXRefStream(supplementData[:n], supplementOpts)
+			if err != nil {
+				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
+			}
+			if len(supplement.Entries) > remainingEntries {
+				return XRefTable{}, fmt.Errorf("%w: hybrid xref revision entry budget exceeds %d", ErrResourceLimit, maxEntries)
+			}
 			if err != nil {
 				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
 			}
@@ -334,10 +356,6 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 				if uint64(objectNumber) >= classicSize {
 					return XRefTable{}, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, classicSize)
 				}
-			}
-			maxEntries := opts.Table.MaxEntries
-			if maxEntries <= 0 {
-				maxEntries = 2_000_000
 			}
 			for objectNumber, entry := range supplement.Entries {
 				if _, exists := table.Entries[objectNumber]; exists {
