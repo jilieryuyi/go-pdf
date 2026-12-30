@@ -3724,6 +3724,96 @@ func TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease(t 
 	}
 }
 
+func TestObjectResolverEvictionReleaseCallbackCanCloseResolver(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
+	offset1 := uint64(bytes.Index(data, []byte("1 0 obj")))
+	offset2 := uint64(bytes.Index(data, []byte("2 0 obj")))
+	var resolver *ObjectResolver
+	var closeErr error
+	var mu sync.Mutex
+	reservations := 0
+	releases := []int{0, 0}
+	active := 0
+	var err error
+	resolver, err = NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: offset1},
+		2: {Kind: XRefInUse, Offset: offset2},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reservations++
+			lease := reservations
+			active++
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				releases[lease-1]++
+				active--
+				mu.Unlock()
+				if lease == 1 {
+					closeErr = resolver.Close()
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("resolve first object: %v", err)
+	}
+
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	done := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 2})
+		done <- resolveResult{object: object, err: resolveErr}
+	}()
+	var second IndirectObject
+	select {
+	case got := <-done:
+		second = got.object
+		err = got.err
+	case <-time.After(time.Second):
+		t.Fatal("Resolve deadlocked when eviction callback closed the resolver")
+	}
+	if err != nil || second.Value != (Null{}) {
+		t.Fatalf("outer resolve object 2 = (%#v, %v), want null and nil", second.Value, err)
+	}
+	if closeErr != nil {
+		t.Fatalf("reentrant Close from eviction callback: %v", closeErr)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after callback Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); !errors.Is(err, ErrObjectResolverClosed) {
+		t.Fatalf("Resolve after callback Close error = %v, want ErrObjectResolverClosed", err)
+	}
+
+	mu.Lock()
+	gotActive := active
+	gotReleases := append([]int(nil), releases...)
+	gotReservations := reservations
+	mu.Unlock()
+	if gotActive != 0 || gotReservations != 2 || gotReleases[0] != 1 || gotReleases[1] != 1 {
+		t.Fatalf("lease state after callback Close: active=%d reservations=%d releases=%v, want 0, 2, [1 1]", gotActive, gotReservations, gotReleases)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close: %v", err)
+	}
+	mu.Lock()
+	gotActive = active
+	gotReleases = append([]int(nil), releases...)
+	mu.Unlock()
+	if gotActive != 0 || gotReleases[0] != 1 || gotReleases[1] != 1 {
+		t.Fatalf("lease state after repeated Close: active=%d releases=%v, want 0 and [1 1]", gotActive, gotReleases)
+	}
+}
+
 func TestObjectResolverEvictionReleaseCallbackCanReResolveEvictedObject(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
 	offset1 := uint64(bytes.Index(data, []byte("1 0 obj")))
