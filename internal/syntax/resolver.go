@@ -360,14 +360,13 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	var once sync.Once
 	release := func() {
 		once.Do(func() {
-			// Always return resolver-owned capacity, even if a parent release
-			// callback panics. The panic remains visible to the caller.
-			defer func() {
-				r.readBudget.release(size)
-				if slotAcquired {
-					<-r.readSlots
-				}
-			}()
+			// Return resolver-owned capacity before invoking the parent callback.
+			// The callback may re-enter Resolve and need the same read slot or
+			// byte budget; retaining either here can deadlock that nested read.
+			r.readBudget.release(size)
+			if slotAcquired {
+				<-r.readSlots
+			}
 			if releaseExternal != nil {
 				releaseExternal()
 			}
