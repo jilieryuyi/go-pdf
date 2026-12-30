@@ -1,3 +1,10 @@
+### 586. Verify partial ReaderAt errors retain and release source-read leases
+
+- Use a ReaderAt that returns a non-empty partial buffer together with a sentinel non-EOF error.
+- Verify readAtWindowContext preserves the partial byte count and error while transferring the acquired release callback to the caller.
+- Assert local byte budget, concurrent-read slot, and external reservation remain held until the caller invokes the callback, then return to zero exactly once.
+- Status: committed directly to main; focused race-detector verification pending user-provided root debug log.
+
 ### 583. Verify cancellation while waiting for a concurrent source-read slot
 
 - Occupy the only configured read slot with a blocked ReaderAt operation, then start a second read with a context that signals when its Done channel is consulted by the slot-acquisition select.
