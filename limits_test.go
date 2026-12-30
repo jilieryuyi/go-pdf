@@ -1553,7 +1553,6 @@ func TestBudgetAcquireTaskCancellationRacingWithGrantReleasesSlot(t *testing.T) 
 	}
 }
 
-
 func TestBudgetAcquireTaskCanceledGrantedWaiterTransfersSlotFIFO(t *testing.T) {
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
 	heldRelease, err := budget.AcquireTask(context.Background())
