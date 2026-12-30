@@ -44668,4 +44668,4 @@ and accepted values on LZW streams.
 
 - Add the complementary boundary case: exactly 128 references followed by a concrete PDF Name must resolve successfully.
 - Keep the existing 129-reference rejection test, proving the boundary is inclusive and off-by-one behavior is covered on both sides.
-- Status: test committed directly to main; focused and Race verification pending.
+- Status: fixed the fixture's escaped object separators so the generated PDF object stream contains actual newline bytes rather than literal backslash-n text. This corrects the parser failure recorded in the latest root `debug.log`; focused and Race verification remain pending because this session could not resolve `github.com` for a local clone.
