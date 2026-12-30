@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9d77961..6a6d1bd  main       -> origin/main
-Updating 9d77961..6a6d1bd
+   fdee024..8f8c408  main       -> origin/main
+Updating fdee024..8f8c408
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 15 ++++++++++----
- internal/syntax/resolver_test.go | 45 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 56 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 ++++++-
+ internal/syntax/resolver.go      |  8 +++++++
+ internal/syntax/resolver_test.go | 51 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 67 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,25 +21,10 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.747s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.005s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.424s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCancellationDuringCacheReservationReleasesLease$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.102s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReleasesCacheLeaseReturnedWithReservationError$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.060s
 
 ===== exit 0 =====
