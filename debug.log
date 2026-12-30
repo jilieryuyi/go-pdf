@@ -6,22 +6,37 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7fdac2af..8d9fa164  main       -> origin/main
-Updating 7fdac2af..8d9fa164
+   e6e4a6fa..89ecb46f  main       -> origin/main
+Updating e6e4a6fa..89ecb46f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md  |   7 +++
- limits_task_queue_test.go | 144 ++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 151 insertions(+)
- create mode 100644 limits_task_queue_test.go
+ docs/DEVELOPMENT_PLAN.md          |  9 +++++-
+ limits_budget_concurrency_test.go | 68 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 76 insertions(+), 1 deletion(-)
+ create mode 100644 limits_budget_concurrency_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskFIFOWithMultipleConcurrentSlots$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf	2.611s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetReserveLeaseConcurrentReservationsRespectLimit$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf	2.568s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskFIFOWithMultipleConcurrentSlots$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.859s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetReserveLeaseConcurrentReservationsRespectLimit$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.883s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	6.954s
+ok  	github.com/jilieryuyi/go-pdf/display	0.110s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.080s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.097s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.100s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.086s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.691s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
