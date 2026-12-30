@@ -1179,10 +1179,6 @@ func TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	type result struct {
-		name string
-		err  error
-	}
 	headDone := make(chan error, 1)
 	go func() {
 		headDone <- budget.acquire(context.Background(), 9)
@@ -1221,7 +1217,7 @@ func TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO(t *testing.T) {
 
 	// Release enough additional capacity for the nine-byte head waiter.
 	// The two-byte tail must remain queued until the head is granted and released.
-	budget.release(7)
+	budget.release(8)
 	if err := <-headDone; err != nil {
 		t.Fatalf("head acquire error = %v", err)
 	}
