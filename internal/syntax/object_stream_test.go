@@ -347,12 +347,15 @@ func TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers(t *testing.
 		ReserveDecodedBytes: func(size int64) (func(), error) {
 			callbackMu.Lock()
 			reserveCalls++
+			firstReservation := reserveCalls == 1
 			callbackMu.Unlock()
 			if size != 1<<20 {
 				return nil, fmt.Errorf("decoded reservation size = %d, want %d", size, 1<<20)
 			}
-			close(reserveEntered)
-			<-allowReserve
+			if firstReservation {
+				close(reserveEntered)
+				<-allowReserve
+			}
 			return func() {
 				callbackMu.Lock()
 				releaseCalls++
