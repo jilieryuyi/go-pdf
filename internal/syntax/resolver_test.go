@@ -1806,6 +1806,29 @@ func TestEstimateStreamSizeAccountsForBackingCapacity(t *testing.T) {
 	}
 }
 
+func TestEstimateIndirectObjectSizeIncludesValueToken(t *testing.T) {
+	base := estimateIndirectObjectSize(IndirectObject{})
+	raw := make([]byte, 1, 256)
+	decoded := make([]byte, 1, 128)
+	object := IndirectObject{ValueToken: Token{Raw: raw, Bytes: decoded}}
+	got := estimateIndirectObjectSize(object)
+	minimum := int64(cap(raw) + cap(decoded))
+	if got < base+minimum {
+		t.Fatalf("indirect object estimate = %d, want at least base %d + token backing %d", got, base, minimum)
+	}
+}
+
+func TestCloneTokenDetachesSourceBuffers(t *testing.T) {
+	raw := []byte("42")
+	decoded := []byte("value")
+	cloned := cloneToken(Token{Raw: raw, Bytes: decoded})
+	cloned.Raw[0] = '9'
+	cloned.Bytes[0] = 'V'
+	if string(raw) != "42" || string(decoded) != "value" {
+		t.Fatalf("cloned token still aliases source buffers: raw=%q bytes=%q", raw, decoded)
+	}
+}
+
 func TestEstimateStreamSizeIncludesTokenMetadata(t *testing.T) {
 	base := estimateIndirectObjectSize(IndirectObject{Value: Stream{}})
 	raw := make([]byte, 2, 128)
