@@ -4,7 +4,7 @@
 - Cancel the producer context while the external callback remains blocked; document that the synchronous callback itself is not interruptible and cancellation is observed when it returns.
 - Verify the producer and shared waiter receive `context.Canceled`, the late reservation is released exactly once, the cache remains empty, and the in-flight entry is removed.
 - Ensure the callback gate is released during test cleanup.
-- Status: deterministic regression test committed in `02ae74a`; awaiting user-provided formatting, focused Race, package, and vet results.
+- Status: verified by the latest user-provided root `debug.log`: `TestObjectResolverCancellationDuringCacheReservationReleasesLease` passed under `-race` (1.109s); the same log confirms `go test ./internal/syntax -count=1 -timeout=120s` passed (0.431s), repository-wide `gofmt -d` and targeted resolver formatting checks were clean, and `go vet ./...` passed. The test verifies producer and joined waiter cancellation while `ReserveCachedBytes` is blocked, exactly-once late reservation release, no cache publication, and in-flight cleanup.
 
 ### 617. Close during an in-flight cache reservation callback
 
