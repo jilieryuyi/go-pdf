@@ -43911,12 +43911,20 @@ and accepted values on LZW streams.
 - Status: verified by the user-provided root `debug.log` after syncing through `d355c46d72a7dc402014c647af895968caaf9e93`: focused hybrid precedence regressions passed (0.590s), the same focused Race run passed (7.599s), the complete `internal/syntax` package passed (0.485s), `go vet ./...` passed, `go test ./... -timeout=300s` passed, and `gofmt -d` for all three XRef files produced no diff.
 
 
+### 640. Bound aggregate XRef entries processed across revisions
+
+- Count entries parsed from every revision, including object numbers later overridden during newest-to-oldest merging.
+- Enforce `MaxTotalEntries` against cumulative per-revision entries so repeated redefinitions cannot multiply parser work by the revision limit while keeping the merged map small.
+- Preserve the existing unique merged-entry ceiling and per-section preflight budget.
+- Add a multi-revision regression where each section fits the configured limit but their aggregate exceeds it through repeated object numbers.
+- Status: implementation and regression committed directly to `main`; focused, Race, package, vet, and formatting verification pending the next user-provided root `debug*.log`.
+
 ### 639. Reject classic XRef entries outside their revision's /Size namespace
 
 - Confirm the existing classic-table parser rejects object numbers at or above trailer /Size when reached through ParseXRefChain.
 - Keep a regression with an otherwise valid in-file object and classic xref entry whose object number exceeds /Size.
 - The first test run exposed that ParseXRefTable already performs this validation with a stable, more specific diagnostic; remove the redundant chain-level check and assert the established error.
-- Status: regression and cleanup committed directly to `main`; focused, Race, package, vet, and formatting verification pending fresh user-provided root `debug*.log`.
+- Status: verified by the latest user-provided root `debug.log`: focused regression passed (3.478s), focused Race passed (7.717s), complete `internal/syntax` package passed (0.496s), `go vet ./...` passed, and both implementation/test `gofmt -d` checks were clean.
 
 ### 638. Preserve classic-table authority for supplemental XRef self-entry duplicates
 
