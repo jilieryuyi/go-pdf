@@ -113,14 +113,14 @@ func TestParseXRefChainRejectsInvalidPrevReaderCounts(t *testing.T) {
 		{name: "count exceeds buffer", oversized: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			prefix := []byte("%PDF-1.7\\n")
+			prefix := []byte("%PDF-1.7\n")
 			previousOffset := len(prefix)
-			previous := "xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 >>\\n"
+			previous := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n"
 			data := append(prefix, []byte(previous)...)
 
 			currentOffset := len(data)
 			current := fmt.Sprintf(
-				"xref\\n0 1\\n0000000000 65535 f\\ntrailer << /Size 1 /Prev %d >>\\n",
+				"xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev %d >>\n",
 				previousOffset,
 			)
 			data = append(data, []byte(current)...)
