@@ -1800,7 +1800,7 @@ func TestEstimateStreamSizeAccountsForBackingCapacity(t *testing.T) {
 	data := make([]byte, 4, 4096)
 	stream := Stream{Data: data}
 	got := estimateIndirectObjectSize(IndirectObject{Value: stream})
-	want := int64(64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})))
+	want := int64(64 + 64 + cap(data)) + int64(unsafe.Sizeof(Token{}))
 	if got != want {
 		t.Fatalf("stream estimate = %d, want %d", got, want)
 	}
@@ -8968,7 +8968,6 @@ func TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry(t *testing.T
 		t.Fatalf("reservation release calls = %d, want 2", gotReleases)
 	}
 }
-
 
 func TestEstimateDictionaryAccountsForMapBucketOverhead(t *testing.T) {
 	value := Dictionary{"K": Null{}}
