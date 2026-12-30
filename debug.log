@@ -6,24 +6,50 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6b2d57e..5b3782c  main       -> origin/main
-Updating 6b2d57e..5b3782c
+   44e19f3..598fa18  main       -> origin/main
+Updating 44e19f3..598fa18
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 4 ++--
- internal/syntax/resolver_test.go | 3 +--
- 2 files changed, 3 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  8 ++++
+ internal/syntax/resolver.go      | 12 +++++-
+ internal/syntax/resolver_test.go | 81 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 99 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -14,11 +14,11 @@
+ 
+ type cancelAfterErrContext struct {
+ 	context.Context
+-	mu        sync.Mutex
+-	checks    int
+-	cancelAt  int
+-	done      chan struct{}
+-	canceled  bool
++	mu       sync.Mutex
++	checks   int
++	cancelAt int
++	done     chan struct{}
++	canceled bool
+ }
+ 
+ func (c *cancelAfterErrContext) Err() error {
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWaiterRetry$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.814s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCancellationAfterDecodeBeforePublicationReleasesReservation$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.568s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.716s
 
 ===== exit 0 =====
