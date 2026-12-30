@@ -43200,3 +43200,11 @@ and accepted values on LZW streams.
 - Verify a three-entry ceiling rejects the fourth unique object with ErrResourceLimit.
 - Cover the per-revision combined budget independently of the cross-revision aggregate budget.
 - Status: deterministic boundary regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
+
+### 560. Verify aggregate budgets across hybrid and previous revisions
+
+- Build a newest hybrid revision containing four unique object numbers and an older sparse classic revision contributing only object 4.
+- Verify ParseXRefFile succeeds at a five-entry aggregate ceiling and retains the compressed hybrid entry, the older object entry, and the inherited /Root trailer key.
+- Verify a four-entry ceiling returns ErrResourceLimit even though each individual revision fits within that ceiling.
+- This covers the interaction between per-revision hybrid merging and cross-revision unique-entry aggregation.
+- Status: deterministic boundary regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
