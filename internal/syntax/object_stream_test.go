@@ -460,6 +460,23 @@ func TestReadObjectStreamBoundedReadsOnlyOneBytePastBudget(t *testing.T) {
 	}
 }
 
+type invalidReadCountReader int
+
+func (r invalidReadCountReader) Read(p []byte) (int, error) {
+	return int(r), nil
+}
+
+func TestReadObjectStreamBoundedRejectsInvalidReadCounts(t *testing.T) {
+	for _, count := range []int{-1, 3} {
+		t.Run(fmt.Sprintf("count_%d", count), func(t *testing.T) {
+			_, err := readObjectStreamBounded(invalidReadCountReader(count), 1)
+			if err == nil || !strings.Contains(err.Error(), "invalid decoded object stream read count") {
+				t.Fatalf("bounded read error = %v, want invalid read count error", err)
+			}
+		})
+	}
+}
+
 func TestReadObjectStreamBoundedAllowsEmptyPayload(t *testing.T) {
 	got, err := readObjectStreamBounded(strings.NewReader(""), 0)
 	if err != nil {

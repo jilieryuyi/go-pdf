@@ -348,6 +348,9 @@ func readObjectStreamBoundedContext(ctx context.Context, reader io.Reader, maxBy
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
+		if n < 0 || n > len(readBuffer) {
+			return nil, fmt.Errorf("invalid decoded object stream read count %d for buffer length %d", n, len(readBuffer))
+		}
 		if n > 0 {
 			if int64(len(decoded)) > maxBytes-int64(n) {
 				return nil, fmt.Errorf("%w: decoded object stream exceeds %d-byte budget", ErrResourceLimit, maxBytes)

@@ -1,3 +1,11 @@
+### 657. Reject invalid decoded-stream Reader counts safely
+
+- Validate every Reader result before slicing or appending decoded bytes.
+- Reject negative counts and counts larger than the supplied read buffer with a descriptive error, avoiding panics and invalid budget arithmetic from a contract-violating Reader.
+- Add regressions for both invalid count directions.
+- Preserve cancellation precedence, exact over-budget detection, and normal short-read/EOF behavior.
+- Status: implementation and regressions committed directly to main; focused, Race, full syntax, gofmt, and vet verification pending fresh debug*.log evidence.
+
 ### 656. Stop bounded decompression at the first byte beyond budget
 
 - Limit each bounded-reader call to the remaining decoded allowance plus one detection byte, instead of always offering a 32 KiB read buffer.
