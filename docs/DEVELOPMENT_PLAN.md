@@ -43222,3 +43222,10 @@ and accepted values on LZW streams.
 - Assert the merged trailer retains the exact newest `/Prev` decimal token and the newest `/Size` token rather than a rounded Number representation or an older revision token.
 - Keep lexical integer fidelity covered at the public chain-result boundary, not only during offset traversal.
 - Status: deterministic regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
+
+### 563. Keep classic trailer `/Prev` authoritative in hybrid revisions
+
+- Extend the end-to-end hybrid `/Prev` chain fixture with a conflicting `/Prev` value inside the supplemental XRef stream dictionary.
+- The classic trailer's `/Prev` must remain the revision-chain link; the supplemental stream contributes cross-reference entries but must not redirect traversal or create a false self-cycle.
+- Preserve assertions for compressed-entry replacement, inherited `/Root`, and the newest classic XRef offset.
+- Status: deterministic precedence regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
