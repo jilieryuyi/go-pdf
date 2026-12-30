@@ -30,7 +30,7 @@ func xrefSharedObjectStreamMembersFixture() ([]byte, uint64) {
 		"11 0 obj\n<< /Type /XRef /Size 12 /W [1 4 2] /Index [0 1 5 2 10 2] /Length %d >>\nstream\n",
 		5*7,
 	)
-	xrefObjectOffset := xrefOffset + len(xrefHeader)
+	xrefObjectOffset := xrefOffset
 	records = append(records,
 		1, byte(xrefObjectOffset>>24), byte(xrefObjectOffset>>16), byte(xrefObjectOffset>>8), byte(xrefObjectOffset), 0, 0,
 	)
@@ -47,39 +47,97 @@ func TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload(t 
 	if err != nil {
 		t.Fatalf("ParseXRefChain() error = %v", err)
 	}
+
+	reserveEntered := make(chan struct{}, 1)
+	allowReservation := make(chan struct{})
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
 		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			select {
+			case reserveEntered <- struct{}{}:
+			default:
+			}
+			<-allowReservation
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
 	})
 	if err != nil {
 		t.Fatalf("NewObjectResolver() error = %v", err)
 	}
-	for _, tc := range []struct {
+
+	type resolveResult struct {
 		objectNumber uint32
-		want         Number
-	}{
-		{objectNumber: 5, want: Number(42)},
-		{objectNumber: 6, want: Number(84)},
-	} {
-		resolved, err := resolver.Resolve(Reference{ObjectNumber: tc.objectNumber, Generation: 0})
-		if err != nil {
-			t.Fatalf("Resolve(object %d) error = %v", tc.objectNumber, err)
-		}
-		if resolved.Value != tc.want {
-			t.Fatalf("object %d value = %#v, want %#v", tc.objectNumber, resolved.Value, tc.want)
-		}
+		value        Object
+		err          error
+	}
+	results := make(chan resolveResult, 2)
+	for _, objectNumber := range []uint32{5, 6} {
+		go func(objectNumber uint32) {
+			resolved, resolveErr := resolver.Resolve(Reference{ObjectNumber: objectNumber, Generation: 0})
+			results <- resolveResult{objectNumber: objectNumber, value: resolved.Value, err: resolveErr}
+		}(objectNumber)
+	}
+
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("first compressed member did not enter decoded-byte reservation")
+	}
+	deadline := time.Now().Add(time.Second)
+	for {
 		resolver.mu.Lock()
-		remainingDecoded := len(resolver.decodedObjectStreams)
+		call := resolver.decodedObjectStreams[Reference{ObjectNumber: 10, Generation: 0}]
+		joined := call != nil && call.refs == 2
 		resolver.mu.Unlock()
-		if remainingDecoded != 0 {
-			t.Fatalf("decoded object-stream calls after resolving object %d = %d, want 0", tc.objectNumber, remainingDecoded)
+		if joined {
+			break
 		}
-		resolver.decodedObjectStreamBudget.mu.Lock()
-		used := resolver.decodedObjectStreamBudget.used
-		resolver.decodedObjectStreamBudget.mu.Unlock()
-		if used != 0 {
-			t.Fatalf("decoded object-stream budget after resolving object %d = %d, want 0", tc.objectNumber, used)
+		if time.Now().After(deadline) {
+			t.Fatal("second compressed member did not join the in-flight object-stream decode")
 		}
+		time.Sleep(time.Millisecond)
+	}
+	close(allowReservation)
+
+	wantValues := map[uint32]Number{5: 42, 6: 84}
+	for range 2 {
+		got := <-results
+		if got.err != nil {
+			t.Fatalf("Resolve(object %d) error = %v", got.objectNumber, got.err)
+		}
+		if got.value != wantValues[got.objectNumber] {
+			t.Fatalf("object %d value = %#v, want %#v", got.objectNumber, got.value, wantValues[got.objectNumber])
+		}
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("decoded-byte callbacks = (%d reserves, %d releases), want (1, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+	resolver.mu.Lock()
+	remainingDecoded := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingDecoded != 0 {
+		t.Fatalf("decoded object-stream calls after both members resolved = %d, want 0", remainingDecoded)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded object-stream budget after both members resolved = %d, want 0", used)
 	}
 	if got := resolver.CachedObjects(); got != 3 {
 		t.Fatalf("cached objects after resolving two members and their container = %d, want 3", got)
