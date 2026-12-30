@@ -1,9 +1,16 @@
+### 766. Compact a consumed prefix before appending to a full FIFO backing slice
+
+- Fill the bounded queue with actual waiters, grant the head to create a consumed prefix, then append one replacement while the backing slice is full.
+- Assert append compacts the live suffix before extending the queue and preserves the hard waiter bound.
+- Cancel and drain every remaining waiter, checking queue count, logical length, backing capacity, and active task count return to zero.
+- Status: regression committed to main; awaiting focused, Race, and all-package test logs.
+
 ### 765. Preserve FIFO across head-index cancellation and queue refill
 
 - Grant the first waiter to advance the queue head while later waiters remain queued.
 - Cancel a middle waiter from the live suffix, append a replacement waiter, then release the active slot through the remaining queue.
 - Assert the exact surviving FIFO order and verify queue count, logical length, backing capacity, and active task count all return to zero.
-- Status: regression committed to main; awaiting focused, Race, and all-package test logs.
+- Status: verified by the user-provided root `debug.log` at commit `dc79f0b383a2030d5d4a01e1676425dd49f8e101`: focused mixed cancellation/refill regression, task-acquisition Race tests, uncached all-package tests, and `go vet ./...` passed.
 
 ### 764. Verify head-index FIFO compaction preserves admission order
 
