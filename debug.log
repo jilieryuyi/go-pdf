@@ -6,61 +6,45 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   02a6c6c..b8981de  main       -> origin/main
-Updating 02a6c6c..b8981de
+   3c49423..725074a  main       -> origin/main
+Updating 3c49423..725074a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 11 +++++--
- internal/syntax/resolver_test.go | 70 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 79 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md    | 2 +-
+ internal/syntax/resolver.go | 3 +++
+ 2 files changed, 4 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	12.301s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry (0.00s)
-    resolver_test.go:8889: reservation release calls = 3, want 2
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.821s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.240s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.354s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry$' -count=1 -timeout=30s =====
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry (0.00s)
-    resolver_test.go:8889: reservation release calls = 3, want 2
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry$' -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry (0.00s)
-    resolver_test.go:8889: reservation release calls = 3, want 2
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.466s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.888s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry (0.00s)
-    resolver_test.go:8889: reservation release calls = 3, want 2
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.508s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.522s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
+
+===== exit 0 =====
