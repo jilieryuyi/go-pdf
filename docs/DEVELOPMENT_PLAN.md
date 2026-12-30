@@ -1,9 +1,16 @@
+### 685. Preserve the first panic while draining multiple cache lease releases
+
+- Extend the Close regression so both detached cache lease release callbacks panic.
+- Verify Close still invokes every release callback, drains the parent lease count to zero, and propagates the first callback's panic rather than replacing it with a later panic.
+- Verify the cache remains empty and repeated Close does not retry either callback.
+- Status: implementation behavior is already provided by `runCacheReservationReleases`; the strengthened regression is committed to `main` and awaits focused, Race, syntax package, and formatting evidence from root `debug*.log`.
+
 ### 684. Recover resolver state when a failed cache reservation's rollback panics
 
 - Have the reservation callback return both a release function and an error; make that rollback release panic.
 - Verify Resolve propagates the release panic, the failed reservation is not retained in the cache, and the in-flight entry is already cleared.
 - Retry the same reference with a successful reservation and verify it caches normally and Close releases the successful lease exactly once.
-- Status: regression exposed a double-release bug when the rollback release panicked. Fixed lease ownership transfer in `resolver.go` by clearing the local release handle before invoking detached callbacks; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by the user-provided root `debug.log` after syncing the fix through `725074a`: the focused rollback-release-panic regression passed (2.354s), its Race run passed (7.888s), the complete `internal/syntax` package passed (0.522s), `go test ./... -timeout=300s` passed, `go vet ./...` passed, and `gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go` produced no diff.
 
 ### 683. Release a cache lease returned alongside a reservation error
 
