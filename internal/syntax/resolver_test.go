@@ -439,6 +439,7 @@ func TestObjectResolverProgressiveWindowReleasesEachReadLease(t *testing.T) {
 	source := &countingReaderAt{reader: bytes.NewReader(data)}
 	var reserveSizes []int64
 	var activeBytes int64
+	var activeBytesBeforeReserve []int64
 	var releaseCalls int
 	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		5: {Kind: XRefInUse, Offset: 0},
@@ -447,6 +448,7 @@ func TestObjectResolverProgressiveWindowReleasesEachReadLease(t *testing.T) {
 		MaxConcurrentReadBytes: 20 << 10,
 		MaxConcurrentReads:     1,
 		ReserveReadBytes: func(size int64) (func(), error) {
+			activeBytesBeforeReserve = append(activeBytesBeforeReserve, activeBytes)
 			reserveSizes = append(reserveSizes, size)
 			activeBytes += size
 			var once sync.Once
@@ -470,6 +472,9 @@ func TestObjectResolverProgressiveWindowReleasesEachReadLease(t *testing.T) {
 		t.Fatalf("external reservation sizes = %v, want %v", reserveSizes, wantSizes)
 	}
 	for i := range wantSizes {
+		if activeBytesBeforeReserve[i] != 0 {
+			t.Fatalf("active external bytes before reservation %d = %d, want 0", i, activeBytesBeforeReserve[i])
+		}
 		if reserveSizes[i] != wantSizes[i] {
 			t.Fatalf("external reservation sizes = %v, want %v", reserveSizes, wantSizes)
 		}
@@ -482,6 +487,49 @@ func TestObjectResolverProgressiveWindowReleasesEachReadLease(t *testing.T) {
 	resolver.readBudget.mu.Unlock()
 	if used != 0 || len(resolver.readSlots) != 0 {
 		t.Fatalf("local read reservations after progressive resolve = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+}
+
+func TestObjectResolverCancellationBetweenProgressiveWindowsReleasesLease(t *testing.T) {
+	payload := bytes.Repeat([]byte("c"), 12<<10)
+	data := append([]byte("6 0 obj ("), payload...)
+	data = append(data, []byte(") endobj")...)
+	source := &countingReaderAt{reader: bytes.NewReader(data)}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var reserveCalls int
+	var releaseCalls int
+	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		6: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		MaxObjectBytes:         20 << 10,
+		MaxConcurrentReadBytes: 20 << 10,
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			reserveCalls++
+			return func() {
+				releaseCalls++
+				cancel()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.ResolveContext(ctx, Reference{ObjectNumber: 6}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ResolveContext error = %v, want context.Canceled", err)
+	}
+	if reserveCalls != 1 || releaseCalls != 1 {
+		t.Fatalf("external reservations/releases = %d/%d, want 1/1", reserveCalls, releaseCalls)
+	}
+	if len(source.requests) != 1 || source.requests[0] != 4<<10 {
+		t.Fatalf("ReaderAt request sizes after cancellation = %v, want one 4096-byte read", source.requests)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local read reservations after cancellation = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
 	}
 }
 
