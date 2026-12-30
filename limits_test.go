@@ -250,3 +250,53 @@ func TestBudgetReserveLeaseConcurrentReleaseIsIdempotent(t *testing.T) {
 		t.Fatalf("cached bytes after reacquire and release = %d, want 0", got)
 	}
 }
+
+
+func TestBudgetAcquireTaskWakesMultipleWaitersWithoutExceedingLimit(t *testing.T) {
+	const (
+		limit   = 3
+		waiters = 24
+	)
+	budget := NewBudget(Limits{MaxConcurrentTasks: limit})
+	start := make(chan struct{})
+	ready := make(chan struct{}, waiters)
+	acquired := make(chan func(), waiters)
+	var wg sync.WaitGroup
+	wg.Add(waiters)
+
+	for i := 0; i < waiters; i++ {
+		go func() {
+			defer wg.Done()
+			ready <- struct{}{}
+			<-start
+			release, err := budget.AcquireTask(context.Background())
+			if err != nil {
+				t.Errorf("acquire task: %v", err)
+				return
+			}
+			acquired <- release
+		}()
+	}
+
+	for i := 0; i < waiters; i++ {
+		<-ready
+	}
+	close(start)
+
+	for i := 0; i < waiters; i++ {
+		select {
+		case release := <-acquired:
+			if got := budget.ActiveTasks(); got > limit {
+				t.Fatalf("active tasks = %d, limit = %d", got, limit)
+			}
+			release()
+		case <-time.After(2 * time.Second):
+			t.Fatalf("only %d of %d waiters acquired a task slot", i, waiters)
+		}
+	}
+
+	wg.Wait()
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after all waiters completed = %d, want 0", got)
+	}
+}
