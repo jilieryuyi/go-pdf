@@ -43315,4 +43315,13 @@ and accepted values on LZW streams.
 - Reject a supplemental XRef stream whose /Size disagrees with the authoritative classic trailer /Size.
 - Reject a supplemental /Index range that exceeds the stream's own /Size, exercising validation before hybrid merge.
 - Keep both cases in TestParseXRefFileFuzzSeeds so fuzz-corpus loading also asserts the exact rejection paths.
-- Status: the corrected deterministic seed test passed in the user-provided root debug.log (8.455s). The shared FuzzParseXRefFile target also passed a 30-second run (13,493,753 executions, no new interesting inputs), and go vet ./... passed. These results were run after pulling commit 2f2eec4; the current main subsequently adds only the debug.log evidence commit d1a6f29. This regression task is verified.
+- Status: verified by the user-provided root debug.log after pulling e68c6c9: the deterministic seed test passed (0.051s), the shared FuzzParseXRefFile target passed 30 seconds (14,077,917 executions), and go vet ./... passed. The fuzz run discovered two new interesting inputs (corpus total 413); the log does not include their serialized contents or cache paths, so they cannot yet be promoted as named regression seeds. The namespace regression itself remains verified.
+
+
+### 570. Fuzz compressed-object resolution from complete XRef files
+
+- Add a dedicated file-level fuzz target that continues beyond ParseXRefFile and invokes ObjectResolver for bounded type-2 entries.
+- Seed it with a two-member object stream and a hybrid incremental-revision fixture so mutations exercise compressed-member lookup, container resolution, member-index validation, and decoded-payload lifecycle.
+- Bound input size, object-stream object count, decoded bytes, cached objects, and the number of compressed entries resolved per input.
+- Keep malformed inputs non-fatal to the fuzz harness while preserving fixed resolver-construction limits as an invariant.
+- Status: fuzz target committed directly to main; gofmt and targeted runtime verification pending user-provided debug.log.
