@@ -2501,7 +2501,9 @@ func TestObjectResolverReadReservationFailureReleasesSlotAndRetries(t *testing.T
 			mu.Lock()
 			defer mu.Unlock()
 			reserveCalls++
-			if reserveCalls == 1 { return nil, fmt.Errorf("parent read budget exhausted") }
+			if reserveCalls == 1 {
+				return nil, fmt.Errorf("parent read budget exhausted")
+			}
 			return func() {
 				mu.Lock()
 				releaseCalls++
@@ -2509,7 +2511,9 @@ func TestObjectResolverReadReservationFailureReleasesSlotAndRetries(t *testing.T
 			}, nil
 		},
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	_, _, readErr, release := resolver.readAtWindowContext(context.Background(), 32, 0, true)
 	if readErr == nil || !strings.Contains(readErr.Error(), "parent read budget exhausted") {
@@ -2519,28 +2523,42 @@ func TestObjectResolverReadReservationFailureReleasesSlotAndRetries(t *testing.T
 	resolver.readBudget.mu.Lock()
 	used := resolver.readBudget.used
 	resolver.readBudget.mu.Unlock()
-	if used != 0 || len(resolver.readSlots) != 0 { t.Fatalf("local reservations after parent budget failure = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots)) }
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local reservations after parent budget failure = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
 	mu.Lock()
 	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
 	mu.Unlock()
-	if gotReserveCalls != 1 || gotReleaseCalls != 0 { t.Fatalf("external reservations after failure = %d/%d, want 1/0", gotReserveCalls, gotReleaseCalls) }
+	if gotReserveCalls != 1 || gotReleaseCalls != 0 {
+		t.Fatalf("external reservations after failure = %d/%d, want 1/0", gotReserveCalls, gotReleaseCalls)
+	}
 
 	got, n, readErr, release := resolver.readAtWindowContext(context.Background(), 32, 0, true)
-	if readErr != nil { t.Fatalf("source read after parent budget recovery: %v", readErr) }
-	if n != len(data) || !bytes.Equal(got, data) { t.Fatalf("retried source read = (%d bytes, %q), want (%d bytes, %q)", n, got, len(data), data) }
+	if readErr != nil {
+		t.Fatalf("source read after parent budget recovery: %v", readErr)
+	}
+	if n != len(data) || !bytes.Equal(got, data) {
+		t.Fatalf("retried source read = (%d bytes, %q), want (%d bytes, %q)", n, got, len(data), data)
+	}
 	resolver.readBudget.mu.Lock()
 	used = resolver.readBudget.used
 	resolver.readBudget.mu.Unlock()
-	if used != 32 || len(resolver.readSlots) != 1 { t.Fatalf("local reservations during retried read = (%d bytes, %d slots), want (32, 1)", used, len(resolver.readSlots)) }
+	if used != 32 || len(resolver.readSlots) != 1 {
+		t.Fatalf("local reservations during retried read = (%d bytes, %d slots), want (32, 1)", used, len(resolver.readSlots))
+	}
 	release()
 	resolver.readBudget.mu.Lock()
 	used = resolver.readBudget.used
 	resolver.readBudget.mu.Unlock()
-	if used != 0 || len(resolver.readSlots) != 0 { t.Fatalf("local reservations after retried read release = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots)) }
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local reservations after retried read release = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
 	mu.Lock()
 	gotReserveCalls, gotReleaseCalls = reserveCalls, releaseCalls
 	mu.Unlock()
-	if gotReserveCalls != 2 || gotReleaseCalls != 1 { t.Fatalf("external reservations after retry = %d/%d, want 2/1", gotReserveCalls, gotReleaseCalls) }
+	if gotReserveCalls != 2 || gotReleaseCalls != 1 {
+		t.Fatalf("external reservations after retry = %d/%d, want 2/1", gotReserveCalls, gotReleaseCalls)
+	}
 }
 func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
