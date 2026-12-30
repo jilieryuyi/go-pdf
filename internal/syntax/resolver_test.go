@@ -8748,3 +8748,74 @@ func TestObjectResolverCacheReservationPanicWakesWaitersAndAllowsRetry(t *testin
 		t.Fatalf("reservation release calls = %d, want 1", gotReleases)
 	}
 }
+
+func TestObjectResolverCacheReservationErrorReleasesReturnedLeaseAndRetriesUncached(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	ref := Reference{ObjectNumber: 1}
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			defer callbackMu.Unlock()
+			reservationCalls++
+			if reservationCalls == 1 {
+				return func() {
+					callbackMu.Lock()
+					releaseCalls++
+					callbackMu.Unlock()
+				}, errors.New("parent cache budget unavailable")
+			}
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	object, err := resolver.Resolve(ref)
+	if err != nil {
+		t.Fatalf("Resolve with failed cache reservation: %v", err)
+	}
+	if object.ObjectNumber != 1 || object.Value != (Null{}) {
+		t.Fatalf("resolved object = (%d, %#v), want object 1 null", object.ObjectNumber, object.Value)
+	}
+	if got := resolver.CachedObjects(); got != 0 {
+		t.Fatalf("cached objects after reservation error = %d, want 0", got)
+	}
+	callbackMu.Lock()
+	gotReleases := releaseCalls
+	callbackMu.Unlock()
+	if gotReleases != 1 {
+		t.Fatalf("release calls after reservation error = %d, want 1", gotReleases)
+	}
+
+	if _, err := resolver.Resolve(ref); err != nil {
+		t.Fatalf("retry after cache reservation error: %v", err)
+	}
+	if got := resolver.CachedObjects(); got != 1 {
+		t.Fatalf("cached objects after successful retry = %d, want 1", got)
+	}
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	callbackMu.Unlock()
+	if gotReservations != 2 {
+		t.Fatalf("reservation callback calls = %d, want 2", gotReservations)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	callbackMu.Lock()
+	gotReleases = releaseCalls
+	callbackMu.Unlock()
+	if gotReleases != 2 {
+		t.Fatalf("total release calls = %d, want 2", gotReleases)
+	}
+}
