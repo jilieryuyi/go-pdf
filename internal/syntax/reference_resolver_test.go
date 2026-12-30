@@ -247,6 +247,30 @@ func TestReferenceResolverBoundsTokenMetadataEntriesBeforeCopy(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverCountsNestedTokenMetadataEntries(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	stream := Stream{
+		Dictionary:          Dictionary{},
+		NestedIntegerTokens: map[string]Token{"DecodeParms.Predictor": {}},
+	}
+	if _, err := resolver.ResolveObject(stream); err != nil {
+		t.Fatalf("resolve nested token metadata at exact budget: %v", err)
+	}
+
+	resolver, err = NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.ResolveObject(stream); err == nil || !strings.Contains(err.Error(), "stream token metadata entry budget exceeded") {
+		t.Fatalf("nested token metadata budget error = %v, want metadata entry limit", err)
+	}
+}
+
 func TestReferenceResolverAggregatesTokenMetadataEntryBudget(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj null endobj")
 	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 3})

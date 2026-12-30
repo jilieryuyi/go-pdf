@@ -44709,5 +44709,5 @@ and accepted values on LZW streams.
 - Count metadata entries with context checks and reserve the aggregate budget before cloning Stream data or allocating token maps/slices.
 - Add deterministic cancellation coverage for metadata-entry counting.
 - Count empty ArrayIntegerTokens map entries even when their Token slices contain no records.
-- Add per-stream and aggregate regressions for rejection before metadata cloning and acceptance at the exact boundary.
-- Status: implementation, tests, and documentation committed; focused, Race, syntax-package, full-suite, and vet verification pending.
+- Add per-stream and aggregate regressions for rejection before metadata cloning and acceptance at the exact boundary, including nested dictionary token metadata.
+- Status: verified by user-provided root `debug.log` at log commit `a9c1e69038421f10b1f9de8f715b21e9c89392ca`, which pulled implementation through `17639ee110dd58a1a7fd2335d416f06e3cecebfd`; focused metadata-budget tests, their Race run, `go test ./internal/syntax -count=1 -timeout=180s`, `go test ./... -timeout=300s`, and `go vet ./...` all passed. Nested-map exact-boundary coverage is added in follow-up commit `test: cover nested token metadata entry budgets`.
