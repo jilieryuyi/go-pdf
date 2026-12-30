@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f040a02..98afbb0  main       -> origin/main
-Updating f040a02..98afbb0
+   16b6cc0..c9f8781  main       -> origin/main
+Updating 16b6cc0..c9f8781
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  15 +++++
- internal/syntax/resolver.go      |   3 +
- internal/syntax/resolver_test.go | 116 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 134 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |  9 ++++++-
+ internal/syntax/resolver.go      |  6 +++++
+ internal/syntax/resolver_test.go | 58 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 72 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -29,6 +29,16 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverRejectsInvalidReaderAtByteCount$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.597s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.426s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverNormalizesShortReaderAtWithoutError$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.083s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.274s
 
 ===== exit 0 =====
