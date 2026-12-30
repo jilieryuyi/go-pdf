@@ -6167,3 +6167,90 @@ func TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingle
 		t.Fatalf("local read reservations after reentrant resolves = (%d bytes, %d slots), want (0, 0)", usedBytes, len(resolver.readSlots))
 	}
 }
+
+
+func TestDecodedObjectStreamReservationErrorReleasePanicCleansUpAndRetries(t *testing.T) {
+	reservationErr := errors.New("parent decoded budget reservation rejected")
+	var mu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reservationCalls++
+			call := reservationCalls
+			mu.Unlock()
+			if call == 1 {
+				return func() {
+					mu.Lock()
+					releaseCalls++
+					mu.Unlock()
+					panic("decoded reservation error release panic")
+				}, reservationErr
+			}
+			return nil, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 42}
+	func() {
+		defer func() {
+			if got := recover(); got != "decoded reservation error release panic" {
+				t.Fatalf("reservation release panic = %v, want decoded reservation error release panic", got)
+			}
+		}()
+		_, _, _ = resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 42")})
+	}()
+
+	mu.Lock()
+	gotReservations, gotReleases := reservationCalls, releaseCalls
+	mu.Unlock()
+	if gotReservations != 1 || gotReleases != 1 {
+		t.Fatalf("external decoded reservations/releases after panic = %d/%d, want 1/1", gotReservations, gotReleases)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after reservation release panic = %d, want 0", used)
+	}
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight entries after reservation release panic = %d, want 0", remaining)
+	}
+
+	decoded, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 42")})
+	if err != nil {
+		t.Fatalf("retry after reservation release panic: %v", err)
+	}
+	if string(decoded) != "5 0 42" {
+		t.Fatalf("retry decoded payload = %q, want %q", decoded, "5 0 42")
+	}
+	release()
+
+	mu.Lock()
+	gotReservations, gotReleases = reservationCalls, releaseCalls
+	mu.Unlock()
+	if gotReservations != 2 || gotReleases != 1 {
+		t.Fatalf("external decoded reservations/releases after retry = %d/%d, want 2/1", gotReservations, gotReleases)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after successful retry release = %d, want 0", used)
+	}
+	resolver.mu.Lock()
+	remaining = len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight entries after successful retry = %d, want 0", remaining)
+	}
+}
