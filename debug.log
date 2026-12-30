@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f4bef7a0..dd54fe93  main       -> origin/main
-Updating f4bef7a0..dd54fe93
+   24eb5dfc..c7981078  main       -> origin/main
+Updating 24eb5dfc..c7981078
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- limits.go                | 7 -------
- 2 files changed, 1 insertion(+), 8 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++-
+ limits.go                | 94 ++++++++++++++++++++++++++++++++++++------------
+ limits_test.go           | 59 ++++++++++++++++++++++++++++++
+ 3 files changed, 140 insertions(+), 23 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,7 +21,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	3.037s
+ok  	github.com/jilieryuyi/go-pdf	3.148s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -31,27 +32,22 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.475s
-ok  	github.com/jilieryuyi/go-pdf/display	0.073s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.046s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
+ok  	github.com/jilieryuyi/go-pdf	0.469s
+ok  	github.com/jilieryuyi/go-pdf/display	0.072s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.060s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.076s
 ok  	github.com/jilieryuyi/go-pdf/internal/image	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.764s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.721s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.057s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetAcquireTaskWaitersAreAdmittedFIFO|TestBudgetAcquireTaskCancellationReleasesQueueSlot|TestBudgetAcquireTaskRejectsQueueBeyondHardLimit|TestBudgetAcquireTaskAdmissionReleasesQueueSlot|TestBudgetAcquireTaskCancellationRacesWithRelease)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.075s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTask' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.084s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBudgetAcquireTask|TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	3.027s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTask' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	3.013s
 
 ===== exit 0 =====
