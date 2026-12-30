@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   bfb4c09..422f48a  main       -> origin/main
-Updating bfb4c09..422f48a
+   99d4192..bd20346  main       -> origin/main
+Updating 99d4192..bd20346
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  12 ++-
- internal/syntax/resolver_test.go | 188 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 198 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  10 ++-
+ internal/syntax/resolver_test.go | 130 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 139 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -23,8 +23,8 @@ Fast-forward
 diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
 --- internal/syntax/resolver_test.go.orig
 +++ internal/syntax/resolver_test.go
-@@ -4593,4 +4593,3 @@
- 		t.Fatalf("decoded budget after replacement leases released = %d, want 0", used)
+@@ -4723,4 +4723,3 @@
+ 		t.Fatalf("local decoded budget after successful retry = %d, want 0", used)
  	}
  }
 -
@@ -32,16 +32,16 @@ diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerRetryDoesNotRemoveReplacementCall$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.722s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.541s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStream(CanceledProducerRetryDoesNotRemoveReplacementCall|CanceledProducerDoesNotPoisonWaiter|ProducerAndAllWaitersCancelTogether)$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.208s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.201s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.531s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.936s
 
 ===== exit 0 =====
