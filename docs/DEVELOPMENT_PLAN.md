@@ -44734,3 +44734,11 @@ and accepted values on LZW streams.
 - Release the header-index reservation and decoded-payload parent reservation with the final decoded-object-stream lease; failed acquisition and cancellation must not leak either reservation.
 - Add regressions for decoded-payload parent-budget release, aggregate header-budget rejection, and canceled waiters retrying after capacity is returned.
 - Status: implementation and focused regressions committed; awaiting user-provided debug.log verification. The reservation uses 32 bytes per declared member to cover the two uint32 arrays plus conservative map/growth overhead. The default aggregate index budget is 64 MiB, with a 1 GiB hard ceiling.
+
+
+### 742. Let concurrent Object Stream payloads reach the independent header-index budget
+
+- Correct the aggregate Header-index wait/cancellation fixture so two decoded payload leases can coexist: each payload reserves 1 KiB, therefore the decoded-payload aggregate budget must be at least 2 KiB.
+- Keep the Header-index aggregate budget at exactly 64 bytes so the second two-member index must wait for the first index lease, observe its context deadline, and succeed after the first lease is released.
+- This is a test-fixture correction only; do not change production budget behavior to compensate for the unrelated decoded-payload admission limit.
+- Status: the preceding user-provided root `debug.log` showed the new test timing out in `sourceReadBudget.acquire` before reaching Header-index admission. Corrected the fixture; awaiting focused and full test results.
