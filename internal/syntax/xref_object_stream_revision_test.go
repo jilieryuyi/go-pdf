@@ -697,9 +697,9 @@ func TestObjectResolverSharedReleasePanicDoesNotBlockSiblingMember(t *testing.T)
 	}
 
 	type resolveResult struct {
-		object      IndirectObject
-		err         error
-		panicValue  any
+		object       IndirectObject
+		err          error
+		panicValue   any
 		objectNumber uint32
 	}
 	results := make(chan resolveResult, 2)
