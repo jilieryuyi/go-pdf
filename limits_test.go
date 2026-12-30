@@ -369,3 +369,77 @@ func TestBudgetAcquireTaskCancellationRacesWithRelease(t *testing.T) {
 		t.Fatalf("active tasks after cancellation/release race = %d, want 0", got)
 	}
 }
+
+
+func TestBudgetReserveLeaseConcurrentAdmissionAndIndependentRelease(t *testing.T) {
+	const (
+		limit      = int64(64)
+		reservation = int64(2)
+		callers    = 64
+	)
+	budget := NewBudget(Limits{MaxCachedBytes: limit})
+	start := make(chan struct{})
+	releases := make(chan func(), callers)
+	errs := make(chan error, callers)
+	var wg sync.WaitGroup
+	wg.Add(callers)
+
+	for i := 0; i < callers; i++ {
+		go func() {
+			defer wg.Done()
+			<-start
+			release, err := budget.ReserveLease("cache_bytes", reservation)
+			if err != nil {
+				errs <- err
+				return
+			}
+			releases <- release
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(releases)
+	close(errs)
+
+	var acquired int
+	var releaseFns []func()
+	for release := range releases {
+		acquired++
+		releaseFns = append(releaseFns, release)
+	}
+	var rejected int
+	for err := range errs {
+		if !IsCode(err, ErrResourceLimit) {
+			t.Fatalf("reservation returned unexpected error: %v", err)
+		}
+		rejected++
+	}
+	if acquired != int(limit/reservation) {
+		t.Fatalf("successful reservations = %d, want %d", acquired, limit/reservation)
+	}
+	if rejected != callers-acquired {
+		t.Fatalf("rejected reservations = %d, want %d", rejected, callers-acquired)
+	}
+	if got := budget.Used("cache_bytes"); got != limit {
+		t.Fatalf("used cache bytes = %d, want %d", got, limit)
+	}
+
+	var releaseWG sync.WaitGroup
+	releaseWG.Add(len(releaseFns))
+	for _, release := range releaseFns {
+		go func(release func()) {
+			defer releaseWG.Done()
+			release()
+		}(release)
+	}
+	releaseWG.Wait()
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("used cache bytes after independent releases = %d, want 0", got)
+	}
+
+	releaseAll, err := budget.ReserveLease("cache_bytes", limit)
+	if err != nil {
+		t.Fatalf("reserve full budget after releases: %v", err)
+	}
+	releaseAll()
+}
