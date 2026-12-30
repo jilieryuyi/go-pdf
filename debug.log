@@ -5,14 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   2f9e88b..340c3df  main       -> origin/main
-Updating 2f9e88b..340c3df
-Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  8 +++++
- internal/syntax/xref_file.go      | 45 +++++++++++++++++++++++++
- internal/syntax/xref_file_test.go | 71 +++++++++++++++++++++++++++++++++------
- 3 files changed, 113 insertions(+), 11 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -21,12 +14,12 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ObjectStream|ObjectResolverReadsCompressedObjects|ReadObjectStreamBounded' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.230s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.320s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'ObjectStream|ObjectResolverReadsCompressedObjects|ReadObjectStreamBounded' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.199s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.461s
 
 ===== exit 0 =====
 
