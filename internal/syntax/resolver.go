@@ -402,6 +402,9 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	data := make([]byte, int(size))
 	n, err := r.source.ReadAt(data, offset)
 	completed = true
+	if n < 0 || n > len(data) {
+		return nil, 0, fmt.Errorf("ReaderAt returned invalid byte count %d for %d-byte buffer", n, len(data)), release
+	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, n, ctxErr, release
 	}
