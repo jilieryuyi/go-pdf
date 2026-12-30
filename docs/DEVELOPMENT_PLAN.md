@@ -43804,4 +43804,14 @@ and accepted values on LZW streams.
 - Close the resolver while the already-admitted waiter is paused, then allow its retry to proceed.
 - Verify the admitted waiter can finish, while the closed resolver retains no cached object and no stale in-flight entry; assert exactly two source reads.
 - Register cleanup for both blocking test gates so an early assertion failure cannot strand the producer or waiter goroutine.
-- Status: deterministic Close/retry regression committed directly to main; focused, package-wide, Race, and vet verification pending user-provided debug*.log.
+- Status: verified by the user-provided root debug.log after syncing through 5ff4369: focused regression passed (4.154s), cancellation/Close regression group passed (0.149s), focused Race regression passed (7.741s), full internal/syntax package passed (0.569s), and go vet ./internal/syntax passed.
+
+
+### 591. Preserve waiter cancellation precedence across Close-triggered retry
+
+- Reuse the admitted-waiter cancellation handoff and pause the waiter after its producer has completed with context cancellation but before its post-call context check.
+- Close the resolver, then cancel the waiter's own context before releasing the pause.
+- Require the waiter to return its own context.Canceled without starting a retry after Close.
+- Assert exactly one ReaderAt call, no cached object, and no stale in-flight resolution.
+- Register once-only cleanup for both blocking gates.
+- Status: regression committed directly to main; focused, Race, and syntax-package verification pending user-provided debug*.log.
