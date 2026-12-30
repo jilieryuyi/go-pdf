@@ -445,7 +445,7 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		table, parsedEntryCount, err := parseXRefAtWithEntryCount(src, size, current, revisionOpts)
 		if err != nil {
 			if revisionBudgetConstrained && errors.Is(err, ErrResourceLimit) &&
-				(strings.Contains(err.Error(), "entry budget") || strings.Contains(err.Error(), "combined xref")) {
+				(strings.Contains(err.Error(), "entry budget") || strings.Contains(err.Error(), "record budget") || strings.Contains(err.Error(), "combined xref")) {
 				return XRefTable{}, fmt.Errorf("%w: total xref revision entries exceed budget %d", ErrResourceLimit, opts.MaxTotalRevisionEntries)
 			}
 			return XRefTable{}, err

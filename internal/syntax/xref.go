@@ -79,7 +79,7 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 // object-number set. Existing classic-table entries do not consume the budget
 // a second time, but the full supplemental record count remains bounded.
 func parseXRefStreamWithExisting(data []byte, opts XRefOptions, existing map[uint32]XRefEntry) (XRefTable, error) {
-	return parseXRefStreamWithLimits(data, opts, existing, 0)
+	return parseXRefStreamWithLimits(data, opts, existing, math.MaxUint64)
 }
 
 // parseXRefStreamWithLimits separates the unique merged-entry ceiling from the
@@ -88,9 +88,7 @@ func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint3
 	if opts.MaxEntries <= 0 {
 		opts.MaxEntries = 2_000_000
 	}
-	if maxRecordEntries == 0 && existing == nil {
-		maxRecordEntries = uint64(opts.MaxEntries)
-	} else if maxRecordEntries == 0 && len(existing) == 0 {
+	if maxRecordEntries == math.MaxUint64 {
 		maxRecordEntries = uint64(opts.MaxEntries)
 	}
 	obj, err := ParseIndirectObjectPrefix(data, normalizeXRefParserOptions(opts.Parser))
