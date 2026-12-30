@@ -2383,6 +2383,18 @@ func TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease(t *testi
 		t.Fatal("Resolve did not enter the cache reservation callback")
 	}
 
+	waiterCtx := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
+	waiterDone := make(chan result, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 1})
+		waiterDone <- result{object: object, err: resolveErr}
+	}()
+	select {
+	case <-waiterCtx.secondErr:
+	case <-time.After(time.Second):
+		t.Fatal("second Resolve did not join the in-flight cache reservation")
+	}
+
 	if err := resolver.Close(); err != nil {
 		t.Fatalf("Close during cache reservation callback: %v", err)
 	}
@@ -2401,6 +2413,17 @@ func TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease(t *testi
 		}
 	case <-time.After(time.Second):
 		t.Fatal("Resolve did not finish after cache reservation callback returned")
+	}
+	select {
+	case got := <-waiterDone:
+		if got.err != nil {
+			t.Fatalf("in-flight waiter after Close: %v", got.err)
+		}
+		if got.object.Value != (Null{}) {
+			t.Fatalf("in-flight waiter value = %#v, want null", got.object.Value)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("in-flight waiter did not finish after cache reservation callback returned")
 	}
 
 	mu.Lock()
