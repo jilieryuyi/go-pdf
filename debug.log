@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   fbf0b7c..923944f  main       -> origin/main
-Updating fbf0b7c..923944f
+   f725bc4..e31aa3f  main       -> origin/main
+Updating f725bc4..e31aa3f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   4 +-
- .../syntax/xref_object_stream_revision_test.go     | 115 ++++++++++++++++++++-
- 2 files changed, 115 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |   3 +-
+ .../syntax/xref_object_stream_revision_test.go     | 106 ++++++++++++++++++++-
+ 2 files changed, 107 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -23,13 +23,13 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.266s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.445s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.536s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer)$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.470s
 
 ===== exit 0 =====
 
@@ -37,13 +37,24 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.536s
 diff internal/syntax/xref_object_stream_revision_test.go.orig internal/syntax/xref_object_stream_revision_test.go
 --- internal/syntax/xref_object_stream_revision_test.go.orig
 +++ internal/syntax/xref_object_stream_revision_test.go
-@@ -146,7 +146,6 @@
+@@ -1,9 +1,9 @@
+ package syntax
+ 
+ import (
++	"bytes"
+ 	"context"
+ 	"errors"
+-	"bytes"
+ 	"fmt"
+ 	"strings"
+ 	"sync"
+@@ -256,7 +256,6 @@
  	}
  }
  
 -
- func TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream(t *testing.T) {
- 	// Object 5's XRef entry points at index 0, whose header deliberately names
- 	// object 7. Object 6 remains valid at index 1 in the same decoded payload.
+ func TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer(t *testing.T) {
+ 	data, startXRef := xrefSharedObjectStreamMembersFixture(5)
+ 	xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
 
 ===== exit 1 =====
