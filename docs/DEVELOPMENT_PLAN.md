@@ -43372,3 +43372,12 @@ and accepted values on LZW streams.
 - Retain the same exact /Length construction and invoke ParseIndirectObject before object-stream decoding so the tests cover the complete stream boundary.
 - Keep encoded fuzz inputs capped at 64 KiB and decoded output capped at 64 KiB.
 - Status: the user-provided root debug.log confirms `go vet ./...`, gofmt, and the 30-second raw-PDF Flate fuzz run passed (8,941,773 executions; 490 new interesting inputs; corpus total 507). The deterministic seed run exposed a test assertion mismatch: the implementation correctly wraps `ErrResourceLimit` with the message `decoded object stream exceeds 65536-byte budget`, while the test expected the symbolic code text `resource_limit`. The expected message now matches the public error text, and the regression additionally checks `errors.Is(err, ErrResourceLimit)`; rerunning deterministic seeds is pending.
+
+
+### 576. Fuzz raw object-stream direct /Length token boundaries
+
+- Add a dedicated bounded fuzz target that varies raw PDF object-stream bytes and the original direct `/Length` token independently.
+- Seed exact and explicitly positive integer lengths, negative and fractional tokens, signed-64-bit overflow, exponent notation, and too-short/too-long declarations.
+- Assert deterministic success for valid exact lengths and rejection for malformed tokens or mismatched stream boundaries before object-stream decoding.
+- Reuse the existing raw object-stream PDF fixture and preserve its 64 KiB encoded/decoded limits.
+- Status: implementation and deterministic seed coverage committed directly to main; runtime verification pending the next user-provided root debug.log.
