@@ -11,6 +11,7 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/internal/font"
+	"github.com/jilieryuyi/go-pdf/internal/content"
 	pdfimage "github.com/jilieryuyi/go-pdf/internal/image"
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
