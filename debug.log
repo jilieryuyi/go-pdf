@@ -6,12 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   176cf22..edf0b57  main       -> origin/main
-Updating 176cf22..edf0b57
+   9f1399c..2074f08  main       -> origin/main
+Updating 9f1399c..2074f08
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 +++++-
- internal/syntax/resolver_test.go | 59 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 67 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 ++++++-
+ internal/syntax/resolver_test.go | 53 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 61 insertions(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.721s
 
 ===== exit 0 =====
 
@@ -19,21 +24,16 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.731s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadReservationReleasesLeaseReturnedWithError$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadReservationErrorReleasePanicReturnsLocalBudget$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.085s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolver(ReadReservationReleasesLeaseReturnedWithError|ReadLeaseCallbacksCannotLeakLocalBudgetOnPanic)$' -race -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.596s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadReservation(ErrorReleasePanicReturnsLocalBudget|ReleasesLeaseReturnedWithError)$' -race -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.622s
 
 ===== exit 0 =====
