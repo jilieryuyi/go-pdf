@@ -4,7 +4,7 @@
 - Cancel the old producer and gate the waiter's post-completion context check so a new producer can publish a replacement call before the waiter releases its old-call lease and retries.
 - Verify the retry joins the replacement call, the old call reaches zero references without clearing the new map entry, and both replacement callers share one decoded payload.
 - Verify all decoded-byte budget and in-flight entries return to zero after both replacement leases are released.
-- Status: deterministic regression committed directly to main; focused race verification pending the next user-provided root debug log.
+- Status: deterministic regression committed directly to main. The gated waiter is released through a `sync.Once` cleanup as well as the normal path, preventing a failed assertion from stranding the test goroutine; focused race verification pending the next user-provided root debug log.
 
 ### 609. Exercise producer and waiter cancellation racing on one decoded object stream
 
