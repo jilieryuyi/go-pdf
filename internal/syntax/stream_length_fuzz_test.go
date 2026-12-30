@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const indirectStreamLengthFixturePrefix = "1 0 obj << /Length 2 0 R >>\\nstream\\nDATA\\nendstream\\nendobj\\n"
+const indirectStreamLengthFixturePrefix = "1 0 obj << /Length 2 0 R >>\nstream\nDATA\nendstream\nendobj\n"
 
 func resolveIndirectStreamLengthFixture(value []byte) (Stream, error) {
 	if len(value) > 4096 {
@@ -17,7 +17,7 @@ func resolveIndirectStreamLengthFixture(value []byte) (Stream, error) {
 	lengthOffset := uint64(len(data))
 	data = append(data, []byte("2 0 obj ")...)
 	data = append(data, value...)
-	data = append(data, []byte(" endobj\\n")...)
+	data = append(data, []byte(" endobj\n")...)
 
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
 		Entries: map[uint32]XRefEntry{
@@ -25,9 +25,9 @@ func resolveIndirectStreamLengthFixture(value []byte) (Stream, error) {
 			2: {Kind: XRefInUse, Offset: lengthOffset},
 		},
 	}, ResolverOptions{
-		InitialReadBytes:  64,
-		MaxObjectBytes:    4096,
-		MaxCachedBytes:    8192,
+		InitialReadBytes:       64,
+		MaxObjectBytes:         4096,
+		MaxCachedBytes:         8192,
 		MaxConcurrentReadBytes: 8192,
 	})
 	if err != nil {
