@@ -44750,3 +44750,11 @@ and accepted values on LZW streams.
 - Reject an explicitly configured Header-index aggregate budget above the shared 1 GiB hard ceiling.
 - Keep constructor validation isolated from payload-budget validation and preserve the independent accounting contract.
 - Status: focused constructor regressions added; awaiting user-provided test-log verification.
+
+
+### 744. Preserve an in-flight Object Stream header-index builder when a waiter cancels
+
+- Hold the aggregate header-index budget to force the elected singleflight builder to wait before allocating its index.
+- Join that in-flight build with a second caller, cancel only the waiter, and verify it returns `context.Canceled` without clearing or poisoning the builder.
+- Release the budget and verify the builder succeeds, its reservation remains live while the decoded-stream lease is held, and the final lease release returns the header budget to zero.
+- Status: deterministic regression added; awaiting user-provided focused and Race test results.
