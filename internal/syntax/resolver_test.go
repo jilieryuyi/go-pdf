@@ -5070,15 +5070,14 @@ func TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWai
 	}
 }
 
-
 type cancelAtObjectStreamPublicationContext struct {
 	context.Context
-	mu                sync.Mutex
-	calls             int
-	publicationCheck  chan struct{}
-	allowPublication  chan struct{}
-	done              chan struct{}
-	once              sync.Once
+	mu               sync.Mutex
+	calls            int
+	publicationCheck chan struct{}
+	allowPublication chan struct{}
+	done             chan struct{}
+	once             sync.Once
 }
 
 func (c *cancelAtObjectStreamPublicationContext) Err() error {
@@ -5111,7 +5110,7 @@ func TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter(t *tes
 	releaseCalls := 0
 	secondReservationBeforeFirstRelease := false
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 		ReserveDecodedBytes: func(int64) (func(), error) {
 			callbackMu.Lock()
