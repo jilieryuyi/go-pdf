@@ -41,6 +41,24 @@ func makeObjectStreamPDF(t *testing.T, compressed bool) ([]byte, XRefTable) {
 	}}
 }
 
+func TestParseObjectStreamDecodedContextHonorsCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(1),
+			"First": Number(4),
+		},
+		Data: []byte("5 0 42"),
+	}
+	_, err := parseObjectStreamDecodedContext(ctx, stream, []byte("5 0 42"), 5, 0, ObjectStreamOptions{MaxDecodedBytes: 64})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("parseObjectStreamDecodedContext error = %v, want context.Canceled", err)
+	}
+}
+
 func TestObjectStreamHeaderRequiresExactIntegerTokens(t *testing.T) {
 	for _, tc := range []struct {
 		name      string

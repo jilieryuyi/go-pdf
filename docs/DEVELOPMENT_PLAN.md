@@ -43120,3 +43120,12 @@ and accepted values on LZW streams.
 - Reuse the end-to-end XRef fuzz options for ParseXRefChain so parser depth, object count, array/dictionary sizes, token bytes, section bytes, revision count, and aggregate entry count remain explicitly bounded.
 - Keep the 1 MiB fuzz-input ceiling on both standalone targets.
 - Status: implementation and formatting committed directly to main; user-provided debug.log confirms both gofmt checks, all six deterministic XRef file fuzz seeds, 15-second FuzzParseXRefChain (4,329,689 executions, 378 new interesting inputs), 15-second FuzzLocateStartXRef (5,206,966 executions, 94 new interesting inputs), and the complete internal/syntax package test passed.
+
+
+### 551. Observe cancellation while parsing compressed object-stream members
+
+- Thread the resolver operation context into decoded /ObjStm member parsing instead of dropping it after decompression.
+- Check cancellation before header processing, between bounded header-member iterations, and immediately before parsing the selected compressed object.
+- Preserve the existing context-free helper as a background-context wrapper for standalone callers.
+- Add a regression proving an already-canceled context is returned without parsing the compressed member.
+- Status: implementation and targeted regression committed directly to main; user-provided debug.log verification pending.

@@ -999,7 +999,7 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		return IndirectObject{}, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err)
 	}
 	defer release()
-	value, err := parseObjectStreamDecoded(stream, decoded, ref.ObjectNumber, entry.ObjectStreamIndex, r.objectStreamOptions())
+	value, err := parseObjectStreamDecodedContext(ctx, stream, decoded, ref.ObjectNumber, entry.ObjectStreamIndex, r.objectStreamOptions())
 	if err != nil {
 		return IndirectObject{}, fmt.Errorf("read compressed object %d from object stream %d: %w", ref.ObjectNumber, entry.ObjectStream, err)
 	}

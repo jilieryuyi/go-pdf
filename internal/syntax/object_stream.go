@@ -72,6 +72,18 @@ func validateObjectStreamMetadata(stream Stream, expectedIndex uint32, opts Obje
 }
 
 func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
+	return parseObjectStreamDecodedContext(context.Background(), stream, decoded, expectedNumber, expectedIndex, opts)
+}
+
+// parseObjectStreamDecodedContext checks cancellation while validating the
+// bounded object-stream header and immediately before parsing the selected member.
+func parseObjectStreamDecodedContext(ctx context.Context, stream Stream, decoded []byte, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	opts = normalizeObjectStreamOptions(opts)
 	n, first, err := validateObjectStreamMetadata(stream, expectedIndex, opts)
 	if err != nil {
@@ -91,6 +103,9 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 	var targetOffset uint64
 	var nextOffset uint64
 	for i := uint64(0); i < n; i++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		numberToken, err := header.Next()
 		if err != nil {
 			return nil, fmt.Errorf("object stream header number %d: %w", i, err)
@@ -149,6 +164,9 @@ func parseObjectStreamDecoded(stream Stream, decoded []byte, expectedNumber uint
 	}
 	if start >= end || end > uint64(len(decoded)) {
 		return nil, fmt.Errorf("invalid object stream member range")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	value, err := ParseObject(decoded[int(start):int(end)], opts.Parser)
 	if err != nil {
