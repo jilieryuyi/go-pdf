@@ -44742,3 +44742,11 @@ and accepted values on LZW streams.
 - Keep the Header-index aggregate budget at exactly 64 bytes so the second two-member index must wait for the first index lease, observe its context deadline, and succeed after the first lease is released.
 - This is a test-fixture correction only; do not change production budget behavior to compensate for the unrelated decoded-payload admission limit.
 - Status: the preceding user-provided root `debug.log` showed the new test timing out in `sourceReadBudget.acquire` before reaching Header-index admission. Corrected the fixture; awaiting focused and full test results.
+
+
+### 743. Verify independent Object Stream header-budget defaults and hard cap
+
+- Confirm the aggregate Header-index budget defaults independently to 64 MiB even when the decoded-payload per-stream and aggregate budgets are configured to 512 MiB.
+- Reject an explicitly configured Header-index aggregate budget above the shared 1 GiB hard ceiling.
+- Keep constructor validation isolated from payload-budget validation and preserve the independent accounting contract.
+- Status: focused constructor regressions added; awaiting user-provided test-log verification.
