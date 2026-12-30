@@ -62,6 +62,6 @@ func FuzzParseXRefFile(f *testing.F) {
 		if len(data) > 1<<20 {
 			t.Skip()
 		}
-		_, _ = ParseXRefFile(bytes.NewReader(data), int64(len(data)), xrefFileFuzzOptions())
+		_, _ = ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
 	})
 }
