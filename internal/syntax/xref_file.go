@@ -12,12 +12,12 @@ import (
 // XRefFileOptions bounds file-tail discovery, individual xref sections and
 // revision-chain traversal.
 type XRefFileOptions struct {
-	Table                    XRefOptions
-	MaxTailBytes             int64
-	MaxSectionBytes          int64
-	MaxRevisions             int
-	MaxTotalEntries          int
-	MaxTotalRevisionEntries  int
+	Table                   XRefOptions
+	MaxTailBytes            int64
+	MaxSectionBytes         int64
+	MaxRevisions            int
+	MaxTotalEntries         int
+	MaxTotalRevisionEntries int
 }
 
 // hasWhitespaceLinePrefix reports whether every byte between start and the
@@ -317,8 +317,8 @@ func parseXRefAtWithEntryCount(src io.ReaderAt, size int64, offset uint64, opts 
 				return XRefTable{}, 0, io.ErrUnexpectedEOF
 			}
 			// The classic table and supplemental stream are two sections of
-			// one revision. Share the section entry budget before decoding the
-			// supplement so their combined declared work cannot exceed MaxEntries.
+			// one revision. Share the unique-object budget before decoding the
+			// supplement so duplicate object numbers do not consume it twice.
 			maxEntries := opts.Table.MaxEntries
 			if maxEntries <= 0 {
 				maxEntries = 2_000_000

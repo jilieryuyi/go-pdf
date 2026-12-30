@@ -757,8 +757,8 @@ func TestParseXRefChainAppliesRemainingRevisionBudgetBeforeReadingEntries(t *tes
 	data := []byte(oldRevision + newRevision)
 
 	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestOffset), XRefFileOptions{
-		MaxRevisions:             2,
-		MaxTotalEntries:          2,
+		MaxRevisions:            2,
+		MaxTotalEntries:         2,
 		MaxTotalRevisionEntries: 2,
 	})
 	if !errors.Is(err, ErrResourceLimit) {
