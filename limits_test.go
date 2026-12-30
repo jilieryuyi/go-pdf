@@ -443,3 +443,54 @@ func TestBudgetReserveLeaseConcurrentAdmissionAndIndependentRelease(t *testing.T
 	}
 	releaseAll()
 }
+
+
+func TestBudgetReserveLeaseConcurrentChurnReturnsToZero(t *testing.T) {
+	const (
+		limit      = int64(17)
+		workers    = 32
+		iterations = 100
+	)
+	budget := NewBudget(Limits{MaxTempBytes: limit})
+	start := make(chan struct{})
+	errs := make(chan error, workers)
+	var wg sync.WaitGroup
+	wg.Add(workers)
+
+	for i := 0; i < workers; i++ {
+		go func() {
+			defer wg.Done()
+			<-start
+			for j := 0; j < iterations; j++ {
+				release, err := budget.ReserveLease("temp_bytes", 1)
+				if err != nil {
+					if IsCode(err, ErrResourceLimit) {
+						continue
+					}
+					errs <- err
+					return
+				}
+				if got := budget.Used("temp_bytes"); got < 1 || got > limit {
+					errs <- errors.New("observed temp byte usage outside configured budget")
+					release()
+					return
+				}
+				release()
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Error(err)
+	}
+	if got := budget.Used("temp_bytes"); got != 0 {
+		t.Fatalf("used temp bytes after concurrent churn = %d, want 0", got)
+	}
+	releaseAll, err := budget.ReserveLease("temp_bytes", limit)
+	if err != nil {
+		t.Fatalf("reserve full temp budget after churn: %v", err)
+	}
+	releaseAll()
+}
