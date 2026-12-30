@@ -44918,3 +44918,11 @@ and accepted values on LZW streams.
 - Repeat the deterministic simultaneous-ready race and require the acquire to return context.Canceled regardless of which select case wins.
 - Assert the granted slot is returned exactly once, waiter count and queue storage are cleared, active task accounting returns to zero, and the slot can be reacquired.
 - Status: regression committed; awaiting focused and Race test logs.
+
+
+### 768. Transfer a canceled granted task slot to the next FIFO waiter
+
+- Queue two waiters behind an occupied task slot and gate the first waiter's Context.Done setup.
+- Grant the first waiter, cancel it before select setup completes, and verify its granted slot is transferred to the second waiter rather than lost or double-counted.
+- Assert the second waiter acquires the slot in FIFO order, active task accounting remains exactly one while it owns the slot, and queue storage/accounting return to zero after release.
+- Status: regression committed; awaiting focused and Race test logs.
