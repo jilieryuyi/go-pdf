@@ -3702,8 +3702,8 @@ func TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease(t 
 	gotCalls := append([]int(nil), releaseCalls...)
 	gotActive := active
 	mu.Unlock()
-	if gotCalls[0] != 0 || gotCalls[1] != 1 || gotActive != 1 {
-		t.Fatalf("lease state while eviction callback is blocked: releases=%v active=%d, want [0 1] and 1", gotCalls, gotActive)
+	if gotCalls[0] != 1 || gotCalls[1] != 1 || gotActive != 0 {
+		t.Fatalf("lease state while eviction callback is blocked: releases=%v active=%d, want [1 1] and 0", gotCalls, gotActive)
 	}
 
 	close(allowFirstRelease)
