@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4ed4582..bf48d86  main       -> origin/main
-Updating 4ed4582..bf48d86
+   46a36cc..ce16e54  main       -> origin/main
+Updating 46a36cc..ce16e54
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         | 10 +++++-
- internal/syntax/resolver_test.go | 75 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 84 insertions(+), 1 deletion(-)
+ internal/syntax/resolver_test.go | 77 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 86 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -24,6 +24,6 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadReservationFailureReleasesSlotAndRetries$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.478s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.667s
 
 ===== exit 0 =====
