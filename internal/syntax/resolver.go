@@ -1071,8 +1071,37 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 		var header *objectStreamHeader
 		var reservation int64
 		var releaseExternal func()
-		n, _, metadataErr := validateObjectStreamMetadata(stream, 0, opts)
-		err := metadataErr
+		finished := false
+		defer func() {
+			if finished {
+				return
+			}
+			recovered := recover()
+			if reservation > 0 {
+				amount := reservation
+				reservation = 0
+				r.objectStreamHeaderBudget.release(amount)
+			}
+			if releaseExternal != nil {
+				release := releaseExternal
+				releaseExternal = nil
+				func() {
+					defer func() { _ = recover() }()
+					release()
+				}()
+			}
+			call.headerMu.Lock()
+			if call.headerBuilding == building {
+				call.headerBuilding = nil
+				close(building)
+			}
+			call.headerMu.Unlock()
+			if recovered != nil {
+				panic(recovered)
+			}
+		}()
+
+		n, _, err := validateObjectStreamMetadata(stream, 0, opts)
 		if err == nil {
 			if n > uint64(math.MaxInt64/32) {
 				err = fmt.Errorf("%w: object-stream header index size overflows", ErrResourceLimit)
@@ -1085,10 +1114,12 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 			releaseExternal, err = r.opts.ReserveDecodedBytes(reservation)
 			if err != nil {
 				if releaseExternal != nil {
-					releaseExternal()
+					release := releaseExternal
 					releaseExternal = nil
+					release()
 				}
 				r.objectStreamHeaderBudget.release(reservation)
+				reservation = 0
 			}
 		}
 		if err == nil {
@@ -1097,6 +1128,7 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 		if err == nil {
 			err = ctx.Err()
 		}
+
 		call.headerMu.Lock()
 		if err == nil {
 			call.header = header
@@ -1109,12 +1141,18 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 		}
 		call.headerBuilding = nil
 		close(building)
+		finished = true
 		call.headerMu.Unlock()
+
 		if reservation > 0 {
-			r.objectStreamHeaderBudget.release(reservation)
+			amount := reservation
+			reservation = 0
+			r.objectStreamHeaderBudget.release(amount)
 		}
 		if releaseExternal != nil {
-			releaseExternal()
+			release := releaseExternal
+			releaseExternal = nil
+			release()
 		}
 		return header, err
 	}

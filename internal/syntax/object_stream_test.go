@@ -1647,6 +1647,88 @@ func TestObjectResolverSharesObjectStreamHeaderIndex(t *testing.T) {
 	}
 }
 
+func TestObjectResolverBudgetsObjectStreamHeaderIndex(t *testing.T) {
+	var budgetMu sync.Mutex
+	var reserved int64
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		MaxConcurrentObjectStreamHeaderBytes:  128,
+		ReserveDecodedBytes: func(size int64) (func(), error) {
+			budgetMu.Lock()
+			reserved += size
+			budgetMu.Unlock()
+			var once sync.Once
+			return func() {
+				once.Do(func() {
+					budgetMu.Lock()
+					reserved -= size
+					budgetMu.Unlock()
+				})
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(2),
+			"First": Number(8),
+		},
+		Data: []byte("5 0 6 3 42 [1 2]"),
+	}
+	decoded, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 11}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded stream: %v", err)
+	}
+	if _, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions()); err != nil {
+		t.Fatalf("acquire header index: %v", err)
+	}
+	budgetMu.Lock()
+	gotReserved := reserved
+	budgetMu.Unlock()
+	wantReserved := resolver.opts.MaxDecodedObjectStreamBytes + 2*32
+	if gotReserved != wantReserved {
+		t.Fatalf("parent reservation = %d, want decoded plus header %d", gotReserved, wantReserved)
+	}
+	release()
+	budgetMu.Lock()
+	gotReserved = reserved
+	budgetMu.Unlock()
+	if gotReserved != 0 {
+		t.Fatalf("parent reservation after final lease = %d, want 0", gotReserved)
+	}
+}
+
+func TestObjectResolverRejectsHeaderIndexAboveBudget(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		MaxConcurrentObjectStreamHeaderBytes:  63,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(2),
+			"First": Number(8),
+		},
+		Data: []byte("5 0 6 3 42 [1 2]"),
+	}
+	decoded, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 12}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded stream: %v", err)
+	}
+	defer release()
+	if _, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions()); !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("header index error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func BenchmarkObjectStreamCachedHeaderMembers(b *testing.B) {
 	const members = 1000
 	var headerBytes bytes.Buffer
