@@ -43321,7 +43321,7 @@ and accepted values on LZW streams.
 ### 570. Fuzz compressed-object resolution from complete XRef files
 
 - Add a dedicated file-level fuzz target that continues beyond ParseXRefFile and invokes ObjectResolver for bounded type-2 entries.
-- Seed it with a two-member object stream and a hybrid incremental-revision fixture so mutations exercise compressed-member lookup, container resolution, member-index validation, and decoded-payload lifecycle.
+- Seed it with both a two-member XRef-stream object stream and a hybrid-reference fixture carrying two type-2 entries, so mutations exercise compressed-member lookup, container resolution, member-index validation, and decoded-payload lifecycle.
 - Bound input size, object-stream object count, decoded bytes, cached objects, and the number of compressed entries resolved per input.
 - Keep malformed inputs non-fatal to the fuzz harness while preserving fixed resolver-construction limits as an invariant.
 - Status: fuzz target committed directly to main; gofmt and targeted runtime verification pending user-provided debug.log.
