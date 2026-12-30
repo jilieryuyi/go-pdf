@@ -44457,3 +44457,11 @@ and accepted values on LZW streams.
 - Block the backing ReaderAt while DecodePageContentsContext resolves and decodes that stream, then start Document.Close concurrently.
 - Assert Close cannot detach the resolver/source before the admitted decode finishes, and both operations complete successfully after the read is released.
 - Status: verified by the user-provided root `debug.log` at commit `0412ac67d785e7ef4544941e7ffb64e1ae504edd`: the paired resolver/decode lifecycle tests passed (7.952s), the Race run passed (7.245s), and `go vet ./...` passed. `gofmt -d document_pdf_test.go` reports broad pre-existing formatting differences elsewhere in this legacy test file; the new helper and regression are formatted, so the file was not mass-reformatted.
+
+
+### 708. Keep Document.Close behind active single-stream page decoding
+
+- Exercise DecodePageContentStreamContext independently from DecodePageContentsContext because the two public APIs use distinct decode/lease paths.
+- Block the unresolved page stream's ReaderAt read, start Document.Close concurrently, and verify Close waits until the single-stream decode completes.
+- Verify the decode and Close both succeed after releasing the read, and document-owned state/source references are detached.
+- Status: deterministic regression committed directly to main; focused, Race, and formatting verification pending the next user-provided root debug log.
