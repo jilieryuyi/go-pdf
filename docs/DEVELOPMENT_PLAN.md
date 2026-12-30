@@ -1,9 +1,16 @@
+### 590. Release every source-read lease during progressive object-window growth
+
+- Exercise a valid object requiring the 4 KiB, 8 KiB, and 16 KiB progressive read windows.
+- Track external reservation sizes and release callbacks, asserting each failed parse attempt returns its own lease before the next window is acquired.
+- Verify aggregate local read-byte usage and concurrent-read slots return to zero after resolution.
+- Status: regression test committed directly to main; focused local verification pending.
+
 ### 589. Accept complete objects from short nil-error ReaderAt windows
 
 - Exercise the distinction between an incomplete read window and a complete parsed PDF object: ReaderAt may return fewer bytes than requested, but the bytes returned can still contain the entire object.
 - Verify the short nil-error contract violation is normalized to io.ErrUnexpectedEOF at the read boundary while a successfully parsed complete object remains usable.
 - Preserve existing behavior that rejects parse-incomplete objects when a short read reports EOF.
-- Status: regression test committed directly to main; focused local verification pending.
+- Status: verified by the user-provided root `debug.log`: `gofmt -d`, `go vet ./...`, `go vet ./internal/syntax`, the focused race regression (7.518s), and `go test ./internal/syntax -count=1 -timeout=60s` (3.547s) all passed.
 
 ### 588. Normalize ReaderAt short reads that violate the io.ReaderAt contract
 
