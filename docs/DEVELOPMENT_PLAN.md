@@ -4,7 +4,7 @@
 - Gate both waiters after completion, release only one old waiter lease, and assert that no replacement parent reservation starts while the other old lease remains.
 - Make the final old waiter release wake retries only after the old external reservation callback has completed, including panic-safe wakeup behavior.
 - Verify both waiters share one replacement decode and all external/local reservations and in-flight entries return to zero.
-- Status: latest user-provided `debug.log` verifies the original multi-waiter regression passes under `-race`, the full `internal/syntax` package passes, and `go vet ./...` passes. The log's `gofmt -d` check found only formatting differences in the newly added panic regression; commit `25aac989` corrects them. The panic regression is included in the passing syntax-package run, but has not yet been run as an individual `-race` target. Run gofmt and the focused Race tests for both regressions before considering this item fully verified.
+- Status: latest user-provided `debug.log` verifies the original multi-waiter regression passes under `-race`, the full `internal/syntax` package passes, `gofmt -d` is clean, and `go vet ./...` passes. The release-callback-panic regression is included in the passing syntax-package run but was not individually selected by the logged Race command. Commit `154e696` adds cleanup guards so both gated waiter goroutines are released even when this regression fails early. Run the combined focused Race selection for both regressions and the syntax package after this cleanup-only test change.
 
 ### 615. Verify uncanceled waiter retry after post-decode producer cancellation
 
