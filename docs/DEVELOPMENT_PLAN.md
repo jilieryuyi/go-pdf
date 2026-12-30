@@ -43208,3 +43208,10 @@ and accepted values on LZW streams.
 - Verify a four-entry ceiling returns ErrResourceLimit even though each individual revision fits within that ceiling.
 - This covers the interaction between per-revision hybrid merging and cross-revision unique-entry aggregation.
 - Status: deterministic boundary regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
+
+### 561. Lock trailer precedence across revisions and hybrid sections
+
+- Extend the classic `/Prev` overlay regression to prove newer `/Root`, `/Info`, and `/ID` values override older values while an omitted `/Encrypt` value is inherited.
+- Add a hybrid fixture whose supplemental XRef stream deliberately carries conflicting `/Root` and `/Info` values; verify the classic trailer remains authoritative while supplemental entries are merged.
+- Cover trailer dictionary precedence separately from XRef entry precedence and the hybrid chain aggregate-budget checks.
+- Status: deterministic regression tests committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
