@@ -10794,3 +10794,95 @@ func TestSourceReadBudgetMaxInt64CanceledHeadUnblocksFollower(t *testing.T) {
 		t.Fatalf("queued waiters after canceled-head test = %d, want 0", got)
 	}
 }
+
+
+func TestSourceReadBudgetCanceledHeadGrantsFollowerFromPartialCapacity(t *testing.T) {
+	budget := newSourceReadBudget(10)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	headCtx, cancelHead := context.WithCancel(context.Background())
+	defer cancelHead()
+	headDone := make(chan error, 1)
+	go func() {
+		headDone <- budget.acquire(headCtx, 6)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	followerAcquired := make(chan struct{})
+	followerRelease := make(chan struct{})
+	followerDone := make(chan error, 1)
+	go func() {
+		err := budget.acquire(context.Background(), 2)
+		if err == nil {
+			close(followerAcquired)
+			<-followerRelease
+			budget.release(2)
+		}
+		followerDone <- err
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+
+	// Two bytes become available: enough for the follower, but not the
+	// six-byte head. FIFO must keep the follower queued until head removal.
+	budget.release(2)
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 6 || queued != 2 {
+		t.Fatalf("state after partial release = (%d bytes, %d waiters), want (6, 2)", used, queued)
+	}
+	select {
+	case <-followerAcquired:
+		t.Fatal("follower bypassed the head while the head remained queued")
+	default:
+	}
+
+	// Removing the blocked head must immediately re-run FIFO grants against
+	// capacity already available; no additional release should be required.
+	cancelHead()
+	select {
+	case err := <-headDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("canceled head error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled head did not return")
+	}
+	select {
+	case <-followerAcquired:
+	case err := <-followerDone:
+		t.Fatalf("follower acquisition failed: %v", err)
+	case <-time.After(time.Second):
+		t.Fatal("follower was not granted from capacity freed by head cancellation")
+	}
+
+	budget.mu.Lock()
+	used = budget.used
+	queued = len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 8 || queued != 0 {
+		t.Fatalf("state after follower grant = (%d bytes, %d waiters), want (8, 0)", used, queued)
+	}
+
+	close(followerRelease)
+	select {
+	case err := <-followerDone:
+		if err != nil {
+			t.Fatalf("follower completion error = %v, want nil", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("follower did not release its reservation")
+	}
+	budget.release(6)
+	budget.mu.Lock()
+	used = budget.used
+	queued = len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("final budget state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
+	}
+}
