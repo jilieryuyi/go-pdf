@@ -44496,4 +44496,12 @@ and accepted values on LZW streams.
 - Reserve a cache-byte lease and invoke its shared release closure concurrently from 32 goroutines.
 - Verify the held-byte counter returns to zero, then reserve the full budget and release it to prove no capacity leaked or was released more than once.
 - Exercise `ReserveLease`'s `sync.Once` and the underlying budget accounting under the race detector.
+- Status: verified by the user-provided root debug.log at repository commit 7cf1cc04c9502338fbf8e97e3059ef76597e8798: `go test ./... -timeout=300s` passed (root package 8.871s; other listed packages cached), `go test . -count=1 -timeout=60s` passed (0.399s), `go vet ./...` passed, the focused concurrent Lease-release test passed (0.055s), its Race run passed (7.375s), and `go test . -run '^TestBudget' -count=1 -timeout=60s` passed (0.078s).
+
+
+### 713. Verify multiple concurrent task waiters make progress within the slot limit
+
+- Start 24 goroutines behind a readiness barrier, then have all contend for a Budget configured with three concurrent task slots.
+- Release each acquired slot and verify every waiter eventually acquires, the active count never exceeds the configured limit, and all slots are returned.
+- Exercise the task-change notification channel with multiple simultaneous waiters and repeated release/admission cycles.
 - Status: regression test added directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
