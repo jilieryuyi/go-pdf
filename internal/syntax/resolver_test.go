@@ -2815,6 +2815,9 @@ func TestObjectResolverCloseReleasesRemainingLeasesAfterCallbackPanic(t *testing
 				if lease == 1 {
 					panic("first lease release failed")
 				}
+				if lease == 2 {
+					panic("second lease release failed")
+				}
 			}, nil
 		},
 	})
