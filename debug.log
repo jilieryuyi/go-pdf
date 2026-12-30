@@ -6,13 +6,28 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dd9247b..560c5a3  main       -> origin/main
-Updating dd9247b..560c5a3
+   54662b1..053d101  main       -> origin/main
+Updating 54662b1..053d101
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 +++++++++-
- internal/syntax/resolver.go      |  8 +++++++-
- internal/syntax/resolver_test.go |  9 ++++++++-
- 3 files changed, 24 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  11 +++-
+ internal/syntax/resolver.go      |  17 ++++-
+ internal/syntax/resolver_test.go | 135 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 161 insertions(+), 2 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.934s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.468s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.216s
 
 ===== exit 0 =====
 
@@ -20,22 +35,22 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.095s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverRepeatedProducerCancellationRetriesIteratively$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.143s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter|TestObjectResolverCancellationDuringCacheReservationReleasesLease)$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.097s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'CanceledProducer|RepeatedProducerCancellation|CancellationDuringCacheReservation' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.197s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverRepeatedProducerCancellationRetriesIteratively$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.105s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.437s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.006s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.462s
 
 ===== exit 0 =====
