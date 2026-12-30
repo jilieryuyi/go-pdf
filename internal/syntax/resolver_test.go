@@ -5365,7 +5365,7 @@ func TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry(t
 
 	close(secondCtx.release)
 	var firstResult, secondResult result
-	for name, target := range map[string]chan result{"first": firstDone, "second": secondDone} {
+	for name, target := range map[string]<-chan result{"first": firstDone, "second": secondDone} {
 		select {
 		case got := <-target:
 			if got.err != nil {
