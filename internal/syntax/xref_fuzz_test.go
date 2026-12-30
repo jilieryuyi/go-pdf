@@ -191,32 +191,6 @@ func TestParseXRefFileFuzzSeeds(t *testing.T) {
 	}
 }
 
-// FuzzLocateStartXRef isolates bounded tail scanning and startxref line
-// validation from the downstream XRef parsers. The focused corpus emphasizes
-// marker decoys, malformed numeric tokens, and tail-window boundaries.
-func FuzzLocateStartXRef(f *testing.F) {
-	for _, seed := range [][]byte{
-		[]byte("startxref\n0\n%%EOF\n"),
-		[]byte("% comment mentions startxref\n0\n%%EOF\n"),
-		[]byte("startxref\n+12\n%%EOF"),
-		[]byte("startxref\n-1\n%%EOF"),
-		[]byte("startxref\n18446744073709551616\n%%EOF"),
-		[]byte("xstartxref\n0\n%%EOF\n"),
-		[]byte("startxref0\n%%EOF\n"),
-		[]byte("startxref\n0\n%%EOFjunk"),
-		[]byte("startxref\n0\n%%EOF\nstartxref\n1\n%%EOF\n"),
-		[]byte("    startxref\n0\n%%EOF\n"),
-	} {
-		f.Add(seed)
-	}
-	f.Fuzz(func(t *testing.T, data []byte) {
-		if len(data) > 1<<20 {
-			t.Skip()
-		}
-		_, _ = LocateStartXRef(bytes.NewReader(data), int64(len(data)), 64<<10)
-	})
-}
-
 // FuzzParseXRefFile exercises the complete file-level XRef path, including
 // startxref discovery, classic tables, XRef streams, hybrid supplements and
 // incremental /Prev traversal. All parser budgets remain deliberately small
