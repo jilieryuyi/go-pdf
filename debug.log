@@ -6,20 +6,20 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d49323ac..1b23bd7e  main       -> origin/main
-Updating d49323ac..1b23bd7e
+   7e66c47c..3f8ec115  main       -> origin/main
+Updating 7e66c47c..3f8ec115
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 +++-
- internal/syntax/resolver_test.go | 113 +++++++++++++++++++++++----------------
- 2 files changed, 76 insertions(+), 46 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 1 -
+ 2 files changed, 1 insertion(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
 # github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver_test.go:2068:6: expected statement, found ')'
+internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
 FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-ok  	github.com/jilieryuyi/go-pdf	7.675s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,13 +30,13 @@ FAIL
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-internal\syntax\resolver_test.go:2068:6: expected statement, found ')'
+internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -bench '^BenchmarkSourceReadBudgetCancelQueuePosition$' -benchtime=1x -count=1 -timeout=90s =====
 # github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver_test.go:2068:6: expected statement, found ')'
+internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
 FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
 FAIL
 
@@ -44,7 +44,7 @@ FAIL
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=180s =====
 # github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver_test.go:2068:6: expected statement, found ')'
+internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
 FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
 FAIL
 
@@ -52,7 +52,7 @@ FAIL
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=240s =====
 # github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver_test.go:2068:6: expected statement, found ')'
+internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
 FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
 FAIL
 
