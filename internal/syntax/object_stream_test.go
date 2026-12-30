@@ -1052,3 +1052,29 @@ func FuzzDecodeObjectStreamFlateBounds(f *testing.F) {
 		_, _ = decodeObjectStreamDataContext(context.Background(), stream, 1<<20)
 	})
 }
+
+func TestDecodeObjectStreamDataRejectsInvalidDecodedBudgetBeforeFilterHandling(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		stream Stream
+	}{
+		{
+			name:   "unfiltered",
+			stream: Stream{Data: []byte("payload")},
+		},
+		{
+			name: "malformed Flate stream",
+			stream: Stream{
+				Dictionary: Dictionary{"Filter": Name("FlateDecode")},
+				Data:       []byte("not a zlib stream"),
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := decodeObjectStreamDataContext(context.Background(), tc.stream, -1)
+			if err == nil || err.Error() != "invalid decoded object stream budget -1" {
+				t.Fatalf("decode error = %v, want invalid decoded object stream budget -1", err)
+			}
+		})
+	}
+}
