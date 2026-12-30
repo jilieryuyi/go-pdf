@@ -40,8 +40,10 @@ func hybridRevisionFixture(tableOverridesObject7 bool) ([]byte, int) {
 			0, 0,
 		)
 	}
-	appendInUse(objectOffset)    // object 7
-	appendInUse(supplementOffset) // object 9, the XRef stream itself
+	// Object 7 is in use in the supplemental stream.
+	appendInUse(objectOffset)
+	// Object 9 is the XRef stream itself.
+	appendInUse(supplementOffset)
 
 	streamHeader := fmt.Sprintf(
 		"9 0 obj\n<< /Type /XRef /Size 10 /W [1 4 2] /Index [7 1 9 1] /Length %d >>\nstream\n",
