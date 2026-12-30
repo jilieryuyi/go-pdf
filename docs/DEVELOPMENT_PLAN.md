@@ -1,3 +1,9 @@
+### 605. Wake decoded-object-stream waiters when a reservation callback closes and panics
+
+- Have the external `ReserveDecodedBytes` callback synchronously close the resolver, block until a waiter joins the in-flight decode, and then panic.
+- Verify the producer's original panic propagates, the waiter is awakened with the decode-panic error, the closed resolver remains closed, and the in-flight entry and aggregate decoded-byte budget are released.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 604. Release decoded budget when a reentrant reservation callback closes and rejects
 
 - Have `ReserveDecodedBytes` synchronously close the resolver and then return a reservation error.
