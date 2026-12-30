@@ -1,3 +1,10 @@
+### 684. Recover resolver state when a failed cache reservation's rollback panics
+
+- Have the reservation callback return both a release function and an error; make that rollback release panic.
+- Verify Resolve propagates the release panic, the failed reservation is not retained in the cache, and the in-flight entry is already cleared.
+- Retry the same reference with a successful reservation and verify it caches normally and Close releases the successful lease exactly once.
+- Status: regression test added; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 683. Release a cache lease returned alongside a reservation error
 
 - Configure the parent cache reservation callback to return both a non-nil release function and an error on its first call.
