@@ -4406,3 +4406,186 @@ func TestDecodedObjectStreamProducerAndAllWaitersCancelTogether(t *testing.T) {
 		cancelWaiter()
 	}
 }
+
+func TestDecodedObjectStreamCanceledProducerRetryDoesNotRemoveReplacementCall(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := Reference{ObjectNumber: 33}
+	stream := Stream{Data: []byte("5 0 42")}
+	if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil {
+		t.Fatalf("hold decoded budget: %v", err)
+	}
+	budgetHeld := true
+	t.Cleanup(func() {
+		if budgetHeld {
+			resolver.decodedObjectStreamBudget.release(8)
+		}
+	})
+
+	type result struct {
+		data    []byte
+		release func()
+		err     error
+	}
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	defer cancelProducer()
+	oldProducerDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		oldProducerDone <- result{data: data, release: release, err: acquireErr}
+	}()
+
+	deadline := time.Now().Add(time.Second)
+	var oldCall *decodedObjectStreamCall
+	for {
+		resolver.mu.Lock()
+		oldCall = resolver.decodedObjectStreams[key]
+		resolver.mu.Unlock()
+		if oldCall != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("canceled producer did not publish its in-flight call")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	waiterContext := &gatedErrContext{
+		Context: context.Background(),
+		blockAt: 2,
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	oldWaiterDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(waiterContext, key, stream)
+		oldWaiterDone <- result{data: data, release: release, err: acquireErr}
+	}()
+
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := oldCall.refs
+		resolver.mu.Unlock()
+		if refs == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("old producer/waiter references = %d, want 2", refs)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancelProducer()
+	select {
+	case got := <-oldProducerDone:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("old producer error = %v, want context.Canceled", got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled old producer did not return")
+	}
+	select {
+	case <-waiterContext.entered:
+	case <-time.After(time.Second):
+		t.Fatal("old waiter did not pause after observing producer completion")
+	}
+
+	resolver.mu.Lock()
+	_, oldEntryRetained := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	if oldEntryRetained {
+		t.Fatal("canceled producer left its old in-flight entry registered")
+	}
+
+	newProducerDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		newProducerDone <- result{data: data, release: release, err: acquireErr}
+	}()
+	deadline = time.Now().Add(time.Second)
+	var newCall *decodedObjectStreamCall
+	for {
+		resolver.mu.Lock()
+		newCall = resolver.decodedObjectStreams[key]
+		resolver.mu.Unlock()
+		if newCall != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("replacement producer did not publish a new in-flight call")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if newCall == oldCall {
+		t.Fatal("replacement producer reused the canceled call")
+	}
+
+	// Let the old waiter release its reference and retry while the replacement
+	// producer is still blocked on the held byte budget.
+	close(waiterContext.release)
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := newCall.refs
+		current := resolver.decodedObjectStreams[key]
+		resolver.mu.Unlock()
+		if refs == 2 && current == newCall {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("replacement call state = refs %d, current=%p; want refs 2 and current %p", refs, current, newCall)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	resolver.mu.Lock()
+	oldRefs := oldCall.refs
+	oldData := oldCall.data
+	current := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	if oldRefs != 0 || oldData != nil {
+		t.Fatalf("old canceled call after retry = refs %d, data %q; want refs 0 and nil data", oldRefs, oldData)
+	}
+	if current != newCall {
+		t.Fatal("stale old-call cleanup removed the replacement in-flight entry")
+	}
+
+	resolver.decodedObjectStreamBudget.release(8)
+	budgetHeld = false
+	newProducer := <-newProducerDone
+	if newProducer.err != nil {
+		t.Fatalf("replacement producer acquire: %v", newProducer.err)
+	}
+	waiter := <-oldWaiterDone
+	if waiter.err != nil {
+		t.Fatalf("old waiter retry acquire: %v", waiter.err)
+	}
+	if string(newProducer.data) != "5 0 42" || string(waiter.data) != "5 0 42" {
+		t.Fatalf("replacement payloads = %q and %q, want both %q", newProducer.data, waiter.data, "5 0 42")
+	}
+	if &newProducer.data[0] != &waiter.data[0] {
+		t.Fatal("retried waiter did not join the replacement producer payload")
+	}
+	newProducer.release()
+	waiter.release()
+
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after replacement leases released = %d, want 0", remainingCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded budget after replacement leases released = %d, want 0", used)
+	}
+}
+
