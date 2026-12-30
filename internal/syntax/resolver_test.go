@@ -4729,7 +4729,6 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 	}
 }
 
-
 func TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation(t *testing.T) {
 	reserveEntered := make(chan struct{})
 	allowReservationReturn := make(chan struct{})
@@ -4743,7 +4742,7 @@ func TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation(t *
 	reservationCalls := 0
 	releaseCalls := 0
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 		ReserveDecodedBytes: func(int64) (func(), error) {
 			callbackMu.Lock()
