@@ -6,21 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b973ddb..e4ba21d  main       -> origin/main
-Updating b973ddb..e4ba21d
-Fast-forward
- docs/DEVELOPMENT_PLAN.md | 1 +
- 1 file changed, 1 insertion(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.507s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+   e4ba21d..f3e2abc  main       -> origin/main
+Merge made by the 'ort' strategy.
+ docs/DEVELOPMENT_PLAN.md          | 14 +++++++
+ internal/syntax/xref_file.go      | 17 ++++++--
+ internal/syntax/xref_file_test.go | 82 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 109 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -28,6 +19,27 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.006s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.524s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseHybridXRefRejectsInvalidSupplementReaderCounts$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.060s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseHybridXRefRejectsInvalidSupplementReaderCounts$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.502s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.526s
 
 ===== exit 0 =====
