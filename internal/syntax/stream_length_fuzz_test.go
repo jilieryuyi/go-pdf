@@ -442,3 +442,83 @@ func TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent(t *testing.T) {
 		t.Fatalf("read after concurrent release = n:%d err:%v, want one byte and no error", n, readErr)
 	}
 }
+
+
+func TestObjectResolverCloseDuringCacheReservationDoesNotRetainObject(t *testing.T) {
+	data := []byte("1 0 obj 42 endobj")
+	reservationEntered := make(chan struct{})
+	finishReservation := make(chan struct{})
+	var (
+		mu           sync.Mutex
+		releaseCalls int
+	)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{1: {Kind: XRefInUse, Offset: 0}},
+	}, ResolverOptions{
+		InitialReadBytes: 64,
+		MaxObjectBytes:   64,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-finishReservation
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	result := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		result <- resolveResult{object: object, err: resolveErr}
+	}()
+
+	select {
+	case <-reservationEntered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolve did not reach the external cache reservation callback")
+	}
+
+	// Close must not wait for an external reservation callback that is running
+	// outside the resolver mutex. It also wins the cache-publication race.
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("close resolver during cache reservation: %v", err)
+	}
+	close(finishReservation)
+
+	select {
+	case got := <-result:
+		if got.err != nil {
+			t.Fatalf("in-flight resolve after close: %v", got.err)
+		}
+		if got.object.ObjectNumber != 1 || got.object.Generation != 0 {
+			t.Fatalf("in-flight resolved object identity = %d %d, want 1 0", got.object.ObjectNumber, got.object.Generation)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("in-flight resolve did not finish after cache reservation callback returned")
+	}
+
+	if got := resolver.CachedObjects(); got != 0 {
+		t.Fatalf("cached objects after close won publication race = %d, want 0", got)
+	}
+	if got := resolver.CachedBytes(); got != 0 {
+		t.Fatalf("cached bytes after close won publication race = %d, want 0", got)
+	}
+	mu.Lock()
+	gotReleaseCalls := releaseCalls
+	mu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("external cache reservation releases = %d, want exactly 1", gotReleaseCalls)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); !errors.Is(err, ErrObjectResolverClosed) {
+		t.Fatalf("resolve after close = %v, want ErrObjectResolverClosed", err)
+	}
+}
