@@ -732,7 +732,7 @@ func TestDecodeWithBudgetLeaseReleasesBothBuffersOnPredictorFailure(t *testing.T
 		return func() { used -= size }, nil
 	}
 	_, release, err := DecodeWithBudgetLease(encoded.Bytes(), []Filter{{
-		Name: "FlateDecode", Predictor: 11, Colors: 1, Columns: 3, BitsPerComponent: 8,
+		Name: "FlateDecode", Predictor: 15, Colors: 1, Columns: 3, BitsPerComponent: 8,
 	}}, 64, reserve)
 	if err == nil {
 		t.Fatal("expected PNG predictor to reject a row without its filter byte")
