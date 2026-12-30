@@ -130,7 +130,8 @@ func (b *Budget) limit(kind string) int64 {
 }
 
 // Reserve atomically accounts for n units. Call Release when a held resource is freed.
-// Cumulative counters (for example objects and decoded_bytes) should not be released.
+// Cumulative counters (for example objects) should not be released; use ReserveLease
+// for operation-scoped resources such as read, decoded, cached, and temporary bytes.
 func (b *Budget) Reserve(kind string, n int64) error {
 	if n < 0 { return wrapError(ErrInvalidInput, "budget", "reserve", fmt.Errorf("negative reservation")) }
 	b.mu.Lock()
