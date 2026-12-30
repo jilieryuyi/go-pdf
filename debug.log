@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c1d0e87..9ae779d  main       -> origin/main
-Updating c1d0e87..9ae779d
+   ec2fab8..0b09ce3  main       -> origin/main
+Updating ec2fab8..0b09ce3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   7 +-
- .../syntax/xref_object_stream_revision_test.go     | 104 ++++++++++++++++-----
- 2 files changed, 86 insertions(+), 25 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                            | 3 ++-
+ internal/syntax/xref_object_stream_revision_test.go | 2 +-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -19,23 +19,19 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload$' -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload (0.00s)
-    xref_object_stream_revision_test.go:122: object 6 value = 4, want 84
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.175s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.200s
+
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload$' -count=1 -timeout=180s =====
---- FAIL: TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload (0.00s)
-    xref_object_stream_revision_test.go:122: object 6 value = 4, want 84
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.500s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.075s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_object_stream_revision_test.go =====
 
