@@ -43268,3 +43268,10 @@ and accepted values on LZW streams.
 - Cover reuse of the same container object number by an ordinary non-stream object; verify the inherited compressed member cannot interpret the replacement object as an object stream.
 - Assert the member entry remains inherited while the latest container state controls resolution.
 - Status: deterministic end-to-end container retirement and object-number reuse regressions committed directly to main; runtime verification pending user-provided debug log.
+
+### 568. Verify multiple compressed members share and release one object-stream payload
+
+- Add a file-level XRef-stream fixture with two compressed objects stored at distinct indices in one `/ObjStm` container.
+- Resolve both members through the same ObjectResolver and verify each index maps to its own value.
+- After each resolution, assert the decoded-object-stream in-flight registry and aggregate decoded-byte reservation return to zero, while parsed objects and the container remain independently cacheable.
+- Status: deterministic multi-member resolver lifecycle regression committed directly to main; runtime verification pending user-provided root debug.log.
