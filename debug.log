@@ -6,63 +6,54 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ccec448..e3c1853  main       -> origin/main
-Updating ccec448..e3c1853
+   d26cf43..7666678  main       -> origin/main
+Updating d26cf43..7666678
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   8 ++
- internal/syntax/resolver_test.go | 159 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 167 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -5070,15 +5070,14 @@
- 	}
- }
- 
--
- type cancelAtObjectStreamPublicationContext struct {
- 	context.Context
--	mu                sync.Mutex
--	calls             int
--	publicationCheck  chan struct{}
--	allowPublication  chan struct{}
--	done              chan struct{}
--	once              sync.Once
-+	mu               sync.Mutex
-+	calls            int
-+	publicationCheck chan struct{}
-+	allowPublication chan struct{}
-+	done             chan struct{}
-+	once             sync.Once
- }
- 
- func (c *cancelAtObjectStreamPublicationContext) Err() error {
-@@ -5111,7 +5110,7 @@
- 	releaseCalls := 0
- 	secondReservationBeforeFirstRelease := false
- 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
--		MaxDecodedObjectStreamBytes:          8,
-+		MaxDecodedObjectStreamBytes:           8,
- 		MaxConcurrentDecodedObjectStreamBytes: 8,
- 		ReserveDecodedBytes: func(int64) (func(), error) {
- 			callbackMu.Lock()
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+ docs/DEVELOPMENT_PLAN.md         |  10 +-
+ internal/syntax/resolver.go      |  21 ++++-
+ internal/syntax/resolver_test.go | 194 +++++++++++++++++++++++++++++++++++++--
+ 3 files changed, 215 insertions(+), 10 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.915s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:5368:60: cannot use firstDone (variable of type <-chan result) as chan result value in map literal
+internal\syntax\resolver_test.go:5368:81: cannot use secondDone (variable of type <-chan result) as chan result value in map literal
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\resolver_test.go:5368:60: cannot use firstDone (variable of type <-chan result) as chan result value in map literal
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.724s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry$' -race -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:5368:60: cannot use firstDone (variable of type <-chan result) as chan result value in map literal
+internal\syntax\resolver_test.go:5368:81: cannot use secondDone (variable of type <-chan result) as chan result value in map literal
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStream(PostDecodeCancellationRetriesUncanceledWaiter|CanceledProducerReleasesExternalReservationBeforeWaiterRetry)$' -race -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:5368:60: cannot use firstDone (variable of type <-chan result) as chan result value in map literal
+internal\syntax\resolver_test.go:5368:81: cannot use secondDone (variable of type <-chan result) as chan result value in map literal
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
