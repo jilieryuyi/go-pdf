@@ -191,7 +191,22 @@ func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (Ind
 // resolveContext admits nested work on behalf of an operation that was already
 // admitted before Close. Such work may finish, but the closed check below still
 // prevents it from starting a new top-level operation.
+var errRetryObjectResolution = errors.New("retry object resolution")
+
 func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admitted bool) (IndirectObject, error) {
+	for {
+		object, err := r.resolveContextAttempt(ctx, ref, admitted)
+		if err != errRetryObjectResolution {
+			return object, err
+		}
+		// The previous producer's context was canceled before cache
+		// reservation began. Retry iteratively under this caller's context;
+		// preserve admission for work already participating in the operation.
+		admitted = true
+	}
+}
+
+func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Reference, admitted bool) (IndirectObject, error) {
 	if ctx == nil {
 		return IndirectObject{}, fmt.Errorf("nil context")
 	}
@@ -226,7 +241,7 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 				// A producer's canceled context must not poison a waiter whose
 				// own context is still active. The canceled producer publishes no
 				// cache entry, so retry resolution under the waiter's context.
-				return r.resolveContext(ctx, ref, true)
+				return IndirectObject{}, errRetryObjectResolution
 			}
 			return call.object, call.err
 		}
