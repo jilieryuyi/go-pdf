@@ -3861,7 +3861,13 @@ func TestObjectResolverAdmittedWaiterRetriesAfterClose(t *testing.T) {
 	}()
 	// Err calls one and two are the waiter's admission checks. Its third
 	// call occurs after the original producer completes and before retry.
+	admissionDeadline := time.After(2 * time.Second)
 	for {
+		select {
+		case <-admissionDeadline:
+			t.Fatal("waiter did not complete its admission checks")
+		default:
+		}
 		waiterCtx.mu.Lock()
 		calls := waiterCtx.calls
 		waiterCtx.mu.Unlock()
