@@ -3121,3 +3121,8 @@ malformed-header and member-range exploration bounded.
 ## Hybrid XRef precedence across incremental revisions
 
 A hybrid revision is merged as one revision before `/Prev` traversal continues. Entries explicitly present in its classic XRef table take precedence over duplicate entries in its `/XRefStm` supplement; the supplement fills only object numbers absent from that table. The resulting hybrid revision then takes precedence over every older revision, including older free tombstones. The end-to-end regression in `internal/syntax/xref_hybrid_revision_test.go` locks both precedence boundaries and verifies their effect through `ObjectResolver`.
+
+
+### Parsed object-stream PDF fuzz boundary
+
+The object-stream fuzz suite includes a raw indirect-object target that constructs a bounded PDF `/ObjStm` dictionary and stream, then passes it through `ParseIndirectObject` before metadata validation and compressed-member parsing. Its deterministic seed regression locks valid single- and multi-member cases plus rejection of malformed `/N`, `/First`, duplicate member numbers, non-increasing offsets, and incomplete member headers. This keeps lexical parsing and the normalized stream metadata boundary covered together; mutation fuzzing remains capped at 64 KiB of payload and 16 declared members.
