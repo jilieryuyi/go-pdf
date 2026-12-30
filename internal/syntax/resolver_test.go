@@ -4598,6 +4598,11 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 	reservationErr := errors.New("parent decoded budget temporarily exhausted")
 	reserveEntered := make(chan struct{})
 	allowReservationFailure := make(chan struct{})
+	var releaseReservationGateOnce sync.Once
+	releaseReservationGate := func() {
+		releaseReservationGateOnce.Do(func() { close(allowReservationFailure) })
+	}
+	t.Cleanup(releaseReservationGate)
 	var callbackMu sync.Mutex
 	reservationCalls := 0
 	releaseCalls := 0
@@ -4666,7 +4671,7 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 		time.Sleep(time.Millisecond)
 	}
 
-	close(allowReservationFailure)
+	releaseReservationGate()
 	for label, done := range map[string]<-chan result{
 		"producer": producerDone,
 		"waiter":   waiterDone,
@@ -4723,4 +4728,3 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 		t.Fatalf("local decoded budget after successful retry = %d, want 0", used)
 	}
 }
-
