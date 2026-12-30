@@ -6,50 +6,34 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   44e19f3..598fa18  main       -> origin/main
-Updating 44e19f3..598fa18
+   0117c30..442bacc  main       -> origin/main
+Updating 0117c30..442bacc
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++
- internal/syntax/resolver.go      | 12 +++++-
- internal/syntax/resolver_test.go | 81 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 99 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  2 +-
+ internal/syntax/resolver_test.go | 10 +++++-----
+ 2 files changed, 6 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -14,11 +14,11 @@
- 
- type cancelAfterErrContext struct {
- 	context.Context
--	mu        sync.Mutex
--	checks    int
--	cancelAt  int
--	done      chan struct{}
--	canceled  bool
-+	mu       sync.Mutex
-+	checks   int
-+	cancelAt int
-+	done     chan struct{}
-+	canceled bool
- }
- 
- func (c *cancelAfterErrContext) Err() error {
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCancellationAfterDecodeBeforePublicationReleasesReservation$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.568s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.360s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.716s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.080s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCancellationAfterDecodeBeforePublicationReleasesReservation$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.088s
 
 ===== exit 0 =====
