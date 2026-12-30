@@ -1,9 +1,17 @@
+### 623. Verify read-lease release callback can resolve another object with one slot
+
+- Configure the resolver with exactly one concurrent read slot and a byte budget that fits only one read window.
+- During the first source-read lease release, synchronously resolve a different object from the parent release callback.
+- Verify the nested resolve completes, both parsed values are correct, both parent leases are released, and all local read capacity returns to zero.
+- This exercises the release ordering requirement: resolver-owned byte capacity and the read slot must be returned before invoking a reentrant parent callback.
+- Status: regression test `TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot` committed directly to `main`; focused test, Race, syntax package, formatting, and vet verification are pending.
+
 ### 622. Preserve read-budget cleanup when a rejected parent lease release panics
 
 - Exercise `ReserveReadBytes` returning both a non-nil release function and an error, where invoking that release panics.
 - Verify the parent release is invoked exactly once, the original release panic propagates, no `ReaderAt` call proceeds, and local byte/slot reservations are returned.
 - Protect the read reservation cleanup path against regressions in its `sync.Once` and panic-recovery interaction.
-- Status: regression test `TestObjectResolverReadReservationErrorReleasePanicReturnsLocalBudget` committed directly to `main`; focused test, Race, syntax package, formatting, and vet verification are pending.
+- Status: verified by the latest root `debug.log`: `TestObjectResolverReadReservationErrorReleasePanicReturnsLocalBudget` passed (0.085s), the paired reservation-error release tests passed under `-race` (7.622s), the syntax package passed (3.721s), `go vet ./...` passed, and repository-wide `gofmt -d` was clean.
 
 ### 621. Release a source-read parent lease returned alongside a reservation error
 
