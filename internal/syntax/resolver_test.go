@@ -4741,6 +4741,7 @@ func TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWai
 	var callbackMu sync.Mutex
 	reservationCalls := 0
 	releaseCalls := 0
+	secondReservationBeforeFirstRelease := false
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
@@ -4748,6 +4749,9 @@ func TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWai
 			callbackMu.Lock()
 			reservationCalls++
 			call := reservationCalls
+			if call == 2 && releaseCalls != 1 {
+				secondReservationBeforeFirstRelease = true
+			}
 			callbackMu.Unlock()
 			if call == 1 {
 				close(reserveEntered)
@@ -4843,6 +4847,9 @@ func TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWai
 	if gotReleases != 2 {
 		t.Fatalf("external decoded reservation release calls = %d, want 2", gotReleases)
 	}
+	if secondReservationBeforeFirstRelease {
+		t.Fatal("replacement external reservation started before the canceled producer reservation was released")
+	}
 
 	resolver.mu.Lock()
 	remaining := len(resolver.decodedObjectStreams)
@@ -4857,4 +4864,3 @@ func TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWai
 		t.Fatalf("local decoded budget after canceled producer retry = %d, want 0", used)
 	}
 }
-
