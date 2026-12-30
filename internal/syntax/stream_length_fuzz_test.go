@@ -2,9 +2,12 @@ package syntax
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
+	"time"
 	"sync"
 	"testing"
 )
@@ -176,7 +179,6 @@ func TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget(t *tes
 	}
 }
 
-
 func TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget(t *testing.T) {
 	data := append([]byte(indirectStreamLengthFixturePrefix), []byte("2 0 obj 4 endobj\n")...)
 	lengthOffset := uint64(len(indirectStreamLengthFixturePrefix))
@@ -222,5 +224,61 @@ func TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget(
 	}
 	if calls < 3 || released != calls-1 || active != 0 {
 		t.Fatalf("read reservations calls=%d released=%d active=%d, want first failure and all later reservations released", calls, released, active)
+	}
+}
+
+
+func TestObjectResolverReadBudgetCancellationReleasesReadSlot(t *testing.T) {
+	data := []byte("0123456789")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       1,
+		MaxObjectBytes:         64,
+		MaxConcurrentReads:     2,
+		MaxConcurrentReadBytes: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, releaseFirst := resolver.readAtWindowContext(context.Background(), 1, 0, true)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	result := make(chan error, 1)
+	go func() {
+		_, _, readErr, release := resolver.readAtWindowContext(ctx, 1, 1, true)
+		release()
+		result <- readErr
+	}()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for len(resolver.readSlots) != 2 && time.Now().Before(deadline) {
+		runtime.Gosched()
+	}
+	if len(resolver.readSlots) != 2 {
+		releaseFirst()
+		t.Fatal("second read did not acquire a slot before waiting for the byte budget")
+	}
+	cancel()
+	select {
+	case readErr := <-result:
+		if !errors.Is(readErr, context.Canceled) {
+			releaseFirst()
+			t.Fatalf("second read error = %v, want context cancellation", readErr)
+		}
+	case <-time.After(2 * time.Second):
+		releaseFirst()
+		t.Fatal("second read did not return after context cancellation")
+	}
+	if got := len(resolver.readSlots); got != 1 {
+		releaseFirst()
+		t.Fatalf("read slots after canceled budget wait = %d, want 1", got)
+	}
+	releaseFirst()
+	_, n, readErr, releaseNext := resolver.readAtWindowContext(context.Background(), 1, 2, true)
+	releaseNext()
+	if readErr != nil || n != 1 {
+		t.Fatalf("read after canceled budget wait = n:%d err:%v, want one byte and no error", n, readErr)
+	}
+	if got := len(resolver.readSlots); got != 0 {
+		t.Fatalf("read slots after subsequent read = %d, want 0", got)
 	}
 }
