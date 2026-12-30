@@ -44628,4 +44628,12 @@ and accepted values on LZW streams.
 - Change the PNG Predictor 15 failure fixture to a complete row with an invalid row-filter tag.
 - Ensure applyPredictor allocates its output slice before rejecting the tag, then verify both the predictor-output lease and the preceding Flate-output lease are released.
 - Keep the existing second-filter failure test and reservation-overlap assertions intact.
-- Status: strengthened regression committed; focused and Race verification pending.
+- Status: strengthened fixture verified by the user-provided root `debug.log` at log commit `3f902ed1d6473d13de24350e020b482bcad19ede`: both targeted lease-cleanup tests and their Race run passed; full `go test ./... -timeout=300s` and `go vet ./...` also passed.
+
+
+### 729. Enforce DecodeParms presence and exact Filter cardinality
+
+- Reject an empty /DecodeParms array when /Filter contains one or more entries; the previous helper treated every zero-length parameter array as if /DecodeParms were absent.
+- Reject non-null /DecodeParms when /Filter is absent, while continuing to accept an absent value or explicit null.
+- Add focused regressions for the empty-array bypass and parameters without a filter.
+- Status: production validation and regression tests committed directly to main; focused and Race verification pending.

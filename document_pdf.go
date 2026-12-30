@@ -679,7 +679,13 @@ func appendWithinDecodedBudget(dst, src []byte, limit int64) ([]byte, error) {
 
 
 func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syntax.Object) ([]content.Filter, error) {
-	if filterValue == nil { return nil, nil }
+	if filterValue == nil {
+		if paramsValue == nil { return nil, nil }
+		resolvedParams, err := resolvePDFValue(objects, paramsValue)
+		if err != nil { return nil, err }
+		if _, ok := resolvedParams.(syntax.Null); ok { return nil, nil }
+		return nil, fmt.Errorf("DecodeParms requires Filter")
+	}
 	resolved, err := resolvePDFValue(objects, filterValue)
 	if err != nil { return nil, err }
 	var names []syntax.Object
@@ -706,8 +712,8 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 			return nil, fmt.Errorf("DecodeParms must be a dictionary, array, or null")
 		}
 	}
-	if len(params) != 0 && len(params) != len(names) && !(len(params) == 1 && len(names) == 1) {
-		return nil, fmt.Errorf("DecodeParms array length does not match Filter array")
+	if paramsValue != nil && len(params) != len(names) {
+		return nil, fmt.Errorf("DecodeParms array length %d does not match Filter array length %d", len(params), len(names))
 	}
 	filters := make([]content.Filter, 0, len(names))
 	for index, rawName := range names {

@@ -305,6 +305,24 @@ func TestContentFiltersRejectMismatchedDecodeParameters(t *testing.T) {
 }
 
 
+func TestContentFiltersRejectsEmptyDecodeParmsArray(t *testing.T) {
+	_, err := contentFilters(nil, syntax.Name("FlateDecode"), syntax.Array{})
+	if err == nil {
+		t.Fatal("expected empty DecodeParms array to mismatch one Filter")
+	}
+}
+
+func TestContentFiltersRejectsDecodeParmsWithoutFilter(t *testing.T) {
+	_, err := contentFilters(nil, nil, syntax.Dictionary{"Predictor": syntax.Number(1)})
+	if err == nil {
+		t.Fatal("expected non-null DecodeParms without Filter to be rejected")
+	}
+	if _, err := contentFilters(nil, nil, syntax.Null{}); err != nil {
+		t.Fatalf("null DecodeParms without Filter should be accepted: %v", err)
+	}
+}
+
+
 func TestOpenPDFUsesCompatibleDecodedObjectStreamBudgets(t *testing.T) {
 	data := minimalPDFForOpenTest()
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
