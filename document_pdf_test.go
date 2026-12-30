@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"sync"
 	"path/filepath"
 	"testing"
 	"time"
@@ -863,5 +864,83 @@ func TestDecodePageContentsReleasesDecodedStreamLeaseAfterAggregation(t *testing
 	}
 	if used := doc.Budget().Used("decoded_bytes"); used != 0 {
 		t.Fatalf("decoded-byte budget after aggregation = %d, want 0", used)
+	}
+}
+
+
+type gatedReaderAt struct {
+	data    []byte
+	block   bool
+	entered chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func (r *gatedReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	if r.block {
+		r.once.Do(func() { close(r.entered) })
+		<-r.release
+	}
+	return bytes.NewReader(r.data).ReadAt(p, off)
+}
+
+func TestDocumentCloseWaitsForActivePageContentResolution(t *testing.T) {
+	objects := []string{
+		"1 0 obj\\n<< /Type /Catalog /Pages 2 0 R >>\\nendobj\\n",
+		"2 0 obj\\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>\\nendobj\\n",
+		"3 0 obj\\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\\nendobj\\n",
+		"4 0 obj\\n<< /Length 3 >>\\nstream\\nabc\\nendstream\\nendobj\\n",
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.WriteString(object)
+	}
+	xrefOffset := data.Len()
+	data.WriteString(fmt.Sprintf("xref\\n0 %d\\n", len(offsets)))
+	data.WriteString("0000000000 65535 f \\n")
+	for i := 1; i < len(offsets); i++ {
+		data.WriteString(fmt.Sprintf("%010d 00000 n \\n", offsets[i]))
+	}
+	data.WriteString(fmt.Sprintf("trailer\\n<< /Size %d /Root 1 0 R >>\\n", len(offsets)))
+	data.WriteString(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", xrefOffset))
+
+	source := &gatedReaderAt{data: data.Bytes(), entered: make(chan struct{}), release: make(chan struct{})}
+	doc, err := OpenPDF(source, int64(len(source.data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.block = true
+
+	readDone := make(chan error, 1)
+	go func() {
+		_, err := doc.PageContentStream(0, 0)
+		readDone <- err
+	}()
+	select {
+	case <-source.entered:
+	case <-time.After(time.Second):
+		t.Fatal("PageContentStream did not enter the underlying ReaderAt")
+	}
+
+	closeDone := make(chan error, 1)
+	go func() { closeDone <- doc.Close() }()
+	select {
+	case err := <-closeDone:
+		t.Fatalf("Document.Close returned before active page-content resolution completed: %v", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	close(source.release)
+	if err := <-readDone; err != nil {
+		t.Fatalf("PageContentStream: %v", err)
+	}
+	if err := <-closeDone; err != nil {
+		t.Fatalf("Document.Close: %v", err)
+	}
+	if doc.pdfState != nil || doc.source != nil {
+		t.Fatal("Document.Close retained parsed state or source after active page-content resolution")
 	}
 }
