@@ -6,11 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6b96069..646169f  main       -> origin/main
-Updating 6b96069..646169f
+   2f1cbb6..630cb45  main       -> origin/main
+Updating 2f1cbb6..630cb45
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 16 +++++++++++++++-
- 1 file changed, 15 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
