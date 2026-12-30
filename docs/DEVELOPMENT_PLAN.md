@@ -44604,4 +44604,12 @@ and accepted values on LZW streams.
 - Add a Flate checksum-corruption regression that forces decoded output allocation before the decoder reports its checksum error; verify the reservation is released and no palette lease is transferred.
 - Add a resource-budget refusal regression proving the high-level Indexed lookup wrapper preserves the `ErrResourceLimit` classification through its error wrapping.
 - Keep the existing exact decoded-size check, filter whitelist, DecodeParms validation, and post-decode cancellation cleanup intact.
-- Status: focused filter-error lease-cleanup and resource-limit classification regressions committed directly to main; targeted, Race, and full-suite verification pending.
+- Status: verified by the user-provided root `debug.log` after commit `b1750c1c2c366a2d6e653353f26a8fb7a91690d7`: both new filter-error cleanup and resource-limit classification regressions passed in normal and Race runs; `go test ./... -timeout=300s` and `go vet ./...` also exited 0.
+
+
+### 726. Enforce DecodeParms array cardinality for Indexed lookup streams
+
+- Reject an empty `/DecodeParms` array when one or more stream filters are present; an omitted parameter must be represented by a `null` entry, not by silently bypassing the filter-count check.
+- Retain acceptance of a correctly sized array containing `null` entries.
+- Add regressions for empty arrays and too-short/too-long arrays against filter chains.
+- Status: fixed the validation bypass and added focused cardinality regressions; targeted, Race, and full-suite verification pending.

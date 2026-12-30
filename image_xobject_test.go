@@ -1349,6 +1349,34 @@ func (c *cancelAfterIndexedLookupChecks) Err() error {
 	return nil
 }
 
+
+func TestValidateImageDecodeParametersRejectsEmptyArrayForFilters(t *testing.T) {
+	filters := []content.Filter{{Name: "FlateDecode"}}
+	if err := validateImageDecodeParameters(filters, syntax.Array{}); err == nil {
+		t.Fatal("expected empty /DecodeParms array to be rejected for one filter")
+	}
+}
+
+func TestValidateImageDecodeParametersAcceptsNullEntryForFilter(t *testing.T) {
+	filters := []content.Filter{{Name: "FlateDecode"}}
+	if err := validateImageDecodeParameters(filters, syntax.Array{syntax.Null{}}); err != nil {
+		t.Fatalf("validate null /DecodeParms entry: %v", err)
+	}
+}
+
+func TestValidateImageDecodeParametersRejectsMismatchedArrayLength(t *testing.T) {
+	filters := []content.Filter{{Name: "FlateDecode"}, {Name: "ASCII85Decode"}}
+	for _, parameters := range []syntax.Array{
+		{syntax.Null{}},
+		{syntax.Null{}, syntax.Null{}, syntax.Null{}},
+	} {
+		if err := validateImageDecodeParameters(filters, parameters); err == nil {
+			t.Fatalf("expected /DecodeParms length %d to be rejected for %d filters", len(parameters), len(filters))
+		}
+	}
+}
+
+
 func TestNormalizeIndexedLookupStreamReleasesLeaseOnLengthMismatch(t *testing.T) {
 	dictionary := syntax.Dictionary{
 		"ColorSpace": syntax.Array{

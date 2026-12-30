@@ -886,7 +886,6 @@ func validateImageDecodeParameters(filters []content.Filter, value syntax.Object
 	default:
 		return fmt.Errorf("/DecodeParms must be a dictionary, array, or null")
 	}
-	if len(parameters) == 0 { return nil }
 	if len(parameters) != len(filters) {
 		return fmt.Errorf("/DecodeParms has %d entries for %d filters", len(parameters), len(filters))
 	}
