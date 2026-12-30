@@ -44773,3 +44773,11 @@ and accepted values on LZW streams.
 - Ensure cancellation removes a queued waiter, unblocks the next eligible request, and returns a reservation if cancellation races with a grant.
 - Add deterministic regressions for large-request starvation, FIFO ordering, and canceled-head queue progress.
 - Status: FIFO implementation and regressions are committed. The first user-provided log exposed an older invalid-release test that still referenced the removed broadcast channel; that test now snapshots the FIFO waiter queue instead. The fix and updated architecture documentation are committed, awaiting a fresh test log.
+
+
+### 748. Bound aggregate source-read budget waiter queues
+
+- Cap each FIFO aggregate-budget waiter queue at 1,024 pending requests, independently of the reserved-byte ceiling.
+- Reject overflow before allocating a waiter record or notification channel; preserve FIFO ordering and existing cancellation/grant semantics for admitted waiters.
+- Add a deterministic regression that fills the queue to its hard limit, verifies the next acquisition is rejected without changing reserved-byte accounting or queue contents, then verifies the budget is reusable.
+- Status: implementation and regression committed; local Go execution is pending a fresh user-provided test log. The checked-in debug.log predates the current FIFO test correction and is not evidence for this change.

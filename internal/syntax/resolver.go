@@ -15,6 +15,7 @@ var ErrObjectResolverClosed = errors.New("object resolver is closed")
 
 const (
 	maxConcurrentSourceReads         = 1024
+	maxSourceReadBudgetWaiters        = maxConcurrentSourceReads
 	maxConcurrentSourceReadBytes     = int64(1 << 30)
 	defaultConcurrentSourceReadBytes = int64(64 << 20)
 )
@@ -542,6 +543,10 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 		b.used += size
 		b.mu.Unlock()
 		return nil
+	}
+	if len(b.waiters) >= maxSourceReadBudgetWaiters {
+		b.mu.Unlock()
+		return fmt.Errorf("%s waiter queue exceeds hard limit %d", b.label, maxSourceReadBudgetWaiters)
 	}
 	waiter := &sourceReadBudgetWaiter{size: size, ready: make(chan struct{})}
 	b.waiters = append(b.waiters, waiter)

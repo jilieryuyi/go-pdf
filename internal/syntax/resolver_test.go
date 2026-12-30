@@ -9279,3 +9279,47 @@ func TestEstimateEmptyDictionaryMapStorage(t *testing.T) {
 		t.Fatalf("empty allocated dictionary estimate = %d, want map header allowance", got)
 	}
 }
+
+
+func TestSourceReadBudgetRejectsWaiterQueueOverflow(t *testing.T) {
+	budget := newSourceReadBudgetWithLabel(8, "test budget")
+	budget.mu.Lock()
+	budget.used = budget.limit
+	budget.waiters = make([]*sourceReadBudgetWaiter, maxSourceReadBudgetWaiters)
+	for i := range budget.waiters {
+		budget.waiters[i] = &sourceReadBudgetWaiter{
+			size: 1,
+			ready: make(chan struct{}),
+		}
+	}
+	budget.mu.Unlock()
+
+	err := budget.acquire(context.Background(), 1)
+	if err == nil || !strings.Contains(err.Error(), "waiter queue exceeds hard limit") {
+		t.Fatalf("queue overflow error = %v, want hard-limit rejection", err)
+	}
+
+	budget.mu.Lock()
+	used := budget.used
+	waiterCount := len(budget.waiters)
+	budget.waiters = nil
+	budget.used = 0
+	budget.mu.Unlock()
+	if used != 8 {
+		t.Fatalf("reserved bytes after queue overflow = %d, want 8", used)
+	}
+	if waiterCount != maxSourceReadBudgetWaiters {
+		t.Fatalf("queued waiters after overflow = %d, want %d", waiterCount, maxSourceReadBudgetWaiters)
+	}
+
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatalf("budget was not reusable after queue cleanup: %v", err)
+	}
+	budget.release(8)
+	budget.mu.Lock()
+	used = budget.used
+	budget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("reserved bytes after recovery = %d, want 0", used)
+	}
+}

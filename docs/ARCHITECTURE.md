@@ -496,6 +496,12 @@ admission deliberately permits head-of-line blocking when the oldest request
 does not yet fit; this trades some opportunistic utilization for bounded
 starvation under sustained contention.
 
+The FIFO waiter queue is independently bounded to 1,024 pending requests per
+aggregate budget. Requests beyond that cap fail immediately instead of
+allocating additional waiter records and notification channels. This queue cap
+is separate from the reserved-byte ceiling and applies to source-read,
+decoded-object-stream, and object-stream-header budgets.
+
 
 ## Aggregate decoded object-stream memory budget
 
