@@ -8819,3 +8819,73 @@ func TestObjectResolverCacheReservationErrorReleasesReturnedLeaseAndRetriesUncac
 		t.Fatalf("total release calls = %d, want 2", gotReleases)
 	}
 }
+
+func TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	ref := Reference{ObjectNumber: 1}
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			call := reservationCalls
+			callbackMu.Unlock()
+			if call == 1 {
+				return func() {
+					callbackMu.Lock()
+					releaseCalls++
+					callbackMu.Unlock()
+					panic("reservation rollback panic")
+				}, errors.New("parent cache budget unavailable")
+			}
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _ = resolver.Resolve(ref)
+	}()
+	if recovered != "reservation rollback panic" {
+		t.Fatalf("Resolve panic = %v, want reservation rollback panic", recovered)
+	}
+	if got := resolver.CachedObjects(); got != 0 {
+		t.Fatalf("cached objects after rollback panic = %d, want 0", got)
+	}
+
+	object, err := resolver.Resolve(ref)
+	if err != nil {
+		t.Fatalf("retry after reservation rollback panic: %v", err)
+	}
+	if object.ObjectNumber != 1 || object.Value != (Null{}) {
+		t.Fatalf("retried object = (%d, %#v), want object 1 null", object.ObjectNumber, object.Value)
+	}
+	if got := resolver.CachedObjects(); got != 1 {
+		t.Fatalf("cached objects after retry = %d, want 1", got)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	gotReleases := releaseCalls
+	callbackMu.Unlock()
+	if gotReservations != 2 {
+		t.Fatalf("reservation callback calls = %d, want 2", gotReservations)
+	}
+	if gotReleases != 2 {
+		t.Fatalf("reservation release calls = %d, want 2", gotReleases)
+	}
+}
