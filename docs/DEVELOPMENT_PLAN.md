@@ -1,3 +1,10 @@
+### 681. Close the resolver from the cache reservation callback before publication
+
+- Invoke Resolver.Close synchronously from ReserveCachedBytes while the current Resolve is still in flight and before its cache entry is published.
+- Verify the parsed object is still returned to the initiating caller, no cache entry or bytes remain retained, the acquired parent reservation is released exactly once, later Resolve calls return ErrObjectResolverClosed, and repeated Close is harmless.
+- Document the supported reentrant Close behavior and the prohibition on recursive Resolve from the pre-publication reservation callback.
+- Status: regression test and API callback contract added; local execution and root debug*.log verification pending.
+
 ### 680. Allow an eviction release callback to close the resolver
 
 - Fill a one-entry cache, then resolve a second object to trigger the first object's external cache lease release callback.

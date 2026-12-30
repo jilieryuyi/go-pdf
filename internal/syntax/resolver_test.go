@@ -8588,3 +8588,59 @@ func FuzzObjectResolverCompressedEntryXRefConsistency(f *testing.F) {
 		}
 	})
 }
+
+
+func TestObjectResolverCacheReservationCallbackCanCloseResolverBeforePublication(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	offset := uint64(bytes.Index(data, []byte("1 0 obj")))
+	var resolver *ObjectResolver
+	var closeErr error
+	releaseCalls := 0
+
+	var err error
+	resolver, err = NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: offset},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			// The reservation callback runs before the in-flight result is
+			// published. Closing here must prevent cache insertion without
+			// losing the parsed result or leaking the acquired reservation.
+			closeErr = resolver.Close()
+			return func() {
+				releaseCalls++
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	object, err := resolver.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatalf("Resolve with reentrant reservation Close: %v", err)
+	}
+	if object.ObjectNumber != 1 || object.Value != (Null{}) {
+		t.Fatalf("resolved object = (%d, %#v), want object 1 null", object.ObjectNumber, object.Value)
+	}
+	if closeErr != nil {
+		t.Fatalf("Close from reservation callback: %v", closeErr)
+	}
+	if got := resolver.CachedObjects(); got != 0 {
+		t.Fatalf("cached objects after reservation callback Close = %d, want 0", got)
+	}
+	if got := resolver.CachedBytes(); got != 0 {
+		t.Fatalf("cached bytes after reservation callback Close = %d, want 0", got)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("reservation release calls = %d, want 1", releaseCalls)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); !errors.Is(err, ErrObjectResolverClosed) {
+		t.Fatalf("Resolve after reservation callback Close error = %v, want ErrObjectResolverClosed", err)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close: %v", err)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("reservation release calls after repeated Close = %d, want 1", releaseCalls)
+	}
+}
