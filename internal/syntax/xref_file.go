@@ -331,9 +331,6 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			if len(supplement.Entries) > remainingEntries {
 				return XRefTable{}, fmt.Errorf("%w: hybrid xref revision entry budget exceeds %d", ErrResourceLimit, maxEntries)
 			}
-			if err != nil {
-				return XRefTable{}, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
-			}
 			streamObjectNumber, streamGeneration, identityErr := parseXRefStreamObjectIdentity(supplementData[:n], opts.Table.Parser)
 			if identityErr != nil {
 				return XRefTable{}, fmt.Errorf("read hybrid /XRefStm object identity at %d: %w", supplementOffset, identityErr)
