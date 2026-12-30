@@ -43253,3 +43253,11 @@ and accepted values on LZW streams.
 - Change the member identity at the inherited index and verify ObjectResolver rejects the stale compressed entry instead of returning a different object's value.
 - Exercise the full ParseXRefChain -> NewObjectResolver -> Resolve path for both the valid update and identity-mismatch rejection.
 - Status: end-to-end regression committed directly to main; runtime verification pending user-provided debug log.
+
+### 566. Verify compressed XRef entries transition to direct and free states
+
+- Extend the two-revision object-stream fixture with a third revision that explicitly redefines an inherited compressed member as a direct in-use object; verify the resolver returns the new direct value rather than the older compressed payload.
+- Add a third-revision free tombstone for the same object, including a consistent free-list link and incremented generation; verify the merged entry is free and resolving the old generation is rejected.
+- Exercise ParseXRefChain and ObjectResolver for both state transitions.
+- Correct the object-stream revision fixture's shift-operator formatting identified in the latest root debug.log.
+- Status: deterministic state-transition regressions and formatting correction committed directly to main; runtime verification pending user-provided debug log.
