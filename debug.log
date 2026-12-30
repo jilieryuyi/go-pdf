@@ -6,29 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c3d0441..73872e8  main       -> origin/main
-Updating c3d0441..73872e8
+   fa46a62..3ffa399  main       -> origin/main
+Updating fa46a62..3ffa399
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  2 +-
- document_pdf_test.go     | 24 ++++++++++++------------
- 2 files changed, 13 insertions(+), 13 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
+ document_pdf_test.go     |  3 ++-
+ 2 files changed, 11 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (1.00s)
-    document_pdf_test.go:933: PageContentStream did not enter the underlying ReaderAt
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	9.261s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-FAIL
-
-===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
@@ -569,19 +554,11 @@ diff document_pdf_test.go.orig document_pdf_test.go
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentCloseWaitsForActivePageContentResolution$' -count=1 -timeout=60s =====
---- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (1.00s)
-    document_pdf_test.go:933: PageContentStream did not enter the underlying ReaderAt
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	1.055s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	9.938s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDocumentCloseWaitsForActivePageContentResolution$' -count=1 -timeout=60s =====
---- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (1.00s)
-    document_pdf_test.go:933: PageContentStream did not enter the underlying ReaderAt
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	7.260s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	7.322s
 
-===== exit 1 =====
+===== exit 0 =====
