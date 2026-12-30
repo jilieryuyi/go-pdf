@@ -20,7 +20,7 @@ func FuzzParseObjectStreamPDFObject(f *testing.F) {
 	f.Add([]byte("5 0 42"), []byte("1"), []byte("4.00000000000000001"))
 	f.Add([]byte("5 0 42"), []byte("1"), []byte("-1"))
 	f.Add([]byte("5 0 42"), []byte("1"), []byte("1e2"))
-	f.Add([]byte("5"), []byte("1"), []byte("4"))
+	f.Add([]byte("5   "), []byte("1"), []byte("4"))
 
 	f.Fuzz(func(t *testing.T, data, nToken, firstToken []byte) {
 		const (
@@ -58,7 +58,7 @@ func TestParseObjectStreamPDFObjectFuzzSeeds(t *testing.T) {
 		{name: "fractional First rounded to integer", data: []byte("5 0 42"), nToken: []byte("1"), firstToken: []byte("4.00000000000000001"), wantError: "invalid object stream /First"},
 		{name: "negative First", data: []byte("5 0 42"), nToken: []byte("1"), firstToken: []byte("-1"), wantError: "invalid object stream /First"},
 		{name: "exponent First", data: []byte("5 0 42"), nToken: []byte("1"), firstToken: []byte("1e2"), wantError: "reject"},
-		{name: "missing member offset", data: []byte("5"), nToken: []byte("1"), firstToken: []byte("4"), wantError: "object stream header offset"},
+		{name: "missing member offset", data: []byte("5   "), nToken: []byte("1"), firstToken: []byte("4"), wantError: "object stream header offset"},
 	}
 
 	for _, tc := range tests {
