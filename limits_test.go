@@ -302,6 +302,87 @@ func TestBudgetAcquireTaskWakesMultipleWaitersWithoutExceedingLimit(t *testing.T
 }
 
 
+func TestBudgetAcquireTaskQueuedCancellationRacesWithReleaseDrainQueue(t *testing.T) {
+	const waiters = 24
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	contexts := make([]context.Context, waiters)
+	cancels := make([]context.CancelFunc, waiters)
+	results := make(chan error, waiters)
+	for i := 0; i < waiters; i++ {
+		contexts[i], cancels[i] = context.WithCancel(context.Background())
+		ctx := contexts[i]
+		go func() {
+			release, err := budget.AcquireTask(ctx)
+			if err == nil {
+				release()
+			}
+			results <- err
+		}()
+	}
+
+	deadline := time.After(5 * time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		queueLen := len(budget.taskQueue)
+		budget.taskMu.Unlock()
+		if queued == waiters && queueLen == waiters {
+			break
+		}
+		select {
+		case <-deadline:
+			for _, cancel := range cancels {
+				cancel()
+			}
+			heldRelease()
+			t.Fatalf("waiters did not all queue: count=%d len=%d want=%d", queued, queueLen, waiters)
+		case <-time.After(time.Millisecond):
+		}
+	}
+
+	var raceWG sync.WaitGroup
+	raceWG.Add(2)
+	go func() {
+		defer raceWG.Done()
+		for _, cancel := range cancels {
+			cancel()
+		}
+	}()
+	go func() {
+		defer raceWG.Done()
+		heldRelease()
+	}()
+	raceWG.Wait()
+
+	for i := 0; i < waiters; i++ {
+		select {
+		case err := <-results:
+			if err != nil && !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiter returned unexpected error: %v", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("only %d of %d queued waiters returned", i, waiters)
+		}
+	}
+
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 {
+		t.Fatalf("queue after cancellation/release race = %d/%d, want 0/0", queued, queueLen)
+	}
+	if active != 0 {
+		t.Fatalf("active tasks after cancellation/release race = %d, want 0", active)
+	}
+}
+
 func TestBudgetAcquireTaskCancellationRacesWithRelease(t *testing.T) {
 	const waiters = 24
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
