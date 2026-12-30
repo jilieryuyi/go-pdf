@@ -1,3 +1,10 @@
+### 683. Release a cache lease returned alongside a reservation error
+
+- Configure the parent cache reservation callback to return both a non-nil release function and an error on its first call.
+- Verify the resolver still returns the successfully parsed object uncached, invokes the returned release exactly once, and retries the reservation on a later Resolve.
+- Make the retry reservation succeed, then verify Close releases its lease exactly once as well.
+- Status: regression test added; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 682. Wake in-flight waiters when the cache reservation callback panics
 
 - Block the cache reservation callback after a producer has parsed an object, then attach a concurrent waiter to the same in-flight resolution.
