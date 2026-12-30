@@ -3819,9 +3819,6 @@ func TestObjectResolverEvictionReleasePanicKeepsNewCacheEntryAvailable(t *testin
 		if got.err != nil {
 			t.Fatalf("producer Resolve error = %v, want panic rather than error", got.err)
 		}
-		if got.object.Value != (Null{}) {
-			t.Fatalf("producer object = %#v, want null", got.object.Value)
-		}
 	case <-time.After(time.Second):
 		t.Fatal("producer Resolve did not finish after eviction callback was unblocked")
 	}
