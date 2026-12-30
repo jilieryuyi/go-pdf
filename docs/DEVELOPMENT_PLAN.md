@@ -44959,4 +44959,4 @@ and accepted values on LZW streams.
 - Cancel the tail, middle, and head waiters one at a time, confirming each removal before proceeding.
 - Refill each freed position with a new waiter, drain the queue, and verify all original survivors precede replacements in FIFO order.
 - Assert waiter count, logical queue length, backing capacity, and active task accounting return to zero.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: verified by the user-provided root `debug.log` pulled through `1a47b5e3`: the focused test and its `-race` run passed; `go test ./... -timeout=300s` and `go vet ./...` also passed.
