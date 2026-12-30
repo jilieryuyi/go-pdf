@@ -4,7 +4,7 @@
 - Cancel the producer while its external reservation callback is blocked, then allow the callback to return a release function.
 - Verify the producer returns `context.Canceled`, the waiter retries instead of inheriting cancellation, and the old external reservation is released before the replacement reservation is acquired.
 - Verify both external release callbacks run exactly once and the replacement lease returns the local decoded-byte budget and in-flight map to zero.
-- Status: deterministic regression committed directly to main; focused race verification pending the next user-provided root debug log.
+- Status: not yet verified. The latest user-provided `debug.log` did not execute this test and reported a trailing blank-line `gofmt` difference. The regression now explicitly detects if the replacement external reservation starts before the canceled producer's release callback has completed; focused race verification remains pending.
 
 ### 611. Verify shared decoded reservation failure wakes waiters and permits retry
 
