@@ -2066,6 +2066,17 @@ func FuzzParseXRefChainResourceBounds(f *testing.F) {
 	f.Add([]byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n"), uint64(0))
 	f.Add([]byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\n"), uint64(0))
 
+	classic := "xref\n0 1\n0000000000 65535 f\n"
+	placeholderTrailer := "trailer << /Size 3 /XRefStm 0000000000 >>\n"
+	supplementOffset := len(classic) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer << /Size 3 /XRefStm %010d >>\n", supplementOffset)
+	hybrid := []byte(classic + trailer)
+	stream := fmt.Sprintf("2 0 obj\n<< /Type /XRef /Size 3 /W [1 4 2] /Index [2 1] /Length 7 >>\nstream\n")
+	hybrid = append(hybrid, []byte(stream)...)
+	hybrid = append(hybrid, []byte{1, byte(supplementOffset >> 24), byte(supplementOffset >> 16), byte(supplementOffset >> 8), byte(supplementOffset), 0, 0}...)
+	hybrid = append(hybrid, []byte("\nendstream\nendobj\n")...)
+	f.Add(hybrid, uint64(0))
+
 	f.Fuzz(func(t *testing.T, data []byte, startOffset uint64) {
 		// Bound fuzz input memory independently of the parser's own limits.
 		if len(data) > 1<<20 {
