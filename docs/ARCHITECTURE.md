@@ -3153,3 +3153,8 @@ declared lengths that truncate or overrun the actual stream boundary. These
 cases pass through `ParseIndirectObject` before object-stream decoding, so
 lexical integer validation and byte-boundary enforcement remain covered
 alongside filter and decompression behavior.
+
+
+### Indirect PDF stream /Length fuzz boundary
+
+The indirect stream-length fuzz target builds a complete two-object PDF fragment and resolves its stream through the XRef-backed object resolver. It varies the referenced scalar object's original token, covering exact and explicitly positive integers, negative and fractional values, signed 64-bit overflow, strings, nested references, and null. This complements direct /Length token fuzzing by exercising the reference lookup, object identity, lexical integer validation, and stream boundary as one bounded path.
