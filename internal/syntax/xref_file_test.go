@@ -632,8 +632,8 @@ func TestParseHybridXRefAcceptsMatchingSize(t *testing.T) {
 	offset := len(prefix) + len(placeholder)
 	trailer := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", offset)
 	data := append(append([]byte(nil), prefix...), []byte(trailer)...)
-	records := []byte{1, 0, 0, 0, 42, 0, 0}
-	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n", len(records))
+	records := []byte{1, byte(offset >> 24), byte(offset >> 16), byte(offset >> 8), byte(offset), 0, 0}
+	stream := fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(stream)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -739,8 +739,8 @@ func TestParseHybridXRefClassicFreeEntryTombstonesSupplement(t *testing.T) {
 	// The classic table marks object 2 free in this revision, while the
 	// supplement gives it a conflicting compressed-object entry. The
 	// same-revision classic tombstone must remain authoritative.
-	records := []byte{2, 0, 0, 0, 10, 0, 0}
-	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+	records := []byte{2, 0, 0, 0, 10, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(streamObject)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -767,8 +767,8 @@ func TestParseHybridXRefClassicEntryTakesPrecedenceOverSupplement(t *testing.T) 
 
 	// The supplement deliberately gives object 2 a conflicting type-2
 	// entry. The classic table's in-use entry must remain authoritative.
-	records := []byte{2, 0, 0, 0, 10, 0, 0}
-	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+	records := []byte{2, 0, 0, 0, 10, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(streamObject)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -1076,8 +1076,8 @@ func TestParseHybridXRefSupplementOverridesOlderFreeTombstone(t *testing.T) {
 	// The middle revision frees object 2. The newest classic table omits it,
 	// so its same-revision supplement must be consulted before the older
 	// tombstone and may define object 2 as compressed.
-	records := []byte{2, 0, 0, 0, 10, 0, 0}
-	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
+	records := []byte{2, 0, 0, 0, 10, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(streamObject)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -1105,8 +1105,8 @@ func TestParseHybridXRefRejectsSupplementOffsetOutsideFile(t *testing.T) {
 
 	// Object 1 is supplied only by the hybrid stream. Its type-1 offset is
 	// deliberately beyond EOF and must be checked after supplement merging.
-	records := []byte{1, 0xff, 0xff, 0xff, 0x00, 0, 0}
-	stream := fmt.Sprintf("2 0 obj\n<< /Type /XRef /Size 3 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
+	records := []byte{1, 0xff, 0xff, 0xff, 0x00, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
+	stream := fmt.Sprintf("2 0 obj\n<< /Type /XRef /Size 3 /Index [1 2] /W [1 4 2] /Length %d >>\nstream\n", len(records))
 	data = append(data, []byte(stream)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
@@ -1632,5 +1632,26 @@ func TestParseXRefChainRejectsCompressedMemberWithFreedObjectStream(t *testing.T
 	}
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 7, Generation: 0}); err == nil || !strings.Contains(err.Error(), "object stream 8 is not a normal in-use object") {
 		t.Fatalf("Resolve() for stale compressed member error = %v; want freed-container rejection", err)
+	}
+}
+
+func TestParseHybridXRefRejectsMissingSupplementSelfEntry(t *testing.T) {
+	classic := "xref\n0 1\n0000000000 65535 f\n"
+	placeholder := "trailer << /Size 4 /XRefStm 0000000000 >>\n"
+	supplementOffset := len(classic) + len(placeholder)
+	trailer := fmt.Sprintf("trailer << /Size 4 /XRefStm %010d >>\n", supplementOffset)
+	data := append([]byte(classic), []byte(trailer)...)
+
+	// Object 1 is a compressed member, but object 3 (the XRef stream
+	// itself) has no entry in either section.
+	records := []byte{2, 0, 0, 0, 2, 0, 0}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+	if err == nil || !strings.Contains(err.Error(), "has no matching in-use cross-reference entry") {
+		t.Fatalf("missing hybrid XRef stream self-entry error = %v", err)
 	}
 }
