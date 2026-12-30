@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   620fb1a..7882558  main       -> origin/main
-Updating 620fb1a..7882558
+   ed83847..146bcd1  main       -> origin/main
+Updating ed83847..146bcd1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  8 ++++++++
- internal/syntax/object_stream.go      |  3 +++
- internal/syntax/object_stream_test.go | 17 +++++++++++++++++
- 3 files changed, 28 insertions(+)
+ docs/DEVELOPMENT_PLAN.md              |  8 +++++++-
+ internal/syntax/object_stream_test.go | 34 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 41 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -21,25 +20,29 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.110s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	6.502s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.516s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.520s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadObjectStreamBoundedRejectsInvalidReadCounts$' -count=1 -timeout=60s =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestReadObjectStreamBoundedAcceptsDataWithEOF|TestReadObjectStreamBoundedRejectsReaderNoProgress)$' -count=1 -timeout=60s =====
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.055s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadObjectStreamBoundedRejectsInvalidReadCounts$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.626s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestReadObjectStreamBoundedAcceptsDataWithEOF|TestReadObjectStreamBoundedRejectsReaderNoProgress)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.453s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream.go internal/syntax/object_stream_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream_test.go =====
 
 ===== exit 0 =====
