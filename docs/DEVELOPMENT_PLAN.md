@@ -1,9 +1,16 @@
+### 559. Cover hybrid XRefStm section-start offset in file-level fuzzing
+
+- Add an end-to-end `ParseXRefFile` corpus seed whose classic trailer `/XRefStm` points to whitespace immediately before the supplemental XRef stream object.
+- Assert rejection through the hybrid supplement's section-start offset validation, not merely an arbitrary parse failure.
+- Reuse the bounded `FuzzParseXRefFile` target and deterministic seed test.
+- Status: added the malformed hybrid fixture and an expected `hybrid /XRefStm offset` error assertion. Runtime verification is pending.
+
 ### 558. Cover file-level XRef section-start offset boundaries
 
 - Add end-to-end `ParseXRefFile` fuzz corpus seeds where `startxref` points to leading whitespace before a classic XRef table or XRef stream.
 - Assert both malformed files are rejected specifically because the supplied file offset does not identify the first byte of the XRef section.
 - Reuse the existing bounded `FuzzParseXRefFile` target and deterministic seed assertions; do not introduce a duplicate fuzz target.
-- Status: added two deterministic end-to-end seeds and expected error-fragment assertions. The current user-provided `debug.log` predates this change and contains no run of `TestParseXRefFileFuzzSeeds` or `FuzzParseXRefFile`; runtime verification is pending.
+- Status: added two deterministic end-to-end seeds and expected error-fragment assertions. The subsequent user-provided root `debug.log` confirms `go vet ./...` and the complete uncached `internal/syntax` package test passed (8.332s), which includes `TestParseXRefFileFuzzSeeds`; the focused `TestLocateStartXRef` test also passed (0.048s). The log does not record a `FuzzParseXRefFile` mutation run.
 
 ### 557. Fuzz startxref tail discovery independently
 
