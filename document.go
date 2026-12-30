@@ -15,8 +15,10 @@ type Document struct {
 	source   io.ReaderAt
 	size     int64
 	closer   io.Closer
-	closed   bool
-	budget   *Budget
+	closed    bool
+	closing   bool
+	closeDone chan struct{}
+	budget    *Budget
 	mode     ParseMode
 	pdfState *pdfState
 }
@@ -99,21 +101,40 @@ func (d *Document) Close() error {
 	if d == nil {
 		return wrapError(ErrInvalidInput, "document", "Document.Close", fmt.Errorf("nil document"))
 	}
+
 	d.mu.Lock()
-	defer d.mu.Unlock()
 	if d.closed {
+		done := d.closeDone
+		if d.closing {
+			d.mu.Unlock()
+			<-done
+			return nil
+		}
+		d.mu.Unlock()
 		return nil
 	}
 	d.closed = true
+	d.closing = true
+	d.closeDone = make(chan struct{})
+	done := d.closeDone
 	state := d.pdfState
 	closer := d.closer
-	// Drop document-owned references while holding the lifecycle lock. Public
-	// methods have drained their read locks, so no operation can still access
-	// the parsed state or source after this point. In particular, pageResources
-	// and catalog can retain objects that the resolver cache is about to evict.
+	// Detach document-owned references before invoking cleanup callbacks. The
+	// exclusive lock has drained admitted operations; callbacks must not run
+	// under the lifecycle lock because an owned closer may call back into a
+	// public Document method and otherwise deadlock trying to acquire its lock.
 	d.pdfState = nil
 	d.source = nil
 	d.closer = nil
+	d.mu.Unlock()
+
+	defer func() {
+		d.mu.Lock()
+		d.closing = false
+		close(done)
+		d.mu.Unlock()
+	}()
+
 	var resolverPanic any
 	if state != nil && state.objects != nil {
 		func() {
@@ -129,10 +150,6 @@ func (d *Document) Close() error {
 			closeErr = closer.Close()
 		}()
 	}
-	// Resolver reservation callbacks are internal extension points and may
-	// panic. Preserve the first cleanup panic, but do not let it skip closing
-	// the document's independently owned source file. If the source closer also
-	// panics, the resolver panic remains the primary failure.
 	if resolverPanic != nil {
 		panic(resolverPanic)
 	}
@@ -144,7 +161,6 @@ func (d *Document) Close() error {
 	}
 	return nil
 }
-
 // ReadAt performs a bounded random-access read from the underlying source.
 func (d *Document) ReadAt(p []byte, off int64) (int, error) {
 	if d == nil {
