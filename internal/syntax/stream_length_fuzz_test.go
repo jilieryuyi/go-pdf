@@ -530,3 +530,79 @@ func TestObjectResolverCloseDuringCacheReservationDoesNotRetainObject(t *testing
 		t.Fatalf("resolve after close = %v, want ErrObjectResolverClosed", err)
 	}
 }
+
+
+func TestObjectResolverCanceledDuringCacheReservationReleasesLease(t *testing.T) {
+	data := []byte("1 0 obj 42 endobj")
+	reservationEntered := make(chan struct{})
+	finishReservation := make(chan struct{})
+	var (
+		mu           sync.Mutex
+		releaseCalls int
+	)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{1: {Kind: XRefInUse, Offset: 0}},
+	}, ResolverOptions{
+		InitialReadBytes: 64,
+		MaxObjectBytes:   64,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-finishReservation
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	result := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(ctx, Reference{ObjectNumber: 1})
+		result <- resolveResult{object: object, err: resolveErr}
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolve did not reach the external cache reservation callback")
+	}
+	cancel()
+	close(finishReservation)
+	select {
+	case got := <-result:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("resolve after cancellation = %v, want context.Canceled", got.err)
+		}
+		if got.object.Value != nil {
+			t.Fatalf("resolved object after cancellation = %#v, want zero value", got.object)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("in-flight resolve did not finish after cache reservation callback returned")
+	}
+	if got := resolver.CachedObjects(); got != 0 {
+		t.Fatalf("cached objects after cancellation = %d, want 0", got)
+	}
+	if got := resolver.CachedBytes(); got != 0 {
+		t.Fatalf("cached bytes after cancellation = %d, want 0", got)
+	}
+	mu.Lock()
+	gotReleaseCalls := releaseCalls
+	mu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("external cache reservation releases = %d, want exactly 1", gotReleaseCalls)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("resolve after canceled operation = %v, want successful retry", err)
+	}
+	if got := resolver.CachedObjects(); got != 1 {
+		t.Fatalf("cached objects after successful retry = %d, want 1", got)
+	}
+}
