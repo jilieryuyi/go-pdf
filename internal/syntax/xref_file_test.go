@@ -2061,3 +2061,34 @@ func TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions(t *testing.T)
 		t.Fatalf("ParseXRefChain() error = %v, want aggregate revision-entry budget rejection", err)
 	}
 }
+
+func FuzzParseXRefChainResourceBounds(f *testing.F) {
+	f.Add([]byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n"), uint64(0))
+	f.Add([]byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\n"), uint64(0))
+
+	f.Fuzz(func(t *testing.T, data []byte, startOffset uint64) {
+		// Bound fuzz input memory independently of the parser's own limits.
+		if len(data) > 1<<20 {
+			t.Skip()
+		}
+
+		got, err := ParseXRefChain(
+			bytes.NewReader(data),
+			int64(len(data)),
+			startOffset,
+			XRefFileOptions{
+				MaxSectionBytes:         1 << 20,
+				MaxRevisions:            8,
+				MaxTotalEntries:         128,
+				MaxTotalRevisionEntries: 256,
+				Table:                   XRefOptions{MaxEntries: 128},
+			},
+		)
+		if err != nil {
+			return
+		}
+		if len(got.Entries) > 128 {
+			t.Fatalf("successful parse retained %d xref entries, budget is 128", len(got.Entries))
+		}
+	})
+}
