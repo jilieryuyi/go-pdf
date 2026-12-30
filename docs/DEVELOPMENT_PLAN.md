@@ -1,10 +1,18 @@
+### 616. Drain all canceled object-stream waiter leases before retry
+
+- Reproduce a canceled producer with two uncanceled waiters sharing the old decoded-object-stream call while the aggregate decoded-byte budget has capacity for a replacement reservation.
+- Gate both waiters after completion, release only one old waiter lease, and assert that no replacement parent reservation starts while the other old lease remains.
+- Make the final old waiter release wake retries only after the old external reservation callback has completed, including panic-safe wakeup behavior.
+- Verify both waiters share one replacement decode and all external/local reservations and in-flight entries return to zero.
+- Status: production fix and deterministic regression committed directly to `main`; focused `-race`, syntax package, vet, and gofmt verification are pending user-provided test results.
+
 ### 615. Verify uncanceled waiter retry after post-decode producer cancellation
 
 - Hold the producer at the deterministic post-decode/pre-publication context check while an uncanceled waiter joins the same object-stream call.
 - Cancel the producer at publication, then verify the producer returns `context.Canceled` while the waiter retries and receives the decoded payload.
 - Assert the canceled producer's external decoded-byte reservation is released before the retry acquires its replacement reservation, with exactly two acquisitions/releases across both attempts.
 - Verify the decoded-object-stream in-flight map and resolver-owned decoded-byte budget return to zero after the successful waiter's lease is released.
-- Status: deterministic regression committed directly to `main`; execution with `-race`, syntax package verification, and formatting checks are pending user-provided test results.
+- Status: user-provided root `debug.log` confirms the focused regression passed with `-race` (7.724s), the syntax package passed (3.915s), and `go vet ./...` passed. The log also recorded gofmt differences in the new helper and option alignment; these were corrected in commit `51a9437`. A fresh gofmt run after that correction remains pending.
 
 ### 614. Honor cancellation after object-stream decoding and before publication
 
