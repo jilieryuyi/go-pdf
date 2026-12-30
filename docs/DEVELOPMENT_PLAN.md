@@ -1,9 +1,16 @@
+### 589. Accept complete objects from short nil-error ReaderAt windows
+
+- Exercise the distinction between an incomplete read window and a complete parsed PDF object: ReaderAt may return fewer bytes than requested, but the bytes returned can still contain the entire object.
+- Verify the short nil-error contract violation is normalized to io.ErrUnexpectedEOF at the read boundary while a successfully parsed complete object remains usable.
+- Preserve existing behavior that rejects parse-incomplete objects when a short read reports EOF.
+- Status: regression test committed directly to main; focused local verification pending.
+
 ### 588. Normalize ReaderAt short reads that violate the io.ReaderAt contract
 
 - Require a non-nil error whenever the backing ReaderAt returns fewer bytes than the requested window.
 - Normalize a short read with a nil error to io.ErrUnexpectedEOF while preserving the valid partial byte count and acquired lease.
 - Add a regression proving the caller receives the partial data and normalized error, and that local byte budget, concurrency slot, and external reservation remain held until release.
-- Status: implementation and regression test committed directly to main; focused local verification pending.
+- Status: verified by the user-provided root `debug.log`: `go vet ./...`, `go vet ./internal/syntax`, `gofmt -d`, the focused race regression (1.083s), and `go test ./internal/syntax -count=1` (3.274s) all passed.
 
 ### 587. Reject invalid ReaderAt byte counts without leaking source-read leases
 
