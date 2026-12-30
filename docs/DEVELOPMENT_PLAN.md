@@ -1,3 +1,10 @@
+### 651. Reject invalid decoded object-stream budgets before filter setup
+
+- Validate the decoded-byte limit at the decoder boundary, before unfiltered payload handling or FlateDecode initialization.
+- Ensure negative limits return the same explicit invalid-budget diagnostic regardless of whether the stream is filtered or unfiltered, instead of allowing malformed compressed data to mask invalid configuration.
+- Add focused regressions for unfiltered and malformed FlateDecode streams.
+- Status: implementation and regression committed directly to main; focused tests, Race, vet, and formatting verification pending fresh user-provided debug*.log evidence.
+
 ### 643. Preflight hybrid supplemental records against remaining revision work budget
 
 - Keep the unique merged-object ceiling independent from the cumulative parsed-record ceiling when parsing a hybrid revision.
@@ -44045,4 +44052,4 @@ and accepted values on LZW streams.
 - Add FuzzDecodeObjectStreamFlateBounds for zlib-wrapped FlateDecode data used by object streams.
 - Seed valid payloads, trailing encoded bytes, corrupted checksums, truncated streams, and highly compressible output exceeding the 1 MiB decoded-byte budget.
 - Bound arbitrary encoded inputs and decoded output to 1 MiB; exercise decoder initialization, bounded reads, checksum/truncation handling, trailing-byte rejection, and decompression-budget enforcement.
-- Status: fuzz target committed directly to main; focused fuzz execution, package tests, Race, vet, and formatting verification pending fresh user-provided debug*.log evidence.
+- Status: verified by the supplied root debug.log: the 60-second fuzz run passed 6,009,215 executions with 213 new interesting inputs; the fuzz seed replay, internal/syntax package tests, package Race run, go vet ./..., and gofmt checks all exited successfully.
