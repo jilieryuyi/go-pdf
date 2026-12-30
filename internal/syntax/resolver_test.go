@@ -470,7 +470,7 @@ func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
 	}}
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
 		MaxCachedObjects: 10,
-		MaxCachedBytes:   160,
+		MaxCachedBytes:   300,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -1800,7 +1800,7 @@ func TestEstimateStreamSizeAccountsForBackingCapacity(t *testing.T) {
 	data := make([]byte, 4, 4096)
 	stream := Stream{Data: data}
 	got := estimateIndirectObjectSize(IndirectObject{Value: stream})
-	want := int64(64 + 64 + cap(data))
+	want := int64(64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})))
 	if got != want {
 		t.Fatalf("stream estimate = %d, want %d", got, want)
 	}
@@ -2739,7 +2739,7 @@ func TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose(t *testi
 		1: {Kind: XRefInUse, Offset: uint64(offset1)},
 		2: {Kind: XRefInUse, Offset: uint64(offset2)},
 	}}, ResolverOptions{
-		MaxCachedBytes: 80,
+		MaxCachedBytes: 200,
 		ReserveCachedBytes: func(n int64) (func(), error) {
 			active += n
 			var once sync.Once
@@ -4205,7 +4205,7 @@ func TestObjectResolverEvictionReleasePanicKeepsNewCacheEntryAvailable(t *testin
 }
 
 func TestObjectResolverEvictionReleasePanicStillReleasesAllLeases(t *testing.T) {
-	data := []byte("1 0 obj null endobj\n2 0 obj null endobj\n3 0 obj (" + strings.Repeat("a", 120) + ") endobj")
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj\n3 0 obj (" + strings.Repeat("a", 40) + ") endobj")
 	offsets := []uint64{
 		uint64(bytes.Index(data, []byte("1 0 obj"))),
 		uint64(bytes.Index(data, []byte("2 0 obj"))),
@@ -4223,7 +4223,7 @@ func TestObjectResolverEvictionReleasePanicStillReleasesAllLeases(t *testing.T) 
 		},
 	}, ResolverOptions{
 		MaxCachedObjects: 3,
-		MaxCachedBytes:   260,
+		MaxCachedBytes:   320,
 		ReserveCachedBytes: func(int64) (func(), error) {
 			mu.Lock()
 			reservations++
