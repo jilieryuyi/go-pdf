@@ -333,7 +333,9 @@ func TestParseHybridXRefChainFollowsClassicPrev(t *testing.T) {
 	// The hybrid supplement replaces object 2 from the older revision with
 	// a compressed entry and includes the supplemental XRef stream object.
 	records := []byte{2, 0, 0, 0, 10, 0, 0, 1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0}
-	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
+	// A conflicting /Prev in the supplemental stream must not replace
+	// the authoritative classic trailer link for this hybrid revision.
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Prev %d /Length %d >>\nstream\n", classicOffset, len(records))
 	data = append(data, []byte(stream)...)
 	data = append(data, records...)
 	data = append(data, []byte("\nendstream\nendobj\n")...)
