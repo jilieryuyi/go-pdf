@@ -44560,4 +44560,12 @@ and accepted values on LZW streams.
 - Audit found that Indexed color-space lookup streams are decoded through `DecodeWithBudget(..., nil)`, bypassing the document-wide decoded-byte lease used by image samples, soft masks, and explicit masks.
 - Thread the document decoded-byte reservation into lookup decoding and add a regression that proves palette decoding participates in the same shared budget.
 - Preserve metadata-size validation and ensure all leases are released on decode and validation failures.
-- Status: implementation and focused unit regression committed directly to main; focused, Race, and image/Budget verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root `debug.log` at commit `599400935522893b150dfc7fde6de2c457c76a6c`: `go vet` passed, `go test ./... -timeout=300s` passed across all packages (root 7.902s), the focused Indexed lookup tests passed (0.057s), their Race run passed (7.212s), and the image/mask/Budget suite passed (0.097s).
+
+
+### 721. Retain Indexed palette decoded-byte lease through image conversion
+
+- The Indexed lookup decoder's final byte slice is stored directly as `syntax.String` and remains live through pixel conversion; releasing its budget lease when normalization returns undercounts retained palette memory.
+- Transfer the final decoder lease from normalization to `DecodePageImageXObject` and release it only after image conversion and mask processing complete, including error paths.
+- Strengthen the unit regression to assert that the lease remains held after normalization and returns to zero only when the caller releases it.
+- Status: production fix and focused lease-lifetime regression committed directly to main; focused, Race, and image/Budget verification pending the next user-provided root debug log.
