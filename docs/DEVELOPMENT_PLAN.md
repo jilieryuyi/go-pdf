@@ -44011,3 +44011,10 @@ and accepted values on LZW streams.
 - Add the complementary boundary regression to the existing hybrid cumulative-budget rejection test.
 - Prove that a hybrid revision containing two classic records plus one duplicate supplemental record succeeds at an exact cumulative budget of three, while retaining only two unique merged object numbers and classic-table precedence.
 - This closes the exact-limit side of the revision-chain budget boundary; the previous debug log verifies the implementation on commit `6510ca626b393c7f3a4de3de091ccc4d0ddbfc7b`, while this new regression awaits fresh execution.
+
+### 646. Fuzz bounded XRef revision-chain parsing
+
+- Add a FuzzParseXRefChainResourceBounds target with valid and self-referential /Prev seed documents.
+- Bound fuzz input size, section reads, revision traversal, merged entries, and cumulative parsed records; assert successful parses never exceed the configured merged-entry ceiling.
+- Exercise arbitrary startxref offsets to cover malformed offsets, /Prev cycles, truncated sections, and hybrid/classic parser dispatch without unbounded fuzz allocations.
+- Status: fuzz target and plan entry committed to main; execution, Race, and package verification remain pending fresh user-provided debug*.log evidence.
