@@ -943,3 +943,46 @@ func TestObjectStreamMemberRejectsTrailingObjectToken(t *testing.T) {
 		t.Fatalf("parse compressed member error = %v, want trailing-token rejection", err)
 	}
 }
+
+func TestObjectResolverRejectsNestedOrSelfReferentialObjectStreamContainers(t *testing.T) {
+	tests := []struct {
+		name        string
+		entries     map[uint32]XRefEntry
+		wantErr     string
+	}{
+		{
+			name: "object stream container is itself compressed",
+			entries: map[uint32]XRefEntry{
+				5:  {Kind: XRefCompressed, ObjectStream: 10, ObjectStreamIndex: 0},
+				10: {Kind: XRefCompressed, ObjectStream: 20, ObjectStreamIndex: 0},
+				20: {Kind: XRefInUse, Offset: 0, Generation: 0},
+			},
+			wantErr: "object stream 10 is not a normal in-use object",
+		},
+		{
+			name: "compressed object references itself as container",
+			entries: map[uint32]XRefEntry{
+				5: {Kind: XRefCompressed, ObjectStream: 5, ObjectStreamIndex: 0},
+			},
+			wantErr: "compressed object 5 cannot contain itself",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resolver, err := NewObjectResolver(
+				bytes.NewReader([]byte("object-stream-container")),
+				int64(len("object-stream-container")),
+				XRefTable{Entries: tt.entries},
+				ResolverOptions{},
+			)
+			if err != nil {
+				t.Fatalf("NewObjectResolver() error = %v", err)
+			}
+			_, err = resolver.Resolve(Reference{ObjectNumber: 5, Generation: 0})
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("Resolve(object 5) error = %v, want %q", err, tt.wantErr)
+			}
+		})
+	}
+}
