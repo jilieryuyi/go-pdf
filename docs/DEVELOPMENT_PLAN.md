@@ -1,9 +1,17 @@
+### 591. Cancel progressive object reads between window growth attempts
+
+- Cancel the resolve context from the first window's external lease release callback after the initial parse attempt proves incomplete.
+- Verify the resolver stops before requesting the larger window, returns context.Canceled, and releases the external lease exactly once.
+- Assert local aggregate read bytes and concurrent-read slots return to zero.
+- Strengthen item 590 to assert no previous external read lease remains active when the next progressive window reservation begins.
+- Status: regression tests committed directly to main; focused local verification pending.
+
 ### 590. Release every source-read lease during progressive object-window growth
 
 - Exercise a valid object requiring the 4 KiB, 8 KiB, and 16 KiB progressive read windows.
 - Track external reservation sizes and release callbacks, asserting each failed parse attempt returns its own lease before the next window is acquired.
 - Verify aggregate local read-byte usage and concurrent-read slots return to zero after resolution.
-- Status: regression test committed directly to main; focused local verification pending.
+- Status: verified by the user-provided root `debug.log`: formatting, `go vet ./...`, `go vet ./internal/syntax`, the focused race regression (1.085s), and `go test ./internal/syntax -count=1 -timeout=60s` (3.923s) all passed.
 
 ### 589. Accept complete objects from short nil-error ReaderAt windows
 
