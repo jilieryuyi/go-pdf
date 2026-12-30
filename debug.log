@@ -6,24 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0d02698d..98812296  main       -> origin/main
-Updating 0d02698d..98812296
+   869659d5..1828a3a1  main       -> origin/main
+Updating 869659d5..1828a3a1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++-
- internal/syntax/resolver.go      |  6 ++++
- internal/syntax/resolver_test.go | 66 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 79 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 ++++-
+ internal/syntax/resolver_test.go | 81 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 90 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	13.004s
+ok  	github.com/jilieryuyi/go-pdf	7.945s
 ok  	github.com/jilieryuyi/go-pdf/display	0.070s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.040s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.053s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.059s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.047s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.458s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.044s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.065s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.440s
 
 ===== exit 0 =====
 
@@ -31,22 +30,22 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.458s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetReleasesEmptyWaiterQueueStorage$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCancelsFullQueueInFIFOOrderAndReleasesStorage$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.614s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetReleasesEmptyWaiterQueueStorage$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.375s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetCancelsFullQueueInFIFOOrderAndReleasesStorage$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.926s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.177s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.568s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.203s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=240s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.819s
 
 ===== exit 0 =====
