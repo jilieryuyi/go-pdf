@@ -406,6 +406,80 @@ func TestBudgetAcquireTaskRepeatedFIFOQueueChurn(t *testing.T) {
 	}
 }
 
+func TestBudgetAcquireTaskFIFOHeadIndexCompactsWithoutReordering(t *testing.T) {
+	const waiters = 256
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire held slot: %v", err)
+	}
+
+	type result struct {
+		index   int
+		release func()
+		err     error
+	}
+	results := make(chan result, waiters)
+	for i := 0; i < waiters; i++ {
+		index := i
+		go func() {
+			release, err := budget.AcquireTask(context.Background())
+			results <- result{index: index, release: release, err: err}
+		}()
+		deadline := time.After(2 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			queueLen := len(budget.taskQueue) - budget.taskQueueHead
+			budget.taskMu.Unlock()
+			if queued == i+1 && queueLen == i+1 {
+				break
+			}
+			select {
+			case <-deadline:
+				heldRelease()
+				t.Fatalf("waiter %d did not queue: count=%d len=%d", i, queued, queueLen)
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}
+
+	heldRelease()
+	compacted := false
+	for i := 0; i < waiters; i++ {
+		select {
+		case got := <-results:
+			if got.index != i || got.err != nil || got.release == nil {
+				if got.release != nil {
+					got.release()
+				}
+				t.Fatalf("admitted waiter = {index:%d err:%v}, want waiter %d", got.index, got.err, i)
+			}
+			got.release()
+			budget.taskMu.Lock()
+			if i >= 64 && i < waiters-1 && budget.taskQueueHead == 0 {
+				compacted = true
+			}
+			budget.taskMu.Unlock()
+		case <-time.After(2 * time.Second):
+			t.Fatalf("waiter %d was not admitted", i)
+		}
+	}
+	if !compacted {
+		t.Fatal("queue head never compacted while draining a large FIFO")
+	}
+
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	queueCap := cap(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 || queueCap != 0 || active != 0 {
+		t.Fatalf("queue did not fully drain: queued=%d len=%d cap=%d active=%d", queued, queueLen, queueCap, active)
+	}
+}
+
 func TestBudgetAcquireTaskQueuedCancellationRacesWithReleaseDrainQueue(t *testing.T) {
 	const waiters = 24
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
