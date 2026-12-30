@@ -411,14 +411,28 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 			return XRefTable{}, fmt.Errorf("xref /Prev cycle at offset %d", current)
 		}
 		seen[current] = true
-		table, err := ParseXRefAt(src, size, current, opts)
+		// Apply the remaining cumulative revision budget before parsing this
+		// section. Otherwise a section can allocate and parse up to the much
+		// larger unique-entry limit before the post-parse aggregate check fires.
+		// A one-entry sentinel keeps zero remaining budget distinguishable from
+		// the section parser's zero-means-default convention; the check below
+		// rejects any non-empty result in that case.
+		revisionOpts := opts
+		remainingRevisionEntries := uint64(opts.MaxTotalRevisionEntries) - totalRevisionEntries
+		if remainingRevisionEntries < uint64(revisionOpts.Table.MaxEntries) {
+			if remainingRevisionEntries == 0 {
+				revisionOpts.Table.MaxEntries = 1
+			} else {
+				revisionOpts.Table.MaxEntries = int(remainingRevisionEntries)
+			}
+		}
+		table, err := ParseXRefAt(src, size, current, revisionOpts)
 		if err != nil {
 			return XRefTable{}, err
 		}
-		// Bound total parsing work independently from the unique merged-entry
-		// budget. Incremental revisions may legitimately redefine the same
-		// object numbers, but cannot do so without limit.
-		if uint64(len(table.Entries)) > uint64(opts.MaxTotalRevisionEntries)-totalRevisionEntries {
+		// Keep the post-parse check as a defensive invariant for hybrid
+		// sections and any future parser path that does not enforce MaxEntries.
+		if uint64(len(table.Entries)) > remainingRevisionEntries {
 			return XRefTable{}, fmt.Errorf("%w: total xref revision entries exceed budget %d", ErrResourceLimit, opts.MaxTotalRevisionEntries)
 		}
 		totalRevisionEntries += uint64(len(table.Entries))
