@@ -684,3 +684,70 @@ func TestDecodeRejectsInvalidEarlyChangeBeforeDecoding(t *testing.T) {
 		})
 	}
 }
+
+func TestDecodeWithBudgetLeaseReleasesPreviousStageOnLaterFilterFailure(t *testing.T) {
+	// ASCIIHex succeeds and allocates an intermediate buffer; the following
+	// Flate stage must release that buffer when its input is not a zlib stream.
+	used, calls := int64(0), 0
+	reserve := func(size int64) (func(), error) {
+		calls++
+		used += size
+		return func() { used -= size }, nil
+	}
+	_, release, err := DecodeWithBudgetLease([]byte("6e6f742d7a6c6962>"), []Filter{
+		{Name: "ASCIIHexDecode"},
+		{Name: "FlateDecode"},
+	}, 128, reserve)
+	if err == nil {
+		t.Fatal("expected the second filter to reject invalid Flate input")
+	}
+	if release != nil {
+		t.Fatal("unexpected final-buffer lease on filter-chain failure")
+	}
+	if calls != 1 {
+		t.Fatalf("reservation calls = %d, want only the successful first-stage reservation", calls)
+	}
+	if used != 0 {
+		t.Fatalf("reserved bytes after second-stage failure = %d, want 0", used)
+	}
+}
+
+func TestDecodeWithBudgetLeaseReleasesBothBuffersOnPredictorFailure(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte{10, 20, 30}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	used, peak, calls := int64(0), int64(0), 0
+	reserve := func(size int64) (func(), error) {
+		calls++
+		used += size
+		if used > peak {
+			peak = used
+		}
+		return func() { used -= size }, nil
+	}
+	_, release, err := DecodeWithBudgetLease(encoded.Bytes(), []Filter{{
+		Name: "FlateDecode", Predictor: 11, Colors: 1, Columns: 3, BitsPerComponent: 8,
+	}}, 64, reserve)
+	if err == nil {
+		t.Fatal("expected PNG predictor to reject a row without its filter byte")
+	}
+	if release != nil {
+		t.Fatal("unexpected final-buffer lease on predictor failure")
+	}
+	if calls != 2 {
+		t.Fatalf("reservation calls = %d, want filter and predictor buffers", calls)
+	}
+	if peak < 6 {
+		t.Fatalf("peak reserved bytes = %d, want both simultaneously-live three-byte buffers", peak)
+	}
+	if used != 0 {
+		t.Fatalf("reserved bytes after predictor failure = %d, want 0", used)
+	}
+}
+

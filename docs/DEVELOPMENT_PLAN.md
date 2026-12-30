@@ -44612,4 +44612,12 @@ and accepted values on LZW streams.
 - Reject an empty `/DecodeParms` array when one or more stream filters are present; an omitted parameter must be represented by a `null` entry, not by silently bypassing the filter-count check.
 - Retain acceptance of a correctly sized array containing `null` entries.
 - Add regressions for empty arrays and too-short/too-long arrays against filter chains.
-- Status: fixed the validation bypass and added focused cardinality regressions; targeted, Race, and full-suite verification pending.
+- Status: verified by the user-provided root `debug.log` at repository log commit `d5652c47e9e487a98ea8b4ac810483a90f7f5fc7`: the focused validator tests and Race run passed, `TestNormalizeIndexedLookupStream` passed, `go test ./... -timeout=300s` passed across all packages, and `go vet ./...` passed.
+
+
+### 727. Verify decoded-buffer lease cleanup across filter-chain and predictor failures
+
+- Decode a valid first-stage ASCIIHex stream, then force the second Flate filter to reject the intermediate bytes; assert the first-stage lease is released and no final lease escapes.
+- Decode a valid Flate stream whose output is an incomplete PNG predictor row; assert both the filter-output and predictor-output reservations are released on predictor failure.
+- Verify reservation overlap is observed before cleanup and all decoded-byte accounting returns to zero on both error paths.
+- Status: regression tests added; focused and Race verification pending.
