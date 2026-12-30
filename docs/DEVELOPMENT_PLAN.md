@@ -44512,4 +44512,12 @@ and accepted values on LZW streams.
 - Hold the only task slot while 24 waiters begin acquisition with independent cancellable contexts.
 - Race cancellation of all waiters against release of the held slot; allow each waiter either to return context cancellation or to acquire and immediately release if admission wins.
 - Verify every waiter returns and the active task count is zero, exercising cancellation cleanup and post-admission cancellation handling.
+- Status: verified by the user-provided root debug.log at repository commit e40d191d035daf6040adebf97b490476eb22186e: `go test ./... -timeout=300s` passed (root package 7.864s; other listed packages cached), `go test . -count=1 -timeout=60s` passed (0.427s), `go vet ./...` passed, the focused cancellation/release race test passed (0.055s), its Race run passed (7.336s), and `go test . -run '^TestBudget' -count=1 -timeout=60s` passed (1.596s).
+
+
+### 715. Verify concurrent resource-budget lease admission and independent release
+
+- Start 64 callers simultaneously against a 64-byte cache budget, with each caller requesting an independent 2-byte lease.
+- Verify exactly 32 reservations succeed, all other attempts fail with `ErrResourceLimit`, and accounted usage reaches but never exceeds the budget limit.
+- Release every successful lease concurrently, verify usage returns to zero, and prove the full budget can be reserved again.
 - Status: regression test added directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
