@@ -1,10 +1,18 @@
+### 612. Verify external decoded reservation release across canceled producer retry
+
+- Block the first external decoded-byte reservation callback while a producer and an uncanceled waiter share the same in-flight call.
+- Cancel the producer while its external reservation callback is blocked, then allow the callback to return a release function.
+- Verify the producer returns `context.Canceled`, the waiter retries instead of inheriting cancellation, and the old external reservation is released before the replacement reservation is acquired.
+- Verify both external release callbacks run exactly once and the replacement lease returns the local decoded-byte budget and in-flight map to zero.
+- Status: deterministic regression committed directly to main; focused race verification pending the next user-provided root debug log.
+
 ### 611. Verify shared decoded reservation failure wakes waiters and permits retry
 
 - Block the first external decoded-byte reservation callback while a producer and waiter share the same in-flight object-stream call.
 - Return a controlled parent-budget error and verify both callers observe the shared failure and the in-flight entry is removed.
 - Verify the resolver-owned decoded-byte budget is returned after the failed reservation.
 - Retry the same key after the parent reservation becomes available; verify the payload is decoded, the external release callback runs exactly once, and all local budget is returned.
-- Status: deterministic regression committed directly to main. The blocked external reservation callback is released through a `sync.Once` cleanup as well as the normal path, so failed assertions cannot strand the producer goroutine; focused race verification is pending the next user-provided root debug log.
+- Status: verified by the user-provided root `debug.log`: focused reservation-failure/retry race test passed (7.686s), combined cancellation/retry race tests passed (1.193s), syntax package passed (3.686s), `go vet ./...` passed, and `gofmt -d internal/syntax/resolver_test.go` was clean. The blocked callback uses `sync.Once` cleanup to avoid stranding the producer on failed assertions.
 
 ### 610. Prevent stale canceled-producer cleanup from removing a replacement decode
 
