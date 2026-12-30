@@ -2,6 +2,8 @@ package syntax
 
 import (
 	"bytes"
+	"context"
+	"sort"
 	"testing"
 )
 
@@ -38,5 +40,61 @@ func FuzzParseXRefChain(f *testing.F) {
 			t.Skip()
 		}
 		_, _ = ParseXRefChain(bytes.NewReader(data), int64(len(data)), 0, xrefFileFuzzOptions())
+	})
+}
+
+
+// FuzzResolveXRefFileCompressedObjects extends file-level XRef fuzzing through
+// object-stream resolution. Parsing alone does not exercise the type-2 entry
+// path, object-stream container lookup, member-index validation, or decoded
+// payload lifecycle.
+func FuzzResolveXRefFileCompressedObjects(f *testing.F) {
+	sharedMembers, _ := xrefSharedObjectStreamMembersFixture(5)
+	f.Add(sharedMembers)
+	hybridRevision, _, _ := hybridRevisionFixture(false)
+	f.Add(hybridRevision)
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) > 1<<20 {
+			t.Skip()
+		}
+
+		source := bytes.NewReader(data)
+		xref, err := ParseXRefFile(source, int64(len(data)), xrefFileFuzzOptions())
+		if err != nil {
+			return
+		}
+
+		resolver, err := NewObjectResolver(source, int64(len(data)), xref, ResolverOptions{
+			InitialReadBytes:                   4 << 10,
+			MaxObjectBytes:                     1 << 20,
+			MaxCachedObjects:                   128,
+			MaxCachedBytes:                     1 << 20,
+			MaxObjectStreamObjects:             128,
+			MaxDecodedObjectStreamBytes:        1 << 20,
+			MaxConcurrentReadBytes:             1 << 20,
+			MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
+		})
+		if err != nil {
+			t.Fatalf("NewObjectResolver() with fixed fuzz limits: %v", err)
+		}
+		defer resolver.Close()
+
+		compressed := make([]int, 0)
+		for objectNumber, entry := range xref.Entries {
+			if entry.Kind == XRefCompressed {
+				compressed = append(compressed, int(objectNumber))
+			}
+		}
+		sort.Ints(compressed)
+		if len(compressed) > 64 {
+			compressed = compressed[:64]
+		}
+		for _, objectNumber := range compressed {
+			_, _ = resolver.ResolveContext(context.Background(), Reference{
+				ObjectNumber: uint32(objectNumber),
+				Generation:  0,
+			})
+		}
 	})
 }
