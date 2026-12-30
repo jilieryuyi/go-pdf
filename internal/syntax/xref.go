@@ -20,20 +20,20 @@ const (
 
 // XRefEntry locates an indirect object in the source file.
 type XRefEntry struct {
-	Kind XRefEntryKind
-	Offset uint64
-	Generation uint16
-	ObjectStream uint32
+	Kind              XRefEntryKind
+	Offset            uint64
+	Generation        uint16
+	ObjectStream      uint32
 	ObjectStreamIndex uint32
 }
 
 // XRefTable is one traditional (non-stream) cross-reference section.
 type XRefTable struct {
-	Entries      map[uint32]XRefEntry
-	Trailer      Dictionary
+	Entries              map[uint32]XRefEntry
+	Trailer              Dictionary
 	TrailerIntegerTokens map[string]Token
-	Offset       int
-	TrailerOffset int
+	Offset               int
+	TrailerOffset        int
 }
 
 type XRefOptions struct {
@@ -45,13 +45,17 @@ const maxXRefStreamEncodedBytes = (64 << 20) + (64 << 10)
 
 // exactUnsignedIntegerToken parses a raw PDF integer token without float64 rounding.
 func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
-	if token.Kind != TokenNumber || len(token.Raw) == 0 { return 0, false }
+	if token.Kind != TokenNumber || len(token.Raw) == 0 {
+		return 0, false
+	}
 	raw := token.Raw
 	if len(raw) > 0 && raw[0] == '+' {
 		raw = raw[1:]
 	}
 	value, err := strconv.ParseUint(string(raw), 10, 64)
-	if err != nil || value > maximum { return 0, false }
+	if err != nil || value > maximum {
+		return 0, false
+	}
 	return value, true
 }
 
@@ -93,7 +97,9 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 	for i, value := range widths {
 		number, ok := value.(Number)
 		exact, tokenOK := uint64(0), false
-		if i < len(widthTokens) { exact, tokenOK = exactUnsignedIntegerToken(widthTokens[i], 8) }
+		if i < len(widthTokens) {
+			exact, tokenOK = exactUnsignedIntegerToken(widthTokens[i], 8)
+		}
 		if !ok || !tokenOK || number < 0 || math.Trunc(float64(number)) != float64(number) || number > 8 || uint64(number) != exact {
 			return XRefTable{}, fmt.Errorf("invalid xref stream /W[%d]", i)
 		}
@@ -120,7 +126,9 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 		for i, value := range values {
 			number, ok := value.(Number)
 			exact, tokenOK := uint64(0), false
-			if i < len(indexTokens) { exact, tokenOK = exactUnsignedIntegerToken(indexTokens[i], math.MaxUint32) }
+			if i < len(indexTokens) {
+				exact, tokenOK = exactUnsignedIntegerToken(indexTokens[i], math.MaxUint32)
+			}
 			if !ok || !tokenOK || number < 0 || math.Trunc(float64(number)) != float64(number) || number > math.MaxUint32 || uint64(number) != exact {
 				return XRefTable{}, fmt.Errorf("invalid xref stream /Index[%d]", i)
 			}
@@ -171,10 +179,10 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 		return XRefTable{}, fmt.Errorf("xref stream data length mismatch")
 	}
 	result := XRefTable{
-		Entries: make(map[uint32]XRefEntry, int(entryCount)),
-		Trailer: make(Dictionary),
+		Entries:              make(map[uint32]XRefEntry, int(entryCount)),
+		Trailer:              make(Dictionary),
 		TrailerIntegerTokens: stream.IntegerTokens,
-		Offset:  obj.Offset,
+		Offset:               obj.Offset,
 	}
 	for key, value := range stream.Dictionary {
 		switch key {
