@@ -43380,7 +43380,8 @@ and accepted values on LZW streams.
 - Seed exact and explicitly positive integer lengths, negative and fractional tokens, signed-64-bit overflow, exponent notation, and too-short/too-long declarations.
 - Assert deterministic success for valid exact lengths and rejection for malformed tokens or mismatched stream boundaries before object-stream decoding.
 - Reuse the existing raw object-stream PDF fixture and preserve its 64 KiB encoded/decoded limits.
-- Status: implementation and deterministic seed coverage committed directly to main; runtime verification pending the next user-provided root debug.log.
+- Status: the user-provided root debug.log confirms the deterministic seed test passed and FuzzParseObjectStreamPDFStreamLength passed for 30 seconds (10,470,794 executions; 436 new interesting inputs; corpus total 444). gofmt -d reported an alignment-only formatting issue in an existing seed table; the field alignment was corrected and committed. The new indirect /Length target remains pending runtime verification.
+
 
 
 ### 577. Fuzz indirect PDF stream /Length resolution
