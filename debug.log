@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5863012..dcec7f7  main       -> origin/main
-Updating 5863012..dcec7f7
+   8300410..f7b2da8  main       -> origin/main
+Updating 8300410..f7b2da8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          |  7 +++++++
+ internal/syntax/xref_fuzz_test.go | 18 ++++++++++++++++++
+ 2 files changed, 25 insertions(+)
 
 ===== exit 0 =====
 
@@ -19,11 +20,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.217s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.332s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRef' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.048s
 
 ===== exit 0 =====
