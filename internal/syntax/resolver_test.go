@@ -1173,6 +1173,96 @@ func waitForSourceReadBudgetWaiters(t *testing.T, budget *sourceReadBudget, want
 	}
 }
 
+func TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO(t *testing.T) {
+	budget := newSourceReadBudget(10)
+	if err := budget.acquire(context.Background(), 10); err != nil {
+		t.Fatal(err)
+	}
+
+	type result struct {
+		name string
+		err  error
+	}
+	headDone := make(chan error, 1)
+	go func() {
+		headDone <- budget.acquire(context.Background(), 9)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	tailDone := make(chan error, 1)
+	go func() {
+		tailDone <- budget.acquire(context.Background(), 2)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+
+	// Two free bytes would satisfy the tail, but FIFO requires the nine-byte
+	// head waiter to remain first and block the smaller request.
+	budget.release(2)
+	budget.mu.Lock()
+	usedAfterPartialRelease := budget.used
+	queuedAfterPartialRelease := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if usedAfterPartialRelease != 8 {
+		t.Fatalf("reserved bytes after partial release = %d, want 8", usedAfterPartialRelease)
+	}
+	if len(queuedAfterPartialRelease) != 2 {
+		t.Fatalf("waiters after partial release = %d, want 2", len(queuedAfterPartialRelease))
+	}
+	select {
+	case err := <-headDone:
+		t.Fatalf("head waiter returned before enough capacity: %v", err)
+	default:
+	}
+	select {
+	case err := <-tailDone:
+		t.Fatalf("tail waiter bypassed FIFO head: %v", err)
+	default:
+	}
+
+	// One more byte makes the head fit. It must be granted before the tail.
+	budget.release(1)
+	if err := <-headDone; err != nil {
+		t.Fatalf("head acquire error = %v", err)
+	}
+	budget.mu.Lock()
+	usedWithHead := budget.used
+	queuedWithTail := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if usedWithHead != 9 {
+		t.Fatalf("reserved bytes after head grant = %d, want 9", usedWithHead)
+	}
+	if len(queuedWithTail) != 1 || queuedWithTail[0].size != 2 {
+		t.Fatalf("waiters after head grant = %#v, want only the two-byte tail", queuedWithTail)
+	}
+	select {
+	case err := <-tailDone:
+		t.Fatalf("tail waiter returned before its reservation fit: %v", err)
+	default:
+	}
+
+	budget.release(9)
+	if err := <-tailDone; err != nil {
+		t.Fatalf("tail acquire error = %v", err)
+	}
+	budget.mu.Lock()
+	usedWithTail := budget.used
+	queuedAtEnd := len(budget.waiters)
+	budget.mu.Unlock()
+	if usedWithTail != 2 {
+		t.Fatalf("reserved bytes after tail grant = %d, want 2", usedWithTail)
+	}
+	if queuedAtEnd != 0 {
+		t.Fatalf("queued waiters at end = %d, want 0", queuedAtEnd)
+	}
+	budget.release(2)
+	budget.mu.Lock()
+	finalUsed := budget.used
+	budget.mu.Unlock()
+	if finalUsed != 0 {
+		t.Fatalf("final reserved bytes = %d, want 0", finalUsed)
+	}
+}
+
 func TestSourceReadBudgetGrantsReservationsInFIFOOrder(t *testing.T) {
 	budget := newSourceReadBudget(10)
 	if err := budget.acquire(context.Background(), 10); err != nil {

@@ -44820,4 +44820,12 @@ and accepted values on LZW streams.
 - Fill the FIFO queue to its configured hard limit while the aggregate budget is fully reserved.
 - Verify an additional acquire fails with the explicit hard-limit error.
 - Assert the rejected request changes neither reserved bytes nor the count, identity, or order of already queued waiters.
+- Status: verified by the user-provided root `debug.log` at log commit `fd2b477d3efbca17e18c6c1855333cc15b500b6a`. The log pulled source through `dfee975d` and passed the full Go test suite, focused `TestSourceReadBudget` suite, `go vet ./...`, and the focused Race suite.
+
+
+### 754. Preserve FIFO head-of-line blocking for blocking acquisitions
+
+- Queue a large head waiter followed by a smaller waiter while the aggregate budget is fully reserved.
+- Release enough capacity for the smaller waiter only and verify it remains queued and ungranted behind the head waiter.
+- Release the additional capacity needed by the head and verify both waiters are granted in FIFO order with exact accounting.
 - Status: regression committed; awaiting focused and Race test logs.
