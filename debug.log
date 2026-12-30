@@ -6,69 +6,45 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   590f42c0..beba65b4  main       -> origin/main
-Updating 590f42c0..beba65b4
+   4b41ad5c..718be652  main       -> origin/main
+Updating 4b41ad5c..718be652
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |   8 ++
- internal/syntax/object_stream_test.go | 140 ++++++++++++++++++++++++++++++++++
- 2 files changed, 148 insertions(+)
+ internal/syntax/object_stream_test.go | 70 -----------------------------------
+ 1 file changed, 70 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\object_stream_test.go:1956:6: TestObjectStreamHeaderIndexParseFailureReturnsReservation redeclared in this block
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
 ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\object_stream_test.go:1956:6: TestObjectStreamHeaderIndexParseFailureReturnsReservation redeclared in this block
-	internal\syntax\object_stream_test.go:1886:6: other declaration of TestObjectStreamHeaderIndexParseFailureReturnsReservation
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.139s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\object_stream_test.go:1956:6: TestObjectStreamHeaderIndexParseFailureReturnsReservation redeclared in this block
-	internal\syntax\object_stream_test.go:1886:6: other declaration of TestObjectStreamHeaderIndexParseFailureReturnsReservation
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.791s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderIndexParseFailureReturnsReservation$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\object_stream_test.go:1956:6: TestObjectStreamHeaderIndexParseFailureReturnsReservation redeclared in this block
-	internal\syntax\object_stream_test.go:1886:6: other declaration of TestObjectStreamHeaderIndexParseFailureReturnsReservation
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderIndexParseFailureReturnsReservation$' -count=1 -race -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\object_stream_test.go:1956:6: TestObjectStreamHeaderIndexParseFailureReturnsReservation redeclared in this block
-	internal\syntax\object_stream_test.go:1886:6: other declaration of TestObjectStreamHeaderIndexParseFailureReturnsReservation
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.572s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*(Header|Budget)|TestObjectStreamHeader' -count=1 -race -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\object_stream_test.go:1956:6: TestObjectStreamHeaderIndexParseFailureReturnsReservation redeclared in this block
-	internal\syntax\object_stream_test.go:1886:6: other declaration of TestObjectStreamHeaderIndexParseFailureReturnsReservation
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.178s
 
-===== exit 1 =====
+===== exit 0 =====
