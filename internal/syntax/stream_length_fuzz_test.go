@@ -536,8 +536,9 @@ func TestObjectResolverCanceledDuringCacheReservationReleasesLease(t *testing.T)
 	reservationEntered := make(chan struct{})
 	finishReservation := make(chan struct{})
 	var (
-		mu           sync.Mutex
-		releaseCalls int
+		mu            sync.Mutex
+		reserveCalls  int
+		releaseCalls  int
 	)
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
 		Entries: map[uint32]XRefEntry{1: {Kind: XRefInUse, Offset: 0}},
@@ -545,8 +546,14 @@ func TestObjectResolverCanceledDuringCacheReservationReleasesLease(t *testing.T)
 		InitialReadBytes: 64,
 		MaxObjectBytes:   64,
 		ReserveCachedBytes: func(int64) (func(), error) {
-			close(reservationEntered)
-			<-finishReservation
+			mu.Lock()
+			reserveCalls++
+			call := reserveCalls
+			mu.Unlock()
+			if call == 1 {
+				close(reservationEntered)
+				<-finishReservation
+			}
 			return func() {
 				mu.Lock()
 				releaseCalls++
@@ -594,9 +601,13 @@ func TestObjectResolverCanceledDuringCacheReservationReleasesLease(t *testing.T)
 	}
 	mu.Lock()
 	gotReleaseCalls := releaseCalls
+	gotReserveCalls := reserveCalls
 	mu.Unlock()
 	if gotReleaseCalls != 1 {
-		t.Fatalf("external cache reservation releases = %d, want exactly 1", gotReleaseCalls)
+		t.Fatalf("external cache reservation releases = %d, want exactly 1 for the canceled reservation", gotReleaseCalls)
+	}
+	if gotReserveCalls != 1 {
+		t.Fatalf("cache reservation callbacks before retry = %d, want 1", gotReserveCalls)
 	}
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
 		t.Fatalf("resolve after canceled operation = %v, want successful retry", err)
