@@ -480,6 +480,110 @@ func TestBudgetAcquireTaskFIFOHeadIndexCompactsWithoutReordering(t *testing.T) {
 	}
 }
 
+func TestBudgetAcquireTaskFIFOHeadIndexCompactsBeforeFullQueueAppend(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire held slot: %v", err)
+	}
+
+	const waiters = maxQueuedTasks
+	contexts := make([]context.Context, waiters+1)
+	cancels := make([]context.CancelFunc, waiters+1)
+	results := make(chan struct {
+		release func()
+		err     error
+	}, waiters+1)
+	startWaiter := func(index int) {
+		contexts[index], cancels[index] = context.WithCancel(context.Background())
+		ctx := contexts[index]
+		go func() {
+			release, err := budget.AcquireTask(ctx)
+			results <- struct {
+				release func()
+				err     error
+			}{release: release, err: err}
+		}()
+	}
+	waitForQueue := func(want int) {
+		t.Helper()
+		deadline := time.After(10 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if queued == want {
+				return
+			}
+			select {
+			case <-deadline:
+				t.Fatalf("queued waiters = %d, want %d", queued, want)
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}
+	for i := 0; i < waiters; i++ {
+		startWaiter(i)
+		waitForQueue(i + 1)
+	}
+
+	heldRelease()
+	var first struct {
+		release func()
+		err     error
+	}
+	select {
+	case first = <-results:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first waiter was not granted")
+	}
+	if first.err != nil || first.release == nil {
+		t.Fatalf("first waiter acquire error: %v", first.err)
+	}
+
+	startWaiter(waiters)
+	waitForQueue(waiters)
+	budget.taskMu.Lock()
+	head := budget.taskQueueHead
+	queueLen := len(budget.taskQueue)
+	capacity := cap(budget.taskQueue)
+	budget.taskMu.Unlock()
+	if head != 0 || queueLen != waiters || capacity < waiters {
+		t.Fatalf("queue after full-capacity refill = head:%d len:%d cap:%d, want head:0 len:%d cap>=%d", head, queueLen, capacity, waiters, waiters)
+	}
+
+	for _, cancel := range cancels {
+		if cancel != nil {
+			cancel()
+		}
+	}
+	first.release()
+	for i := 0; i < waiters; i++ {
+		select {
+		case got := <-results:
+			if got.err == nil {
+				if got.release == nil {
+					t.Fatal("granted waiter returned nil release")
+				}
+				got.release()
+			} else if !errors.Is(got.err, context.Canceled) {
+				t.Fatalf("waiter returned unexpected error: %v", got.err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("waiter did not return after cancellation")
+		}
+	}
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen = len(budget.taskQueue) - budget.taskQueueHead
+	capacity = cap(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 || capacity != 0 || active != 0 {
+		t.Fatalf("queue did not drain: waiters=%d len=%d cap=%d active=%d", queued, queueLen, capacity, active)
+	}
+}
+
 func TestBudgetAcquireTaskFIFOHeadIndexCancelAndRefill(t *testing.T) {
 	const initialWaiters = 8
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
