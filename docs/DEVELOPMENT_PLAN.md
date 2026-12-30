@@ -43786,4 +43786,12 @@ and accepted values on LZW streams.
 - That retry re-entered the callback and violated the existing single in-flight reservation lifecycle (the regression test's one-shot channel panicked on the second invocation).
 - Distinguish cancellation during object acquisition from cancellation after cache reservation starts. Only the former is eligible for active-waiter retry; the latter preserves the established shared-call cancellation result and releases any acquired cache lease exactly once.
 - Add an explicit callback-count assertion to the cache-reservation cancellation regression, requiring exactly one external reserve and one release.
-- Status: follow-up production fix and callback-count regression committed directly to main; focused, package-wide, Race, and vet revalidation pending user-provided debug*.log.
+- Status: verified by user-provided debug.log after syncing through 560c5a3: focused cancellation regressions passed (0.097s), full syntax package passed (0.437s), full syntax Race passed (9.006s), and go vet ./internal/syntax passed.
+
+### 589. Bound resolver waiter retry stack under repeated producer cancellation
+
+- Replace recursive resolveContext retry after a canceled in-flight producer with an iterative retry loop.
+- Preserve the caller's own context and admitted-operation semantics across retries, including nested object-stream resolution.
+- Add a deterministic two-handoff regression: cancel the initial producer, let an active waiter become the next producer, cancel it while a third caller waits, and require the third caller to resolve successfully.
+- Assert exactly three ReaderAt calls, one cached object, and no stale in-flight entry.
+- Status: iterative retry and regression committed directly to main; focused, package-wide, Race, and vet verification pending user-provided debug*.log.
