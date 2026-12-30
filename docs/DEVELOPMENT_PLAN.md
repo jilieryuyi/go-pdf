@@ -1,3 +1,11 @@
+### 625. Return outer read leases when nested stream-length resolution panics
+
+- Parse an object stream whose indirect `/Length` lookup performs a nested source read.
+- Force the nested `ReaderAt` call to panic after the outer object read lease has been acquired.
+- Verify both nested and outer resolver-owned byte/slot reservations are returned during unwinding.
+- Defer lease release in both object parsing and indirect stream-length parsing, preserving the original panic if an external release callback also panics.
+- Status: production fix and regression test committed directly to `main`; focused, Race, syntax package, formatting, and vet verification pending.
+
 ### 624. Verify exactly-once read-lease release when ReaderAt and cleanup both panic
 
 - Extend the existing dual-panic subtest rather than duplicate its already-covered ReaderAt/release panic scenario.
