@@ -43326,3 +43326,12 @@ and accepted values on LZW streams.
 - Keep malformed inputs non-fatal to the fuzz harness while preserving fixed resolver-construction limits as an invariant.
 - Add a deterministic seed regression that parses both fixtures with ParseXRefFile, asserts objects 5 and 6 are type-2 entries, and resolves them to the expected values 42 and 84; this proves the fuzz seeds reach successful compressed-object resolution rather than merely being accepted as inputs.
 - Status: further verified by the user-provided root debug.log at d627032: `go vet ./...` passed; `go test -race ./internal/syntax -run 'TestFuzzResolveXRefFileCompressedObjectsSeeds|TestObjectResolver' -count=1 -timeout=180s` passed (7.980s); and `FuzzResolveXRefFileCompressedObjects` passed for 60 seconds (26,693,252 executions, 237 new interesting inputs; corpus total 320). The log does not include serialized contents or cache paths for the 237 new interesting inputs, so they cannot yet be promoted as named regression seeds. No production-code defect was exposed by this run.
+
+### 571. Fuzz parsed object-stream metadata and lexical header boundaries
+
+- Extend object-stream fuzzing across the PDF indirect-object parsing boundary, rather than constructing every fuzzed `Stream` with an already-normalized `Dictionary`.
+- Seed valid and malformed `/N` and `/First` spellings, including negative, fractional, exponent, overflow, and float64-rounding edge cases.
+- Fuzz member header number/offset tokens through the real lexer, including duplicate object numbers, non-monotonic offsets, oversized integers, missing pairs, and extra tokens.
+- Keep decoded payload and declared object-count budgets bounded; malformed documents must return errors without panics or unbounded allocation.
+- Add deterministic seed assertions for each intended validation path before enabling mutation fuzzing.
+- Status: planned after review of the existing fuzz targets. The latest user-provided root `debug.log` at 73e06f9 records `go vet ./...` passing, but contains no object-stream runtime test or fuzz execution. Existing fuzz targets construct normalized Stream values directly, so lexical metadata parsing is not covered by those targets.
