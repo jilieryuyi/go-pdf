@@ -1,3 +1,17 @@
+### 785. Preserve FIFO grants across partial releases and middle-waiter cancellation
+
+- Hold a full source-read byte budget and queue mixed-size head, middle, and tail requests in deterministic FIFO order.
+- Release insufficient capacity and prove that smaller followers cannot bypass the head-of-line request.
+- Cancel the middle waiter, verify the surviving waiter identities remain ordered and accounting is unchanged, then release the final byte needed to grant the head.
+- Verify the tail remains queued until the head releases, then drain all original and granted reservations and assert the queue backing storage is released.
+- Status: regression added to `internal/syntax/resolver_test.go`; focused and Race validation are pending the user's next root `debug*.log`.
+
+### 784. Verify source-read release racing with queued cancellation preserves accounting
+
+- Race a partial budget release against cancellation of every queued waiter over repeated iterations.
+- Verify every waiter returns, only successfully granted acquisitions release their own reservation, the remaining reservation is exact, and the queue backing storage is cleared.
+- Status: verified by the user's root `debug.log` at commit `69cc5d5731a1e78ee27cb383ee710229b3c4f9e8`: the focused test passed (0.867s) and its Race run passed (8.177s), both with exit code 0.
+
 ### 778. Benchmark source-read FIFO cancellation churn
 
 - Add sub-benchmarks for draining 16, 256, and the maximum 1,024 queued waiters by canceling in FIFO head order.
@@ -24,7 +38,7 @@
 - Re-run all nine head/middle/tail benchmark cases with multiple measured iterations to reduce one-iteration noise.
 - Keep queue construction and goroutine admission outside the timed region, and compare scaling across 16, 256, and 1,024 waiters.
 - Do not change the production waiter representation unless repeated measurements show a material, reproducible position-dependent cost.
-- Status: queued; #779 correctness and focused regression validation passed, but its `-benchtime=1x` measurements are preliminary.
+- Status: verified by the user's root `debug.log` at commit `69cc5d5731a1e78ee27cb383ee710229b3c4f9e8`: all nine cases completed five measured iterations. At 1,024 waiters, median head/middle/tail times were approximately 2.685/2.963/3.096 ms; the repeated results do not justify changing the slice-based queue.
 
 ### 777. Stress FIFO head cancellation across a full source-read waiter queue
 
