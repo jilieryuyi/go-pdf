@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   327745ab..5ec70d87  main       -> origin/main
-Updating 327745ab..5ec70d87
+   83e60384..901c5714  main       -> origin/main
+Updating 83e60384..901c5714
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
- internal/syntax/resolver_test.go | 24 ++++++++++++++++++++++++
- 2 files changed, 32 insertions(+)
+ docs/DEVELOPMENT_PLAN.md              |  8 ++++
+ internal/syntax/object_stream_test.go | 80 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 88 insertions(+)
 
 ===== exit 0 =====
 
@@ -26,25 +26,26 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.148s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.150s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.552s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.536s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestNewObjectResolver(Default|RejectsExcessiveObjectStreamHeaderBudget)' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.072s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.537s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestNewObjectResolver(Default|RejectsExcessiveObjectStreamHeaderBudget)' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.114s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*(Header|Budget)' -count=1 -race -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.141s
 
 ===== exit 0 =====
