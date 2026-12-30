@@ -10,7 +10,14 @@
 - Extend the cancellation-churn benchmark to measure repeated removal from the head, middle, and tail of full queues at 16, 256, and 1,024 waiters.
 - Admit waiters one at a time to make their FIFO order deterministic, and precompute each cancellation order before timing so the measured interval covers queue cancellation/removal and waiter completion, not benchmark bookkeeping.
 - Compare scan and compaction costs across positions before considering a queue representation change.
-- Status: two successive user runs exposed incorrect benchmark block delimiters; correcting the missing iteration-loop closure on main. Awaiting rerun of the benchmark, focused tests, and Race.
+- Status: verified by the user's root `debug.log` after commit `77ec59bcfd66895da0659de245255b70e0e0fb0e`: all nine one-iteration benchmark cases completed; at 1,024 waiters head/middle/tail measured 2.485/3.213/3.146 ms, with 0–1 allocations/op (48–112 B/op). At 16 waiters results ranged 25.6–53.7 µs; at 256, 491–778 µs. The focused `TestSourceReadBudget` suite and Race run, `go test ./... -timeout=300s`, and `go vet ./...` all exited 0. These single-iteration results show no compelling evidence for changing the slice queue; head/middle/tail are in the same millisecond range at the hard limit. Repeat measurements are needed before drawing finer performance conclusions.
+
+### 780. Repeat source-read cancellation-position benchmarks for stable comparisons
+
+- Re-run all nine head/middle/tail benchmark cases with multiple measured iterations to reduce one-iteration noise.
+- Keep queue construction and goroutine admission outside the timed region, and compare scaling across 16, 256, and 1,024 waiters.
+- Do not change the production waiter representation unless repeated measurements show a material, reproducible position-dependent cost.
+- Status: queued; #779 correctness and focused regression validation passed, but its `-benchtime=1x` measurements are preliminary.
 
 ### 777. Stress FIFO head cancellation across a full source-read waiter queue
 
