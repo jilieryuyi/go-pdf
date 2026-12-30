@@ -8589,7 +8589,6 @@ func FuzzObjectResolverCompressedEntryXRefConsistency(f *testing.F) {
 	})
 }
 
-
 func TestObjectResolverCacheReservationCallbackCanCloseResolverBeforePublication(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	offset := uint64(bytes.Index(data, []byte("1 0 obj")))
