@@ -3,7 +3,8 @@
 - Configure a one-entry cache and resolve a second object so eviction releases the first external lease.
 - Block the eviction release callback, then call Close concurrently and require it to release the newly cached object's lease and return independently.
 - Unblock the eviction callback and make it panic; verify both leases were released exactly once and cache accounting remains empty.
-- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- The first log run exposed an incorrect intermediate lease-count expectation: the blocked callback has already recorded its release before blocking. Corrected the expected state to `[1 1]` releases and zero active leases.
+- Status: assertion correction committed; focused, Race, syntax package, vet, and formatting verification pending fresh root `debug*.log` evidence.
 
 ### 675. Preserve all cache lease releases when an eviction callback panics
 
@@ -11,7 +12,7 @@
 - Make the first external lease-release callback panic and require the remaining evicted lease callback to run as well.
 - Verify the newly resolved object is still cached, only its lease remains active, and a later Close releases that lease exactly once.
 - Initial user log exposed a compile-time `[]byte`/`string` mismatch in the offset search; corrected to `bytes.Index` in commit `2303c1e`.
-- Status: fix committed to `main`; focused, Race, syntax package, vet, and formatting verification pending fresh root `debug*.log` evidence.
+- Status: verified by root `debug.log`: focused test passed (0.054s). The subsequent full package run also compiled this test successfully.
 
 ### 674. Verify concurrent Resolver Close does not wait for a cache release callback
 
