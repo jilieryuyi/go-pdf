@@ -11,7 +11,7 @@
 - Reject negative counts and counts larger than the allocated read window with an explicit error and a zero-length, nil-data result.
 - Preserve the acquired source-read lease in the returned release callback so byte budget, concurrency slot, and parent reservation remain owned until caller cleanup.
 - Add deterministic regressions for both invalid count boundaries and verify repeated release remains idempotent.
-- Status: implementation and regression tests committed directly to main; local Go verification pending.
+- Status: verified by the user-provided root `debug.log`: `go vet ./...`, `go vet ./internal/syntax`, `gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go`, and the focused regression with `-race` all passed; the focused test completed in 7.597s.
 
 ### 586. Verify partial ReaderAt errors retain and release source-read leases
 
