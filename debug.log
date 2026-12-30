@@ -6,21 +6,20 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4f1b0e3..4cbb584  main       -> origin/main
-Updating 4f1b0e3..4cbb584
+   c3d0441..73872e8  main       -> origin/main
+Updating c3d0441..73872e8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 +++++-
- document_pdf_test.go     | 87 ++++++++++++++++++++++++++++++++++++++++++++++++
- document_test.go         |  7 ++--
- 3 files changed, 99 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  2 +-
+ document_pdf_test.go     | 24 ++++++++++++------------
+ 2 files changed, 13 insertions(+), 13 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (0.00s)
-    document_pdf_test.go:921: pdf malformed_pdf stage=xref operation=OpenPDF: startxref not found in last 445 bytes
+--- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (1.00s)
+    document_pdf_test.go:933: PageContentStream did not enter the underlying ReaderAt
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf	8.865s
+FAIL	github.com/jilieryuyi/go-pdf	9.261s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -35,48 +34,10 @@ FAIL
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d document_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentCloseWaitsForActivePageContentResolution$' -count=1 -timeout=60s =====
---- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (0.00s)
-    document_pdf_test.go:921: pdf malformed_pdf stage=xref operation=OpenPDF: startxref not found in last 445 bytes
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	2.363s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDocumentCloseWaitsForActivePageContentResolution$' -count=1 -timeout=60s =====
---- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (0.00s)
-    document_pdf_test.go:921: pdf malformed_pdf stage=xref operation=OpenPDF: startxref not found in last 445 bytes
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	6.795s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d document_test.go document_pdf_test.go =====
 diff document_pdf_test.go.orig document_pdf_test.go
 --- document_pdf_test.go.orig
 +++ document_pdf_test.go
-@@ -7,13 +7,13 @@
- 	"fmt"
- 	"math"
- 	"os"
--	"sync"
- 	"path/filepath"
-+	"sync"
- 	"testing"
- 	"time"
- 
--	"github.com/jilieryuyi/go-pdf/internal/syntax"
- 	"github.com/jilieryuyi/go-pdf/geometry"
-+	"github.com/jilieryuyi/go-pdf/internal/syntax"
- )
- 
- func minimalPDFForOpenTest() []byte { return minimalPDFForOpenTestWithUserUnit(0) }
 @@ -20,7 +20,9 @@
  
  func minimalPDFForOpenTestWithUserUnit(userUnit float64) []byte {
@@ -604,5 +565,23 @@ diff document_pdf_test.go.orig document_pdf_test.go
  type gatedReaderAt struct {
  	data    []byte
  	block   bool
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentCloseWaitsForActivePageContentResolution$' -count=1 -timeout=60s =====
+--- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (1.00s)
+    document_pdf_test.go:933: PageContentStream did not enter the underlying ReaderAt
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	1.055s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDocumentCloseWaitsForActivePageContentResolution$' -count=1 -timeout=60s =====
+--- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (1.00s)
+    document_pdf_test.go:933: PageContentStream did not enter the underlying ReaderAt
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	7.260s
+FAIL
 
 ===== exit 1 =====
