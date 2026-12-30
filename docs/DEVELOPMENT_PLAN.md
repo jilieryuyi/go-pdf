@@ -307,7 +307,7 @@
 - Use a ReaderAt that returns a non-empty partial buffer together with a sentinel non-EOF error.
 - Verify readAtWindowContext preserves the partial byte count and error while transferring the acquired release callback to the caller.
 - Assert local byte budget, concurrent-read slot, and external reservation remain held until the caller invokes the callback, then return to zero exactly once.
-- Status: committed directly to main; focused race-detector verification pending user-provided root debug log.
+- Status: original partial-read lease regression is committed; added a second deterministic regression in `8162d171` proving a partial-read lease retains the sole concurrent-read slot and blocks a subsequent read until release. Focused and Race verification pending.
 
 ### 583. Verify cancellation while waiting for a concurrent source-read slot
 
