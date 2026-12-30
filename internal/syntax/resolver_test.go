@@ -9890,3 +9890,35 @@ func TestSourceReadBudgetRejectsWaiterQueueOverflow(t *testing.T) {
 		t.Fatalf("reserved bytes after recovery = %d, want 0", used)
 	}
 }
+
+
+func TestSourceReadBudgetMaxInt64Boundary(t *testing.T) {
+	const maxInt64 = int64(^uint64(0) >> 1)
+	budget := newSourceReadBudget(maxInt64)
+	ctx := context.Background()
+
+	if err := budget.acquire(ctx, maxInt64); err != nil {
+		t.Fatalf("acquire maximum int64 read budget: %v", err)
+	}
+	if got := budget.used; got != maxInt64 {
+		t.Fatalf("used read bytes at maximum boundary = %d, want MaxInt64", got)
+	}
+	if err := budget.tryAcquire(ctx, 1); err == nil {
+		t.Fatal("tryAcquire beyond maximum read budget succeeded, want rejection")
+	}
+	if got := budget.used; got != maxInt64 {
+		t.Fatalf("used read bytes after rejected over-budget request = %d, want MaxInt64", got)
+	}
+
+	budget.release(maxInt64)
+	if got := budget.used; got != 0 {
+		t.Fatalf("used read bytes after maximum release = %d, want 0", got)
+	}
+	if err := budget.tryAcquire(ctx, maxInt64); err != nil {
+		t.Fatalf("tryAcquire maximum int64 read budget after release: %v", err)
+	}
+	budget.release(maxInt64)
+	if got := budget.used; got != 0 {
+		t.Fatalf("used read bytes after second maximum release = %d, want 0", got)
+	}
+}
