@@ -5847,10 +5847,12 @@ func TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError(t *testing
 	if !errors.Is(err, reservationErr) {
 		t.Fatalf("decoded reservation error = %v, want %v", err, reservationErr)
 	}
-	if release != nil {
-		release()
-		t.Fatal("failed decoded reservation returned a live lease")
+	if release == nil {
+		t.Fatal("failed decoded reservation returned a nil release function")
 	}
+	// The error path returns a harmless no-op release; it must not own the
+	// external reservation that was already returned to the parent budget.
+	release()
 
 	mu.Lock()
 	gotReleases := releaseCalls
