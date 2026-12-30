@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b820d444..975c6111  main       -> origin/main
-Updating b820d444..975c6111
+   1c28c32a..1a47b5e3  main       -> origin/main
+Updating 1c28c32a..1a47b5e3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  2 +-
- limits_test.go           | 18 ++++++++++--------
- 2 files changed, 11 insertions(+), 9 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  11 ++++-
+ limits_test.go           | 113 +++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 123 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	6.652s
+ok  	github.com/jilieryuyi/go-pdf	7.498s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,12 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskFullQueueMiddleCancellationRefillsFIFO$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	1.548s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskFullQueueMultipleCancellationRefillsFIFO$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	1.461s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskFullQueueMiddleCancellationRefillsFIFO$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	8.848s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskFullQueueMultipleCancellationRefillsFIFO$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf	8.723s
 
 ===== exit 0 =====
