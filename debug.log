@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5e87245..7691159  main       -> origin/main
-Updating 5e87245..7691159
+   408467d..d2506e6  main       -> origin/main
+Updating 408467d..d2506e6
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                   |  9 +++-
- internal/syntax/stream_length_fuzz_test.go | 75 ++++++++++++++++++++++++++++++
- 2 files changed, 83 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md                   |  2 +-
+ internal/syntax/stream_length_fuzz_test.go | 31 +++++++++++++++++++++++++-----
+ 2 files changed, 27 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
@@ -24,35 +24,6 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledDuringCacheReservationReleasesLease$' -count=1 -race -timeout=60s =====
---- FAIL: TestObjectResolverCanceledDuringCacheReservationReleasesLease (0.00s)
-panic: close of closed channel [recovered, repanicked]
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.588s
 
-goroutine 7 [running]:
-testing.tRunner.func1.2({0x140444340, 0x1404b7b50})
-	C:/Program Files/Go/src/testing/testing.go:1974 +0x3f7
-testing.tRunner.func1()
-	C:/Program Files/Go/src/testing/testing.go:1977 +0x67f
-panic({0x140444340?, 0x1404b7b50?})
-	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContext.func1()
-	D:/go-pdf/internal/syntax/resolver.go:253 +0xc5
-panic({0x140444340?, 0x1404b7b50?})
-	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverCanceledDuringCacheReservationReleasesLease.func1(0x1?)
-	D:/go-pdf/internal/syntax/stream_length_fuzz_test.go:548 +0x4f
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContext(0xc00020a000, {0x1404bb8e8, 0x14071ec60}, {0x1, 0x0}, 0x0)
-	D:/go-pdf/internal/syntax/resolver.go:286 +0x19ab
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).ResolveContext(...)
-	D:/go-pdf/internal/syntax/resolver.go:186
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).Resolve(0xc00020a000, {0x0?, 0x0?})
-	D:/go-pdf/internal/syntax/resolver.go:179 +0xd0
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverCanceledDuringCacheReservationReleasesLease(0xc000002400)
-	D:/go-pdf/internal/syntax/stream_length_fuzz_test.go:601 +0xce7
-testing.tRunner(0xc000002400, 0x1404b4690)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0x1cb
-created by testing.(*T).Run in goroutine 1
-	C:/Program Files/Go/src/testing/testing.go:2101 +0xb2b
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.503s
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
