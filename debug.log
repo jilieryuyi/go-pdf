@@ -6,33 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d26cf43..7666678  main       -> origin/main
-Updating d26cf43..7666678
+   d6ee8ec..b0fd058  main       -> origin/main
+Updating d6ee8ec..b0fd058
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  10 +-
- internal/syntax/resolver.go      |  21 ++++-
- internal/syntax/resolver_test.go | 194 +++++++++++++++++++++++++++++++++++++--
- 3 files changed, 215 insertions(+), 10 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:5368:60: cannot use firstDone (variable of type <-chan result) as chan result value in map literal
-internal\syntax\resolver_test.go:5368:81: cannot use secondDone (variable of type <-chan result) as chan result value in map literal
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\resolver_test.go:5368:60: cannot use firstDone (variable of type <-chan result) as chan result value in map literal
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
@@ -41,19 +24,23 @@ vet.exe: internal\syntax\resolver_test.go:5368:60: cannot use firstDone (variabl
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry$' -race -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:5368:60: cannot use firstDone (variable of type <-chan result) as chan result value in map literal
-internal\syntax\resolver_test.go:5368:81: cannot use secondDone (variable of type <-chan result) as chan result value in map literal
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+--- FAIL: TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry (1.00s)
+    resolver_test.go:5356: remaining old-call waiter references = 0, want 1
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.839s
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStream(PostDecodeCancellationRetriesUncanceledWaiter|CanceledProducerReleasesExternalReservationBeforeWaiterRetry)$' -race -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:5368:60: cannot use firstDone (variable of type <-chan result) as chan result value in map literal
-internal\syntax\resolver_test.go:5368:81: cannot use secondDone (variable of type <-chan result) as chan result value in map literal
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+--- FAIL: TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry (1.00s)
+    resolver_test.go:5356: remaining old-call waiter references = 0, want 1
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	5.326s
 FAIL
 
 ===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
