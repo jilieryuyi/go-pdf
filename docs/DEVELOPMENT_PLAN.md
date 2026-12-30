@@ -44480,4 +44480,12 @@ and accepted values on LZW streams.
 - Hold the document's only task slot, queue `DecodePageContentStreamContext`, and start `Document.Close` while the decode is waiting for admission.
 - Verify `Close` completes without waiting for the queued decode, then release the held slot and require the queued operation to observe `ErrClosed`.
 - Assert the task-slot count returns to zero after both operations finish.
-- Status: regression test added directly to main; focused, Race, package, and formatting verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root debug.log at commit bf090b01b18fb0f5ce53dd9a393e10164e155358: the focused Close-versus-queued-single-stream regression passed (0.074s), its Race run passed (1.109s), `go test ./... -timeout=300s` passed across all packages, the root package uncached run passed (0.390s), and `go vet ./...` passed. No gofmt result is present in that log.
+
+
+### 711. Verify concurrent task-slot release remains idempotent
+
+- Invoke one acquired task-slot release closure concurrently from 32 goroutines.
+- Verify the active task count returns to zero without underflow or panic, then reacquire and release the slot to prove the budget remains usable.
+- Exercise the shared `sync.Once` release guard under the race detector.
+- Status: regression test added directly to main; focused, Race, and package verification pending the next user-provided root debug log.
