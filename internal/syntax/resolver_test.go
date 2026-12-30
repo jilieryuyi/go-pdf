@@ -2966,6 +2966,66 @@ func TestObjectResolverCanceledDuringReaderAtReleasesReadLease(t *testing.T) {
 	}
 }
 
+func TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent(t *testing.T) {
+	data := []byte("source")
+	callbackStarted := make(chan struct{})
+	allowCallbackReturn := make(chan struct{})
+	var callbackMu sync.Mutex
+	callbackCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       int64(len(data)),
+		MaxObjectBytes:         int64(len(data)),
+		MaxConcurrentReadBytes: int64(len(data)),
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				callbackMu.Lock()
+				callbackCalls++
+				callbackMu.Unlock()
+				close(callbackStarted)
+				<-allowCallbackReturn
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, release := resolver.readAtWindowContext(context.Background(), int64(len(data)), 0, true)
+
+	const callers = 16
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(callers)
+	for range callers {
+		go func() {
+			defer wg.Done()
+			<-start
+			release()
+		}()
+	}
+	close(start)
+	select {
+	case <-callbackStarted:
+	case <-time.After(time.Second):
+		t.Fatal("external release callback did not start")
+	}
+	close(allowCallbackReturn)
+	wg.Wait()
+
+	callbackMu.Lock()
+	calls := callbackCalls
+	callbackMu.Unlock()
+	if calls != 1 {
+		t.Fatalf("external release callback calls = %d, want 1", calls)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local read reservations after concurrent release = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+}
+
 func TestObjectResolverReadLeaseReleasePanicIsNotRetried(t *testing.T) {
 	data := []byte("source")
 	releaseCalls := 0
