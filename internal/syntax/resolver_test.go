@@ -267,7 +267,8 @@ func TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease(t *
 	data := []byte("7 0 obj << /Length 8 0 R >> stream\nDATA\nendstream endobj\n8 0 obj 4 endobj")
 	lengthOffset := int64(bytes.Index(data, []byte("8 0 obj")))
 	readCalls := 0
-	releaseCalls := 0
+	reserveCalls := 0
+	releaseCalls := make([]int, 0, 2)
 	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
 		readCalls++
 		if readCalls == 2 {
@@ -284,8 +285,11 @@ func TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease(t *
 		MaxConcurrentReadBytes: int64(2 * len(data)),
 		MaxConcurrentReads:     2,
 		ReserveReadBytes: func(int64) (func(), error) {
+			reserveCalls++
+			leaseID := reserveCalls
+			releaseCalls = append(releaseCalls, 0)
 			return func() {
-				releaseCalls++
+				releaseCalls[leaseID-1]++
 				panic("parent read lease release panic")
 			}, nil
 		},
@@ -306,8 +310,13 @@ func TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease(t *
 	if readCalls != 2 {
 		t.Fatalf("ReaderAt calls = %d, want 2", readCalls)
 	}
-	if releaseCalls != 2 {
-		t.Fatalf("parent read lease releases = %d, want exactly 2 despite cleanup panics", releaseCalls)
+	if reserveCalls != 2 || len(releaseCalls) != 2 {
+		t.Fatalf("parent read lease reservations/releases = %d/%d, want 2/2", reserveCalls, len(releaseCalls))
+	}
+	for leaseID, calls := range releaseCalls {
+		if calls != 1 {
+			t.Fatalf("parent read lease %d release calls = %d, want exactly 1 despite cleanup panics", leaseID+1, calls)
+		}
 	}
 	resolver.readBudget.mu.Lock()
 	used := resolver.readBudget.used
