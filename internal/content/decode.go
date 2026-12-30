@@ -214,9 +214,10 @@ func filterOutputReservation(filter Filter, input []byte, limit int64) int64 {
 	if limit <= 0 { return 0 }
 	switch filter.Name {
 	case "ASCIIHexDecode", "AHx":
-		// An odd final nibble can append one byte after the paired-byte loop.
-		capacity := int64(len(input)/2 + 1)
-		if capacity > limit && capacity-limit > 1 { capacity = limit+1 }
+		capacity := asciiHexOutputCapacity(input)
+		if capacity > limit {
+			return limit + 1
+		}
 		return capacity
 	case "ASCII85Decode", "A85":
 		payload := input
@@ -327,6 +328,25 @@ func decodeASCIIHex(data []byte, limit int64) ([]byte, error) {
 	if high >= 0 { out = append(out, byte(high<<4)) }
 	if int64(len(out)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
 	return out, nil
+}
+
+// asciiHexOutputCapacity counts encoded nibbles before EOD, excluding PDF
+// whitespace. Each pair produces one byte and an odd final nibble produces
+// one byte with a zero low nibble.
+func asciiHexOutputCapacity(input []byte) int64 {
+	var nibbles int64
+	for _, b := range input {
+		if b == '>' {
+			break
+		}
+		switch b {
+		case 0, '\t', '\n', '\f', '\r', ' ':
+			continue
+		default:
+			nibbles++
+		}
+	}
+	return nibbles/2 + nibbles%2
 }
 
 func hexNibble(b byte) (byte, bool) {
