@@ -11056,23 +11056,26 @@ func TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO
 		done   chan error
 	}
 	waiters := make([]queuedWaiter, waiterCount)
+	contexts := make([]context.Context, waiterCount)
 	for i := range waiters {
-		ctx, cancel := context.WithCancel(context.Background())
-		size := int64(1)
-		if i == 0 {
-			size = 2
-		}
-		waiters[i] = queuedWaiter{cancel: cancel, done: make(chan error, 1)}
-		go func(done chan error, ctx context.Context, size int64) {
-			done <- budget.acquire(ctx, size)
-		}(waiters[i].done, ctx, size)
-		waitForSourceReadBudgetWaiters(t, budget, i+1)
+		contexts[i], waiters[i].cancel = context.WithCancel(context.Background())
+		waiters[i].done = make(chan error, 1)
 	}
 	t.Cleanup(func() {
 		for i := range waiters {
 			waiters[i].cancel()
 		}
 	})
+	for i := range waiters {
+		size := int64(1)
+		if i == 0 {
+			size = 2
+		}
+		go func(done chan error, ctx context.Context, size int64) {
+			done <- budget.acquire(ctx, size)
+		}(waiters[i].done, contexts[i], size)
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
+	}
 
 	budget.mu.Lock()
 	initial := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
