@@ -18,15 +18,15 @@ func FuzzParseXRefTable(f *testing.F) {
 }
 
 type xrefFileFuzzSeed struct {
-	name               string
-	data               []byte
-	wantSuccess        bool
-	wantEntry          bool
-	wantEntryNumber    uint32
-	wantEntryKind      XRefEntryKind
-	wantEntryGeneration  uint16
-	wantEntryOffset    uint64
-	wantTableOffset    int
+	name                string
+	data                []byte
+	wantSuccess         bool
+	wantEntry           bool
+	wantEntryNumber     uint32
+	wantEntryKind       XRefEntryKind
+	wantEntryGeneration uint16
+	wantEntryOffset     uint64
+	wantTableOffset     int
 }
 
 // xrefFileFuzzSeeds is shared by the fuzz target and a deterministic test.
