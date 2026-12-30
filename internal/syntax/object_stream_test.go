@@ -1744,6 +1744,86 @@ func TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation(t *testin
 		t.Fatalf("retry second header after first lease release: %v", err)
 	}
 }
+func TestObjectResolverHeaderIndexBuilderCancellationDoesNotDisturbWaiter(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		MaxConcurrentObjectStreamHeaderBytes:  64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(2),
+			"First": Number(8),
+		},
+		Data: []byte("5 0 6 3 42 [1 2]"),
+	}
+	decoded, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 23}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded stream: %v", err)
+	}
+	defer release()
+
+	// Occupy the entire independent header budget so the elected builder blocks
+	// before allocating its index. A second caller then waits on that builder.
+	if err := resolver.objectStreamHeaderBudget.acquire(context.Background(), 64); err != nil {
+		t.Fatalf("occupy header budget: %v", err)
+	}
+	builderDone := make(chan error, 1)
+	go func() {
+		_, buildErr := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+		builderDone <- buildErr
+	}()
+
+	deadline := time.Now().Add(time.Second)
+	for {
+		call.headerMu.Lock()
+		building := call.headerBuilding != nil
+		call.headerMu.Unlock()
+		if building {
+			break
+		}
+		if time.Now().After(deadline) {
+			resolver.objectStreamHeaderBudget.release(64)
+			t.Fatal("header-index builder did not enter the budget wait")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	waiterCtx, cancelWaiter := context.WithCancel(context.Background())
+	waiterDone := make(chan error, 1)
+	go func() {
+		_, waitErr := resolver.acquireObjectStreamHeader(waiterCtx, call, stream, decoded, resolver.objectStreamOptions())
+		waiterDone <- waitErr
+	}()
+	cancelWaiter()
+	if waitErr := <-waiterDone; !errors.Is(waitErr, context.Canceled) {
+		resolver.objectStreamHeaderBudget.release(64)
+		t.Fatalf("canceled header waiter error = %v, want context.Canceled", waitErr)
+	}
+
+	resolver.objectStreamHeaderBudget.release(64)
+	if buildErr := <-builderDone; buildErr != nil {
+		t.Fatalf("header-index builder failed after budget release: %v", buildErr)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 64 {
+		t.Fatalf("header-index budget while decoded lease is held = %d, want 64", used)
+	}
+	release()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("header-index budget after final decoded lease release = %d, want 0", used)
+	}
+}
+
 func TestObjectResolverRejectsHeaderIndexAboveBudget(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
