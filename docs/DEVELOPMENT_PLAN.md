@@ -12,7 +12,7 @@
 - Join a second Resolve waiter to the same in-flight operation, then close the resolver before the callback returns its release function.
 - Verify Close completes without waiting for the callback, both the admitted producer and waiter receive the parsed object, the result remains uncached, and the late-arriving external reservation is released exactly once.
 - Ensure the blocking callback gate is released during test cleanup to avoid leaked goroutines on early test failure.
-- Status: initial regression added in commits `e412253` and `512a23c`; commit `d5985a5` extends it to cover the in-flight waiter. The latest user-provided log verifies formatting, the syntax package, and vet; it does not contain a focused Race run for this test or include the waiter extension.
+- Status: initial regression added in commits `e412253` and `512a23c`; commit `d5985a5` extends it to cover the in-flight waiter. The latest user-provided root `debug.log` confirms the extended test passed as part of `go test ./internal/syntax -count=1 -timeout=120s` (2.152s), with gofmt clean and `go vet ./...` passing. A focused `-race` run for this specific regression remains pending.
 
 ### 616. Drain all canceled object-stream waiter leases before retry
 
