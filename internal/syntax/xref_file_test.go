@@ -712,6 +712,54 @@ func TestParseXRefChainAppliesRemainingRevisionBudgetBeforeReadingEntries(t *tes
 	}
 }
 
+func TestParseXRefChainAppliesRemainingRevisionBudgetToXRefStream(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	oldRevision := []byte("xref\n0 2\n0000000000 65535 f\n0000000000 00000 n\ntrailer << /Size 2 >>\n")
+	data := append(append([]byte(nil), prefix...), oldRevision...)
+
+	newestOffset := len(data)
+	records := []byte{
+		0, 0, 0, 0, 0, 0xff, 0xff,
+		1, byte(newestOffset >> 24), byte(newestOffset >> 16),
+		byte(newestOffset >> 8), byte(newestOffset), 0, 0,
+	}
+	stream := fmt.Sprintf(
+		"1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [0 2] /Prev %d /Length %d >>\nstream\n",
+		oldOffset,
+		len(records),
+	)
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	t.Run("remaining budget rejects older classic section", func(t *testing.T) {
+		_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestOffset), XRefFileOptions{
+			MaxRevisions:            2,
+			MaxTotalEntries:         2,
+			MaxTotalRevisionEntries: 3,
+		})
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("ParseXRefChain() error = %v, want cumulative revision budget rejection", err)
+		}
+	})
+
+	t.Run("exact cumulative budget accepts overridden entries", func(t *testing.T) {
+		got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestOffset), XRefFileOptions{
+			MaxRevisions:            2,
+			MaxTotalEntries:         2,
+			MaxTotalRevisionEntries: 4,
+		})
+		if err != nil {
+			t.Fatalf("ParseXRefChain() at exact cumulative budget: %v", err)
+		}
+		if len(got.Entries) != 2 {
+			t.Fatalf("merged entry count = %d, want 2 unique object numbers", len(got.Entries))
+		}
+	}
+	)
+}
+
 func TestParseXRefChainDoesNotDoubleCountOverriddenEntries(t *testing.T) {
 	oldRevision := "xref\n0 2\n0000000000 65535 f\n0000000000 00000 n\ntrailer << /Size 2 >>\n"
 	newRevision := fmt.Sprintf("xref\n1 1\n0000000001 00001 n\ntrailer << /Size 2 /Prev %d >>\n", 0)
