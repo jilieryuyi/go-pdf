@@ -44653,4 +44653,12 @@ and accepted values on LZW streams.
 - Resolve indirect scalar values inside recognized DecodeParms entries, including Predictor and the other supported integer parameters.
 - Add regressions for a Filter reference chain, an indirect Predictor value, and a cyclic reference chain.
 - Preserve ObjectResolver's object-count, cache, and read-byte limits for every lookup.
-- Status: implementation and focused verification pending.
+- Status: verified by the user-provided root `debug.log` at log commit `f1cebf66e415a91cf9ae32b84f3c1541e01bf505`, after the log records a fast-forward pull to implementation commit `5944b7fc0008ed13c0f4c671c6f830403b043a87`: focused `TestContentFilters` / `TestResolvePDFValue` tests and their Race run both exited 0. A follow-up depth-limit boundary regression is added in task #732.
+
+
+### 732. Verify the indirect-reference depth boundary
+
+- Build a valid acyclic chain that exceeds the content-filter value resolver's 128-reference limit by one.
+- Assert that resolution returns the explicit depth-limit error rather than recursing indefinitely or silently accepting an unresolved Reference.
+- Keep the test bounded and deterministic; the existing #731 cycle and nested Filter/DecodeParms regressions remain unchanged.
+- Status: implementation committed directly to main; focused and Race verification pending.
