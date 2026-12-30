@@ -2,8 +2,8 @@ package syntax
 
 import (
 	"bytes"
-	"errors"
 	"compress/zlib"
+	"errors"
 	"strconv"
 	"strings"
 	"testing"
