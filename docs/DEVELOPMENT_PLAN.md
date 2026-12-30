@@ -43392,4 +43392,5 @@ and accepted values on LZW streams.
 - Add XRef-state regressions for a missing target, a free entry, generation mismatch, out-of-file offset, and a parsed body whose object identity disagrees with the XRef target.
 - Bound the referenced token and resolver object reads at 4 KiB; keep the stream fixture fixed and minimal.
 - Add a malformed indirect length-object regression that verifies nested and enclosing source-read reservations are both released after parse failure.
+- Add a parent read-reservation callback failure regression that retries resolution and proves the failed reservation did not strand resolver capacity.
 - Status: the user-provided debug.log confirms scalar-token/XRef deterministic tests and the 30-second fuzz pass. It exposed a test-only assumption that exactly two read reservations occur; the observed four reservations were all released (active count zero). The assertion now checks the intended invariant—at least the nested and enclosing reads are reserved, every acquired reservation is released, and none remain active. The extra blank line is also removed. Both corrections await the next user-run validation.
