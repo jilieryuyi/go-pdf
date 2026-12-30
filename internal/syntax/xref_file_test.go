@@ -692,6 +692,26 @@ func TestParseXRefChainEnforcesRevisionAndAggregateEntryBudgets(t *testing.T) {
 	})
 }
 
+func TestParseXRefChainAppliesRemainingRevisionBudgetBeforeReadingEntries(t *testing.T) {
+	// The newest revision consumes one entry from a two-entry cumulative
+	// budget. The older revision declares two entries but contains only one
+	// record; the remaining one-entry budget must reject the declaration
+	// before the parser attempts to read the missing second record.
+	oldRevision := "xref\n0 2\n0000000000 65535 f\n"
+	newestOffset := len(oldRevision)
+	newRevision := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /Prev 0 >>\n"
+	data := []byte(oldRevision + newRevision)
+
+	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestOffset), XRefFileOptions{
+		MaxRevisions:             2,
+		MaxTotalEntries:          2,
+		MaxTotalRevisionEntries: 2,
+	})
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("ParseXRefChain() error = %v, want cumulative revision budget rejection before truncated-entry error", err)
+	}
+}
+
 func TestParseXRefChainDoesNotDoubleCountOverriddenEntries(t *testing.T) {
 	oldRevision := "xref\n0 2\n0000000000 65535 f\n0000000000 00000 n\ntrailer << /Size 2 >>\n"
 	newRevision := fmt.Sprintf("xref\n1 1\n0000000001 00001 n\ntrailer << /Size 2 /Prev %d >>\n", 0)
