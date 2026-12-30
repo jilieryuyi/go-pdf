@@ -5,23 +5,12 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   fde49de..e17f102  main       -> origin/main
-Updating fde49de..e17f102
-Fast-forward
- docs/DEVELOPMENT_PLAN.md     |  9 +++++++
- internal/syntax/xref_file.go | 23 ++++++++++++----
- internal/syntax/xref_test.go | 63 ++++++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 90 insertions(+), 5 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+Already up to date.
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	11.764s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -46,22 +35,41 @@ ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
     --- FAIL: TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream/member_identity_changed_at_inherited_index (0.00s)
         xref_object_stream_revision_test.go:1005: ParseXRefChain() error = XRef stream object 11 has no matching in-use cross-reference entry
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.898s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.512s
 FAIL
 
 ===== exit 1 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+--- FAIL: TestParseXRefAtRejectsObjectOffsetsOutsideFile (0.00s)
+    --- FAIL: TestParseXRefAtRejectsObjectOffsetsOutsideFile/xref_stream (0.00s)
+        xref_file_test.go:1022: xref stream error = XRef stream object 1 has no matching in-use cross-reference entry, want out-of-file object offset
+--- FAIL: TestParseXRefChainCompressedMemberTransitionsToDirectOrFree (0.00s)
+    --- FAIL: TestParseXRefChainCompressedMemberTransitionsToDirectOrFree/compressed_to_direct_in-use (0.00s)
+        xref_object_stream_revision_test.go:888: ParseXRefChain() error = XRef stream object 11 has no matching in-use cross-reference entry
+    --- FAIL: TestParseXRefChainCompressedMemberTransitionsToDirectOrFree/compressed_to_free (0.00s)
+        xref_object_stream_revision_test.go:888: ParseXRefChain() error = XRef stream object 11 has no matching in-use cross-reference entry
+--- FAIL: TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsUnavailable (0.00s)
+    --- FAIL: TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsUnavailable/container_freed (0.00s)
+        xref_object_stream_revision_test.go:951: ParseXRefChain() error = XRef stream object 11 has no matching in-use cross-reference entry
+    --- FAIL: TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsUnavailable/container_number_reused_by_ordinary_object (0.00s)
+        xref_object_stream_revision_test.go:951: ParseXRefChain() error = XRef stream object 11 has no matching in-use cross-reference entry
+--- FAIL: TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream (0.00s)
+    --- FAIL: TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream/same_member_identity_with_updated_value (0.00s)
+        xref_object_stream_revision_test.go:1005: ParseXRefChain() error = XRef stream object 11 has no matching in-use cross-reference entry
+    --- FAIL: TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream/member_identity_changed_at_inherited_index (0.00s)
+        xref_object_stream_revision_test.go:1005: ParseXRefChain() error = XRef stream object 11 has no matching in-use cross-reference entry
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.564s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file.go internal/syntax/xref_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefAt(RecognizesXRefStream|RequiresXRefStreamSelfEntry)$|TestParseHybridXRef|TestParseXRefChainFollowsPrevFromXRefStream' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.107s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseXRefAt(RecognizesXRefStream|RequiresXRefStreamSelfEntry)$|TestParseHybridXRef|TestParseXRefChainFollowsPrevFromXRefStream' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.307s
 
 ===== exit 0 =====
 
@@ -85,7 +93,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.307s
     --- FAIL: TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream/member_identity_changed_at_inherited_index (0.00s)
         xref_object_stream_revision_test.go:1005: ParseXRefChain() error = XRef stream object 11 has no matching in-use cross-reference entry
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.478s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.505s
 FAIL
 
 ===== exit 1 =====
