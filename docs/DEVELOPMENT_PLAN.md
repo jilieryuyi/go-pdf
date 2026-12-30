@@ -44668,4 +44668,13 @@ and accepted values on LZW streams.
 
 - Add the complementary boundary case: exactly 128 references followed by a concrete PDF Name must resolve successfully.
 - Keep the existing 129-reference rejection test, proving the boundary is inclusive and off-by-one behavior is covered on both sides.
-- Status: the latest root `debug.log` confirms the PDF objects now parse, but the accepted-boundary fixture still exceeded the limit: it constructed 128 reference-valued objects plus a terminal Name, requiring 129 resolver lookups. Corrected the fixture to use 127 reference-valued objects plus the terminal object, for exactly 128 lookups. Production depth enforcement is unchanged. Focused and Race verification remain pending.
+- Status: verified by the user-provided root `debug.log` at log commit `3736eac46c857a2691c361678a361a7fa3dbd60c`: after pulling the corrected fixture commit `0ff05d41256792159cbb60da0f236109fbce5c7d`, `go test ./... -timeout=300s` passed across all packages and `go vet ./...` exited 0. The full suite includes both the exactly-128 acceptance case and 129-reference rejection case; a separate Race run is not recorded.
+
+
+### 734. Make ReferenceResolver copy-budget accounting match retained byte capacities
+
+- Replace append-based byte-slice cloning for expanded Names, Strings, Stream data, and lexical Token Raw/Bytes with exact-length allocations.
+- Ensure a caller-supplied MaxCopiedBytes limit cannot be exceeded by allocator-rounded backing-array capacity when the resolver reports that the exact byte budget was respected.
+- Add a regression with deliberately over-capacity source slices and an exact aggregate budget covering Name, String, Stream data, and token metadata; assert detached output slices retain exactly their charged capacity.
+- Preserve nil slices, source isolation, token metadata, and the existing aggregate budget semantics.
+- Status: implementation and regression added; focused, Race, full-suite, and vet verification pending.

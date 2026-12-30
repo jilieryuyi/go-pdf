@@ -159,7 +159,7 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		}
 		return Stream{
 			Dictionary:          dictionary.(Dictionary),
-			Data:                append([]byte(nil), value.Data...),
+			Data:                cloneByteSlice(value.Data),
 			DataOffset:          value.DataOffset,
 			IntegerTokens:       cloneTokenMap(value.IntegerTokens),
 			ArrayIntegerTokens:  cloneTokenSliceMap(value.ArrayIntegerTokens),
@@ -169,12 +169,12 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		if err := state.reserveCopy(int64(len(value)), r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy name bytes: %w", err)
 		}
-		return Name(append([]byte(nil), value...)), nil
+		return Name(cloneByteSlice(value)), nil
 	case String:
 		if err := state.reserveCopy(int64(len(value)), r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy string bytes: %w", err)
 		}
-		return String(append([]byte(nil), value...)), nil
+		return String(cloneByteSlice(value)), nil
 	case Null, Boolean, Number:
 		return value, nil
 	case nil:
@@ -192,10 +192,22 @@ func (state *referenceWalkState) reserveCopy(size, limit int64) error {
 	return nil
 }
 
+// cloneByteSlice detaches bytes without append's allocator size-class slack.
+// ReferenceResolver charges the exact copied length against MaxCopiedBytes;
+// retaining a larger rounded-up capacity would otherwise exceed that budget.
+func cloneByteSlice(source []byte) []byte {
+	if source == nil {
+		return nil
+	}
+	cloned := make([]byte, len(source))
+	copy(cloned, source)
+	return cloned
+}
+
 // cloneToken detaches lexical token bytes from the source PDF buffer.
 func cloneToken(token Token) Token {
-	token.Raw = append([]byte(nil), token.Raw...)
-	token.Bytes = append([]byte(nil), token.Bytes...)
+	token.Raw = cloneByteSlice(token.Raw)
+	token.Bytes = cloneByteSlice(token.Bytes)
 	return token
 }
 

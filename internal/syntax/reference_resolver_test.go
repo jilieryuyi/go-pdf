@@ -310,3 +310,62 @@ func TestReferenceResolverCountsStreamTokenMetadataCopyBudget(t *testing.T) {
 		t.Fatalf("stream copy at exact data-plus-token budget failed: %v", err)
 	}
 }
+
+func TestReferenceResolverCopyBudgetUsesExactBackingCapacities(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 165})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	nameBytes := make([]byte, 33, 64)
+	stringBytes := make([]byte, 33, 64)
+	streamBytes := make([]byte, 33, 64)
+	rawToken := make([]byte, 33, 64)
+	decodedToken := make([]byte, 33, 64)
+	for _, value := range [][]byte{nameBytes, stringBytes, streamBytes, rawToken, decodedToken} {
+		copy(value, "0123456789abcdefghijklmnopqrstuv")
+	}
+	input := Array{
+		Name(nameBytes),
+		String(stringBytes),
+		Stream{
+			Dictionary: Dictionary{},
+			Data:       streamBytes,
+			IntegerTokens: map[string]Token{
+				"Length": {Raw: rawToken, Bytes: decodedToken},
+			},
+		},
+	}
+
+	got, err := resolver.ResolveObject(input)
+	if err != nil {
+		t.Fatalf("resolve at exact copied-byte budget: %v", err)
+	}
+	array := got.(Array)
+	copies := [][]byte{
+		[]byte(array[0].(Name)),
+		[]byte(array[1].(String)),
+	}
+	stream := array[2].(Stream)
+	copies = append(copies, stream.Data)
+	token := stream.IntegerTokens["Length"]
+	copies = append(copies, token.Raw, token.Bytes)
+	for i, copied := range copies {
+		if len(copied) != 33 || cap(copied) != 33 {
+			t.Errorf("copy %d has len/cap %d/%d, want 33/33", i, len(copied), cap(copied))
+		}
+	}
+
+	// The expanded graph owns every byte slice independently of its input.
+	nameBytes[0] = 'X'
+	stringBytes[0] = 'X'
+	streamBytes[0] = 'X'
+	rawToken[0] = 'X'
+	decodedToken[0] = 'X'
+	for i, copied := range copies {
+		if copied[0] == 'X' {
+			t.Errorf("copy %d aliases its input", i)
+		}
+	}
+}
