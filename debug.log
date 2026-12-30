@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   121c4e2..5ea955b  main       -> origin/main
-Updating 121c4e2..5ea955b
+   5bc880f..195d8a4  main       -> origin/main
+Updating 5bc880f..195d8a4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 +++-
- internal/syntax/resolver_test.go | 98 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 106 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |   9 +++-
+ internal/syntax/resolver_test.go | 101 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 109 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -23,7 +23,7 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledDuringExternalReadReservationReleasesLease$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.615s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledWhileWaitingForReadBudgetReleasesSlot$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.562s
 
 ===== exit 0 =====
