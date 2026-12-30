@@ -1540,6 +1540,41 @@ func TestSourceReadBudgetCancellationRacingWithGrantReleasesExactlyOnce(t *testi
 	}
 }
 
+func TestSourceReadBudgetRejectsWaiterQueueAtHardLimit(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	budget.mu.Lock()
+	budget.used = budget.limit
+	for i := 0; i < maxSourceReadBudgetWaiters; i++ {
+		budget.waiters = append(budget.waiters, &sourceReadBudgetWaiter{
+			size:  1,
+			ready: make(chan struct{}),
+		})
+	}
+	before := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+
+	err := budget.acquire(context.Background(), 1)
+	if err == nil || !strings.Contains(err.Error(), "waiter queue exceeds hard limit") {
+		t.Fatalf("acquire with a full waiter queue error = %v, want hard-limit error", err)
+	}
+
+	budget.mu.Lock()
+	used := budget.used
+	remaining := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if used != 8 {
+		t.Fatalf("reserved bytes after rejected waiter = %d, want 8", used)
+	}
+	if len(remaining) != maxSourceReadBudgetWaiters {
+		t.Fatalf("waiter count after rejected request = %d, want %d", len(remaining), maxSourceReadBudgetWaiters)
+	}
+	for i := range before {
+		if remaining[i] != before[i] {
+			t.Fatalf("waiter %d changed after hard-limit rejection", i)
+		}
+	}
+}
+
 func TestSourceReadBudgetCancellationBurstPreservesSurvivorOrder(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	if err := budget.acquire(context.Background(), 8); err != nil {

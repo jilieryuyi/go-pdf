@@ -44812,4 +44812,12 @@ and accepted values on LZW streams.
 - Use a gated Context.Done implementation to pause select setup until a queued waiter has been granted and its cancellation channel has also been closed.
 - Exercise the select race repeatedly so either ready or Done may win, while requiring acquire to return context.Canceled.
 - Assert each iteration leaves no reserved bytes and no queued waiter, detecting both leaked and double-released reservations.
+- Status: verified by the user-provided root `debug.log` at log commit `107247756e37571b8a504241bc615be9bc096001`. The log pulled source through `95b65c9b`, then passed the full Go test suite, focused `TestSourceReadBudget` suite, `go vet ./...`, and the focused Race suite. The gated cancellation/grant race regression completed all 32 iterations without leaked or double-released reservations.
+
+
+### 753. Reject source-read budget waiters at the hard queue limit without mutating existing waiters
+
+- Fill the FIFO queue to its configured hard limit while the aggregate budget is fully reserved.
+- Verify an additional acquire fails with the explicit hard-limit error.
+- Assert the rejected request changes neither reserved bytes nor the count, identity, or order of already queued waiters.
 - Status: regression committed; awaiting focused and Race test logs.
