@@ -8968,3 +8968,51 @@ func TestObjectResolverCacheReservationErrorReleasePanicAllowsRetry(t *testing.T
 		t.Fatalf("reservation release calls = %d, want 2", gotReleases)
 	}
 }
+
+
+func TestEstimateDictionaryAccountsForMapBucketOverhead(t *testing.T) {
+	value := Dictionary{"K": Null{}}
+	got := estimateDictionarySize(value)
+	minimum := int64(320 + 64 + len("K") + 16)
+	if got < minimum {
+		t.Fatalf("dictionary estimate = %d, want at least %d for map header, bucket, key, and value", got, minimum)
+	}
+
+	large := make(Dictionary, 32)
+	for i := 0; i < 32; i++ {
+		large[fmt.Sprintf("Key%d", i)] = Null{}
+	}
+	got = estimateDictionarySize(large)
+	minimum = int64(320 + 32*64 + 32*16 + 32*len("Key00"))
+	if got < minimum {
+		t.Fatalf("large dictionary estimate = %d, want at least %d for map storage and entries", got, minimum)
+	}
+}
+
+func TestEstimateStreamTokenMetadataAccountsForMapBucketOverhead(t *testing.T) {
+	stream := Stream{
+		IntegerTokens: map[string]Token{
+			"Length": {Raw: []byte("12")},
+		},
+		ArrayIntegerTokens: map[string][]Token{
+			"W": {{Raw: []byte("0")}},
+		},
+		NestedIntegerTokens: map[string]Token{
+			"DecodeParms.Predictor": {Raw: []byte("1")},
+		},
+	}
+	got := estimateStreamTokenMetadataSize(stream)
+	minimum := int64(3*320 + 3*64 + len("Length") + len("W") + len("DecodeParms.Predictor"))
+	if got < minimum {
+		t.Fatalf("stream token metadata estimate = %d, want at least %d for three map headers and buckets", got, minimum)
+	}
+}
+
+func TestEstimateEmptyDictionaryMapStorage(t *testing.T) {
+	if got := estimateDictionarySize(nil); got != 0 {
+		t.Fatalf("nil dictionary estimate = %d, want 0", got)
+	}
+	if got := estimateDictionarySize(Dictionary{}); got < 64 {
+		t.Fatalf("empty allocated dictionary estimate = %d, want map header allowance", got)
+	}
+}
