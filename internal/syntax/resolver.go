@@ -921,8 +921,16 @@ retry:
 		if r.opts.ReserveDecodedBytes != nil {
 			call.releaseExternal, call.err = r.opts.ReserveDecodedBytes(reservation)
 			if call.err != nil {
+				// A defensive parent-budget implementation may return a lease
+				// together with an error. Detach it before invoking the callback
+				// so panic cleanup cannot invoke the same release twice.
+				releaseExternal := call.releaseExternal
+				call.releaseExternal = nil
 				r.decodedObjectStreamBudget.release(reservation)
 				call.reserved = false
+				if releaseExternal != nil {
+					releaseExternal()
+				}
 			}
 		}
 		if call.err == nil {
