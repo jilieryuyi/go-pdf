@@ -6,18 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f711d3d..87b5f20  main       -> origin/main
-Updating f711d3d..87b5f20
+   ed6afe3..d0f28c3  main       -> origin/main
+Updating ed6afe3..d0f28c3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |   9 ++++
- internal/syntax/xref.go           |  23 +++++++++
- internal/syntax/xref_file.go      | 102 +++++++++++++++++++-------------------
- internal/syntax/xref_file_test.go |  33 +++++++++++-
- 4 files changed, 115 insertions(+), 52 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+ docs/DEVELOPMENT_PLAN.md     |  6 ++++++
+ internal/syntax/xref_test.go | 20 ++++++++++++++++++++
+ 2 files changed, 26 insertions(+)
 
 ===== exit 0 =====
 
@@ -25,25 +19,34 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref.go internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseHybridXRefEnforcesCombinedUniqueEntryBudget|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions|TestParseXRefChainAppliesRemainingRevisionBudgetBeforeReadingEntries|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.405s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseHybridXRefEnforcesCombinedUniqueEntryBudget|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions|TestParseXRefChainAppliesRemainingRevisionBudgetBeforeReadingEntries|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.698s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.875s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.890s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefStreamPreflightsEntryBudgetBeforeDecode|TestParseXRefStreamRejectsOverlappingIndexRanges|TestParseXRefStreamPreflightsOverlappingIndexBeforeDecode|TestXRefBudgetErrorsPreserveResourceLimit' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.069s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseXRefStreamPreflightsEntryBudgetBeforeDecode|TestParseXRefStreamRejectsOverlappingIndexRanges|TestParseXRefStreamPreflightsOverlappingIndexBeforeDecode' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.720s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.705s
 
 ===== exit 0 =====
