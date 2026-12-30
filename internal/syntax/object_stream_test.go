@@ -1607,7 +1607,7 @@ func TestObjectResolverSharesObjectStreamHeaderIndex(t *testing.T) {
 	for i := 0; i < workers; i++ {
 		go func(index int) {
 			defer wait.Done()
-			headers[index], errs[index] = acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+			headers[index], errs[index] = resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
 		}(i)
 	}
 	wait.Wait()

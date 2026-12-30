@@ -38,6 +38,9 @@ type ResolverOptions struct {
 	// MaxConcurrentDecodedObjectStreamBytes bounds aggregate decoded /ObjStm payload memory.
 	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
 	MaxConcurrentDecodedObjectStreamBytes int64
+	// MaxConcurrentObjectStreamHeaderBytes bounds aggregate /ObjStm header-index memory.
+	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
+	MaxConcurrentObjectStreamHeaderBytes int64
 	// ReserveReadBytes and ReserveDecodedBytes optionally connect resolver-owned
 	// transient allocations to a parent document budget. Returned releases are
 	// called when the corresponding allocation is no longer retained.
@@ -75,7 +78,9 @@ type decodedObjectStreamCall struct {
 	refs             int
 	reserved         bool
 	producerCanceled bool
-	releaseExternal  func()
+	releaseExternal       func()
+	headerReservation     int64
+	releaseHeaderExternal func()
 
 	headerMu       sync.Mutex
 	headerBuilding chan struct{}
@@ -98,6 +103,7 @@ type ObjectResolver struct {
 	readSlots                 chan struct{}
 	readBudget                *sourceReadBudget
 	decodedObjectStreamBudget *sourceReadBudget
+	objectStreamHeaderBudget  *sourceReadBudget
 	decodedObjectStreams      map[Reference]*decodedObjectStreamCall
 }
 
@@ -159,6 +165,12 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 	if opts.MaxConcurrentDecodedObjectStreamBytes > maxConcurrentSourceReadBytes {
 		return nil, fmt.Errorf("maximum concurrent decoded object-stream bytes %d exceeds hard limit %d", opts.MaxConcurrentDecodedObjectStreamBytes, maxConcurrentSourceReadBytes)
 	}
+	if opts.MaxConcurrentObjectStreamHeaderBytes <= 0 {
+		opts.MaxConcurrentObjectStreamHeaderBytes = defaultConcurrentSourceReadBytes
+	}
+	if opts.MaxConcurrentObjectStreamHeaderBytes > maxConcurrentSourceReadBytes {
+		return nil, fmt.Errorf("maximum concurrent object-stream header bytes %d exceeds hard limit %d", opts.MaxConcurrentObjectStreamHeaderBytes, maxConcurrentSourceReadBytes)
+	}
 	if opts.MaxDecodedObjectStreamBytes > opts.MaxConcurrentDecodedObjectStreamBytes {
 		return nil, fmt.Errorf("per-object-stream decoded byte limit %d exceeds aggregate decoded object-stream budget %d", opts.MaxDecodedObjectStreamBytes, opts.MaxConcurrentDecodedObjectStreamBytes)
 	}
@@ -175,6 +187,7 @@ func NewObjectResolver(source io.ReaderAt, size int64, xref XRefTable, opts Reso
 		readSlots:                 make(chan struct{}, opts.MaxConcurrentReads),
 		readBudget:                newSourceReadBudget(opts.MaxConcurrentReadBytes),
 		decodedObjectStreamBudget: newSourceReadBudgetWithLabel(opts.MaxConcurrentDecodedObjectStreamBytes, "decoded object-stream allocation"),
+		objectStreamHeaderBudget:  newSourceReadBudgetWithLabel(opts.MaxConcurrentObjectStreamHeaderBytes, "object-stream header index allocation"),
 		decodedObjectStreams:      make(map[Reference]*decodedObjectStreamCall),
 	}, nil
 }
@@ -1023,7 +1036,7 @@ func (r *ObjectResolver) objectStreamOptions() ObjectStreamOptions {
 // acquireObjectStreamHeader shares one immutable parsed header among all
 // consumers holding leases on the same decoded object-stream call. Canceled
 // builders do not publish their error, allowing another waiter to retry.
-func acquireObjectStreamHeader(ctx context.Context, call *decodedObjectStreamCall, stream Stream, decoded []byte, opts ObjectStreamOptions) (*objectStreamHeader, error) {
+func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *decodedObjectStreamCall, stream Stream, decoded []byte, opts ObjectStreamOptions) (*objectStreamHeader, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("nil context")
 	}
@@ -1055,19 +1068,54 @@ func acquireObjectStreamHeader(ctx context.Context, call *decodedObjectStreamCal
 		call.headerBuilding = building
 		call.headerMu.Unlock()
 
-		header, err := parseObjectStreamHeaderContext(ctx, stream, decoded, opts)
+		var header *objectStreamHeader
+		var reservation int64
+		var releaseExternal func()
+		n, _, metadataErr := validateObjectStreamMetadata(stream, 0, opts)
+		err := metadataErr
+		if err == nil {
+			if n > uint64(math.MaxInt64/32) {
+				err = fmt.Errorf("%w: object-stream header index size overflows", ErrResourceLimit)
+			} else {
+				reservation = int64(n) * 32
+				err = r.objectStreamHeaderBudget.acquire(ctx, reservation)
+			}
+		}
+		if err == nil && r.opts.ReserveDecodedBytes != nil {
+			releaseExternal, err = r.opts.ReserveDecodedBytes(reservation)
+			if err != nil {
+				if releaseExternal != nil {
+					releaseExternal()
+					releaseExternal = nil
+				}
+				r.objectStreamHeaderBudget.release(reservation)
+			}
+		}
+		if err == nil {
+			header, err = parseObjectStreamHeaderContext(ctx, stream, decoded, opts)
+		}
 		if err == nil {
 			err = ctx.Err()
 		}
 		call.headerMu.Lock()
 		if err == nil {
 			call.header = header
+			call.headerReservation = reservation
+			call.releaseHeaderExternal = releaseExternal
+			reservation = 0
+			releaseExternal = nil
 		} else if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 			call.headerErr = err
 		}
 		call.headerBuilding = nil
 		close(building)
 		call.headerMu.Unlock()
+		if reservation > 0 {
+			r.objectStreamHeaderBudget.release(reservation)
+		}
+		if releaseExternal != nil {
+			releaseExternal()
+		}
 		return header, err
 	}
 }
@@ -1231,7 +1279,17 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 		call.headerMu.Lock()
 		call.header = nil
 		call.headerErr = nil
+		headerReservation := call.headerReservation
+		call.headerReservation = 0
+		releaseHeaderExternal := call.releaseHeaderExternal
+		call.releaseHeaderExternal = nil
 		call.headerMu.Unlock()
+		if headerReservation > 0 {
+			r.objectStreamHeaderBudget.release(headerReservation)
+		}
+		if releaseHeaderExternal != nil {
+			releaseHeaderExternal()
+		}
 		// Wake canceled-call waiters only after the parent reservation has
 		// actually been returned. The defer also wakes them if that callback
 		// panics, while preserving the callback panic for the releasing caller.
@@ -1282,7 +1340,7 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	}
 	defer release()
 	opts := r.objectStreamOptions()
-	header, err := acquireObjectStreamHeader(ctx, decodedCall, stream, decoded, opts)
+	header, err := r.acquireObjectStreamHeader(ctx, decodedCall, stream, decoded, opts)
 	if err != nil {
 		return IndirectObject{}, fmt.Errorf("index object stream %d header: %w", entry.ObjectStream, err)
 	}
