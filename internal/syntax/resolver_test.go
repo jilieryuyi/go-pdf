@@ -2966,6 +2966,47 @@ func TestObjectResolverCanceledDuringReaderAtReleasesReadLease(t *testing.T) {
 	}
 }
 
+func TestObjectResolverReadLeaseReleasePanicIsNotRetried(t *testing.T) {
+	data := []byte("source")
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       int64(len(data)),
+		MaxObjectBytes:         int64(len(data)),
+		MaxConcurrentReadBytes: int64(len(data)),
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				releaseCalls++
+				panic("release callback panic")
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, release := resolver.readAtWindowContext(context.Background(), int64(len(data)), 0, true)
+	func() {
+		defer func() {
+			if got := recover(); got != "release callback panic" {
+				t.Fatalf("first release panic = %v, want release callback panic", got)
+			}
+		}()
+		release()
+	}()
+
+	// sync.Once must remember completion even when the callback panics.
+	release()
+	if releaseCalls != 1 {
+		t.Fatalf("external release callback calls = %d, want 1", releaseCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local read reservations after repeated release = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+}
+
 func TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	t.Run("reservation panic", func(t *testing.T) {
