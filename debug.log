@@ -6,34 +6,63 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0117c30..442bacc  main       -> origin/main
-Updating 0117c30..442bacc
+   ccec448..e3c1853  main       -> origin/main
+Updating ccec448..e3c1853
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- internal/syntax/resolver_test.go | 10 +++++-----
- 2 files changed, 6 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |   8 ++
+ internal/syntax/resolver_test.go | 159 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 167 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -5070,15 +5070,14 @@
+ 	}
+ }
+ 
+-
+ type cancelAtObjectStreamPublicationContext struct {
+ 	context.Context
+-	mu                sync.Mutex
+-	calls             int
+-	publicationCheck  chan struct{}
+-	allowPublication  chan struct{}
+-	done              chan struct{}
+-	once              sync.Once
++	mu               sync.Mutex
++	calls            int
++	publicationCheck chan struct{}
++	allowPublication chan struct{}
++	done             chan struct{}
++	once             sync.Once
+ }
+ 
+ func (c *cancelAtObjectStreamPublicationContext) Err() error {
+@@ -5111,7 +5110,7 @@
+ 	releaseCalls := 0
+ 	secondReservationBeforeFirstRelease := false
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+-		MaxDecodedObjectStreamBytes:          8,
++		MaxDecodedObjectStreamBytes:           8,
+ 		MaxConcurrentDecodedObjectStreamBytes: 8,
+ 		ReserveDecodedBytes: func(int64) (func(), error) {
+ 			callbackMu.Lock()
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.360s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.915s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.080s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCancellationAfterDecodeBeforePublicationReleasesReservation$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.088s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.724s
 
 ===== exit 0 =====
