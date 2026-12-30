@@ -1,3 +1,9 @@
+### 773. Preserve source-read budget accounting at the MaxInt64 boundary
+
+- Acquire the entire signed 64-bit read-window budget and verify an additional unit is rejected without changing usage.
+- Release the maximum reservation, reacquire it through the nonblocking path, and verify usage returns to zero after release.
+- Status: regression committed to main in `8bcdab3367fd1e8379543eee5228ae6a5b6fdce5`; awaiting focused, Race, and full-suite verification.
+
 ### 772. Prevent manual over-release from consuming lease-owned capacity
 
 - Hold seven lease bytes and three manually reserved bytes in a ten-byte budget.
