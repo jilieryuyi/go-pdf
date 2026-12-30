@@ -43176,3 +43176,11 @@ and accepted values on LZW streams.
 - Keep the expected startxref-not-found diagnostic tied to the locator failure rather than a later XRef-stream parse error caused by an invalid offset-zero fixture.
 - Preserve the production parser; this is a fuzz-corpus and regression-expectation correction.
 - Status: corrected seed committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
+
+### 557. Verify XRef revision and aggregate-entry budget boundaries
+
+- Build a two-revision classic XRef chain whose revisions contribute distinct entries, then verify parsing succeeds exactly at the two-revision and two-entry limits.
+- Verify reducing MaxRevisions to one rejects the chain with ErrResourceLimit.
+- Verify the aggregate merged-entry budget rejects the second distinct entry even though each individual revision contributes only one entry.
+- Keep production parsing unchanged; this task adds deterministic boundary regressions for chain-level resource ceilings.
+- Status: regression tests and development-plan entry committed directly to main; targeted Go runtime verification pending the next user-provided root debug.log.
