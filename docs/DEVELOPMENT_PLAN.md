@@ -1,9 +1,16 @@
+### 622. Preserve read-budget cleanup when a rejected parent lease release panics
+
+- Exercise `ReserveReadBytes` returning both a non-nil release function and an error, where invoking that release panics.
+- Verify the parent release is invoked exactly once, the original release panic propagates, no `ReaderAt` call proceeds, and local byte/slot reservations are returned.
+- Protect the read reservation cleanup path against regressions in its `sync.Once` and panic-recovery interaction.
+- Status: regression test `TestObjectResolverReadReservationErrorReleasePanicReturnsLocalBudget` committed directly to `main`; focused test, Race, syntax package, formatting, and vet verification are pending.
+
 ### 621. Release a source-read parent lease returned alongside a reservation error
 
 - Exercise the defensive `ReserveReadBytes` callback case where a non-nil release function is returned together with an error.
 - Verify the external release runs exactly once, no `ReaderAt` call or read buffer allocation proceeds, and resolver-owned byte/slot capacity returns to zero.
 - Verify the failed read returns the original parent reservation error and a safe release closure.
-- Status: regression test `TestObjectResolverReadReservationReleasesLeaseReturnedWithError` committed directly to `main`; focused test, Race, syntax package, formatting, and vet verification are pending.
+- Status: verified by the latest root `debug.log`: `TestObjectResolverReadReservationReleasesLeaseReturnedWithError` passed (0.064s), the paired read-lease panic/Race tests passed under `-race` (7.596s), the syntax package passed (3.731s), `go vet ./...` passed, and repository-wide `gofmt -d` was clean.
 
 ### 620. Release a decoded-object-stream parent lease returned alongside a reservation error
 
