@@ -1,3 +1,9 @@
+### 626. Preserve progressive-window ReaderAt panic during lease cleanup
+
+- Force the first object read window to be incomplete, then panic from the second `ReaderAt` call while its external lease-release callback also panics.
+- Verify the original source panic remains observable, both progressive-window leases are released exactly once, and resolver-owned byte/slot reservations return to zero.
+- Status: regression test committed directly to `main`; focused, Race, syntax package, formatting, and vet verification pending.
+
 ### 625. Return outer read leases when nested stream-length resolution panics
 
 - Parse an object stream whose indirect `/Length` lookup performs a nested source read.
