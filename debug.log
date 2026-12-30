@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   970ceff..65c2a8e  main       -> origin/main
-Updating 970ceff..65c2a8e
+   4617a04..5fd0345  main       -> origin/main
+Updating 4617a04..5fd0345
 Fast-forward
  docs/ARCHITECTURE.md                           |  5 ++++
- docs/DEVELOPMENT_PLAN.md                       | 10 ++++++++
- internal/syntax/object_stream_pdf_fuzz_test.go | 34 +++++++++++++++++++++++++-
- 3 files changed, 48 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md                       |  9 ++++++++
+ internal/syntax/object_stream_pdf_fuzz_test.go | 32 +++++++++++++++++++++++++-
+ 3 files changed, 45 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,26 +20,35 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseObjectStreamPDFObjectFuzzSeeds|FuzzParseObjectStreamPDFObject)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.456s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream_pdf_fuzz_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseObjectStreamPDFObject$' -fuzztime=30s -timeout=120s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/527 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 527/527 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 1231223 (410092/sec), new interesting: 0 (total: 527)
-fuzz: elapsed: 6s, execs: 2546246 (438569/sec), new interesting: 1 (total: 528)
-fuzz: elapsed: 9s, execs: 3813743 (422560/sec), new interesting: 5 (total: 532)
-fuzz: elapsed: 12s, execs: 5027422 (404593/sec), new interesting: 6 (total: 533)
-fuzz: elapsed: 15s, execs: 6347395 (439913/sec), new interesting: 9 (total: 536)
-fuzz: elapsed: 18s, execs: 7625999 (426261/sec), new interesting: 10 (total: 537)
-fuzz: elapsed: 21s, execs: 8861770 (411862/sec), new interesting: 13 (total: 540)
-fuzz: elapsed: 24s, execs: 10156458 (431498/sec), new interesting: 14 (total: 541)
-fuzz: elapsed: 27s, execs: 11364481 (402687/sec), new interesting: 16 (total: 543)
-fuzz: elapsed: 30s, execs: 12606742 (414156/sec), new interesting: 20 (total: 547)
-fuzz: elapsed: 31s, execs: 12606742 (0/sec), new interesting: 20 (total: 547)
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseObjectStreamPDFObjectFuzzSeeds|TestParseObjectStreamPDFStreamFuzzSeeds)$' -count=1 -timeout=120s =====
+--- FAIL: TestParseObjectStreamPDFStreamFuzzSeeds (0.00s)
+    --- FAIL: TestParseObjectStreamPDFStreamFuzzSeeds/decoded_output_exceeds_budget (0.00s)
+        object_stream_pdf_fuzz_test.go:194: parse object stream error = decode object stream: PDF parser resource limit exceeded: decoded object stream exceeds 65536-byte budget, want "resource_limit"
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.373s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseObjectStreamPDFStream$' -fuzztime=30s -timeout=120s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/17 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 17/17 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 804171 (268020/sec), new interesting: 277 (total: 294)
+fuzz: elapsed: 6s, execs: 1671194 (288908/sec), new interesting: 357 (total: 374)
+fuzz: elapsed: 9s, execs: 2586988 (305342/sec), new interesting: 399 (total: 416)
+fuzz: elapsed: 12s, execs: 3432853 (281929/sec), new interesting: 424 (total: 441)
+fuzz: elapsed: 15s, execs: 4265152 (277489/sec), new interesting: 437 (total: 454)
+fuzz: elapsed: 18s, execs: 5186808 (307200/sec), new interesting: 445 (total: 462)
+fuzz: elapsed: 21s, execs: 6102490 (305065/sec), new interesting: 458 (total: 475)
+fuzz: elapsed: 24s, execs: 7030043 (304643/sec), new interesting: 467 (total: 484)
+fuzz: elapsed: 27s, execs: 7915812 (299888/sec), new interesting: 475 (total: 492)
+fuzz: elapsed: 30s, execs: 8941773 (342034/sec), new interesting: 490 (total: 507)
+fuzz: elapsed: 31s, execs: 8941773 (0/sec), new interesting: 490 (total: 507)
 PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	34.366s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	34.505s
 
 ===== exit 0 =====
