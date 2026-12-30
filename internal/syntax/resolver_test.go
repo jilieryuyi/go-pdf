@@ -2185,6 +2185,97 @@ func TestObjectResolverCloseDuringInflightResolveReleasesReservation(t *testing.
 	}
 }
 
+func TestObjectResolverCancellationDuringCacheReservationReleasesLease(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reservationEntered := make(chan struct{})
+	allowReservation := make(chan struct{})
+	var allowOnce sync.Once
+	allow := func() { allowOnce.Do(func() { close(allowReservation) }) }
+	t.Cleanup(allow)
+
+	var mu sync.Mutex
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-allowReservation
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	type result struct {
+		object IndirectObject
+		err    error
+	}
+	producerDone := make(chan result, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(ctx, Reference{ObjectNumber: 1})
+		producerDone <- result{object: object, err: resolveErr}
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(time.Second):
+		t.Fatal("Resolve did not enter the cache reservation callback")
+	}
+
+	waiterCtx := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
+	waiterDone := make(chan result, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 1})
+		waiterDone <- result{object: object, err: resolveErr}
+	}()
+	select {
+	case <-waiterCtx.secondErr:
+	case <-time.After(time.Second):
+		t.Fatal("second Resolve did not join the in-flight lookup")
+	}
+	resolver.mu.Lock()
+	resolver.mu.Unlock()
+
+	cancel()
+	allow()
+	for name, done := range map[string]<-chan result{"producer": producerDone, "waiter": waiterDone} {
+		select {
+		case got := <-done:
+			if !errors.Is(got.err, context.Canceled) {
+				t.Errorf("%s Resolve error = %v, want context.Canceled", name, got.err)
+			}
+			if got.object.Value != nil {
+				t.Errorf("%s Resolve returned object %#v after cancellation, want zero value", name, got.object)
+			}
+		case <-time.After(time.Second):
+			t.Errorf("%s Resolve did not finish after reservation callback returned", name)
+		}
+	}
+
+	mu.Lock()
+	gotReleases := releaseCalls
+	mu.Unlock()
+	if gotReleases != 1 {
+		t.Fatalf("cache reservation releases = %d, want exactly 1", gotReleases)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after cancellation = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	resolver.mu.Lock()
+	remainingInflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if remainingInflight != 0 {
+		t.Fatalf("in-flight calls after cancellation = %d, want 0", remainingInflight)
+	}
+}
+
 func TestObjectResolverCacheReservationPanicReleasesInflightWaiters(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	reserveEntered := make(chan struct{}, 1)
