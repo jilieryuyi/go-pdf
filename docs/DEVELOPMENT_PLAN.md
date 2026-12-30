@@ -10,7 +10,7 @@
 - Extend the cancellation-churn benchmark to measure repeated removal from the head, middle, and tail of full queues at 16, 256, and 1,024 waiters.
 - Admit waiters one at a time to make their FIFO order deterministic, and precompute each cancellation order before timing so the measured interval covers queue cancellation/removal and waiter completion, not benchmark bookkeeping.
 - Compare scan and compaction costs across positions before considering a queue representation change.
-- Status: initial user run exposed an extra closing delimiter in the benchmark; corrected on main. Awaiting rerun of the benchmark, focused tests, and Race.
+- Status: two successive user runs exposed incorrect benchmark block delimiters; correcting the missing iteration-loop closure on main. Awaiting rerun of the benchmark, focused tests, and Race.
 
 ### 777. Stress FIFO head cancellation across a full source-read waiter queue
 

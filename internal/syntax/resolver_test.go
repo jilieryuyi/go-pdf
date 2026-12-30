@@ -2065,6 +2065,7 @@ func BenchmarkSourceReadBudgetCancelQueuePosition(b *testing.B) {
 					}
 					b.StopTimer()
 					budget.release(1)
+				}
 			})
 		}
 	}
