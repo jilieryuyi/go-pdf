@@ -1,3 +1,10 @@
+### 557. Make malformed XRef revision-pointer fuzz seeds executable
+
+- Add the missing end-to-end `FuzzParseXRefFile` target with a valid classic XRef seed and six malformed revision-pointer seeds.
+- Cover negative, fractional, and uint64-overflowing `/Prev` and hybrid `/XRefStm` values.
+- Add deterministic assertions that each malformed pointer reaches the intended unsigned-integer validation error, not an incidental parse failure.
+- Status: test target and deterministic regressions committed directly to main. Local execution is pending because this session cannot resolve github.com to obtain a local checkout; no test pass is claimed.
+
 ### 556. Expand malformed XRef revision-pointer fuzz coverage
 
 - Add deterministic file-level fuzz seeds for negative, fractional, and uint64-overflowing classic trailer `/Prev` offsets.
