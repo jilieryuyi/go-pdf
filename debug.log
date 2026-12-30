@@ -6,72 +6,603 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   401de6a..0a47d5d  main       -> origin/main
-Updating 401de6a..0a47d5d
+   4f1b0e3..4cbb584  main       -> origin/main
+Updating 4f1b0e3..4cbb584
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
- document_test.go         | 22 +++++++++++++++++-----
- 2 files changed, 26 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++-
+ document_pdf_test.go     | 87 ++++++++++++++++++++++++++++++++++++++++++++++++
+ document_test.go         |  7 ++--
+ 3 files changed, 99 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.259s
+--- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (0.00s)
+    document_pdf_test.go:921: pdf malformed_pdf stage=xref operation=OpenPDF: startxref not found in last 445 bytes
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	8.865s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentConcurrentCloseWaitsForCloserPanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.077s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDocumentConcurrentCloseWaitsForCloserPanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.405s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d document_test.go =====
-diff document_test.go.orig document_test.go
---- document_test.go.orig
-+++ document_test.go
-@@ -320,7 +320,6 @@
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDocumentCloseWaitsForActivePageContentResolution$' -count=1 -timeout=60s =====
+--- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (0.00s)
+    document_pdf_test.go:921: pdf malformed_pdf stage=xref operation=OpenPDF: startxref not found in last 445 bytes
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	2.363s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDocumentCloseWaitsForActivePageContentResolution$' -count=1 -timeout=60s =====
+--- FAIL: TestDocumentCloseWaitsForActivePageContentResolution (0.00s)
+    document_pdf_test.go:921: pdf malformed_pdf stage=xref operation=OpenPDF: startxref not found in last 445 bytes
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	6.795s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d document_test.go document_pdf_test.go =====
+diff document_pdf_test.go.orig document_pdf_test.go
+--- document_pdf_test.go.orig
++++ document_pdf_test.go
+@@ -7,13 +7,13 @@
+ 	"fmt"
+ 	"math"
+ 	"os"
+-	"sync"
+ 	"path/filepath"
++	"sync"
+ 	"testing"
+ 	"time"
+ 
+-	"github.com/jilieryuyi/go-pdf/internal/syntax"
+ 	"github.com/jilieryuyi/go-pdf/geometry"
++	"github.com/jilieryuyi/go-pdf/internal/syntax"
+ )
+ 
+ func minimalPDFForOpenTest() []byte { return minimalPDFForOpenTestWithUserUnit(0) }
+@@ -20,7 +20,9 @@
+ 
+ func minimalPDFForOpenTestWithUserUnit(userUnit float64) []byte {
+ 	userUnitEntry := ""
+-	if userUnit != 0 { userUnitEntry = fmt.Sprintf(" /UserUnit %g", userUnit) }
++	if userUnit != 0 {
++		userUnitEntry = fmt.Sprintf(" /UserUnit %g", userUnit)
++	}
+ 	objects := []string{
+ 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+ 		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] /CropBox [10 20 600 770] /Rotate 90 >>\nendobj\n",
+@@ -145,7 +147,6 @@
  	}
  }
  
 -
- type panickingCloser struct {
- 	panicValue any
- 	calls      int
-@@ -418,9 +417,9 @@
+ func TestOpenPDFInheritsResourcesAndReadsEncodedPageContents(t *testing.T) {
+ 	objects := []string{
+ 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+@@ -173,12 +174,18 @@
+ 	data.WriteString(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefOffset))
+ 
+ 	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
+-	defer doc.Close()
+-
+-	page, err := doc.Page(0)
+-	if err != nil { t.Fatal(err) }
+-	if page.ContentStreamCount != 2 { t.Fatalf("ContentStreamCount = %d, want 2", page.ContentStreamCount) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer doc.Close()
++
++	page, err := doc.Page(0)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if page.ContentStreamCount != 2 {
++		t.Fatalf("ContentStreamCount = %d, want 2", page.ContentStreamCount)
++	}
+ 	if len(page.ResourceNames.Fonts) != 1 || page.ResourceNames.Fonts[0] != "F1" {
+ 		t.Fatalf("inherited fonts = %#v", page.ResourceNames.Fonts)
+ 	}
+@@ -187,24 +194,42 @@
+ 	}
+ 	page.ResourceNames.Fonts[0] = "mutated"
+ 	again, err := doc.Page(0)
+-	if err != nil { t.Fatal(err) }
+-	if again.ResourceNames.Fonts[0] != "F1" { t.Fatal("Page returned mutable internal resource metadata") }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if again.ResourceNames.Fonts[0] != "F1" {
++		t.Fatal("Page returned mutable internal resource metadata")
++	}
+ 
+ 	info, err := doc.PageContentStreamInfo(0, 0)
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	if info.Length != 7 || len(info.Filters) != 1 || info.Filters[0] != "ASCIIHexDecode" {
+ 		t.Fatalf("content stream info = %#v", info)
+ 	}
+ 	raw, err := doc.PageContentStream(0, 0)
+-	if err != nil { t.Fatal(err) }
+-	if string(raw) != "712051>" { t.Fatalf("encoded content = %q, want %q", raw, "712051>") }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if string(raw) != "712051>" {
++		t.Fatalf("encoded content = %q, want %q", raw, "712051>")
++	}
+ 	raw[0] = 'x'
+ 	againRaw, err := doc.PageContentStream(0, 0)
+-	if err != nil { t.Fatal(err) }
+-	if string(againRaw) != "712051>" { t.Fatal("PageContentStream returned aliased stream storage") }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if string(againRaw) != "712051>" {
++		t.Fatal("PageContentStream returned aliased stream storage")
++	}
+ 	decoded, err := doc.DecodePageContentStream(0, 0, 64)
+-	if err != nil { t.Fatal(err) }
+-	if string(decoded) != "q Q" { t.Fatalf("decoded content = %q, want %q", decoded, "q Q") }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if string(decoded) != "q Q" {
++		t.Fatalf("decoded content = %q, want %q", decoded, "q Q")
++	}
+ 	// Intermediate filter buffers participate in the shared Document budget,
+ 	// and budget exhaustion must not be reclassified as malformed PDF data.
+ 	originalDecodedLimit := doc.budget.limits.MaxDecodedBytes
+@@ -216,11 +241,19 @@
+ 	// The two decoded streams plus the separator exceed 64 bytes. This is
+ 	// deliberately an aggregate page budget, not a per-stream budget.
+ 	allDecoded, err := doc.DecodePageContents(0, 256)
+-	if err != nil { t.Fatal(err) }
+-	if string(allDecoded) != "q Q\nq 2 w 1 J 2 j 5 M [3 2 1] 1 d /RelativeColorimetric ri 25 i true SA 1 0 0 1 10 20 cm Q" { t.Fatalf("decoded page contents = %q", allDecoded) }
+-	if _, err := doc.DecodePageContents(0, 3); err == nil { t.Fatal("expected page decoded-byte budget error") }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if string(allDecoded) != "q Q\nq 2 w 1 J 2 j 5 M [3 2 1] 1 d /RelativeColorimetric ri 25 i true SA 1 0 0 1 10 20 cm Q" {
++		t.Fatalf("decoded page contents = %q", allDecoded)
++	}
++	if _, err := doc.DecodePageContents(0, 3); err == nil {
++		t.Fatal("expected page decoded-byte budget error")
++	}
+ 	operations, err := doc.ParsePageContents(0, ContentParseOptions{MaxDecodedBytes: 256})
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	if len(operations) != 13 || operations[0].Name != "q" || operations[1].Name != "Q" || operations[2].Name != "q" || operations[11].Name != "cm" || operations[12].Name != "Q" {
+ 		t.Fatalf("parsed page operations = %#v", operations)
+ 	}
+@@ -227,7 +260,9 @@
+ 	// Both page content streams are decoded by this operation; the combined
+ 	// decoded payload is larger than the single-stream 64-byte allowance above.
+ 	events, err := doc.TracePageGraphicsState(0, ContentParseOptions{MaxDecodedBytes: 256})
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	if len(events) != 13 || events[0].Operator != "q" || events[0].StackDepth != 1 || events[1].Operator != "Q" || events[1].StackDepth != 0 || events[2].Operator != "q" || events[2].StackDepth != 1 || events[11].Operator != "cm" || events[11].StackDepth != 1 || events[12].Operator != "Q" || events[12].StackDepth != 0 {
+ 		t.Fatalf("graphics-state trace = %#v", events)
+ 	}
+@@ -271,16 +306,22 @@
+ 	filters, err := contentFilters(nil,
+ 		syntax.Array{syntax.Name("ASCII85Decode"), syntax.Name("LZWDecode")},
+ 		syntax.Array{syntax.Null{}, syntax.Dictionary{
+-			"Predictor": syntax.Number(15),
+-			"Colors": syntax.Number(3),
+-			"Columns": syntax.Number(64),
++			"Predictor":        syntax.Number(15),
++			"Colors":           syntax.Number(3),
++			"Columns":          syntax.Number(64),
+ 			"BitsPerComponent": syntax.Number(8),
+-			"EarlyChange": syntax.Number(0),
+-		}},
+-	)
+-	if err != nil { t.Fatal(err) }
+-	if len(filters) != 2 { t.Fatalf("got %d filters, want 2", len(filters)) }
+-	if filters[0].Name != "ASCII85Decode" { t.Fatalf("first filter = %#v", filters[0]) }
++			"EarlyChange":      syntax.Number(0),
++		}},
++	)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if len(filters) != 2 {
++		t.Fatalf("got %d filters, want 2", len(filters))
++	}
++	if filters[0].Name != "ASCII85Decode" {
++		t.Fatalf("first filter = %#v", filters[0])
++	}
+ 	if filters[1].Name != "LZWDecode" || filters[1].Predictor != 15 || filters[1].Colors != 3 || filters[1].Columns != 64 || filters[1].BitsPerComponent != 8 {
+ 		t.Fatalf("second filter = %#v", filters[1])
+ 	}
+@@ -293,7 +334,9 @@
+ 	_, err := contentFilters(nil, syntax.Name("LZWDecode"), syntax.Dictionary{
+ 		"EarlyChange": syntax.Number(2),
+ 	})
+-	if err == nil { t.Fatal("expected invalid LZW EarlyChange to be rejected") }
++	if err == nil {
++		t.Fatal("expected invalid LZW EarlyChange to be rejected")
++	}
  }
  
- type reentrantReadCloser struct {
--	doc *Document
-+	doc     *Document
- 	readErr error
--	calls int
-+	calls   int
+ func TestContentFiltersRejectMismatchedDecodeParameters(t *testing.T) {
+@@ -301,28 +344,44 @@
+ 		syntax.Array{syntax.Name("FlateDecode"), syntax.Name("ASCII85Decode")},
+ 		syntax.Dictionary{"Predictor": syntax.Number(1)},
+ 	)
+-	if err == nil { t.Fatal("expected DecodeParms mismatch error") }
+-}
+-
++	if err == nil {
++		t.Fatal("expected DecodeParms mismatch error")
++	}
++}
+ 
+ func TestOpenPDFUsesCompatibleDecodedObjectStreamBudgets(t *testing.T) {
+ 	data := minimalPDFForOpenTest()
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatalf("OpenPDF with default limits: %v", err) }
+-	defer doc.Close()
+-	if doc.pdfState == nil || doc.pdfState.objects == nil { t.Fatal("OpenPDF did not initialize its object resolver") }
+-}
+-
++	if err != nil {
++		t.Fatalf("OpenPDF with default limits: %v", err)
++	}
++	defer doc.Close()
++	if doc.pdfState == nil || doc.pdfState.objects == nil {
++		t.Fatal("OpenPDF did not initialize its object resolver")
++	}
++}
+ 
+ func TestAppendWithinDecodedBudgetBoundsCapacity(t *testing.T) {
+ 	out, err := appendWithinDecodedBudget(nil, []byte("123456789"), 10)
+-	if err != nil { t.Fatal(err) }
+-	if string(out) != "123456789" { t.Fatalf("output = %q", out) }
+-	if cap(out) > 10 { t.Fatalf("capacity = %d, exceeds budget 10", cap(out)) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if string(out) != "123456789" {
++		t.Fatalf("output = %q", out)
++	}
++	if cap(out) > 10 {
++		t.Fatalf("capacity = %d, exceeds budget 10", cap(out))
++	}
+ 	out, err = appendWithinDecodedBudget(out, []byte("0"), 10)
+-	if err != nil { t.Fatal(err) }
+-	if string(out) != "1234567890" { t.Fatalf("output = %q", out) }
+-	if cap(out) > 10 { t.Fatalf("capacity after exact fill = %d, exceeds budget 10", cap(out)) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if string(out) != "1234567890" {
++		t.Fatalf("output = %q", out)
++	}
++	if cap(out) > 10 {
++		t.Fatalf("capacity after exact fill = %d, exceeds budget 10", cap(out))
++	}
+ 	if _, err := appendWithinDecodedBudget(out, []byte("x"), 10); err == nil {
+ 		t.Fatal("expected append beyond decoded-byte budget to fail")
+ 	}
+@@ -330,13 +389,19 @@
+ 
+ func TestAppendWithinDecodedBudgetGrowsWithoutExceedingLimit(t *testing.T) {
+ 	var out []byte
+-	for i:=0;i<100;i++ {
++	for i := 0; i < 100; i++ {
+ 		var err error
+ 		out, err = appendWithinDecodedBudget(out, []byte("x"), 100)
+-		if err != nil { t.Fatal(err) }
+-		if cap(out) > 100 { t.Fatalf("capacity %d exceeds budget 100 at length %d", cap(out), len(out)) }
+-	}
+-	if len(out) != 100 { t.Fatalf("length = %d, want 100", len(out)) }
++		if err != nil {
++			t.Fatal(err)
++		}
++		if cap(out) > 100 {
++			t.Fatalf("capacity %d exceeds budget 100 at length %d", cap(out), len(out))
++		}
++	}
++	if len(out) != 100 {
++		t.Fatalf("length = %d, want 100", len(out))
++	}
  }
  
- func (c *reentrantReadCloser) Close() error {
-@@ -451,7 +450,7 @@
- type blockingPanickingCloser struct {
- 	entered chan struct{}
- 	release chan struct{}
--	calls int
-+	calls   int
+ func TestOpenPDFEnforcesDocumentWideReadWindowBudget(t *testing.T) {
+@@ -349,31 +414,37 @@
+ 	}
  }
  
- func (c *blockingPanickingCloser) Close() error {
+-
+ func TestDocumentCloseReleasesResolverCacheBudget(t *testing.T) {
+ 	data := minimalPDFForOpenTest()
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	if used := doc.Budget().Used("cache_bytes"); used <= 0 {
+ 		t.Fatalf("cache budget before close = %d, want retained resolver cache", used)
+ 	}
+-	if err := doc.Close(); err != nil { t.Fatal(err) }
++	if err := doc.Close(); err != nil {
++		t.Fatal(err)
++	}
+ 	if used := doc.Budget().Used("cache_bytes"); used != 0 {
+ 		t.Fatalf("cache budget after close = %d, want 0", used)
+ 	}
+ }
+ 
+-
+ func TestPageContentDecodeUsesDocumentTaskLimitAndCancellation(t *testing.T) {
+ 	data := minimalPDFForOpenTest()
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+ 		Limits: Limits{MaxConcurrentTasks: 1},
+ 	})
+-	if err != nil { t.Fatal(err) }
+-	defer doc.Close()
+-
+-	release, err := doc.Budget().AcquireTask(context.Background())
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer doc.Close()
++
++	release, err := doc.Budget().AcquireTask(context.Background())
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	ctx, cancel := context.WithCancel(context.Background())
+ 	cancel()
+ 	if _, err := doc.DecodePageContentsContext(ctx, 0, 1024); !errors.Is(err, context.Canceled) {
+@@ -400,11 +471,15 @@
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+ 		Limits: Limits{MaxConcurrentTasks: 1},
+ 	})
+-	if err != nil { t.Fatal(err) }
+-	defer doc.Close()
+-
+-	release, err := doc.Budget().AcquireTask(context.Background())
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer doc.Close()
++
++	release, err := doc.Budget().AcquireTask(context.Background())
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+ 	defer cancel()
+ 	_, err = doc.DecodePageContentStreamContext(ctx, 0, 0, 1024)
+@@ -420,16 +495,19 @@
+ 	}
+ }
+ 
+-
+ func TestDocumentCloseDoesNotWaitForQueuedPageDecode(t *testing.T) {
+ 	data := minimalPDFForOpenTest()
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+ 		Limits: Limits{MaxConcurrentTasks: 1},
+ 	})
+-	if err != nil { t.Fatal(err) }
+-
+-	release, err := doc.Budget().AcquireTask(context.Background())
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
++
++	release, err := doc.Budget().AcquireTask(context.Background())
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	decodeDone := make(chan error, 1)
+ 	go func() {
+ 		_, err := doc.DecodePageContentsContext(context.Background(), 0, 1024)
+@@ -441,7 +519,9 @@
+ 	go func() { closeDone <- doc.Close() }()
+ 	select {
+ 	case err := <-closeDone:
+-		if err != nil { t.Fatalf("Document.Close: %v", err) }
++		if err != nil {
++			t.Fatalf("Document.Close: %v", err)
++		}
+ 	case <-time.After(time.Second):
+ 		release()
+ 		t.Fatal("Document.Close blocked behind a task waiting for admission")
+@@ -449,7 +529,9 @@
+ 	release()
+ 	select {
+ 	case err := <-decodeDone:
+-		if !IsCode(err, ErrClosed) { t.Fatalf("queued decode error = %v, want ErrClosed", err) }
++		if !IsCode(err, ErrClosed) {
++			t.Fatalf("queued decode error = %v, want ErrClosed", err)
++		}
+ 	case <-time.After(time.Second):
+ 		t.Fatal("queued decode did not finish after task slot release")
+ 	}
+@@ -458,7 +540,6 @@
+ 	}
+ }
+ 
+-
+ func TestOpenPDFPreservesPageTreeResourceLimit(t *testing.T) {
+ 	objects := []string{
+ 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+@@ -490,7 +571,6 @@
+ 	}
+ }
+ 
+-
+ func TestOpenPDFStrictPageTreeParentAndCountValidation(t *testing.T) {
+ 	tests := []struct {
+ 		name string
+@@ -520,12 +600,11 @@
+ 	}
+ }
+ 
+-
+ func TestPageUserUnitValidation(t *testing.T) {
+ 	tests := []struct {
+-		name string
+-		value syntax.Object
+-		want float64
++		name    string
++		value   syntax.Object
++		want    float64
+ 		wantErr bool
+ 	}{
+ 		{name: "default", value: nil, want: 1},
+@@ -554,8 +633,8 @@
+ 
+ func TestPageInfoDisplaySizeAppliesCropUserUnitAndRotation(t *testing.T) {
+ 	page := PageInfo{
+-		CropBox: [4]float64{10, 20, 610, 820},
+-		Rotate: 90,
++		CropBox:  [4]float64{10, 20, 610, 820},
++		Rotate:   90,
+ 		UserUnit: 2,
+ 	}
+ 	width, height := page.DisplaySize()
+@@ -569,7 +648,6 @@
+ 	}
+ }
+ 
+-
+ func TestOpenPDFReadsPageLocalUserUnit(t *testing.T) {
+ 	data := minimalPDFForOpenTestWithUserUnit(2)
+ 	xrefOffset, err := syntax.LocateStartXRef(bytes.NewReader(data), int64(len(data)), 1<<20)
+@@ -604,7 +682,6 @@
+ 	}
+ }
+ 
+-
+ func TestIntersectPageBoxesClipsCropToMedia(t *testing.T) {
+ 	media := [4]float64{0, 0, 600, 800}
+ 	crop := [4]float64{-20, 40, 620, 900}
+@@ -621,17 +698,16 @@
+ 	}
+ }
+ 
+-
+ func TestPageCoordinateTransforms(t *testing.T) {
+ 	page := PageInfo{
+ 		MediaBox: [4]float64{0, 0, 620, 830},
+-		CropBox: [4]float64{10, 20, 610, 820},
++		CropBox:  [4]float64{10, 20, 610, 820},
+ 		UserUnit: 2,
+ 	}
+ 	corners := []struct {
+ 		rotation int
+-		input geometry.Point
+-		want geometry.Point
++		input    geometry.Point
++		want     geometry.Point
+ 	}{
+ 		{0, geometry.Point{X: 10, Y: 820}, geometry.Point{X: 0, Y: 0}},
+ 		{0, geometry.Point{X: 610, Y: 20}, geometry.Point{X: 1200, Y: 1600}},
+@@ -678,12 +754,11 @@
+ 	}
+ }
+ 
+-
+ func TestPageInfoValidate(t *testing.T) {
+ 	valid := PageInfo{
+ 		MediaBox: [4]float64{0, 0, 1000, 1200},
+-		CropBox: [4]float64{10, 20, 900, 1100},
+-		Rotate: 270,
++		CropBox:  [4]float64{10, 20, 900, 1100},
++		Rotate:   270,
+ 		UserUnit: 2,
+ 	}
+ 	if err := valid.Validate(); err != nil {
+@@ -690,7 +765,7 @@
+ 		t.Fatalf("valid page geometry: %v", err)
+ 	}
+ 	tests := []struct {
+-		name string
++		name   string
+ 		mutate func(*PageInfo)
+ 	}{
+ 		{"non-finite media coordinate", func(p *PageInfo) { p.MediaBox[0] = math.NaN() }},
+@@ -720,7 +795,7 @@
+ func TestPageUserToDeviceMatrixRejectsGeometryAndTransformOverflow(t *testing.T) {
+ 	valid := PageInfo{
+ 		MediaBox: [4]float64{0, 0, 612, 792},
+-		CropBox: [4]float64{0, 0, 612, 792},
++		CropBox:  [4]float64{0, 0, 612, 792},
+ 		UserUnit: 1,
+ 	}
+ 	invalid := valid
+@@ -735,12 +810,11 @@
+ 	}
+ }
+ 
+-
+ func TestPageInfoCheckedCoordinateTransforms(t *testing.T) {
+ 	valid := PageInfo{
+ 		MediaBox: [4]float64{0, 0, 612, 792},
+-		CropBox: [4]float64{10, 20, 610, 780},
+-		Rotate: 90,
++		CropBox:  [4]float64{10, 20, 610, 780},
++		Rotate:   90,
+ 		UserUnit: 2,
+ 	}
+ 	checked, err := valid.UserToDisplayMatrixChecked()
+@@ -776,7 +850,7 @@
+ func TestPageInfoCheckedInverseAcrossRotations(t *testing.T) {
+ 	page := PageInfo{
+ 		MediaBox: [4]float64{0, 0, 620, 830},
+-		CropBox: [4]float64{10, 20, 610, 820},
++		CropBox:  [4]float64{10, 20, 610, 820},
+ 		UserUnit: 2,
+ 	}
+ 	point := geometry.Point{X: 123, Y: 456}
+@@ -802,7 +876,7 @@
+ func TestPageInfoValidateRejectsUnnormalizedRotations(t *testing.T) {
+ 	page := PageInfo{
+ 		MediaBox: [4]float64{0, 0, 100, 200},
+-		CropBox: [4]float64{0, 0, 100, 200},
++		CropBox:  [4]float64{0, 0, 100, 200},
+ 		UserUnit: 1,
+ 	}
+ 	for _, rotation := range []int{-90, 360, 450} {
+@@ -867,7 +941,6 @@
+ 	}
+ }
+ 
+-
+ type gatedReaderAt struct {
+ 	data    []byte
+ 	block   bool
 
 ===== exit 1 =====
