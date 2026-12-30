@@ -6,16 +6,25 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5c63b1c..3573459  main       -> origin/main
-Updating 5c63b1c..3573459
+   c683bea..5645f6a  main       -> origin/main
+Updating c683bea..5645f6a
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 3 +--
- 2 files changed, 2 insertions(+), 3 deletions(-)
+ internal/syntax/resolver_test.go | 9 +++++++--
+ 2 files changed, 8 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.038s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
@@ -23,16 +32,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.004s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStream(ReleasePanicWakesCanceledProducerWaiter|CanceledProducerWaitsForAllWaiterLeasesBeforeRetry)$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.727s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.975s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.433s
 
 ===== exit 0 =====
