@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   eb851d5..289dfdd  main       -> origin/main
-Updating eb851d5..289dfdd
+   263a032..de1839c  main       -> origin/main
+Updating 263a032..de1839c
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |  7 ++++
- internal/syntax/resolver_test.go | 87 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 94 insertions(+)
+ internal/syntax/resolver_test.go | 70 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 77 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.419s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.342s
 
 ===== exit 0 =====
 
@@ -27,7 +27,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.274s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.271s
 
 ===== exit 0 =====
 
