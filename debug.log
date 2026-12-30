@@ -6,17 +6,18 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   36ddab6..b1750c1  main       -> origin/main
-Updating 36ddab6..b1750c1
+   15bde14..31a6f66  main       -> origin/main
+Updating 15bde14..31a6f66
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 +++++++-
- image_xobject_test.go    | 59 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 68 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
+ image_xobject.go         |  1 -
+ image_xobject_test.go    | 29 +++++++++++++++++++++++++++++
+ 3 files changed, 38 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.889s
+ok  	github.com/jilieryuyi/go-pdf	8.191s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,17 +31,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestNormalizeIndexedLookupStream(ReleasesLeaseOnFlateChecksumError|PreservesResourceLimitClassification)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.055s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestValidateImageDecodeParameters' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.060s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestNormalizeIndexedLookupStream(ReleasesLeaseOnFlateChecksumError|PreservesResourceLimitClassification)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.214s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestValidateImageDecodeParameters' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.421s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestNormalizeIndexedLookupStream' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.055s
+ok  	github.com/jilieryuyi/go-pdf	0.581s
 
 ===== exit 0 =====
