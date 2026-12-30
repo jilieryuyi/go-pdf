@@ -7059,3 +7059,156 @@ func TestObjectResolverAdmittedWaiterCancellationAfterClose(t *testing.T) {
 	}
 }
 
+func TestObjectResolverIndependentAdmittedWaitersAcrossClose(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	firstReadStarted := make(chan struct{}, 1)
+	allowFirstRead := make(chan struct{})
+	var readMu sync.Mutex
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readMu.Lock()
+		readCalls++
+		call := readCalls
+		readMu.Unlock()
+		if call == 1 {
+			firstReadStarted <- struct{}{}
+			<-allowFirstRead
+		}
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes:       64,
+		MaxObjectBytes:         64,
+		MaxConcurrentReadBytes: 64,
+		MaxConcurrentReads:     1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 7}
+
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	defer cancelProducer()
+	producerDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(producerCtx, ref)
+		producerDone <- resolveErr
+	}()
+	select {
+	case <-firstReadStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not enter ReaderAt")
+	}
+
+	type waiter struct {
+		ctx       *gatedErrContext
+		cancel    context.CancelFunc
+		done      chan error
+		release   func()
+	}
+	waiters := make([]waiter, 2)
+	for i := range waiters {
+		base, cancel := context.WithCancel(context.Background())
+		ctx := &gatedErrContext{
+			Context: base,
+			blockAt: 3,
+			entered: make(chan struct{}),
+			release: make(chan struct{}),
+		}
+		var releaseOnce sync.Once
+		release := func() { releaseOnce.Do(func() { close(ctx.release) }) }
+		waiters[i] = waiter{ctx: ctx, cancel: cancel, done: make(chan error, 1), release: release}
+		t.Cleanup(func() {
+			cancel()
+			release()
+		})
+		go func(w *waiter) {
+			_, resolveErr := resolver.ResolveContext(w.ctx, ref)
+			w.done <- resolveErr
+		}(&waiters[i])
+	}
+
+	admissionDeadline := time.After(2 * time.Second)
+	for i := range waiters {
+		for {
+			select {
+			case <-admissionDeadline:
+				t.Fatalf("waiter %d did not complete admission checks", i)
+			default:
+			}
+			waiters[i].ctx.mu.Lock()
+			calls := waiters[i].ctx.calls
+			waiters[i].ctx.mu.Unlock()
+			if calls >= 2 {
+				break
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	resolver.mu.Lock()
+	inflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 1 {
+		t.Fatalf("in-flight resolutions before producer cancellation = %d, want 1", inflight)
+	}
+
+	cancelProducer()
+	var releaseFirstOnce sync.Once
+	releaseFirst := func() { releaseFirstOnce.Do(func() { close(allowFirstRead) }) }
+	t.Cleanup(releaseFirst)
+	releaseFirst()
+	select {
+	case err := <-producerDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("producer error = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled producer did not finish")
+	}
+	for i := range waiters {
+		select {
+		case <-waiters[i].ctx.entered:
+		case <-time.After(2 * time.Second):
+			t.Fatalf("waiter %d did not reach post-producer context check", i)
+		}
+	}
+
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	waiters[0].cancel()
+	waiters[0].release()
+	waiters[1].release()
+	for i := range waiters {
+		select {
+		case err := <-waiters[i].done:
+			if i == 0 && !errors.Is(err, context.Canceled) {
+				t.Fatalf("canceled waiter error = %v, want context.Canceled", err)
+			}
+			if i == 1 && err != nil {
+				t.Fatalf("active waiter failed to retry after Close: %v", err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("waiter %d did not finish after Close", i)
+		}
+	}
+
+	readMu.Lock()
+	gotReadCalls := readCalls
+	readMu.Unlock()
+	if gotReadCalls != 2 {
+		t.Fatalf("ReaderAt calls = %d, want 2 (only the active waiter retries)", gotReadCalls)
+	}
+	if resolver.CachedObjects() != 0 {
+		t.Fatalf("cached objects after Close = %d, want 0", resolver.CachedObjects())
+	}
+	resolver.mu.Lock()
+	inflight = len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 0 {
+		t.Fatalf("in-flight resolutions = %d, want 0", inflight)
+	}
+}
+
