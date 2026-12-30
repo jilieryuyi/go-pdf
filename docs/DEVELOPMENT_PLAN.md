@@ -8,14 +8,14 @@
 
 - Have `ReserveDecodedBytes` synchronously close the resolver and then return a reservation error.
 - Verify the original reservation error is preserved, no lease is returned, the resolver remains closed, the in-flight entry is removed, and the resolver-owned decoded-byte budget is returned.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: verified by the user-provided root debug.log after correcting the no-op release assertion: focused tests passed with -race (7.518s), the syntax package passed, the full repository suite passed (other packages cached), and go vet ./... passed.
 
 ### 603. Allow decoded-byte reservation callbacks to close the resolver reentrantly
 
 - Invoke the external `ReserveDecodedBytes` callback and synchronously call `ObjectResolver.Close` from inside it.
 - Verify the admitted decode completes without deadlocking, retains both reservations for its returned lease, and releases the external callback and local budget exactly once after the final lease release.
 - Verify the resolver remains closed and the decoded in-flight entry is cleared.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: verified by the user-provided root debug.log: the reentrant-close reservation test passed with -race as part of the focused pair (7.518s); syntax package tests, full repository tests, and go vet ./... also passed.
 
 ### 602. Preserve admitted decoded object-stream leases across concurrent Close
 
