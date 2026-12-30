@@ -44441,3 +44441,11 @@ and accepted values on LZW streams.
 - Start Document.Close while PageContentStream holds the document read lock and is resolving through the object resolver.
 - Verify Close does not detach/close the resolver before the admitted page-content operation completes, then verify both calls finish and document-owned state is detached.
 - Status: the first user-provided root `debug.log` exposed an over-eager fixture setup: OpenPDF had already resolved and cached the page's direct stream object, so the gated ReaderAt was never reached. Changed the fixture's /Contents target to an indirect array that references a separate, previously unresolved stream object, making PageContentStream perform a real lazy resolver read after OpenPDF. Fix committed in `f171d14e3fe3f6a35befec73db1b453c237b16bf`; focused and Race verification are pending a fresh user log. The log's `gofmt -d document_test.go document_pdf_test.go` also showed broad pre-existing formatting differences in `document_pdf_test.go`; avoid reformatting that entire file as unrelated churn.
+
+
+### 706. Audit Document.Close against page-content decode task admission
+
+- Trace DecodePageContentStreamContext and DecodePageContentsContext from task-slot admission through the document read lock, resolver access, decoded-buffer lease release, and deferred task release.
+- Confirm an admitted synchronous decode holds the document read lock until its resolver and decoder work finishes, so Close cannot detach the resolver or close the owned source mid-operation.
+- Confirm a task waiting for a concurrency slot does not hold the document lock; after it acquires a slot it rechecks cancellation and then observes ErrClosed if Close won the lifecycle-lock race.
+- Audit result: the current ordering satisfies these invariants. No production change is indicated. The deterministic page-content resolver regression in item 705 is being corrected to force a cache miss via an indirect Contents array; its runtime verification remains pending.
