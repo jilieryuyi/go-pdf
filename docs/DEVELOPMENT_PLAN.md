@@ -3,7 +3,7 @@
 - Hold seven lease bytes and three manually reserved bytes in a ten-byte budget.
 - Over-release ten manual bytes and assert only the three manual bytes are released; all seven lease bytes remain held.
 - Verify repeated and negative manual releases do not change usage, then release the lease twice and confirm usage remains exactly zero.
-- Status: regression committed to main in `281d5ef4aa77c795f5f8bd1e4c90fa75a68b8dff`; awaiting focused, Race, and full-suite verification.
+- Status: verified by the user's root `debug.log` at log commit `4048b9087aa4661e7e1d659252fe07ec23e7feae`: the focused over-release regression and its Race run passed; `go test ./... -count=1 -timeout=300s` passed all packages; `go vet ./...` exited 0.
 
 ### 771. Preserve budget accounting at the maximum signed integer boundary
 
