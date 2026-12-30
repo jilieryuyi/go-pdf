@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   cb7a5f4..626076b  main       -> origin/main
-Updating cb7a5f4..626076b
+   9f9733d..b47dc48  main       -> origin/main
+Updating 9f9733d..b47dc48
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  9 +++-
- internal/syntax/object_stream_test.go |  2 +-
- internal/syntax/resolver_test.go      | 91 +++++++++++++++++++++++++++++++++++
- 3 files changed, 100 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |   9 +++-
+ internal/syntax/resolver_test.go | 101 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 109 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -27,29 +26,30 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.065s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.145s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.531s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream_test.go internal/syntax/resolver_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCloseDoesNotWaitForExternalLeaseRelease$|^TestObjectResolverCloseDoesNotWaitForExternalReadLeaseRelease$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.077s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCloseDuringExternalReadReservationPreservesAdmittedLease$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.050s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamCloseDoesNotWaitForExternalLeaseRelease$|^TestObjectResolverCloseDoesNotWaitForExternalReadLeaseRelease$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.205s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCloseDuringExternalReadReservationPreservesAdmittedLease$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.566s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.506s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.510s
 
 ===== exit 0 =====
