@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"runtime"
 	"strings"
-	"time"
 	"sync"
 	"testing"
+	"time"
 )
 
 const indirectStreamLengthFixturePrefix = "1 0 obj << /Length 2 0 R >>\nstream\nDATA\nendstream\nendobj\n"
