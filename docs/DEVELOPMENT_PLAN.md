@@ -43344,3 +43344,12 @@ and accepted values on LZW streams.
 - Assert precise rejection paths for duplicate object numbers, non-increasing offsets, oversized member numbers and offsets, missing and extra header tokens, and fractional/negative/overflow metadata; exponent spellings must be rejected by the PDF lexical/parser boundary.
 - Keep the fuzz input ceiling at 64 KiB, metadata tokens at 32 bytes, and object count at 16.
 - Status: the user-provided root debug.log confirms the 30-second raw-PDF fuzz run passed (11,925,274 executions; 43 new interesting inputs; corpus total 514). The deterministic regression exposed an overly specific expected error fragment for a missing member offset: the parser correctly reports `invalid object stream member offset at index 0`. The assertion was corrected to match that validation path; rerunning the deterministic suite is pending.
+
+
+### 573. Fuzz the raw PDF object-stream filter/decode pipeline
+
+- Construct bounded indirect `/ObjStm` objects with exact `/Length` values and parse them through `ParseIndirectObject` before calling `parseObjectStream`.
+- Exercise unfiltered bytes, valid `/FlateDecode`, unsupported filters, and incompatible `/DecodeParms` through the same raw-PDF fixture.
+- Add deterministic valid-member and rejection assertions alongside the mutation target.
+- Keep encoded input and decoded output bounded at 64 KiB and declared object count at 16.
+- Status: fuzz target and deterministic seed tests committed directly to main; runtime verification pending user-provided debug logs.
