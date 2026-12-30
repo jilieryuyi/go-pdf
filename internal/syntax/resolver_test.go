@@ -3772,7 +3772,23 @@ func TestObjectResolverEvictionReleaseCallbackCanReenterResolve(t *testing.T) {
 		t.Fatalf("resolve first object = (%#v, %v), want null and nil", first.Value, err)
 	}
 
-	second, err := resolver.Resolve(Reference{ObjectNumber: 2})
+	type outerResult struct {
+		object IndirectObject
+		err    error
+	}
+	outerDone := make(chan outerResult, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 2})
+		outerDone <- outerResult{object: object, err: resolveErr}
+	}()
+	var second IndirectObject
+	select {
+	case got := <-outerDone:
+		second = got.object
+		err = got.err
+	case <-time.After(time.Second):
+		t.Fatal("outer Resolve deadlocked in reentrant cache eviction callback")
+	}
 	if err != nil || second.Value != (Null{}) {
 		t.Fatalf("outer resolve second object = (%#v, %v), want null and nil", second.Value, err)
 	}
