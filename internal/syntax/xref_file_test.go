@@ -323,6 +323,65 @@ func TestParseHybridXRefChainFollowsClassicPrev(t *testing.T) {
 	}
 }
 
+func TestParseHybridXRefChainEnforcesAggregateEntryBudget(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	oldOffset := len(prefix)
+	oldRevision := "xref\n4 1\n0000000022 00000 n\ntrailer << /Size 5 /Root 4 0 R >>\n"
+	data := append(prefix, []byte(oldRevision)...)
+
+	classicOffset := len(data)
+	classicTable := "xref\n0 2\n0000000000 65535 f\n0000000009 00001 n\n"
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 11 /Prev %010d /XRefStm %010d >>\n", oldOffset, 0)
+	streamOffset := len(data) + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer\n<< /Size 11 /Prev %010d /XRefStm %010d >>\n", oldOffset, streamOffset)
+	data = append(data, []byte(classicTable+trailer)...)
+
+	// The current hybrid revision contributes objects 0-3. Its /Prev
+	// revision contributes only object 4, so the chain needs five unique
+	// slots even though neither individual revision exceeds four entries.
+	records := []byte{
+		2, 0, 0, 0, 10, 0, 0,
+		1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0,
+	}
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(streamObject)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", classicOffset))...)
+
+	t.Run("exact aggregate unique-entry limit", func(t *testing.T) {
+		got, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{
+			MaxRevisions:    2,
+			MaxTotalEntries: 5,
+		})
+		if err != nil {
+			t.Fatalf("ParseXRefFile at exact aggregate budget: %v", err)
+		}
+		if len(got.Entries) != 5 {
+			t.Fatalf("merged entry count = %d, want 5 unique object numbers", len(got.Entries))
+		}
+		if entry := got.Entries[2]; entry.Kind != XRefCompressed || entry.ObjectStream != 10 {
+			t.Fatalf("hybrid compressed entry was not retained: %#v", entry)
+		}
+		if entry := got.Entries[4]; entry.Kind != XRefInUse || entry.Offset != 22 {
+			t.Fatalf("older revision entry 4 was not inherited: %#v", entry)
+		}
+		if root, ok := got.Trailer["Root"].(Reference); !ok || root.ObjectNumber != 4 {
+			t.Fatalf("inherited /Root = %#v", got.Trailer["Root"])
+		}
+	})
+
+	t.Run("aggregate unique-entry limit exceeded", func(t *testing.T) {
+		_, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{
+			MaxRevisions:    2,
+			MaxTotalEntries: 4,
+		})
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("aggregate entry budget error = %v, want ErrResourceLimit", err)
+		}
+	})
+}
+
 func TestParseXRefChainRejectsPrevCycle(t *testing.T) {
 	table := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\n"
 	data := []byte(table + "startxref\n0\n%%EOF\n")
