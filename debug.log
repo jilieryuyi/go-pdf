@@ -6,12 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6c8ea38..fcf7e9b  main       -> origin/main
-Updating 6c8ea38..fcf7e9b
+   5fb8a05..f4c49cc  main       -> origin/main
+Updating 5fb8a05..f4c49cc
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 9 ++++++++-
- internal/syntax/resolver_test.go | 3 +++
- 2 files changed, 11 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,7 +21,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.753s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
@@ -35,17 +34,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.753s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCloseReleasesRemainingLeasesAfterCallbackPanic$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.338s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCloseReleasesRemainingLeasesAfterCallbackPanic$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.479s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.081s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.519s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.538s
 
 ===== exit 0 =====
 
