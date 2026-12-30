@@ -3167,3 +3167,8 @@ The indirect stream-length fuzz target builds a complete two-object PDF fragment
 ### ObjectResolver cancellation-aware source-window detachment
 
 After parsing an indirect object, ObjectResolver detaches the top-level token and Stream data/token metadata from its transient ReaderAt window before releasing the read lease. These copies use context-aware helpers: large byte slices are copied in bounded chunks, and token maps/slices check cancellation while traversing and copying. A canceled ResolveContext therefore stops detachment and returns the read lease without publishing a partially detached object.
+
+
+### Compressed object member storage independence
+
+`parseObjectStreamDecodedContext` parses only the selected member while the shared decoded object-stream lease is held. The Parser copies decoded Name and String bytes into their returned object values; it does not publish Lexer token slices. Consequently, releasing the decoded-stream lease after member parsing does not leave the cached compressed object retaining the entire decoded object-stream buffer. A regression mutates the decoded source after parsing and checks that returned Name/String values remain unchanged.

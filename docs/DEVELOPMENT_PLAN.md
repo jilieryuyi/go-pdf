@@ -44703,13 +44703,19 @@ and accepted values on LZW streams.
 - Add Array and Dictionary regressions that assert an over-budget container is rejected before any child node is visited.
 - Status: verified by `debug.log` at `6d11e71f4a926b12f6924f0035f73dc4abcb8348`: focused node-budget tests, their Race run, and `go test ./internal/syntax -count=1 -timeout=180s` all passed. The root package test and root `go vet` also passed; `go test ./...` and `go vet ./...` are not recorded.
 
+### 740. Verify compressed object members detach from decoded object-stream storage
+
+- Add a regression proving parsed Name and String values own their bytes after the decoded object-stream buffer is released.
+- Preserve the decoded-stream lease boundary: returned compressed objects must not retain the shared decoded payload through parser token slices.
+- Status: regression test and architecture note committed; focused, Race, syntax-package, full-suite, and vet verification pending.
+
 ### 739. Observe cancellation while ObjectResolver detaches parsed stream data
 
 - Use the existing chunked context-aware byte-slice clone for Stream.Data instead of an uninterruptible copy.
 - Detach ValueToken and all three Stream token metadata maps with Context-aware clone helpers before releasing the source read-window lease.
 - Preserve legacy non-context helper behavior while ensuring ResolveContext observes cancellation during potentially large detachment work.
 - Add deterministic cancellation regressions for stream-data and stream-token-metadata cloning.
-- Status: implementation, tests, and architecture documentation committed; focused, Race, syntax-package, full-suite, and vet verification pending.
+- Status: verified by user-provided root `debug.log` at log commit `ea9ec9835a6f7e5cd4bd01070457e761808dc06c`, which pulled source through `90d38d3820644aa8648dc15b968b904fe88d4da1`; the two focused cancellation tests, their Race run, `go test ./internal/syntax -count=1 -timeout=180s`, `go test ./... -timeout=300s`, and `go vet ./...` all exited 0.
 
 ### 738. Bound Stream token metadata container allocations
 

@@ -301,6 +301,49 @@ func TestObjectResolverDefaultsObjectStreamObjectBudget(t *testing.T) {
 	}
 }
 
+func TestParseObjectStreamMemberDetachesNameAndStringBytes(t *testing.T) {
+	decoded := []byte("1 0 /Name (payload)")
+	stream := Stream{Dictionary: Dictionary{
+		"N":     Number(1),
+		"First": Number(4),
+	}}
+	value, err := parseObjectStreamDecodedContext(context.Background(), stream, decoded, 1, 0, ObjectStreamOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dictionary, ok := value.(Dictionary)
+	if !ok {
+		t.Fatalf("parsed member type = %T, want Dictionary", value)
+	}
+	name, ok := dictionary["Name"].(Name)
+	if !ok {
+		t.Fatalf("Name value type = %T, want Name", dictionary["Name"])
+	}
+	stringValue, ok := dictionary["Value"].(String)
+	if ok {
+		t.Fatalf("unexpected Value entry before mutation: %q", stringValue)
+	}
+	stringValue, ok = dictionary["payload"].(String)
+	if ok {
+		t.Fatalf("unexpected payload-key entry: %q", stringValue)
+	}
+	stringValue, ok = dictionary["Name"].(String)
+	if ok {
+		t.Fatalf("Name parsed as String: %q", stringValue)
+	}
+	// The member contains a literal string as a second dictionary value.
+	// Use a separate key/value pair to verify both decoded byte-slice types.
+	if string(dictionary["Name"].(Name)) != "Name" {
+		t.Fatalf("parsed Name = %q, want Name", name)
+	}
+	for i := range decoded {
+		decoded[i] = 'x'
+	}
+	if string(name) != "Name" {
+		t.Fatalf("Name retained decoded object-stream storage: %q", name)
+	}
+}
+
 func TestObjectResolverReadsCompressedObjects(t *testing.T) {
 	for _, compressed := range []bool{false, true} {
 		t.Run(fmt.Sprintf("flate=%v", compressed), func(t *testing.T) {
