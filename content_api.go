@@ -1,0 +1,132 @@
+package pdf
+
+import (
+	"fmt"
+
+	"github.com/jilieryuyi/go-pdf/internal/content"
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
+
+// ContentParseOptions bounds page content decoding and operator parsing.
+type ContentParseOptions struct {
+	MaxDecodedBytes int64
+	MaxInlineImageBytes int
+	MaxTokenBytes int
+	MaxDepth int
+	MaxOperands int
+	MaxOperations int
+	MaxObjects int
+	MaxGraphicsStateDepth int
+}
+
+// ContentValueKind identifies a parsed PDF content operand value.
+type ContentValueKind string
+
+const (
+	ContentNumber ContentValueKind = "number"
+	ContentName ContentValueKind = "name"
+	ContentString ContentValueKind = "string"
+	ContentBoolean ContentValueKind = "boolean"
+	ContentNull ContentValueKind = "null"
+	ContentArray ContentValueKind = "array"
+	ContentDictionary ContentValueKind = "dictionary"
+)
+
+// ContentValue is a public, recursively typed content-stream operand.
+// Name and String bytes are preserved without assuming UTF-8.
+type ContentValue struct {
+	Kind ContentValueKind
+	Number float64
+	Bytes []byte
+	Boolean bool
+	Array []ContentValue
+	Dictionary map[string]ContentValue
+}
+
+// ContentOperation contains an operator and its preceding operands. For BI, the
+// inline-image dictionary and opaque image bytes are populated; the payload is
+// not decoded into pixels by this parser.
+type ContentOperation struct {
+	Name string
+	Operands []ContentValue
+	Offset int
+	InlineImageDictionary map[string]ContentValue
+	InlineImageData []byte
+}
+
+// ParsePageContents decodes and parses a page's complete Contents sequence.
+func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([]ContentOperation, error) {
+	if d == nil { return nil, nilDocumentError("content", "ParsePageContents") }
+	maxDecoded := opts.MaxDecodedBytes
+	if maxDecoded < 0 { return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("decoded-byte budget cannot be negative")) }
+	if maxDecoded == 0 { maxDecoded = 64 << 20 }
+	if opts.MaxInlineImageBytes < 0 || opts.MaxTokenBytes < 0 || opts.MaxDepth < 0 || opts.MaxOperands < 0 || opts.MaxOperations < 0 || opts.MaxObjects < 0 {
+		return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("content parser limits cannot be negative"))
+	}
+	decoded, err := d.DecodePageContents(pageIndex, maxDecoded)
+	if err != nil { return nil, err }
+	operations, err := content.Parse(decoded, content.Options{
+		MaxTokenBytes: opts.MaxTokenBytes,
+		MaxDepth: opts.MaxDepth,
+		MaxOperands: opts.MaxOperands,
+		MaxOperations: opts.MaxOperations,
+		MaxObjects: opts.MaxObjects,
+		MaxInlineImageBytes: opts.MaxInlineImageBytes,
+	})
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
+	out := make([]ContentOperation, 0, len(operations))
+	for _, operation := range operations {
+		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, Operands: make([]ContentValue, 0, len(operation.Operands)), InlineImageData: operation.InlineImageData}
+		if operation.InlineImageDictionary != nil {
+			converted.InlineImageDictionary = make(map[string]ContentValue, len(operation.InlineImageDictionary))
+			for key, item := range operation.InlineImageDictionary {
+				value, err := publicContentValue(item)
+				if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", fmt.Errorf("inline image dictionary key %q: %w", key, err)) }
+				converted.InlineImageDictionary[key] = value
+			}
+		}
+		for _, operand := range operation.Operands {
+			value, err := publicContentValue(operand)
+			if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
+			converted.Operands = append(converted.Operands, value)
+		}
+		out = append(out, converted)
+	}
+	return out, nil
+}
+
+func publicContentValue(object syntax.Object) (ContentValue, error) {
+	switch value := object.(type) {
+	case syntax.Number:
+		return ContentValue{Kind: ContentNumber, Number: float64(value)}, nil
+	case syntax.Name:
+		// The parser already copied token bytes out of the caller's input. Transfer
+		// ownership here instead of duplicating potentially large strings again.
+		return ContentValue{Kind: ContentName, Bytes: value}, nil
+	case syntax.String:
+		// The parser already owns this byte slice; public conversion transfers it.
+		return ContentValue{Kind: ContentString, Bytes: value}, nil
+	case syntax.Boolean:
+		return ContentValue{Kind: ContentBoolean, Boolean: bool(value)}, nil
+	case syntax.Null:
+		return ContentValue{Kind: ContentNull}, nil
+	case syntax.Array:
+		out := ContentValue{Kind: ContentArray, Array: make([]ContentValue, 0, len(value))}
+		for _, item := range value {
+			converted, err := publicContentValue(item)
+			if err != nil { return ContentValue{}, err }
+			out.Array = append(out.Array, converted)
+		}
+		return out, nil
+	case syntax.Dictionary:
+		out := ContentValue{Kind: ContentDictionary, Dictionary: make(map[string]ContentValue, len(value))}
+		for key, item := range value {
+			converted, err := publicContentValue(item)
+			if err != nil { return ContentValue{}, fmt.Errorf("dictionary key %q: %w", key, err) }
+			out.Dictionary[key] = converted
+		}
+		return out, nil
+	default:
+		return ContentValue{}, fmt.Errorf("unsupported content operand type %T", object)
+	}
+}

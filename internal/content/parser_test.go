@@ -1,0 +1,305 @@
+package content
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
+
+func TestParseContentOperations(t *testing.T) {
+	operations, err := Parse([]byte("q 1 0 0 1 12 34 cm /F1 12 Tf (hello) Tj Q"), Options{})
+	if err != nil { t.Fatal(err) }
+	if len(operations) != 5 { t.Fatalf("got %d operations, want 5", len(operations)) }
+	if operations[0].Name != "q" || len(operations[0].Operands) != 0 { t.Fatalf("first operation = %#v", operations[0]) }
+	if operations[1].Name != "cm" || len(operations[1].Operands) != 6 { t.Fatalf("cm operation = %#v", operations[1]) }
+	if operations[2].Name != "Tf" || len(operations[2].Operands) != 2 { t.Fatalf("Tf operation = %#v", operations[2]) }
+	if operations[3].Name != "Tj" || len(operations[3].Operands) != 1 { t.Fatalf("Tj operation = %#v", operations[3]) }
+	if value, ok := operations[3].Operands[0].(syntax.String); !ok || string(value) != "hello" { t.Fatalf("Tj operand = %#v", operations[3].Operands[0]) }
+	if operations[4].Name != "Q" { t.Fatalf("last operation = %#v", operations[4]) }
+}
+
+func TestParseNestedContentOperands(t *testing.T) {
+	operations, err := Parse([]byte("/Tag << /MCID 7 /ActualText (sample) /Flags [true false null] >> BDC EMC"), Options{})
+	if err != nil { t.Fatal(err) }
+	if len(operations) != 2 || operations[0].Name != "BDC" { t.Fatalf("operations = %#v", operations) }
+	dict, ok := operations[0].Operands[1].(syntax.Dictionary)
+	if !ok { t.Fatalf("BDC property operand = %T", operations[0].Operands[1]) }
+	if _, ok := dict["Flags"].(syntax.Array); !ok { t.Fatalf("Flags = %T", dict["Flags"]) }
+}
+
+func TestParseRejectsDanglingOperandsAndMalformedInlineImages(t *testing.T) {
+	if _, err := Parse([]byte("1 2 3"), Options{}); err == nil { t.Fatal("expected dangling operands error") }
+	for _, input := range []string{
+		"BI /W 1 /H 1 IDx",
+		"BI /W 1 /H 1 ID",
+		"BI /W ID",
+		"BI /W 1 /W 2 ID x EI",
+	} {
+		if _, err := Parse([]byte(input), Options{}); err == nil {
+			t.Errorf("expected malformed inline image rejection for %q", input)
+		}
+	}
+}
+
+func TestParseInlineImageIDSeparatorFilterExceptions(t *testing.T) {
+	tests := []struct { name, input, wantData string; wantErr bool }{
+		{name: "abbreviated ASCIIHex", input: "BI /F /AHx ID4142> EI", wantData: "4142>"},
+		{name: "full ASCIIHex", input: "BI /Filter /ASCIIHexDecode ID4142> EI", wantData: "4142>"},
+		{name: "abbreviated ASCII85 final filter", input: "BI /F [/Fl /A85] IDz~> EI", wantData: "z~>"},
+		{name: "full ASCII85 final filter", input: "BI /Filter [/FlateDecode /ASCII85Decode] IDz~> EI", wantData: "z~>"},
+		{name: "ASCIIHex skips leading whitespace", input: "BI /F /AHx ID \r\n 4142> EI", wantData: "4142>"},
+		{name: "abbreviated key takes precedence", input: "BI /F /Fl /Filter /AHx IDx EI", wantErr: true},
+		{name: "non-final ASCII85 filter is not exception", input: "BI /F [/A85 /Fl] IDx EI", wantErr: true},
+		{name: "ordinary filter requires separator", input: "BI /F /Fl IDx EI", wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			operations, err := Parse([]byte(tc.input), Options{})
+			if tc.wantErr { if err == nil { t.Fatalf("Parse(%q) succeeded, want error", tc.input) }; return }
+			if err != nil { t.Fatalf("Parse(%q): %v", tc.input, err) }
+			if len(operations) != 1 || operations[0].Name != "BI" { t.Fatalf("operations = %#v", operations) }
+			if got := string(operations[0].InlineImageData); got != tc.wantData { t.Fatalf("inline image data = %q, want %q", got, tc.wantData) }
+		})
+	}
+}
+
+func TestParseInlineImageASCIIHexPayloadDoesNotUseTokenBudget(t *testing.T) {
+	payload := bytes.Repeat([]byte("A"), 32)
+	input := append([]byte("BI /F /AHx ID"), payload...)
+	input = append(input, []byte(" EI")...)
+	operations, err := Parse(input, Options{MaxTokenBytes: 8, MaxInlineImageBytes: 64})
+	if err != nil { t.Fatalf("Parse large ASCIIHex payload: %v", err) }
+	if len(operations) != 1 || !bytes.Equal(operations[0].InlineImageData, payload) {
+		t.Fatalf("operations = %#v; expected one inline image with %d payload bytes", operations, len(payload))
+	}
+}
+
+func TestParseInlineImagePreservesBinaryAndResumesOperators(t *testing.T) {
+	input := append([]byte("q BI /W 2 /H 1 /BPC 8 /CS /RGB ID\r\n"), []byte{0x00, 0xff, 'E', 'I', 'x', 0x80}...)
+	input = append(input, []byte("\r\nEI Q")...)
+	operations, err := Parse(input, Options{})
+	if err != nil { t.Fatal(err) }
+	if len(operations) != 3 || operations[0].Name != "q" || operations[1].Name != "BI" || operations[2].Name != "Q" {
+		t.Fatalf("operations = %#v", operations)
+	}
+	image := operations[1]
+	if image.Offset != 2 { t.Fatalf("inline image offset = %d, want 2", image.Offset) }
+	if got, want := image.InlineImageData, []byte{0x00, 0xff, 'E', 'I', 'x', 0x80}; !bytes.Equal(got, want) {
+		t.Fatalf("inline image bytes = %v, want %v", got, want)
+	}
+	if len(image.InlineImageDictionary) != 4 {
+		t.Fatalf("inline image dictionary = %#v", image.InlineImageDictionary)
+	}
+	if width, ok := image.InlineImageDictionary["W"].(syntax.Number); !ok || width != 2 {
+		t.Fatalf("inline image width = %#v", image.InlineImageDictionary["W"])
+	}
+}
+
+func TestParseInlineImageAllowsEmptyDataAndMultipleImages(t *testing.T) {
+	operations, err := Parse([]byte("BI /W 0 ID\nEI BI /W 0 ID\nEI q"), Options{})
+	if err != nil { t.Fatal(err) }
+	if len(operations) != 3 || operations[0].Name != "BI" || operations[1].Name != "BI" || operations[2].Name != "q" {
+		t.Fatalf("operations = %#v", operations)
+	}
+	if len(operations[0].InlineImageData) != 0 || len(operations[1].InlineImageData) != 0 {
+		t.Fatal("empty inline image data should be preserved as empty")
+	}
+}
+
+func TestParseInlineImageEnforcesDataBudget(t *testing.T) {
+	if _, err := Parse([]byte("BI /W 4 ID\n1234\nEI"), Options{MaxInlineImageBytes: 3}); err == nil {
+		t.Fatal("expected inline image byte budget error")
+	}
+	if _, err := Parse([]byte("BI /W 4 ID\n1234\nEI"), Options{MaxInlineImageBytes: 4}); err != nil {
+		t.Fatalf("exact inline image byte budget should be accepted: %v", err)
+	}
+}
+
+func TestParseInlineImageRejectsMissingSeparatorAndTerminator(t *testing.T) {
+	if _, err := Parse([]byte("BI /W 1 IDx"), Options{}); err == nil {
+		t.Fatal("expected ID separator or ID operator error")
+	}
+	if _, err := Parse([]byte("BI /W 1 ID\nabc"), Options{}); err == nil {
+		t.Fatal("expected missing EI terminator error")
+	}
+}
+
+func TestParseEnforcesOperationAndNestingBudgets(t *testing.T) {
+	if _, err := Parse([]byte("q Q"), Options{MaxOperations: 1}); err == nil { t.Fatal("expected operation budget error") }
+	if _, err := Parse([]byte("BI /W 0 ID\nEI Q"), Options{MaxOperations: 1}); err == nil {
+		t.Fatal("expected inline image and following operator to share operation budget")
+	}
+	if _, err := Parse([]byte("[[[1]]] Tj"), Options{MaxDepth: 1}); err == nil { t.Fatal("expected nesting budget error") }
+}
+
+func TestParseEnforcesTotalObjectBudget(t *testing.T) {
+	if _, err := Parse([]byte("[1 2 3] Tj"), Options{MaxObjects: 3}); err == nil {
+		t.Fatal("expected total content object budget error")
+	}
+}
+
+func TestParseCountsDictionaryKeysAgainstTotalObjectBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		maxObjects int
+	}{
+		{name: "nested dictionary", input: "<< /A 1 >> DP", maxObjects: 2},
+		{name: "inline image dictionary", input: "BI /W 1 ID\nEI", maxObjects: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := Parse([]byte(tc.input), Options{MaxObjects: tc.maxObjects}); err == nil {
+				t.Fatalf("Parse(%q) succeeded with MaxObjects=%d; dictionary key must consume the object budget", tc.input, tc.maxObjects)
+			}
+		})
+	}
+}
+
+func TestParseAcceptsDictionaryAtExactTotalObjectBudget(t *testing.T) {
+	operations, err := Parse([]byte("<< /A 1 >> DP"), Options{MaxObjects: 3})
+	if err != nil {
+		t.Fatalf("Parse at exact dictionary object budget: %v", err)
+	}
+	if len(operations) != 1 || operations[0].Name != "DP" {
+		t.Fatalf("operations = %#v", operations)
+	}
+	inline, err := Parse([]byte("BI /W 1 ID\nEI"), Options{MaxObjects: 3})
+	if err != nil {
+		t.Fatalf("inline image at exact object budget: %v", err)
+	}
+	if len(inline) != 1 || inline[0].Name != "BI" {
+		t.Fatalf("inline image operations = %#v", inline)
+	}
+}
+
+func TestParserTransfersOwnedDecodedTokenBytes(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		wantKind syntax.TokenKind
+		want string
+	}{
+		{name: "name", input: "/A#20B", wantKind: syntax.TokenName, want: "A B"},
+		{name: "literal string", input: "(hello\\nworld)", wantKind: syntax.TokenLiteralString, want: "hello\nworld"},
+		{name: "hex string", input: "<414243>", wantKind: syntax.TokenHexString, want: "ABC"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lexer := syntax.NewLexer([]byte(tc.input), syntax.LexerOptions{})
+			token, err := lexer.Next()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if token.Kind != tc.wantKind {
+				t.Fatalf("token kind = %v, want %v", token.Kind, tc.wantKind)
+			}
+			parser := parser{lexer: lexer, opts: Options{MaxObjects: 10}}
+			value, err := parser.value(token, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []byte
+			switch v := value.(type) {
+			case syntax.Name:
+				got = []byte(v)
+			case syntax.String:
+				got = []byte(v)
+			default:
+				t.Fatalf("value type = %T", value)
+			}
+			if string(got) != tc.want {
+				t.Fatalf("value = %q, want %q", got, tc.want)
+			}
+			if len(got) == 0 || &got[0] != &token.Bytes[0] {
+				t.Fatal("content object should reuse the lexer-owned decoded byte buffer")
+			}
+		})
+	}
+}
+
+func TestParseTransfersOperandSlicesWithoutAliasingOperations(t *testing.T) {
+	operations, err := Parse([]byte("/First 1 op /Second 2 op q"), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(operations) != 3 {
+		t.Fatalf("got %d operations, want 3", len(operations))
+	}
+	first, second := operations[0].Operands, operations[1].Operands
+	if len(first) != 2 || len(second) != 2 {
+		t.Fatalf("operand lengths = %d and %d, want 2 each", len(first), len(second))
+	}
+	firstName, ok := first[0].(syntax.Name)
+	if !ok || string(firstName) != "First" {
+		t.Fatalf("first operation name operand = %#v", first[0])
+	}
+	secondName, ok := second[0].(syntax.Name)
+	if !ok || string(secondName) != "Second" {
+		t.Fatalf("second operation name operand = %#v", second[0])
+	}
+	if &first[0] == &second[0] {
+		t.Fatal("completed operations must not share the mutable operand-slice backing array")
+	}
+	if operations[2].Operands != nil {
+		t.Fatalf("operand-free operation operands = %#v, want nil", operations[2].Operands)
+	}
+}
+
+func TestParseEnforcesOperandLimitBeforeConstructingNextOperand(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+	}{
+		{name: "number", input: "1 2 Tj"},
+		{name: "boolean", input: "true false Tj"},
+		{name: "null", input: "null null Tj"},
+		{name: "operand after nested array", input: "[1] 2 Tj"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Parse([]byte(tc.input), Options{MaxOperands: 1, MaxObjects: 100})
+			if err == nil {
+				t.Fatalf("Parse(%q) succeeded beyond MaxOperands=1", tc.input)
+			}
+			if !strings.Contains(err.Error(), "content operand limit") {
+				t.Fatalf("error = %v, want content operand limit to be checked before object construction", err)
+			}
+		})
+	}
+}
+
+func TestParseChecksNestedContainerLimitsBeforeChargingNextObject(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		maxObjects int
+		wantError string
+	}{
+		{name: "array element", input: "[1 2] Tj", maxObjects: 2, wantError: "content array element limit"},
+		{name: "dictionary entry", input: "<< /A 1 /B 2 >> DP", maxObjects: 3, wantError: "content dictionary entry limit"},
+		{name: "inline image dictionary entry", input: "BI /W 1 /H 1 ID\\nEI", maxObjects: 3, wantError: "inline image dictionary entry limit"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Parse([]byte(tc.input), Options{MaxOperands: 1, MaxObjects: tc.maxObjects})
+			if err == nil {
+				t.Fatalf("Parse(%q) succeeded beyond MaxOperands=1", tc.input)
+			}
+			if !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("error = %v, want %q before object-budget exhaustion", err, tc.wantError)
+			}
+		})
+	}
+}
+
+func TestParseNestedArrayOperandLimitPrecedesNextObjectCharge(t *testing.T) {
+	// The array itself and its first element consume two objects. The second
+	// element must be rejected by the per-array MaxOperands bound before it
+	// attempts to consume a third object.
+	_, err := Parse([]byte("[1 2] Tj"), Options{MaxOperands: 1, MaxObjects: 2})
+	if err == nil {
+		t.Fatal("expected nested array element limit error")
+	}
+	if !strings.Contains(err.Error(), "content array element limit") {
+		t.Fatalf("error = %v, want content array element limit before MaxObjects exhaustion", err)
+	}
+}

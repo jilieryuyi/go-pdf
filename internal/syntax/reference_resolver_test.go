@@ -1,0 +1,312 @@
+package syntax
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+)
+
+func resolverForObjects(t *testing.T, objects ...string) *ObjectResolver {
+	t.Helper()
+	var data []byte
+	entries := make(map[uint32]XRefEntry, len(objects))
+	for i, source := range objects {
+		number := uint32(i + 1)
+		offset := len(data)
+		data = append(data, source...)
+		// PDF tokens must remain delimited when independently-authored object
+		// fixtures are concatenated into one ReaderAt source.
+		data = append(data, []byte{0x0A}...)
+		entries[number] = XRefEntry{Kind: XRefInUse, Offset: uint64(offset)}
+	}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: entries}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resolver
+}
+
+func TestReferenceResolverExpandsNestedAndRepeatedReferences(t *testing.T) {
+	objects := resolverForObjects(t,
+		"1 0 obj [2 0 R 2 0 R] endobj",
+		"2 0 obj << /Value (ok) >> endobj",
+	)
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	array, ok := got.(Array)
+	if !ok || len(array) != 2 {
+		t.Fatalf("resolved root = %#v", got)
+	}
+	for i, item := range array {
+		dict, ok := item.(Dictionary)
+		if !ok || string(dict["Value"].(String)) != "ok" {
+			t.Fatalf("array item %d = %#v", i, item)
+		}
+	}
+	if objects.CachedObjects() != 2 {
+		t.Fatalf("cached objects = %d, want 2", objects.CachedObjects())
+	}
+}
+
+func TestReferenceResolverCopiesStreamData(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj << /Length 3 >> stream\nabc\nendstream endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, ok := got.(Stream)
+	if !ok {
+		t.Fatalf("resolved object has type %T, want syntax.Stream", got)
+	}
+	if string(stream.Data) != "abc" {
+		t.Fatalf("resolved stream data = %q, want %q", stream.Data, "abc")
+	}
+
+	// Mutating the expanded result must not mutate ObjectResolver's cache.
+	stream.Data[0] = 'X'
+	cached, err := objects.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cachedStream, ok := cached.Value.(Stream)
+	if !ok {
+		t.Fatalf("cached object has type %T, want syntax.Stream", cached.Value)
+	}
+	if string(cachedStream.Data) != "abc" {
+		t.Fatalf("cached stream data changed to %q after mutating resolved copy", cachedStream.Data)
+	}
+}
+
+func TestReferenceResolverEnforcesAggregateCopyBudget(t *testing.T) {
+	objects := resolverForObjects(t,
+		"1 0 obj << /Length 4 >> stream\nabcd\nendstream endobj",
+		"2 0 obj (efgh) endobj",
+	)
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 7})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolver.ResolveObject(Array{
+		Reference{ObjectNumber: 1},
+		Reference{ObjectNumber: 2},
+	})
+	if err == nil || !strings.Contains(err.Error(), "copied byte budget exceeded") {
+		t.Fatalf("copy budget error = %v, want copied byte budget exceeded", err)
+	}
+}
+
+func TestReferenceResolverResolveObjectContextCancellation(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj (value) endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := resolver.ResolveObjectContext(ctx, Reference{ObjectNumber: 1}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled resolution error = %v, want context.Canceled", err)
+	}
+	if objects.CachedObjects() != 0 {
+		t.Fatalf("canceled before traversal but cached %d objects", objects.CachedObjects())
+	}
+	if _, err := resolver.ResolveObjectContext(nil, Null{}); err == nil || !strings.Contains(err.Error(), "nil context") {
+		t.Fatalf("nil context error = %v", err)
+	}
+}
+
+func TestReferenceResolverPropagatesContextCancellation(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reader := &blockingReaderAt{started: make(chan struct{}, 1), release: make(chan struct{}), data: data}
+	objects, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, err := resolver.ResolveObjectContext(ctx, Reference{ObjectNumber: 1})
+		done <- err
+	}()
+	<-reader.started
+	cancel()
+	close(reader.release)
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("reference expansion error = %v, want context.Canceled", err)
+	}
+	if objects.CachedObjects() != 0 {
+		t.Fatalf("canceled reference expansion cached %d objects", objects.CachedObjects())
+	}
+}
+
+func TestReferenceResolverEnforcesNodeBudget(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj [1 2 3 4] endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxNodes: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err == nil || !strings.Contains(err.Error(), "object graph node count exceeds limit") {
+		t.Fatalf("node budget error = %v, want node count limit", err)
+	}
+}
+
+func TestReferenceResolverDetectsCycles(t *testing.T) {
+	objects := resolverForObjects(t,
+		"1 0 obj 2 0 R endobj",
+		"2 0 obj 1 0 R endobj",
+	)
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err == nil || !strings.Contains(err.Error(), "cyclic indirect reference") {
+		t.Fatalf("cycle error = %v", err)
+	}
+}
+
+func TestReferenceResolverEnforcesDepthAndObjectBudgets(t *testing.T) {
+	objects := resolverForObjects(t,
+		"1 0 obj 2 0 R endobj",
+		"2 0 obj 3 0 R endobj",
+		"3 0 obj (done) endobj",
+	)
+	depthLimited, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxDepth: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := depthLimited.ResolveObject(Reference{ObjectNumber: 1}); err == nil || !strings.Contains(err.Error(), "depth exceeds limit") {
+		t.Fatalf("depth error = %v", err)
+	}
+	objectLimited, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxObjects: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := objectLimited.ResolveObject(Reference{ObjectNumber: 1}); err == nil || !strings.Contains(err.Error(), "reference count exceeds limit") {
+		t.Fatalf("object budget error = %v", err)
+	}
+}
+
+func TestReferenceResolverBoundsDirectContainerNesting(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxDepth: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cyclicArray := make(Array, 1)
+	cyclicArray[0] = cyclicArray
+	if _, err := resolver.ResolveObject(cyclicArray); err == nil || !strings.Contains(err.Error(), "object graph depth exceeds limit") {
+		t.Fatalf("cyclic array error = %v, want object graph depth limit", err)
+	}
+
+	cyclicDictionary := make(Dictionary)
+	cyclicDictionary["Self"] = cyclicDictionary
+	if _, err := resolver.ResolveObject(cyclicDictionary); err == nil || !strings.Contains(err.Error(), "object graph depth exceeds limit") {
+		t.Fatalf("cyclic dictionary error = %v, want object graph depth limit", err)
+	}
+}
+
+func TestReferenceResolverRejectsNilResolverAndNilObject(t *testing.T) {
+	if _, err := NewReferenceResolver(nil, ReferenceResolverOptions{}); err == nil {
+		t.Fatal("expected nil resolver error")
+	}
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.ResolveObject(nil); err == nil {
+		t.Fatal("expected nil object error")
+	}
+	_ = fmt.Sprint(objects)
+}
+
+func TestReferenceResolverPreservesStreamIntegerTokenMetadata(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj << /Length 3 /Values [1 2] /Filter /FlateDecode /DecodeParms << /Predictor 1.00000000000000001 >> >> stream\nabc\nendstream endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, ok := got.(Stream)
+	if !ok {
+		t.Fatalf("resolved object has type %T, want syntax.Stream", got)
+	}
+	if stream.IntegerTokens == nil || stream.ArrayIntegerTokens == nil || stream.NestedIntegerTokens == nil {
+		t.Fatalf("resolved stream lost lexical metadata: integer=%v array=%v nested=%v", stream.IntegerTokens, stream.ArrayIntegerTokens, stream.NestedIntegerTokens)
+	}
+	if _, err := decodeObjectStreamDataContext(context.Background(), stream, 1024); err == nil || !strings.Contains(err.Error(), "Predictor must be the exact integer 1") {
+		t.Fatalf("decode copied stream error = %v, want exact Predictor integer rejection", err)
+	}
+
+	cached, err := objects.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cachedStream := cached.Value.(Stream)
+	copiedPredictor := stream.NestedIntegerTokens["DecodeParms.Predictor"]
+	copiedPredictor.Raw[0] = '9'
+	stream.NestedIntegerTokens["DecodeParms.Predictor"] = copiedPredictor
+	copiedLength := stream.IntegerTokens["Length"]
+	copiedLength.Raw[0] = '9'
+	stream.IntegerTokens["Length"] = copiedLength
+	copiedValues := stream.ArrayIntegerTokens["Values"]
+	copiedValues[0].Raw[0] = '9'
+	stream.ArrayIntegerTokens["Values"] = copiedValues
+
+	if string(cachedStream.NestedIntegerTokens["DecodeParms.Predictor"].Raw) != "1.00000000000000001" {
+		t.Fatal("mutating copied nested token changed cached stream metadata")
+	}
+	if string(cachedStream.IntegerTokens["Length"].Raw) != "3" {
+		t.Fatal("mutating copied top-level token changed cached stream metadata")
+	}
+	if string(cachedStream.ArrayIntegerTokens["Values"][0].Raw) != "1" {
+		t.Fatal("mutating copied array token changed cached stream metadata")
+	}
+}
+
+func TestReferenceResolverCountsStreamTokenMetadataCopyBudget(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj << /Length 3 >> stream\nabc\nendstream endobj")
+	limited, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := limited.ResolveObject(Reference{ObjectNumber: 1}); err == nil || !strings.Contains(err.Error(), "copied byte budget exceeded") {
+		t.Fatalf("stream metadata copy budget error = %v, want copied byte budget exceeded", err)
+	}
+
+	allowed, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := allowed.ResolveObject(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("stream copy at exact data-plus-token budget failed: %v", err)
+	}
+}

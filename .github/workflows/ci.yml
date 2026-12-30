@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Validate the Go 1.26 baseline on Linux and the primary Windows developer platform.
+        os: [ubuntu-latest, windows-latest]
+        go: ['1.26.x']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Workspace preflight
+        shell: bash
+        run: |
+          printf 'Initial PWD=%s\n' "$PWD"
+          printf 'GITHUB_WORKSPACE=%s\n' "${GITHUB_WORKSPACE:-<unset>}"
+          if [[ ! -d . ]]; then
+            printf 'ERROR: runner current directory is not accessible: %s\n' "$PWD"
+            exit 1
+          fi
+          if [[ ! -f go.mod ]]; then
+            printf 'ERROR: go.mod is missing from runner current directory: %s\n' "$PWD"
+            ls -la .
+            exit 1
+          fi
+          printf 'Repository root: '
+          git rev-parse --show-toplevel
+          printf 'Tracked Go files: '
+          git ls-files -- '*.go' | wc -l
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Format Go sources before validation
+        shell: bash
+        run: |
+          while IFS= read -r -d '' file; do
+            gofmt -w "$file"
+          done < <(git ls-files -z -- '*.go')
+      - name: Go tests
+        shell: bash
+        run: |
+          go test ./...
+      - name: Go race tests (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          go test -race ./... -timeout=60s
+      - name: Fuzz stroke dash segmentation (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          go test ./display -run=^$ -fuzz=FuzzStrokeDashContoursProducesFiniteBoundedRuns -fuzztime=10s
+      - name: Go vet
+        shell: bash
+        run: |
+          go vet ./...

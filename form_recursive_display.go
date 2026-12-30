@@ -1,0 +1,595 @@
+package pdf
+
+import (
+	"context"
+	"fmt"
+	"sort"
+
+	"github.com/jilieryuyi/go-pdf/display"
+	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/internal/syntax"
+)
+
+func (f *FormXObject) tracePathsWithClips(callerCTM geometry.Matrix, inherited []PathClipRegion, maxGraphicsStateDepth int) ([]PathPaint, error) {
+	if f == nil {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil Form XObject"))
+	}
+	if !finiteFormMatrix(callerCTM) || !finiteFormMatrix(f.Matrix) {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("caller and Form matrices must be finite"))
+	}
+	if !finiteRect(f.BBox) {
+		return nil, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("Form BBox must be finite and ordered"))
+	}
+	if maxGraphicsStateDepth < 0 {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("graphics-state depth cannot be negative"))
+	}
+	initialCTM := callerCTM.Mul(f.Matrix)
+	if !finiteFormMatrix(initialCTM) {
+		return nil, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("caller and Form matrix composition overflows"))
+	}
+	bboxClip, err := formBBoxPathClip(f, callerCTM)
+	if err != nil {
+		return nil, err
+	}
+	// Validate inherited geometry before the interpreter clones its baseline
+	// graphics state. Combining descriptors here avoids a second deep copy;
+	// tracePathOperationsWithState takes the single owned copy it needs.
+	clips := pathClipRegionReferencesWith(inherited, bboxClip)
+	initialSegments, fits := pathClipRegionSegmentCount(clips)
+	if !fits || initialSegments > pathClipTrackerGeometryBudget {
+		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("initial clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget))
+	}
+	return tracePathOperationsWithState(f.Operations, maxGraphicsStateDepth, initialCTM, clips)
+}
+
+// formBBoxPathClip returns the invocation-time Form /BBox as a page-user-space
+// clipping region. The caller transform and Form matrix are composed once.
+func formBBoxPathClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion, error) {
+	if form == nil || !finiteFormMatrix(caller) || !finiteFormMatrix(form.Matrix) || !finiteRect(form.BBox) {
+		return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("invalid Form BBox clip"))
+	}
+	transform := caller.Mul(form.Matrix)
+	if !finiteFormMatrix(transform) {
+		return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("Form BBox clip transform overflows"))
+	}
+	points := []geometry.Point{
+		transform.Transform(form.BBox.Min),
+		transform.Transform(geometry.Point{X: form.BBox.Max.X, Y: form.BBox.Min.Y}),
+		transform.Transform(form.BBox.Max),
+		transform.Transform(geometry.Point{X: form.BBox.Min.X, Y: form.BBox.Max.Y}),
+	}
+	segments := []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{points[0]}}}
+	for _, point := range points[1:] {
+		segments = append(segments, PathSegment{Kind: PathLine, Points: [3]geometry.Point{point}})
+	}
+	segments = append(segments, PathSegment{Kind: PathClose})
+	for _, point := range points {
+		if !finitePoint(point) {
+			return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("transformed Form BBox is non-finite"))
+		}
+	}
+	return PathClipRegion{Segments: segments}, nil
+}
+
+// pathClipStateTracker incrementally replays one Form's graphics-state and
+// clipping events. Callers visit Do operators in content order, so each
+// operation and paint event is consumed at most once per Form.
+const pathClipTrackerGeometryBudget = 1 << 16
+
+type pathClipStateTracker struct {
+	operations []ContentOperation
+	paints []PathPaint
+	operationIndex int
+	paintIndex int
+	maxDepth int
+	active []PathClipRegion
+	stack [][]PathClipRegion
+	retainedSegments int
+	snapshotSegments int
+	snapshotCharges map[*PathClipRegion]int
+	lastOffset int
+	hasOffset bool
+}
+
+// pathClipRegionReferencesWith combines clip-region descriptors without
+// cloning their segment buffers. The tracker validates the aggregate geometry
+// budget before it makes its one owned deep copy.
+func pathClipRegionReferencesWith(regions []PathClipRegion, extra PathClipRegion) []PathClipRegion {
+	combined := make([]PathClipRegion, 0, len(regions)+1)
+	combined = append(combined, regions...)
+	return append(combined, extra)
+}
+
+func pathClipRegionSegmentCount(regions []PathClipRegion) (int, bool) {
+	total := 0
+	for _, region := range regions {
+		if len(region.Segments) > pathClipTrackerGeometryBudget-total {
+			return 0, false
+		}
+		total += len(region.Segments)
+	}
+	return total, true
+}
+
+// pathClipTrackerGeometryFits checks the peak live geometry charge without
+// overflowing: active source geometry, retained q/Q snapshots, previously
+// returned snapshots, and the allocation about to be cloned must all fit.
+func pathClipTrackerGeometryFits(active, retained, snapshots, additional int) bool {
+	if active < 0 || retained < 0 || snapshots < 0 || additional < 0 {
+		return false
+	}
+	used := active
+	if retained > pathClipTrackerGeometryBudget-used {
+		return false
+	}
+	used += retained
+	if snapshots > pathClipTrackerGeometryBudget-used {
+		return false
+	}
+	used += snapshots
+	return additional <= pathClipTrackerGeometryBudget-used
+}
+
+// displayListFromPathsWithinGeometryBudget converts paths one at a time so
+// a Form with many individually-small paths cannot allocate an unbounded
+// temporary DisplayList before the recursive aggregate budget is checked.
+func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int) (*display.List, int, error) {
+	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageFormPathDisplayList"); err != nil {
+		return nil, 0, err
+	}
+	if aggregateLimit < 0 {
+		return nil, 0, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("aggregate geometry limit cannot be negative"))
+	}
+	perPathLimit := maxSegmentsPerPath
+	if perPathLimit == 0 {
+		perPathLimit = 1 << 16
+	}
+	list := &display.List{}
+	used := 0
+	for index, path := range paths {
+		// This recursive emitter retains only painted commands. Clip-only
+		// paths remain in the tracker state, not in the DisplayList.
+		if !path.Fill && !path.Stroke {
+			continue
+		}
+		remaining := aggregateLimit - used
+		if remaining <= 0 {
+			return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
+		}
+		limit := perPathLimit
+		if remaining < limit {
+			limit = remaining
+		}
+		converted, err := displayListFromPaths([]PathPaint{path}, tolerance, limit)
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, command := range converted.Commands {
+			segments := formDisplayCommandSegmentCount(&command)
+			if !formDisplayGeometryBudgetFits(used, segments, aggregateLimit) {
+				return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
+			}
+			used += segments
+			list.Append(command)
+		}
+	}
+	return list, used, nil
+}
+
+func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion) (*pathClipStateTracker, error) {
+	if maxDepth == 0 {
+		maxDepth = 256
+	}
+	if maxDepth < 0 {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("graphics-state depth cannot be negative"))
+	}
+	initialSegments, fits := pathClipRegionSegmentCount(initial)
+	if !fits || initialSegments > pathClipTrackerGeometryBudget {
+		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("initial clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget))
+	}
+	return &pathClipStateTracker{
+		operations: operations,
+		paints: paints,
+		maxDepth: maxDepth,
+		active: cloneClipRegions(initial),
+		stack: make([][]PathClipRegion, 0),
+	}, nil
+}
+
+// SnapshotAt returns the clipping state immediately before the operator at
+// offset. Offsets must be nondecreasing; the returned snapshot owns its data.
+func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, error) {
+	if tracker == nil {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil clipping-state tracker"))
+	}
+	if tracker.hasOffset && offset < tracker.lastOffset {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("clipping-state offsets must be nondecreasing"))
+	}
+	for tracker.operationIndex < len(tracker.operations) {
+		operation := tracker.operations[tracker.operationIndex]
+		if operation.Offset >= offset {
+			break
+		}
+		// A completed clipping path whose paint operator precedes this
+		// graphics-state operator must become active before q saves the
+		// current state (or Q restores it). Equal offsets are handled below,
+		// after the operator, preserving the existing operator-boundary rule.
+		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset < operation.Offset {
+			paint := tracker.paints[tracker.paintIndex]
+			if paint.Clip {
+				activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+				if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, len(paint.Segments)) {
+					return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, paint.Offset))
+				}
+				tracker.active = append(tracker.active, PathClipRegion{
+					Segments: append([]PathSegment(nil), paint.Segments...),
+					EvenOdd: paint.ClipEvenOdd,
+				})
+			}
+			tracker.paintIndex++
+		}
+		switch operation.Name {
+		case "q":
+			if len(tracker.stack) >= tracker.maxDepth {
+				return nil, pathError(operation, fmt.Sprintf("graphics-state stack exceeds limit %d", tracker.maxDepth))
+			}
+			activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+			if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, activeSegments) {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("saved clipping snapshots exceed segment budget %d at byte %d", pathClipTrackerGeometryBudget, operation.Offset))
+			}
+			tracker.stack = append(tracker.stack, cloneClipRegions(tracker.active))
+			tracker.retainedSegments += activeSegments
+		case "Q":
+			if len(tracker.stack) == 0 {
+				return nil, pathError(operation, "graphics-state stack underflow")
+			}
+			// Q transfers the saved snapshot back to active state. The saved
+			// copy stops being a retained snapshot, while the previous active
+			// geometry is discarded; only other outstanding q snapshots remain
+			// charged after this transfer.
+			savedIndex := len(tracker.stack) - 1
+			saved := tracker.stack[savedIndex]
+			savedSegments, fits := pathClipRegionSegmentCount(saved)
+			if !fits || savedSegments > tracker.retainedSegments {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("saved clipping geometry accounting is inconsistent at byte %d", operation.Offset))
+			}
+			tracker.retainedSegments -= savedSegments
+			tracker.stack[savedIndex] = nil
+			tracker.stack = tracker.stack[:savedIndex]
+			tracker.active = saved
+		}
+		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset <= operation.Offset {
+			paint := tracker.paints[tracker.paintIndex]
+			if paint.Offset == operation.Offset && paint.Clip {
+				activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+				if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, len(paint.Segments)) {
+					return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, operation.Offset))
+				}
+				tracker.active = append(tracker.active, PathClipRegion{
+					Segments: append([]PathSegment(nil), paint.Segments...),
+					EvenOdd: paint.ClipEvenOdd,
+				})
+			}
+			tracker.paintIndex++
+		}
+		tracker.operationIndex++
+	}
+	// A clip paint may occur after the last graphics-state operator before
+	// the requested snapshot offset. Consume those paints too; otherwise a
+	// snapshot between operators would omit already-completed clipping paths.
+	for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset < offset {
+		paint := tracker.paints[tracker.paintIndex]
+		if paint.Clip {
+			activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+			if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, len(paint.Segments)) {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, paint.Offset))
+			}
+			tracker.active = append(tracker.active, PathClipRegion{
+				Segments: append([]PathSegment(nil), paint.Segments...),
+				EvenOdd: paint.ClipEvenOdd,
+			})
+		}
+		tracker.paintIndex++
+	}
+	activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+	if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, activeSegments) {
+		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("outstanding clipping snapshots exceed segment budget %d at byte %d (active=%d retained=%d snapshots=%d)", pathClipTrackerGeometryBudget, offset, activeSegments, tracker.retainedSegments, tracker.snapshotSegments))
+	}
+	snapshot := cloneClipRegions(tracker.active)
+	if activeSegments > 0 {
+		if tracker.snapshotCharges == nil {
+			tracker.snapshotCharges = make(map[*PathClipRegion]int)
+		}
+		tracker.snapshotCharges[&snapshot[0]] = activeSegments
+	}
+	tracker.snapshotSegments += activeSegments
+	tracker.lastOffset = offset
+	tracker.hasOffset = true
+	return snapshot, nil
+}
+
+// ReleaseSnapshot releases the tracker's accounting for a snapshot returned by
+// SnapshotAt. Call it when the caller and any child traversal no longer retain
+// that snapshot. The snapshot itself remains caller-owned and is not mutated.
+func (tracker *pathClipStateTracker) ReleaseSnapshot(snapshot []PathClipRegion) {
+	if tracker == nil || len(snapshot) == 0 || tracker.snapshotCharges == nil {
+		return
+	}
+	key := &snapshot[0]
+	segments, ok := tracker.snapshotCharges[key]
+	if !ok {
+		return
+	}
+	delete(tracker.snapshotCharges, key)
+	tracker.snapshotSegments -= segments
+	if tracker.snapshotSegments < 0 {
+		tracker.snapshotSegments = 0
+	}
+}
+
+// pathClipStateAtOffset replays q/Q and completed clipping paths up to (but
+// excluding) the supplied operator offset. It remains the one-shot helper for
+// callers that do not need multiple snapshots from the same Form.
+func pathClipStateAtOffset(operations []ContentOperation, paints []PathPaint, offset, maxDepth int, initial []PathClipRegion) ([]PathClipRegion, error) {
+	tracker, err := newPathClipStateTracker(operations, paints, maxDepth, initial)
+	if err != nil {
+		return nil, err
+	}
+	return tracker.SnapshotAt(offset)
+}
+
+// displayClipRegionsFromPathClips flattens inherited PDF clip paths for image
+// commands under one aggregate segment budget.
+func displayClipRegionsFromPathClips(regions []PathClipRegion, tolerance float64, maxSegments int) ([]display.ClipRegion, error) {
+	if maxSegments <= 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("clip segment limit must be positive")) }
+	out := make([]display.ClipRegion, 0, len(regions))
+	used := 0
+	for i, region := range regions {
+		remaining := maxSegments - used
+		if remaining <= 0 { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clips exceed segment limit %d", maxSegments)) }
+		flat, err := (PathPaint{Segments: region.Segments, Fill: true}).Flatten(tolerance, remaining)
+		if err != nil {
+			kind := ErrInvalidInput
+			if IsCode(err, ErrResourceLimit) { kind = ErrResourceLimit }
+			return nil, wrapError(kind, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d: %w", i, err))
+		}
+		count := flattenedSegmentCount(flat)
+		if count > remaining { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d exceeds remaining segment limit %d", i, remaining)) }
+		used += count
+		contours := make([]display.Contour, 0, len(flat.Contours))
+		for _, contour := range flat.Contours {
+			points := append([]geometry.Point(nil), contour.Points...)
+			for _, point := range points { if !finitePoint(point) { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d contains a non-finite point", i)) } }
+			contours = append(contours, display.Contour{Points: points, Closed: true})
+		}
+		out = append(out, display.ClipRegion{Contours: contours, EvenOdd: region.EvenOdd})
+	}
+	return out, nil
+}
+
+// BuildPageFormPathDisplayListContext recursively emits vector paths from
+// page-invoked Form XObjects and nested child Forms, preserving Do/path order.
+// It deliberately omits Image XObjects and text. ContentOffset values remain
+// local to their source stream; list order is the authoritative paint order.
+func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("nil context"))
+	}
+	if d == nil {
+		return nil, nilDocumentError("display", "BuildPageFormPathDisplayList")
+	}
+	if maxDepth < 0 || maxObjects < 0 {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree limits cannot be negative"))
+	}
+	if maxDepth == 0 { maxDepth = 32 }
+	if maxObjects == 0 { maxObjects = 10000 }
+	roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts)
+	if err != nil { return nil, err }
+	releaseTask, err := d.budget.AcquireTask(ctx)
+	if err != nil { return nil, err }
+	defer releaseTask()
+
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.closed {
+		return nil, &Error{Code: ErrClosed, Stage: "display", Op: "BuildPageFormPathDisplayList", Offset: -1, Object: -1, Page: pageIndex}
+	}
+	if d.pdfState == nil {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("document was opened without OpenPDF"))
+	}
+	if pageIndex < 0 || pageIndex >= len(d.pdfState.pageResources) {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("page index %d out of range", pageIndex))
+	}
+	maxDecoded := opts.MaxDecodedBytes
+	if maxDecoded < 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("decoded-byte budget cannot be negative")) }
+	if maxDecoded == 0 { maxDecoded = 64 << 20 }
+	usedDecoded, objectCount := int64(0), 0
+	visited := make(map[syntax.Reference]bool)
+	out := &display.List{}
+	// All recursively expanded Form paths share one retained-geometry ceiling;
+	// a per-path flatten limit alone would let sibling Forms multiply memory.
+	geometryLimit := effectiveCombinedDisplayListSegmentBudget(maxSegmentsPerPath)
+	usedGeometrySegments := 0
+
+	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []PathClipRegion, int, int, []int) error
+	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []PathClipRegion, depth, rootOffset int, orderPrefix []int) error {
+		if err := ctx.Err(); err != nil { return err }
+		if depth > maxDepth { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form depth exceeds limit %d", maxDepth)) }
+		if visited[ref] { return wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", ref.ObjectNumber, ref.Generation)) }
+		visited[ref] = true
+		defer delete(visited, ref)
+		objectCount++
+		if objectCount > maxObjects { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects)) }
+		usedDecoded, err = consumeFormDecodedByteBudget(usedDecoded, int64(form.DecodedBytes), maxDecoded, "BuildPageFormPathDisplayList")
+		if err != nil { return err }
+
+		paths, err := form.tracePathsWithClips(caller, inherited, opts.MaxGraphicsStateDepth)
+		if err != nil { return err }
+		formBBox, err := formBBoxPathClip(form, caller)
+		if err != nil { return err }
+		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
+		clipTracker, err := newPathClipStateTracker(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips)
+		if err != nil { return err }
+		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudget(paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments)
+		if err != nil { return err }
+		// Reserve this Form's complete local output before descending into child
+		// Forms; those child commands coexist with these retained parent paths.
+		usedGeometrySegments += localGeometrySegments
+		invocations, err := form.TraceInvocations(caller, opts.MaxGraphicsStateDepth)
+		if err != nil { return err }
+
+		type event struct { offset int; command *display.Command; invocation *FormXObjectInvocation }
+		events := make([]event, 0, local.Len()+len(invocations))
+		for i := range local.Commands { events = append(events, event{offset: local.Commands[i].ContentOffset, command: &local.Commands[i]}) }
+		for i := range invocations { events = append(events, event{offset: invocations[i].Offset, invocation: &invocations[i]}) }
+		sort.SliceStable(events, func(i,j int) bool { return events[i].offset < events[j].offset })
+		for _, item := range events {
+			if err := ctx.Err(); err != nil { return err }
+			if item.command != nil {
+				// Keep the recursive emitter defensive: clipping-only paths
+				// establish state for later Do operators but are never paints.
+				// The generic path-to-display converter applies the same rule;
+				// enforcing it here prevents non-painting commands from entering
+				// the merged Form PaintOrder stream.
+				if item.command.Path != nil && !item.command.Path.Fill && !item.command.Path.Stroke {
+					continue
+				}
+				command := *item.command
+				// Keep the page invocation offset for page-level graphics-state
+				// replay and store the complete Form-local ancestry separately.
+				command.ContentOffset = rootOffset
+				command.PaintOrder = appendPaintOrder(orderPrefix, item.offset)
+				command.PreserveActiveClips = true
+				// List.Append transfers the command's slice ownership by value.
+				// Clear the temporary local slot immediately so the local list does
+				// not keep a second reference to the same flattened geometry.
+				out.Append(command)
+				*item.command = display.Command{}
+				continue
+			}
+			childRef, err := resolveFormXObjectReference(d.pdfState.objects, form.resources, item.invocation.ResourceName)
+			if err != nil { return err }
+			indirect, err := d.pdfState.objects.ResolveContext(ctx, childRef)
+			if err != nil { return classifyOpenPDFParseError("form-object", "BuildPageFormPathDisplayList", err) }
+			stream, ok := indirect.Value.(syntax.Stream)
+			if !ok { return wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s is not a stream", item.invocation.ResourceName)) }
+			subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
+			if !ok { return wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s has no valid subtype", item.invocation.ResourceName)) }
+			if string(subtype) != "Form" { continue }
+			if depth >= maxDepth { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form nesting exceeds limit %d", maxDepth)) }
+			if visited[childRef] { return wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", childRef.ObjectNumber, childRef.Generation)) }
+			if objectCount >= maxObjects { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects)) }
+			remaining := maxDecoded-usedDecoded
+			if remaining <= 0 { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded)) }
+			childOpts := opts
+			childOpts.MaxDecodedBytes = remaining
+			child, err := d.parseFormXObjectValue(ctx, indirect.Value, form.resources, item.invocation.ResourceName, childOpts, "BuildPageFormPathDisplayList")
+			if err != nil { return err }
+			childInherited, err := clipTracker.SnapshotAt(item.invocation.Offset)
+			if err != nil { return err }
+			childErr := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset, appendPaintOrder(orderPrefix, item.invocation.Offset))
+			clipTracker.ReleaseSnapshot(childInherited)
+			if childErr != nil { return childErr }
+		}
+		return nil
+	}
+
+	for _, root := range roots {
+		if err := ctx.Err(); err != nil { return nil, err }
+		ref, err := resolveFormXObjectReference(d.pdfState.objects, d.pdfState.pageResources[pageIndex], root.ResourceName)
+		if err != nil { return nil, err }
+		indirect, err := d.pdfState.objects.ResolveContext(ctx, ref)
+		if err != nil { return nil, classifyOpenPDFParseError("form-object", "BuildPageFormPathDisplayList", err) }
+		stream, ok := indirect.Value.(syntax.Stream)
+		if !ok { return nil, wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s is not a stream", root.ResourceName)) }
+		subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
+		if !ok { return nil, wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s has no valid subtype", root.ResourceName)) }
+		if string(subtype) != "Form" { continue }
+		if objectCount >= maxObjects { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects)) }
+		if visited[ref] { return nil, wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", ref.ObjectNumber, ref.Generation)) }
+		rootOpts := opts
+		if remaining := maxDecoded-usedDecoded; rootOpts.MaxDecodedBytes == 0 || int64(rootOpts.MaxDecodedBytes) > remaining {
+			if remaining <= 0 { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded)) }
+			rootOpts.MaxDecodedBytes = remaining
+		}
+		child, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, rootOpts, "BuildPageFormPathDisplayList")
+		if err != nil { return nil, err }
+		if err := walk(child, ref, root.CTM, nil, 1, root.Offset, []int{root.Offset}); err != nil { return nil, err }
+	}
+	return out, nil
+}
+
+// BuildPageFormPathDisplayListForDisplayContext emits recursive Form paths
+// with the checked page user-to-display transform attached to each command.
+// Path geometry and active clips remain in page user space.
+func (d *Document) BuildPageFormPathDisplayListForDisplayContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayListForDisplay", fmt.Errorf("nil context")) }
+	if d == nil { return nil, nilDocumentError("display", "BuildPageFormPathDisplayListForDisplay") }
+	page, err := d.Page(pageIndex)
+	if err != nil { return nil, err }
+	transform, err := page.UserToDisplayMatrixChecked()
+	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormPathDisplayListForDisplay", err) }
+	list, err := d.BuildPageFormPathDisplayListContext(ctx, pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects)
+	if err != nil { return nil, err }
+	for i := range list.Commands { list.Commands[i].Transform = transform }
+	return list, nil
+}
+
+// BuildPageFormPathDisplayListForDisplay is the non-cancellable display-space wrapper.
+func (d *Document) BuildPageFormPathDisplayListForDisplay(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+	return d.BuildPageFormPathDisplayListForDisplayContext(context.Background(), pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects)
+}
+
+// BuildPageFormPathDisplayList is the non-cancellable convenience wrapper.
+func (d *Document) BuildPageFormPathDisplayList(pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+	return d.BuildPageFormPathDisplayListContext(context.Background(), pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects)
+}
+
+func formBBoxClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion, error) {
+	if form == nil || !finiteFormMatrix(caller) || !finiteFormMatrix(form.Matrix) || !finiteRect(form.BBox) {
+		return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "formBBoxClip", fmt.Errorf("invalid Form clip geometry"))
+	}
+	transform := caller.Mul(form.Matrix)
+	if !finiteFormMatrix(transform) { return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "formBBoxClip", fmt.Errorf("Form clip transform overflows")) }
+	points := []geometry.Point{
+		transform.Transform(form.BBox.Min),
+		transform.Transform(geometry.Point{X: form.BBox.Max.X, Y: form.BBox.Min.Y}),
+		transform.Transform(form.BBox.Max),
+		transform.Transform(geometry.Point{X: form.BBox.Min.X, Y: form.BBox.Max.Y}),
+	}
+	for _, point := range points { if !finitePoint(point) { return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "formBBoxClip", fmt.Errorf("Form clip point is non-finite")) } }
+	return PathClipRegion{Segments: []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{points[0]}},
+		{Kind: PathLine, Points: [3]geometry.Point{points[1]}},
+		{Kind: PathLine, Points: [3]geometry.Point{points[2]}},
+		{Kind: PathLine, Points: [3]geometry.Point{points[3]}},
+		{Kind: PathClose},
+	}}, nil
+}
+
+
+// formDisplayCommandSegmentCount counts path geometry and all clip geometry
+// retained by one recursively emitted Form command, saturating on overflow.
+func formDisplayCommandSegmentCount(command *display.Command) int {
+	if command == nil {
+		return 0
+	}
+	count := 0
+	if command.Path != nil {
+		count = displayContourSegmentCount(command.Path.Contours)
+		count = saturatingSegmentCountAdd(count, displayClipRegionsSegmentCount(command.Path.ActiveClips))
+	}
+	return count
+}
+
+
+func formDisplayGeometryBudgetFits(used, added, limit int) bool {
+	if used < 0 || added < 0 || limit < 0 || used > limit {
+		return false
+	}
+	return added <= limit-used
+}
+
+
+// formDisplayGeometryBudgetFits checks a cumulative retained-geometry budget
+// without adding potentially overflowing integer values.

@@ -1,0 +1,580 @@
+package content
+
+import (
+	"bytes"
+	"compress/zlib"
+	"encoding/ascii85"
+	"errors"
+	"fmt"
+	"io"
+)
+
+// ErrDecodedByteLimit identifies a decoded stream that exceeds its output budget.
+var ErrDecodedByteLimit = errors.New("decoded-byte budget exceeded")
+
+// Filter describes one PDF stream filter and its optional predictor parameters.
+type Filter struct {
+	Name string
+	Predictor int
+	Colors int
+	Columns int
+	BitsPerComponent int
+	// EarlyChange overrides the PDF default (1) when non-nil; only 0 or 1 is valid.
+	EarlyChange *int
+}
+
+// Decode applies a supported PDF filter chain with a strict decoded-byte budget.
+// Supported filters are FlateDecode, LZWDecode, RunLengthDecode, ASCIIHexDecode, and ASCII85Decode.
+func Decode(data []byte, filters []Filter, maxOutputBytes int64) ([]byte, error) {
+	return DecodeWithBudget(data, filters, maxOutputBytes, nil)
+}
+
+// DecodeWithBudget additionally accounts decoded intermediate buffers through
+// reserve. The lease for each stage is held while that buffer is live in the
+// filter chain and released when the next stage replaces it. The final result
+// is caller-owned, so its lease is released before this function returns.
+func DecodeWithBudget(data []byte, filters []Filter, maxOutputBytes int64, reserve func(int64) (func(), error)) ([]byte, error) {
+	decoded, release, err := DecodeWithBudgetLease(data, filters, maxOutputBytes, reserve)
+	if release != nil { release() }
+	return decoded, err
+}
+
+// DecodeWithBudgetLease transfers the final decoded-buffer lease to the caller.
+// The caller must invoke the returned release function when the decoded slice
+// is no longer live. Intermediate filter and predictor buffers remain scoped
+// to this call and are released as soon as they are replaced.
+func DecodeWithBudgetLease(data []byte, filters []Filter, maxOutputBytes int64, reserve func(int64) (func(), error)) ([]byte, func(), error) {
+	if maxOutputBytes <= 0 { return nil, nil, fmt.Errorf("decoded-byte budget must be positive") }
+	if len(filters) == 0 {
+		if int64(len(data)) > maxOutputBytes { return nil, nil, fmt.Errorf("%w: input exceeds decoded-byte budget %d", ErrDecodedByteLimit, maxOutputBytes) }
+		release, err := reserveDecodedBuffer(reserve, int64(len(data)))
+		if err != nil { return nil, nil, err }
+		decoded := make([]byte, len(data))
+		copy(decoded, data)
+		return decoded, release, nil
+	}
+	current := data
+	var currentRelease func()
+	keepFinalLease := false
+	defer func() { if !keepFinalLease && currentRelease != nil { currentRelease() } }()
+	for index, filter := range filters {
+		if err := validateFilterParameters(filter); err != nil {
+			return nil, nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err)
+		}
+		var decoded []byte
+		var stageRelease func()
+		var err error
+		switch filter.Name {
+		case "FlateDecode", "Fl":
+			reader, openErr := zlib.NewReader(bytes.NewReader(current))
+			if openErr != nil { return nil, nil, fmt.Errorf("filter %d FlateDecode: %w", index, openErr) }
+			decoded, stageRelease, err = readBoundedWithBudget(reader, maxOutputBytes, reserve)
+			closeErr := reader.Close()
+			if err == nil { err = closeErr }
+		case "ASCIIHexDecode", "AHx":
+			stageRelease, err = reserveDecodedBuffer(reserve, filterOutputReservation(filter, current, maxOutputBytes))
+			if err == nil { decoded, err = decodeASCIIHex(current, maxOutputBytes) }
+		case "ASCII85Decode", "A85":
+			stageRelease, err = reserveDecodedBuffer(reserve, filterOutputReservation(filter, current, maxOutputBytes))
+			if err == nil { decoded, err = decodeASCII85(current, maxOutputBytes) }
+		case "RunLengthDecode", "RL":
+			decoded, stageRelease, err = decodeRunLengthWithBudget(current, maxOutputBytes, reserve)
+		case "LZWDecode", "LZW":
+			earlyChange := 1
+			if filter.EarlyChange != nil { earlyChange = *filter.EarlyChange }
+			var reader *lzwReader
+			reader, err = newLZWReader(current, earlyChange)
+			if err == nil { decoded, stageRelease, err = readBoundedWithBudget(reader, maxOutputBytes, reserve) }
+		default:
+			return nil, nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
+		}
+		if err != nil {
+			if stageRelease != nil { stageRelease() }
+			return nil, nil, fmt.Errorf("filter %d %s: %w", index, filter.Name, err)
+		}
+		previousRelease := currentRelease
+		current, currentRelease = decoded, stageRelease
+		if previousRelease != nil { previousRelease() }
+		if filter.Predictor > 1 {
+			// PNG and TIFF predictor output cannot exceed the input byte count.
+			// Reserve before allocating the second, simultaneously-live buffer.
+			predictorRelease, reserveErr := reserveDecodedBuffer(reserve, int64(len(current)))
+			if reserveErr != nil { return nil, nil, fmt.Errorf("filter %d predictor buffer: %w", index, reserveErr) }
+			predicted, predictorErr := applyPredictor(current, filter)
+			if predictorErr != nil {
+				if predictorRelease != nil { predictorRelease() }
+				return nil, nil, fmt.Errorf("filter %d predictor: %w", index, predictorErr)
+			}
+			if int64(len(predicted)) > maxOutputBytes {
+				if predictorRelease != nil { predictorRelease() }
+				return nil, nil, fmt.Errorf("predicted data exceeds decoded-byte budget %d", maxOutputBytes)
+			}
+			previousRelease := currentRelease
+			current, currentRelease = predicted, predictorRelease
+			if previousRelease != nil { previousRelease() }
+		}
+	}
+	if int64(len(current)) > maxOutputBytes { return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", maxOutputBytes) }
+	result, release := current, currentRelease
+	currentRelease = nil
+	keepFinalLease = true
+	return result, release, nil
+}
+
+
+// validateFilterParameters rejects predictor/filter combinations that PDF does
+// not define before the filter can consume input or reserve output memory.
+func validateFilterParameters(filter Filter) error {
+	if err := validatePredictor(filter.Predictor); err != nil {
+		return err
+	}
+	if filter.EarlyChange != nil {
+		switch filter.Name {
+		case "LZWDecode", "LZW":
+			if *filter.EarlyChange != 0 && *filter.EarlyChange != 1 {
+				return fmt.Errorf("LZW EarlyChange must be 0 or 1, got %d", *filter.EarlyChange)
+			}
+		default:
+			return fmt.Errorf("EarlyChange is only supported with LZWDecode, got %q", filter.Name)
+		}
+	}
+	if filter.Predictor > 1 {
+		switch filter.Name {
+		case "FlateDecode", "Fl", "LZWDecode", "LZW":
+			// TIFF and PNG predictors are defined for Flate and LZW streams.
+		default:
+			return fmt.Errorf("predictor is only supported with FlateDecode or LZWDecode, got %q", filter.Name)
+		}
+	}
+	return nil
+}
+
+// validatePredictor accepts the PDF default (zero, treated as 1), None,
+// TIFF, and PNG predictors. Rejecting other values before decoding prevents
+// invalid negative or reserved values from silently bypassing predictor logic.
+func validatePredictor(predictor int) error {
+	switch predictor {
+	case 0, 1, 2, 10, 11, 12, 13, 14, 15:
+		return nil
+	default:
+		return fmt.Errorf("unsupported Predictor %d", predictor)
+	}
+}
+
+// readBoundedWithBudget grows the Flate output incrementally. Each new
+// backing array is reserved before allocation while the old array's lease is
+// still held, accounting for the temporary copy overlap during growth.
+func readBoundedWithBudget(reader io.Reader, limit int64, reserve func(int64) (func(), error)) ([]byte, func(), error) {
+	maxInt := int64(int(^uint(0) >> 1))
+	if limit <= 0 || limit >= maxInt {
+		return nil, nil, fmt.Errorf("decoded-byte budget is outside platform allocation limits")
+	}
+	maxBytes := limit + 1
+	var data []byte
+	var release func()
+	cleanup := func() { if release != nil { release(); release = nil } }
+	var chunk [32 * 1024]byte
+	for int64(len(data)) < maxBytes {
+		remaining := maxBytes-int64(len(data))
+		readSize := len(chunk)
+		if remaining < int64(readSize) { readSize = int(remaining) }
+		n, readErr := reader.Read(chunk[:readSize])
+		if n > 0 {
+			needed := len(data)+n
+			if needed > cap(data) {
+				newCap := needed
+				if cap(data) > 0 && cap(data) <= int(^uint(0)>>1)/2 {
+					newCap = cap(data)*2
+					if newCap < needed { newCap = needed }
+				}
+				if int64(newCap) > maxBytes { newCap = int(maxBytes) }
+				nextRelease, reserveErr := reserveDecodedBuffer(reserve, int64(newCap))
+				if reserveErr != nil { cleanup(); return nil, nil, reserveErr }
+				next := make([]byte, len(data), newCap)
+				copy(next, data)
+				previousRelease := release
+				data, release = next, nextRelease
+				if previousRelease != nil { previousRelease() }
+			}
+			data = append(data, chunk[:n]...)
+			if int64(len(data)) > limit { cleanup(); return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
+		}
+		if readErr != nil {
+			if readErr == io.EOF { return data, release, nil }
+			cleanup()
+			return nil, nil, readErr
+		}
+		if n == 0 { cleanup(); return nil, nil, io.ErrNoProgress }
+	}
+	cleanup()
+	return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", limit)
+}
+
+func filterOutputReservation(filter Filter, input []byte, limit int64) int64 {
+	if limit <= 0 { return 0 }
+	switch filter.Name {
+	case "ASCIIHexDecode", "AHx":
+		capacity := asciiHexOutputCapacity(input)
+		if capacity > limit {
+			return limit + 1
+		}
+		return capacity
+	case "ASCII85Decode", "A85":
+		payload := input
+		if terminator, _, err := ascii85Terminator(input); err == nil {
+			payload = input[:terminator]
+		}
+		capacity := ascii85OutputCapacity(payload)
+		if capacity > limit { capacity = limit }
+		return capacity
+	default:
+		return 0
+	}
+}
+
+func reserveDecodedBuffer(reserve func(int64) (func(), error), size int64) (func(), error) {
+	if reserve == nil || size == 0 { return nil, nil }
+	release, err := reserve(size)
+	if err != nil { return nil, err }
+	if release == nil { return nil, fmt.Errorf("decoded buffer reservation returned nil release function") }
+	return release, nil
+}
+
+// decodeRunLengthWithBudget validates the complete packet stream before allocating.
+// The validation pass computes the exact output size, so malformed or oversized
+// streams fail without growing an attacker-controlled output buffer.
+func decodeRunLengthWithBudget(data []byte, limit int64, reserve func(int64) (func(), error)) ([]byte, func(), error) {
+	var outputSize int64
+	ended := false
+	for offset := 0; offset < len(data); {
+		control := data[offset]
+		offset++
+		switch {
+		case control == 128:
+			ended = true
+		case control <= 127:
+			count := int64(control) + 1
+			if count > int64(len(data)-offset) {
+				return nil, nil, fmt.Errorf("literal run declares %d bytes with only %d remaining", count, len(data)-offset)
+			}
+			if count > limit-outputSize {
+				return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", limit)
+			}
+			outputSize += count
+			offset += int(count)
+		default:
+			if offset >= len(data) {
+				return nil, nil, fmt.Errorf("repeat run is missing its value byte")
+			}
+			count := 257 - int64(control)
+			if count > limit-outputSize {
+				return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", limit)
+			}
+			outputSize += count
+			offset++
+		}
+		if ended { break }
+	}
+	if !ended { return nil, nil, fmt.Errorf("RunLength stream is missing EOD marker") }
+	if outputSize > int64(int(^uint(0)>>1)) {
+		return nil, nil, fmt.Errorf("decoded data exceeds platform allocation limits")
+	}
+	release, err := reserveDecodedBuffer(reserve, outputSize)
+	if err != nil { return nil, nil, err }
+	out := make([]byte, 0, int(outputSize))
+	for offset := 0; offset < len(data); {
+		control := data[offset]
+		offset++
+		switch {
+		case control == 128:
+			return out, release, nil
+		case control <= 127:
+			count := int(control) + 1
+			out = append(out, data[offset:offset+count]...)
+			offset += count
+		default:
+			value := data[offset]
+			offset++
+			count := 257 - int(control)
+			for i := 0; i < count; i++ { out = append(out, value) }
+		}
+	}
+	if release != nil { release() }
+	return nil, nil, fmt.Errorf("RunLength stream is missing EOD marker")
+}
+
+func decodeASCIIHex(data []byte, limit int64) ([]byte, error) {
+	capacity := asciiHexOutputCapacity(data)
+	if capacity > limit {
+		capacity = limit
+	}
+	out := make([]byte, 0, int(capacity))
+	high := -1
+	terminator := -1
+	for index, b := range data {
+		if b == '>' { terminator = index; break }
+		if b == 0 || b == 9 || b == 10 || b == 12 || b == 13 || b == 32 { continue }
+		v, ok := hexNibble(b)
+		if !ok { return nil, fmt.Errorf("invalid ASCIIHex byte 0x%02x", b) }
+		if high < 0 { high = int(v); continue }
+		out = append(out, byte(high<<4|int(v)))
+		high = -1
+		if int64(len(out)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
+	}
+	if terminator < 0 { return nil, fmt.Errorf("ASCIIHex stream is missing > terminator") }
+	for _, b := range data[terminator+1:] {
+		if b != 0 && b != 9 && b != 10 && b != 12 && b != 13 && b != 32 {
+			return nil, fmt.Errorf("non-whitespace data after ASCIIHex terminator")
+		}
+	}
+	if high >= 0 { out = append(out, byte(high<<4)) }
+	if int64(len(out)) > limit { return nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
+	return out, nil
+}
+
+// asciiHexOutputCapacity counts encoded nibbles before EOD, excluding PDF
+// whitespace. Each pair produces one byte and an odd final nibble produces
+// one byte with a zero low nibble.
+func asciiHexOutputCapacity(input []byte) int64 {
+	var nibbles int64
+	for _, b := range input {
+		if b == '>' {
+			break
+		}
+		switch b {
+		case 0, '\t', '\n', '\f', '\r', ' ':
+			continue
+		default:
+			nibbles++
+		}
+	}
+	return nibbles/2 + nibbles%2
+}
+
+func hexNibble(b byte) (byte, bool) {
+	switch {
+	case b >= '0' && b <= '9': return b-'0', true
+	case b >= 'a' && b <= 'f': return b-'a'+10, true
+	case b >= 'A' && b <= 'F': return b-'A'+10, true
+	default: return 0, false
+	}
+}
+
+// ascii85OutputCapacity computes a safe output upper bound, including the
+// four-byte "z" shorthand. A shorthand token terminates the current tuple,
+// so ordinary encoded runs are bounded independently on either side of it.
+func ascii85OutputCapacity(payload []byte) int64 {
+	maxInt := int64(int(^uint(0) >> 1))
+	var capacity, run int64
+	add := func(n int64) {
+		if n > maxInt-capacity { capacity = maxInt } else { capacity += n }
+	}
+	flushRun := func() {
+		add((run / 5) * 4)
+		remainder := run % 5
+		if remainder > 1 { add(remainder - 1) }
+		run = 0
+	}
+	for _, b := range payload {
+		switch b {
+		case 0, 9, 10, 12, 13, 32:
+			continue
+		case 'z':
+			flushRun()
+			add(4)
+		default:
+			run++
+		}
+	}
+	flushRun()
+	return capacity
+}
+
+// isASCII85Whitespace matches the PDF white-space characters, including NUL.
+func isASCII85Whitespace(b byte) bool {
+	switch b {
+	case 0, '\t', '\n', '\f', '\r', ' ':
+		return true
+	default:
+		return false
+	}
+}
+
+// ascii85Terminator finds the EOD marker after ignoring PDF whitespace.
+// The returned payload excludes the marker; trailing bytes must be whitespace.
+func ascii85Terminator(data []byte) (int, int, error) {
+	for i := 0; i < len(data); i++ {
+		if data[i] != '~' {
+			continue
+		}
+		j := i + 1
+		for j < len(data) && isASCII85Whitespace(data[j]) {
+			j++
+		}
+		if j >= len(data) || data[j] != '>' {
+			return 0, 0, fmt.Errorf("invalid ASCII85 EOD marker")
+		}
+		return i, j + 1, nil
+	}
+	return 0, 0, fmt.Errorf("ASCII85 stream is missing ~> terminator")
+}
+
+// decodeASCII85 decodes one tuple at a time. The standard library decoder
+// requires four bytes of destination space even for a partial final tuple;
+// a fixed scratch buffer avoids inflating the budgeted output allocation.
+func decodeASCII85(data []byte, limit int64) ([]byte, error) {
+	terminator, trailingStart, err := ascii85Terminator(data)
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range data[trailingStart:] {
+		if !isASCII85Whitespace(b) {
+			return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator")
+		}
+	}
+	payload := data[:terminator]
+	capacity := ascii85OutputCapacity(payload)
+	if capacity > limit {
+		return nil, fmt.Errorf("%w: ASCII85 output exceeds decoded-byte budget %d", ErrDecodedByteLimit, limit)
+	}
+	out := make([]byte, 0, int(capacity))
+	var scratch [4]byte
+	var tuple [5]byte
+	tupleLen := 0
+	decodeTuple := func(encoded []byte, flush bool) error {
+		written, consumed, err := ascii85.Decode(scratch[:], encoded, flush)
+		if err != nil { return err }
+		if consumed != len(encoded) { return fmt.Errorf("ASCII85 decoder left %d input bytes unconsumed", len(encoded)-consumed) }
+		if int64(len(out))+int64(written) > limit {
+			return fmt.Errorf("%w: ASCII85 output exceeds decoded-byte budget %d", ErrDecodedByteLimit, limit)
+		}
+		out = append(out, scratch[:written]...)
+		return nil
+	}
+	for _, b := range payload {
+		if isASCII85Whitespace(b) { continue }
+		if b == 'z' && tupleLen == 0 {
+			if err := decodeTuple([]byte{'z'}, false); err != nil { return nil, err }
+			continue
+		}
+		tuple[tupleLen] = b
+		tupleLen++
+		if tupleLen == len(tuple) {
+			if err := decodeTuple(tuple[:], false); err != nil { return nil, err }
+			tupleLen = 0
+		}
+	}
+	if tupleLen > 0 {
+		if err := decodeTuple(tuple[:tupleLen], true); err != nil { return nil, err }
+	}
+	return out, nil
+}
+
+func applyPredictor(data []byte, filter Filter) ([]byte, error) {
+	predictor := filter.Predictor
+	colors, columns, bits := filter.Colors, filter.Columns, filter.BitsPerComponent
+	if colors == 0 { colors = 1 }
+	if columns == 0 { columns = 1 }
+	if bits == 0 { bits = 8 }
+	if colors < 1 || columns < 1 { return nil, fmt.Errorf("Colors and Columns must be positive") }
+	if bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16 { return nil, fmt.Errorf("unsupported BitsPerComponent %d", bits) }
+	maxInt64 := int64(^uint64(0) >> 1)
+	maxInt := int64(int(^uint(0) >> 1))
+	if int64(colors) > maxInt64/int64(columns) || int64(colors)*int64(columns) > maxInt64/int64(bits) {
+		return nil, fmt.Errorf("predictor row dimensions overflow")
+	}
+	samples := int64(colors)*int64(columns)
+	rowBits := samples*int64(bits)
+	if rowBits > maxInt || samples > maxInt {
+		return nil, fmt.Errorf("predictor row dimensions exceed platform limits")
+	}
+	if predictor == 2 { return decodeTIFFPredictor(data, colors, columns, bits) }
+	if predictor < 10 || predictor > 15 { return nil, fmt.Errorf("unsupported Predictor %d", predictor) }
+	rowBytes64 := rowBits/8
+	if rowBits%8 != 0 { rowBytes64++ }
+	if rowBytes64 <= 0 || rowBytes64 > int64(len(data))+1 { return nil, fmt.Errorf("invalid PNG predictor row size %d", rowBytes64) }
+	rowBytes := int(rowBytes64)
+	bytesPerPixel64 := int64(colors)*int64(bits)/8
+	if (int64(colors)*int64(bits))%8 != 0 { bytesPerPixel64++ }
+	bytesPerPixel := int(bytesPerPixel64)
+	if bytesPerPixel < 1 { bytesPerPixel = 1 }
+	prefix := 0
+	if predictor == 15 { prefix = 1 }
+	if rowBytes > int(^uint(0)>>1)-prefix { return nil, fmt.Errorf("PNG predictor row size overflows platform int") }
+	if (rowBytes+prefix) == 0 || len(data)%(rowBytes+prefix) != 0 { return nil, fmt.Errorf("PNG predictor data length is not a whole number of rows") }
+	rows := len(data)/(rowBytes+prefix)
+	out := make([]byte, rows*rowBytes)
+	for row := 0; row < rows; row++ {
+		source := data[row*(rowBytes+prefix):(row+1)*(rowBytes+prefix)]
+		target := out[row*rowBytes:(row+1)*rowBytes]
+		kind := predictor-10
+		if predictor == 15 {
+			kind = int(source[0])
+			source = source[1:]
+			if kind < 0 || kind > 4 { return nil, fmt.Errorf("invalid PNG row filter %d", kind) }
+		}
+		for i, value := range source {
+			var left, up, upperLeft byte
+			if i >= bytesPerPixel { left = target[i-bytesPerPixel] }
+			if row > 0 { up = out[(row-1)*rowBytes+i]; if i >= bytesPerPixel { upperLeft = out[(row-1)*rowBytes+i-bytesPerPixel] } }
+			switch kind {
+			case 0: target[i] = value
+			case 1: target[i] = value + left
+			case 2: target[i] = value + up
+			case 3: target[i] = value + byte((int(left)+int(up))/2)
+			case 4: target[i] = value + paeth(left, up, upperLeft)
+			default: return nil, fmt.Errorf("unsupported PNG row filter %d", kind)
+			}
+		}
+	}
+	return out, nil
+}
+
+func paeth(a, b, c byte) byte {
+	p := int(a)+int(b)-int(c)
+	pa, pb, pc := absInt(p-int(a)), absInt(p-int(b)), absInt(p-int(c))
+	if pa <= pb && pa <= pc { return a }
+	if pb <= pc { return b }
+	return c
+}
+
+func absInt(value int) int { if value < 0 { return -value }; return value }
+
+func decodeTIFFPredictor(data []byte, colors, columns, bits int) ([]byte, error) {
+	rowBits := int64(colors)*int64(columns)*int64(bits)
+	rowBytes64 := rowBits/8
+	if rowBits%8 != 0 { rowBytes64++ }
+	if rowBytes64 <= 0 || rowBytes64 > int64(len(data)) { return nil, fmt.Errorf("invalid TIFF predictor row size") }
+	rowBytes := int(rowBytes64)
+	if len(data)%rowBytes != 0 { return nil, fmt.Errorf("TIFF predictor data length is not a whole number of rows") }
+	out := append([]byte(nil), data...)
+	mask := (1<<bits)-1
+	samplesPerRow := int(int64(colors)*int64(columns))
+	for rowStart := 0; rowStart < len(out); rowStart += rowBytes {
+		for sample := colors; sample < samplesPerRow; sample++ {
+			current := readPackedSample(out[rowStart:rowStart+rowBytes], sample, bits)
+			left := readPackedSample(out[rowStart:rowStart+rowBytes], sample-colors, bits)
+			writePackedSample(out[rowStart:rowStart+rowBytes], sample, bits, (current+left)&mask)
+		}
+	}
+	return out, nil
+}
+
+func readPackedSample(row []byte, sample, bits int) int {
+	bitOffset := sample*bits
+	value := 0
+	for bit := 0; bit < bits; bit++ {
+		position := bitOffset+bit
+		value = value<<1 | int((row[position/8]>>(7-position%8))&1)
+	}
+	return value
+}
+
+func writePackedSample(row []byte, sample, bits, value int) {
+	bitOffset := sample*bits
+	for bit := 0; bit < bits; bit++ {
+		position := bitOffset+bit
+		mask := byte(1 << (7-position%8))
+		if (value>>(bits-1-bit))&1 != 0 { row[position/8] |= mask } else { row[position/8] &^= mask }
+	}
+}

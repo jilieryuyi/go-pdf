@@ -1,0 +1,8 @@
+/coverage.out
+/coverage.html
+/dist/
+/tmp/
+*.test
+*.out
+.DS_Store
+/go-pdf/

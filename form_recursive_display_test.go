@@ -1,0 +1,688 @@
+package pdf
+
+// Regression coverage for recursive Form path expansion and combined display assembly.
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"reflect"
+	"testing"
+
+	"github.com/jilieryuyi/go-pdf/display"
+	"github.com/jilieryuyi/go-pdf/geometry"
+	"github.com/jilieryuyi/go-pdf/internal/font"
+)
+
+func TestBuildPageFormPathDisplayListRecursivelyPreservesPaintOrderAndClips(t *testing.T) {
+	rootPayload := []byte("1 1 m 2 1 l 2 2 l f /Inner Do 3 3 m 4 3 l 4 4 l f")
+	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Matrix [1 0 0 1 5 6] /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >>",
+		rootPayload,
+		child.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageFormPathDisplayListContext(context.Background(), 0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 3 { t.Fatalf("command count = %d, want parent/child/parent paths", list.Len()) }
+	for i, command := range list.Commands {
+		if command.Kind != display.KindPath || command.Path == nil {
+			t.Fatalf("command %d = %+v, want path", i, command)
+		}
+	}
+	first := list.Commands[0].Path.Contours[0].Points[0]
+	if first != (geometry.Point{X: 3, Y: 4}) { t.Fatalf("first parent path point = %#v", first) }
+	childCommand := list.Commands[1]
+	childFirst := childCommand.Path.Contours[0].Points[0]
+	if childFirst != (geometry.Point{X: 8, Y: 10}) { t.Fatalf("child path point = %#v, want (8,10)", childFirst) }
+	if len(childCommand.Path.ActiveClips) != 2 {
+		t.Fatalf("child active clip count = %d, want ancestor and own BBoxes", len(childCommand.Path.ActiveClips))
+	}
+	last := list.Commands[2].Path.Contours[0].Points[0]
+	if last != (geometry.Point{X: 5, Y: 6}) { t.Fatalf("last parent path point = %#v, want (5,6)", last) }
+}
+
+func TestBuildPageFormPathDisplayListPropagatesParentPathClipIntoNestedForm(t *testing.T) {
+	rootPayload := []byte("0 0 8 8 re W n /Inner Do")
+	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
+		rootPayload,
+		child.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 1 { t.Fatalf("nested path count = %d, want 1", list.Len()) }
+	clips := list.Commands[0].Path.ActiveClips
+	if len(clips) != 3 {
+		t.Fatalf("nested path active clip count = %d, want parent BBox + parent path clip + child BBox", len(clips))
+	}
+	if len(clips[1].Contours) != 1 || len(clips[1].Contours[0].Points) < 3 ||
+		clips[1].Contours[0].Points[0] != (geometry.Point{X: 0, Y: 0}) || !clips[1].Contours[0].Closed {
+		t.Fatalf("propagated parent path clip = %#v", clips[1])
+	}
+}
+
+func TestBuildPageFormPathDisplayListRestoresParentClipAtNestedDo(t *testing.T) {
+	rootPayload := []byte("q 0 0 8 8 re W n /Inner Do Q /Inner Do")
+	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
+		rootPayload,
+		child.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 2 { t.Fatalf("commands = %d, want two nested painted paths (clip-only parent path is state, not a paint)", list.Len()) }
+	firstChild, secondChild := list.Commands[0], list.Commands[1]
+	if len(firstChild.Path.ActiveClips) != 3 {
+		t.Fatalf("first child clip count = %d, want parent BBox + q-scoped path clip + child BBox", len(firstChild.Path.ActiveClips))
+	}
+	if len(secondChild.Path.ActiveClips) != 2 {
+		t.Fatalf("second child clip count = %d, want parent and child BBoxes after Q restores graphics state", len(secondChild.Path.ActiveClips))
+	}
+}
+
+func TestBuildPageFormPathDisplayListHonorsRecursionLimits(t *testing.T) {
+	rootPayload := []byte("/Inner Do")
+	childPayload := []byte("q Q")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Inner 6 0 R >> >>",
+		rootPayload,
+		child.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 128, 1, 16); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("depth-limit error = %v, want resource limit", err)
+	}
+	if _, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 128, 8, 1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("object-limit error = %v, want resource limit", err)
+	}
+}
+
+
+func TestBuildPageCombinedDisplayListIncludesNestedFormTextInPaintOrder(t *testing.T) {
+	childPayload := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 7 0 R >> >> /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	fontObject := []byte("7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
+	data := formXObjectPDFForTestWithChildObjects(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 30 30] /Resources << /XObject << /Child 6 0 R >> >>",
+		[]byte("/Child Do"), child.Bytes(), fontObject)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 1 || list.Commands[0].Kind != display.KindText || list.Commands[0].Glyph == nil {
+		t.Fatalf("nested Form text commands = %#v, want one glyph", list.Commands)
+	}
+	command := list.Commands[0]
+	if len(command.PaintOrder) != 3 {
+		t.Fatalf("nested Form paint-order key = %v, want page/child/glyph offsets", command.PaintOrder)
+	}
+	if !command.PreserveActiveClips || len(command.Glyph.ActiveClips) != 2 {
+		t.Fatalf("nested Form must retain parent and child BBox clips: %+v", command.Glyph.ActiveClips)
+	}
+}
+
+func TestBuildPageCombinedDisplayListIncludesFormTextInPaintOrder(t *testing.T) {
+	fontObject := []byte("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
+	payload := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >>",
+		payload, fontObject)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 1 { t.Fatalf("combined command count = %d, want one Form glyph", list.Len()) }
+	command := list.Commands[0]
+	if command.Kind != display.KindText || command.Glyph == nil || command.Glyph.RenderingMode != 3 {
+		t.Fatalf("unexpected combined Form text command: %+v", command)
+	}
+	if !command.PreserveActiveClips || len(command.Glyph.ActiveClips) != 1 {
+		t.Fatalf("Form glyph must retain its BBox clip across page clip replay: %+v", command)
+	}
+	if len(command.PaintOrder) != 2 || command.PaintOrder[0] != command.ContentOffset {
+		t.Fatalf("Form glyph paint-order key = %v, page invocation offset = %d", command.PaintOrder, command.ContentOffset)
+	}
+}
+
+func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
+	rootPayload := []byte("1 1 m 2 1 l 2 2 l f /Inner Do 3 3 m 4 3 l 4 4 l f")
+	childPayload := []byte("1 1 m 2 1 l 2 2 l f")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 5 5] /Matrix [1 0 0 1 5 6] /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] /Resources << /XObject << /Inner 6 0 R >> >>",
+		rootPayload,
+		child.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 3 { t.Fatalf("combined command count = %d, want 3 Form path commands", list.Len()) }
+	if list.Commands[0].Kind != display.KindPath || list.Commands[1].Kind != display.KindPath || list.Commands[2].Kind != display.KindPath {
+		t.Fatalf("combined command kinds = %v, %v, %v", list.Commands[0].Kind, list.Commands[1].Kind, list.Commands[2].Kind)
+	}
+	if !list.Commands[0].PreserveActiveClips || !list.Commands[1].PreserveActiveClips {
+		t.Fatal("combined Form commands must retain their precomputed clip stacks")
+	}
+	if len(list.Commands[0].Path.ActiveClips) != 1 {
+		t.Fatalf("root Form clip count = %d, want 1", len(list.Commands[0].Path.ActiveClips))
+	}
+	if len(list.Commands[1].Path.ActiveClips) != 2 {
+		t.Fatalf("nested Form clip count = %d, want 2", len(list.Commands[1].Path.ActiveClips))
+	}
+	if list.Commands[0].ContentOffset != list.Commands[1].ContentOffset || list.Commands[1].ContentOffset != list.Commands[2].ContentOffset {
+		t.Fatalf("Form subtree commands should share page invocation offset: %d, %d, %d", list.Commands[0].ContentOffset, list.Commands[1].ContentOffset, list.Commands[2].ContentOffset)
+	}
+	if len(list.Commands[0].PaintOrder) != 2 || len(list.Commands[1].PaintOrder) != 3 || len(list.Commands[2].PaintOrder) != 2 {
+		t.Fatalf("Form commands must retain hierarchical source offsets: %#v", list.Commands)
+	}
+	if !(list.Commands[0].PaintOrder[1] < list.Commands[1].PaintOrder[1] && list.Commands[1].PaintOrder[1] < list.Commands[2].PaintOrder[1]) {
+		t.Fatalf("Form paint-order keys do not follow parent/child/parent execution: %#v", list.Commands)
+	}
+}
+
+
+func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *testing.T) {
+	payload := []byte("1 1 m 2 1 l 2 2 l f")
+	data := formXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [1 0 0 1 2 3] >>",
+		payload,
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	userList, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	displayList, err := doc.BuildPageFormPathDisplayListForDisplay(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := doc.Page(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantTransform, err := page.UserToDisplayMatrixChecked()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if userList.Len() != displayList.Len() || displayList.Len() != 1 {
+		t.Fatalf("user/display command counts = %d/%d, want 1", userList.Len(), displayList.Len())
+	}
+	userCommand, displayCommand := userList.Commands[0], displayList.Commands[0]
+	if userCommand.Transform != geometry.Identity() {
+		t.Fatalf("user-space transform = %+v, want identity", userCommand.Transform)
+	}
+	if displayCommand.Transform != wantTransform {
+		t.Fatalf("display transform = %+v, want page transform %+v", displayCommand.Transform, wantTransform)
+	}
+	if len(userCommand.Path.Contours) != len(displayCommand.Path.Contours) ||
+		userCommand.Path.Contours[0].Points[0] != displayCommand.Path.Contours[0].Points[0] {
+		t.Fatal("display-space builder must retain user-space path coordinates and attach the transform exactly once")
+	}
+	if len(userCommand.Path.ActiveClips) != len(displayCommand.Path.ActiveClips) {
+		t.Fatal("display-space builder changed the Form BBox clip stack")
+	}
+}
+
+
+func TestConsumeFormDecodedByteBudgetChecksOverflowAndOperation(t *testing.T) {
+	maxInt64 := int64(^uint64(0) >> 1)
+	if got, err := consumeFormDecodedByteBudget(60, 4, 64, "BuildPageFormTextDisplayList"); err != nil || got != 64 {
+		t.Fatalf("exact decoded-byte budget = %d, %v; want 64, nil", got, err)
+	}
+	if _, err := consumeFormDecodedByteBudget(maxInt64-2, 5, maxInt64, "BuildPageFormTextDisplayList"); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("overflowing decoded-byte charge error = %v, want ErrResourceLimit", err)
+	}
+	if _, err := consumeFormDecodedByteBudget(0, -1, 64, "BuildPageFormTextDisplayList"); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative decoded-byte charge error = %v, want ErrInvalidInput", err)
+	}
+}
+
+func TestDisplayListFromPathsWithinGeometryBudgetBoundsAggregate(t *testing.T) {
+	triangle := PathPaint{
+		Fill: true,
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 4, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 4, Y: 4}}},
+			{Kind: PathClose},
+		},
+	}
+	single, err := displayListFromPaths([]PathPaint{triangle}, 0.1, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if single.Len() != 1 {
+		t.Fatalf("single path command count = %d, want 1", single.Len())
+	}
+	perPath := formDisplayCommandSegmentCount(&single.Commands[0])
+	paths := []PathPaint{triangle, triangle}
+	list, used, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 64, perPath*2)
+	if err != nil {
+		t.Fatalf("exact aggregate budget: %v", err)
+	}
+	if list.Len() != 2 || used != perPath*2 {
+		t.Fatalf("commands/segments = %d/%d, want 2/%d", list.Len(), used, perPath*2)
+	}
+	if _, _, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 64, perPath*2-1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("over-budget conversion error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestFormDisplayCommandSegmentCount(t *testing.T) {
+	closed := []geometry.Point{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}}
+	command := &display.Command{Kind: display.KindPath, Path: &display.Path{
+		Contours: []display.Contour{{Points: closed, Closed: true}},
+		ActiveClips: []display.ClipRegion{{Contours: []display.Contour{{Points: closed, Closed: true}}}},
+	}}
+	if got, want := formDisplayCommandSegmentCount(command), 6; got != want {
+		t.Fatalf("path plus active clip segments = %d, want %d", got, want)
+	}
+	if got := formDisplayCommandSegmentCount(nil); got != 0 {
+		t.Fatalf("nil command segment count = %d, want 0", got)
+	}
+	if got := formDisplayCommandSegmentCount(&display.Command{Kind: display.KindImage}); got != 0 {
+		t.Fatalf("non-path command segment count = %d, want 0", got)
+	}
+}
+
+func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	tests := []struct {
+		name string
+		used, added, limit int
+		want bool
+	}{
+		{name: "empty", used: 0, added: 0, limit: 8, want: true},
+		{name: "exact limit", used: 5, added: 3, limit: 8, want: true},
+		{name: "over limit", used: 5, added: 4, limit: 8, want: false},
+		{name: "used over limit", used: 9, added: 0, limit: 8, want: false},
+		{name: "negative used", used: -1, added: 0, limit: 8, want: false},
+		{name: "negative added", used: 0, added: -1, limit: 8, want: false},
+		{name: "negative limit", used: 0, added: 0, limit: -1, want: false},
+		{name: "native integer overflow", used: maxInt, added: 1, limit: maxInt, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := formDisplayGeometryBudgetFits(tt.used, tt.added, tt.limit); got != tt.want {
+				t.Fatalf("formDisplayGeometryBudgetFits(%d, %d, %d) = %v, want %v", tt.used, tt.added, tt.limit, got, tt.want)
+			}
+		})
+	}
+}
+
+
+func TestTracePathOperationsBoundsDashSnapshots(t *testing.T) {
+	tooMany := make([]ContentValue, pathClipTrackerGeometryBudget+1)
+	for i := range tooMany {
+		tooMany[i] = ContentValue{Kind: ContentNumber, Number: 1}
+	}
+	operations := []ContentOperation{{
+		Name: "d",
+		Operands: []ContentValue{
+			{Kind: ContentArray, Array: tooMany},
+			{Kind: ContentNumber, Number: 0},
+		},
+	}}
+	if _, err := tracePathOperationsWithState(operations, 8, geometry.Identity(), nil); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("oversized dash pattern error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestTracePathOperationsBoundsInProgressPathGeometry(t *testing.T) {
+	operations := make([]ContentOperation, pathClipTrackerGeometryBudget+1)
+	for i := range operations {
+		operations[i] = ContentOperation{Name: "m", Operands: []ContentValue{
+			{Kind: ContentNumber, Number: float64(i)},
+			{Kind: ContentNumber, Number: 0},
+		}, Offset: i}
+	}
+	if _, err := tracePathOperationsWithState(operations, 8, geometry.Identity(), nil); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("in-progress path geometry error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestTracePathOperationsBoundsRetainedPaintPathGeometry(t *testing.T) {
+	operations := make([]ContentOperation, 0, 3*(pathClipTrackerGeometryBudget/2))
+	for i := 0; i < pathClipTrackerGeometryBudget/2+1; i++ {
+		operations = append(operations,
+			ContentOperation{Name: "m", Operands: []ContentValue{{Kind: ContentNumber, Number: float64(i)}, {Kind: ContentNumber, Number: 0}}},
+			ContentOperation{Name: "l", Operands: []ContentValue{{Kind: ContentNumber, Number: float64(i + 1)}, {Kind: ContentNumber, Number: 1}}},
+			ContentOperation{Name: "S", Offset: i * 3},
+		)
+	}
+	if _, err := tracePathOperationsWithState(operations, 8, geometry.Identity(), nil); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("retained path geometry error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestTracePathOperationsBoundsAggregatePaintClipSnapshots(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2)}}
+	operations := []ContentOperation{
+		{Name: "m", Operands: []ContentValue{{Kind: ContentNumber, Number: 0}, {Kind: ContentNumber, Number: 0}}},
+		{Name: "l", Operands: []ContentValue{{Kind: ContentNumber, Number: 1}, {Kind: ContentNumber, Number: 1}}},
+		{Name: "S", Offset: 2},
+		{Name: "m", Operands: []ContentValue{{Kind: ContentNumber, Number: 2}, {Kind: ContentNumber, Number: 2}}},
+		{Name: "l", Operands: []ContentValue{{Kind: ContentNumber, Number: 3}, {Kind: ContentNumber, Number: 3}}},
+		{Name: "S", Offset: 5},
+	}
+	if _, err := tracePathOperationsWithState(operations, 8, geometry.Identity(), initial); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("aggregate paint clip snapshot error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestPathClipGraphicsStateSaveCopiesClipDescriptorsOnly(t *testing.T) {
+	segments := []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 2}}}}
+	active := []PathClipRegion{{Segments: segments}}
+	saved := append([]PathClipRegion(nil), active...)
+	if &saved[0].Segments[0] != &active[0].Segments[0] {
+		t.Fatal("saving graphics state deep-copied immutable clip segment geometry")
+	}
+	active = append(active, PathClipRegion{Segments: []PathSegment{{Kind: PathClose}}})
+	if len(saved) != 1 {
+		t.Fatalf("saved clip descriptor count = %d after active append, want 1", len(saved))
+	}
+	if &saved[0].Segments[0] != &segments[0] {
+		t.Fatal("saved clip descriptor no longer references the original immutable geometry")
+	}
+}
+
+func TestPathClipStateTrackerMatchesOneShotReplay(t *testing.T) {
+	initial := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 1}}}}}}
+	clipA := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 2, Y: 2}}}}}
+	clipB := PathPaint{Offset: 30, Clip: true, ClipEvenOdd: true, Segments: []PathSegment{{Kind: PathLine, Points: [3]geometry.Point{{X: 3, Y: 3}}}}}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 5},
+		{Name: "n", Offset: 10},
+		{Name: "q", Offset: 20},
+		{Name: "n", Offset: 30},
+		{Name: "Q", Offset: 40},
+		{Name: "Q", Offset: 50},
+	}
+	paints := []PathPaint{clipA, clipB}
+	tracker, err := newPathClipStateTracker(operations, paints, 8, initial)
+	if err != nil { t.Fatal(err) }
+	for _, offset := range []int{0, 15, 25, 35, 45, 60} {
+		got, err := tracker.SnapshotAt(offset)
+		if err != nil { t.Fatalf("incremental snapshot at %d: %v", offset, err) }
+		want, err := pathClipStateAtOffset(operations, paints, offset, 8, initial)
+		if err != nil { t.Fatalf("one-shot snapshot at %d: %v", offset, err) }
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("incremental snapshot at %d differs from one-shot replay: got %#v, want %#v", offset, got, want)
+		}
+	}
+}
+
+func TestPathClipStateTrackerAppliesEarlierClipBeforeSavingGraphicsState(t *testing.T) {
+	initial := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 1}}}}}}
+	clip := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{{Kind: PathLine, Points: [3]geometry.Point{{X: 2, Y: 2}}}}}
+	operations := []ContentOperation{{Name: "q", Offset: 20}, {Name: "Q", Offset: 30}}
+	// A snapshot between the clip paint and the next q must include the clip,
+	// even though no graphics-state operation has advanced the replay loop.
+	between, err := newPathClipStateTracker(operations, []PathPaint{clip}, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mid, err := between.SnapshotAt(15)
+	if err != nil {
+		t.Fatalf("snapshot between clip and q: %v", err)
+	}
+	if len(mid) != 2 {
+		t.Fatalf("clip count between paint and q = %d, want 2", len(mid))
+	}
+	between.ReleaseSnapshot(mid)
+	tracker, err := newPathClipStateTracker(operations, []PathPaint{clip}, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inside, err := tracker.SnapshotAt(25)
+	if err != nil {
+		t.Fatalf("snapshot inside saved graphics state: %v", err)
+	}
+	defer tracker.ReleaseSnapshot(inside)
+	if len(inside) != 2 {
+		t.Fatalf("clip count inside q/Q = %d, want initial clip plus earlier path clip", len(inside))
+	}
+	after, err := tracker.SnapshotAt(35)
+	if err != nil {
+		t.Fatalf("snapshot after Q: %v", err)
+	}
+	defer tracker.ReleaseSnapshot(after)
+	if !reflect.DeepEqual(after, inside) {
+		t.Fatalf("Q lost a clip painted before q: after Q = %#v, inside q/Q = %#v", after, inside)
+	}
+}
+
+func TestPathClipStateTrackerRejectsDecreasingOffsets(t *testing.T) {
+	tracker, err := newPathClipStateTracker(nil, nil, 8, nil)
+	if err != nil { t.Fatal(err) }
+	if _, err := tracker.SnapshotAt(20); err != nil { t.Fatal(err) }
+	if _, err := tracker.SnapshotAt(10); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("decreasing offset error = %v, want ErrInvalidInput", err)
+	}
+}
+
+
+func TestPathClipRegionReferencesWithDoesNotCloneSegmentBuffers(t *testing.T) {
+	inherited := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 3, Y: 4}}}}}}
+	extra := PathClipRegion{Segments: []PathSegment{{Kind: PathClose}}}
+	combined := pathClipRegionReferencesWith(inherited, extra)
+	if len(combined) != 2 {
+		t.Fatalf("combined clip count = %d, want 2", len(combined))
+	}
+	if &combined[0].Segments[0] != &inherited[0].Segments[0] {
+		t.Fatal("combining inherited clips copied segment geometry before budget validation")
+	}
+	if &combined[1].Segments[0] != &extra.Segments[0] {
+		t.Fatal("combining the Form BBox copied its segment geometry before budget validation")
+	}
+}
+
+func TestFormTraceRejectsOversizedInheritedClipGeometryBeforeReplay(t *testing.T) {
+	form := &FormXObject{
+		BBox: geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 10}},
+	}
+	inherited := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget-4)}}
+	if _, err := form.tracePathsWithClips(geometry.Identity(), inherited, 8); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("oversized inherited clip error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestPathClipStateTrackerRejectsOversizedInitialGeometry(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget+1)}}
+	if _, err := newPathClipStateTracker(nil, nil, 8, initial); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("oversized initial clipping geometry error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestPathClipStateTrackerBoundsSavedGeometryBeforeClone(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2+1)}}
+	tracker, err := newPathClipStateTracker([]ContentOperation{{Name: "q", Offset: 1}}, nil, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tracker.SnapshotAt(2); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("saved clip snapshot error = %v, want ErrResourceLimit", err)
+	}
+	if len(tracker.stack) != 0 {
+		t.Fatalf("stack length after rejected snapshot = %d, want 0", len(tracker.stack))
+	}
+}
+
+func TestPathClipStateTrackerReleasesSavedGeometryOnQ(t *testing.T) {
+	// The second q must fit after Q releases the discarded active copy.
+	// Without that release, the final snapshot would push four copies over
+	// the geometry budget; with it, active + saved + snapshot fit.
+	initialSegments := pathClipTrackerGeometryBudget/4 + 1
+	initial := []PathClipRegion{{Segments: make([]PathSegment, initialSegments)}}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 1},
+		{Name: "Q", Offset: 2},
+		{Name: "q", Offset: 3},
+	}
+	tracker, err := newPathClipStateTracker(operations, nil, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := tracker.SnapshotAt(4)
+	if err != nil {
+		t.Fatalf("clip geometry should fit after Q releases the previous active copy: %v", err)
+	}
+	defer tracker.ReleaseSnapshot(snapshot)
+	if len(tracker.stack) != 1 {
+		t.Fatalf("stack length = %d, want one final saved state", len(tracker.stack))
+	}
+	wantRetained := initialSegments
+	if tracker.retainedSegments != wantRetained {
+		t.Fatalf("retained segments = %d, want %d", tracker.retainedSegments, wantRetained)
+	}
+}
+
+
+func TestPathClipStateTrackerQReleasesSavedGeometryNotDiscardedActiveGeometry(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, 2)}}
+	clip := PathPaint{Offset: 2, Clip: true, Segments: make([]PathSegment, 3)}
+	operations := []ContentOperation{
+		{Name: "q", Offset: 1},
+		{Name: "n", Offset: 2},
+		{Name: "Q", Offset: 3},
+	}
+	tracker, err := newPathClipStateTracker(operations, []PathPaint{clip}, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := tracker.SnapshotAt(4)
+	if err != nil {
+		t.Fatalf("snapshot after Q: %v", err)
+	}
+	defer tracker.ReleaseSnapshot(snapshot)
+
+	if got := len(tracker.active); got != 1 {
+		t.Fatalf("active clip count after Q = %d, want 1", got)
+	}
+	if got := tracker.retainedSegments; got != 0 {
+		t.Fatalf("retained saved geometry after Q = %d, want 0", got)
+	}
+	if got := len(tracker.stack); got != 0 {
+		t.Fatalf("stack length after Q = %d, want 0", got)
+	}
+	if cap(tracker.stack) > 0 && tracker.stack[:cap(tracker.stack)][0] != nil {
+		t.Fatal("Q left the popped clip snapshot reachable in the stack backing array")
+	}
+	if got := len(snapshot); got != 1 || len(snapshot[0].Segments) != 2 {
+		t.Fatalf("snapshot after Q = %#v, want the original two-segment clip", snapshot)
+	}
+}
+func TestPathClipStateTrackerSnapshotBudgetFailureCanRetryAfterRelease(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2)}}
+	tracker, err := newPathClipStateTracker(nil, nil, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatalf("first snapshot should fit exactly: %v", err)
+	}
+	if tracker.snapshotSegments != pathClipTrackerGeometryBudget/2 {
+		t.Fatalf("first snapshot charge = %d, want %d", tracker.snapshotSegments, pathClipTrackerGeometryBudget/2)
+	}
+	if _, err := tracker.SnapshotAt(0); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("second snapshot at exhausted peak budget = %v, want ErrResourceLimit", err)
+	}
+	if tracker.snapshotSegments != pathClipTrackerGeometryBudget/2 {
+		t.Fatalf("failed snapshot changed outstanding charge to %d", tracker.snapshotSegments)
+	}
+	tracker.ReleaseSnapshot(first)
+	if tracker.snapshotSegments != 0 {
+		t.Fatalf("released snapshot charge = %d, want 0", tracker.snapshotSegments)
+	}
+	retry, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatalf("snapshot retry after release: %v", err)
+	}
+	tracker.ReleaseSnapshot(retry)
+	if tracker.snapshotSegments != 0 {
+		t.Fatalf("retry release left snapshot charge %d, want 0", tracker.snapshotSegments)
+	}
+}
+
+func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/4)}}
+	tracker, err := newPathClipStateTracker(nil, nil, 8, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatalf("second outstanding snapshot should fit: %v", err)
+	}
+	wantCharge := pathClipTrackerGeometryBudget / 2
+	if tracker.snapshotSegments != wantCharge {
+		t.Fatalf("snapshot segment charge = %d, want %d", tracker.snapshotSegments, wantCharge)
+	}
+	tracker.ReleaseSnapshot(first)
+	tracker.ReleaseSnapshot(first) // a duplicate release must not debit another snapshot.
+	if tracker.snapshotSegments != pathClipTrackerGeometryBudget/4 {
+		t.Fatalf("snapshot segment charge after duplicate release = %d, want %d", tracker.snapshotSegments, pathClipTrackerGeometryBudget/4)
+	}
+	tracker.ReleaseSnapshot(second)
+	if tracker.snapshotSegments != 0 {
+		t.Fatalf("final snapshot segment charge = %d, want 0", tracker.snapshotSegments)
+	}
+	tracker.ReleaseSnapshot(second)
+	if tracker.snapshotSegments != 0 {
+		t.Fatalf("duplicate final release changed charge to %d, want 0", tracker.snapshotSegments)
+	}
+}

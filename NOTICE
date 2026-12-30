@@ -1,0 +1,10 @@
+This distribution includes adapted PDF font encoding vectors from:
+
+  jilieryuyi/penpilot-source, pdf/FontEncodingTables.go and pdf/NameToUnicodeTable.go
+  https://github.com/jilieryuyi/penpilot-source
+
+The adapted encoding-vector and glyph-name mapping data is distributed under the Apache License,
+Version 2.0. The source file did not contain a separate file-level copyright
+notice. The complete license text is provided in LICENSES/Apache-2.0.txt.
+
+The remaining go-pdf source code remains under the repository's MIT License.
