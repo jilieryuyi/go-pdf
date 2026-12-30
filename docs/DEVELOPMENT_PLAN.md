@@ -1,3 +1,10 @@
+### 583. Verify cancellation while waiting for a concurrent source-read slot
+
+- Occupy the only configured read slot with a blocked ReaderAt operation, then start a second read with a context that signals when its Done channel is consulted by the slot-acquisition select.
+- Cancel the waiting read and verify it returns context.Canceled without acquiring byte budget or invoking another external ReserveReadBytes callback.
+- Confirm the active read retains its slot and external lease until released, then verify all local and external accounting returns to zero exactly once.
+- Status: deterministic regression committed directly to main; runtime verification is pending user-provided debug*.log results.
+
 ### 582. Verify cancellation while waiting for aggregate source-read budget
 
 - Hold the full local read-byte budget with one blocked ReaderAt operation, then start a second read that acquires a read slot but must wait for byte capacity.
