@@ -986,3 +986,34 @@ func TestObjectResolverRejectsNestedOrSelfReferentialObjectStreamContainers(t *t
 		})
 	}
 }
+
+func FuzzParseObjectStreamDecodedBounds(f *testing.F) {
+	f.Add(append([]byte{1, 8, 0, 4}, []byte("5 0 6 4 42 true")...))
+	f.Add(append([]byte{1, 8, 0, 4}, []byte("5 0 5 4 42 null")...))
+	f.Add(append([]byte{0, 0, 0, 0}, []byte("not an object-stream header")...))
+
+	f.Fuzz(func(t *testing.T, input []byte) {
+		const maxInputBytes = (1 << 20) + 4
+		if len(input) < 4 || len(input) > maxInputBytes {
+			return
+		}
+
+		decoded := input[4:]
+		first := uint64(input[1]) % (uint64(len(decoded)) + 1)
+		stream := Stream{
+			Dictionary: Dictionary{
+				"Type":  Name("ObjStm"),
+				"N":     Number(uint64(input[0]%16) + 1),
+				"First": Number(first),
+			},
+			Data: decoded,
+		}
+		_, _ = parseObjectStreamDecoded(
+			stream,
+			decoded,
+			uint32(input[3])+1,
+			uint32(input[2]),
+			ObjectStreamOptions{MaxObjects: 16, MaxDecodedBytes: 1 << 20},
+		)
+	})
+}
