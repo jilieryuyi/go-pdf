@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -110,7 +111,6 @@ func TestObjectResolverIndirectStreamLengthFuzzSeeds(t *testing.T) {
 	}
 }
 
-
 // TestObjectResolverIndirectStreamLengthXRefStates exercises the XRef checks
 // performed before reading the indirect /Length scalar and the body identity
 // check performed after parsing it.
@@ -135,5 +135,43 @@ func TestObjectResolverIndirectStreamLengthXRefStates(t *testing.T) {
 				t.Fatalf("resolve indirect stream length error = %v, want %q", err, tc.wantError)
 			}
 		})
+	}
+}
+
+
+func TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget(t *testing.T) {
+	data := append([]byte(indirectStreamLengthFixturePrefix), []byte("2 0 obj (unterminated endobj\n")...)
+	lengthOffset := uint64(len(indirectStreamLengthFixturePrefix))
+	var acquired, released, active int
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			1: {Kind: XRefInUse, Offset: 0},
+			2: {Kind: XRefInUse, Offset: lengthOffset},
+		},
+	}, ResolverOptions{
+		InitialReadBytes:       64,
+		MaxObjectBytes:         4096,
+		MaxCachedBytes:         8192,
+		MaxConcurrentReadBytes: 8192,
+		ReserveReadBytes: func(size int64) (func(), error) {
+			acquired++
+			active++
+			var once sync.Once
+			return func() {
+				once.Do(func() {
+					released++
+					active--
+				})
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err == nil {
+		t.Fatal("expected malformed indirect stream length object to fail")
+	}
+	if acquired != 2 || released != 2 || active != 0 {
+		t.Fatalf("read reservations acquired=%d released=%d active=%d, want 2, 2, 0", acquired, released, active)
 	}
 }
