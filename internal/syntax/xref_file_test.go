@@ -1243,7 +1243,7 @@ func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T
 	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 4 /XRefStm +9007199254740993 >>\n")
 	records := []byte{
 		1, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0,
-		1, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0,
+		1, 0, 32, 0, 0, 0, 0, 0, 0, 1, 0,
 	}
 	// The eight-byte offset field preserves the exact sparse-file offset,
 	// which is deliberately larger than the exact-integer range of float64.
