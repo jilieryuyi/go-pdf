@@ -1953,6 +1953,76 @@ func TestObjectStreamHeaderIndexParseFailureReturnsReservation(t *testing.T) {
 	}
 }
 
+func TestObjectStreamHeaderIndexParseFailureReturnsReservation(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 2048,
+		MaxConcurrentObjectStreamHeaderBytes:  64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	badStream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(2),
+			"First": Number(8),
+		},
+		Data: []byte("5 x 6 3 42"),
+	}
+	decoded, badCall, releaseBad, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 25}, badStream)
+	if err != nil {
+		t.Fatalf("acquire malformed decoded stream: %v", err)
+	}
+	if _, err := resolver.acquireObjectStreamHeader(context.Background(), badCall, badStream, decoded, resolver.objectStreamOptions()); err == nil {
+		releaseBad()
+		t.Fatal("malformed object-stream header unexpectedly indexed")
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 {
+		releaseBad()
+		t.Fatalf("header-index budget after parse failure = %d, want 0", used)
+	}
+
+	goodStream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(2),
+			"First": Number(8),
+		},
+		Data: []byte("5 0 6 3 42 [1 2]"),
+	}
+	goodDecoded, goodCall, releaseGood, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 26}, goodStream)
+	if err != nil {
+		releaseBad()
+		t.Fatalf("acquire valid decoded stream after failed build: %v", err)
+	}
+	if _, err := resolver.acquireObjectStreamHeader(context.Background(), goodCall, goodStream, goodDecoded, resolver.objectStreamOptions()); err != nil {
+		releaseGood()
+		releaseBad()
+		t.Fatalf("build valid header index after failed build: %v", err)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 64 {
+		releaseGood()
+		releaseBad()
+		t.Fatalf("header-index budget after successful retry = %d, want 64", used)
+	}
+
+	releaseGood()
+	releaseBad()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("header-index budget after releasing both decoded leases = %d, want 0", used)
+	}
+}
+
 func TestObjectResolverRejectsHeaderIndexAboveBudget(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
