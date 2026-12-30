@@ -3,7 +3,7 @@
 - Have the reservation callback return both a release function and an error; make that rollback release panic.
 - Verify Resolve propagates the release panic, the failed reservation is not retained in the cache, and the in-flight entry is already cleared.
 - Retry the same reference with a successful reservation and verify it caches normally and Close releases the successful lease exactly once.
-- Status: regression test added; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: regression exposed a double-release bug when the rollback release panicked. Fixed lease ownership transfer in `resolver.go` by clearing the local release handle before invoking detached callbacks; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
 
 ### 683. Release a cache lease returned alongside a reservation error
 
