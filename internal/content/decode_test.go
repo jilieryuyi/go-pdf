@@ -114,6 +114,28 @@ func TestDecodeASCII85RejectsNonWhitespaceControlBytes(t *testing.T) {
 	}
 }
 
+func TestDecodeASCII85ReservationIgnoresWhitespaceInEODMarker(t *testing.T) {
+	input := []byte("!!!!~ \n>")
+	reserved := int64(0)
+	reserve := func(size int64) (func(), error) {
+		if size > 3 {
+			return nil, fmt.Errorf("reservation %d exceeds available 3-byte budget", size)
+		}
+		reserved += size
+		return func() { reserved -= size }, nil
+	}
+	got, err := DecodeWithBudget(input, []Filter{{Name: "ASCII85Decode"}}, 4, reserve)
+	if err != nil {
+		t.Fatalf("DecodeWithBudget rejected valid whitespace-separated EOD: %v", err)
+	}
+	if !bytes.Equal(got, []byte{0, 0, 0}) {
+		t.Fatalf("decoded = %v, want three zero bytes", got)
+	}
+	if reserved != 0 {
+		t.Fatalf("reserved bytes after decode = %d, want 0", reserved)
+	}
+}
+
 func TestDecodeASCII85AcceptsPDFNullWhitespace(t *testing.T) {
 	for _, input := range []string{
 		"\x00!!!!~>",
