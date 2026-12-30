@@ -235,6 +235,9 @@ func cloneByteSliceContext(ctx context.Context, source []byte) ([]byte, error) {
 			end = len(source)
 		}
 		copy(cloned[offset:end], source[offset:end])
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		offset = end
 	}
 	return cloned, nil
@@ -248,6 +251,9 @@ func cloneTokenContext(ctx context.Context, token Token) (Token, error) {
 	}
 	token.Bytes, err = cloneByteSliceContext(ctx, token.Bytes)
 	if err != nil {
+		return Token{}, err
+	}
+	if err := ctx.Err(); err != nil {
 		return Token{}, err
 	}
 	return token, nil
@@ -270,6 +276,9 @@ func cloneTokenMapContext(ctx context.Context, source map[string]Token) (map[str
 			return nil, err
 		}
 		cloned[key] = copied
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return cloned, nil
 }
@@ -298,6 +307,9 @@ func cloneTokenSliceMapContext(ctx context.Context, source map[string][]Token) (
 			copied[i] = copiedToken
 		}
 		cloned[key] = copied
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return cloned, nil
 }
@@ -338,6 +350,9 @@ func streamTokenMetadataBytesContext(ctx context.Context, stream Stream) (int64,
 		if err := add(token); err != nil {
 			return 0, err
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
 	}
 	return total, nil
 }
