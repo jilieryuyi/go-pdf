@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   40229bea..e2849580  main       -> origin/main
-Updating 40229bea..e2849580
+   f7a154dc..e09b52ec  main       -> origin/main
+Updating f7a154dc..e09b52ec
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  4 ++--
- internal/syntax/object_stream_test.go | 42 +++++++++++++++++++++++++++++++++++
- 2 files changed, 44 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              | 8 ++++++++
+ internal/syntax/object_stream_test.go | 2 +-
+ 2 files changed, 9 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -26,165 +26,21 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-panic: test timed out after 5m0s
-	running tests:
-		TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation (5m0s)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.541s
 
-goroutine 306 [running]:
-testing.(*M).startAlarm.func1()
-	C:/Program Files/Go/src/testing/testing.go:2802 +0x354
-created by time.goFunc
-	C:/Program Files/Go/src/time/sleep.go:215 +0x2d
-
-goroutine 1 [chan receive, 4 minutes]:
-testing.(*T).Run(0x3ca8372200, {0x7ff70340ae1c?, 0x7ff7031bf48e?}, 0x7ff7034151f0)
-	C:/Program Files/Go/src/testing/testing.go:2109 +0x4c7
-testing.runTests.func1(0x3ca8372200)
-	C:/Program Files/Go/src/testing/testing.go:2585 +0x3e
-testing.tRunner(0x3ca8372200, 0x3ca8485c58)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-testing.runTests({0x7ff7033ed2c1, 0x1c}, {0x7ff7033f9184, 0x2c}, 0x3ca837a0c0, {0x7ff703658240, 0x198, 0x198}, {0xc2c577ba0d6ab3fc, 0x45d97f3861, ...})
-	C:/Program Files/Go/src/testing/testing.go:2583 +0x4f0
-testing.(*M).Run(0x3ca849c140)
-	C:/Program Files/Go/src/testing/testing.go:2443 +0x6ac
-main.main()
-	_testmain.go:896 +0x9b
-
-goroutine 303 [select, 4 minutes]:
-github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0x3ca85f0d80, {0x7ff70341cae8, 0x7ff7036a3500}, 0x400)
-	D:/go-pdf/internal/syntax/resolver.go:526 +0x245
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream(0x3ca84d8500, {0x7ff70341cae8, 0x7ff7036a3500}, {0x16, 0x0}, {0x3ca85f0e10, {0x3ca84e2240, 0x10, 0x10}, 0x0, ...})
-	D:/go-pdf/internal/syntax/resolver.go:1214 +0xa4e
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation(0x3ca84d2a00)
-	D:/go-pdf/internal/syntax/object_stream_test.go:1731 +0x64a
-testing.tRunner(0x3ca84d2a00, 0x7ff7034151f0)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-created by testing.(*T).Run in goroutine 1
-	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	303.631s
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-panic: test timed out after 1m0s
-	running tests:
-		TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation (1m0s)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.556s
 
-goroutine 342 [running]:
-testing.(*M).startAlarm.func1()
-	C:/Program Files/Go/src/testing/testing.go:2802 +0x354
-created by time.goFunc
-	C:/Program Files/Go/src/time/sleep.go:215 +0x2d
-
-goroutine 1 [chan receive]:
-testing.(*T).Run(0x59b3cdc000, {0x7ff6e9ffae1c?, 0x7ff6e9daf48e?}, 0x7ff6ea0051f0)
-	C:/Program Files/Go/src/testing/testing.go:2109 +0x4c7
-testing.runTests.func1(0x59b3cdc000)
-	C:/Program Files/Go/src/testing/testing.go:2585 +0x3e
-testing.tRunner(0x59b3cdc000, 0x59b3c4fc58)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-testing.runTests({0x7ff6e9fdd2c1, 0x1c}, {0x7ff6e9fe9184, 0x2c}, 0x59b3c940a8, {0x7ff6ea248240, 0x198, 0x198}, {0xc2c577c9548630a8, 0xdf84f3c51, ...})
-	C:/Program Files/Go/src/testing/testing.go:2583 +0x4f0
-testing.(*M).Run(0x59b3c90140)
-	C:/Program Files/Go/src/testing/testing.go:2443 +0x6ac
-main.main()
-	_testmain.go:896 +0x9b
-
-goroutine 206 [select]:
-github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0x59b3c547b0, {0x7ff6ea00cae8, 0x7ff6ea293500}, 0x400)
-	D:/go-pdf/internal/syntax/resolver.go:526 +0x245
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream(0x59b3f28280, {0x7ff6ea00cae8, 0x7ff6ea293500}, {0x16, 0x0}, {0x59b3c54840, {0x59b3c8e230, 0x10, 0x10}, 0x0, ...})
-	D:/go-pdf/internal/syntax/resolver.go:1214 +0xa4e
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation(0x59b3d2e600)
-	D:/go-pdf/internal/syntax/object_stream_test.go:1731 +0x64a
-testing.tRunner(0x59b3d2e600, 0x7ff6ea0051f0)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-created by testing.(*T).Run in goroutine 1
-	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	60.057s
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation$' -count=1 -race -timeout=60s =====
-panic: test timed out after 1m0s
-	running tests:
-		TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation (1m0s)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.101s
 
-goroutine 8 [running]:
-testing.(*M).startAlarm.func1()
-	C:/Program Files/Go/src/testing/testing.go:2802 +0x605
-created by time.goFunc
-	C:/Program Files/Go/src/time/sleep.go:215 +0x45
-
-goroutine 1 [chan receive]:
-testing.(*T).Run(0xc000002200, {0x14056035f, 0x41}, 0x14056a730)
-	C:/Program Files/Go/src/testing/testing.go:2109 +0xb56
-testing.runTests.func1(0xc000002200)
-	C:/Program Files/Go/src/testing/testing.go:2585 +0x85
-testing.tRunner(0xc000002200, 0xc000035ad0)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0x1cb
-testing.runTests({0x140542645, 0x1c}, {0x14054e547, 0x2c}, 0xc00000a0c0, {0x1404ac2a0, 0x198, 0x198}, {0xc2c577dba151536c, 0xdf84f580d, ...})
-	C:/Program Files/Go/src/testing/testing.go:2583 +0x9f8
-testing.(*M).Run(0xc00012e140)
-	C:/Program Files/Go/src/testing/testing.go:2443 +0xf4c
-main.main()
-	_testmain.go:896 +0x165
-
-goroutine 7 [select]:
-github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0xc00002c930, {0x140572a28, 0x14081dc60}, 0x400)
-	D:/go-pdf/internal/syntax/resolver.go:526 +0x38d
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream(0xc000166140, {0x140572a28, 0x14081dc60}, {0x16, 0x0}, {0xc00002c9c0, {0xc00000cbe0, 0x10, 0x10}, 0x0, ...})
-	D:/go-pdf/internal/syntax/resolver.go:1214 +0x1215
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation(0xc000002400)
-	D:/go-pdf/internal/syntax/object_stream_test.go:1731 +0x99c
-testing.tRunner(0xc000002400, 0x14056a730)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0x1cb
-created by testing.(*T).Run in goroutine 1
-	C:/Program Files/Go/src/testing/testing.go:2101 +0xb2b
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	66.559s
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*(Header|Budget)' -count=1 -race -timeout=120s =====
-panic: test timed out after 2m0s
-	running tests:
-		TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation (2m0s)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.146s
 
-goroutine 71 [running]:
-testing.(*M).startAlarm.func1()
-	C:/Program Files/Go/src/testing/testing.go:2802 +0x605
-created by time.goFunc
-	C:/Program Files/Go/src/time/sleep.go:215 +0x45
-
-goroutine 1 [chan receive]:
-testing.(*T).Run(0xc000002200, {0x14056035f, 0x41}, 0x14056a730)
-	C:/Program Files/Go/src/testing/testing.go:2109 +0xb56
-testing.runTests.func1(0xc000002200)
-	C:/Program Files/Go/src/testing/testing.go:2585 +0x85
-testing.tRunner(0xc000002200, 0xc000035ad0)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0x1cb
-testing.runTests({0x140542645, 0x1c}, {0x14054e547, 0x2c}, 0xc00000a0c0, {0x1404ac2a0, 0x198, 0x198}, {0xc2c577fa78f7a868, 0x1bf09ef281, ...})
-	C:/Program Files/Go/src/testing/testing.go:2583 +0x9f8
-testing.(*M).Run(0xc00012e140)
-	C:/Program Files/Go/src/testing/testing.go:2443 +0xf4c
-main.main()
-	_testmain.go:896 +0x165
-
-goroutine 70 [select]:
-github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0xc000326c90, {0x140572a28, 0x14081dc60}, 0x400)
-	D:/go-pdf/internal/syntax/resolver.go:526 +0x38d
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).acquireDecodedObjectStream(0xc0003443c0, {0x140572a28, 0x14081dc60}, {0x16, 0x0}, {0xc000326d20, {0xc000324470, 0x10, 0x10}, 0x0, ...})
-	D:/go-pdf/internal/syntax/resolver.go:1214 +0x1215
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation(0xc000320a00)
-	D:/go-pdf/internal/syntax/object_stream_test.go:1731 +0x99c
-testing.tRunner(0xc000320a00, 0x14056a730)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0x1cb
-created by testing.(*T).Run in goroutine 1
-	C:/Program Files/Go/src/testing/testing.go:2101 +0xb2b
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	120.078s
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
