@@ -2966,6 +2966,44 @@ func TestObjectResolverCanceledDuringReaderAtReleasesReadLease(t *testing.T) {
 	}
 }
 
+func TestObjectResolverReadLeaseReleaseCallbackCanReenterResolver(t *testing.T) {
+	data := []byte("1 0 obj 42 endobj")
+	var resolver *ObjectResolver
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes: 64,
+		MaxObjectBytes:   64,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				releaseCalls++
+				_ = resolver.CachedObjects()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		done <- resolveErr
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("resolve with reentrant read release callback: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("read release callback re-entering resolver deadlocked")
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("read release callback calls = %d, want 1", releaseCalls)
+	}
+}
+
 func TestObjectResolverReadLeaseConcurrentReleaseWaitsForCallback(t *testing.T) {
 	data := []byte("source")
 	callbackStarted := make(chan struct{})
