@@ -6,52 +6,47 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5994009..78f9600  main       -> origin/main
-Updating 5994009..78f9600
+   ffe12c5..1f80b91  main       -> origin/main
+Updating ffe12c5..1f80b91
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 19 ++++++++++++-
- image_xobject.go         | 21 +++++++++++----
- image_xobject_test.go    | 70 ++++++++++++++++++++++++++++++++++++++++++++----
- 3 files changed, 99 insertions(+), 11 deletions(-)
+ docs/DEVELOPMENT_PLAN.md      | 11 ++++++++++-
+ internal/image/pixels.go      | 10 +++-------
+ internal/image/pixels_test.go | 26 ++++++++++++++++++++++++++
+ 3 files changed, 39 insertions(+), 8 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode$' -count=1 -timeout=60s =====
---- FAIL: TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode (0.00s)
-    --- FAIL: TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode/combined_palette_and_sample_budget (0.00s)
-        image_xobject_test.go:1379: decoded pixels = [10 20 30 255], want [40 50 60 255]
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	7.622s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	10.113s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	2.169s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode$' -count=1 -timeout=60s =====
---- FAIL: TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode (0.00s)
-    --- FAIL: TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode/combined_palette_and_sample_budget (0.00s)
-        image_xobject_test.go:1379: decoded pixels = [10 20 30 255], want [40 50 60 255]
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	6.255s
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode (0.00s)
-    --- FAIL: TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode/combined_palette_and_sample_budget (0.00s)
-        image_xobject_test.go:1379: decoded pixels = [10 20 30 255], want [40 50 60 255]
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	0.525s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go version =====
+go version go1.26.5 windows/amd64
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/image -run 'TestConvertInlineSamplesIndexed' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.045s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.056s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/image -run 'TestConvertInlineSamplesIndexed' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/image	2.652s
+
+===== exit 0 =====
