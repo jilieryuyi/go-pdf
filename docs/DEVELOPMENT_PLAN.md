@@ -1,3 +1,10 @@
+### 670. Prove Resolver Close does not wait for an external decoded-lease release callback
+
+- Acquire two leases for one shared decoded Object Stream and release the first lease.
+- Block the external reservation-release callback during final-lease release, then require Resolver.Close to return before that callback is unblocked.
+- Unblock the callback and verify the resolver remains closed, the in-flight decode map is empty, and the decoded-byte budget and external reservation are each released exactly once.
+- Status: deterministic regression added to `internal/syntax/object_stream_test.go`; focused, Race, syntax package, vet, and formatting verification pending fresh root `debug*.log` evidence.
+
 ### 669. Race resolver Close against distinct decoded Object Stream lease releases
 
 - Acquire two independent leases for one shared decoded Object Stream, then race resolver Close against release of both leases.
