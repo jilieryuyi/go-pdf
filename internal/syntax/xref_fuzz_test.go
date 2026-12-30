@@ -127,6 +127,22 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 	hybrid = append(hybrid, supplementRecords...)
 	hybrid = append(hybrid, []byte("\nendstream\nendobj\nstartxref\n0\n%%EOF")...)
 
+	// Keep malformed variants of the valid hybrid fixture in the shared
+	// deterministic/fuzz corpus so the supplemental stream's namespace
+	// metadata is exercised end to end.
+	hybridMismatchedSize := bytes.Replace(
+		append([]byte(nil), hybrid...),
+		[]byte("/Size 2 /W"),
+		[]byte("/Size 3 /W"),
+		1,
+	)
+	hybridOutOfRangeEntry := bytes.Replace(
+		append([]byte(nil), hybrid...),
+		[]byte("/Index [1 1]"),
+		[]byte("/Index [2 1]"),
+		1,
+	)
+
 	hybridLeadingWhitespaceTable := "xref\n0 1\n0000000000 65535 f\n"
 	hybridLeadingWhitespacePlaceholder := fmt.Sprintf("trailer << /Size 2 /XRefStm %010d >>\n", 0)
 	hybridLeadingWhitespaceOffset := len(hybridLeadingWhitespaceTable) + len(hybridLeadingWhitespacePlaceholder)
@@ -152,6 +168,8 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 		{name: "xref stream", data: xrefStream, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefInUse},
 		{name: "incremental Prev chain", data: []byte(incremental), wantSuccess: true, wantTableOffset: newOffset},
 		{name: "hybrid supplement", data: hybrid, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefInUse, wantEntryOffset: uint64(supplementOffset)},
+		{name: "hybrid supplement mismatched Size", data: hybridMismatchedSize, wantErrorContains: "hybrid /XRefStm /Size does not match classic trailer /Size"},
+		{name: "hybrid supplement entry exceeds Size", data: hybridOutOfRangeEntry, wantErrorContains: "hybrid /XRefStm object number 2 exceeds classic trailer /Size 2"},
 		{name: "hybrid supplement across Prev revisions", data: hybridRevision, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefInUse, wantEntryOffset: uint64(hybridObjectOffset), wantTableOffset: hybridRevisionXRefOffset},
 		{name: "hybrid classic table precedence", data: hybridTableOverride, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefFree, wantEntryGeneration: 1, wantTableOffset: hybridTableXRefOffset},
 		{name: "three-revision sparse overlay", data: threeRevision, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefFree, wantEntryGeneration: 1, wantTableOffset: threeRevisionOffset},
