@@ -3,6 +3,7 @@ package pdf
 import (
 	"bytes"
 	"io"
+	"sync"
 	"testing"
 	"time"
 )
@@ -134,5 +135,73 @@ func TestDocumentCloseWaitsForActiveRead(t *testing.T) {
 	}
 	if doc.source != nil {
 		t.Fatal("Document.Close retained source after active read drained")
+	}
+}
+
+type blockingCloser struct {
+	entered chan struct{}
+	release chan struct{}
+	mu      sync.Mutex
+	calls   int
+}
+
+func (c *blockingCloser) Close() error {
+	c.mu.Lock()
+	c.calls++
+	c.mu.Unlock()
+	close(c.entered)
+	<-c.release
+	return nil
+}
+
+func (c *blockingCloser) closeCalls() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.calls
+}
+
+func TestDocumentConcurrentCloseWaitsForFirstCloser(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closer := &blockingCloser{
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	doc.closer = closer
+
+	firstDone := make(chan error, 1)
+	go func() { firstDone <- doc.Close() }()
+	select {
+	case <-closer.entered:
+	case <-time.After(time.Second):
+		t.Fatal("first Document.Close did not enter the owned closer")
+	}
+
+	secondDone := make(chan error, 1)
+	go func() { secondDone <- doc.Close() }()
+	select {
+	case err := <-secondDone:
+		t.Fatalf("concurrent Document.Close returned before first closer completed: %v", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	close(closer.release)
+	if err := <-firstDone; err != nil {
+		t.Fatalf("first Document.Close: %v", err)
+	}
+	if err := <-secondDone; err != nil {
+		t.Fatalf("second Document.Close: %v", err)
+	}
+	if got := closer.closeCalls(); got != 1 {
+		t.Fatalf("owned closer calls = %d, want 1", got)
+	}
+	if doc.pdfState != nil || doc.source != nil || doc.closer != nil {
+		t.Fatal("Document.Close retained parsed state, source, or closer")
+	}
+	if got := doc.Budget().Used("cache_bytes"); got != 0 {
+		t.Fatalf("cache budget after concurrent Close = %d, want 0", got)
 	}
 }
