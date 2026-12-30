@@ -1338,9 +1338,9 @@ func TestNormalizeIndexedLookupStreamUsesDecodedBudgetLease(t *testing.T) {
 func TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode(t *testing.T) {
 	palette := []byte{10, 20, 30, 40, 50, 60}
 	paletteStream := bytes.NewBuffer(nil)
-	fmt.Fprintf(paletteStream, "5 0 obj\\n<< /Length %d >>\\nstream\\n", len(palette))
+	fmt.Fprintf(paletteStream, "5 0 obj\n<< /Length %d >>\nstream\n", len(palette))
 	paletteStream.Write(palette)
-	paletteStream.WriteString("\\nendstream\\nendobj\\n")
+	paletteStream.WriteString("\nendstream\nendobj\n")
 	data := imageXObjectPDFForTest(
 		"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace [/Indexed /DeviceRGB 1 5 0 R] /BitsPerComponent 8",
 		[]byte{1},
