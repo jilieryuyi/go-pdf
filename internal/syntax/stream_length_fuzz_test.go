@@ -489,8 +489,17 @@ func TestObjectResolverCloseDuringCacheReservationDoesNotRetainObject(t *testing
 
 	// Close must not wait for an external reservation callback that is running
 	// outside the resolver mutex. It also wins the cache-publication race.
-	if err := resolver.Close(); err != nil {
-		t.Fatalf("close resolver during cache reservation: %v", err)
+	closeDone := make(chan error, 1)
+	go func() {
+		closeDone <- resolver.Close()
+	}()
+	select {
+	case closeErr := <-closeDone:
+		if closeErr != nil {
+			t.Fatalf("close resolver during cache reservation: %v", closeErr)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Close blocked while an external cache reservation callback was running")
 	}
 	close(finishReservation)
 
