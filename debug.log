@@ -6,44 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   22226c6..54e78a4  main       -> origin/main
-Updating 22226c6..54e78a4
+   6b2d57e..5b3782c  main       -> origin/main
+Updating 6b2d57e..5b3782c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  10 +++-
- internal/syntax/resolver_test.go | 125 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 134 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         | 4 ++--
+ internal/syntax/resolver_test.go | 3 +--
+ 2 files changed, 3 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -4729,7 +4729,6 @@
- 	}
- }
- 
--
- func TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation(t *testing.T) {
- 	reserveEntered := make(chan struct{})
- 	allowReservationReturn := make(chan struct{})
-@@ -4743,7 +4742,7 @@
- 	reservationCalls := 0
- 	releaseCalls := 0
- 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
--		MaxDecodedObjectStreamBytes:          8,
-+		MaxDecodedObjectStreamBytes:           8,
- 		MaxConcurrentDecodedObjectStreamBytes: 8,
- 		ReserveDecodedBytes: func(int64) (func(), error) {
- 			callbackMu.Lock()
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWaiterRetry$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.798s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.814s
 
 ===== exit 0 =====
