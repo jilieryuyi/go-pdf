@@ -44118,3 +44118,10 @@ and accepted values on LZW streams.
 - Seed valid payloads, trailing encoded bytes, corrupted checksums, truncated streams, and highly compressible output exceeding the 1 MiB decoded-byte budget.
 - Bound arbitrary encoded inputs and decoded output to 1 MiB; exercise decoder initialization, bounded reads, checksum/truncation handling, trailing-byte rejection, and decompression-budget enforcement.
 - Status: verified by the supplied root debug.log: the 60-second fuzz run passed 6,009,215 executions with 213 new interesting inputs; the fuzz seed replay, internal/syntax package tests, package Race run, go vet ./..., and gofmt checks all exited successfully.
+
+
+### 661. Reject invalid ReaderAt counts in file-level XRef reads
+
+- Centralize XRef file-reader calls behind a count validator that rejects negative and oversized counts before slicing or comparing lengths.
+- Apply the guard to bounded tail discovery, backward line-prefix scans, classic/XRef stream section reads, and hybrid supplemental stream reads.
+- Add regressions for negative and oversized ReaderAt counts across the shared read paths.

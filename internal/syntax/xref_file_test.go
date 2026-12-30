@@ -22,6 +22,32 @@ func (r shortReadAt) ReadAt(p []byte, off int64) (int, error) {
 	return n, err
 }
 
+
+type invalidXRefReadAt struct {
+	count int
+}
+
+func (r invalidXRefReadAt) ReadAt([]byte, int64) (int, error) {
+	return r.count, nil
+}
+
+func TestXRefReaderAtRejectsInvalidReadCounts(t *testing.T) {
+	for _, count := range []int{-1, 11} {
+		t.Run(fmt.Sprintf("count_%d", count), func(t *testing.T) {
+			want := fmt.Sprintf("invalid PDF ReaderAt read count %d", count)
+			if _, err := LocateStartXRef(invalidXRefReadAt{count: count}, 10, 10); err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("LocateStartXRef() error = %v, want invalid-count diagnostic %q", err, want)
+			}
+			if _, err := ParseXRefAt(invalidXRefReadAt{count: count}, 10, 0, XRefFileOptions{}); err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("ParseXRefAt() error = %v, want invalid-count diagnostic %q", err, want)
+			}
+			if _, err := hasWhitespaceLinePrefix(invalidXRefReadAt{count: count}, 1, 1); err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("hasWhitespaceLinePrefix() error = %v, want invalid-count diagnostic %q", err, want)
+			}
+		})
+	}
+}
+
 func TestLocateStartXRef(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	xrefOffset := len(prefix)

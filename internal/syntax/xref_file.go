@@ -24,6 +24,15 @@ type XRefFileOptions struct {
 // preceding CR/LF (or the beginning of the file) is PDF whitespace. The
 // backward scan is capped so a maliciously long line cannot cause unbounded
 // I/O when the startxref marker lies at the beginning of the tail window.
+// readXRefAt validates the ReaderAt count before callers use it for slicing or bounds checks.
+func readXRefAt(src io.ReaderAt, buf []byte, offset int64) (int, error) {
+	n, err := src.ReadAt(buf, offset)
+	if n < 0 || n > len(buf) {
+		return 0, fmt.Errorf("invalid PDF ReaderAt read count %d for buffer length %d", n, len(buf))
+	}
+	return n, err
+}
+
 func hasWhitespaceLinePrefix(src io.ReaderAt, start, maxScan int64) (bool, error) {
 	const chunkSize = int64(4096)
 	cursor := start
@@ -37,7 +46,7 @@ func hasWhitespaceLinePrefix(src io.ReaderAt, start, maxScan int64) (bool, error
 			chunkLen = chunkSize
 		}
 		chunk := make([]byte, int(chunkLen))
-		readN, err := src.ReadAt(chunk, cursor-chunkLen)
+		readN, err := readXRefAt(src, chunk, cursor-chunkLen)
 		if readN != len(chunk) {
 			if err != nil && err != io.EOF {
 				return false, err
@@ -76,7 +85,7 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	}
 	start := size - maxTailBytes
 	buf := make([]byte, int(maxTailBytes))
-	n, err := src.ReadAt(buf, start)
+	n, err := readXRefAt(src, buf, start)
 	if n < len(buf) {
 		if err != nil && err != io.EOF {
 			return 0, fmt.Errorf("read PDF tail: %w", err)
@@ -246,7 +255,7 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 		readSize = remaining
 	}
 	buf := make([]byte, int(readSize))
-	n, err := src.ReadAt(buf, int64(offset))
+	n, err := readXRefAt(src, buf, int64(offset))
 	if n < len(buf) {
 		if err != nil && err != io.EOF {
 			return XRefTable{}, 0, fmt.Errorf("read xref section: %w", err)
@@ -315,7 +324,7 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 				readSize = remaining
 			}
 			supplementData := make([]byte, int(readSize))
-			n, readErr := src.ReadAt(supplementData, int64(supplementOffset))
+			n, readErr := readXRefAt(src, supplementData, int64(supplementOffset))
 			if n < len(supplementData) {
 				if readErr != nil && readErr != io.EOF {
 					return XRefTable{}, 0, fmt.Errorf("read hybrid /XRefStm at %d: %w", supplementOffset, readErr)
