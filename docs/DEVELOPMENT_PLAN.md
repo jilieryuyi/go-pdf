@@ -4,7 +4,7 @@
 - From its external read-lease release callback, synchronously resolve a second object.
 - Verify the nested resolve completes without deadlock, both external leases release exactly once, and both objects are cached.
 - Fix the release ordering so resolver-owned byte budget and read slot are returned before invoking the external callback.
-- Status: regression test and production fix committed directly to main; focused race verification pending.
+- Status: verified by the user-provided root `debug.log`: `TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObject` passed with `-race` (7.495s), the syntax package tests passed (0.235s), the full repository test suite passed (10.759s), and `go vet ./...` passed.
 
 ### 598. Close during multiple concurrent source ReaderAt calls
 
