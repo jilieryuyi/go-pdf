@@ -87,7 +87,7 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 		{name: "hybrid supplement", data: hybrid, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefInUse, wantEntryOffset: uint64(supplementOffset)},
 		{name: "hybrid supplement across Prev revisions", data: hybridRevision, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefInUse, wantEntryOffset: uint64(hybridObjectOffset), wantTableOffset: hybridRevisionXRefOffset},
 		{name: "hybrid classic table precedence", data: hybridTableOverride, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefFree, wantEntryGeneration: 1, wantTableOffset: hybridTableXRefOffset},
-		{name: "missing xref section", data: []byte("startxref\n0\n%%EOF"), wantErrorContains: "startxref not found"},
+		{name: "missing startxref marker", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>"), wantErrorContains: "startxref not found"},
 		{name: "self-referential Prev", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "xref /Prev cycle"},
 		{name: "forward Prev offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 1 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "must be earlier than current xref offset"},
 		{name: "self-referential XRefStm", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm 0 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "hybrid /XRefStm points to its own xref table"},
