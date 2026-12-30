@@ -44038,4 +44038,11 @@ and accepted values on LZW streams.
 - Add FuzzParseObjectStreamDecodedBounds with valid, duplicate-member, and malformed-header seeds.
 - Bound fuzz input to 1 MiB, declared member count to 16, and decoded bytes to 1 MiB while varying /First, member identity, expected index, and arbitrary header/body bytes.
 - Exercise strict header validation, member offsets, duplicate identities, selected-member ranges, and object parsing without unbounded fuzz allocations.
+- Status: verified by the supplied root debug.log: the 60-second fuzz run passed 22,777,966 executions with 420 new interesting inputs; the fuzz seed replay, full internal/syntax package, Race, go vet ./..., and gofmt checks all exited successfully.
+
+### 650. Fuzz bounded FlateDecode object-stream decompression
+
+- Add FuzzDecodeObjectStreamFlateBounds for zlib-wrapped FlateDecode data used by object streams.
+- Seed valid payloads, trailing encoded bytes, corrupted checksums, truncated streams, and highly compressible output exceeding the 1 MiB decoded-byte budget.
+- Bound arbitrary encoded inputs and decoded output to 1 MiB; exercise decoder initialization, bounded reads, checksum/truncation handling, trailing-byte rejection, and decompression-budget enforcement.
 - Status: fuzz target committed directly to main; focused fuzz execution, package tests, Race, vet, and formatting verification pending fresh user-provided debug*.log evidence.
