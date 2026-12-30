@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1c68df5..4150c23  main       -> origin/main
-Updating 1c68df5..4150c23
+   e34eebd..c700ecb  main       -> origin/main
+Updating e34eebd..c700ecb
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 3 +--
- 2 files changed, 2 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  10 +++-
+ internal/syntax/resolver_test.go | 101 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 110 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -24,16 +24,26 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.681s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.755s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.055s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReservationErrorReleasePanicCleansUpAndRetries$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError$' -race -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.628s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReservationErrorReleasePanicCleansUpAndRetries$' -race -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.502s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReservationErrorReleasePanicWakesWaiters$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReservationErrorReleasePanicWakesWaiters$' -race -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.085s
 
 ===== exit 0 =====
