@@ -198,6 +198,24 @@ func TestReferenceResolverPreflightsContainerNodeBudget(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverChecksCancellationDuringTokenMetadataEntryCount(t *testing.T) {
+	tokens := make(map[string]Token, 128)
+	for i := 0; i < 128; i++ {
+		tokens[fmt.Sprintf("Length%d", i)] = Token{}
+	}
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 5,
+	}
+	_, err := streamTokenMetadataEntriesContext(ctx, Stream{IntegerTokens: tokens})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("metadata entry count error = %v, want context.Canceled", err)
+	}
+	if ctx.checks <= ctx.cancelAfter {
+		t.Fatalf("context checks = %d, want cancellation during metadata entry count", ctx.checks)
+	}
+}
+
 func TestReferenceResolverBoundsTokenMetadataEntriesBeforeCopy(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj null endobj")
 	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 1})
@@ -253,7 +271,7 @@ func TestReferenceResolverAggregatesTokenMetadataEntryBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := allowed.ResolveObject(input[:1][0]); err != nil {
+	if _, err := allowed.ResolveObject(input[0]); err != nil {
 		t.Fatalf("resolve at exact token metadata entry budget: %v", err)
 	}
 }

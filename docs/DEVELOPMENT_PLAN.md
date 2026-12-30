@@ -44707,6 +44707,7 @@ and accepted values on LZW streams.
 
 - Add an independent aggregate MaxTokenMetadataEntries budget for Stream token-map entries and Token records; do not conflate map/slice metadata allocations with MaxCopiedBytes.
 - Count metadata entries with context checks and reserve the aggregate budget before cloning Stream data or allocating token maps/slices.
+- Add deterministic cancellation coverage for metadata-entry counting.
 - Count empty ArrayIntegerTokens map entries even when their Token slices contain no records.
 - Add per-stream and aggregate regressions for rejection before metadata cloning and acceptance at the exact boundary.
 - Status: implementation, tests, and documentation committed; focused, Race, syntax-package, full-suite, and vet verification pending.
