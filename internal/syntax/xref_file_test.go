@@ -2071,7 +2071,7 @@ func FuzzParseXRefChainResourceBounds(f *testing.F) {
 	supplementOffset := len(classic) + len(placeholderTrailer)
 	trailer := fmt.Sprintf("trailer << /Size 3 /XRefStm %010d >>\n", supplementOffset)
 	hybrid := []byte(classic + trailer)
-	stream := fmt.Sprintf("2 0 obj\n<< /Type /XRef /Size 3 /W [1 4 2] /Index [2 1] /Length 7 >>\nstream\n")
+	stream := "2 0 obj\n<< /Type /XRef /Size 3 /W [1 4 2] /Index [2 1] /Length 7 >>\nstream\n"
 	hybrid = append(hybrid, []byte(stream)...)
 	hybrid = append(hybrid, []byte{1, byte(supplementOffset >> 24), byte(supplementOffset >> 16), byte(supplementOffset >> 8), byte(supplementOffset), 0, 0}...)
 	hybrid = append(hybrid, []byte("\nendstream\nendobj\n")...)
