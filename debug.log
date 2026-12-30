@@ -6,23 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   56a26ca2..762d0a7d  main       -> origin/main
-Updating 56a26ca2..762d0a7d
+   f140b1c8..cebbd4d7  main       -> origin/main
+Updating f140b1c8..cebbd4d7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 ++++-
- limits_test.go           | 87 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 94 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md |  8 +++++-
+ limits_test.go           | 66 +++++++++++++++++++++++++++++++++++++++++++-----
+ 2 files changed, 66 insertions(+), 8 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	3.081s
-ok  	github.com/jilieryuyi/go-pdf/display	0.071s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.043s
+ok  	github.com/jilieryuyi/go-pdf	3.088s
+ok  	github.com/jilieryuyi/go-pdf/display	0.072s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
 ok  	github.com/jilieryuyi/go-pdf/internal/content	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.053s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.665s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.659s
 
 ===== exit 0 =====
 
@@ -30,12 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.665s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskCanceledMiddleWaiterPreservesFIFO$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.059s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskRejectsQueueBeyondHardLimit$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.071s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTask' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	2.992s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTask' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf	3.147s
 
 ===== exit 0 =====
