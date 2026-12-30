@@ -347,6 +347,13 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 				}
 				table.Entries[objectNumber] = entry
 			}
+			// Validate the effective merged entries before checking the
+			// supplemental stream's self-entry. This preserves a precise
+			// out-of-file offset error for a malformed effective entry, while
+			// classic-table precedence still masks overridden supplement data.
+			if err := validateXRefEntryFileOffsets(table.Entries, size); err != nil {
+				return XRefTable{}, err
+			}
 			// A cross-reference stream is itself an indirect object. Its
 			// effective entry must identify this exact stream object; in a
 			// hybrid revision that entry may come from either the classic
@@ -356,9 +363,6 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 				return XRefTable{}, fmt.Errorf("hybrid /XRefStm object %d has no matching in-use cross-reference entry", streamObjectNumber)
 			}
 		}
-	}
-	if err := validateXRefEntryFileOffsets(table.Entries, size); err != nil {
-		return XRefTable{}, err
 	}
 	base := int(offset)
 	maxInt := int(^uint(0) >> 1)
