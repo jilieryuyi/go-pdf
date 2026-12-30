@@ -1,3 +1,9 @@
+### 604. Release decoded budget when a reentrant reservation callback closes and rejects
+
+- Have `ReserveDecodedBytes` synchronously close the resolver and then return a reservation error.
+- Verify the original reservation error is preserved, no lease is returned, the resolver remains closed, the in-flight entry is removed, and the resolver-owned decoded-byte budget is returned.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 603. Allow decoded-byte reservation callbacks to close the resolver reentrantly
 
 - Invoke the external `ReserveDecodedBytes` callback and synchronously call `ObjectResolver.Close` from inside it.
