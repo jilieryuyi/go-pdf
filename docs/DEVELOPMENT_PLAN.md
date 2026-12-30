@@ -1,10 +1,18 @@
+### 617. Close during an in-flight cache reservation callback
+
+- Exercise the publication boundary where parsing has completed and the resolver is blocked inside the external `ReserveCachedBytes` callback.
+- Close the resolver before the callback returns its release function; verify Close completes without waiting for the callback and the completed object is returned uncached.
+- Verify the late-arriving external reservation is released exactly once and no cache entry is republished after Close.
+- Ensure the blocking callback gate is released during test cleanup to avoid leaked goroutines on early test failure.
+- Status: regression test added in commits `e412253` and `512a23c`; awaiting user-provided formatting, focused Race, package, and vet results.
+
 ### 616. Drain all canceled object-stream waiter leases before retry
 
 - Reproduce a canceled producer with two uncanceled waiters sharing the old decoded-object-stream call while the aggregate decoded-byte budget has capacity for a replacement reservation.
 - Gate both waiters after completion, release only one old waiter lease, and assert that no replacement parent reservation starts while the other old lease remains.
 - Make the final old waiter release wake retries only after the old external reservation callback has completed, including panic-safe wakeup behavior.
 - Verify both waiters share one replacement decode and all external/local reservations and in-flight entries return to zero.
-- Status: latest user-provided `debug.log` verifies the original multi-waiter regression passes under `-race`, the full `internal/syntax` package passes, `gofmt -d` is clean, and `go vet ./...` passes. The release-callback-panic regression is included in the passing syntax-package run but was not individually selected by the logged Race command. Commit `154e696` adds cleanup guards so both gated waiter goroutines are released even when this regression fails early. Run the combined focused Race selection for both regressions and the syntax package after this cleanup-only test change.
+- Status: verified by the latest user-provided root `debug.log`: both the multi-waiter lease regression and release-callback-panic regression passed together under `-race` (7.727s); the full `internal/syntax` package passed (0.433s), `gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go` was clean, and `go vet ./...` passed. Commit `154e696` also adds cleanup guards so both gated waiter goroutines are released even if the panic regression fails early. This item is fully verified.
 
 ### 615. Verify uncanceled waiter retry after post-decode producer cancellation
 
