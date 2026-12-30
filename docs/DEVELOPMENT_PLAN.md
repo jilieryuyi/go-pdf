@@ -1,3 +1,10 @@
+### 653. Recheck cancellation after acquiring the shared budget mutex
+
+- Close the cancellation window where a caller observes an active context, blocks on the budget mutex, and then reserves bytes after cancellation has already occurred.
+- Recheck the context while holding the mutex in both blocking and non-blocking acquisition paths, immediately before changing the reservation count.
+- Add deterministic regressions that hold the mutex, allow the initial context check to complete, cancel while acquisition is blocked, and verify neither path reserves bytes.
+- Status: implementation and regression committed directly to main. Focused tests, Race, package tests, vet, and formatting verification are pending fresh user-provided debug*.log evidence.
+
 ### 652. Reject invalid source and decoded-stream budget releases
 
 - Guard the shared byte-budget release primitive against non-positive releases and releases larger than the currently reserved amount.
