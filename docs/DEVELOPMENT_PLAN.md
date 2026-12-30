@@ -3,7 +3,7 @@
 - Fill the bounded queue with actual waiters and explicitly clip the test slice capacity to its length, avoiding dependence on Go's slice-growth policy.
 - Grant the head to create a consumed prefix, then append one replacement and assert append compacts the live suffix before extending the queue while preserving the hard waiter bound.
 - Cancel and drain every remaining waiter, checking queue count, logical length, backing capacity, and active task count return to zero.
-- Status: regression committed to main; awaiting focused, Race, and all-package test logs.
+- Status: verified by the user-provided root `debug.log` at log commit `b322757d2e7773f2cd625d12770f422ab7c00832`: the deterministic compaction regression passed (4.148s), all `TestBudgetAcquireTask` Race tests passed (5.335s), `go test ./... -count=1 -timeout=60s` passed across all packages, and `go vet ./...` exited 0.
 
 ### 765. Preserve FIFO across head-index cancellation and queue refill
 
@@ -44909,4 +44909,12 @@ and accepted values on LZW streams.
 - Fill all but one queue slot with stable existing waiters and enqueue a cancellable waiter into the final slot.
 - Cancel it and verify the queue returns to its prior size without changing existing waiter identities or order.
 - Enqueue a replacement waiter to prove the freed slot is reusable, then cancel it and recheck queue integrity.
+- Status: regression committed; awaiting focused and Race test logs.
+
+
+### 767. Release task slots when cancellation races with a waiter grant
+
+- Gate a queued waiter's Context.Done setup so the task slot is granted and the context is canceled before the waiter's select begins.
+- Repeat the deterministic simultaneous-ready race and require the acquire to return context.Canceled regardless of which select case wins.
+- Assert the granted slot is returned exactly once, waiter count and queue storage are cleared, active task accounting returns to zero, and the slot can be reacquired.
 - Status: regression committed; awaiting focused and Race test logs.
