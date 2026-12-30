@@ -44552,4 +44552,12 @@ and accepted values on LZW streams.
 - Replace the Form parser's DecodeWithBudget plus post-return re-reservation with DecodeWithBudgetLease, keeping the final decoded-buffer lease active continuously through content parsing and conversion.
 - Avoid the unaccounted interval between decoder lease release and caller re-reservation, and avoid reserving the same final buffer twice in succession.
 - Add a Form parser regression confirming decoded bytes are accounted during the operation and the lease is released when parsing returns.
-- Status: production fix and focused integration regression test committed directly to main; focused, Race, and Form/Budget verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root `debug.log` at commit `159ec2d0fd756706b0c26a5124c5421008745a39`: the focused Form lease-cleanup test passed (7.501s), its Race run passed (7.254s), the combined Form/Budget suite passed (0.094s), and `go vet` passed. The log did not include a full `go test ./...` run.
+
+
+### 720. Account Indexed image lookup palette decoding in the document byte budget
+
+- Audit found that Indexed color-space lookup streams are decoded through `DecodeWithBudget(..., nil)`, bypassing the document-wide decoded-byte lease used by image samples, soft masks, and explicit masks.
+- Thread the document decoded-byte reservation into lookup decoding and add a regression that proves palette decoding participates in the same shared budget.
+- Preserve metadata-size validation and ensure all leases are released on decode and validation failures.
+- Status: audit finding confirmed in `image_xobject.go`; implementation and regression test pending.
