@@ -3,7 +3,7 @@
 - Hold the full local read-byte budget with one blocked ReaderAt operation, then start a second read that acquires a read slot but must wait for byte capacity.
 - Cancel the waiting read and verify it returns context.Canceled promptly, releases its read slot, and does not invoke the external ReserveReadBytes callback.
 - Release the first read and verify its external lease, local byte budget, and slot are all returned exactly once.
-- Status: deterministic integration regression committed directly to main; runtime verification is pending user-provided debug*.log results.
+- Status: verified by the subsequent user-provided root `debug.log`: `go vet ./...`, `go vet ./internal/syntax`, and `TestObjectResolverCanceledWhileWaitingForReadBudgetReleasesSlot` with `-race` passed (7.562s). The canceled waiter returned its slot without acquiring byte budget or invoking the external reservation callback; the active read then released all remaining capacity.
 
 ### 581. Verify cancellation during external source-read reservation
 
