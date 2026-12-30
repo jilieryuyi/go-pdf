@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e4ba21d..f3e2abc  main       -> origin/main
-Merge made by the 'ort' strategy.
- docs/DEVELOPMENT_PLAN.md          | 14 +++++++
- internal/syntax/xref_file.go      | 17 ++++++--
- internal/syntax/xref_file_test.go | 82 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 109 insertions(+), 4 deletions(-)
+   d467969..6649c10  main       -> origin/main
+Updating d467969..6649c10
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md          |  9 ++++++++-
+ internal/syntax/xref_file_test.go | 34 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 42 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,26 +20,26 @@ Merge made by the 'ort' strategy.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.006s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.845s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.524s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.522s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseHybridXRefRejectsInvalidSupplementReaderCounts$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.060s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefChainRejectsInvalidPrevReaderCounts$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.066s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseHybridXRefRejectsInvalidSupplementReaderCounts$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.502s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseXRefChainRejectsInvalidPrevReaderCounts$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.560s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.526s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.511s
 
 ===== exit 0 =====
