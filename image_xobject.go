@@ -249,8 +249,12 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 			}
 		}
 	}
-	if err := normalizeIndexedLookupStream(ctx, dictionary, maxMetadata, func(size int64) (func(), error) { return d.budget.ReserveLease("decoded_bytes", size) }); err != nil {
+	var releasePalette func()
+	if err := normalizeIndexedLookupStream(ctx, dictionary, maxMetadata, func(size int64) (func(), error) { return d.budget.ReserveLease("decoded_bytes", size) }, &releasePalette); err != nil {
 		return nil, wrapError(ErrMalformedPDF, "image-color-space", "DecodePageImageXObject", err)
+	}
+	if releasePalette != nil {
+		defer releasePalette()
 	}
 	filterValue, paramsValue := dictionary["Filter"], dictionary["DecodeParms"]
 	if filterValue == nil && paramsValue != nil {
@@ -788,7 +792,7 @@ func applyImageColorKeyMask(ctx context.Context, raw syntax.Object, spec pdfimag
 // before handing the palette to the pixel converter. The reference resolver
 // has already expanded indirect objects and bounded metadata copies; this
 // helper separately bounds filter output to the exact palette size.
-func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Dictionary, maxBytes int64, reserve func(int64) (func(), error)) error {
+func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Dictionary, maxBytes int64, reserve func(int64) (func(), error), holdLease *func()) error {
 	colorSpace, ok := dictionary["ColorSpace"].(syntax.Array)
 	if !ok || len(colorSpace) != 4 {
 		return nil
@@ -840,18 +844,25 @@ func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Diction
 			return fmt.Errorf("Indexed lookup filter %q is not supported", filter.Name)
 		}
 	}
-	decoded, err := content.DecodeWithBudget(lookup.Data, filters, expected, reserve)
+	decoded, release, err := content.DecodeWithBudgetLease(lookup.Data, filters, expected, reserve)
 	if err != nil {
 		return fmt.Errorf("decode Indexed lookup stream: %w", err)
 	}
 	if int64(len(decoded)) != expected {
+		if release != nil { release() }
 		return fmt.Errorf("Indexed lookup stream decoded to %d bytes, expected %d", len(decoded), expected)
+	}
+	if err := ctx.Err(); err != nil {
+		if release != nil { release() }
+		return err
 	}
 	colorSpace = append(syntax.Array(nil), colorSpace...)
 	colorSpace[3] = syntax.String(decoded)
 	dictionary["ColorSpace"] = colorSpace
-	if err := ctx.Err(); err != nil {
-		return err
+	if holdLease != nil {
+		*holdLease = release
+	} else if release != nil {
+		release()
 	}
 	return nil
 }
