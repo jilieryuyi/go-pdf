@@ -44661,4 +44661,11 @@ and accepted values on LZW streams.
 - Build a valid acyclic chain that exceeds the content-filter value resolver's 128-reference limit by one.
 - Assert that resolution returns the explicit depth-limit error rather than recursing indefinitely or silently accepting an unresolved Reference.
 - Keep the test bounded and deterministic; the existing #731 cycle and nested Filter/DecodeParms regressions remain unchanged.
-- Status: implementation committed directly to main; focused and Race verification pending.
+- Status: verified by the user-provided root `debug.log` at repository log commit `0cc0284ea32051dfede1665811d163a1b5e25ac3`, which records a fast-forward pull to implementation commit `c8973cebb3359139dd29701fe2a6edfb173b3da8`: focused `TestContentFilters` / `TestResolvePDFValue` tests and their Race run both exited 0. `go test ./... -timeout=300s` and `go vet ./...` also exited 0.
+
+
+### 733. Verify the maximum accepted indirect-reference chain
+
+- Add the complementary boundary case: exactly 128 references followed by a concrete PDF Name must resolve successfully.
+- Keep the existing 129-reference rejection test, proving the boundary is inclusive and off-by-one behavior is covered on both sides.
+- Status: test committed directly to main; focused and Race verification pending.

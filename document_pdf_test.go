@@ -394,6 +394,29 @@ func TestResolvePDFValueRejectsIndirectReferenceCycle(t *testing.T) {
 	if err == nil { t.Fatal("expected cyclic indirect reference to be rejected") }
 }
 
+
+func TestResolvePDFValueAcceptsReferenceDepthLimit(t *testing.T) {
+	var data bytes.Buffer
+	entries := make(map[uint32]syntax.XRefEntry, maxPDFValueReferenceDepth+1)
+	for number := uint32(1); number <= maxPDFValueReferenceDepth; number++ {
+		offset := data.Len()
+		entries[number] = syntax.XRefEntry{Kind: syntax.XRefInUse, Offset: uint64(offset)}
+		fmt.Fprintf(&data, "%d 0 obj %d 0 R endobj\\n", number, number+1)
+	}
+	offset := data.Len()
+	entries[maxPDFValueReferenceDepth+1] = syntax.XRefEntry{Kind: syntax.XRefInUse, Offset: uint64(offset)}
+	fmt.Fprintf(&data, "%d 0 obj /FlateDecode endobj\\n", maxPDFValueReferenceDepth+1)
+
+	resolver, err := syntax.NewObjectResolver(bytes.NewReader(data.Bytes()), int64(data.Len()), syntax.XRefTable{Entries: entries}, syntax.ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	defer resolver.Close()
+	value, err := resolvePDFValue(resolver, syntax.Reference{ObjectNumber: 1})
+	if err != nil { t.Fatalf("resolve chain at depth limit %d: %v", maxPDFValueReferenceDepth, err) }
+	if name, ok := value.(syntax.Name); !ok || string(name) != "FlateDecode" {
+		t.Fatalf("resolved value = %#v, want /FlateDecode", value)
+	}
+}
+
 func TestResolvePDFValueEnforcesReferenceDepthLimit(t *testing.T) {
 	var data bytes.Buffer
 	entries := make(map[uint32]syntax.XRefEntry, maxPDFValueReferenceDepth+2)
