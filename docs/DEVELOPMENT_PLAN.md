@@ -43842,4 +43842,4 @@ and accepted values on LZW streams.
 - Repeatedly cancel a producer while an independent waiter remains active and is promoted to the next producer.
 - Exercise 32 consecutive producer cancellations through the decoded object-stream retry loop.
 - Verify every canceled producer returns its own context error, the final promoted producer succeeds, and all external/local reservations and in-flight entries are released.
-- Status: deterministic regression test committed directly to main; focused, Race, and package verification pending user-provided debug*.log.
+- Status: deterministic 32-handoff regression committed directly to main. The latest root `debug.log` only records `go vet ./...`, formatting, and the earlier #593 focused test; it contains no execution of this regression, its Race variant, or the full syntax package. Focused, Race, and package verification remain pending. Per-handoff deadlines were increased to five seconds to tolerate race-detector and scheduler load.
