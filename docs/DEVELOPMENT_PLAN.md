@@ -43272,6 +43272,7 @@ and accepted values on LZW streams.
 ### 568. Verify multiple compressed members share and release one object-stream payload
 
 - Add a file-level XRef-stream fixture with two compressed objects stored at distinct indices in one `/ObjStm` container.
-- Resolve both members through the same ObjectResolver and verify each index maps to its own value.
-- After each resolution, assert the decoded-object-stream in-flight registry and aggregate decoded-byte reservation return to zero, while parsed objects and the container remain independently cacheable.
-- Status: deterministic multi-member resolver lifecycle regression committed directly to main; runtime verification pending user-provided root debug.log.
+- Gate the external decoded-byte reservation callback so the second member deterministically joins the first member's in-flight decode before publication.
+- Verify both member values, exactly one decoded-byte reserve/release callback pair, final in-flight registry and aggregate budget cleanup, and independent parsed-object/container caching.
+- Correct the fixture's `startxref` and XRef self-entry to point to the XRef indirect-object header rather than its stream payload; the initial targeted run exposed this offset error.
+- Status: synchronized two-member concurrency regression committed directly to main; corrected targeted runtime verification pending user-provided root debug.log.
