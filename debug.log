@@ -6,16 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0b39c71..0056605  main       -> origin/main
-Updating 0b39c71..0056605
+   8eb89d6..f4bb2fb  main       -> origin/main
+Updating 8eb89d6..f4bb2fb
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              | 11 +++++-
- internal/syntax/object_stream_test.go | 72 ++++++++++++++++++++++++++++++++++-
- 2 files changed, 80 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              |   9 +-
+ internal/syntax/object_stream_test.go | 167 +++++++++++++++++++++++++++++++++-
+ 2 files changed, 174 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.890s
 
 ===== exit 0 =====
 
@@ -23,44 +30,25 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	17.309s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	2.237s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	17.140s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.315s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream_test.go =====
-diff internal/syntax/object_stream_test.go.orig internal/syntax/object_stream_test.go
---- internal/syntax/object_stream_test.go.orig
-+++ internal/syntax/object_stream_test.go
-@@ -342,7 +342,7 @@
- 	reserveEntered := make(chan struct{})
- 	allowReserve := make(chan struct{})
- 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
--		MaxDecodedObjectStreamBytes:          1 << 20,
-+		MaxDecodedObjectStreamBytes:           1 << 20,
- 		MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
- 		ReserveDecodedBytes: func(size int64) (func(), error) {
- 			callbackMu.Lock()
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.053s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.433s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCancelsWaiterForAggregateDecodedBudget$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.063s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCancelsWaiterForAggregateDecodedBudget$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.400s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.529s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.527s
 
 ===== exit 0 =====
