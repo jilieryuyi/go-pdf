@@ -1,15 +1,21 @@
+### 596. Allow source-read release callbacks to close the resolver
+
+- Resolve an indirect object while the external source-read release callback calls `Close`.
+- Verify the callback can close the resolver without deadlock, the in-flight resolve completes, the callback runs once, and no cache entry is republished after closure.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 595. Allow source-read release callbacks to re-enter the resolver
 
 - Resolve a real indirect object while its external source-read lease release callback calls the resolver's CachedObjects method.
 - Verify the callback completes without deadlocking resolver synchronization and runs exactly once.
-- Status: regression test committed directly to main; focused verification pending.
+- Status: verified by the user-provided root `debug.log`: the focused race test containing this case passed (7.524s), syntax package tests (3.437s), and both vet commands passed.
 
 ### 594. Make concurrent source-read lease release idempotent
 
 - Start multiple goroutines that invoke the same source-read release closure concurrently.
 - Hold the external release callback open while callers contend on the once-only release path.
 - Verify the external callback runs exactly once and local byte budget and read slot return to zero without races.
-- Status: verified by the user-provided root `debug.log`: after correcting a duplicate test name, `gofmt -d`, `go test ./internal/syntax -count=1 -timeout=60s` (3.386s), and both `go vet` commands passed. The logged focused race command targeted the pre-existing test name rather than the renamed resolver test; focused race verification of the renamed test remains pending.
+- Status: verified by the user-provided root `debug.log`: `gofmt -d`, focused `-race` test for the renamed concurrent-release test (7.524s), syntax package tests (3.437s), `go vet ./...`, and `go vet ./internal/syntax` all passed.
 
 ### 593. Do not retry a read-lease release callback after it panics
 
