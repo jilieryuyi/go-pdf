@@ -6,51 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b0783f3..c48b6fe  main       -> origin/main
-Merge made by the 'ort' strategy.
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.060s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.122s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.505s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+   a912b54..487fc8c  main       -> origin/main
+Updating a912b54..487fc8c
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md         |  9 +++++-
+ internal/syntax/resolver.go      |  7 +++++
+ internal/syntax/resolver_test.go | 62 ++++++++++++++++++++++++++++++++++++++--
+ 3 files changed, 75 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -7531,8 +7531,8 @@
- 
- func TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting(t *testing.T) {
- 	for _, tc := range []struct {
--		name  string
--		size  int64
-+		name string
-+		size int64
- 	}{
- 		{name: "negative", size: -1},
- 		{name: "zero", size: 0},
-
-===== exit 1 =====
