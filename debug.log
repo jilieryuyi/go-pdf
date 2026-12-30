@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   18696e2..87b2859  main       -> origin/main
-Updating 18696e2..87b2859
+   167086e..306cc65  main       -> origin/main
+Updating 167086e..306cc65
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  9 +++-
- internal/syntax/object_stream_test.go | 87 +++++++++++++++++++++++++++++++++++
- 2 files changed, 95 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md              |   7 +++
+ internal/syntax/object_stream_test.go | 102 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 109 insertions(+)
 
 ===== exit 0 =====
 
@@ -26,6 +26,37 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.461s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.022s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream_test.go =====
+diff internal/syntax/object_stream_test.go.orig internal/syntax/object_stream_test.go
+--- internal/syntax/object_stream_test.go.orig
++++ internal/syntax/object_stream_test.go
+@@ -1370,7 +1370,7 @@
+ 	defer unblockCallback()
+ 
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+-		MaxDecodedObjectStreamBytes:          64,
++		MaxDecodedObjectStreamBytes:           64,
+ 		MaxConcurrentDecodedObjectStreamBytes: 64,
+ 		ReserveDecodedBytes: func(int64) (func(), error) {
+ 			callbackMu.Lock()
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCloseDoesNotWaitForExternalLeaseRelease$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.089s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamCloseDoesNotWaitForExternalLeaseRelease$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.071s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.524s
 
 ===== exit 0 =====
