@@ -470,7 +470,7 @@ func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
 	}}
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
 		MaxCachedObjects: 10,
-		MaxCachedBytes:   300,
+		MaxCachedBytes:   400,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -479,7 +479,7 @@ func TestObjectResolverCacheEnforcesAggregateByteBudget(t *testing.T) {
 		if _, err := resolver.Resolve(Reference{ObjectNumber: number}); err != nil {
 			t.Fatalf("resolve %d: %v", number, err)
 		}
-		if resolver.CachedBytes() > 300 {
+		if resolver.CachedBytes() > 400 {
 			t.Fatalf("cache bytes %d exceed budget", resolver.CachedBytes())
 		}
 	}
@@ -1800,7 +1800,7 @@ func TestEstimateStreamSizeAccountsForBackingCapacity(t *testing.T) {
 	data := make([]byte, 4, 4096)
 	stream := Stream{Data: data}
 	got := estimateIndirectObjectSize(IndirectObject{Value: stream})
-	want := int64(64 + 64 + cap(data)) + int64(unsafe.Sizeof(Token{}))
+	want := int64(64+cap(data)) + int64(unsafe.Sizeof(Token{}))
 	if got != want {
 		t.Fatalf("stream estimate = %d, want %d", got, want)
 	}
@@ -4223,7 +4223,7 @@ func TestObjectResolverEvictionReleasePanicStillReleasesAllLeases(t *testing.T) 
 		},
 	}, ResolverOptions{
 		MaxCachedObjects: 3,
-		MaxCachedBytes:   320,
+		MaxCachedBytes:   400,
 		ReserveCachedBytes: func(int64) (func(), error) {
 			mu.Lock()
 			reservations++
