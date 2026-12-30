@@ -323,6 +323,63 @@ func TestParseXRefAtRecognizesXRefStream(t *testing.T) {
 	}
 }
 
+func TestParseXRefAtRequiresXRefStreamSelfEntry(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	offset := uint32(len(prefix))
+	makeInUseEntry := func(entryOffset uint32, generation uint16) []byte {
+		return []byte{
+			1,
+			byte(entryOffset >> 24),
+			byte(entryOffset >> 16),
+			byte(entryOffset >> 8),
+			byte(entryOffset),
+			byte(generation >> 8),
+			byte(generation),
+		}
+	}
+	tests := []struct {
+		name  string
+		index string
+		entry []byte
+	}{
+		{
+			name:  "missing self entry",
+			index: "[0 1]",
+			entry: []byte{0, 0, 0, 0, 0, 0xff, 0xff},
+		},
+		{
+			name:  "self entry points elsewhere",
+			index: "[1 1]",
+			entry: makeInUseEntry(offset+1, 0),
+		},
+		{
+			name:  "self entry generation mismatch",
+			index: "[1 1]",
+			entry: makeInUseEntry(offset, 1),
+		},
+		{
+			name:  "self entry is free",
+			index: "[1 1]",
+			entry: []byte{0, 0, 0, 0, 0, 0, 0},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(fmt.Sprintf(
+				"1 0 obj << /Type /XRef /Size 2 /W [1 4 2] /Index %s /Length %d >> stream\n",
+				tc.index, len(tc.entry),
+			))
+			src = append(src, tc.entry...)
+			src = append(src, []byte("\nendstream endobj")...)
+			data := append(append([]byte(nil), prefix...), src...)
+			_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), uint64(offset), XRefFileOptions{})
+			if err == nil || !strings.Contains(err.Error(), "XRef stream object 1 has no matching in-use cross-reference entry") {
+				t.Fatalf("ParseXRefAt error = %v, want missing or mismatched self-entry error", err)
+			}
+		})
+	}
+}
+
 func TestXRefBudgetErrorsPreserveResourceLimit(t *testing.T) {
 	t.Run("classic entries", func(t *testing.T) {
 		src := []byte("xref\n0 2\n0000000000 65535 f\n0000000001 00000 n\ntrailer << /Size 2 >>")
