@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   69cc5d57..63e5d52a  main       -> origin/main
-Updating 69cc5d57..63e5d52a
+   d14748de..c0fd6488  main       -> origin/main
+Updating d14748de..c0fd6488
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  16 +++-
- internal/syntax/resolver_test.go | 160 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 175 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 ++++-
+ internal/syntax/resolver_test.go | 92 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 101 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -19,12 +19,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetPartialReleaseCancellationPreservesFIFOGrants$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.270s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCanceledHeadGrantsFollowerFromPartialCapacity$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.187s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetPartialReleaseCancellationPreservesFIFOGrants$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.385s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCanceledHeadGrantsFollowerFromPartialCapacity$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.298s
 
 ===== exit 0 =====
