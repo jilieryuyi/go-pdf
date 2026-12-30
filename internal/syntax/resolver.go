@@ -66,6 +66,7 @@ type resolveCall struct {
 
 type decodedObjectStreamCall struct {
 	done             chan struct{}
+	released         chan struct{}
 	data             []byte
 	err              error
 	refs             int
@@ -866,6 +867,18 @@ retry:
 				err := call.err
 				r.releaseDecodedObjectStream(key, call)
 				if retryProducer {
+					// A canceled producer can have several waiters holding
+					// leases on the old call. Do not let the first waiter
+					// reacquire a parent reservation while the remaining
+					// old-call leases still retain that reservation.
+					select {
+					case <-call.released:
+					case <-ctx.Done():
+						return nil, func() {}, ctx.Err()
+					}
+					if err := ctx.Err(); err != nil {
+						return nil, func() {}, err
+					}
 					goto retry
 				}
 				return nil, func() {}, err
@@ -873,7 +886,7 @@ retry:
 			return call.data, r.decodedObjectStreamRelease(key, call), nil
 		}
 	}
-	call := &decodedObjectStreamCall{done: make(chan struct{}), refs: 1}
+	call := &decodedObjectStreamCall{done: make(chan struct{}), released: make(chan struct{}), refs: 1}
 	r.decodedObjectStreams[key] = call
 	r.mu.Unlock()
 
@@ -957,6 +970,7 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 	releaseBudget := last && call.reserved
 	var releaseExternal func()
 	if last {
+		close(call.released)
 		// No consumer may still be parsing this payload after the final lease
 		// is returned. Drop the call's reference immediately so a retained
 		// completion record cannot keep the decoded allocation alive.
