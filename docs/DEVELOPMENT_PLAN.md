@@ -1,10 +1,18 @@
+### 554. Seed file-level XRef fuzzing with hybrid incremental precedence cases
+
+- Reuse the end-to-end hybrid incremental PDF fixtures in the ParseXRefFile fuzz corpus.
+- Assert the supplemental entry overrides an older /Prev free entry when the current table omits it.
+- Assert an explicit current classic-table free entry overrides a conflicting same-revision supplemental entry.
+- Generalize deterministic seed expectations to verify object number, entry kind, generation, and offset before mutation.
+- Status: fuzz corpus and deterministic assertions committed directly to main; user-provided tests are pending.
+
 ### 550. Verify hybrid XRef precedence across incremental revisions
 
 - Add an end-to-end PDF fixture with a newest classic XRef table, its `/XRefStm` supplement, and an older `/Prev` revision.
 - Verify that a supplemental-stream in-use entry overrides an older revision's free entry when the current classic table has no entry for that object.
 - Verify that an explicit entry in the current classic table takes precedence over a conflicting entry in its same-revision supplemental stream.
 - Exercise ObjectResolver so the merged entry's generation and free/in-use semantics are checked at the public resolution boundary.
-- Status: regression test committed directly to main. Local gofmt and targeted/package tests have not yet been run in this session; run the supplied command and report the result before marking this item verified.
+- Status: regression test committed directly to main. User-provided debug.log confirms the focused hybrid precedence test, complete internal/syntax package test, and go vet ./... passed. The same log exposed a gofmt alignment difference; the fixture was normalized in a follow-up commit.
 
 ### 549. Fuzz the complete XRef file parsing path
 
