@@ -1635,7 +1635,9 @@ func TestSourceReadBudgetPartialReleaseCancellationPreservesFIFOGrants(t *testin
 		headDone <- waiterResult{name: "head", err: err}
 	}()
 	waitForSourceReadBudgetWaiters(t, budget, 1)
+	budget.mu.Lock()
 	head := budget.waiters[0]
+	budget.mu.Unlock()
 
 	middleCtx, cancelMiddle := context.WithCancel(context.Background())
 	middleDone := make(chan waiterResult, 1)
@@ -1643,7 +1645,9 @@ func TestSourceReadBudgetPartialReleaseCancellationPreservesFIFOGrants(t *testin
 		middleDone <- waiterResult{name: "middle", err: budget.acquire(middleCtx, 4)}
 	}()
 	waitForSourceReadBudgetWaiters(t, budget, 2)
+	budget.mu.Lock()
 	middle := budget.waiters[1]
+	budget.mu.Unlock()
 
 	tailAcquired := make(chan struct{})
 	tailRelease := make(chan struct{})
@@ -1658,7 +1662,9 @@ func TestSourceReadBudgetPartialReleaseCancellationPreservesFIFOGrants(t *testin
 		tailDone <- waiterResult{name: "tail", err: err}
 	}()
 	waitForSourceReadBudgetWaiters(t, budget, 3)
+	budget.mu.Lock()
 	tail := budget.waiters[2]
+	budget.mu.Unlock()
 
 	// Seven free bytes could satisfy both queued followers, but the eight-byte
 	// head retains FIFO priority until the final byte is released.
