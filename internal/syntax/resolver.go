@@ -916,8 +916,16 @@ retry:
 			call.data, call.err = decodeObjectStreamDataContext(ctx, stream, r.opts.MaxDecodedObjectStreamBytes)
 		}
 	}
-	if ctxErr := ctx.Err(); ctxErr != nil && errors.Is(call.err, ctxErr) {
-		call.producerCanceled = true
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		// A cancellation can race with the final successful decode read. Treat
+		// cancellation observed before publication as the producer's result too;
+		// otherwise a canceled producer can publish a successful shared payload.
+		if call.err == nil {
+			call.err = ctxErr
+		}
+		if errors.Is(call.err, ctxErr) {
+			call.producerCanceled = true
+		}
 	}
 	r.mu.Lock()
 	close(call.done)
