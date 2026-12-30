@@ -1,3 +1,10 @@
+### 702. Run Document.Close cleanup callbacks outside the lifecycle lock
+
+- Detach parsed state and owned source references while holding the exclusive lifecycle lock, then release the lock before invoking resolver and source cleanup callbacks.
+- Preserve the existing guarantee that concurrent Close callers wait until the first cleanup attempt finishes, while public Document methods called from an owned closer observe ErrClosed instead of deadlocking on the lifecycle lock.
+- Keep resolver-panic precedence, source-close panic propagation, and exactly-once cleanup behavior intact.
+- Status: implementation and a focused callback-reentry regression committed to main. Awaiting user test-log verification. Reentrant calls to Close itself from a cleanup callback remain unsupported because they would wait for their own in-progress cleanup.
+
 ### 701. Preserve the first panic when Document.Close cleanup callbacks both panic
 
 - Exercise a resolver cache lease release callback and the document-owned source closer both panicking during the same Close call.
