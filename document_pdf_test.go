@@ -1005,3 +1005,52 @@ func TestDocumentCloseWaitsForActivePageContentDecode(t *testing.T) {
 	}
 }
 
+func TestDocumentCloseWaitsForActiveSinglePageContentDecode(t *testing.T) {
+	source := newGatedPageContentReader()
+	releaseSource := func() {
+		select {
+		case <-source.release:
+		default:
+			close(source.release)
+		}
+	}
+	defer releaseSource()
+
+	doc, err := OpenPDF(source, int64(len(source.data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.block = true
+
+	decodeDone := make(chan error, 1)
+	go func() {
+		_, err := doc.DecodePageContentStreamContext(context.Background(), 0, 0, 64)
+		decodeDone <- err
+	}()
+	select {
+	case <-source.entered:
+	case <-time.After(time.Second):
+		t.Fatal("DecodePageContentStreamContext did not enter the underlying ReaderAt")
+	}
+
+	closeDone := make(chan error, 1)
+	go func() { closeDone <- doc.Close() }()
+	select {
+	case err := <-closeDone:
+		t.Fatalf("Document.Close returned before active single-stream decoding completed: %v", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	releaseSource()
+	if err := <-decodeDone; err != nil {
+		t.Fatalf("DecodePageContentStreamContext: %v", err)
+	}
+	if err := <-closeDone; err != nil {
+		t.Fatalf("Document.Close: %v", err)
+	}
+	if doc.pdfState != nil || doc.source != nil {
+		t.Fatal("Document.Close retained parsed state or source after active single-stream decoding")
+	}
+}
+
+
