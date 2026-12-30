@@ -44433,3 +44433,11 @@ and accepted values on LZW streams.
 - Verify no waiter returns before the panicking cleanup is released, then verify every waiter wakes and returns nil after the first caller receives the original panic.
 - Retain exactly-once closer invocation and detached document-owned reference assertions.
 - Status: verified by the user-provided root `debug.log` recorded at commit `4f1b0e334afbd43da004c4cf040042fd560b6028`: the focused regression passed (0.077s), its Race run passed (7.405s), `go test ./... -timeout=300s` passed across all packages, and `go vet ./...` passed. The same log exposed gofmt differences in the test file; these were corrected in a follow-up formatting-only commit.
+
+
+### 705. Keep Document.Close behind active page-content resolution
+
+- Block the underlying ReaderAt during the first lazy resolution of a page content stream after OpenPDF has published its immutable page state.
+- Start Document.Close while PageContentStream holds the document read lock and is resolving through the object resolver.
+- Verify Close does not detach/close the resolver before the admitted page-content operation completes, then verify both calls finish and document-owned state is detached.
+- Status: regression committed directly to main; focused, Race, and formatting verification pending fresh user-provided debug log.
