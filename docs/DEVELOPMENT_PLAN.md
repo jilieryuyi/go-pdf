@@ -43381,3 +43381,13 @@ and accepted values on LZW streams.
 - Assert deterministic success for valid exact lengths and rejection for malformed tokens or mismatched stream boundaries before object-stream decoding.
 - Reuse the existing raw object-stream PDF fixture and preserve its 64 KiB encoded/decoded limits.
 - Status: implementation and deterministic seed coverage committed directly to main; runtime verification pending the next user-provided root debug.log.
+
+
+### 577. Fuzz indirect PDF stream /Length resolution
+
+- Add a bounded raw-PDF fuzz target that resolves a stream whose /Length points to a separate in-use indirect object.
+- Vary the referenced object's original scalar token independently from the stream payload.
+- Seed exact and explicitly positive integers, negative and fractional values, signed-64-bit overflow, strings, nested references, and null.
+- Add deterministic assertions for successful payload extraction and rejection of malformed or non-integer referenced values.
+- Bound the referenced token and resolver object reads at 4 KiB; keep the stream fixture fixed and minimal.
+- Status: implementation and deterministic seed coverage committed directly to main; runtime verification pending the next user-provided root debug.log.
