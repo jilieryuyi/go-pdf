@@ -6,29 +6,28 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   02fbb4bd..c0bb795a  main       -> origin/main
-Updating 02fbb4bd..c0bb795a
+   a9075a34..dc79f0b3  main       -> origin/main
+Updating a9075a34..dc79f0b3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 16 ++++++++-
- limits.go                | 39 ++++++++++++++++-----
- limits_test.go           | 90 +++++++++++++++++++++++++++++++++++++++++++-----
- 3 files changed, 127 insertions(+), 18 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 11 +++++-
+ limits_test.go           | 97 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 106 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTask' -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	3.660s
+ok  	github.com/jilieryuyi/go-pdf	3.744s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	3.631s
-ok  	github.com/jilieryuyi/go-pdf/display	0.073s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.044s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.060s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.049s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.664s
+ok  	github.com/jilieryuyi/go-pdf	3.702s
+ok  	github.com/jilieryuyi/go-pdf/display	0.071s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.041s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.687s
 
 ===== exit 0 =====
 
@@ -36,12 +35,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.664s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskFIFOHeadIndexCompactsWithoutReordering$' -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf	0.445s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskFIFOHeadIndexCancelAndRefill$' -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf	0.072s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTask' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	1.884s
+ok  	github.com/jilieryuyi/go-pdf	1.879s
 
 ===== exit 0 =====
