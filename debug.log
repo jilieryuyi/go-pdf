@@ -6,43 +6,58 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   23d0f19d..90d38d38  main       -> origin/main
-Updating 23d0f19d..90d38d38
+   ea9ec983..14130bca  main       -> origin/main
+Updating ea9ec983..14130bca
 Fast-forward
- docs/ARCHITECTURE.md             |  5 +++
- docs/DEVELOPMENT_PLAN.md         |  8 +++++
- internal/syntax/resolver.go      | 66 ++++++++++++++++++++++++++++++++--------
- internal/syntax/resolver_test.go | 33 ++++++++++++++++++++
- 4 files changed, 99 insertions(+), 13 deletions(-)
+ docs/ARCHITECTURE.md                  |  5 +++++
+ docs/DEVELOPMENT_PLAN.md              |  8 +++++++-
+ internal/syntax/object_stream_test.go | 33 +++++++++++++++++++++++++++++++++
+ 3 files changed, 45 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	6.166s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.481s
+--- FAIL: TestParseObjectStreamMemberDetachesNameAndStringBytes (0.00s)
+    object_stream_test.go:312: object stream must have /Type /ObjStm
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	4.090s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverChecksCancellationDuringStreamTokenMetadataClone|TestObjectResolverChecksCancellationDuringStreamDataClone)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.052s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverChecksCancellationDuringStreamTokenMetadataClone|TestObjectResolverChecksCancellationDuringStreamDataClone)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.428s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.517s
+--- FAIL: TestParseObjectStreamMemberDetachesNameAndStringBytes (0.00s)
+    object_stream_test.go:312: object stream must have /Type /ObjStm
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.520s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseObjectStreamMemberDetachesNameAndStringBytes$' -count=1 -timeout=60s =====
+--- FAIL: TestParseObjectStreamMemberDetachesNameAndStringBytes (0.00s)
+    object_stream_test.go:312: object stream must have /Type /ObjStm
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.060s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseObjectStreamMemberDetachesNameAndStringBytes$' -count=1 -timeout=120s =====
+--- FAIL: TestParseObjectStreamMemberDetachesNameAndStringBytes (0.00s)
+    object_stream_test.go:312: object stream must have /Type /ObjStm
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.539s
+FAIL
+
+===== exit 1 =====
