@@ -1069,7 +1069,6 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 
 		var header *objectStreamHeader
 		var reservation int64
-		var releaseExternal func()
 		finished := false
 		defer func() {
 			if finished {
@@ -1080,14 +1079,6 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 				amount := reservation
 				reservation = 0
 				r.objectStreamHeaderBudget.release(amount)
-			}
-			if releaseExternal != nil {
-				release := releaseExternal
-				releaseExternal = nil
-				func() {
-					defer func() { _ = recover() }()
-					release()
-				}()
 			}
 			call.headerMu.Lock()
 			if call.headerBuilding == building {
@@ -1128,7 +1119,6 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 			call.header = header
 			call.headerReservation = reservation
 			reservation = 0
-			releaseExternal = nil
 		} else if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 			call.headerErr = err
 		}
@@ -1141,11 +1131,6 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 			amount := reservation
 			reservation = 0
 			r.objectStreamHeaderBudget.release(amount)
-		}
-		if releaseExternal != nil {
-			release := releaseExternal
-			releaseExternal = nil
-			release()
 		}
 		return header, err
 	}

@@ -3179,8 +3179,9 @@ After parsing an indirect object, ObjectResolver detaches the top-level token an
 The resolver accounts parsed /ObjStm header indexes separately from decoded payloads.
 Before allocating the two retained uint32 index slices and the temporary duplicate-number
 set, it reserves a conservative 32 bytes per declared member from
-`MaxConcurrentObjectStreamHeaderBytes`. The same reservation is connected to the
-parent decoded-byte budget when `ReserveDecodedBytes` is configured, and is returned
-when the final decoded-stream lease is released. An index that cannot fit the aggregate
+`MaxConcurrentObjectStreamHeaderBytes`. This accounting is intentionally independent
+from the `ReserveDecodedBytes` callback, whose contract remains limited to decoded
+payload reservations. The header-index reservation is returned when the final
+decoded-stream lease is released. An index that cannot fit the aggregate
 budget is rejected before header-index allocation. The default aggregate header-index
 budget is 64 MiB and its hard ceiling is 1 GiB.
