@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dc3166d..f0c5a5a  main       -> origin/main
-Updating dc3166d..f0c5a5a
+   4dce105..45c8127  main       -> origin/main
+Updating 4dce105..45c8127
 Fast-forward
  docs/DEVELOPMENT_PLAN.md              |  6 ++++++
- internal/syntax/object_stream_test.go | 14 ++++++++++++++
- 2 files changed, 20 insertions(+)
+ internal/syntax/object_stream_test.go | 27 +++++++++++++++++++++++++++
+ 2 files changed, 33 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,7 +20,12 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.761s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.802s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.503s
 
 ===== exit 0 =====
 
@@ -28,18 +33,13 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.761s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadObjectStreamBoundedRejectsPartialDataWithReaderError$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.049s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadObjectStreamBoundedCancellationPrecedesInvalidReadCount$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadObjectStreamBoundedRejectsPartialDataWithReaderError$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.531s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.524s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestReadObjectStreamBoundedCancellationPrecedesInvalidReadCount$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.582s
 
 ===== exit 0 =====
 
