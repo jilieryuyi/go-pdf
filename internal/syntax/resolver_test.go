@@ -1335,6 +1335,16 @@ func TestSourceReadBudgetCanceledMiddleWaiterPreservesFIFOOrder(t *testing.T) {
 	}()
 	waitForSourceReadBudgetWaiters(t, budget, 3)
 
+	budget.mu.Lock()
+	queuedBeforeCancel := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if len(queuedBeforeCancel) != 3 {
+		t.Fatalf("queued waiters before middle cancellation = %d, want 3", len(queuedBeforeCancel))
+	}
+	headWaiter := queuedBeforeCancel[0]
+	middleWaiter := queuedBeforeCancel[1]
+	tailWaiter := queuedBeforeCancel[2]
+
 	cancelMiddle()
 	select {
 	case err := <-middleDone:
@@ -1350,6 +1360,9 @@ func TestSourceReadBudgetCanceledMiddleWaiterPreservesFIFOOrder(t *testing.T) {
 	budget.mu.Unlock()
 	if len(waiters) != 2 {
 		t.Fatalf("queued waiters after middle cancellation = %d, want 2", len(waiters))
+	}
+	if waiters[0] != headWaiter || waiters[1] != tailWaiter {
+		t.Fatalf("middle cancellation changed FIFO waiter identities: got [%p %p], want [%p %p] (removed %p)", waiters[0], waiters[1], headWaiter, tailWaiter, middleWaiter)
 	}
 	if waiters[0].size != 8 || waiters[1].size != 1 {
 		t.Fatalf("remaining waiter sizes = [%d %d], want FIFO [8 1]", waiters[0].size, waiters[1].size)
