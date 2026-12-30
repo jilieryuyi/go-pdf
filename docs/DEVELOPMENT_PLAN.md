@@ -44758,3 +44758,11 @@ and accepted values on LZW streams.
 - Join that in-flight build with a second caller, cancel only the waiter, and verify it returns `context.Canceled` without clearing or poisoning the builder.
 - Release the budget and verify the builder succeeds, its reservation remains live while the decoded-stream lease is held, and the final lease release returns the header budget to zero.
 - Status: deterministic regression added; awaiting user-provided focused and Race test results.
+
+
+### 745. Preserve active Object Stream header-index leases across Resolver.Close
+
+- Build a shared immutable header index, close the resolver while its decoded-object-stream lease remains active, and verify Close does not prematurely return the index reservation.
+- Verify an already-admitted lease can finish reading its indexed member after Close, while new resolver work remains closed by the existing resolver contract.
+- Release the final lease and assert both header-index and decoded-payload aggregate reservations return to zero.
+- Status: lifecycle regression added; awaiting user-provided focused and Race test results.
