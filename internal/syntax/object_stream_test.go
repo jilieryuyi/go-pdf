@@ -946,9 +946,9 @@ func TestObjectStreamMemberRejectsTrailingObjectToken(t *testing.T) {
 
 func TestObjectResolverRejectsNestedOrSelfReferentialObjectStreamContainers(t *testing.T) {
 	tests := []struct {
-		name        string
-		entries     map[uint32]XRefEntry
-		wantErr     string
+		name    string
+		entries map[uint32]XRefEntry
+		wantErr string
 	}{
 		{
 			name: "object stream container is itself compressed",
