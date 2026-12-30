@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3548910..8183cf4  main       -> origin/main
-Updating 3548910..8183cf4
+   44a8d68..9389a51  main       -> origin/main
+Updating 44a8d68..9389a51
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  10 ++-
- internal/syntax/resolver_test.go | 163 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 172 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  2 +-
+ internal/syntax/resolver_test.go | 10 +++++-----
+ 2 files changed, 6 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,10 +20,73 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -7432,7 +7432,7 @@
+ 		if call != 0 {
+ 			t.Fatalf("first reservation call index = %d, want 0", call)
+ 		}
+-	case <-time.After(5*time.Second):
++	case <-time.After(5 * time.Second):
+ 		t.Fatal("first producer did not enter external reservation callback")
+ 	}
+ 
+@@ -7445,7 +7445,7 @@
+ 			done <- result{data: data, release: release, err: acquireErr}
+ 		}(nextCtx, nextDone)
+ 
+-		deadline := time.Now().Add(5*time.Second)
++		deadline := time.Now().Add(5 * time.Second)
+ 		var oldCall *decodedObjectStreamCall
+ 		for {
+ 			resolver.mu.Lock()
+@@ -7474,7 +7474,7 @@
+ 			if got.release != nil {
+ 				got.release()
+ 			}
+-		case <-time.After(5*time.Second):
++		case <-time.After(5 * time.Second):
+ 			t.Fatalf("canceled producer at retry %d did not return", retry)
+ 		}
+ 
+@@ -7483,7 +7483,7 @@
+ 			if call != retry+1 {
+ 				t.Fatalf("reservation call index = %d, want %d", call, retry+1)
+ 			}
+-		case <-time.After(5*time.Second):
++		case <-time.After(5 * time.Second):
+ 			t.Fatalf("waiter at retry %d did not become the next producer", retry)
+ 		}
+ 		currentCtx = nextCtx
+@@ -7504,7 +7504,7 @@
+ 			t.Fatal("final producer returned nil decoded lease release")
+ 		}
+ 		got.release()
+-	case <-time.After(5*time.Second):
++	case <-time.After(5 * time.Second):
+ 		t.Fatalf("final producer did not finish after %d cancellations", retries)
+ 	}
+ 
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.440s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamIndependentWaitersAcrossClose$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.993s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.517s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'DecodedObjectStream.*(Cancel|Waiter|Close|Release|Reservation)' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.285s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.486s
 
 ===== exit 0 =====
