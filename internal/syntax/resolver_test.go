@@ -4057,3 +4057,107 @@ func TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget(t *testi
 		t.Fatalf("decoded budget after failed external reservation = %d, want 0", used)
 	}
 }
+
+
+func TestDecodedObjectStreamConcurrentReleasePanicAfterReentrantCloseIsNotRetried(t *testing.T) {
+	var resolver *ObjectResolver
+	var releaseCalls int
+	var callbackSawReleasedState bool
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			return func() {
+				releaseCalls++
+				resolver.mu.Lock()
+				remainingCalls := len(resolver.decodedObjectStreams)
+				resolver.mu.Unlock()
+				resolver.decodedObjectStreamBudget.mu.Lock()
+				remainingBudget := resolver.decodedObjectStreamBudget.used
+				resolver.decodedObjectStreamBudget.mu.Unlock()
+				callbackSawReleasedState = remainingCalls == 0 && remainingBudget == 0
+				if closeErr := resolver.Close(); closeErr != nil {
+					panic(closeErr)
+				}
+				panic("concurrent decoded release panic after close")
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, release, err := resolver.acquireDecodedObjectStream(
+		context.Background(),
+		Reference{ObjectNumber: 28},
+		Stream{Data: []byte("5 0 42")},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const callers = 16
+	started := make(chan struct{}, callers)
+	results := make(chan any, callers)
+	var wg sync.WaitGroup
+	wg.Add(callers)
+	for i := 0; i < callers; i++ {
+		go func() {
+			defer wg.Done()
+			started <- struct{}{}
+			defer func() { results <- recover() }()
+			release()
+		}()
+	}
+	for i := 0; i < callers; i++ {
+		select {
+		case <-started:
+		case <-time.After(time.Second):
+			t.Fatal("concurrent lease release callers did not start")
+		}
+	}
+	wg.Wait()
+	close(results)
+
+	panicCount := 0
+	for recovered := range results {
+		if recovered != nil {
+			panicCount++
+			if recovered != "concurrent decoded release panic after close" {
+				t.Fatalf("concurrent release panic = %v, want original external release panic", recovered)
+			}
+		}
+	}
+	if panicCount != 1 {
+		t.Fatalf("concurrent release panic count = %d, want exactly 1", panicCount)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("external decoded release callback calls = %d, want 1", releaseCalls)
+	}
+	if !callbackSawReleasedState {
+		t.Fatal("external callback ran before decoded entry and local byte budget were released")
+	}
+
+	resolver.mu.Lock()
+	closed := resolver.closed
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if !closed {
+		t.Fatal("external release callback did not close the resolver")
+	}
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after concurrent release panic = %d, want 0", remainingCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded byte budget after concurrent release panic = %d, want 0", remainingBudget)
+	}
+
+	// Calls after the panicking Once invocation must remain harmless.
+	release()
+	if releaseCalls != 1 {
+		t.Fatalf("external decoded release callback retried after concurrent panic = %d calls, want 1", releaseCalls)
+	}
+}
