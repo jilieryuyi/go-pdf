@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1374bbd..3d20317  main       -> origin/main
-Updating 1374bbd..3d20317
+   2906d46..89d0be7  main       -> origin/main
+Updating 2906d46..89d0be7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 ++++++
- limits_test.go           | 74 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 82 insertions(+)
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++++
+ limits_test.go           | 51 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 59 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.453s
+ok  	github.com/jilieryuyi/go-pdf	7.779s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -27,7 +27,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	1.597s
+ok  	github.com/jilieryuyi/go-pdf	0.379s
 
 ===== exit 0 =====
 
@@ -36,16 +36,16 @@ ok  	github.com/jilieryuyi/go-pdf	1.597s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudget' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.084s
+ok  	github.com/jilieryuyi/go-pdf	0.082s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetReserveLeaseConcurrentAdmissionAndIndependentRelease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.058s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetReserveLeaseConcurrentChurnReturnsToZero$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.055s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetReserveLeaseConcurrentAdmissionAndIndependentRelease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.276s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetReserveLeaseConcurrentChurnReturnsToZero$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.294s
 
 ===== exit 0 =====
