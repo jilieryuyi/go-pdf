@@ -44733,44 +44733,34 @@ and accepted values on LZW streams.
 - Bound aggregate live header-index reservations independently from decoded payload reservations; keep header-index accounting independent from the decoded-payload parent callback contract.
 - Release the header-index reservation and decoded-payload parent reservation with the final decoded-object-stream lease; failed acquisition and cancellation must not leak either reservation.
 - Add regressions for decoded-payload parent-budget release, aggregate header-budget rejection, and canceled waiters retrying after capacity is returned.
-- Status: implementation and focused regressions committed; awaiting user-provided debug.log verification. The reservation uses 32 bytes per declared member to cover the two uint32 arrays plus conservative map/growth overhead. The default aggregate index budget is 64 MiB, with a 1 GiB hard ceiling.
-
-
+- Status: verified by user-provided root `debug.log` at log commit `e9691e276efb014fc42ba2e029aed56e0e2b821e`, which pulled source through `718be652cc33515c3be7f5e5853ce038c3ca0992`; `go vet ./...`, `go test ./... -timeout=300s`, and the uncached syntax-package suite passed. The log also records the Header/Budget focused Race suite passing.
 ### 742. Let concurrent Object Stream payloads reach the independent header-index budget
 
 - Correct the aggregate Header-index wait/cancellation fixture so two decoded payload leases can coexist: each payload reserves 1 KiB, therefore the decoded-payload aggregate budget must be at least 2 KiB.
 - Keep the Header-index aggregate budget at exactly 64 bytes so the second two-member index must wait for the first index lease, observe its context deadline, and succeed after the first lease is released.
 - This is a test-fixture correction only; do not change production budget behavior to compensate for the unrelated decoded-payload admission limit.
-- Status: the preceding user-provided root `debug.log` showed the new test timing out in `sourceReadBudget.acquire` before reaching Header-index admission. Corrected the fixture; awaiting focused and full test results.
-
-
+- Status: verified by the same `debug.log` at `e9691e276efb014fc42ba2e029aed56e0e2b821e`; the uncached syntax-package suite and Header/Budget focused Race suite passed.
 ### 743. Verify independent Object Stream header-budget defaults and hard cap
 
 - Confirm the aggregate Header-index budget defaults independently to 64 MiB even when the decoded-payload per-stream and aggregate budgets are configured to 512 MiB.
 - Reject an explicitly configured Header-index aggregate budget above the shared 1 GiB hard ceiling.
 - Keep constructor validation isolated from payload-budget validation and preserve the independent accounting contract.
-- Status: focused constructor regressions added; awaiting user-provided test-log verification.
-
-
+- Status: verified by the same `debug.log` at `e9691e276efb014fc42ba2e029aed56e0e2b821e`; the uncached syntax-package suite and Header/Budget focused Race suite passed.
 ### 744. Preserve an in-flight Object Stream header-index builder when a waiter cancels
 
 - Hold the aggregate header-index budget to force the elected singleflight builder to wait before allocating its index.
 - Join that in-flight build with a second caller, cancel only the waiter, and verify it returns `context.Canceled` without clearing or poisoning the builder.
 - Release the budget and verify the builder succeeds, its reservation remains live while the decoded-stream lease is held, and the final lease release returns the header budget to zero.
-- Status: deterministic regression added; awaiting user-provided focused and Race test results.
-
-
+- Status: verified by the same `debug.log` at `e9691e276efb014fc42ba2e029aed56e0e2b821e`; the uncached syntax-package suite and Header/Budget focused Race suite passed.
 ### 745. Preserve active Object Stream header-index leases across Resolver.Close
 
 - Build a shared immutable header index, close the resolver while its decoded-object-stream lease remains active, and verify Close does not prematurely return the index reservation.
 - Verify an already-admitted lease can finish reading its indexed member after Close, while new resolver work remains closed by the existing resolver contract.
 - Release the final lease and assert both header-index and decoded-payload aggregate reservations return to zero.
-- Status: lifecycle regression added; awaiting user-provided focused and Race test results.
-
-
+- Status: verified by the same `debug.log` at `e9691e276efb014fc42ba2e029aed56e0e2b821e`; the uncached syntax-package suite and Header/Budget focused Race suite passed.
 ### 746. Return Object Stream header-index reservations after parse failure
 
 - Force a header-index build to reserve its full aggregate allowance and then fail while parsing a malformed object-count pair.
 - Assert the failed build immediately returns the entire header-index reservation even though its decoded-payload lease remains active.
 - Build a valid index for a separate decoded stream using the same aggregate budget, proving the failed build did not strand capacity; release both leases and assert the budget returns to zero.
-- Status: deterministic regression added; awaiting user-provided focused and Race test results.
+- Status: verified directly by the same `debug.log` at `e9691e276efb014fc42ba2e029aed56e0e2b821e`: focused test, focused `-race` test, Header/Budget focused Race suite, full syntax-package suite, `go test ./... -timeout=300s`, and `go vet ./...` all exited 0.
