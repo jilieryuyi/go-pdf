@@ -2731,6 +2731,63 @@ func TestDecodedObjectStreamReservationPanicAfterReentrantCloseReleasesWaitersAn
 	}
 }
 
+func TestDecodedObjectStreamReleasePanicAfterReentrantCloseIsNotRetried(t *testing.T) {
+	var resolver *ObjectResolver
+	var releaseCalls int
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			return func() {
+				releaseCalls++
+				if closeErr := resolver.Close(); closeErr != nil {
+					panic(closeErr)
+				}
+				panic("decoded release panic after close")
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 27}, Stream{Data: []byte("5 0 42")})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	func() {
+		defer func() {
+			if got := recover(); got != "decoded release panic after close" {
+				t.Fatalf("release panic = %v, want decoded release panic after close", got)
+			}
+		}()
+		release()
+	}()
+	// sync.Once must mark the release complete even when the callback panics.
+	// A repeated lease release must not retry the parent callback.
+	release()
+	if releaseCalls != 1 {
+		t.Fatalf("external release callback calls = %d, want 1", releaseCalls)
+	}
+
+	resolver.mu.Lock()
+	closed := resolver.closed
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if !closed {
+		t.Fatal("release callback did not close the resolver")
+	}
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after release panic = %d, want 0", remainingCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded byte budget after release panic = %d, want 0", remainingBudget)
+	}
+}
+
 func TestDecodedObjectStreamReleasePanicReturnsLocalBudget(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
