@@ -44917,7 +44917,7 @@ and accepted values on LZW streams.
 - Gate a queued waiter's Context.Done setup so the task slot is granted and the context is canceled before the waiter's select begins.
 - Repeat the deterministic simultaneous-ready race and require the acquire to return context.Canceled regardless of which select case wins.
 - Assert the granted slot is returned exactly once, waiter count and queue storage are cleared, active task accounting returns to zero, and the slot can be reacquired.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: verified by the user-provided root `debug.log` at log commit `28490330863f1f48786a5368004cbf5697fce04e`'s predecessor source snapshot: the log pulled through `eaa4805c` and passed the focused `TestBudgetAcquireTaskCancellationRacingWithGrantReleasesSlot` test and its `-race` run. The same log also passed `go test ./... -count=1 -timeout=60s` and `go vet ./...`.
 
 
 ### 768. Transfer a canceled granted task slot to the next FIFO waiter
@@ -44925,4 +44925,12 @@ and accepted values on LZW streams.
 - Queue two waiters behind an occupied task slot and gate the first waiter's Context.Done setup.
 - Grant the first waiter, cancel it before select setup completes, and verify its granted slot is transferred to the second waiter rather than lost or double-counted.
 - Assert the second waiter acquires the slot in FIFO order, active task accounting remains exactly one while it owns the slot, and queue storage/accounting return to zero after release.
+- Status: regression committed; awaiting focused and Race test logs.
+
+
+### 769. Preserve FIFO order across a canceled-grant transfer chain
+
+- Queue three task waiters behind one occupied slot and gate the first waiter's Context.Done setup.
+- Cancel the first waiter after it receives the grant; verify the second waiter receives the transferred slot while the third remains queued.
+- Release the second waiter and verify the third waiter is admitted next, then assert all task and queue accounting returns to zero.
 - Status: regression committed; awaiting focused and Race test logs.
