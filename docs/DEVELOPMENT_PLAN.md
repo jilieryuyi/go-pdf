@@ -1,8 +1,14 @@
+### 700. Ensure Document.Close closes its owned source after resolver release panic
+
+- Exercise a resolver cache reservation release callback that panics during resolver Close while the Document also owns an independent source closer.
+- Preserve the resolver panic contract, but guarantee the owned source closer still runs exactly once and document references remain detached; verify the resolver cache has already been emptied and repeated Document.Close does not retry the source closer.
+- Status: regression added and committed to main; production fix now captures the resolver panic, closes the owned source, then re-panics with the original value. Awaiting user test-log verification.
+
 ### 699. Verify Document.Close preserves closer errors after cleanup
 
 - Inject an owned source closer that returns a sentinel error.
 - Verify Close returns the classified I/O error while preserving the underlying cause, still releases parsed resolver cache reservations and document-owned references, and does not invoke the closer again on a repeated Close.
-- Status: focused regression added and committed to main; awaiting user test-log verification. No production change was required by the current Close implementation audit.
+- Status: verified by the latest user-provided debug.log: the closer error-path regression passed normally and under -race; the document_test.go format check, all-package tests, and go vet passed. The original closer error remains discoverable through errors.Is, ErrIO classification is preserved, parsed state and cache leases are released despite the error, and repeated Close does not retry the closer.
 
 ### 698. Verify concurrent Document.Close waits for cleanup completion
 
