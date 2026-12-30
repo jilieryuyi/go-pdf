@@ -3004,6 +3004,51 @@ func TestObjectResolverReadLeaseReleaseCallbackCanReenterResolver(t *testing.T) 
 	}
 }
 
+func TestObjectResolverReadLeaseReleaseCallbackCanCloseResolver(t *testing.T) {
+	data := []byte("1 0 obj 42 endobj")
+	var resolver *ObjectResolver
+	releaseCalls := 0
+	var closeErr error
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes: 64,
+		MaxObjectBytes:   64,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				releaseCalls++
+				closeErr = resolver.Close()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		done <- resolveErr
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("resolve with reentrant Close callback: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("read release callback calling Close deadlocked")
+	}
+	if closeErr != nil {
+		t.Fatalf("Close from read release callback: %v", closeErr)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("read release callback calls = %d, want 1", releaseCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after callback Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+}
+
 func TestObjectResolverReadLeaseConcurrentReleaseWaitsForCallback(t *testing.T) {
 	data := []byte("source")
 	callbackStarted := make(chan struct{})
