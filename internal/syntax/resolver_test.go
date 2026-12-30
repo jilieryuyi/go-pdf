@@ -7531,8 +7531,8 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 
 func TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		size  int64
+		name string
+		size int64
 	}{
 		{name: "negative", size: -1},
 		{name: "zero", size: 0},
