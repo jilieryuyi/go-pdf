@@ -1,3 +1,9 @@
+### 606. Do not retry a decoded lease release callback that panics after reentrant Close
+
+- Acquire a decoded object-stream lease whose external release callback synchronously closes the resolver and then panics.
+- Verify the local decoded-byte budget and in-flight entry are cleared before the callback, the resolver remains closed, and invoking the same lease release again does not retry the panicking external callback.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 605. Wake decoded-object-stream waiters when a reservation callback closes and panics
 
 - Have the external `ReserveDecodedBytes` callback synchronously close the resolver, block until a waiter joins the in-flight decode, and then panic.
