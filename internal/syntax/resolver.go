@@ -405,6 +405,12 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	if n < 0 || n > len(data) {
 		return nil, 0, fmt.Errorf("ReaderAt returned invalid byte count %d for %d-byte buffer", n, len(data)), release
 	}
+	// ReaderAt must report a non-nil error whenever it returns fewer bytes
+	// than requested. Normalize a contract-violating short nil read so callers
+	// cannot mistake incomplete source data for a successful read.
+	if n < len(data) && err == nil {
+		err = io.ErrUnexpectedEOF
+	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, n, ctxErr, release
 	}
