@@ -44707,7 +44707,7 @@ and accepted values on LZW streams.
 
 - Add a regression proving parsed Name and String values own their bytes after the decoded object-stream buffer is released.
 - Preserve the decoded-stream lease boundary: returned compressed objects must not retain the shared decoded payload through parser token slices.
-- Status: regression test and architecture note committed; focused, Race, syntax-package, full-suite, and vet verification pending.
+- Status: initial user-provided `debug.log` at `deb379062cf57bdfc86fb7b3b4222e5a344de9dc` exposed an incomplete fixture: `/Type /ObjStm` was omitted, so focused, Race, and syntax-package tests failed at metadata validation; `go vet ./...` passed. Fixture correction is committed separately; rerun all affected tests before marking verified.
 
 ### 739. Observe cancellation while ObjectResolver detaches parsed stream data
 

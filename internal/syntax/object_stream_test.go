@@ -304,6 +304,7 @@ func TestObjectResolverDefaultsObjectStreamObjectBudget(t *testing.T) {
 func TestParseObjectStreamMemberDetachesNameAndStringBytes(t *testing.T) {
 	decoded := []byte("1 0 << /Name /Example /Value (payload) >>")
 	stream := Stream{Dictionary: Dictionary{
+		"Type":  Name("ObjStm"),
 		"N":     Number(1),
 		"First": Number(4),
 	}}
