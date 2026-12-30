@@ -5228,6 +5228,184 @@ func TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter(t *tes
 	}
 }
 
+
+func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T) {
+	reserveEntered := make(chan struct{})
+	allowReservationReturn := make(chan struct{})
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          8,
+		MaxConcurrentDecodedObjectStreamBytes: 16,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			call := reservationCalls
+			callbackMu.Unlock()
+			if call == 1 {
+				close(reserveEntered)
+				<-allowReservationReturn
+				return func() {
+					callbackMu.Lock()
+					releaseCalls++
+					callbackMu.Unlock()
+					panic("old decoded reservation release panic")
+				}, nil
+			}
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 40}
+	stream := Stream{Data: []byte("5 0 42")}
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	t.Cleanup(cancelProducer)
+	type result struct {
+		data    []byte
+		release func()
+		err     error
+	}
+	producerDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		producerDone <- result{data: data, release: release, err: acquireErr}
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter external reservation callback")
+	}
+
+	newWaiter := func() (*gatedErrContext, <-chan result, <-chan any) {
+		ctx := &gatedErrContext{
+			Context: context.Background(),
+			blockAt: 2,
+			entered: make(chan struct{}),
+			release: make(chan struct{}),
+		}
+		done := make(chan result, 1)
+		panicked := make(chan any, 1)
+		go func() {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					panicked <- recovered
+				}
+			}()
+			data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			done <- result{data: data, release: release, err: acquireErr}
+		}()
+		return ctx, done, panicked
+	}
+	firstCtx, firstDone, firstPanic := newWaiter()
+	secondCtx, secondDone, secondPanic := newWaiter()
+
+	deadline := time.Now().Add(time.Second)
+	var oldCall *decodedObjectStreamCall
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[key]
+		refs := 0
+		if call != nil {
+			refs = call.refs
+		}
+		resolver.mu.Unlock()
+		if refs == 3 {
+			oldCall = call
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("producer/two waiter references = %d, want 3", refs)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancelProducer()
+	close(allowReservationReturn)
+	select {
+	case got := <-producerDone:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("canceled producer error = %v, want context.Canceled", got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not return after cancellation")
+	}
+	for name, ctx := range map[string]*gatedErrContext{"first": firstCtx, "second": secondCtx} {
+		select {
+		case <-ctx.entered:
+		case <-time.After(time.Second):
+			t.Fatalf("%s waiter did not reach its post-completion context check", name)
+		}
+	}
+
+	close(firstCtx.release)
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := oldCall.refs
+		resolver.mu.Unlock()
+		if refs == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("remaining old-call references before final release = %d, want 1", refs)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	close(secondCtx.release)
+	select {
+	case got := <-secondPanic:
+		if got != "old decoded reservation release panic" {
+			t.Fatalf("final waiter panic = %v, want old decoded reservation release panic", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("final waiter did not propagate external release callback panic")
+	}
+
+	select {
+	case got := <-firstDone:
+		if got.err != nil {
+			t.Fatalf("remaining waiter retry error after release panic = %v", got.err)
+		}
+		if string(got.data) != "5 0 42" {
+			t.Fatalf("remaining waiter payload = %q, want %q", got.data, "5 0 42")
+		}
+		got.release()
+	case got := <-firstPanic:
+		t.Fatalf("remaining waiter panicked instead of retrying: %v", got)
+	case <-time.After(time.Second):
+		t.Fatal("remaining waiter stayed blocked after external release callback panic")
+	}
+
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	gotReleases := releaseCalls
+	callbackMu.Unlock()
+	if gotReservations != 2 || gotReleases != 2 {
+		t.Fatalf("external decoded reservations/releases = %d/%d, want 2/2", gotReservations, gotReleases)
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after panic/retry = %d, want 0", remainingCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after panic/retry = %d, want 0", used)
+	}
+}
+
 func TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry(t *testing.T) {
 	reserveEntered := make(chan struct{})
 	allowReservationReturn := make(chan struct{})
