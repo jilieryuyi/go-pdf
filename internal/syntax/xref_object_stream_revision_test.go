@@ -12,7 +12,7 @@ import (
 func xrefSharedObjectStreamMembersFixture() ([]byte, uint64) {
 	data := []byte("%PDF-1.7\n")
 	objectStreamOffset := len(data)
-	members := []byte("5 0 6 4 42 84")
+	members := []byte("5 0 6 3 42 84")
 	objectStreamHeader := fmt.Sprintf(
 		"10 0 obj\n<< /Type /ObjStm /N 2 /First 8 /Length %d >>\nstream\n",
 		len(members),
