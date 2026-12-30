@@ -4,7 +4,7 @@
 - Assert the supplemental entry overrides an older /Prev free entry when the current table omits it.
 - Assert an explicit current classic-table free entry overrides a conflicting same-revision supplemental entry.
 - Generalize deterministic seed expectations to verify object number, entry kind, generation, and offset before mutation.
-- Status: fuzz corpus and deterministic assertions committed directly to main; user-provided tests are pending.
+- Status: the first user test run found that the two hybrid seeds inherited the zero-value expected merged offset even though their newest revision starts at byte 115. Updated the fixture to expose the current XRef table offset and set each seed's expected value; rerun deterministic seeds, package tests, and fuzz smoke before marking verified.
 
 ### 550. Verify hybrid XRef precedence across incremental revisions
 
