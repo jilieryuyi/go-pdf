@@ -9,21 +9,21 @@ Already up to date.
 
 ===== exit 0 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.431s
+
+===== exit 0 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolver.(IndirectLength|NestedStreamLength|ReadBudget|ReadReservation)|TestSourceReadBudget)' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'IndirectLength|NestedStreamLength|ReadBudget|ReadReservation|SourceReadBudget' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.103s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolver.(IndirectLength|NestedStreamLength|ReadBudget|ReadReservation)|TestSourceReadBudget)' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.083s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.543s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'IndirectLength|NestedStreamLength|ReadBudget|ReadReservation|SourceReadBudget' -count=1 -timeout=240s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.136s
 
 ===== exit 0 =====
