@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"testing"
+	"time"
 )
 
 func TestDocumentNilReceiverMethods(t *testing.T) {
@@ -83,5 +84,55 @@ func TestDocumentReadAtValidatesOffsetsAndEmptyReads(t *testing.T) {
 		if _, err := doc.ReadAt(make([]byte, 1), off); !IsCode(err, ErrInvalidInput) {
 			t.Errorf("ReadAt offset %d error = %v, want ErrInvalidInput", off, err)
 		}
+	}
+}
+
+type blockingReaderAt struct {
+	data    []byte
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (r *blockingReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	close(r.entered)
+	<-r.release
+	return bytes.NewReader(r.data).ReadAt(p, off)
+}
+
+func TestDocumentCloseWaitsForActiveRead(t *testing.T) {
+	source := &blockingReaderAt{
+		data:    []byte("data"),
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	doc, err := Open(source, int64(len(source.data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	readDone := make(chan error, 1)
+	go func() {
+		_, err := doc.ReadAt(make([]byte, 4), 0)
+		readDone <- err
+	}()
+	<-source.entered
+
+	closeDone := make(chan error, 1)
+	go func() { closeDone <- doc.Close() }()
+	select {
+	case err := <-closeDone:
+		t.Fatalf("Document.Close returned before active ReadAt completed: %v", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	close(source.release)
+	if err := <-readDone; err != nil {
+		t.Fatalf("ReadAt: %v", err)
+	}
+	if err := <-closeDone; err != nil {
+		t.Fatalf("Document.Close: %v", err)
+	}
+	if doc.source != nil {
+		t.Fatal("Document.Close retained source after active read drained")
 	}
 }
