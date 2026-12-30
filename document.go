@@ -70,7 +70,6 @@ func OpenFile(path string, opts OpenOptions) (*Document, error) {
 	return doc, nil
 }
 
-
 // nilDocumentError provides the consistent public-API error for a nil receiver.
 func nilDocumentError(stage, op string) error {
 	return wrapError(ErrInvalidInput, stage, op, fmt.Errorf("nil document"))
