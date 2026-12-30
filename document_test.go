@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"sync"
 	"testing"
@@ -211,5 +212,53 @@ func TestDocumentConcurrentCloseWaitsForFirstCloser(t *testing.T) {
 	}
 	if got := doc.Budget().Used("cache_bytes"); got != 0 {
 		t.Fatalf("cache budget after concurrent Close = %d, want 0", got)
+	}
+}
+
+type failingCloser struct {
+	err   error
+	calls int
+}
+
+func (c *failingCloser) Close() error {
+	c.calls++
+	return c.err
+}
+
+func TestDocumentClosePropagatesCloserErrorAfterReleasingState(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if used := doc.Budget().Used("cache_bytes"); used <= 0 {
+		t.Fatalf("cache budget before Close = %d, want retained resolver cache", used)
+	}
+
+	closeErr := errors.New("underlying close failure")
+	closer := &failingCloser{err: closeErr}
+	doc.closer = closer
+
+	err = doc.Close()
+	if !IsCode(err, ErrIO) {
+		t.Fatalf("Document.Close error = %v, want ErrIO", err)
+	}
+	if !errors.Is(err, closeErr) {
+		t.Fatalf("Document.Close error = %v, want underlying close error", err)
+	}
+	if closer.calls != 1 {
+		t.Fatalf("owned closer calls = %d, want 1", closer.calls)
+	}
+	if doc.pdfState != nil || doc.source != nil || doc.closer != nil {
+		t.Fatal("Document.Close retained parsed state, source, or closer after close error")
+	}
+	if used := doc.Budget().Used("cache_bytes"); used != 0 {
+		t.Fatalf("cache budget after Close error = %d, want 0", used)
+	}
+	if err := doc.Close(); err != nil {
+		t.Fatalf("idempotent second Close = %v, want nil", err)
+	}
+	if closer.calls != 1 {
+		t.Fatalf("owned closer calls after second Close = %d, want 1", closer.calls)
 	}
 }
