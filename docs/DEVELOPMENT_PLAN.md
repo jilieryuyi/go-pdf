@@ -1,9 +1,16 @@
+### 669. Race resolver Close against distinct decoded Object Stream lease releases
+
+- Acquire two independent leases for one shared decoded Object Stream, then race resolver Close against release of both leases.
+- Verify Close completes without invalidating active decoded leases and the final consumer still returns the shared external reservation exactly once.
+- Require the resolver to remain closed and the decoded budget and in-flight map to be empty after all three operations complete.
+- Status: Close/release lifecycle race regression added to `internal/syntax/object_stream_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 668. Release distinct shared Object Stream leases concurrently
 
 - Acquire two independent leases for one shared decoded Object Stream, then release both leases concurrently from separate goroutines.
 - Verify the parent reservation and release callbacks each run exactly once regardless of which consumer wins the final-reference race.
 - Require the aggregate decoded-byte budget and in-flight decode map entry to be empty after both release calls return.
-- Status: concurrent distinct-lease release regression added to `internal/syntax/object_stream_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by the user-provided root `debug.log`: the focused concurrent distinct-lease release test passed (0.051s), its Race run passed (7.455s), the uncached syntax package passed (0.560s), the full repository `go test ./... -timeout=300s` passed, `go vet ./...` passed, and formatting checks exited 0.
 
 ### 667. Retain shared decoded Object Stream budget until the final consumer releases
 

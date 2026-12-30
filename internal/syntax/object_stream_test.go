@@ -1270,6 +1270,93 @@ func TestDecodedObjectStreamDistinctLeasesReleaseConcurrently(t *testing.T) {
 	}
 }
 
+func TestDecodedObjectStreamCloseRacesDistinctLeaseReleases(t *testing.T) {
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 10}
+	stream := Stream{Data: []byte("5 0 42")}
+	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("first decoded-object-stream lease: %v", err)
+	}
+	_, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("second decoded-object-stream lease: %v", err)
+	}
+
+	start := make(chan struct{})
+	errs := make(chan error, 3)
+	var wait sync.WaitGroup
+	wait.Add(3)
+	go func() {
+		defer wait.Done()
+		<-start
+		releaseFirst()
+	}()
+	go func() {
+		defer wait.Done()
+		<-start
+		releaseSecond()
+	}()
+	go func() {
+		defer wait.Done()
+		<-start
+		errs <- resolver.Close()
+	}()
+	close(start)
+	wait.Wait()
+	close(errs)
+	for closeErr := range errs {
+		if closeErr != nil {
+			t.Fatalf("Close racing with decoded lease releases: %v", closeErr)
+		}
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("external decoded reservation callbacks = (%d reserve, %d release), want (1, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+
+	resolver.mu.Lock()
+	closed := resolver.closed
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if !closed {
+		t.Fatal("resolver was not closed after concurrent Close")
+	}
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after Close/release race = %d, want 0", remainingCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded budget after Close/release race = %d, want 0", remainingBudget)
+	}
+}
+
 func TestDecodedObjectStreamReservationCallbacksCanReenter(t *testing.T) {
 	var resolver *ObjectResolver
 	var err error
