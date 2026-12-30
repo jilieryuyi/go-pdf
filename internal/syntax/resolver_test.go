@@ -8979,11 +8979,14 @@ func TestEstimateDictionaryAccountsForMapBucketOverhead(t *testing.T) {
 	}
 
 	large := make(Dictionary, 32)
+	keyBytes := 0
 	for i := 0; i < 32; i++ {
-		large[fmt.Sprintf("Key%d", i)] = Null{}
+		key := fmt.Sprintf("Key%d", i)
+		large[key] = Null{}
+		keyBytes += len(key)
 	}
 	got = estimateDictionarySize(large)
-	minimum = int64(320 + 32*64 + 32*16 + 32*len("Key00"))
+	minimum = int64(320 + 32*64 + keyBytes + 32*16)
 	if got < minimum {
 		t.Fatalf("large dictionary estimate = %d, want at least %d for map storage and entries", got, minimum)
 	}
