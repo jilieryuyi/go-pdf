@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c522d30..9fad5c1  main       -> origin/main
-Updating c522d30..9fad5c1
+   5449ddd..7c5f29f  main       -> origin/main
+Updating 5449ddd..7c5f29f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 7 +++++++
- internal/syntax/xref_file_test.go | 4 +++-
- 2 files changed, 10 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          | 10 +++++++++-
+ internal/syntax/xref_fuzz_test.go |  6 ++++++
+ 2 files changed, 15 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.383s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.054s
 
 ===== exit 0 =====
 
@@ -28,12 +28,26 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.383s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseHybridXRefChainFollowsClassicPrev$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileFuzzSeeds$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.047s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseHybridXRefChainFollowsClassicPrev|TestParseHybridXRefClassicTrailerOverridesSupplementTrailer|TestParseHybridXRefChainEnforcesAggregateEntryBudget|TestParseXRefChainNewerFreeEntryAndTrailerOverrideOlderRevision)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.052s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefFile$' -fuzztime=30s -timeout=60s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/400 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 400/400 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 1512738 (503957/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 6s, execs: 3068758 (518814/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 9s, execs: 4478829 (470041/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 12s, execs: 5993852 (505100/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 15s, execs: 7655440 (553790/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 18s, execs: 9268403 (537709/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 21s, execs: 10889985 (540567/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 24s, execs: 12611472 (573834/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 27s, execs: 14202974 (530509/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 30s, execs: 15716530 (504363/sec), new interesting: 0 (total: 400)
+fuzz: elapsed: 31s, execs: 15716530 (0/sec), new interesting: 0 (total: 400)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	39.018s
 
 ===== exit 0 =====
