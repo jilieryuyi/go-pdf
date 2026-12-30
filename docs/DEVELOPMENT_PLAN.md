@@ -1,3 +1,10 @@
+### 767. Verify FIFO admission across multiple concurrent task slots
+
+- Hold both slots of a two-slot document task budget and enqueue four waiters in a deterministically observed order.
+- Release the held slots independently and verify only the first two waiters are admitted; then release those grants one at a time and verify the remaining waiters are admitted in FIFO order without bypass.
+- Assert the queue and active-slot accounting return to zero and the empty queue releases its backing storage.
+- Status: regression committed to main; awaiting execution in the user's Bash environment and review of the resulting root debug*.log files.
+
 ### 766. Compact a consumed prefix before appending to a full FIFO backing slice
 
 - Fill the bounded queue with actual waiters and explicitly clip the test slice capacity to its length, avoiding dependence on Go's slice-growth policy.
