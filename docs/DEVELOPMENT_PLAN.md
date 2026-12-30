@@ -1,3 +1,10 @@
+### 602. Preserve admitted decoded object-stream leases across concurrent Close
+
+- Block the producer inside the external decoded-byte reservation callback, close the resolver, then allow the admitted producer to complete.
+- Verify the operation that entered before Close can finish with a valid decoded payload, keeps its local and external reservations while the lease is active, and releases both exactly once when its final lease is returned.
+- Verify the decoded in-flight entry and aggregate local budget are cleared after final release.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 601. Allow decoded object-stream release callbacks to reacquire the same key
 
 - Release the final decoded object-stream lease while the external reservation callback synchronously reacquires the same object-stream key.
