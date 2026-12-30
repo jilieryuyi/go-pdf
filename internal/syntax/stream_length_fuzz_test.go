@@ -227,7 +227,6 @@ func TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget(
 	}
 }
 
-
 func TestObjectResolverReadBudgetCancellationReleasesReadSlot(t *testing.T) {
 	data := []byte("0123456789")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
@@ -280,5 +279,103 @@ func TestObjectResolverReadBudgetCancellationReleasesReadSlot(t *testing.T) {
 	}
 	if got := len(resolver.readSlots); got != 0 {
 		t.Fatalf("read slots after subsequent read = %d, want 0", got)
+	}
+}
+
+
+type panicReadAt struct{}
+
+func (panicReadAt) ReadAt([]byte, int64) (int, error) {
+	panic("injected ReaderAt panic")
+}
+
+func TestObjectResolverReaderAtPanicReleasesReadBudget(t *testing.T) {
+	var released int
+	resolver, err := NewObjectResolver(panicReadAt{}, 8, XRefTable{}, ResolverOptions{
+		InitialReadBytes:       1,
+		MaxObjectBytes:         8,
+		MaxConcurrentReadBytes: 8,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() { released++ }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "injected ReaderAt panic" {
+				t.Fatalf("ReaderAt panic = %v, want injected panic", recovered)
+			}
+		}()
+		_, _, _, release := resolver.readAtWindowContext(context.Background(), 1, 0, true)
+		release()
+		t.Fatal("expected ReaderAt to panic")
+	}()
+	if released != 1 {
+		t.Fatalf("external reservations released = %d, want 1", released)
+	}
+	if got := len(resolver.readSlots); got != 0 {
+		t.Fatalf("read slots after ReaderAt panic = %d, want 0", got)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("read budget after ReaderAt panic = %d, want 0", used)
+	}
+	resolver.source = bytes.NewReader([]byte("12345678"))
+	_, n, readErr, release := resolver.readAtWindowContext(context.Background(), 1, 0, true)
+	release()
+	if readErr != nil || n != 1 {
+		t.Fatalf("read after ReaderAt panic = n:%d err:%v, want one byte and no error", n, readErr)
+	}
+}
+
+func TestObjectResolverExternalReadReleasePanicReleasesInternalBudget(t *testing.T) {
+	var calls, released int
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("12345678")), 8, XRefTable{}, ResolverOptions{
+		InitialReadBytes:       1,
+		MaxObjectBytes:         8,
+		MaxConcurrentReadBytes: 8,
+		ReserveReadBytes: func(int64) (func(), error) {
+			calls++
+			if calls == 1 {
+				return func() {
+					panic("injected reservation release panic")
+				}, nil
+			}
+			return func() { released++ }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, releaseFirst := resolver.readAtWindowContext(context.Background(), 1, 0, true)
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "injected reservation release panic" {
+				t.Fatalf("release panic = %v, want injected panic", recovered)
+			}
+		}()
+		releaseFirst()
+		t.Fatal("expected external release callback to panic")
+	}()
+	if got := len(resolver.readSlots); got != 0 {
+		t.Fatalf("read slots after release panic = %d, want 0", got)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("read budget after release panic = %d, want 0", used)
+	}
+	_, n, readErr, releaseNext := resolver.readAtWindowContext(context.Background(), 1, 1, true)
+	releaseNext()
+	if readErr != nil || n != 1 {
+		t.Fatalf("read after release panic = n:%d err:%v, want one byte and no error", n, readErr)
+	}
+	if calls != 2 || released != 1 {
+		t.Fatalf("reservation calls=%d normal releases=%d, want 2 and 1", calls, released)
 	}
 }
