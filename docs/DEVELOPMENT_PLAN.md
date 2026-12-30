@@ -43835,3 +43835,11 @@ and accepted values on LZW streams.
 - Verify the still-active admitted waiter waits for all old-call leases to drain, retries under its own context after Close, and obtains the decoded payload.
 - Assert the decoded budget and in-flight decoded-stream map are fully released after completion.
 - Status: verified by user-provided root `debug.log`: `gofmt -d internal/syntax/resolver_test.go` produced no diff, `go vet ./...` passed, and the focused regression passed (3.703s). Earlier focused Race, regression-group, and package tests also passed; they were not rerun in this log.
+
+
+### 629. Bound decoded object-stream waiter retries under repeated producer cancellation
+
+- Repeatedly cancel a producer while an independent waiter remains active and is promoted to the next producer.
+- Exercise 32 consecutive producer cancellations through the decoded object-stream retry loop.
+- Verify every canceled producer returns its own context error, the final promoted producer succeeds, and all external/local reservations and in-flight entries are released.
+- Status: deterministic regression test committed directly to main; focused, Race, and package verification pending user-provided debug*.log.
