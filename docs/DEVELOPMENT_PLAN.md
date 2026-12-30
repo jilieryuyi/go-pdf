@@ -1,10 +1,18 @@
+### 628. Wake decoded object-stream waiters when reservation cleanup panics
+
+- Hold the producer inside `ReserveDecodedBytes` while multiple consumers join the same in-flight decoded stream.
+- Return a release callback together with a reservation error, then panic from that callback.
+- Verify the producer observes the original panic, every joined waiter wakes with the decode-panic diagnostic, and the external callback is invoked exactly once.
+- Verify resolver-owned decoded-byte capacity and the in-flight map are fully reclaimed after all waiter references drain.
+- Status: regression test committed directly to `main`; focused, Race, syntax package, formatting, and vet verification pending.
+
 ### 627. Clean up decoded-byte leases when reservation rejection cleanup panics
 
 - Exercise `ReserveDecodedBytes` returning both a non-nil release callback and a reservation error, with that callback itself panicking.
 - Preserve the original release-callback panic, invoke the external callback exactly once, and return resolver-owned decoded-byte capacity.
 - Verify the failed in-flight decode is removed and a subsequent decode for the same key can reserve, publish, and release successfully.
 - Verify no decoded-byte reservation or in-flight entry remains after the retry lease is released.
-- Status: the regression test was included in the root `debug.log` committed at `1c68df587ae5b5d96644b8e08a6674c40ebdfb13`; the full `internal/syntax` package passed (3.630s) and `go vet ./...` passed. The same log exposed two gofmt differences in the new test (an extra blank line and one struct-field alignment); both were corrected in commit `39eae980`. The focused #627 test, dedicated Race run, and refreshed formatting check remain pending.
+- Status: the regression test was included in the root `debug.log` committed at `1c68df587ae5b5d96644b8e08a6674c40ebdfb13`; the full `internal/syntax` package passed (3.630s) and `go vet ./...` passed. The same log exposed two gofmt differences in the new test; both were corrected in commit `39eae980`. The subsequent root `debug.log` committed at `e34eebd81a5a4d8e0ef4eec26511282683c9924e` confirms clean gofmt, a passing syntax package (3.681s), and passing vet. The focused #627 test and dedicated Race run remain unreported.
 
 ### 626. Preserve progressive-window ReaderAt panic during lease cleanup
 
