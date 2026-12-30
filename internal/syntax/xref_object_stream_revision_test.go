@@ -256,7 +256,6 @@ func TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream(t
 	}
 }
 
-
 func TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer(t *testing.T) {
 	data, startXRef := xrefSharedObjectStreamMembersFixture(5)
 	xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
@@ -358,7 +357,6 @@ func TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer(t *
 		t.Fatalf("decoded object-stream budget after canceled waiter = %d, want 0", used)
 	}
 }
-
 
 func TestObjectResolverCanceledCompressedMemberProducerRetriesForWaiter(t *testing.T) {
 	data, startXRef := xrefSharedObjectStreamMembersFixture(5)
@@ -463,6 +461,116 @@ func TestObjectResolverCanceledCompressedMemberProducerRetriesForWaiter(t *testi
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if used != 0 {
 		t.Fatalf("decoded object-stream budget after producer retry = %d, want 0", used)
+	}
+}
+
+
+func TestObjectResolverRetriesSharedObjectStreamAfterTransientReservationFailure(t *testing.T) {
+	data, startXRef := xrefSharedObjectStreamMembersFixture(5)
+	xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain() error = %v", err)
+	}
+
+	reservationEntered := make(chan struct{}, 1)
+	allowFirstReservation := make(chan struct{})
+	transientErr := errors.New("transient decoded-byte reservation failure")
+	var callbackMu sync.Mutex
+	reserveCalls, releaseCalls := 0, 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callNumber := reserveCalls
+			callbackMu.Unlock()
+			if callNumber == 1 {
+				reservationEntered <- struct{}{}
+				<-allowFirstReservation
+				return nil, transientErr
+			}
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	producer := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 5, Generation: 0})
+		producer <- resolveResult{object: object, err: resolveErr}
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(time.Second):
+		t.Fatal("first member did not enter decoded-byte reservation")
+	}
+
+	waiter := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 6, Generation: 0})
+		waiter <- resolveResult{object: object, err: resolveErr}
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[Reference{ObjectNumber: 10, Generation: 0}]
+		joined := call != nil && call.refs == 2
+		resolver.mu.Unlock()
+		if joined {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("second member did not join the failing shared decode")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	close(allowFirstReservation)
+
+	producerResult := <-producer
+	if !errors.Is(producerResult.err, transientErr) {
+		t.Fatalf("producer error = %v, want transient reservation error", producerResult.err)
+	}
+	waiterResult := <-waiter
+	if !errors.Is(waiterResult.err, transientErr) {
+		t.Fatalf("waiter error = %v, want same transient reservation error", waiterResult.err)
+	}
+
+	retried, err := resolver.Resolve(Reference{ObjectNumber: 6, Generation: 0})
+	if err != nil {
+		t.Fatalf("independent retry of object 6 failed: %v", err)
+	}
+	if retried.Value != Number(84) {
+		t.Fatalf("retried object 6 value = %#v, want 84", retried.Value)
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 2 || gotReleaseCalls != 1 {
+		t.Fatalf("decoded-byte callbacks = (%d reserves, %d releases), want (2, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+	resolver.mu.Lock()
+	remainingDecoded := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingDecoded != 0 {
+		t.Fatalf("decoded object-stream calls after retry = %d, want 0", remainingDecoded)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded object-stream budget after retry = %d, want 0", used)
 	}
 }
 
