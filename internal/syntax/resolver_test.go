@@ -3551,3 +3551,67 @@ func TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObject(t *testin
 		t.Fatalf("cached objects after reentrant resolve = %d, want 2", resolver.CachedObjects())
 	}
 }
+
+
+func TestDecodedObjectStreamReleaseCallbackCanCloseResolver(t *testing.T) {
+	var resolver *ObjectResolver
+	var releaseCalls int
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			return func() {
+				releaseCalls++
+				if err := resolver.Close(); err != nil {
+					panic(err)
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, release, err := resolver.acquireDecodedObjectStream(
+		context.Background(),
+		Reference{ObjectNumber: 21},
+		Stream{Data: []byte("5 0 42")},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	released := make(chan struct{})
+	go func() {
+		release()
+		close(released)
+	}()
+	select {
+	case <-released:
+	case <-time.After(time.Second):
+		t.Fatal("decoded release callback deadlocked while closing resolver")
+	}
+
+	resolver.mu.Lock()
+	closed := resolver.closed
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if !closed {
+		t.Fatal("resolver was not closed by decoded release callback")
+	}
+	if remainingCalls != 0 {
+		t.Fatalf("decoded calls after re-entrant Close = %d, want 0", remainingCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded budget after re-entrant Close = %d, want 0", used)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("external decoded release callback calls = %d, want 1", releaseCalls)
+	}
+	release()
+	if releaseCalls != 1 {
+		t.Fatalf("external decoded release callback retried = %d calls, want 1", releaseCalls)
+	}
+}
