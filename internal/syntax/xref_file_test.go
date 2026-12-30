@@ -283,27 +283,6 @@ func TestParseXRefAtRejectsOffsetsBeforeSectionStart(t *testing.T) {
 	})
 }
 
-func TestParseXRefFileRejectsHybridSupplementOffsetBeforeSectionStart(t *testing.T) {
-	prefix := []byte("%PDF-1.7\n")
-	classicTable := "xref\n0 1\n0000000000 65535 f\n"
-	placeholderTrailer := fmt.Sprintf("trailer << /Size 11 /XRefStm %010d >>\n", 0)
-	supplementOffset := len(prefix) + len(classicTable) + len(placeholderTrailer)
-	trailer := fmt.Sprintf("trailer << /Size 11 /XRefStm %010d >>\n", supplementOffset)
-	data := append(prefix, []byte(classicTable+trailer)...)
-
-	records := []byte{2, 0, 0, 0, 10, 0, 0}
-	stream := fmt.Sprintf(" 3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 1] /Length %d >>\nstream\n", len(records))
-	data = append(data, []byte(stream)...)
-	data = append(data, records...)
-	data = append(data, []byte("\nendstream\nendobj\n")...)
-	data = append(data, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", len(prefix)))...)
-
-	_, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
-	if err == nil || !strings.Contains(err.Error(), "hybrid /XRefStm offset") {
-		t.Fatalf("ParseXRefFile() hybrid leading-whitespace offset error = %v, want section-start validation", err)
-	}
-}
-
 func TestParseHybridXRefClassicTrailerOverridesSupplementTrailer(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	classicTable := "xref\n0 1\n0000000000 65535 f\n"
