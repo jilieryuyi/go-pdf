@@ -80,19 +80,19 @@ func FuzzResolveXRefFileCompressedObjects(f *testing.F) {
 		}
 		defer resolver.Close()
 
-		compressed := make([]int, 0)
+		compressed := make([]uint32, 0)
 		for objectNumber, entry := range xref.Entries {
 			if entry.Kind == XRefCompressed {
-				compressed = append(compressed, int(objectNumber))
+				compressed = append(compressed, objectNumber)
 			}
 		}
-		sort.Ints(compressed)
+		sort.Slice(compressed, func(i, j int) bool { return compressed[i] < compressed[j] })
 		if len(compressed) > 64 {
 			compressed = compressed[:64]
 		}
 		for _, objectNumber := range compressed {
 			_, _ = resolver.ResolveContext(context.Background(), Reference{
-				ObjectNumber: uint32(objectNumber),
+				ObjectNumber: objectNumber,
 				Generation:  0,
 			})
 		}
