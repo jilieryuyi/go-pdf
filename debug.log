@@ -6,30 +6,39 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e1a9f2f..4a39327  main       -> origin/main
-Updating e1a9f2f..4a39327
+   ba6eae9..2f2eec4  main       -> origin/main
+Updating ba6eae9..2f2eec4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  9 +++++++++
- internal/syntax/xref_fuzz_test.go | 18 ++++++++++++++++++
- 2 files changed, 27 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          | 4 ++--
+ internal/syntax/xref_fuzz_test.go | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileFuzzSeeds$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.455s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefFile$' -fuzztime=30s -timeout=60s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/411 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 411/411 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 1125363 (374704/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 6s, execs: 2412065 (429271/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 9s, execs: 3759887 (449239/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 12s, execs: 5254334 (498275/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 15s, execs: 6653362 (466357/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 18s, execs: 8042335 (462947/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 21s, execs: 9421219 (459541/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 24s, execs: 10854919 (477761/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 27s, execs: 12320246 (488334/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 30s, execs: 13493753 (391356/sec), new interesting: 0 (total: 411)
+fuzz: elapsed: 31s, execs: 13493753 (0/sec), new interesting: 0 (total: 411)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	40.138s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestParseXRefFileFuzzSeeds (0.00s)
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_supplement_entry_exceeds_Size (0.00s)
-        xref_fuzz_test.go:228: ParseXRefFile() error = parse hybrid /XRefStm at 70: xref stream Index range [2,3) exceeds /Size 2, want it to contain "hybrid /XRefStm object number 2 exceeds classic trailer /Size 2"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.133s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRef' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.048s
 
 ===== exit 0 =====
