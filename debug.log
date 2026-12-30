@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   bbc2498a..3c9cd6d2  main       -> origin/main
-Updating bbc2498a..3c9cd6d2
+   6f0070d3..95b65c9b  main       -> origin/main
+Updating 6f0070d3..95b65c9b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 4 ++++
- 2 files changed, 5 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 +++++-
+ internal/syntax/resolver_test.go | 76 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 85 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,12 +22,12 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.753s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.799s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.116s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.165s
 
 ===== exit 0 =====
 
@@ -36,6 +36,6 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.116s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.506s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.686s
 
 ===== exit 0 =====
