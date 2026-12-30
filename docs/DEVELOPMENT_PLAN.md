@@ -44440,7 +44440,7 @@ and accepted values on LZW streams.
 - Block the underlying ReaderAt during the first lazy resolution of a page content stream after OpenPDF has published its immutable page state.
 - Start Document.Close while PageContentStream holds the document read lock and is resolving through the object resolver.
 - Verify Close does not detach/close the resolver before the admitted page-content operation completes, then verify both calls finish and document-owned state is detached.
-- Status: the first user-provided root `debug.log` exposed an over-eager fixture setup: OpenPDF had already resolved and cached the page's direct stream object, so the gated ReaderAt was never reached. Changed the fixture's /Contents target to an indirect array that references a separate, previously unresolved stream object, making PageContentStream perform a real lazy resolver read after OpenPDF. Fix committed in `f171d14e3fe3f6a35befec73db1b453c237b16bf`; focused and Race verification are pending a fresh user log. The log's `gofmt -d document_test.go document_pdf_test.go` also showed broad pre-existing formatting differences in `document_pdf_test.go`; avoid reformatting that entire file as unrelated churn.
+- Status: verified by the user-provided root `debug.log` at commit `496cf907ee156271d5273ed387c41a8864ffb1e5`: the focused regression passed (9.938s), its Race run passed (7.322s), and `go vet ./...` passed. `gofmt -d document_test.go document_pdf_test.go` still reports extensive pre-existing formatting differences throughout `document_pdf_test.go`; the newly added regression itself follows gofmt formatting. Avoid reformatting the entire legacy test file as unrelated churn.
 
 
 ### 706. Audit Document.Close against page-content decode task admission
