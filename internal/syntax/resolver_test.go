@@ -5122,7 +5122,8 @@ func TestDecodedObjectStreamCancellationAfterDecodeBeforePublicationReleasesRese
 	}
 }
 
-func TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation(t *testing.T) {
+func TestDecodedObjectStreamProducerAndWaitersCancelDuringExternalReservation(t *testing.T) {
+	const waiterCount = 4
 	reserveEntered := make(chan struct{})
 	allowReservationReturn := make(chan struct{})
 	var releaseGateOnce sync.Once
@@ -5157,9 +5158,7 @@ func TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation(t *
 	key := Reference{ObjectNumber: 36}
 	stream := Stream{Data: []byte("5 0 42")}
 	producerCtx, cancelProducer := context.WithCancel(context.Background())
-	waiterCtx, cancelWaiter := context.WithCancel(context.Background())
 	t.Cleanup(cancelProducer)
-	t.Cleanup(cancelWaiter)
 	type result struct {
 		err error
 	}
@@ -5177,15 +5176,24 @@ func TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation(t *
 		t.Fatal("producer did not enter external decoded reservation callback")
 	}
 
-	waiterDone := make(chan result, 1)
-	go func() {
-		_, release, acquireErr := resolver.acquireDecodedObjectStream(waiterCtx, key, stream)
-		if release != nil {
-			release()
-		}
-		waiterDone <- result{err: acquireErr}
-	}()
-	deadline := time.Now().Add(time.Second)
+	type waiter struct {
+		cancel context.CancelFunc
+		done   chan result
+	}
+	waiters := make([]waiter, waiterCount)
+	for i := range waiters {
+		ctx, cancel := context.WithCancel(context.Background())
+		waiters[i] = waiter{cancel: cancel, done: make(chan result, 1)}
+		go func(done chan result, ctx context.Context) {
+			_, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			if release != nil {
+				release()
+			}
+			done <- result{err: acquireErr}
+		}(waiters[i].done, ctx)
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
 	for {
 		resolver.mu.Lock()
 		call := resolver.decodedObjectStreams[key]
@@ -5194,30 +5202,37 @@ func TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation(t *
 			refs = call.refs
 		}
 		resolver.mu.Unlock()
-		if refs == 2 {
+		if refs == waiterCount+1 {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("producer/waiter references = %d, want 2", refs)
+			t.Fatalf("producer/waiter references = %d, want %d", refs, waiterCount+1)
 		}
 		time.Sleep(time.Millisecond)
 	}
 
-	cancelWaiter()
+	for i := range waiters {
+		waiters[i].cancel()
+	}
 	cancelProducer()
 	releaseGate()
 
-	for name, done := range map[string]<-chan result{
-		"producer": producerDone,
-		"waiter":   waiterDone,
-	} {
+	select {
+	case got := <-producerDone:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("producer error = %v, want context.Canceled", got.err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("producer did not return after cancellation and reservation completion")
+	}
+	for i := range waiters {
 		select {
-		case got := <-done:
+		case got := <-waiters[i].done:
 			if !errors.Is(got.err, context.Canceled) {
-				t.Fatalf("%s error = %v, want context.Canceled", name, got.err)
+				t.Fatalf("waiter %d error = %v, want context.Canceled", i, got.err)
 			}
-		case <-time.After(time.Second):
-			t.Fatalf("%s did not return after both contexts were canceled", name)
+		case <-time.After(5 * time.Second):
+			t.Fatalf("waiter %d did not return after cancellation", i)
 		}
 	}
 
@@ -5236,13 +5251,13 @@ func TestDecodedObjectStreamProducerAndWaiterCancelDuringExternalReservation(t *
 	remaining := len(resolver.decodedObjectStreams)
 	resolver.mu.Unlock()
 	if remaining != 0 {
-		t.Fatalf("decoded in-flight calls after both cancellations = %d, want 0", remaining)
+		t.Fatalf("decoded in-flight calls after all cancellations = %d, want 0", remaining)
 	}
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	used := resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if used != 0 {
-		t.Fatalf("local decoded budget after both cancellations = %d, want 0", used)
+		t.Fatalf("local decoded budget after all cancellations = %d, want 0", used)
 	}
 }
 
