@@ -10,7 +10,6 @@
 - Keep invalid negative/oversized count rejection and cancellation precedence covered by #657.
 - Status: verified by the user-provided root `debug.log`: both focused regressions passed normally and under Race; the complete `internal/syntax` package passed both cached and uncached runs, `go vet ./...` passed, and formatting checks were clean.
 
-
 ### 657. Reject invalid decoded-stream Reader counts safely
 
 - Validate every Reader result before slicing or appending decoded bytes.
