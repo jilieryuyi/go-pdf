@@ -3,7 +3,7 @@
 - Start multiple goroutines that invoke the same source-read release closure concurrently.
 - Hold the external release callback open while callers contend on the once-only release path.
 - Verify the external callback runs exactly once and local byte budget and read slot return to zero without races.
-- Status: regression test committed directly to main; focused local verification pending.
+- Status: the user-provided `debug.log` exposed a duplicate test function name already present in `stream_length_fuzz_test.go`; the resolver test was renamed to retain its stronger callback-contention coverage. Re-run focused race and package tests pending.
 
 ### 593. Do not retry a read-lease release callback after it panics
 
