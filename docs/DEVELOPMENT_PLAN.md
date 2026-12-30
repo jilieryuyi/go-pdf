@@ -2,6 +2,7 @@
 
 - Exercise negative and oversized Reader counts returned in the same call that cancels the context.
 - Require `context.Canceled` to win over the malformed-count diagnostic, preserving cancellation checks before processing untrusted Reader results.
+- Status: verified by the user-provided root `debug.log`: focused test and Race test passed, complete `internal/syntax` tests passed both cached and uncached, `go vet ./...` passed, and formatting checks were clean.
 
 ### 659. Reject partial decoded output when a Reader also reports an error
 
