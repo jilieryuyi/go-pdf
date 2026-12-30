@@ -9294,6 +9294,10 @@ func TestSourceReadBudgetRejectsWaiterQueueOverflow(t *testing.T) {
 	}
 	budget.mu.Unlock()
 
+	budget.mu.Lock()
+	waiters := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+
 	err := budget.acquire(context.Background(), 1)
 	if err == nil || !strings.Contains(err.Error(), "waiter queue exceeds hard limit") {
 		t.Fatalf("queue overflow error = %v, want hard-limit rejection", err)
@@ -9301,16 +9305,24 @@ func TestSourceReadBudgetRejectsWaiterQueueOverflow(t *testing.T) {
 
 	budget.mu.Lock()
 	used := budget.used
-	waiterCount := len(budget.waiters)
-	budget.waiters = nil
-	budget.used = 0
+	currentWaiters := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
 	budget.mu.Unlock()
 	if used != 8 {
 		t.Fatalf("reserved bytes after queue overflow = %d, want 8", used)
 	}
-	if waiterCount != maxSourceReadBudgetWaiters {
-		t.Fatalf("queued waiters after overflow = %d, want %d", waiterCount, maxSourceReadBudgetWaiters)
+	if len(currentWaiters) != maxSourceReadBudgetWaiters {
+		t.Fatalf("queued waiters after overflow = %d, want %d", len(currentWaiters), maxSourceReadBudgetWaiters)
 	}
+	for i := range waiters {
+		if currentWaiters[i] != waiters[i] {
+			t.Fatalf("queue overflow changed waiter at index %d", i)
+		}
+	}
+
+	budget.mu.Lock()
+	budget.waiters = nil
+	budget.used = 0
+	budget.mu.Unlock()
 
 	if err := budget.acquire(context.Background(), 8); err != nil {
 		t.Fatalf("budget was not reusable after queue cleanup: %v", err)
