@@ -44951,3 +44951,12 @@ and accepted values on LZW streams.
 - Refill the queue to the exact limit and drain it, verifying every surviving waiter retains FIFO order and the replacement is admitted last.
 - Assert waiter counts, logical queue length, backing capacity, and active task accounting all return to zero.
 - Status: verified by the user-provided root `debug.log` pulled through `975c6111`: the corrected focused test and its `-race` run passed; `go test ./... -timeout=300s` and `go vet ./...` also passed.
+
+
+### 772. Preserve FIFO across multiple full-queue cancellations and refills
+
+- Fill the bounded waiter queue to its hard limit with a deterministic enqueue order.
+- Cancel the tail, middle, and head waiters one at a time, confirming each removal before proceeding.
+- Refill each freed position with a new waiter, drain the queue, and verify all original survivors precede replacements in FIFO order.
+- Assert waiter count, logical queue length, backing capacity, and active task accounting return to zero.
+- Status: regression committed; awaiting focused and Race test logs.
