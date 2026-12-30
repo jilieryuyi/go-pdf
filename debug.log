@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   cc999a76..de3dbde9  main       -> origin/main
-Updating cc999a76..de3dbde9
+   acf992b4..274abef5  main       -> origin/main
+Updating acf992b4..274abef5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 9 ++++++++-
- 1 file changed, 8 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  7 +++
+ internal/syntax/resolver_test.go | 92 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 99 insertions(+)
 
 ===== exit 0 =====
 
@@ -21,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	6.438s
 
 ===== exit 0 =====
 
@@ -29,39 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -bench '^BenchmarkSourceReadBudgetCancelQueuePosition$' -benchtime=5x -count=3 -timeout=180s =====
-goos: windows
-goarch: amd64
-pkg: github.com/jilieryuyi/go-pdf/internal/syntax
-cpu: Intel(R) Xeon(R) Gold 6230R CPU @ 2.10GHz
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/head-52         	       5	     67540 ns/op	        16.00 waiters/op	      32 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/head-52         	       5	     62120 ns/op	        16.00 waiters/op	      22 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/head-52         	       5	     62660 ns/op	        16.00 waiters/op	      44 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/middle-52       	       5	     44920 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/middle-52       	       5	     57600 ns/op	        16.00 waiters/op	      44 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/middle-52       	       5	     59140 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/tail-52         	       5	     67440 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/tail-52         	       5	     50780 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/tail-52         	       5	     51220 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/head-52        	       5	    673820 ns/op	       256.0 waiters/op	      44 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/head-52        	       5	    691860 ns/op	       256.0 waiters/op	      67 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/head-52        	       5	    658880 ns/op	       256.0 waiters/op	      22 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/middle-52      	       5	    645640 ns/op	       256.0 waiters/op	      67 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/middle-52      	       5	    701700 ns/op	       256.0 waiters/op	      67 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/middle-52      	       5	    621900 ns/op	       256.0 waiters/op	      22 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/tail-52        	       5	    678360 ns/op	       256.0 waiters/op	      89 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/tail-52        	       5	    661400 ns/op	       256.0 waiters/op	      44 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/tail-52        	       5	    736260 ns/op	       256.0 waiters/op	      22 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/head-52       	       5	   2485580 ns/op	      1024 waiters/op	      67 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/head-52       	       5	   2790380 ns/op	      1024 waiters/op	     134 B/op	       1 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/head-52       	       5	   2645400 ns/op	      1024 waiters/op	     156 B/op	       1 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/middle-52     	       5	   2892980 ns/op	      1024 waiters/op	      44 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/middle-52     	       5	   3109820 ns/op	      1024 waiters/op	      67 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/middle-52     	       5	   2954800 ns/op	      1024 waiters/op	      89 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/tail-52       	       5	   3589940 ns/op	      1024 waiters/op	      89 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/tail-52       	       5	   3014720 ns/op	      1024 waiters/op	      67 B/op	       0 allocs/op
-BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/tail-52       	       5	   3217000 ns/op	      1024 waiters/op	      67 B/op	       0 allocs/op
-PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	95.313s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetArbitraryCancellationPreservesFullQueueOrder$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.439s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetArbitraryCancellationPreservesFullQueueOrder$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.039s
 
 ===== exit 0 =====
