@@ -573,6 +573,102 @@ func TestObjectResolverRetriesSharedObjectStreamAfterTransientReservationFailure
 	}
 }
 
+
+func TestObjectResolverReservationPanicWakesSharedCompressedMemberWaiter(t *testing.T) {
+	data, startXRef := xrefSharedObjectStreamMembersFixture(5)
+	xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain() error = %v", err)
+	}
+
+	reservationEntered := make(chan struct{})
+	allowPanic := make(chan struct{})
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-allowPanic
+			panic("shared decoded reservation panic")
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	producer := make(chan any, 1)
+	go func() {
+		defer func() { producer <- recover() }()
+		_, resolveErr := resolver.Resolve(Reference{ObjectNumber: 5, Generation: 0})
+		producer <- resolveErr
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter decoded-byte reservation")
+	}
+
+	waiter := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 6, Generation: 0})
+		waiter <- resolveResult{object: object, err: resolveErr}
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[Reference{ObjectNumber: 10, Generation: 0}]
+		joined := call != nil && call.refs == 2
+		resolver.mu.Unlock()
+		if joined {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("sibling member did not join the panicking shared decode")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	close(allowPanic)
+
+	select {
+	case recovered := <-producer:
+		if recovered != "shared decoded reservation panic" {
+			t.Fatalf("producer panic = %v, want shared decoded reservation panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not propagate reservation panic")
+	}
+
+	select {
+	case result := <-waiter:
+		if result.err == nil || !strings.Contains(result.err.Error(), "decode panicked") {
+			t.Fatalf("waiting member error = %v, want shared decode panic error", result.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("waiting member remained blocked after producer panic")
+	}
+
+	resolver.mu.Lock()
+	remainingDecoded := len(resolver.decodedObjectStreams)
+	remainingResolutions := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if remainingDecoded != 0 {
+		t.Fatalf("decoded object-stream calls after panic = %d, want 0", remainingDecoded)
+	}
+	if remainingResolutions != 0 {
+		t.Fatalf("object resolution calls after panic = %d, want 0", remainingResolutions)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded object-stream budget after panic = %d, want 0", used)
+	}
+}
+
 func xrefObjectStreamRevisionFixture(memberHeader, memberValue string) ([]byte, uint64) {
 	data := []byte("%PDF-1.7\n")
 	oldObjectStreamOffset := len(data)
