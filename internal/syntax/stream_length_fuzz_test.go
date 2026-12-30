@@ -531,7 +531,6 @@ func TestObjectResolverCloseDuringCacheReservationDoesNotRetainObject(t *testing
 	}
 }
 
-
 func TestObjectResolverCanceledDuringCacheReservationReleasesLease(t *testing.T) {
 	data := []byte("1 0 obj 42 endobj")
 	reservationEntered := make(chan struct{})
