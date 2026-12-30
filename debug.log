@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   16b6cc0..c9f8781  main       -> origin/main
-Updating 16b6cc0..c9f8781
+   7e93692..0bd7bde  main       -> origin/main
+Updating 7e93692..0bd7bde
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 ++++++-
- internal/syntax/resolver.go      |  6 +++++
- internal/syntax/resolver_test.go | 58 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 72 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 ++++++++-
+ internal/syntax/resolver_test.go | 18 ++++++++++++++++++
+ 2 files changed, 26 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -24,21 +23,20 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverRejectsInvalidReaderAtByteCount$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.426s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverNormalizesShortReaderAtWithoutError$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.083s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.274s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.547s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverAcceptsCompleteObjectWithShortReadWithoutError$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.518s
 
 ===== exit 0 =====
