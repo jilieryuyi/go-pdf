@@ -44544,4 +44544,12 @@ and accepted values on LZW streams.
 - Correct the Budget.Reserve API comment: object counts are cumulative, while read-byte and decoded-byte buffers are operation-scoped and are legitimately accounted through ReserveLease at current call sites.
 - Reserve the full read and decoded byte budgets simultaneously, release each lease independently, and verify the other lease and cumulative object count remain unchanged.
 - Reacquire both full transient budgets after release to prove no accounting capacity leaked.
-- Status: API documentation correction and regression test committed directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root `debug.log` at commit `592835b33f940d450d4c09517f4d6c90b4878a38`: the focused transient read/decode lease test passed (0.055s), its Race run passed (7.358s), `go test . -run '^TestBudget' -count=1 -timeout=60s` passed (0.716s), `go test ./... -timeout=300s` passed across all packages (root 7.892s), and `go vet ./...` passed.
+
+
+### 719. Retain Form XObject decoded-buffer accounting through parsing
+
+- Replace the Form parser's DecodeWithBudget plus post-return re-reservation with DecodeWithBudgetLease, keeping the final decoded-buffer lease active continuously through content parsing and conversion.
+- Avoid the unaccounted interval between decoder lease release and caller re-reservation, and avoid reserving the same final buffer twice in succession.
+- Add a Form parser regression confirming decoded bytes are accounted during the operation and the lease is released when parsing returns.
+- Status: production fix and focused integration regression test committed directly to main; focused, Race, and Form/Budget verification pending the next user-provided root debug log.
