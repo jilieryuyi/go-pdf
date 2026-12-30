@@ -3,7 +3,7 @@
 - Pause ResolveContext inside the external ReserveCachedBytes callback, cancel its context, and then allow the callback to return its release lease.
 - Verify the resolve returns context.Canceled, does not publish the object into the cache, and releases the newly acquired external reservation exactly once.
 - Retry the same reference without cancellation and verify it resolves and caches successfully, proving cancellation did not strand the in-flight registry or cache capacity.
-- Status: deterministic regression committed directly to main; runtime verification is pending user-provided debug.log results.
+- Status: the user-provided root `debug.log` exposed a test-fixture bug: the reservation callback closed its one-shot gate again during the successful retry, causing `close of closed channel`. The callback now blocks only the first reservation; rerunning the corrected regression under `-race` is pending.
 
 ### 579. Verify Close racing with cache reservation publication
 
