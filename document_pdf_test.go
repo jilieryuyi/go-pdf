@@ -353,6 +353,48 @@ func TestResolvePDFValueRejectsReferenceWithoutResolver(t *testing.T) {
 	}
 }
 
+func TestContentFiltersResolvesNestedIndirectReferences(t *testing.T) {
+	data := []byte("7 0 obj 9 0 R endobj\n9 0 obj /FlateDecode endobj\n8 0 obj << /Predictor 10 0 R >> endobj\n10 0 obj 15 endobj\n")
+	offsets := map[uint32]uint64{}
+	for _, number := range []uint32{7, 8, 9, 10} {
+		needle := []byte(fmt.Sprintf("%d 0 obj", number))
+		offsets[number] = uint64(bytes.Index(data, needle))
+	}
+	entries := make(map[uint32]syntax.XRefEntry, len(offsets))
+	for number, offset := range offsets {
+		entries[number] = syntax.XRefEntry{Kind: syntax.XRefInUse, Offset: offset}
+	}
+	resolver, err := syntax.NewObjectResolver(bytes.NewReader(data), int64(len(data)), syntax.XRefTable{Entries: entries}, syntax.ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	defer resolver.Close()
+
+	filters, err := contentFilters(resolver,
+		syntax.Array{syntax.Reference{ObjectNumber: 7}},
+		syntax.Array{syntax.Reference{ObjectNumber: 8}},
+	)
+	if err != nil { t.Fatal(err) }
+	if len(filters) != 1 || filters[0].Name != "FlateDecode" || filters[0].Predictor != 15 {
+		t.Fatalf("resolved filters = %#v, want FlateDecode with indirect Predictor 15", filters)
+	}
+}
+
+func TestResolvePDFValueRejectsIndirectReferenceCycle(t *testing.T) {
+	data := []byte("7 0 obj 8 0 R endobj\n8 0 obj 7 0 R endobj\n")
+	offset7 := bytes.Index(data, []byte("7 0 obj"))
+	offset8 := bytes.Index(data, []byte("8 0 obj"))
+	resolver, err := syntax.NewObjectResolver(bytes.NewReader(data), int64(len(data)), syntax.XRefTable{
+		Entries: map[uint32]syntax.XRefEntry{
+			7: {Kind: syntax.XRefInUse, Offset: uint64(offset7)},
+			8: {Kind: syntax.XRefInUse, Offset: uint64(offset8)},
+		},
+	}, syntax.ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	defer resolver.Close()
+	_, err = resolvePDFValue(resolver, syntax.Reference{ObjectNumber: 7})
+	if err == nil { t.Fatal("expected cyclic indirect reference to be rejected") }
+}
+
+
 
 func TestOpenPDFUsesCompatibleDecodedObjectStreamBudgets(t *testing.T) {
 	data := minimalPDFForOpenTest()

@@ -44636,7 +44636,7 @@ and accepted values on LZW streams.
 - Reject an empty /DecodeParms array when /Filter contains one or more entries; the previous helper treated every zero-length parameter array as if /DecodeParms were absent.
 - Reject non-null /DecodeParms when /Filter is absent, while continuing to accept an absent value or explicit null.
 - Add focused regressions for the empty-array bypass and parameters without a filter.
-- Status: production validation committed; focused and Race verification remain pending until recorded in the user-provided root debug logs.
+- Status: verified by the user-provided root `debug.log` at repository log commit `8f8a758020f705fe2cb275d3b4003429c2f36195`: `go test ./... -timeout=300s`, `go vet ./...`, the focused `TestContentFilters` / `TestResolvePDFValue` run, and its Race run all exited 0.
 
 
 ### 730. Resolve indirect references inside Filter and DecodeParms arrays
@@ -44644,4 +44644,13 @@ and accepted values on LZW streams.
 - Resolve indirect references used as individual /Filter array entries; PDF object references may occur at array element positions, not only at the top-level dictionary value.
 - Route /DecodeParms array entries through the shared reference resolver and return a clear error rather than dereferencing a nil resolver.
 - Add regression coverage using actual indirect objects for both array element types and for a missing resolver.
-- Status: implementation and tests committed directly to main; focused and Race verification pending.
+- Status: verified by the user-provided root `debug.log` at repository log commit `8f8a758020f705fe2cb275d3b4003429c2f36195`: `go test ./... -timeout=300s`, `go vet ./...`, the focused `TestContentFilters` / `TestResolvePDFValue` run, and its Race run all exited 0.
+
+
+### 731. Resolve nested indirect values and reject reference cycles in content filters
+
+- Follow indirect-reference chains instead of stopping after a single object lookup; reject cycles and enforce a finite reference-depth limit.
+- Resolve indirect scalar values inside recognized DecodeParms entries, including Predictor and the other supported integer parameters.
+- Add regressions for a Filter reference chain, an indirect Predictor value, and a cyclic reference chain.
+- Preserve ObjectResolver's object-count, cache, and read-byte limits for every lookup.
+- Status: implementation and focused verification pending.

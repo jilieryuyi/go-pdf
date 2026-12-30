@@ -349,19 +349,31 @@ func (d *Document) Page(index int) (PageInfo, error) {
 	return page, nil
 }
 
+const maxPDFValueReferenceDepth = 128
+
 func resolvePDFValue(objects *syntax.ObjectResolver, value syntax.Object) (syntax.Object, error) {
-	ref, ok := value.(syntax.Reference)
-	if !ok {
-		return value, nil
+	seen := make(map[syntax.Reference]struct{})
+	for depth := 0; ; depth++ {
+		ref, ok := value.(syntax.Reference)
+		if !ok {
+			return value, nil
+		}
+		if depth >= maxPDFValueReferenceDepth {
+			return nil, fmt.Errorf("indirect reference depth exceeds limit %d", maxPDFValueReferenceDepth)
+		}
+		if _, exists := seen[ref]; exists {
+			return nil, fmt.Errorf("cyclic indirect reference %d %d", ref.ObjectNumber, ref.Generation)
+		}
+		seen[ref] = struct{}{}
+		if objects == nil {
+			return nil, fmt.Errorf("cannot resolve indirect reference %d %d without an object resolver", ref.ObjectNumber, ref.Generation)
+		}
+		resolved, err := objects.Resolve(ref)
+		if err != nil {
+			return nil, err
+		}
+		value = resolved.Value
 	}
-	if objects == nil {
-		return nil, fmt.Errorf("cannot resolve indirect reference %d %d without an object resolver", ref.ObjectNumber, ref.Generation)
-	}
-	resolved, err := objects.Resolve(ref)
-	if err != nil {
-		return nil, err
-	}
-	return resolved.Value, nil
 }
 
 type inheritedPageAttrs struct {
@@ -732,11 +744,11 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 			if _, ok := paramObject.(syntax.Null); !ok && paramObject != nil {
 				dict, ok := paramObject.(syntax.Dictionary)
 				if !ok { return nil, fmt.Errorf("DecodeParms[%d] must be a dictionary or null", index) }
-				if err := setContentFilterParam(&filter, dict, "Predictor"); err != nil { return nil, err }
-				if err := setContentFilterParam(&filter, dict, "Colors"); err != nil { return nil, err }
-				if err := setContentFilterParam(&filter, dict, "Columns"); err != nil { return nil, err }
-				if err := setContentFilterParam(&filter, dict, "BitsPerComponent"); err != nil { return nil, err }
-				if err := setContentFilterParam(&filter, dict, "EarlyChange"); err != nil { return nil, err }
+				if err := setContentFilterParam(objects, &filter, dict, "Predictor"); err != nil { return nil, err }
+				if err := setContentFilterParam(objects, &filter, dict, "Colors"); err != nil { return nil, err }
+				if err := setContentFilterParam(objects, &filter, dict, "Columns"); err != nil { return nil, err }
+				if err := setContentFilterParam(objects, &filter, dict, "BitsPerComponent"); err != nil { return nil, err }
+				if err := setContentFilterParam(objects, &filter, dict, "EarlyChange"); err != nil { return nil, err }
 			}
 		}
 		filters = append(filters, filter)
@@ -744,10 +756,12 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 	return filters, nil
 }
 
-func setContentFilterParam(filter *content.Filter, dict syntax.Dictionary, key string) error {
+func setContentFilterParam(objects *syntax.ObjectResolver, filter *content.Filter, dict syntax.Dictionary, key string) error {
 	raw, exists := dict[key]
 	if !exists { return nil }
-	number, ok := raw.(syntax.Number)
+	resolved, err := resolvePDFValue(objects, raw)
+	if err != nil { return fmt.Errorf("resolve DecodeParms /%s: %w", key, err) }
+	number, ok := resolved.(syntax.Number)
 	if !ok || math.Trunc(float64(number)) != float64(number) || number < 0 || number >= syntax.Number(maxIntValue()) {
 		return fmt.Errorf("DecodeParms /%s must be a non-negative integer", key)
 	}
