@@ -44569,3 +44569,12 @@ and accepted values on LZW streams.
 - Transfer the final decoder lease from normalization to `DecodePageImageXObject` and release it only after image conversion and mask processing complete, including error paths.
 - Strengthen the unit regression to assert that the lease remains held after normalization and returns to zero only when the caller releases it.
 - Status: production fix and focused lease-lifetime regression committed directly to main; focused, Race, and image/Budget verification pending the next user-provided root debug log.
+
+
+### 722. Verify Indexed palette leases overlap parent image sample decoding
+
+- Add an end-to-end Image XObject regression using an Indexed DeviceRGB lookup stream and a one-byte parent image sample.
+- Set the decoded-byte budget to exactly the six-byte palette size and verify parent sample decoding is rejected while the palette lease is still held.
+- Set the budget to the combined seven-byte palette-plus-sample size and verify decoding succeeds with the expected RGBA pixel.
+- Verify both success and resource-limit failure release all decoded-byte leases.
+- Status: integration regression added; local focused and Race execution pending.

@@ -1333,3 +1333,55 @@ func TestNormalizeIndexedLookupStreamUsesDecodedBudgetLease(t *testing.T) {
 		t.Fatalf("decoded-byte reservation after palette release = %d, want 0", used)
 	}
 }
+
+
+func TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode(t *testing.T) {
+	palette := []byte{10, 20, 30, 40, 50, 60}
+	paletteStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(paletteStream, "5 0 obj\\n<< /Length %d >>\\nstream\\n", len(palette))
+	paletteStream.Write(palette)
+	paletteStream.WriteString("\\nendstream\\nendobj\\n")
+	data := imageXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace [/Indexed /DeviceRGB 1 5 0 R] /BitsPerComponent 8",
+		[]byte{1},
+		paletteStream.Bytes(),
+	)
+
+	tests := []struct {
+		name            string
+		maxDecodedBytes int64
+		wantErr         bool
+	}{
+		{name: "palette lease blocks parent samples", maxDecodedBytes: 6, wantErr: true},
+		{name: "combined palette and sample budget", maxDecodedBytes: 7},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+				Limits: Limits{MaxDecodedBytes: tt.maxDecodedBytes},
+			})
+			if err != nil {
+				t.Fatalf("OpenPDF: %v", err)
+			}
+			defer doc.Close()
+
+			decoded, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+			if tt.wantErr {
+				if !IsCode(err, ErrResourceLimit) {
+					t.Fatalf("DecodePageImageXObject error = %v, want resource limit", err)
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("DecodePageImageXObject: %v", err)
+				}
+				want := []byte{40, 50, 60, 255}
+				if !bytes.Equal(decoded.Pixels, want) {
+					t.Fatalf("decoded pixels = %v, want %v", decoded.Pixels, want)
+				}
+			}
+			if got := doc.budget.Used("decoded_bytes"); got != 0 {
+				t.Fatalf("decoded-byte budget after image decode = %d, want 0", got)
+			}
+		})
+	}
+}
