@@ -77,7 +77,7 @@ func TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream(t
 			name:           "member identity changed at inherited index",
 			memberHeader:   "6 0 ",
 			memberValue:    "99",
-			wantResolveErr: "does not match expected object 5",
+			wantResolveErr: "contains object 6, want 5",
 		},
 	}
 
