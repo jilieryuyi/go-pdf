@@ -1705,7 +1705,7 @@ func TestObjectResolverBudgetsObjectStreamHeaderIndex(t *testing.T) {
 func TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
-		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		MaxConcurrentDecodedObjectStreamBytes: 2048,
 		MaxConcurrentObjectStreamHeaderBytes:  64,
 	})
 	if err != nil {
