@@ -6,22 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   bf4a544..1c73e3d  main       -> origin/main
-Updating bf4a544..1c73e3d
+   5c70340..5f73466  main       -> origin/main
+Updating 5c70340..5f73466
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              | 11 +++++++++--
- internal/syntax/object_stream_test.go | 31 +++++++++++++++++++++++++++++++
- 2 files changed, 40 insertions(+), 2 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.015s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.505s
+ docs/DEVELOPMENT_PLAN.md              |  7 +++++++
+ internal/syntax/object_stream_test.go | 35 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 42 insertions(+)
 
 ===== exit 0 =====
 
@@ -29,41 +19,51 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.505s
 
 ===== exit 0 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.796s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.066s
+
+===== exit 0 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz=FuzzParseObjectStreamDecodedBounds -fuzztime=60s -timeout=60s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/3 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 3/3 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 1092781 (364042/sec), new interesting: 252 (total: 255)
-fuzz: elapsed: 6s, execs: 2198905 (368543/sec), new interesting: 297 (total: 300)
-fuzz: elapsed: 9s, execs: 3284258 (362057/sec), new interesting: 312 (total: 315)
-fuzz: elapsed: 12s, execs: 4365704 (360393/sec), new interesting: 328 (total: 331)
-fuzz: elapsed: 15s, execs: 5466570 (367033/sec), new interesting: 342 (total: 345)
-fuzz: elapsed: 18s, execs: 6635741 (389723/sec), new interesting: 356 (total: 359)
-fuzz: elapsed: 21s, execs: 7759789 (374699/sec), new interesting: 371 (total: 374)
-fuzz: elapsed: 24s, execs: 8934082 (391286/sec), new interesting: 377 (total: 380)
-fuzz: elapsed: 27s, execs: 9862342 (309388/sec), new interesting: 381 (total: 384)
-fuzz: elapsed: 30s, execs: 11040695 (392942/sec), new interesting: 384 (total: 387)
-fuzz: elapsed: 33s, execs: 12174570 (377831/sec), new interesting: 390 (total: 393)
-fuzz: elapsed: 36s, execs: 13402563 (409411/sec), new interesting: 395 (total: 398)
-fuzz: elapsed: 39s, execs: 14593484 (396967/sec), new interesting: 400 (total: 403)
-fuzz: elapsed: 42s, execs: 15810365 (405603/sec), new interesting: 403 (total: 406)
-fuzz: elapsed: 45s, execs: 16966220 (385402/sec), new interesting: 407 (total: 410)
-fuzz: elapsed: 48s, execs: 18183726 (405943/sec), new interesting: 411 (total: 414)
-fuzz: elapsed: 51s, execs: 19307688 (374627/sec), new interesting: 414 (total: 417)
-fuzz: elapsed: 54s, execs: 20525075 (405525/sec), new interesting: 416 (total: 419)
-fuzz: elapsed: 57s, execs: 21668595 (380919/sec), new interesting: 416 (total: 419)
-fuzz: elapsed: 1m0s, execs: 22777966 (370120/sec), new interesting: 420 (total: 423)
-fuzz: elapsed: 1m1s, execs: 22777966 (0/sec), new interesting: 420 (total: 423)
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz=FuzzDecodeObjectStreamFlateBounds -fuzztime=60s -timeout=60s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/5 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 5/5 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 747962 (249197/sec), new interesting: 157 (total: 162)
+fuzz: elapsed: 6s, execs: 1424479 (225474/sec), new interesting: 173 (total: 178)
+fuzz: elapsed: 9s, execs: 1956724 (177506/sec), new interesting: 185 (total: 190)
+fuzz: elapsed: 12s, execs: 2384996 (142737/sec), new interesting: 188 (total: 193)
+fuzz: elapsed: 15s, execs: 2789438 (134814/sec), new interesting: 192 (total: 197)
+fuzz: elapsed: 18s, execs: 3218096 (142907/sec), new interesting: 195 (total: 200)
+fuzz: elapsed: 21s, execs: 3509181 (97023/sec), new interesting: 196 (total: 201)
+fuzz: elapsed: 24s, execs: 3878113 (122925/sec), new interesting: 197 (total: 202)
+fuzz: elapsed: 27s, execs: 4075614 (65848/sec), new interesting: 198 (total: 203)
+fuzz: elapsed: 30s, execs: 4444302 (122909/sec), new interesting: 200 (total: 205)
+fuzz: elapsed: 33s, execs: 4605366 (53660/sec), new interesting: 201 (total: 206)
+fuzz: elapsed: 36s, execs: 4985949 (126937/sec), new interesting: 207 (total: 212)
+fuzz: elapsed: 39s, execs: 5134251 (49439/sec), new interesting: 209 (total: 214)
+fuzz: elapsed: 42s, execs: 5251439 (39060/sec), new interesting: 209 (total: 214)
+fuzz: elapsed: 45s, execs: 5539502 (96033/sec), new interesting: 210 (total: 215)
+fuzz: elapsed: 48s, execs: 5641942 (34143/sec), new interesting: 210 (total: 215)
+fuzz: elapsed: 51s, execs: 5715743 (24592/sec), new interesting: 210 (total: 215)
+fuzz: elapsed: 54s, execs: 5794382 (26210/sec), new interesting: 211 (total: 216)
+fuzz: elapsed: 57s, execs: 5878918 (28189/sec), new interesting: 212 (total: 217)
+fuzz: elapsed: 1m0s, execs: 6009215 (43412/sec), new interesting: 213 (total: 218)
+fuzz: elapsed: 1m1s, execs: 6009215 (0/sec), new interesting: 213 (total: 218)
 PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	64.331s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	64.021s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^FuzzParseObjectStreamDecodedBounds$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^FuzzDecodeObjectStreamFlateBounds$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.076s
 
 ===== exit 0 =====
 
