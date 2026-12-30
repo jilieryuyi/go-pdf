@@ -6,54 +6,55 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7e66c47c..3f8ec115  main       -> origin/main
-Updating 7e66c47c..3f8ec115
+   775ce60b..77ec59bc  main       -> origin/main
+Updating 775ce60b..77ec59bc
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 1 -
- 2 files changed, 1 insertion(+), 2 deletions(-)
+ internal/syntax/resolver_test.go | 1 +
+ 2 files changed, 2 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
 ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.468s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -bench '^BenchmarkSourceReadBudgetCancelQueuePosition$' -benchtime=1x -count=1 -timeout=90s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-FAIL
+goos: windows
+goarch: amd64
+pkg: github.com/jilieryuyi/go-pdf/internal/syntax
+cpu: Intel(R) Xeon(R) Gold 6230R CPU @ 2.10GHz
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/head-52         	       1	     25600 ns/op	        16.00 waiters/op	     112 B/op	       1 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/middle-52       	       1	     53700 ns/op	        16.00 waiters/op	     112 B/op	       1 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/tail-52         	       1	     28800 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/head-52        	       1	    491200 ns/op	       256.0 waiters/op	     112 B/op	       1 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/middle-52      	       1	    632500 ns/op	       256.0 waiters/op	      48 B/op	       1 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/tail-52        	       1	    778000 ns/op	       256.0 waiters/op	     112 B/op	       1 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/head-52       	       1	   2484900 ns/op	      1024 waiters/op	     112 B/op	       1 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/middle-52     	       1	   3212800 ns/op	      1024 waiters/op	     112 B/op	       1 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/tail-52       	       1	   3145600 ns/op	      1024 waiters/op	     112 B/op	       1 allocs/op
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.375s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=180s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.559s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=240s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\resolver_test.go:2068:5: expected statement, found ')'
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.986s
 
-===== exit 1 =====
+===== exit 0 =====
