@@ -2459,3 +2459,42 @@ func TestBudgetReservationAccountingAtMaxInt64Boundary(t *testing.T) {
 		t.Fatalf("used cache bytes after maximum manual release = %d, want 0", got)
 	}
 }
+
+
+func TestBudgetOverReleaseCannotConsumeLeaseOrUnderflow(t *testing.T) {
+	budget := NewBudget(Limits{MaxCachedBytes: 10})
+	releaseLease, err := budget.ReserveLease("cache_bytes", 7)
+	if err != nil {
+		t.Fatalf("reserve seven lease bytes: %v", err)
+	}
+	if err := budget.Reserve("cache_bytes", 3); err != nil {
+		t.Fatalf("reserve three manual bytes: %v", err)
+	}
+
+	budget.Release("cache_bytes", 10)
+	if got := budget.Used("cache_bytes"); got != 7 {
+		t.Fatalf("used cache bytes after over-release = %d, want 7 lease bytes", got)
+	}
+	if got := budget.leased["cache_bytes"]; got != 7 {
+		t.Fatalf("leased cache bytes after over-release = %d, want 7", got)
+	}
+	if got := budget.reserved["cache_bytes"]; got != 0 {
+		t.Fatalf("manual cache bytes after over-release = %d, want 0", got)
+	}
+
+	budget.Release("cache_bytes", 1)
+	budget.Release("cache_bytes", -1)
+	if got := budget.Used("cache_bytes"); got != 7 {
+		t.Fatalf("used cache bytes after repeated and negative release = %d, want 7", got)
+	}
+
+	releaseLease()
+	releaseLease()
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("used cache bytes after lease release = %d, want 0", got)
+	}
+	budget.Release("cache_bytes", 10)
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("used cache bytes after empty over-release = %d, want 0", got)
+	}
+}
