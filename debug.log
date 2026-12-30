@@ -6,23 +6,18 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5bf39f1..c71c901  main       -> origin/main
-Updating 5bf39f1..c71c901
+   eba5588..bede5e6  main       -> origin/main
+Updating eba5588..bede5e6
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  6 +++++
- internal/syntax/resolver_test.go | 53 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 59 insertions(+)
+ internal/syntax/resolver_test.go | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
---- FAIL: TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget (0.00s)
-    resolver_test.go:3874: failed reservation returned a non-nil lease release callback
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.459s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.533s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
 ok  	github.com/jilieryuyi/go-pdf	(cached)
@@ -31,32 +26,20 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget (0.00s)
-    resolver_test.go:3874: failed reservation returned a non-nil lease release callback
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.284s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.270s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReservationCallback(CanCloseResolver|CloseErrorReleasesBudget)$' -count=1 -race -timeout=60s =====
---- FAIL: TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget (0.00s)
-    resolver_test.go:3874: failed reservation returned a non-nil lease release callback
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.276s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.518s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget (0.00s)
-    resolver_test.go:3874: failed reservation returned a non-nil lease release callback
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.249s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.240s
 
-===== exit 1 =====
+===== exit 0 =====
