@@ -220,7 +220,9 @@ func filterOutputReservation(filter Filter, input []byte, limit int64) int64 {
 		return capacity
 	case "ASCII85Decode", "A85":
 		payload := input
-		if terminator := bytes.Index(input, []byte("~>")); terminator >= 0 { payload = input[:terminator] }
+		if terminator, _, err := ascii85Terminator(input); err == nil {
+			payload = input[:terminator]
+		}
 		capacity := ascii85OutputCapacity(payload)
 		if capacity > limit { capacity = limit }
 		return capacity
