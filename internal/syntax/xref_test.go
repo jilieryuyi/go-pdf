@@ -697,3 +697,46 @@ func TestParseXRefStreamRejectsFractionalPredictorRoundedToOne(t *testing.T) {
 		})
 	}
 }
+
+func TestParseXRefStreamBoundsDecodedBytesToDeclaredRecords(t *testing.T) {
+	for _, filtered := range []bool{false, true} {
+		name := "unfiltered"
+		if filtered {
+			name = "FlateDecode"
+		}
+		t.Run(name, func(t *testing.T) {
+			// One XRef record with /W [1 4 2] requires exactly seven
+			// decoded bytes. A much larger payload must be rejected at that
+			// boundary instead of using the document-wide entry allowance.
+			payload := bytes.Repeat([]byte{0}, 1<<20)
+			encoded := payload
+			filter := ""
+			if filtered {
+				var compressed bytes.Buffer
+				writer := zlib.NewWriter(&compressed)
+				if _, err := writer.Write(payload); err != nil {
+					t.Fatal(err)
+				}
+				if err := writer.Close(); err != nil {
+					t.Fatal(err)
+				}
+				encoded = compressed.Bytes()
+				filter = " /Filter /FlateDecode"
+			}
+
+			src := []byte(fmt.Sprintf(
+				"1 0 obj << /Type /XRef /Size 1 /Index [0 1] /W [1 4 2]%s /Length %d >> stream\n",
+				filter,
+				len(encoded),
+			))
+			src = append(src, encoded...)
+			src = append(src, []byte("\nendstream endobj")...)
+
+			_, err := ParseXRefStream(src, XRefOptions{})
+			if !errors.Is(err, ErrResourceLimit) {
+				t.Fatalf("ParseXRefStream() error = %v, want ErrResourceLimit for decoded payload above seven bytes", err)
+			}
+		})
+	}
+}
+

@@ -1,3 +1,11 @@
+### 654. Bound XRef stream decoding to the declared record payload
+
+- Derive the exact decoded-byte allowance from the declared XRef entry count and the sum of the three /W field widths, rather than granting a broad allowance based on the configured maximum entry count.
+- Reject unfiltered payloads that exceed the exact record size and stop FlateDecode as soon as decompressed output exceeds that size.
+- Preserve the independent 64 MiB hard ceiling, checksum validation, trailing encoded-byte rejection, and short-payload length diagnostics.
+- Add unfiltered and FlateDecode regressions with a one-record /Index and a highly oversized decoded payload.
+- Status: implementation and regressions committed directly to main; local test, Race, Vet, and gofmt verification are pending user-provided debug*.log evidence.
+
 ### 653. Recheck cancellation after acquiring the shared budget mutex
 
 - Close the cancellation window where a caller observes an active context, blocks on the budget mutex, and then reserves bytes after cancellation has already occurred.

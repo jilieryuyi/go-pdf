@@ -42,6 +42,7 @@ type XRefOptions struct {
 }
 
 const maxXRefStreamEncodedBytes = (64 << 20) + (64 << 10)
+const maxXRefStreamDecodedBytes int64 = 64 << 20
 
 // exactUnsignedIntegerToken parses a raw PDF integer token without float64 rounding.
 func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
@@ -203,7 +204,11 @@ func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint3
 			}
 		}
 	}
-	decoded, err := decodeXRefStreamData(stream, opts)
+	if entryCount > uint64(maxXRefStreamDecodedBytes)/uint64(totalWidth) {
+		return XRefTable{}, fmt.Errorf("%w: xref stream decoded data budget exceeds %d bytes", ErrResourceLimit, maxXRefStreamDecodedBytes)
+	}
+	expectedDecodedBytes := int64(entryCount * uint64(totalWidth))
+	decoded, err := decodeXRefStreamData(stream, expectedDecodedBytes)
 	if err != nil {
 		return XRefTable{}, err
 	}
@@ -281,19 +286,17 @@ func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint3
 	return result, nil
 }
 
-func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
-	const maxDecodedBytes = int64(64 << 20)
-	limit := maxDecodedBytes
-	if int64(opts.MaxEntries) <= (maxDecodedBytes-1)/24 {
-		limit = int64(opts.MaxEntries)*24 + 1
+func decodeXRefStreamData(stream Stream, maxDecodedBytes int64) ([]byte, error) {
+	if maxDecodedBytes < 0 || maxDecodedBytes > maxXRefStreamDecodedBytes {
+		return nil, fmt.Errorf("%w: invalid xref stream decoded data budget %d", ErrResourceLimit, maxDecodedBytes)
 	}
 	filter, exists := stream.Dictionary["Filter"]
 	if !exists {
 		if _, hasParams := stream.Dictionary["DecodeParms"]; hasParams {
 			return nil, fmt.Errorf("xref stream /DecodeParms requires a /Filter")
 		}
-		if int64(len(stream.Data)) >= limit {
-			return nil, fmt.Errorf("%w: xref stream exceeds decoded data budget %d", ErrResourceLimit, limit)
+		if int64(len(stream.Data)) > maxDecodedBytes {
+			return nil, fmt.Errorf("%w: xref stream exceeds decoded data budget %d", ErrResourceLimit, maxDecodedBytes)
 		}
 		decoded := make([]byte, len(stream.Data))
 		copy(decoded, stream.Data)
@@ -356,7 +359,7 @@ func decodeXRefStreamData(stream Stream, opts XRefOptions) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open FlateDecode xref stream: %w", err)
 	}
-	decoded, readErr := readObjectStreamBounded(reader, limit-1)
+	decoded, readErr := readObjectStreamBounded(reader, maxDecodedBytes)
 	closeErr := reader.Close()
 	if readErr != nil {
 		return nil, fmt.Errorf("decode xref stream: %w", readErr)
