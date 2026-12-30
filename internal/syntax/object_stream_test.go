@@ -207,7 +207,7 @@ func TestDecodedObjectStreamCanceledProducerHandsOffToWaiter(t *testing.T) {
 	producerCtx, cancelProducer := context.WithCancel(context.Background())
 	producerDone := make(chan error, 1)
 	go func() {
-		_, _, _, _, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		_, _, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
 		release()
 		producerDone <- acquireErr
 	}()
@@ -1163,11 +1163,11 @@ func TestDecodedObjectStreamBudgetRetainedUntilFinalConsumerRelease(t *testing.T
 
 	key := Reference{ObjectNumber: 10}
 	stream := Stream{Data: []byte("5 0 42")}
-	firstData, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	firstData, _, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatalf("first decoded-object-stream lease: %v", err)
 	}
-	secondData, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	secondData, _, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		releaseFirst()
 		t.Fatalf("second decoded-object-stream lease: %v", err)
@@ -1257,11 +1257,11 @@ func TestDecodedObjectStreamDistinctLeasesReleaseConcurrently(t *testing.T) {
 
 	key := Reference{ObjectNumber: 10}
 	stream := Stream{Data: []byte("5 0 42")}
-	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatalf("first decoded-object-stream lease: %v", err)
 	}
-	_, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		releaseFirst()
 		t.Fatalf("second decoded-object-stream lease: %v", err)
@@ -1328,11 +1328,11 @@ func TestDecodedObjectStreamCloseRacesDistinctLeaseReleases(t *testing.T) {
 
 	key := Reference{ObjectNumber: 10}
 	stream := Stream{Data: []byte("5 0 42")}
-	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatalf("first decoded-object-stream lease: %v", err)
 	}
-	_, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		releaseFirst()
 		t.Fatalf("second decoded-object-stream lease: %v", err)
@@ -1425,11 +1425,11 @@ func TestDecodedObjectStreamCloseDoesNotWaitForExternalLeaseRelease(t *testing.T
 
 	key := Reference{ObjectNumber: 10}
 	stream := Stream{Data: []byte("5 0 42")}
-	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatalf("first decoded-object-stream lease: %v", err)
 	}
-	_, releaseFinal, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	_, _, releaseFinal, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		releaseFirst()
 		t.Fatalf("final decoded-object-stream lease: %v", err)
@@ -1529,7 +1529,7 @@ func TestDecodedObjectStreamReservationCallbacksCanReenter(t *testing.T) {
 	}
 	acquired := make(chan acquireResult, 1)
 	go func() {
-		_, release, acquireErr := resolver.acquireDecodedObjectStream(
+		_, _, release, acquireErr := resolver.acquireDecodedObjectStream(
 			context.Background(),
 			Reference{ObjectNumber: 10},
 			Stream{Data: []byte("5 0 42")},

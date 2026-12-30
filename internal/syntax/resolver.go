@@ -1107,11 +1107,11 @@ retry:
 						return nil, nil, func() {}, ctx.Err()
 					}
 					if err := ctx.Err(); err != nil {
-						return nil, func() {}, err
+						return nil, nil, func() {}, err
 					}
 					goto retry
 				}
-				return nil, func() {}, err
+				return nil, nil, func() {}, err
 			}
 			return call.data, call, r.decodedObjectStreamRelease(key, call), nil
 		}
