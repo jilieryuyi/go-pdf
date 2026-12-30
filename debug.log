@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9f9733d..b47dc48  main       -> origin/main
-Updating 9f9733d..b47dc48
+   675655e..de259bf  main       -> origin/main
+Updating 675655e..de259bf
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 +++-
- internal/syntax/resolver_test.go | 101 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 109 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 ++++++-
+ internal/syntax/resolver_test.go | 52 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 60 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -26,12 +26,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.145s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.531s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.830s
 
 ===== exit 0 =====
 
@@ -39,17 +34,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.531s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCloseDuringExternalReadReservationPreservesAdmittedLease$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.050s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheReleaseCallbackCanReenterClose$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCloseDuringExternalReadReservationPreservesAdmittedLease$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.566s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCacheReleaseCallbackCanReenterClose$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.527s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.510s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.529s
 
 ===== exit 0 =====
