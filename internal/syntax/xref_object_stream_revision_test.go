@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func xrefSharedObjectStreamMembersFixture() ([]byte, uint64) {
