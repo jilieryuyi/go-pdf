@@ -1,3 +1,10 @@
+### 579. Verify Close racing with cache reservation publication
+
+- Pause an in-flight Resolve inside the external cached-byte reservation callback, then call Close before allowing the callback to return.
+- Verify Close does not block on the external callback, the already-admitted Resolve can finish without publishing into the closed cache, and its external reservation is released exactly once.
+- Assert cache object/byte accounting remains zero and all later Resolve calls return ErrObjectResolverClosed.
+- Status: deterministic regression committed directly to main; runtime verification is pending user-provided debug.log results.
+
 ### 578. Verify concurrent idempotent source-read lease release
 
 - Add a regression that invokes one returned source-read release closure concurrently from multiple goroutines.
