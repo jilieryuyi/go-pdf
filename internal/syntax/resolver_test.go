@@ -42,6 +42,17 @@ func (c *resolverWaiterContext) Err() error {
 	return c.Context.Err()
 }
 
+type observedDoneContext struct {
+	context.Context
+	observed chan struct{}
+	once     sync.Once
+}
+
+func (c *observedDoneContext) Done() <-chan struct{} {
+	c.once.Do(func() { close(c.observed) })
+	return c.Context.Done()
+}
+
 type gatedErrContext struct {
 	context.Context
 	mu      sync.Mutex
@@ -582,6 +593,109 @@ func TestObjectResolverReadsIndependentObjectsConcurrently(t *testing.T) {
 
 // singleflightReaderAt counts physical reads and delays them enough for
 // concurrent callers to overlap if duplicate resolution is not coalesced.
+func TestObjectResolverCanceledWhileWaitingForReadSlot(t *testing.T) {
+	data := []byte("0123456789abcdef0123456789abcdef")
+	reader := &blockingReaderAt{started: make(chan struct{}, 1), release: make(chan struct{}), data: data}
+	var (
+		mu           sync.Mutex
+		reserveCalls int
+		releaseCalls int
+	)
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       32,
+		MaxObjectBytes:         32,
+		MaxConcurrentReadBytes: 32,
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reserveCalls++
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type readResult struct {
+		release func()
+		err     error
+	}
+	firstDone := make(chan readResult, 1)
+	go func() {
+		_, _, readErr, release := resolver.readAtWindowContext(context.Background(), 32, 0, true)
+		firstDone <- readResult{release: release, err: readErr}
+	}()
+	select {
+	case <-reader.started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first source read did not reach ReaderAt")
+	}
+
+	baseCtx, cancel := context.WithCancel(context.Background())
+	ctx := &observedDoneContext{Context: baseCtx, observed: make(chan struct{})}
+	secondDone := make(chan readResult, 1)
+	go func() {
+		_, _, readErr, release := resolver.readAtWindowContext(ctx, 32, 0, true)
+		secondDone <- readResult{release: release, err: readErr}
+	}()
+	select {
+	case <-ctx.observed:
+	case <-time.After(2 * time.Second):
+		t.Fatal("second read did not begin waiting for a read slot")
+	}
+	cancel()
+	select {
+	case got := <-secondDone:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("second read while waiting for slot = %v, want context.Canceled", got.err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("second read did not stop after cancellation while waiting for a slot")
+	}
+
+	if got := len(resolver.readSlots); got != 1 {
+		t.Fatalf("read slots after canceled waiter = %d, want 1 for the active first read", got)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 32 {
+		t.Fatalf("read budget after canceled slot waiter = %d, want 32 for the active first read", used)
+	}
+	mu.Lock()
+	gotReserveCalls := reserveCalls
+	gotReleaseCalls := releaseCalls
+	mu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 0 {
+		t.Fatalf("external reservations before first read release = %d/%d, want 1/0", gotReserveCalls, gotReleaseCalls)
+	}
+
+	close(reader.release)
+	first := <-firstDone
+	if first.err != nil {
+		t.Fatalf("first source read: %v", first.err)
+	}
+	first.release()
+	resolver.readBudget.mu.Lock()
+	used = resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("read reservations after releasing first read = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+	mu.Lock()
+	gotReserveCalls = reserveCalls
+	gotReleaseCalls = releaseCalls
+	mu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("external reservations after first read release = %d/%d, want 1/1", gotReserveCalls, gotReleaseCalls)
+	}
+}
+
 func TestObjectResolverBoundsConcurrentSourceReads(t *testing.T) {
 	data := []byte("1 0 obj (first) endobj\n2 0 obj (second) endobj")
 	offset1 := strings.Index(string(data), "1 0 obj")
