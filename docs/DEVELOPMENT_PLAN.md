@@ -1,9 +1,16 @@
+### 768. Verify concurrent resource leases never exceed the configured budget
+
+- Start 64 concurrent cache-byte lease requests against a budget of 10 units.
+- Hold every successful lease until all contenders finish, proving the shared accounting never admits more than the limit.
+- Assert exactly 10 successes, 54 resource-limit rejections, and zero usage after releasing all leases.
+- Status: regression committed to main; awaiting execution in the user's Bash environment and review of the resulting root debug*.log files.
+
 ### 767. Verify FIFO admission across multiple concurrent task slots
 
 - Hold both slots of a two-slot document task budget and enqueue four waiters in a deterministically observed order.
 - Release the held slots independently and verify only the first two waiters are admitted; then release those grants one at a time and verify the remaining waiters are admitted in FIFO order without bypass.
 - Assert the queue and active-slot accounting return to zero and the empty queue releases its backing storage.
-- Status: regression committed to main; awaiting execution in the user's Bash environment and review of the resulting root debug*.log files.
+- Status: verified by the user's root `debug.log` at commit `e6e4a6fac6e7eae2fa5a6f1ff30d8bb6387d57fc`: focused multi-slot FIFO test passed (2.611s) and its Race run passed (2.859s).
 
 ### 766. Compact a consumed prefix before appending to a full FIFO backing slice
 
