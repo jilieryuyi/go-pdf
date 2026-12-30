@@ -3633,9 +3633,9 @@ func TestObjectResolverCloseDuringExternalReadReservationPreservesAdmittedLease(
 func TestObjectResolverEvictionReleasePanicStillReleasesAllLeases(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj\n3 0 obj (" + strings.Repeat("a", 120) + ") endobj")
 	offsets := []uint64{
-		uint64(strings.Index(data, "1 0 obj")),
-		uint64(strings.Index(data, "2 0 obj")),
-		uint64(strings.Index(data, "3 0 obj")),
+		uint64(bytes.Index(data, []byte("1 0 obj"))),
+		uint64(bytes.Index(data, []byte("2 0 obj"))),
+		uint64(bytes.Index(data, []byte("3 0 obj"))),
 	}
 	var mu sync.Mutex
 	reservations := 0
