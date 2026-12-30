@@ -1,8 +1,15 @@
+### 687. Audit decoded object-stream and source-read lease panic cleanup
+
+- Trace decoded object-stream reservation/release ownership, waiter wakeups, and local budget return when external release callbacks panic or re-enter.
+- Trace source-read lease cleanup when reservation, ReaderAt, parsing, or external release callbacks panic.
+- Add or change code only for a concrete uncovered lifecycle defect; preserve original panics and ensure local capacity is returned exactly once.
+- Status: pending focused audit and root `debug*.log` evidence.
+
 ### 686. Verify cache release panic isolation across eviction and Close
 
 - Review the complete release-callback lifecycle across eviction, Close, failed reservations, and reentrant callbacks.
 - Add a focused regression only if the audit identifies an uncovered observable invariant; avoid duplicating the existing multi-panic Close and eviction tests.
-- Status: audit in progress; no additional defect identified yet.
+- Status: completed against current `main`. Reviewed `cacheObjectLocked`, `Close`, `resolveContextAttempt`, and `runCacheReservationReleases`, plus the focused eviction/Close panic, concurrent eviction-vs-Close, and reentrant-Close regressions. Confirmed detached callbacks run outside `r.mu`, all releases are attempted, the first panic is preserved, and cache state is detached before callbacks. No additional defect or missing observable invariant was identified; no redundant test or code change was added.
 
 ### 685. Preserve the first panic while draining multiple cache lease releases
 
