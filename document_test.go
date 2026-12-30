@@ -170,6 +170,14 @@ func TestDocumentConcurrentCloseWaitsForFirstCloser(t *testing.T) {
 		entered: make(chan struct{}),
 		release: make(chan struct{}),
 	}
+	releaseCloser := func() {
+		select {
+		case <-closer.release:
+		default:
+			close(closer.release)
+		}
+	}
+	defer releaseCloser()
 	doc.closer = closer
 
 	firstDone := make(chan error, 1)
@@ -188,7 +196,7 @@ func TestDocumentConcurrentCloseWaitsForFirstCloser(t *testing.T) {
 	case <-time.After(20 * time.Millisecond):
 	}
 
-	close(closer.release)
+	releaseCloser()
 	if err := <-firstDone; err != nil {
 		t.Fatalf("first Document.Close: %v", err)
 	}
