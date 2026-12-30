@@ -8748,4 +8748,3 @@ func TestObjectResolverCacheReservationPanicWakesWaitersAndAllowsRetry(t *testin
 		t.Fatalf("reservation release calls = %d, want 1", gotReleases)
 	}
 }
-
