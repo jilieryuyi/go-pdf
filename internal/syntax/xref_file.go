@@ -292,6 +292,18 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 				}
 				table.Entries[objectNumber] = entry
 			}
+			// A cross-reference stream is itself an indirect object. Its
+			// effective entry must identify this exact stream object; in a
+			// hybrid revision that entry may come from either the classic
+			// table or the supplemental stream. Classic-table precedence is
+			// preserved when both sections define the same object number.
+			streamEntry, exists := table.Entries[supplement.xrefStreamObjectNumber]
+			if !supplement.hasXRefStreamObject || !exists ||
+				streamEntry.Kind != XRefInUse ||
+				streamEntry.Offset != supplementOffset ||
+				streamEntry.Generation != supplement.xrefStreamGeneration {
+				return XRefTable{}, fmt.Errorf("hybrid /XRefStm object %d has no matching in-use cross-reference entry", supplement.xrefStreamObjectNumber)
+			}
 		}
 	}
 	if err := validateXRefEntryFileOffsets(table.Entries, size); err != nil {
