@@ -34,6 +34,40 @@ type xrefFileFuzzSeed struct {
 // xrefFileFuzzSeeds is shared by the fuzz target and a deterministic test.
 // Keeping expected outcomes here ensures every seed is a meaningful parser
 // input rather than merely a corpus item that the fuzz engine can load.
+func xrefThreeRevisionOverlaySeed() ([]byte, int) {
+	data := []byte("%PDF-1.7\n")
+	oldOffset := len(data)
+	data = append(data, []byte("xref\n0 2\n0000000000 65535 f\n0000000009 00000 n\ntrailer << /Size 3 >>\n")...)
+
+	middleOffset := len(data)
+	middle := fmt.Sprintf(
+		"xref\n0 2\n0000000001 65535 f\n0000000000 00001 f\ntrailer << /Size 3 /Prev %d >>\n",
+		oldOffset,
+	)
+	data = append(data, []byte(middle)...)
+
+	newestOffset := len(data)
+	newest := fmt.Sprintf(
+		"xref\n0 1\n0000000001 65535 f\n2 1\n0000000009 00000 n\ntrailer << /Size 3 /Prev %d >>\nstartxref\n%d\n%%%%EOF",
+		middleOffset, newestOffset,
+	)
+	data = append(data, []byte(newest)...)
+	return data, newestOffset
+}
+
+func xrefShrinkingSizeChainSeed() ([]byte, int) {
+	data := []byte("%PDF-1.7\n")
+	oldOffset := len(data)
+	data = append(data, []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 3 >>\n")...)
+	newestOffset := len(data)
+	newest := fmt.Sprintf(
+		"xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /Prev %d >>\nstartxref\n%d\n%%%%EOF",
+		oldOffset, newestOffset,
+	)
+	data = append(data, []byte(newest)...)
+	return data, newestOffset
+}
+
 func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\nstartxref\n0\n%%EOF")
 
@@ -80,6 +114,9 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 	hybridRevision, hybridObjectOffset, hybridRevisionXRefOffset := hybridRevisionFixture(false)
 	hybridTableOverride, _, hybridTableXRefOffset := hybridRevisionFixture(true)
 
+	threeRevision, threeRevisionOffset := xrefThreeRevisionOverlaySeed()
+	shrinkingSize, _ := xrefShrinkingSizeChainSeed()
+
 	return []xrefFileFuzzSeed{
 		{name: "classic table", data: classic, wantSuccess: true},
 		{name: "xref stream", data: xrefStream, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefInUse},
@@ -87,6 +124,8 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 		{name: "hybrid supplement", data: hybrid, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefInUse, wantEntryOffset: uint64(supplementOffset)},
 		{name: "hybrid supplement across Prev revisions", data: hybridRevision, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefInUse, wantEntryOffset: uint64(hybridObjectOffset), wantTableOffset: hybridRevisionXRefOffset},
 		{name: "hybrid classic table precedence", data: hybridTableOverride, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefFree, wantEntryGeneration: 1, wantTableOffset: hybridTableXRefOffset},
+		{name: "three-revision sparse overlay", data: threeRevision, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefFree, wantEntryGeneration: 1, wantTableOffset: threeRevisionOffset},
+		{name: "older revision exceeds newer Size", data: shrinkingSize, wantErrorContains: "older xref revision /Size 3 exceeds newer revision /Size 2"},
 		{name: "missing startxref marker", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>"), wantErrorContains: "startxref not found"},
 		{name: "self-referential Prev", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "xref /Prev cycle"},
 		{name: "forward Prev offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 1 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "must be earlier than current xref offset"},
