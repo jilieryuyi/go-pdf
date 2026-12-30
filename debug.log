@@ -6,74 +6,63 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   54b9c6e..cd6f66b  main       -> origin/main
-Updating 54b9c6e..cd6f66b
+   137e1d8..8864f5b  main       -> origin/main
+Updating 137e1d8..8864f5b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 16 ++++++++-
- internal/syntax/resolver.go      | 43 +++++++++++++++++++----
- internal/syntax/resolver_test.go | 74 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 125 insertions(+), 8 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  2 +-
+ internal/syntax/resolver_test.go | 54 +++++++++++++++++++++++++++++++++++-----
+ 2 files changed, 49 insertions(+), 7 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketOverhead|EmptyDictionaryMapStorage)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.289s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\resolver_test.go:1803:16: invalid operation: 64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})) (mismatched types int and int64)
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketOverhead|EmptyDictionaryMapStorage)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.463s
-
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	16.767s
-ok  	github.com/jilieryuyi/go-pdf/display	5.743s
-ok  	github.com/jilieryuyi/go-pdf/geometry	8.324s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	8.333s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	16.594s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	5.719s
---- FAIL: TestObjectResolverCacheEnforcesAggregateByteBudget (0.00s)
-    resolver_test.go:487: cached objects = 0, want 2
---- FAIL: TestEstimateStreamSizeAccountsForBackingCapacity (0.00s)
-    resolver_test.go:1805: stream estimate = 4240, want 4224
---- FAIL: TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose (0.00s)
-    resolver_test.go:2756: parent cache bytes=0 resolver cache bytes=0
---- FAIL: TestObjectResolverEvictionReleasePanicStillReleasesAllLeases (0.00s)
-panic: first eviction release failed [recovered, repanicked]
-
-goroutine 508 [running]:
-testing.tRunner.func1.2({0x7ff79dc95000, 0x7ff79dd2ba50})
-	C:/Program Files/Go/src/testing/testing.go:1974 +0x239
-testing.tRunner.func1()
-	C:/Program Files/Go/src/testing/testing.go:1977 +0x349
-panic({0x7ff79dc95000?, 0x7ff79dd2ba50?})
-	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContextAttempt.func1()
-	D:/go-pdf/internal/syntax/resolver.go:278 +0x87
-panic({0x7ff79dc95000?, 0x7ff79dd2ba50?})
-	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
-github.com/jilieryuyi/go-pdf/internal/syntax.runCacheReservationReleases({0x3d44cae821a8, 0x1, 0x7ff79dfb0320?})
-	D:/go-pdf/internal/syntax/resolver.go:745 +0x75
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContextAttempt(0x3d44caf72900, {0x7ff79dd2fb08, 0x7ff79dfb0320}, {0x2, 0x0}, 0x0)
-	D:/go-pdf/internal/syntax/resolver.go:353 +0x17b6
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContext(...)
-	D:/go-pdf/internal/syntax/resolver.go:200
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).ResolveContext(0x3d44caf72900, {0x7ff79dd2fb08, 0x7ff79dfb0320}, {0x9dd2df40?, 0x7ff7?})
-	D:/go-pdf/internal/syntax/resolver.go:190 +0xda
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).Resolve(...)
-	D:/go-pdf/internal/syntax/resolver.go:183
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverEvictionReleasePanicStillReleasesAllLeases(0x3d44caf90200)
-	D:/go-pdf/internal/syntax/resolver_test.go:4248 +0x585
-testing.tRunner(0x3d44caf90200, 0x7ff79dd28468)
-	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
-created by testing.(*T).Run in goroutine 1
-	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	16.651s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:1803:16: invalid operation: 64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})) (mismatched types int and int64)
+ok  	github.com/jilieryuyi/go-pdf	2.840s
+ok  	github.com/jilieryuyi/go-pdf/display	2.623s
+ok  	github.com/jilieryuyi/go-pdf/geometry	2.529s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	2.633s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	2.612s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	2.628s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketOverhead|MapAccountingAcrossBucketGrowthBoundaries|EmptyDictionaryMapStorage)|TestObjectResolverCacheEnforcesAggregateByteBudget|TestEstimateStreamSizeAccountsForBackingCapacity|TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose|TestObjectResolverEvictionReleasePanicStillReleasesAllLeases' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:1803:16: invalid operation: 64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})) (mismatched types int and int64)
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketGrowthBoundaries|EmptyDictionaryMapStorage)|TestObjectResolverCacheEnforcesAggregateByteBudget|TestEstimateStreamSizeAccountsForBackingCapacity|TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose|TestObjectResolverEvictionReleasePanicStillReleasesAllLeases' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:1803:16: invalid operation: 64 + 64 + cap(data) + int64(unsafe.Sizeof(Token{})) (mismatched types int and int64)
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -8969,7 +8969,6 @@
+ 	}
+ }
+ 
+-
+ func TestEstimateDictionaryAccountsForMapBucketOverhead(t *testing.T) {
+ 	value := Dictionary{"K": Null{}}
+ 	got := estimateDictionarySize(value)
+
+===== exit 1 =====
