@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0d8f94b..866162f  main       -> origin/main
-Updating 0d8f94b..866162f
+   0d486ff..bdc1428  main       -> origin/main
+Updating 0d486ff..bdc1428
 Fast-forward
- docs/DEVELOPMENT_PLAN.md     |  8 ++++++++
- internal/syntax/xref.go      | 21 ++++++++++++---------
- internal/syntax/xref_test.go | 43 +++++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 63 insertions(+), 9 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
+ internal/syntax/resolver_test.go | 11 ++++++++++-
+ internal/syntax/xref_test.go     |  1 -
+ 3 files changed, 18 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,30 +20,31 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefStreamBoundsDecodedBytesToDeclaredRecords$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.631s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.046s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseXRefStreamBoundsDecodedBytesToDeclaredRecords$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.450s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.642s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter (0.00s)
-    resolver_test.go:6076: uncanceled waiter inherited producer cancellation: context canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.515s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.569s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref.go internal/syntax/xref_test.go =====
-diff internal/syntax/xref_test.go.orig internal/syntax/xref_test.go
---- internal/syntax/xref_test.go.orig
-+++ internal/syntax/xref_test.go
-@@ -739,4 +739,3 @@
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go internal/syntax/xref_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -7641,4 +7641,3 @@
  		})
  	}
  }
