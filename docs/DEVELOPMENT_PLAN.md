@@ -1,3 +1,10 @@
+### 631. Lock down independent XRef unique-entry and revision-work budgets
+
+- Extend the overridden-entry regression to state both limits explicitly: two unique merged object numbers and three total entries processed across revisions.
+- Verify that the exact revision-work allowance succeeds while a lower allowance returns `ErrResourceLimit`.
+- The tester log's earlier failure came from commit `ba2e1169`, where the revision-work check incorrectly reused `MaxTotalEntries`; current `main` has the separate `MaxTotalRevisionEntries` option and remaining-budget enforcement.
+- Status: regression assertions committed to `main`; current execution remains unverified because the tester batch could not connect and the available log predates the current implementation.
+ 
 ### 630. Cover cumulative XRef budget propagation through stream revisions
 
 - Add an XRef-stream-led revision chain whose older classic section exceeds the remaining cumulative entry allowance.
