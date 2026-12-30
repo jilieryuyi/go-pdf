@@ -3618,6 +3618,7 @@ func TestDecodedObjectStreamReleaseCallbackCanCloseResolver(t *testing.T) {
 
 func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
 	var resolver *ObjectResolver
+	var reservationCalls int
 	var releaseCalls int
 	key := Reference{ObjectNumber: 22}
 	stream := Stream{Data: []byte("5 0 42")}
@@ -3626,9 +3627,10 @@ func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
 		ReserveDecodedBytes: func(int64) (func(), error) {
-			releaseCalls++
-			callNumber := releaseCalls
+			reservationCalls++
+			callNumber := reservationCalls
 			return func() {
+				releaseCalls++
 				if callNumber != 1 {
 					return
 				}
@@ -3666,6 +3668,9 @@ func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
 	}
 	nestedRelease()
 
+	if reservationCalls != 2 {
+		t.Fatalf("external decoded reservation calls = %d, want 2", reservationCalls)
+	}
 	if releaseCalls != 2 {
 		t.Fatalf("external decoded reservation release calls = %d, want 2", releaseCalls)
 	}
