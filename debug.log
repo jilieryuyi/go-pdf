@@ -6,12 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   826246e..19d644d  main       -> origin/main
-Updating 826246e..19d644d
+   0c0facb..5a04d84  main       -> origin/main
+Updating 0c0facb..5a04d84
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  8 +++++++-
+ internal/syntax/resolver_test.go | 38 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 45 insertions(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.437s
 
 ===== exit 0 =====
 
@@ -27,12 +36,7 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.486s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.386s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverReadLeaseConcurrentReleaseWaitsForCallback|TestObjectResolverReadLeaseReleaseCallbackCanReenterResolver)$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.524s
 
 ===== exit 0 =====
