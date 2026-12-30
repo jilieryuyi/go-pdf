@@ -2,7 +2,7 @@
 
 - Acquire the entire signed 64-bit read-window budget and verify an additional unit is rejected without changing usage.
 - Release the maximum reservation, reacquire it through the nonblocking path, and verify usage returns to zero after release.
-- Status: regression committed to main in `8bcdab3367fd1e8379543eee5228ae6a5b6fdce5`; awaiting focused, Race, and full-suite verification.
+- Status: verified by the user's root `debug.log` at log commit `00344af91ee8501ee7037894c5e2ab391066c951`: the focused MaxInt64 test and its Race run passed; `go test ./... -count=1 -timeout=300s` passed all packages; `go vet ./...` exited 0.
 
 ### 772. Prevent manual over-release from consuming lease-owned capacity
 
