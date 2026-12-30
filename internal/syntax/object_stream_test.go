@@ -1357,6 +1357,108 @@ func TestDecodedObjectStreamCloseRacesDistinctLeaseReleases(t *testing.T) {
 	}
 }
 
+func TestDecodedObjectStreamCloseDoesNotWaitForExternalLeaseRelease(t *testing.T) {
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	callbackEntered := make(chan struct{})
+	allowCallbackReturn := make(chan struct{})
+	var unblockOnce sync.Once
+	unblockCallback := func() {
+		unblockOnce.Do(func() { close(allowCallbackReturn) })
+	}
+	defer unblockCallback()
+
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+				close(callbackEntered)
+				<-allowCallbackReturn
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 10}
+	stream := Stream{Data: []byte("5 0 42")}
+	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("first decoded-object-stream lease: %v", err)
+	}
+	_, releaseFinal, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("final decoded-object-stream lease: %v", err)
+	}
+	releaseFirst()
+
+	releaseDone := make(chan struct{})
+	go func() {
+		releaseFinal()
+		close(releaseDone)
+	}()
+
+	select {
+	case <-callbackEntered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("final lease did not enter the external release callback")
+	}
+
+	closeDone := make(chan error, 1)
+	go func() {
+		closeDone <- resolver.Close()
+	}()
+	select {
+	case closeErr := <-closeDone:
+		if closeErr != nil {
+			t.Fatalf("Close while external release callback is blocked: %v", closeErr)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Resolver.Close blocked behind the external decoded-byte release callback")
+	}
+
+	unblockCallback()
+	select {
+	case <-releaseDone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("final lease release did not finish after unblocking the external callback")
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("external decoded reservation callbacks = (%d reserve, %d release), want (1, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+
+	resolver.mu.Lock()
+	closed := resolver.closed
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if !closed {
+		t.Fatal("resolver was not closed")
+	}
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after Close/release = %d, want 0", remainingCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded budget after Close/release = %d, want 0", remainingBudget)
+	}
+}
+
 func TestDecodedObjectStreamReservationCallbacksCanReenter(t *testing.T) {
 	var resolver *ObjectResolver
 	var err error
