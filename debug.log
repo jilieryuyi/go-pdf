@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0463cc0..7347ca5  main       -> origin/main
-Updating 0463cc0..7347ca5
+   612a8ba..9df8eff  main       -> origin/main
+Updating 612a8ba..9df8eff
 Fast-forward
  docs/ARCHITECTURE.md                       |  2 +-
- docs/DEVELOPMENT_PLAN.md                   |  3 ++-
- internal/syntax/stream_length_fuzz_test.go | 40 +++++++++++++++++++++++++++++-
- 3 files changed, 42 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                   |  3 +-
+ internal/syntax/stream_length_fuzz_test.go | 55 ++++++++++++++++++++++++++++--
+ 3 files changed, 55 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
 
@@ -28,26 +28,22 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverIndirectStreamLengthFuzzSeeds|TestObjectResolverIndirectStreamLengthXRefStates|TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget|TestParseObjectStreamPDFStreamLengthFuzzSeeds)$' -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget (0.00s)
-    stream_length_fuzz_test.go:175: read reservations acquired=4 released=4 active=0, want 2, 2, 0
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	4.078s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverIndirectStreamLengthFuzzSeeds|TestObjectResolverIndirectStreamLengthXRefStates|TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget|TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget|TestParseObjectStreamPDFStreamLengthFuzzSeeds)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.393s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/stream_length_fuzz_test.go internal/syntax/object_stream_pdf_fuzz_test.go =====
 diff internal/syntax/stream_length_fuzz_test.go.orig internal/syntax/stream_length_fuzz_test.go
 --- internal/syntax/stream_length_fuzz_test.go.orig
 +++ internal/syntax/stream_length_fuzz_test.go
-@@ -138,7 +138,6 @@
+@@ -176,7 +176,6 @@
  	}
  }
  
 -
- func TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget(t *testing.T) {
- 	data := append([]byte(indirectStreamLengthFixturePrefix), []byte("2 0 obj (unterminated endobj\n")...)
+ func TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget(t *testing.T) {
+ 	data := append([]byte(indirectStreamLengthFixturePrefix), []byte("2 0 obj 4 endobj\n")...)
  	lengthOffset := uint64(len(indirectStreamLengthFixturePrefix))
 
 ===== exit 1 =====
