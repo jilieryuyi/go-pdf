@@ -3489,3 +3489,65 @@ func TestObjectResolverRejectsCompressedEntryWithInvalidObjectStreamState(t *tes
 		})
 	}
 }
+
+
+func TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObject(t *testing.T) {
+	data := []byte("1 0 obj 42 endobj\n2 0 obj 84 endobj")
+	offset1 := strings.Index(string(data), "1 0 obj")
+	offset2 := strings.Index(string(data), "2 0 obj")
+	var resolver *ObjectResolver
+	var callbackMu sync.Mutex
+	releaseCalls := 0
+	var reentrantErr error
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(offset1)},
+		2: {Kind: XRefInUse, Offset: uint64(offset2)},
+	}}, ResolverOptions{
+		InitialReadBytes:   64,
+		MaxObjectBytes:     64,
+		MaxConcurrentReads: 1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				call := releaseCalls
+				callbackMu.Unlock()
+				if call == 1 {
+					_, reentrantErr = resolver.Resolve(Reference{ObjectNumber: 2})
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		if resolveErr == nil && object.Value != Number(42) {
+			resolveErr = fmt.Errorf("outer resolve value = %#v, want 42", object.Value)
+		}
+		done <- resolveErr
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("outer resolve with reentrant read release callback: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("read release callback resolving another object deadlocked with one read slot")
+	}
+	if reentrantErr != nil {
+		t.Fatalf("Resolve from read release callback: %v", reentrantErr)
+	}
+	callbackMu.Lock()
+	gotReleaseCalls := releaseCalls
+	callbackMu.Unlock()
+	if gotReleaseCalls != 2 {
+		t.Fatalf("read release callback calls = %d, want 2", gotReleaseCalls)
+	}
+	if resolver.CachedObjects() != 2 {
+		t.Fatalf("cached objects after reentrant resolve = %d, want 2", resolver.CachedObjects())
+	}
+}
