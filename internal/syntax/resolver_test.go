@@ -12,6 +12,12 @@ import (
 	"time"
 )
 
+type callbackReaderAt func([]byte, int64) (int, error)
+
+func (r callbackReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	return r(p, off)
+}
+
 type blockingReaderAt struct {
 	started chan struct{}
 	release chan struct{}
@@ -3001,6 +3007,54 @@ func TestObjectResolverReadLeaseReleaseCallbackCanReenterResolver(t *testing.T) 
 	}
 	if releaseCalls != 1 {
 		t.Fatalf("read release callback calls = %d, want 1", releaseCalls)
+	}
+}
+
+func TestObjectResolverReaderAtCanCloseResolver(t *testing.T) {
+	data := []byte("1 0 obj 42 endobj")
+	var resolver *ObjectResolver
+	readCalls := 0
+	releaseCalls := 0
+	var closeErr error
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readCalls++
+		closeErr = resolver.Close()
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes: 64,
+		MaxObjectBytes:   64,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() { releaseCalls++ }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		done <- resolveErr
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("resolve after ReaderAt closes resolver: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("ReaderAt calling Close deadlocked")
+	}
+	if closeErr != nil {
+		t.Fatalf("Close from ReaderAt: %v", closeErr)
+	}
+	if readCalls != 1 || releaseCalls != 1 {
+		t.Fatalf("ReaderAt/release calls = %d/%d, want 1/1", readCalls, releaseCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after ReaderAt Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
 	}
 }
 
