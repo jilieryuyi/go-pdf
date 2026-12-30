@@ -44780,4 +44780,11 @@ and accepted values on LZW streams.
 - Cap each FIFO aggregate-budget waiter queue at 1,024 pending requests, independently of the reserved-byte ceiling.
 - Reject overflow before allocating a waiter record or notification channel; preserve FIFO ordering and existing cancellation/grant semantics for admitted waiters.
 - Add a deterministic regression that fills the queue to its hard limit, verifies the next acquisition is rejected without changing reserved-byte accounting or queue contents, then verifies the budget is reusable.
-- Status: implementation and regression committed; local Go execution is pending a fresh user-provided test log. The checked-in debug.log predates the current FIFO test correction and is not evidence for this change.
+- Status: verified by the user-provided root `debug.log` at log commit `fe5281424c8e8803cbe319a08430a754a0a9b3da`. The log pulled code through `fbc7a383`, then passed `go test ./... -timeout=300s`, `go vet ./...`, `go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s`, and the matching `-race` run. The later `fe528142` commit only adds this log.
+
+### 749. Preserve FIFO admission after a middle waiter cancels
+
+- Queue three requests behind a fully reserved aggregate budget, cancel only the middle request, and verify it is removed without disturbing the head/tail order.
+- Release capacity and prove the head is granted first, the tail remains blocked until the head releases, and all byte reservations and queue entries return to zero.
+- Exercise the waiter-slice compaction path, including its post-cancellation accounting and completion behavior.
+- Status: regression committed; awaiting the next user-provided focused and Race test log.
