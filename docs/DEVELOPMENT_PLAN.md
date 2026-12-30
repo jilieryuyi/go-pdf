@@ -3,7 +3,7 @@
 - Limit the number of goroutines queued behind `Budget.MaxConcurrentTasks` so an adversarial workload cannot create an unbounded population of blocked task acquisitions.
 - Reject excess queued acquisitions with `ErrResourceLimit` after 1,024 waiters, retain existing cancellation and wake-up semantics, and release queue capacity on cancellation or successful admission.
 - Add regressions for cancellation/reuse of a queue slot and hard-limit rejection.
-- Status: implementation and focused regressions committed to main; awaiting user-provided non-cached and Race test logs.
+- Status: implementation and focused regressions committed to main. User-provided logs confirm the focused tests and Race tests pass. A full-suite failure exposed an unnecessary extra `ctx.Err` poll during admission; removed that redundant poll so cancellation checkpoints retain their established ordering. Awaiting fresh full-suite logs.
 
 ### 703. Keep concurrent Document.Close callers waiting when cleanup panics
 
