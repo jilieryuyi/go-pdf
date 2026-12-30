@@ -40,6 +40,28 @@ func (c *cancelAfterErrContext) Done() <-chan struct{} {
 	return c.done
 }
 
+type grantCancelRaceContext struct {
+	context.Context
+	done          chan struct{}
+	doneRequested chan struct{}
+	allowDone     chan struct{}
+	errChecks     int
+}
+
+func (c *grantCancelRaceContext) Err() error {
+	c.errChecks++
+	if c.errChecks <= 2 {
+		return nil
+	}
+	return context.Canceled
+}
+
+func (c *grantCancelRaceContext) Done() <-chan struct{} {
+	close(c.doneRequested)
+	<-c.allowDone
+	return c.done
+}
+
 type callbackReaderAt func([]byte, int64) (int, error)
 
 func (r callbackReaderAt) ReadAt(p []byte, off int64) (int, error) {
@@ -1461,6 +1483,60 @@ func TestSourceReadBudgetCancellationAfterGrantReleasesReservation(t *testing.T)
 	}
 	if queued != 0 {
 		t.Fatalf("queued waiters after post-grant cancellation = %d, want 0", queued)
+	}
+}
+
+func TestSourceReadBudgetCancellationRacingWithGrantReleasesExactlyOnce(t *testing.T) {
+	const iterations = 32
+	for iteration := 0; iteration < iterations; iteration++ {
+		budget := newSourceReadBudget(8)
+		if err := budget.acquire(context.Background(), 8); err != nil {
+			t.Fatal(err)
+		}
+
+		ctx := &grantCancelRaceContext{
+			Context:       context.Background(),
+			done:          make(chan struct{}),
+			doneRequested: make(chan struct{}),
+			allowDone:     make(chan struct{}),
+		}
+		done := make(chan error, 1)
+		go func() {
+			done <- budget.acquire(ctx, 8)
+		}()
+		waitForSourceReadBudgetWaiters(t, budget, 1)
+
+		// acquire has appended its waiter and is now evaluating the select.
+		// Hold Done() until the reservation is granted and cancellation is
+		// signaled, making both select cases ready at the same instant.
+		select {
+		case <-ctx.doneRequested:
+		case <-time.After(time.Second):
+			t.Fatal("acquire did not begin selecting on the cancellation channel")
+		}
+		budget.release(8)
+		close(ctx.done)
+		close(ctx.allowDone)
+
+		select {
+		case err := <-done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("iteration %d acquire error = %v, want context.Canceled", iteration, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("iteration %d canceled waiter did not return", iteration)
+		}
+
+		budget.mu.Lock()
+		used := budget.used
+		queued := len(budget.waiters)
+		budget.mu.Unlock()
+		if used != 0 {
+			t.Fatalf("iteration %d reserved bytes = %d, want 0 (possible double-release/leak)", iteration, used)
+		}
+		if queued != 0 {
+			t.Fatalf("iteration %d queued waiters = %d, want 0", iteration, queued)
+		}
 	}
 }
 

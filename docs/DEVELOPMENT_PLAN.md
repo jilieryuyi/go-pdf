@@ -44804,4 +44804,12 @@ and accepted values on LZW streams.
 - Assert the remaining waiter objects retain their original identities and relative FIFO order after repeated slice compaction.
 - Release capacity incrementally and verify each surviving waiter is granted in order, with later survivors blocked until the current reservation is returned.
 - Assert all canceled requests have returned and both the aggregate reservation and waiter queue finish empty.
-- Status: the first user-provided `debug.log` exposed a test-fixture race: goroutines were launched in index order, but their actual FIFO admission order was not synchronized. The test now waits for each enqueue before starting the next request, so waiter identity assertions test the queue contract rather than scheduler order. Production FIFO logic was not implicated by this failure; the corrected regression is committed and awaiting focused and Race test logs.
+- Status: verified by the user-provided root `debug.log` at log commit `6f0070d362dd403fc8a6d81f0a4ff88bedd34a49`. The log pulled source through `3c9cd6d2`, then passed `go test ./... -timeout=300s`, the focused `TestSourceReadBudget` suite, `go vet ./...`, and the matching `-race` suite. The synchronized six-waiter cancellation burst preserved survivor identity/order and drained all reservations.
+
+
+### 752. Return a granted reservation exactly once when cancellation and grant are simultaneously ready
+
+- Use a gated Context.Done implementation to pause select setup until a queued waiter has been granted and its cancellation channel has also been closed.
+- Exercise the select race repeatedly so either ready or Done may win, while requiring acquire to return context.Canceled.
+- Assert each iteration leaves no reserved bytes and no queued waiter, detecting both leaked and double-released reservations.
+- Status: regression committed; awaiting focused and Race test logs.
