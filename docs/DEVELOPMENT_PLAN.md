@@ -44504,4 +44504,12 @@ and accepted values on LZW streams.
 - Start 24 goroutines behind a readiness barrier, then have all contend for a Budget configured with three concurrent task slots.
 - Release each acquired slot and verify every waiter eventually acquires, the active count never exceeds the configured limit, and all slots are returned.
 - Exercise the task-change notification channel with multiple simultaneous waiters and repeated release/admission cycles.
+- Status: verified by the user-provided root debug.log at repository commit 9c26043e7cc1af88813e82adc202ae695df30d3f: `go test ./... -timeout=300s` passed (root package 7.889s; other listed packages cached), `go test . -count=1 -timeout=60s` passed (0.384s), `go vet ./...` passed, the focused multiple-waiter test passed (0.053s), its Race run passed (7.244s), and `go test . -run '^TestBudget' -count=1 -timeout=60s` passed (0.078s).
+
+
+### 714. Verify task-waiter cancellation racing with slot release
+
+- Hold the only task slot while 24 waiters begin acquisition with independent cancellable contexts.
+- Race cancellation of all waiters against release of the held slot; allow each waiter either to return context cancellation or to acquire and immediately release if admission wins.
+- Verify every waiter returns and the active task count is zero, exercising cancellation cleanup and post-admission cancellation handling.
 - Status: regression test added directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
