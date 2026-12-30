@@ -2630,6 +2630,116 @@ func TestDecodedObjectStreamReservationPanicReleasesWaitersAndBudget(t *testing.
 	}
 }
 
+func TestDecodedObjectStreamReservationPanicAfterReentrantCloseReleasesWaitersAndBudget(t *testing.T) {
+	var resolver *ObjectResolver
+	var closeCalls int
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			closeCalls++
+			if closeErr := resolver.Close(); closeErr != nil {
+				return nil, closeErr
+			}
+			<-allowPanic
+			panic("decoded reservation panic after close")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	reserveEntered := make(chan struct{})
+	allowPanic = make(chan struct{})
+	// Install the gate before the producer can invoke the callback.
+	resolver.opts.ReserveDecodedBytes = func(int64) (func(), error) {
+		closeCalls++
+		if closeErr := resolver.Close(); closeErr != nil {
+			return nil, closeErr
+		}
+		close(reserveEntered)
+		<-allowPanic
+		panic("decoded reservation panic after close")
+	}
+	key := Reference{ObjectNumber: 26}
+	stream := Stream{Data: []byte("5 0 42")}
+	producerDone := make(chan any, 1)
+	go func() {
+		defer func() { producerDone <- recover() }()
+		_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if acquireErr == nil {
+			release()
+		}
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter decoded reservation callback")
+	}
+
+	waiterDone := make(chan error, 1)
+	go func() {
+		_, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if acquireErr == nil {
+			release()
+		}
+		waiterDone <- acquireErr
+	}()
+	deadline := time.After(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[key]
+		attached := call != nil && call.refs == 2
+		resolver.mu.Unlock()
+		if attached {
+			break
+		}
+		select {
+		case <-deadline:
+			t.Fatal("waiter did not attach to producer")
+		case <-time.After(time.Millisecond):
+		}
+	}
+	close(allowPanic)
+
+	select {
+	case got := <-producerDone:
+		if got != "decoded reservation panic after close" {
+			t.Fatalf("producer panic = %v, want decoded reservation panic after close", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not propagate reservation panic")
+	}
+	select {
+	case got := <-waiterDone:
+		if got == nil || !strings.Contains(got.Error(), "decode panicked") {
+			t.Fatalf("waiter error = %v, want decoded stream panic error", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("waiter remained blocked after reservation panic")
+	}
+	if closeCalls != 1 {
+		t.Fatalf("resolver Close calls from reservation callback = %d, want 1", closeCalls)
+	}
+
+	resolver.mu.Lock()
+	closed := resolver.closed
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if !closed {
+		t.Fatal("reservation callback did not close the resolver")
+	}
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after reservation panic = %d, want 0", remainingCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded byte budget after reservation panic = %d, want 0", remainingBudget)
+	}
+}
+
 func TestDecodedObjectStreamReleasePanicReturnsLocalBudget(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
