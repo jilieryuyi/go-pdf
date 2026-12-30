@@ -1928,10 +1928,6 @@ func TestBudgetAcquireTaskFullQueueMiddleCancellationRefillsFIFO(t *testing.T) {
 			results <- result{index: index, release: release, err: err}
 		}()
 	}
-	for i := 0; i < maxQueuedTasks; i++ {
-		contexts[i], cancels[i] = context.WithCancel(context.Background())
-		startWaiter(i, contexts[i])
-	}
 	waitForQueue := func(want int) {
 		t.Helper()
 		deadline := time.After(10 * time.Second)
@@ -1950,7 +1946,13 @@ func TestBudgetAcquireTaskFullQueueMiddleCancellationRefillsFIFO(t *testing.T) {
 			}
 		}
 	}
-	waitForQueue(maxQueuedTasks)
+	for i := 0; i < maxQueuedTasks; i++ {
+		contexts[i], cancels[i] = context.WithCancel(context.Background())
+		startWaiter(i, contexts[i])
+		// Wait for each insertion before starting the next goroutine so the
+		// test's waiter indexes are the actual queue order, not launch order.
+		waitForQueue(i + 1)
+	}
 
 	const canceledIndex = maxQueuedTasks / 2
 	cancels[canceledIndex]()
@@ -1964,14 +1966,13 @@ func TestBudgetAcquireTaskFullQueueMiddleCancellationRefillsFIFO(t *testing.T) {
 	}
 	waitForQueue(maxQueuedTasks - 1)
 
-	replacementCtx := context.Background()
-	startWaiter(replacementIndex, replacementCtx)
+	startWaiter(replacementIndex, context.Background())
 	waitForQueue(maxQueuedTasks)
 
 	heldRelease()
 	for want := 0; want < maxQueuedTasks; want++ {
 		wantIndex := want
-		if want >= canceledIndex {
+		if wantIndex >= canceledIndex {
 			wantIndex++
 		}
 		if want == maxQueuedTasks-1 {
@@ -2003,3 +2004,4 @@ func TestBudgetAcquireTaskFullQueueMiddleCancellationRefillsFIFO(t *testing.T) {
 		t.Fatalf("state after full-queue refill/drain: waiters=%d len=%d cap=%d active=%d, want 0/0/0/0", queued, queueLen, capacity, active)
 	}
 }
+
