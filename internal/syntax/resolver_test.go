@@ -4254,10 +4254,6 @@ func TestDecodedObjectStreamMultipleCanceledWaitersPreserveRemainingLeases(t *te
 			t.Fatalf("canceled waiter %d did not return", i)
 		}
 	}
-	for i := 0; i < waiterCount; i++ {
-		waiters[i].cancel()
-	}
-
 	resolver.mu.Lock()
 	remainingRefs := call.refs
 	resolver.mu.Unlock()
@@ -4285,6 +4281,7 @@ func TestDecodedObjectStreamMultipleCanceledWaitersPreserveRemainingLeases(t *te
 				t.Fatalf("remaining waiter %d did not share the producer payload", i)
 			}
 			got.release()
+			waiters[i].cancel()
 		case <-time.After(time.Second):
 			t.Fatalf("remaining waiter %d did not receive the published lease", i)
 		}
