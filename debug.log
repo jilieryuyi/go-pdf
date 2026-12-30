@@ -6,37 +6,49 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e6e4a6fa..89ecb46f  main       -> origin/main
-Updating e6e4a6fa..89ecb46f
+   df5ca0ba..3331375c  main       -> origin/main
+Updating df5ca0ba..3331375c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  9 +++++-
- limits_budget_concurrency_test.go | 68 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 76 insertions(+), 1 deletion(-)
- create mode 100644 limits_budget_concurrency_test.go
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetReserveLeaseConcurrentReservationsRespectLimit$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf	2.568s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetReserveLeaseConcurrentReservationsRespectLimit$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.883s
+ docs/DEVELOPMENT_PLAN.md |  9 ++++++-
+ limits.go                | 65 ++++++++++++++++++++++++++++++++++++++++--------
+ limits_test.go           | 34 +++++++++++++++++++++++++
+ 3 files changed, 97 insertions(+), 11 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	6.954s
-ok  	github.com/jilieryuyi/go-pdf/display	0.110s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.080s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.097s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.100s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.086s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.691s
+--- FAIL: TestBudgetReleaseDoesNotConsumeLeaseReservations (0.00s)
+    limits_test.go:2362: reservation while lease holds three of four bytes = <nil>, want ErrResourceLimit
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	9.979s
+ok  	github.com/jilieryuyi/go-pdf/display	0.075s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.046s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.060s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.060s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.051s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.658s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBudgetReleaseDoesNotConsumeLeaseReservations|TestBudgetReserveLease)' -count=1 -timeout=60s =====
+--- FAIL: TestBudgetReleaseDoesNotConsumeLeaseReservations (0.00s)
+    limits_test.go:2362: reservation while lease holds three of four bytes = <nil>, want ErrResourceLimit
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	0.067s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBudgetReleaseDoesNotConsumeLeaseReservations|TestBudgetReserveLease)' -count=1 -timeout=120s =====
+--- FAIL: TestBudgetReleaseDoesNotConsumeLeaseReservations (0.00s)
+    limits_test.go:2362: reservation while lease holds three of four bytes = <nil>, want ErrResourceLimit
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	6.237s
+FAIL
+
+===== exit 1 =====
