@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8f6df79..052eeb8  main       -> origin/main
-Updating 8f6df79..052eeb8
+   c52b0aa..d7be5c2  main       -> origin/main
+Updating c52b0aa..d7be5c2
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
- internal/syntax/resolver.go      | 16 +++++++++++++++
- internal/syntax/resolver_test.go | 44 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 68 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |  6 +++---
+ internal/syntax/resolver_test.go | 10 ++++++++++
+ 2 files changed, 13 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -25,6 +24,6 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot$' -race -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.569s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.544s
 
 ===== exit 0 =====
