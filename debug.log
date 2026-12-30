@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4b41ad5c..718be652  main       -> origin/main
-Updating 4b41ad5c..718be652
+   e9691e27..62082903  main       -> origin/main
+Updating e9691e27..62082903
 Fast-forward
- internal/syntax/object_stream_test.go | 70 -----------------------------------
- 1 file changed, 70 deletions(-)
+ docs/ARCHITECTURE.md     |  2 +-
+ docs/DEVELOPMENT_PLAN.md | 22 ++++++----------------
+ 2 files changed, 7 insertions(+), 17 deletions(-)
 
 ===== exit 0 =====
 
@@ -25,26 +26,11 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.139s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.791s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderIndexParseFailureReturnsReservation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderIndexParseFailureReturnsReservation$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.572s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.*(Header|Budget)|TestObjectStreamHeader' -count=1 -race -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.178s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.552s
 
 ===== exit 0 =====
