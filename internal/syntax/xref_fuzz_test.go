@@ -84,6 +84,22 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 	xrefStream = append(xrefStream, xrefRecords...)
 	xrefStream = append(xrefStream, []byte("\nendstream\nendobj\nstartxref\n0\n%%EOF")...)
 
+	classicLeadingWhitespacePrefix := "%PDF-1.7\n"
+	classicLeadingWhitespaceOffset := len(classicLeadingWhitespacePrefix)
+	classicLeadingWhitespace := []byte(classicLeadingWhitespacePrefix + " \nxref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+	classicLeadingWhitespace = append(classicLeadingWhitespace, []byte(fmt.Sprintf("startxref\n%d\n%%%%EOF", classicLeadingWhitespaceOffset))...)
+
+	streamLeadingWhitespaceRecords := []byte{
+		0, 0, 0, 0, 0, 0xff, 0xff,
+		1, 0, 0, 0, 0, 0, 0,
+	}
+	streamLeadingWhitespace := []byte(fmt.Sprintf(
+		" \n1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [0 2] /Length %d >>\nstream\n",
+		len(streamLeadingWhitespaceRecords),
+	))
+	streamLeadingWhitespace = append(streamLeadingWhitespace, streamLeadingWhitespaceRecords...)
+	streamLeadingWhitespace = append(streamLeadingWhitespace, []byte("\nendstream\nendobj\nstartxref\n0\n%%EOF")...)
+
 	oldRevision := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n"
 	newOffset := len(oldRevision)
 	incremental := oldRevision + fmt.Sprintf(
@@ -126,6 +142,8 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 		{name: "hybrid classic table precedence", data: hybridTableOverride, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefFree, wantEntryGeneration: 1, wantTableOffset: hybridTableXRefOffset},
 		{name: "three-revision sparse overlay", data: threeRevision, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefFree, wantEntryGeneration: 1, wantTableOffset: threeRevisionOffset},
 		{name: "older revision exceeds newer Size", data: shrinkingSize, wantErrorContains: "older xref revision /Size 3 exceeds newer revision /Size 2"},
+		{name: "classic startxref points to leading whitespace", data: classicLeadingWhitespace, wantErrorContains: "does not point to the section start"},
+		{name: "XRef stream startxref points to leading whitespace", data: streamLeadingWhitespace, wantErrorContains: "does not point to the section start"},
 		{name: "missing startxref marker", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>"), wantErrorContains: "startxref not found"},
 		{name: "self-referential Prev", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "xref /Prev cycle"},
 		{name: "forward Prev offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 1 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "must be earlier than current xref offset"},
