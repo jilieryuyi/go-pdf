@@ -483,10 +483,20 @@ func TestDocumentConcurrentCloseWaitsForCloserPanic(t *testing.T) {
 		t.Fatal("first Document.Close did not enter the owned closer")
 	}
 
-	secondDone := make(chan error, 1)
-	go func() { secondDone <- doc.Close() }()
+	const waiterCount = 3
+	waitersStarted := make(chan struct{}, waiterCount)
+	waitersDone := make(chan error, waiterCount)
+	for i := 0; i < waiterCount; i++ {
+		go func() {
+			waitersStarted <- struct{}{}
+			waitersDone <- doc.Close()
+		}()
+	}
+	for i := 0; i < waiterCount; i++ {
+		<-waitersStarted
+	}
 	select {
-	case err := <-secondDone:
+	case err := <-waitersDone:
 		t.Fatalf("concurrent Document.Close returned before panicking closer completed: %v", err)
 	case <-time.After(20 * time.Millisecond):
 	}
@@ -495,8 +505,10 @@ func TestDocumentConcurrentCloseWaitsForCloserPanic(t *testing.T) {
 	if recovered := <-firstDone; recovered != "blocked source close panic" {
 		t.Fatalf("first Document.Close panic = %v, want blocked source close panic", recovered)
 	}
-	if err := <-secondDone; err != nil {
-		t.Fatalf("concurrent Document.Close after first panic = %v, want nil", err)
+	for i := 0; i < waiterCount; i++ {
+		if err := <-waitersDone; err != nil {
+			t.Fatalf("concurrent Document.Close waiter %d after first panic = %v, want nil", i, err)
+		}
 	}
 	if closer.calls != 1 {
 		t.Fatalf("owned closer calls = %d, want 1", closer.calls)
