@@ -43324,4 +43324,5 @@ and accepted values on LZW streams.
 - Seed it with both a two-member XRef-stream object stream and a hybrid-reference fixture carrying two type-2 entries, so mutations exercise compressed-member lookup, container resolution, member-index validation, and decoded-payload lifecycle.
 - Bound input size, object-stream object count, decoded bytes, cached objects, and the number of compressed entries resolved per input.
 - Keep malformed inputs non-fatal to the fuzz harness while preserving fixed resolver-construction limits as an invariant.
-- Status: fuzz target committed directly to main; gofmt and targeted runtime verification pending user-provided debug.log.
+- Add a deterministic seed regression that parses both fixtures with ParseXRefFile, asserts objects 5 and 6 are type-2 entries, and resolves them to the expected values 42 and 84; this proves the fuzz seeds reach successful compressed-object resolution rather than merely being accepted as inputs.
+- Status: the latest user-provided debug.log pulled 1d92529 but ran only TestParseXRefFileFuzzSeeds, FuzzParseXRefFile, and go vet; it did not run the new compressed-object fuzz target. A deterministic seed-resolution test has now been added. gofmt and targeted runtime verification remain pending.
