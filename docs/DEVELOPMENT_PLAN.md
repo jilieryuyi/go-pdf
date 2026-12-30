@@ -1,10 +1,17 @@
+### 592. Release local read capacity when the external reservation callback panics
+
+- Trigger a deterministic panic from ReserveReadBytes after local read slot and byte budget acquisition.
+- Verify the original panic propagates unchanged and resolver-owned read capacity is returned completely.
+- Assert no source read occurs and no local byte or concurrency reservation leaks.
+- Status: regression test committed directly to main; focused local verification pending.
+
 ### 591. Cancel progressive object reads between window growth attempts
 
 - Cancel the resolve context from the first window's external lease release callback after the initial parse attempt proves incomplete.
 - Verify the resolver stops before requesting the larger window, returns context.Canceled, and releases the external lease exactly once.
 - Assert local aggregate read bytes and concurrent-read slots return to zero.
 - Strengthen item 590 to assert no previous external read lease remains active when the next progressive window reservation begins.
-- Status: regression tests committed directly to main; focused local verification pending.
+- Status: verified by the user-provided root `debug.log`: formatting, `go vet ./...`, `go vet ./internal/syntax`, the focused race regressions (7.440s), and `go test ./internal/syntax -count=1 -timeout=60s` (3.487s) all passed.
 
 ### 590. Release every source-read lease during progressive object-window growth
 
