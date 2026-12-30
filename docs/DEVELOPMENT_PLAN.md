@@ -44917,7 +44917,7 @@ and accepted values on LZW streams.
 - Gate a queued waiter's Context.Done setup so the task slot is granted and the context is canceled before the waiter's select begins.
 - Repeat the deterministic simultaneous-ready race and require the acquire to return context.Canceled regardless of which select case wins.
 - Assert the granted slot is returned exactly once, waiter count and queue storage are cleared, active task accounting returns to zero, and the slot can be reacquired.
-- Status: verified by the user-provided root `debug.log` at log commit `28490330863f1f48786a5368004cbf5697fce04e`'s predecessor source snapshot: the log pulled through `eaa4805c` and passed the focused `TestBudgetAcquireTaskCancellationRacingWithGrantReleasesSlot` test and its `-race` run. The same log also passed `go test ./... -count=1 -timeout=60s` and `go vet ./...`.
+- Status: verified by the user-provided root `debug.log`: its recorded `git pull` advanced source through `eaa4805c`, and it passed the focused `TestBudgetAcquireTaskCancellationRacingWithGrantReleasesSlot` test and its `-race` run. The same log also passed `go test ./... -count=1 -timeout=60s` and `go vet ./...`.
 
 
 ### 768. Transfer a canceled granted task slot to the next FIFO waiter
