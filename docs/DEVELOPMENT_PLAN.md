@@ -43313,6 +43313,6 @@ and accepted values on LZW streams.
 
 - Extend the shared file-level XRef fuzz corpus with malformed variants of the valid hybrid fixture.
 - Reject a supplemental XRef stream whose /Size disagrees with the authoritative classic trailer /Size.
-- Reject a supplemental /Index entry whose object number is outside the classic trailer's advertised namespace.
+- Reject a supplemental /Index range that exceeds the stream's own /Size, exercising validation before hybrid merge.
 - Keep both cases in TestParseXRefFileFuzzSeeds so fuzz-corpus loading also asserts the exact rejection paths.
-- Status: two deterministic file-level malformed hybrid seeds added to the shared fuzz corpus; targeted runtime verification pending user-provided debug.log.
+- Status: the first user-provided run exposed an incorrect expected diagnostic in the /Index seed. The parser correctly rejects the stream with "xref stream Index range [2,3) exceeds /Size 2"; the seed assertion and description have been corrected. Targeted runtime verification pending.
