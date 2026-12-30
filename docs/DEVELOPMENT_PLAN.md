@@ -1,3 +1,10 @@
+### 663. Fuzz compressed-object XRef and Object Stream consistency
+
+- Exercise the resolver boundary between type-2 XRef entries, their in-use Object Stream container, and the Object Stream header's member-number/index pair.
+- Mutate the container object number and generation, compressed-entry generation, member object number, and member index while keeping source bytes and parser budgets bounded.
+- Assert that every successful resolution returns the requested object identity and expected value; malformed cross-reference combinations must fail without panicking.
+- Status: fuzz target added to `internal/syntax/resolver_test.go`; seed execution, sustained fuzzing, Race, syntax package, vet, and formatting verification pending fresh root `debug*.log` evidence.
+
 ### 662. Reject invalid ReaderAt counts while traversing /Prev revisions
 
 - Build a two-revision classic XRef chain whose newest section reads normally and whose older section returns an invalid ReaderAt count.
@@ -10,7 +17,7 @@
 - Exercise negative and oversized ReaderAt counts at the exact `/XRefStm` supplement offset, after the classic section has been read successfully.
 - Require the shared ReaderAt guard to reject malformed counts before supplemental stream slicing or decoding.
 - Preserve the valid hybrid fixture, including the required XRef stream self-entry.
-- Status: verified by the user-provided root `debug.log`: the focused regression passed, its dedicated Race run passed, the complete `internal/syntax` package passed both normal and uncached runs, and `go vet ./...` passed (all exit 0). The log does not contain a fresh gofmt result.
+- Status: verified by the user-provided root `debug.log`: the focused regression passed (0.066s), its dedicated Race run passed (7.560s), both syntax package runs passed (0.522s and 0.511s), and `go vet ./...` passed; all recorded exit codes were 0.
 
 ### 660. Preserve cancellation precedence over invalid Reader counts
 

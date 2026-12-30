@@ -7641,3 +7641,55 @@ func TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting(t *tes
 		})
 	}
 }
+
+// FuzzObjectResolverCompressedEntryXRefConsistency exercises the boundary
+// between type-2 XRef entries and the referenced object-stream container.
+// Successful resolutions must preserve the requested object identity; all
+// malformed cross-reference/header combinations must fail without panicking.
+func FuzzObjectResolverCompressedEntryXRefConsistency(f *testing.F) {
+	f.Add(uint32(10), uint32(0), uint32(20), uint16(0), uint16(0))
+	f.Add(uint32(10), uint32(1), uint32(20), uint16(0), uint16(0))
+	f.Add(uint32(0), uint32(0), uint32(20), uint16(0), uint16(0))
+	f.Add(uint32(10), uint32(0), uint32(19), uint16(0), uint16(0))
+	f.Add(uint32(10), uint32(0), uint32(20), uint16(1), uint16(0))
+	f.Add(uint32(10), uint32(0), uint32(20), uint16(0), uint16(1))
+
+	f.Fuzz(func(t *testing.T, objectStreamNumber, objectStreamIndex, memberObjectNumber uint32, containerGeneration, compressedGeneration uint16) {
+		header := []byte(fmt.Sprintf("%d 0 ", memberObjectNumber))
+		payload := append(append([]byte(nil), header...), []byte("42")...)
+		source := []byte(fmt.Sprintf(
+			"10 0 obj\n<< /Type /ObjStm /N 1 /First %d /Length %d >>\nstream\n",
+			len(header), len(payload),
+		))
+		source = append(source, payload...)
+		source = append(source, []byte("\nendstream\nendobj\n")...)
+
+		xref := XRefTable{Entries: map[uint32]XRefEntry{
+			10: {Kind: XRefInUse, Offset: 0, Generation: containerGeneration},
+			20: {
+				Kind: XRefCompressed, ObjectStream: objectStreamNumber,
+				ObjectStreamIndex: objectStreamIndex, Generation: compressedGeneration,
+			},
+		}}
+		resolver, err := NewObjectResolver(bytes.NewReader(source), int64(len(source)), xref, ResolverOptions{
+			MaxObjectBytes:              1 << 20,
+			MaxDecodedObjectStreamBytes: 1 << 20,
+			MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
+		})
+		if err != nil {
+			t.Fatalf("NewObjectResolver() error = %v", err)
+		}
+		defer resolver.Close()
+
+		object, err := resolver.Resolve(Reference{ObjectNumber: 20, Generation: 0})
+		if err != nil {
+			return
+		}
+		if object.ObjectNumber != 20 || object.Generation != 0 {
+			t.Fatalf("resolved identity = %d %d, want 20 0", object.ObjectNumber, object.Generation)
+		}
+		if number, ok := object.Value.(Number); !ok || number != 42 {
+			t.Fatalf("resolved value = %#v, want number 42", object.Value)
+		}
+	})
+}
