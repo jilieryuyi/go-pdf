@@ -615,4 +615,14 @@ func TestObjectResolverCanceledDuringCacheReservationReleasesLease(t *testing.T)
 	if got := resolver.CachedObjects(); got != 1 {
 		t.Fatalf("cached objects after successful retry = %d, want 1", got)
 	}
+	mu.Lock()
+	gotReserveCalls = reserveCalls
+	gotReleaseCalls = releaseCalls
+	mu.Unlock()
+	if gotReserveCalls != 2 {
+		t.Fatalf("cache reservation callbacks after successful retry = %d, want 2", gotReserveCalls)
+	}
+	if gotReleaseCalls != 1 {
+		t.Fatalf("external cache reservation releases after successful retry = %d, want 1 while retry lease remains cached", gotReleaseCalls)
+	}
 }
