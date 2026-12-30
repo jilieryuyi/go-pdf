@@ -44465,3 +44465,11 @@ and accepted values on LZW streams.
 - Block the unresolved page stream's ReaderAt read, start Document.Close concurrently, and verify Close waits until the single-stream decode completes.
 - Verify the decode and Close both succeed after releasing the read, and document-owned state/source references are detached.
 - Status: verified by the user-provided root `debug.log` at commit `a81d42859a90c5b99087f2ea7084fed83b6c1c6b`: the focused single-stream regression passed (10.407s), its Race run passed (7.345s), and `go vet ./...` passed. `gofmt -d document_pdf_test.go` exits 1 because of extensive pre-existing formatting differences and extra blank lines in the legacy test file; no broad formatting rewrite was applied.
+
+
+### 709. Verify page-content decode task-slot cleanup on budget failure
+
+- Exercise DecodePageContentStreamContext with a decoded-byte limit smaller than the stream payload and assert the error is classified as ErrResourceLimit.
+- Assert the document Budget has no active task slot after the failed operation, then run a successful decode and assert the slot is released again.
+- This directly covers deferred task admission cleanup on both an early decoder error and a successful return.
+- Status: deterministic regression committed directly to main; focused, Race, and formatting verification pending the next user-provided root debug log.
