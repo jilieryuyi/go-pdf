@@ -6,27 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   13ce738..483b2d2  main       -> origin/main
-Updating 13ce738..483b2d2
+   998a721..1fbc221  main       -> origin/main
+Updating 998a721..1fbc221
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++++
- internal/syntax/xref_fuzz_test.go | 26 ++++++++++++++++++++++++++
- 2 files changed, 33 insertions(+)
+ docs/DEVELOPMENT_PLAN.md               |  2 +-
+ internal/syntax/xref_file_fuzz_test.go | 21 ++++++++++++++++++---
+ internal/syntax/xref_fuzz_test.go      | 26 --------------------------
+ 3 files changed, 19 insertions(+), 30 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\xref_fuzz_test.go:197:6: FuzzLocateStartXRef redeclared in this block
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\xref_fuzz_test.go:197:6: FuzzLocateStartXRef redeclared in this block
-	internal\syntax\xref_file_fuzz_test.go:8:6: other declaration of FuzzLocateStartXRef
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.227s
 
-===== exit 1 =====
+===== exit 0 =====
