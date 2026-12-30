@@ -43884,3 +43884,12 @@ and accepted values on LZW streams.
 - Use the same exact capacity for the decoder's backing allocation so whitespace-heavy input does not bypass decoded-buffer accounting.
 - Add a regression proving whitespace-heavy valid input succeeds when the reservation callback permits exactly the one decoded byte, including PDF NUL, LF, and Tab whitespace; assert the returned slice has exact capacity.
 - Status: implementation and regression tests committed directly to main in `c379669332c7d28b4a66bf800fb9b82c1578cc52`, `88851e83e517c5ebdfa82f9e7565b27c2b1d015f`, `88019205b4804073493a16330d02d3a4260ee711`, `0159390f7acea3ccb5f7c6e72daf08881609f772`, and `2a77d10fcb765bab76ad0d05fae6eb9be047c736`. User-provided `debug.log` confirms the focused ASCIIHex reservation test, ASCIIHex test group, Race test group, full `internal/content` package, and `go vet ./...` passed. Explicit `gofmt -d` returned exit 1 because both complete files contain substantial formatting differences; the new helper and regression additions appear in standard gofmt form, but whole-file formatting is not clean.
+
+
+### 635. Require every file-level XRef stream to contain a matching self-entry
+
+- Parse the indirect-object number and generation for standalone XRef streams discovered by `ParseXRefAt`.
+- Require the effective type-1 XRef entry for the stream object to match its absolute file offset and generation.
+- Reuse the same self-entry predicate for hybrid `/XRefStm` validation so standalone and supplemental streams enforce identical identity rules.
+- Add file-level regressions for a missing self-entry, an incorrect offset, a generation mismatch, and a free self-entry; retain the existing valid standalone and hybrid fixtures.
+- Status: implementation and regression tests committed directly to `main` in commits `19846311258aaa7d3761824d55ad50122362995d` and `f0c7b058c1fcec653861254cf58f4f92828d90e8`. Local execution of the new tests, formatting, package tests, Race tests, and vet remains pending. The supplied pre-change `debug.log` records `go test ./... -timeout=300s` and `go vet ./...` passing before this change; it does not validate this implementation.
