@@ -44024,11 +44024,18 @@ and accepted values on LZW streams.
 - Add resolver regressions for a type-2 compressed object whose declared /ObjStm container is itself a type-2 compressed object, and for a compressed object that names itself as its own container.
 - Assert these invalid XRef relationships are rejected before attempting to resolve or decode any container payload.
 - Preserve the PDF invariant that an object-stream container must be a normal in-use indirect object and cannot be the compressed member itself.
-- Status: the supplied debug.log confirms the focused regression, its dedicated Race run, the full internal/syntax package, and go vet ./... passed. It exposed a gofmt alignment difference, corrected in 40a896e2944c969bb3b4e5007459654a7eee951d; the new revision-fixture file's spacing was normalized in ad2ec2cb119814bed0115475edf18799a901e792. Fresh formatting verification remains pending.
+- Status: verified by the subsequent root debug.log: the focused regression and its Race run, the full internal/syntax package and Race suite, go vet ./..., and gofmt checks for both modified test files all exited successfully.
 
 ### 648. Reject inherited compressed members after object-stream container generation reuse
 
 - Build an incremental revision fixture where a previous revision stores an object as a compressed member of object stream 10, then a later revision frees and reuses object number 10 at generation 1.
 - Verify the merged XRef retains the older compressed member entry but resolves its container against the newest revision, and rejects the now-generation-1 container before treating it as a valid /ObjStm.
 - This covers the object-number-only type-2 container reference against cross-revision object generation changes.
-- Status: regression test committed directly to main in 3f0e6019ea9741ffd847fe80a98d9244d7ce0935; follow-up spacing normalization committed in ad2ec2cb119814bed0115475edf18799a901e792. Focused, package, Race, vet, and formatting verification pending fresh user-provided debug*.log evidence.
+- Status: verified by the subsequent root debug.log: the focused regression, its Race run, full internal/syntax package, full package Race suite, go vet ./..., and both changed-file gofmt checks all exited successfully.
+
+### 649. Fuzz bounded object-stream header and member parsing
+
+- Add FuzzParseObjectStreamDecodedBounds with valid, duplicate-member, and malformed-header seeds.
+- Bound fuzz input to 1 MiB, declared member count to 16, and decoded bytes to 1 MiB while varying /First, member identity, expected index, and arbitrary header/body bytes.
+- Exercise strict header validation, member offsets, duplicate identities, selected-member ranges, and object parsing without unbounded fuzz allocations.
+- Status: fuzz target committed directly to main; focused fuzz execution, package tests, Race, vet, and formatting verification pending fresh user-provided debug*.log evidence.
