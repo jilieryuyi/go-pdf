@@ -6,36 +6,36 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   59abd628..c64e28fd  main       -> origin/main
-Updating 59abd628..c64e28fd
+   b322757d..eaa4805c  main       -> origin/main
+Updating b322757d..eaa4805c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |   9 +++-
- limits_test.go           | 115 +++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 123 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskFIFOHeadIndexCompactsBeforeFullQueueAppend$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	4.148s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTask' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	5.335s
+ docs/DEVELOPMENT_PLAN.md | 10 ++++-
+ limits_test.go           | 96 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 105 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.773s
-ok  	github.com/jilieryuyi/go-pdf/display	0.076s
+ok  	github.com/jilieryuyi/go-pdf	5.430s
+ok  	github.com/jilieryuyi/go-pdf/display	0.071s
 ok  	github.com/jilieryuyi/go-pdf/geometry	0.043s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.093s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.750s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.063s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.046s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.685s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskCancellationRacingWithGrantReleasesSlot$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.105s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskCancellationRacingWithGrantReleasesSlot$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	3.007s
 
 ===== exit 0 =====
