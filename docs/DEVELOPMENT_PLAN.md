@@ -3,34 +3,35 @@
 - Add a valid hybrid revision with one classic entry and two supplemental entries, including the stream's required self-entry.
 - Confirm the combined classic-plus-supplement count exactly equal to `MaxEntries` is accepted, complementing #632's over-budget rejection-before-decode case.
 - Status: boundary regression committed to `main`; execution remains unverified because the tester batch could not connect.
- 
+
 ### 632. Share revision-entry limits across hybrid XRef sections
 
 - Pass only the remaining per-revision entry allowance into the supplemental /XRefStm parser after accounting for classic-table entries.
 - Reject a supplemental stream whose declared /Index exceeds the remaining allowance before decoding its payload.
 - Add a truncated-payload regression proving the resource-limit error takes precedence over stream-data-length validation when the combined classic-plus-stream entry count exceeds the budget.
 - Status: implementation and regression test committed to `main`; local execution remains unverified because the tester batch could not connect.
-\n### 631. Lock down independent XRef unique-entry and revision-work budgets
+
+### 631. Lock down independent XRef unique-entry and revision-work budgets
 
 - Extend the overridden-entry regression to state both limits explicitly: two unique merged object numbers and three total entries processed across revisions.
 - Verify that the exact revision-work allowance succeeds while a lower allowance returns `ErrResourceLimit`.
 - The tester log's earlier failure came from commit `ba2e1169`, where the revision-work check incorrectly reused `MaxTotalEntries`; current `main` has the separate `MaxTotalRevisionEntries` option and remaining-budget enforcement.
 - Status: regression assertions committed to `main`; current execution remains unverified because the tester batch could not connect and the available log predates the current implementation.
- 
+
 ### 630. Cover cumulative XRef budget propagation through stream revisions
 
 - Add an XRef-stream-led revision chain whose older classic section exceeds the remaining cumulative entry allowance.
 - Verify the exact cumulative budget still accepts valid overridden entries across revisions.
 - Keep the new test distinct from classic-only coverage so the stream parser's `MaxEntries` propagation is exercised.
 - Status: regression test committed to `main`; execution remains unverified because the latest tester batch could not connect and the available root log predates this test.
- 
+
 ### 629. Enforce cumulative XRef revision budget before parsing entries
 
 - Apply the remaining `MaxTotalRevisionEntries` allowance to each revision's section parser before it reads or allocates the revision entry map.
 - Preserve the post-parse aggregate check as a defensive invariant, including hybrid-reference sections.
 - Add a regression where the newest revision consumes part of the budget and an older truncated subsection declares more entries than remain; require `ErrResourceLimit` to take precedence over the truncated-record error.
 - Status: implementation and regression test committed to `main`; local Go test, Race, vet, and formatting results are pending user-provided root `debug*.log` evidence.
- 
+
 ### 628. Wake decoded object-stream waiters when reservation cleanup panics
 
 - Hold the producer inside `ReserveDecodedBytes` while multiple consumers join the same in-flight decoded stream.
@@ -1196,7 +1197,7 @@
 - On Q, release the saved snapshot charge as it transfers back to active state and discard the previous active copy; clear the popped stack slot.
 - Add regression coverage for Q releasing the prior active copy and preserving the saved-state geometry accounting.
 - Status: implementation and regression updates committed; Go runtime verification is pending because this session cannot reach GitHub through a local Go checkout.
- 
+
 ### 391. Incrementally replay Form clipping state at nested Do boundaries
 
 - Introduce a per-Form q/Q and W/W* clipping-state tracker.
@@ -5543,7 +5544,7 @@ No source implementation is considered integrated merely because it appears in t
 - Regression tests cover both forms, PDF defaults, signed metrics, malformed data, overlap, overflow, and entry-budget boundaries.
 - Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
 
- 
+
 ## 193. Unified Type 0 font runtime model
 
 - Introduce `CIDFontMetrics` as a single query surface for horizontal width and vertical displacement/origin, with PDF defaults when a table is absent.
@@ -5554,7 +5555,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover Identity-V mapping, ToUnicode, identity GID mapping, default metrics, and a font with no GID map.
 - Status: runtime assembly model, tests, and architecture documentation committed. PDF font dictionary parsing and stream decoding remain subsequent integration tasks.
 
- 
+
 ## 194. Type 0 PDF font dictionary assembly
 
 - Parse a fully resolved Type 0 font dictionary and validate its Type/Subtype/BaseFont fields.
@@ -5566,7 +5567,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover valid dictionary assembly, stream-backed CMaps and metrics, both descendant subtypes, malformed dictionaries, decoder requirements, and output budgets.
 - Status: parser and tests committed; local execution of the new Go tests is pending.
 
- 
+
 ## 195. Page Font resource to Type 0 runtime integration
 
 - Add `Document.PageType0Font` and cancellable `PageType0FontContext` to resolve named page Font resources, including inherited resources.
@@ -6733,7 +6734,8 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve invocation order, CTM, subtype, and nesting depth.
 - Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
 - Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
-- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).\n- Status: implementation and focused regression tests committed; runtime Go verification pending.
+- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).
+- Status: implementation and focused regression tests committed; runtime Go verification pending.
 
 
 ### 324. Harden Form matrix finiteness checks
@@ -11503,7 +11505,7 @@ No source implementation is considered integrated merely because it appears in t
 - Regression tests cover both forms, PDF defaults, signed metrics, malformed data, overlap, overflow, and entry-budget boundaries.
 - Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
 
- 
+
 ## 193. Unified Type 0 font runtime model
 
 - Introduce `CIDFontMetrics` as a single query surface for horizontal width and vertical displacement/origin, with PDF defaults when a table is absent.
@@ -11514,7 +11516,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover Identity-V mapping, ToUnicode, identity GID mapping, default metrics, and a font with no GID map.
 - Status: runtime assembly model, tests, and architecture documentation committed. PDF font dictionary parsing and stream decoding remain subsequent integration tasks.
 
- 
+
 ## 194. Type 0 PDF font dictionary assembly
 
 - Parse a fully resolved Type 0 font dictionary and validate its Type/Subtype/BaseFont fields.
@@ -11526,7 +11528,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover valid dictionary assembly, stream-backed CMaps and metrics, both descendant subtypes, malformed dictionaries, decoder requirements, and output budgets.
 - Status: parser and tests committed; local execution of the new Go tests is pending.
 
- 
+
 ## 195. Page Font resource to Type 0 runtime integration
 
 - Add `Document.PageType0Font` and cancellable `PageType0FontContext` to resolve named page Font resources, including inherited resources.
@@ -12693,7 +12695,8 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve invocation order, CTM, subtype, and nesting depth.
 - Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
 - Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
-- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).\n- Status: implementation and focused regression tests committed; runtime Go verification pending.
+- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).
+- Status: implementation and focused regression tests committed; runtime Go verification pending.
 
 
 ### 324. Harden Form matrix finiteness checks
@@ -17444,7 +17447,7 @@ No source implementation is considered integrated merely because it appears in t
 - Regression tests cover both forms, PDF defaults, signed metrics, malformed data, overlap, overflow, and entry-budget boundaries.
 - Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
 
- 
+
 ## 193. Unified Type 0 font runtime model
 
 - Introduce `CIDFontMetrics` as a single query surface for horizontal width and vertical displacement/origin, with PDF defaults when a table is absent.
@@ -17455,7 +17458,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover Identity-V mapping, ToUnicode, identity GID mapping, default metrics, and a font with no GID map.
 - Status: runtime assembly model, tests, and architecture documentation committed. PDF font dictionary parsing and stream decoding remain subsequent integration tasks.
 
- 
+
 ## 194. Type 0 PDF font dictionary assembly
 
 - Parse a fully resolved Type 0 font dictionary and validate its Type/Subtype/BaseFont fields.
@@ -17467,7 +17470,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover valid dictionary assembly, stream-backed CMaps and metrics, both descendant subtypes, malformed dictionaries, decoder requirements, and output budgets.
 - Status: parser and tests committed; local execution of the new Go tests is pending.
 
- 
+
 ## 195. Page Font resource to Type 0 runtime integration
 
 - Add `Document.PageType0Font` and cancellable `PageType0FontContext` to resolve named page Font resources, including inherited resources.
@@ -18634,7 +18637,8 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve invocation order, CTM, subtype, and nesting depth.
 - Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
 - Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
-- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).\n- Status: implementation and focused regression tests committed; runtime Go verification pending.
+- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).
+- Status: implementation and focused regression tests committed; runtime Go verification pending.
 
 
 ### 324. Harden Form matrix finiteness checks
@@ -23378,7 +23382,7 @@ No source implementation is considered integrated merely because it appears in t
 - Regression tests cover both forms, PDF defaults, signed metrics, malformed data, overlap, overflow, and entry-budget boundaries.
 - Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
 
- 
+
 ## 193. Unified Type 0 font runtime model
 
 - Introduce `CIDFontMetrics` as a single query surface for horizontal width and vertical displacement/origin, with PDF defaults when a table is absent.
@@ -23389,7 +23393,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover Identity-V mapping, ToUnicode, identity GID mapping, default metrics, and a font with no GID map.
 - Status: runtime assembly model, tests, and architecture documentation committed. PDF font dictionary parsing and stream decoding remain subsequent integration tasks.
 
- 
+
 ## 194. Type 0 PDF font dictionary assembly
 
 - Parse a fully resolved Type 0 font dictionary and validate its Type/Subtype/BaseFont fields.
@@ -23401,7 +23405,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover valid dictionary assembly, stream-backed CMaps and metrics, both descendant subtypes, malformed dictionaries, decoder requirements, and output budgets.
 - Status: parser and tests committed; local execution of the new Go tests is pending.
 
- 
+
 ## 195. Page Font resource to Type 0 runtime integration
 
 - Add `Document.PageType0Font` and cancellable `PageType0FontContext` to resolve named page Font resources, including inherited resources.
@@ -24568,7 +24572,8 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve invocation order, CTM, subtype, and nesting depth.
 - Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
 - Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
-- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).\n- Status: implementation and focused regression tests committed; runtime Go verification pending.
+- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).
+- Status: implementation and focused regression tests committed; runtime Go verification pending.
 
 
 ### 324. Harden Form matrix finiteness checks
@@ -29319,7 +29324,7 @@ No source implementation is considered integrated merely because it appears in t
 - Regression tests cover both forms, PDF defaults, signed metrics, malformed data, overlap, overflow, and entry-budget boundaries.
 - Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
 
- 
+
 ## 193. Unified Type 0 font runtime model
 
 - Introduce `CIDFontMetrics` as a single query surface for horizontal width and vertical displacement/origin, with PDF defaults when a table is absent.
@@ -29330,7 +29335,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover Identity-V mapping, ToUnicode, identity GID mapping, default metrics, and a font with no GID map.
 - Status: runtime assembly model, tests, and architecture documentation committed. PDF font dictionary parsing and stream decoding remain subsequent integration tasks.
 
- 
+
 ## 194. Type 0 PDF font dictionary assembly
 
 - Parse a fully resolved Type 0 font dictionary and validate its Type/Subtype/BaseFont fields.
@@ -29342,7 +29347,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover valid dictionary assembly, stream-backed CMaps and metrics, both descendant subtypes, malformed dictionaries, decoder requirements, and output budgets.
 - Status: parser and tests committed; local execution of the new Go tests is pending.
 
- 
+
 ## 195. Page Font resource to Type 0 runtime integration
 
 - Add `Document.PageType0Font` and cancellable `PageType0FontContext` to resolve named page Font resources, including inherited resources.
@@ -30509,7 +30514,8 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve invocation order, CTM, subtype, and nesting depth.
 - Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
 - Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
-- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).\n- Status: implementation and focused regression tests committed; runtime Go verification pending.
+- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).
+- Status: implementation and focused regression tests committed; runtime Go verification pending.
 
 
 ### 324. Harden Form matrix finiteness checks
@@ -35260,7 +35266,7 @@ No source implementation is considered integrated merely because it appears in t
 - Regression tests cover both forms, PDF defaults, signed metrics, malformed data, overlap, overflow, and entry-budget boundaries.
 - Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
 
- 
+
 ## 193. Unified Type 0 font runtime model
 
 - Introduce `CIDFontMetrics` as a single query surface for horizontal width and vertical displacement/origin, with PDF defaults when a table is absent.
@@ -35271,7 +35277,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover Identity-V mapping, ToUnicode, identity GID mapping, default metrics, and a font with no GID map.
 - Status: runtime assembly model, tests, and architecture documentation committed. PDF font dictionary parsing and stream decoding remain subsequent integration tasks.
 
- 
+
 ## 194. Type 0 PDF font dictionary assembly
 
 - Parse a fully resolved Type 0 font dictionary and validate its Type/Subtype/BaseFont fields.
@@ -35283,7 +35289,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover valid dictionary assembly, stream-backed CMaps and metrics, both descendant subtypes, malformed dictionaries, decoder requirements, and output budgets.
 - Status: parser and tests committed; local execution of the new Go tests is pending.
 
- 
+
 ## 195. Page Font resource to Type 0 runtime integration
 
 - Add `Document.PageType0Font` and cancellable `PageType0FontContext` to resolve named page Font resources, including inherited resources.
@@ -36450,7 +36456,8 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve invocation order, CTM, subtype, and nesting depth.
 - Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
 - Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
-- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).\n- Status: implementation and focused regression tests committed; runtime Go verification pending.
+- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).
+- Status: implementation and focused regression tests committed; runtime Go verification pending.
 
 
 ### 324. Harden Form matrix finiteness checks
@@ -41194,7 +41201,7 @@ No source implementation is considered integrated merely because it appears in t
 - Regression tests cover both forms, PDF defaults, signed metrics, malformed data, overlap, overflow, and entry-budget boundaries.
 - Status: implementation, tests, and architecture documentation committed; awaiting user execution of the full Go test suite.
 
- 
+
 ## 193. Unified Type 0 font runtime model
 
 - Introduce `CIDFontMetrics` as a single query surface for horizontal width and vertical displacement/origin, with PDF defaults when a table is absent.
@@ -41205,7 +41212,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover Identity-V mapping, ToUnicode, identity GID mapping, default metrics, and a font with no GID map.
 - Status: runtime assembly model, tests, and architecture documentation committed. PDF font dictionary parsing and stream decoding remain subsequent integration tasks.
 
- 
+
 ## 194. Type 0 PDF font dictionary assembly
 
 - Parse a fully resolved Type 0 font dictionary and validate its Type/Subtype/BaseFont fields.
@@ -41217,7 +41224,7 @@ No source implementation is considered integrated merely because it appears in t
 - Tests cover valid dictionary assembly, stream-backed CMaps and metrics, both descendant subtypes, malformed dictionaries, decoder requirements, and output budgets.
 - Status: parser and tests committed; local execution of the new Go tests is pending.
 
- 
+
 ## 195. Page Font resource to Type 0 runtime integration
 
 - Add `Document.PageType0Font` and cancellable `PageType0FontContext` to resolve named page Font resources, including inherited resources.
@@ -42384,7 +42391,8 @@ No source implementation is considered integrated merely because it appears in t
 - Preserve invocation order, CTM, subtype, and nesting depth.
 - Detect cyclic indirect Form references and bound recursion depth, total XObject count, and cumulative decoded Form bytes.
 - Add a regression test where a Form resolves an Image only through its own /Resources dictionary.
-- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).\n- Status: implementation and focused regression tests committed; runtime Go verification pending.
+- Added focused checks for both depth and total-object ceilings. An exhausted cumulative byte budget now stops before parsing another Form (zero remaining is not treated as the public API's default budget).
+- Status: implementation and focused regression tests committed; runtime Go verification pending.
 
 
 ### 324. Harden Form matrix finiteness checks
@@ -43468,7 +43476,8 @@ and accepted values on LZW streams.
 - Verify ParseXRefFile preserves an underlying I/O failure from the XRef section read after successful startxref discovery.
 - Verify ParseXRefChain preserves an underlying I/O failure while following a valid trailer /Prev link to an older revision.
 - Assert errors.Is identifies the original reader error through both public entry points; keep production parsing behavior unchanged.
-- Status: ParseXRefFile propagation test passed in user-provided debug.log; ParseXRefChain test exposed a second fixture with literal `\\n` escapes, now corrected. Targeted runtime verification pending.
+- Status: ParseXRefFile propagation test passed in user-provided debug.log; ParseXRefChain test exposed a second fixture with literal `\
+` escapes, now corrected. Targeted runtime verification pending.
 
 ### 533. Preserve ReaderAt errors after partial XRef reads
 
