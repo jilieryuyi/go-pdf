@@ -4,7 +4,7 @@
 - Return a controlled parent-budget error and verify both callers observe the shared failure and the in-flight entry is removed.
 - Verify the resolver-owned decoded-byte budget is returned after the failed reservation.
 - Retry the same key after the parent reservation becomes available; verify the payload is decoded, the external release callback runs exactly once, and all local budget is returned.
-- Status: deterministic regression committed directly to main; focused race verification pending the next user-provided root debug log.
+- Status: deterministic regression committed directly to main. The blocked external reservation callback is released through a `sync.Once` cleanup as well as the normal path, so failed assertions cannot strand the producer goroutine; focused race verification is pending the next user-provided root debug log.
 
 ### 610. Prevent stale canceled-producer cleanup from removing a replacement decode
 
