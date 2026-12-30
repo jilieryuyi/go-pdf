@@ -447,3 +447,61 @@ func TestDocumentCloseAllowsOwnedCloserToCallDocumentMethods(t *testing.T) {
 		t.Fatalf("ReadAt from owned closer = %v, want ErrClosed", closer.readErr)
 	}
 }
+
+type blockingPanickingCloser struct {
+	entered chan struct{}
+	release chan struct{}
+	calls int
+}
+
+func (c *blockingPanickingCloser) Close() error {
+	c.calls++
+	close(c.entered)
+	<-c.release
+	panic("blocked source close panic")
+}
+
+func TestDocumentConcurrentCloseWaitsForCloserPanic(t *testing.T) {
+	doc, err := Open(bytes.NewReader([]byte("data")), 4, OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closer := &blockingPanickingCloser{
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	doc.closer = closer
+
+	firstDone := make(chan any, 1)
+	go func() {
+		defer func() { firstDone <- recover() }()
+		_ = doc.Close()
+	}()
+	select {
+	case <-closer.entered:
+	case <-time.After(time.Second):
+		t.Fatal("first Document.Close did not enter the owned closer")
+	}
+
+	secondDone := make(chan error, 1)
+	go func() { secondDone <- doc.Close() }()
+	select {
+	case err := <-secondDone:
+		t.Fatalf("concurrent Document.Close returned before panicking closer completed: %v", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	close(closer.release)
+	if recovered := <-firstDone; recovered != "blocked source close panic" {
+		t.Fatalf("first Document.Close panic = %v, want blocked source close panic", recovered)
+	}
+	if err := <-secondDone; err != nil {
+		t.Fatalf("concurrent Document.Close after first panic = %v, want nil", err)
+	}
+	if closer.calls != 1 {
+		t.Fatalf("owned closer calls = %d, want 1", closer.calls)
+	}
+	if doc.pdfState != nil || doc.source != nil || doc.closer != nil {
+		t.Fatal("Document.Close retained parsed state, source, or closer after panic")
+	}
+}
