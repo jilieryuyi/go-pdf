@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   02196aa..1239623  main       -> origin/main
-Updating 02196aa..1239623
+   890edd0..62440c3  main       -> origin/main
+Updating 890edd0..62440c3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  10 +++-
- internal/syntax/resolver_test.go | 100 +++++++++++++++++++++++++++++++++++++--
- 2 files changed, 106 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 5 +++--
+ internal/syntax/resolver_test.go | 4 ++--
+ 2 files changed, 5 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -26,46 +26,25 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease (0.00s)
-    resolver_test.go:3706: lease state while eviction callback is blocked: releases=[1 1] active=0, want [0 1] and 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.996s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.985s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicStillReleasesAllLeases$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.054s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.053s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease$' -count=1 -timeout=30s =====
---- FAIL: TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease (0.00s)
-    resolver_test.go:3706: lease state while eviction callback is blocked: releases=[1 1] active=0, want [0 1] and 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.067s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease$' -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease (0.00s)
-    resolver_test.go:3706: lease state while eviction callback is blocked: releases=[1 1] active=0, want [0 1] and 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.452s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.552s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
---- FAIL: TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease (0.00s)
-    resolver_test.go:3706: lease state while eviction callback is blocked: releases=[1 1] active=0, want [0 1] and 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.499s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.097s
 
-===== exit 1 =====
+===== exit 0 =====
