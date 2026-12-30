@@ -702,11 +702,38 @@ func TestBudgetAcquireTaskRejectsQueueBeyondHardLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer heldRelease()
 
-	budget.taskMu.Lock()
-	budget.taskWaiters = maxQueuedTasks
-	budget.taskMu.Unlock()
+	contexts := make([]context.Context, maxQueuedTasks)
+	cancels := make([]context.CancelFunc, maxQueuedTasks)
+	results := make(chan error, maxQueuedTasks)
+	for i := range contexts {
+		contexts[i], cancels[i] = context.WithCancel(context.Background())
+		ctx := contexts[i]
+		go func() {
+			_, err := budget.AcquireTask(ctx)
+			results <- err
+		}()
+	}
+
+	deadline := time.After(10 * time.Second)
+	for {
+		budget.taskMu.Lock()
+		queued := budget.taskWaiters
+		queueLen := len(budget.taskQueue)
+		budget.taskMu.Unlock()
+		if queued == maxQueuedTasks && queueLen == maxQueuedTasks {
+			break
+		}
+		select {
+		case <-deadline:
+			for _, cancel := range cancels {
+				cancel()
+			}
+			heldRelease()
+			t.Fatalf("waiters did not fill bounded queue: count=%d len=%d want=%d", queued, queueLen, maxQueuedTasks)
+		case <-time.After(time.Millisecond):
+		}
+	}
 
 	if _, err := budget.AcquireTask(context.Background()); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("acquire beyond queued-task limit error = %v, want ErrResourceLimit", err)
@@ -719,16 +746,41 @@ func TestBudgetAcquireTaskRejectsQueueBeyondHardLimit(t *testing.T) {
 
 	budget.taskMu.Lock()
 	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue)
 	active := budget.activeTasks
 	budget.taskMu.Unlock()
-	if queued != maxQueuedTasks {
-		t.Fatalf("queued task count after rejected admission = %d, want %d", queued, maxQueuedTasks)
+	if queued != maxQueuedTasks || queueLen != maxQueuedTasks {
+		t.Fatalf("queue after rejected admission = %d/%d, want %d/%d", queued, queueLen, maxQueuedTasks, maxQueuedTasks)
 	}
 	if active != 1 {
 		t.Fatalf("active task count after rejected admission = %d, want 1", active)
 	}
-}
 
+	for _, cancel := range cancels {
+		cancel()
+	}
+	for range contexts {
+		select {
+		case err := <-results:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("queued waiter cancellation error = %v, want context.Canceled", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("queued waiter did not return after cancellation")
+		}
+	}
+	budget.taskMu.Lock()
+	queued = budget.taskWaiters
+	queueLen = len(budget.taskQueue)
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 {
+		t.Fatalf("queue after canceling all waiters = %d/%d, want 0/0", queued, queueLen)
+	}
+	heldRelease()
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after queue-cap test = %d, want 0", got)
+	}
+}
 
 func TestBudgetAcquireTaskAdmissionReleasesQueueSlot(t *testing.T) {
 	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
