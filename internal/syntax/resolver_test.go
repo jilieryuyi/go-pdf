@@ -5069,3 +5069,162 @@ func TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWai
 		t.Fatalf("local decoded budget after canceled producer retry = %d, want 0", used)
 	}
 }
+
+
+type cancelAtObjectStreamPublicationContext struct {
+	context.Context
+	mu                sync.Mutex
+	calls             int
+	publicationCheck  chan struct{}
+	allowPublication  chan struct{}
+	done              chan struct{}
+	once              sync.Once
+}
+
+func (c *cancelAtObjectStreamPublicationContext) Err() error {
+	c.mu.Lock()
+	c.calls++
+	call := c.calls
+	c.mu.Unlock()
+	if call == 4 { // acquire, budget admission, decoder entry, then publication.
+		close(c.publicationCheck)
+		<-c.allowPublication
+		c.once.Do(func() { close(c.done) })
+		return context.Canceled
+	}
+	return nil
+}
+
+func (c *cancelAtObjectStreamPublicationContext) Done() <-chan struct{} {
+	return c.done
+}
+
+func TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter(t *testing.T) {
+	ctx := &cancelAtObjectStreamPublicationContext{
+		Context:          context.Background(),
+		publicationCheck: make(chan struct{}),
+		allowPublication: make(chan struct{}),
+		done:             make(chan struct{}),
+	}
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	secondReservationBeforeFirstRelease := false
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			call := reservationCalls
+			if call == 2 && releaseCalls != 1 {
+				secondReservationBeforeFirstRelease = true
+			}
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 38}
+	stream := Stream{Data: []byte("5 0 42")}
+	type result struct {
+		data    []byte
+		release func()
+		err     error
+	}
+	producerDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+		producerDone <- result{data: data, release: release, err: acquireErr}
+	}()
+	select {
+	case <-ctx.publicationCheck:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not reach the post-decode publication check")
+	}
+
+	waiterDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		waiterDone <- result{data: data, release: release, err: acquireErr}
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[key]
+		refs := 0
+		if call != nil {
+			refs = call.refs
+		}
+		resolver.mu.Unlock()
+		if refs == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("producer/waiter references before publication = %d, want 2", refs)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	close(ctx.allowPublication)
+
+	select {
+	case got := <-producerDone:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("canceled producer error = %v, want context.Canceled", got.err)
+		}
+		if got.data != nil {
+			t.Fatalf("canceled producer returned payload %q", got.data)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not return after publication cancellation")
+	}
+
+	var waiterResult result
+	select {
+	case waiterResult = <-waiterDone:
+		if waiterResult.err != nil {
+			t.Fatalf("uncanceled waiter inherited producer cancellation: %v", waiterResult.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("uncanceled waiter did not retry after producer cancellation")
+	}
+	if string(waiterResult.data) != "5 0 42" {
+		t.Fatalf("waiter payload = %q, want %q", waiterResult.data, "5 0 42")
+	}
+	if waiterResult.release == nil {
+		t.Fatal("successful waiter returned nil release callback")
+	}
+	waiterResult.release()
+
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	gotReleases := releaseCalls
+	ordered := !secondReservationBeforeFirstRelease
+	callbackMu.Unlock()
+	if gotReservations != 2 || gotReleases != 2 {
+		t.Fatalf("external decoded reservations/releases = %d/%d, want 2/2", gotReservations, gotReleases)
+	}
+	if !ordered {
+		t.Fatal("replacement external reservation started before the canceled producer reservation was released")
+	}
+
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight calls after waiter retry = %d, want 0", remaining)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after waiter retry = %d, want 0", used)
+	}
+}
