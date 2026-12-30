@@ -3630,6 +3630,58 @@ func TestObjectResolverCloseDuringExternalReadReservationPreservesAdmittedLease(
 	}
 }
 
+func TestObjectResolverCacheReleaseCallbackCanReenterClose(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	var resolver *ObjectResolver
+	var releaseCalls int
+	var nestedCloseErr error
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{1: {Kind: XRefInUse, Offset: 0}},
+	}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			return func() {
+				releaseCalls++
+				nestedCloseErr = resolver.Close()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("resolve cacheable object: %v", err)
+	}
+	if resolver.CachedObjects() != 1 {
+		t.Fatalf("cached objects before Close = %d, want 1", resolver.CachedObjects())
+	}
+
+	closeDone := make(chan error, 1)
+	go func() { closeDone <- resolver.Close() }()
+	select {
+	case err := <-closeDone:
+		if err != nil {
+			t.Fatalf("outer Close: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Close deadlocked when its cache release callback re-entered Close")
+	}
+	if nestedCloseErr != nil {
+		t.Fatalf("reentrant Close from cache release callback: %v", nestedCloseErr)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("cache lease release calls = %d, want exactly 1", releaseCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after reentrant Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close: %v", err)
+	}
+	if releaseCalls != 1 {
+		t.Fatalf("cache lease release calls after repeated Close = %d, want 1", releaseCalls)
+	}
+}
+
 func TestObjectResolverCloseDoesNotWaitForExternalReadLeaseRelease(t *testing.T) {
 	data := []byte("source")
 	callbackEntered := make(chan struct{})
