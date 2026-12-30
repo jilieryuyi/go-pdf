@@ -1905,3 +1905,101 @@ func TestBudgetAcquireTaskConsecutiveCanceledGrantsTransferSlotFIFO(t *testing.T
 		t.Fatalf("state after consecutive canceled grants: active=%d queue capacity=%d, want 0/0", active, capacity)
 	}
 }
+
+func TestBudgetAcquireTaskFullQueueMiddleCancellationRefillsFIFO(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type result struct {
+		index   int
+		release func()
+		err     error
+	}
+	const replacementIndex = maxQueuedTasks
+	contexts := make([]context.Context, maxQueuedTasks)
+	cancels := make([]context.CancelFunc, maxQueuedTasks)
+	results := make(chan result, maxQueuedTasks+1)
+	startWaiter := func(index int, ctx context.Context) {
+		go func() {
+			release, err := budget.AcquireTask(ctx)
+			results <- result{index: index, release: release, err: err}
+		}()
+	}
+	for i := 0; i < maxQueuedTasks; i++ {
+		contexts[i], cancels[i] = context.WithCancel(context.Background())
+		startWaiter(i, contexts[i])
+	}
+	waitForQueue := func(want int) {
+		t.Helper()
+		deadline := time.After(10 * time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			queueLen := len(budget.taskQueue) - budget.taskQueueHead
+			budget.taskMu.Unlock()
+			if queued == want && queueLen == want {
+				return
+			}
+			select {
+			case <-deadline:
+				t.Fatalf("task queue state = %d/%d, want %d/%d", queued, queueLen, want, want)
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}
+	waitForQueue(maxQueuedTasks)
+
+	const canceledIndex = maxQueuedTasks / 2
+	cancels[canceledIndex]()
+	select {
+	case got := <-results:
+		if got.index != canceledIndex || !errors.Is(got.err, context.Canceled) || got.release != nil {
+			t.Fatalf("canceled waiter result = {index:%d err:%v release:%t}, want canceled waiter %d", got.index, got.err, got.release != nil, canceledIndex)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("canceled middle waiter did not leave the full queue")
+	}
+	waitForQueue(maxQueuedTasks - 1)
+
+	replacementCtx := context.Background()
+	startWaiter(replacementIndex, replacementCtx)
+	waitForQueue(maxQueuedTasks)
+
+	heldRelease()
+	for want := 0; want < maxQueuedTasks; want++ {
+		wantIndex := want
+		if want >= canceledIndex {
+			wantIndex++
+		}
+		if want == maxQueuedTasks-1 {
+			wantIndex = replacementIndex
+		}
+		select {
+		case got := <-results:
+			if got.err != nil || got.release == nil || got.index != wantIndex {
+				if got.release != nil {
+					got.release()
+				}
+				t.Fatalf("admitted waiter = {index:%d err:%v release:%t}, want index %d", got.index, got.err, got.release != nil, wantIndex)
+			}
+			got.release()
+		case <-time.After(10 * time.Second):
+			t.Fatalf("waiter %d was not admitted in FIFO order", wantIndex)
+		}
+	}
+	for _, cancel := range cancels {
+		cancel()
+	}
+	budget.taskMu.Lock()
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	capacity := cap(budget.taskQueue)
+	active := budget.activeTasks
+	budget.taskMu.Unlock()
+	if queued != 0 || queueLen != 0 || capacity != 0 || active != 0 {
+		t.Fatalf("state after full-queue refill/drain: waiters=%d len=%d cap=%d active=%d, want 0/0/0/0", queued, queueLen, capacity, active)
+	}
+}
