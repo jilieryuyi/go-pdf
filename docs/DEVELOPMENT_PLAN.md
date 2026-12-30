@@ -44596,4 +44596,12 @@ and accepted values on LZW streams.
 - Add a deterministic cancellation-after-decode regression proving the lease is released rather than transferred to the caller.
 - Verify an already-canceled context does not invoke the reservation callback.
 - Preserve the successful lease-transfer path and the exact decoded-byte budget behavior verified by tasks #721 and #722.
-- Status: early context validation and focused lease-cleanup regressions committed directly to main; local targeted, Race, and full-suite verification pending.
+- Status: verified by the user-provided root `debug.log` after commit `e71f751696e07f75289c6ae3f8743ea6f7877388`: `go test ./... -timeout=300s`, `go vet ./...`, the focused normalizer tests, their Race run, and the #722 Image XObject integration test all exited 0.
+
+
+### 725. Verify Indexed lookup filter failures release leases and preserve error codes
+
+- Add a Flate checksum-corruption regression that forces decoded output allocation before the decoder reports its checksum error; verify the reservation is released and no palette lease is transferred.
+- Add a resource-budget refusal regression proving the high-level Indexed lookup wrapper preserves the `ErrResourceLimit` classification through its error wrapping.
+- Keep the existing exact decoded-size check, filter whitelist, DecodeParms validation, and post-decode cancellation cleanup intact.
+- Status: focused filter-error lease-cleanup and resource-limit classification regressions committed directly to main; targeted, Race, and full-suite verification pending.

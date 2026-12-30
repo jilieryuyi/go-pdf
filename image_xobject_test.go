@@ -1424,6 +1424,65 @@ func TestNormalizeIndexedLookupStreamRejectsCanceledContextBeforeReserve(t *test
 }
 
 
+func TestNormalizeIndexedLookupStreamReleasesLeaseOnFlateChecksumError(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte{10, 20}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	corrupt := append([]byte(nil), encoded.Bytes()...)
+	corrupt[len(corrupt)-1] ^= 0xff
+	dictionary := syntax.Dictionary{
+		"ColorSpace": syntax.Array{
+			syntax.Name("Indexed"), syntax.Name("DeviceGray"), syntax.Number(1),
+			syntax.Stream{Dictionary: syntax.Dictionary{"Filter": syntax.Name("FlateDecode")}, Data: corrupt},
+		},
+	}
+	var used int64
+	var held func()
+	reserve := func(size int64) (func(), error) {
+		used += size
+		return func() { used -= size }, nil
+	}
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 8, reserve, &held); err == nil {
+		t.Fatal("expected Flate checksum error")
+	}
+	if used != 0 {
+		t.Fatalf("decoded-byte reservation after Flate error = %d, want 0", used)
+	}
+	if held != nil {
+		t.Fatal("palette lease transferred after Flate error")
+	}
+}
+
+func TestNormalizeIndexedLookupStreamPreservesResourceLimitClassification(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte{10, 20}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	dictionary := syntax.Dictionary{
+		"ColorSpace": syntax.Array{
+			syntax.Name("Indexed"), syntax.Name("DeviceGray"), syntax.Number(1),
+			syntax.Stream{Dictionary: syntax.Dictionary{"Filter": syntax.Name("FlateDecode")}, Data: encoded.Bytes()},
+		},
+	}
+	reserve := func(int64) (func(), error) {
+		return nil, wrapError(ErrResourceLimit, "test", "reserve", fmt.Errorf("decoded-byte budget exhausted"))
+	}
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 8, reserve, nil); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("normalize error = %v, want resource-limit classification", err)
+	}
+}
+
+
+
 func TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode(t *testing.T) {
 	palette := []byte{10, 20, 30, 40, 50, 60}
 	paletteStream := bytes.NewBuffer(nil)
