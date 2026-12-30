@@ -43803,4 +43803,5 @@ and accepted values on LZW streams.
 - Cancel the producer and pause the waiter after the shared call completes but before it retries under its own context.
 - Close the resolver while the already-admitted waiter is paused, then allow its retry to proceed.
 - Verify the admitted waiter can finish, while the closed resolver retains no cached object and no stale in-flight entry; assert exactly two source reads.
+- Register cleanup for both blocking test gates so an early assertion failure cannot strand the producer or waiter goroutine.
 - Status: deterministic Close/retry regression committed directly to main; focused, package-wide, Race, and vet verification pending user-provided debug*.log.
