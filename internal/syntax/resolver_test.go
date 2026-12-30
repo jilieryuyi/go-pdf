@@ -5304,6 +5304,7 @@ func TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry(t
 	secondCtx, secondDone := newWaiter()
 
 	deadline := time.Now().Add(time.Second)
+	var oldCall *decodedObjectStreamCall
 	for {
 		resolver.mu.Lock()
 		call := resolver.decodedObjectStreams[key]
@@ -5313,6 +5314,7 @@ func TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry(t
 		}
 		resolver.mu.Unlock()
 		if refs == 3 {
+			oldCall = call
 			break
 		}
 		if time.Now().After(deadline) {
@@ -5343,11 +5345,7 @@ func TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry(t
 	deadline = time.Now().Add(time.Second)
 	for {
 		resolver.mu.Lock()
-		call := resolver.decodedObjectStreams[key]
-		refs := 0
-		if call != nil {
-			refs = call.refs
-		}
+		refs := oldCall.refs
 		resolver.mu.Unlock()
 		if refs == 1 {
 			break
