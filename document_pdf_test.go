@@ -397,15 +397,15 @@ func TestResolvePDFValueRejectsIndirectReferenceCycle(t *testing.T) {
 
 func TestResolvePDFValueAcceptsReferenceDepthLimit(t *testing.T) {
 	var data bytes.Buffer
-	entries := make(map[uint32]syntax.XRefEntry, maxPDFValueReferenceDepth+1)
-	for number := uint32(1); number <= maxPDFValueReferenceDepth; number++ {
+	entries := make(map[uint32]syntax.XRefEntry, maxPDFValueReferenceDepth)
+	for number := uint32(1); number < maxPDFValueReferenceDepth; number++ {
 		offset := data.Len()
 		entries[number] = syntax.XRefEntry{Kind: syntax.XRefInUse, Offset: uint64(offset)}
 		fmt.Fprintf(&data, "%d 0 obj %d 0 R endobj\n", number, number+1)
 	}
 	offset := data.Len()
-	entries[maxPDFValueReferenceDepth+1] = syntax.XRefEntry{Kind: syntax.XRefInUse, Offset: uint64(offset)}
-	fmt.Fprintf(&data, "%d 0 obj /FlateDecode endobj\n", maxPDFValueReferenceDepth+1)
+	entries[maxPDFValueReferenceDepth] = syntax.XRefEntry{Kind: syntax.XRefInUse, Offset: uint64(offset)}
+	fmt.Fprintf(&data, "%d 0 obj /FlateDecode endobj\n", maxPDFValueReferenceDepth)
 
 	resolver, err := syntax.NewObjectResolver(bytes.NewReader(data.Bytes()), int64(data.Len()), syntax.XRefTable{Entries: entries}, syntax.ResolverOptions{})
 	if err != nil { t.Fatal(err) }

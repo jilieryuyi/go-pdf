@@ -44668,4 +44668,4 @@ and accepted values on LZW streams.
 
 - Add the complementary boundary case: exactly 128 references followed by a concrete PDF Name must resolve successfully.
 - Keep the existing 129-reference rejection test, proving the boundary is inclusive and off-by-one behavior is covered on both sides.
-- Status: fixed the fixture's escaped object separators so the generated PDF object stream contains actual newline bytes rather than literal backslash-n text. This corrects the parser failure recorded in the latest root `debug.log`; focused and Race verification remain pending because this session could not resolve `github.com` for a local clone.
+- Status: the latest root `debug.log` confirms the PDF objects now parse, but the accepted-boundary fixture still exceeded the limit: it constructed 128 reference-valued objects plus a terminal Name, requiring 129 resolver lookups. Corrected the fixture to use 127 reference-valued objects plus the terminal object, for exactly 128 lookups. Production depth enforcement is unchanged. Focused and Race verification remain pending.
