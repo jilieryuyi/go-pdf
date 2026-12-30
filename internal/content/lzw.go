@@ -21,7 +21,7 @@ type lzwReader struct {
 	phraseLen   int
 	phrasePos   int
 	ended       bool
-	sawClear     bool
+	sawClear    bool
 }
 
 func newLZWReader(data []byte, earlyChange int) (*lzwReader, error) {
