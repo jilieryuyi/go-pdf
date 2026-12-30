@@ -1,3 +1,10 @@
+### 765. Preserve FIFO across head-index cancellation and queue refill
+
+- Grant the first waiter to advance the queue head while later waiters remain queued.
+- Cancel a middle waiter from the live suffix, append a replacement waiter, then release the active slot through the remaining queue.
+- Assert the exact surviving FIFO order and verify queue count, logical length, backing capacity, and active task count all return to zero.
+- Status: regression committed to main; awaiting focused, Race, and all-package test logs.
+
 ### 764. Verify head-index FIFO compaction preserves admission order
 
 - Queue 256 waiters behind one held slot, then release slots one at a time while asserting exact FIFO admission.
