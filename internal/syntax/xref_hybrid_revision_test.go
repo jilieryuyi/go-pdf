@@ -78,7 +78,7 @@ func TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			data, objectOffset := hybridRevisionFixture(tt.tableOverridesObject7)
+			data, objectOffset, _ := hybridRevisionFixture(tt.tableOverridesObject7)
 			got, err := ParseXRefFile(bytes.NewReader(data), int64(len(data)), XRefFileOptions{})
 			if err != nil {
 				t.Fatalf("ParseXRefFile() error = %v", err)
