@@ -6,38 +6,32 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7199eb1..6c4359a  main       -> origin/main
-Updating 7199eb1..6c4359a
+   6b9502c..745132c  main       -> origin/main
+Updating 6b9502c..745132c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                     | 10 ++++++++-
- internal/syntax/xref_fuzz_test.go            | 32 +++++++++++++++++-----------
- internal/syntax/xref_hybrid_revision_test.go |  8 +++----
- 3 files changed, 33 insertions(+), 17 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                     | 2 +-
+ internal/syntax/xref_fuzz_test.go            | 8 ++++----
+ internal/syntax/xref_hybrid_revision_test.go | 4 ++--
+ 3 files changed, 7 insertions(+), 7 deletions(-)
 
 ===== exit 0 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\xref_hybrid_revision_test.go:81:26: assignment mismatch: 2 variables but hybridRevisionFixture returns 3 values
+
+===== exit 1 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
---- FAIL: TestParseXRefFileFuzzSeeds (0.00s)
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_supplement_across_Prev_revisions (0.00s)
-        xref_fuzz_test.go:129: merged XRef offset = 115, want 0
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_classic_table_precedence (0.00s)
-        xref_fuzz_test.go:129: merged XRef offset = 115, want 0
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	9.012s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\xref_hybrid_revision_test.go:81:26: assignment mismatch: 2 variables but hybridRevisionFixture returns 3 values
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.151s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_hybrid_revision_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
@@ -46,32 +40,24 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.151s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefFileFuzzSeeds|TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions)$' -count=1 -timeout=120s =====
---- FAIL: TestParseXRefFileFuzzSeeds (0.00s)
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_supplement_across_Prev_revisions (0.00s)
-        xref_fuzz_test.go:129: merged XRef offset = 115, want 0
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_classic_table_precedence (0.00s)
-        xref_fuzz_test.go:129: merged XRef offset = 115, want 0
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\xref_hybrid_revision_test.go:81:26: assignment mismatch: 2 variables but hybridRevisionFixture returns 3 values
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.195s
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\xref_hybrid_revision_test.go:81:26: assignment mismatch: 2 variables but hybridRevisionFixture returns 3 values
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefFile$' -fuzztime=30s -timeout=120s =====
-fuzz: elapsed: 1s, gathering baseline coverage: 0/359 completed
-fuzz: elapsed: 1s, gathering baseline coverage: 359/359 completed, now fuzzing with 52 workers
-fuzz: elapsed: 4s, execs: 1093866 (364572/sec), new interesting: 0 (total: 359)
-fuzz: elapsed: 7s, execs: 2670695 (525642/sec), new interesting: 2 (total: 361)
-fuzz: elapsed: 10s, execs: 4282219 (537068/sec), new interesting: 3 (total: 362)
-fuzz: elapsed: 13s, execs: 5854892 (524244/sec), new interesting: 6 (total: 365)
-fuzz: elapsed: 16s, execs: 7464986 (536802/sec), new interesting: 6 (total: 365)
-fuzz: elapsed: 19s, execs: 9076798 (537290/sec), new interesting: 8 (total: 367)
-fuzz: elapsed: 22s, execs: 10620072 (514262/sec), new interesting: 11 (total: 370)
-fuzz: elapsed: 25s, execs: 12124826 (501634/sec), new interesting: 13 (total: 372)
-fuzz: elapsed: 28s, execs: 13321511 (398174/sec), new interesting: 14 (total: 373)
-fuzz: elapsed: 31s, execs: 14388974 (356470/sec), new interesting: 14 (total: 373)
-fuzz: elapsed: 32s, execs: 14388974 (0/sec), new interesting: 14 (total: 373)
-PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	40.517s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\xref_hybrid_revision_test.go:81:26: assignment mismatch: 2 variables but hybridRevisionFixture returns 3 values
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 
-===== exit 0 =====
+===== exit 1 =====
