@@ -6,21 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ff66349..fb2c896  main       -> origin/main
-Updating ff66349..fb2c896
+   9d77961..6a6d1bd  main       -> origin/main
+Updating 9d77961..6a6d1bd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 ++++-
- internal/syntax/resolver_test.go | 91 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 100 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.769s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+ docs/DEVELOPMENT_PLAN.md         | 15 ++++++++++----
+ internal/syntax/resolver_test.go | 45 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 56 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -29,20 +20,25 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.769s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.431s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.747s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.681s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.424s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCancellationDuringCacheReservationReleasesLease$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.109s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.102s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReleasesCacheLeaseReturnedWithReservationError$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.060s
 
 ===== exit 0 =====
