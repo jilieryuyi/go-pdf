@@ -44636,4 +44636,12 @@ and accepted values on LZW streams.
 - Reject an empty /DecodeParms array when /Filter contains one or more entries; the previous helper treated every zero-length parameter array as if /DecodeParms were absent.
 - Reject non-null /DecodeParms when /Filter is absent, while continuing to accept an absent value or explicit null.
 - Add focused regressions for the empty-array bypass and parameters without a filter.
-- Status: production validation and regression tests committed directly to main; focused and Race verification pending.
+- Status: production validation committed; focused and Race verification remain pending until recorded in the user-provided root debug logs.
+
+
+### 730. Resolve indirect references inside Filter and DecodeParms arrays
+
+- Resolve indirect references used as individual /Filter array entries; PDF object references may occur at array element positions, not only at the top-level dictionary value.
+- Route /DecodeParms array entries through the shared reference resolver and return a clear error rather than dereferencing a nil resolver.
+- Add regression coverage using actual indirect objects for both array element types and for a missing resolver.
+- Status: implementation and tests committed directly to main; focused and Race verification pending.

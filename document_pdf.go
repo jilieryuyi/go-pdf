@@ -354,6 +354,9 @@ func resolvePDFValue(objects *syntax.ObjectResolver, value syntax.Object) (synta
 	if !ok {
 		return value, nil
 	}
+	if objects == nil {
+		return nil, fmt.Errorf("cannot resolve indirect reference %d %d without an object resolver", ref.ObjectNumber, ref.Generation)
+	}
 	resolved, err := objects.Resolve(ref)
 	if err != nil {
 		return nil, err
@@ -717,16 +720,15 @@ func contentFilters(objects *syntax.ObjectResolver, filterValue, paramsValue syn
 	}
 	filters := make([]content.Filter, 0, len(names))
 	for index, rawName := range names {
-		name, ok := rawName.(syntax.Name)
-		if !ok { return nil, fmt.Errorf("Filter[%d] must be a Name", index) }
+		resolvedName, err := resolvePDFValue(objects, rawName)
+		if err != nil { return nil, fmt.Errorf("resolve Filter[%d]: %w", index, err) }
+		name, ok := resolvedName.(syntax.Name)
+		if !ok { return nil, fmt.Errorf("Filter[%d] must resolve to a Name", index) }
 		filter := content.Filter{Name: string(name)}
 		if len(params) != 0 && index < len(params) {
 			paramObject := params[index]
-			if ref, ok := paramObject.(syntax.Reference); ok {
-				resolvedParam, err := objects.Resolve(ref)
-				if err != nil { return nil, err }
-				paramObject = resolvedParam.Value
-			}
+			paramObject, err = resolvePDFValue(objects, paramObject)
+			if err != nil { return nil, fmt.Errorf("resolve DecodeParms[%d]: %w", index, err) }
 			if _, ok := paramObject.(syntax.Null); !ok && paramObject != nil {
 				dict, ok := paramObject.(syntax.Dictionary)
 				if !ok { return nil, fmt.Errorf("DecodeParms[%d] must be a dictionary or null", index) }

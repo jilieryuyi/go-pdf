@@ -323,6 +323,37 @@ func TestContentFiltersRejectsDecodeParmsWithoutFilter(t *testing.T) {
 }
 
 
+func TestContentFiltersResolvesIndirectFilterAndDecodeParmsEntries(t *testing.T) {
+	data := []byte("7 0 obj /FlateDecode endobj\n8 0 obj << /Predictor 1 >> endobj\n")
+	offset7 := bytes.Index(data, []byte("7 0 obj"))
+	offset8 := bytes.Index(data, []byte("8 0 obj"))
+	resolver, err := syntax.NewObjectResolver(bytes.NewReader(data), int64(len(data)), syntax.XRefTable{
+		Entries: map[uint32]syntax.XRefEntry{
+			7: {Kind: syntax.XRefInUse, Offset: uint64(offset7)},
+			8: {Kind: syntax.XRefInUse, Offset: uint64(offset8)},
+		},
+	}, syntax.ResolverOptions{})
+	if err != nil { t.Fatal(err) }
+	defer resolver.Close()
+
+	filters, err := contentFilters(resolver,
+		syntax.Array{syntax.Reference{ObjectNumber: 7}},
+		syntax.Array{syntax.Reference{ObjectNumber: 8}},
+	)
+	if err != nil { t.Fatal(err) }
+	if len(filters) != 1 || filters[0].Name != "FlateDecode" || filters[0].Predictor != 1 {
+		t.Fatalf("resolved filters = %#v, want FlateDecode with Predictor 1", filters)
+	}
+}
+
+func TestResolvePDFValueRejectsReferenceWithoutResolver(t *testing.T) {
+	_, err := resolvePDFValue(nil, syntax.Reference{ObjectNumber: 7})
+	if err == nil {
+		t.Fatal("expected missing object resolver to return an error")
+	}
+}
+
+
 func TestOpenPDFUsesCompatibleDecodedObjectStreamBudgets(t *testing.T) {
 	data := minimalPDFForOpenTest()
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
