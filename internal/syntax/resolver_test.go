@@ -3560,6 +3560,137 @@ func TestObjectResolverReadLeaseReleaseCallbackCanReenterResolver(t *testing.T) 
 	}
 }
 
+
+func TestObjectResolverCanceledResolveDuringReaderAtDoesNotCacheAndRetries(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	readerStarted := make(chan struct{}, 1)
+	allowReaderReturn := make(chan struct{})
+	var readMu sync.Mutex
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readMu.Lock()
+		readCalls++
+		call := readCalls
+		readMu.Unlock()
+		if call == 1 {
+			readerStarted <- struct{}{}
+			<-allowReaderReturn
+		}
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+
+	var reservationMu sync.Mutex
+	reserveCalls, releaseCalls := 0, 0
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes:       64,
+		MaxObjectBytes:         64,
+		MaxConcurrentReadBytes: 64,
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			reservationMu.Lock()
+			reserveCalls++
+			reservationMu.Unlock()
+			return func() {
+				reservationMu.Lock()
+				releaseCalls++
+				reservationMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	resolveDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
+		resolveDone <- resolveErr
+	}()
+	select {
+	case <-readerStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("source read did not enter ReaderAt")
+	}
+
+	cancel()
+	select {
+	case resolveErr := <-resolveDone:
+		t.Fatalf("canceled resolve returned while ReaderAt was blocked: %v", resolveErr)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	resolver.readBudget.mu.Lock()
+	usedBytes := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if usedBytes != 64 || len(resolver.readSlots) != 1 {
+		t.Fatalf("read reservations while ReaderAt is blocked = (%d bytes, %d slots), want (64, 1)", usedBytes, len(resolver.readSlots))
+	}
+	reservationMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	reservationMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 0 {
+		t.Fatalf("external reservations while ReaderAt is blocked = %d/%d, want 1/0", gotReserveCalls, gotReleaseCalls)
+	}
+
+	close(allowReaderReturn)
+	select {
+	case err := <-resolveDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("canceled resolve error = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled resolve did not finish after ReaderAt returned")
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("canceled object was cached: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	resolver.mu.Lock()
+	inflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 0 {
+		t.Fatalf("in-flight resolutions after cancellation = %d, want 0", inflight)
+	}
+	resolver.readBudget.mu.Lock()
+	usedBytes = resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if usedBytes != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("read reservations after canceled resolve = (%d bytes, %d slots), want (0, 0)", usedBytes, len(resolver.readSlots))
+	}
+	reservationMu.Lock()
+	gotReserveCalls, gotReleaseCalls = reserveCalls, releaseCalls
+	reservationMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("external reservations after canceled resolve = %d/%d, want 1/1", gotReserveCalls, gotReleaseCalls)
+	}
+
+	object, err := resolver.ResolveContext(context.Background(), Reference{ObjectNumber: 7})
+	if err != nil {
+		t.Fatalf("retry after canceled in-flight read: %v", err)
+	}
+	if object.Value != (Null{}) {
+		t.Fatalf("retried object value = %#v, want null", object.Value)
+	}
+	readMu.Lock()
+	gotReadCalls := readCalls
+	readMu.Unlock()
+	if gotReadCalls != 2 {
+		t.Fatalf("ReaderAt calls after retry = %d, want 2", gotReadCalls)
+	}
+	reservationMu.Lock()
+	gotReserveCalls, gotReleaseCalls = reserveCalls, releaseCalls
+	reservationMu.Unlock()
+	if gotReserveCalls != 2 || gotReleaseCalls != 2 {
+		t.Fatalf("external reservations after retry = %d/%d, want 2/2", gotReserveCalls, gotReleaseCalls)
+	}
+	if resolver.CachedObjects() != 1 {
+		t.Fatalf("cached objects after successful retry = %d, want 1", resolver.CachedObjects())
+	}
+}
+
 func TestObjectResolverConcurrentReaderAtCallsCloseResolver(t *testing.T) {
 	data := []byte("1 0 obj (first) endobj\n2 0 obj (second) endobj")
 	offset1 := strings.Index(string(data), "1 0 obj")
