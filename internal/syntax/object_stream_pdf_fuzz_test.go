@@ -119,7 +119,6 @@ func parseObjectStreamPDFObjectFixture(data, nToken, firstToken []byte, maxPaylo
 	})
 }
 
-
 // FuzzParseObjectStreamPDFStream exercises the complete raw PDF stream path,
 // including /Filter and /DecodeParms parsing before bounded decompression.
 func FuzzParseObjectStreamPDFStream(f *testing.F) {
