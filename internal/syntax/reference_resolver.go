@@ -150,7 +150,14 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		if err := state.reserveCopy(int64(len(value.Data)), r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy stream data: %w", err)
 		}
-		return Stream{Dictionary: dictionary.(Dictionary), Data: append([]byte(nil), value.Data...), DataOffset: value.DataOffset}, nil
+		return Stream{
+			Dictionary:          dictionary.(Dictionary),
+			Data:                append([]byte(nil), value.Data...),
+			DataOffset:          value.DataOffset,
+			IntegerTokens:       cloneTokenMap(value.IntegerTokens),
+			ArrayIntegerTokens:  cloneTokenSliceMap(value.ArrayIntegerTokens),
+			NestedIntegerTokens: cloneTokenMap(value.NestedIntegerTokens),
+		}, nil
 	case Name:
 		if err := state.reserveCopy(int64(len(value)), r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy name bytes: %w", err)
@@ -176,4 +183,38 @@ func (state *referenceWalkState) reserveCopy(size, limit int64) error {
 	}
 	state.copiedBytes += size
 	return nil
+}
+
+
+// cloneToken detaches lexical token bytes from the source PDF buffer.
+func cloneToken(token Token) Token {
+	token.Raw = append([]byte(nil), token.Raw...)
+	token.Bytes = append([]byte(nil), token.Bytes...)
+	return token
+}
+
+func cloneTokenMap(source map[string]Token) map[string]Token {
+	if source == nil {
+		return nil
+	}
+	cloned := make(map[string]Token, len(source))
+	for key, token := range source {
+		cloned[key] = cloneToken(token)
+	}
+	return cloned
+}
+
+func cloneTokenSliceMap(source map[string][]Token) map[string][]Token {
+	if source == nil {
+		return nil
+	}
+	cloned := make(map[string][]Token, len(source))
+	for key, tokens := range source {
+		copied := make([]Token, len(tokens))
+		for i, token := range tokens {
+			copied[i] = cloneToken(token)
+		}
+		cloned[key] = copied
+	}
+	return cloned
 }

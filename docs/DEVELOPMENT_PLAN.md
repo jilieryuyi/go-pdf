@@ -43128,4 +43128,12 @@ and accepted values on LZW streams.
 - Check cancellation before header processing, between bounded header-member iterations, and immediately before parsing the selected compressed object.
 - Preserve the existing context-free helper as a background-context wrapper for standalone callers.
 - Add a regression proving an already-canceled context is returned without parsing the compressed member.
+- Status: implementation and regression committed directly to main; the user-provided full internal/syntax package run passed after the change.
+
+
+### 552. Preserve lexical integer metadata when expanding stream objects
+
+- Deep-copy the top-level, array-element, and nested-dictionary integer-token metadata when ReferenceResolver returns an independent Stream copy.
+- Preserve the original token spelling and detach token byte slices from the ObjectResolver cache, just as stream data is detached.
+- Add a regression using a Predictor decimal that rounds to 1 as float64, proving the copied stream retains the exact-integer rejection and all token metadata maps are independently owned.
 - Status: implementation and targeted regression committed directly to main; user-provided debug.log verification pending.

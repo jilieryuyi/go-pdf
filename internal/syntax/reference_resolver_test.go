@@ -243,3 +243,51 @@ func TestReferenceResolverRejectsNilResolverAndNilObject(t *testing.T) {
 	}
 	_ = fmt.Sprint(objects)
 }
+
+func TestReferenceResolverPreservesStreamIntegerTokenMetadata(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj << /Length 3 /Values [1 2] /Filter /FlateDecode /DecodeParms << /Predictor 1.00000000000000001 >> >> stream\nabc\nendstream endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := resolver.ResolveObject(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, ok := got.(Stream)
+	if !ok {
+		t.Fatalf("resolved object has type %T, want syntax.Stream", got)
+	}
+	if stream.IntegerTokens == nil || stream.ArrayIntegerTokens == nil || stream.NestedIntegerTokens == nil {
+		t.Fatalf("resolved stream lost lexical metadata: integer=%v array=%v nested=%v", stream.IntegerTokens, stream.ArrayIntegerTokens, stream.NestedIntegerTokens)
+	}
+	if _, err := decodeObjectStreamDataContext(context.Background(), stream, 1024); err == nil || !strings.Contains(err.Error(), "Predictor must be the exact integer 1") {
+		t.Fatalf("decode copied stream error = %v, want exact Predictor integer rejection", err)
+	}
+
+	cached, err := objects.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cachedStream := cached.Value.(Stream)
+	copiedPredictor := stream.NestedIntegerTokens["DecodeParms.Predictor"]
+	copiedPredictor.Raw[0] = '9'
+	stream.NestedIntegerTokens["DecodeParms.Predictor"] = copiedPredictor
+	copiedLength := stream.IntegerTokens["Length"]
+	copiedLength.Raw[0] = '9'
+	stream.IntegerTokens["Length"] = copiedLength
+	copiedValues := stream.ArrayIntegerTokens["Values"]
+	copiedValues[0].Raw[0] = '9'
+	stream.ArrayIntegerTokens["Values"] = copiedValues
+
+	if string(cachedStream.NestedIntegerTokens["DecodeParms.Predictor"].Raw) != "1.00000000000000001" {
+		t.Fatal("mutating copied nested token changed cached stream metadata")
+	}
+	if string(cachedStream.IntegerTokens["Length"].Raw) != "3" {
+		t.Fatal("mutating copied top-level token changed cached stream metadata")
+	}
+	if string(cachedStream.ArrayIntegerTokens["Values"][0].Raw) != "1" {
+		t.Fatal("mutating copied array token changed cached stream metadata")
+	}
+}
