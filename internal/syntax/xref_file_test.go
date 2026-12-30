@@ -1683,3 +1683,49 @@ func TestParseHybridXRefAcceptsClassicTableSelfEntry(t *testing.T) {
 		t.Fatalf("supplemental compressed entry = %#v; want object-stream 1", entry)
 	}
 }
+
+
+func TestParseHybridXRefRejectsMismatchedSupplementSelfEntry(t *testing.T) {
+	tests := []struct {
+		name       string
+		entryType  byte
+		offsetDelta int
+		generation uint16
+	}{
+		{name: "wrong offset", entryType: 1, offsetDelta: 1},
+		{name: "wrong generation", entryType: 1, generation: 1},
+		{name: "free entry", entryType: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			classic := "xref\\n0 1\\n0000000000 65535 f\\n"
+			placeholder := "trailer << /Size 4 /XRefStm 0000000000 >>\\n"
+			supplementOffset := len(classic) + len(placeholder)
+			trailer := fmt.Sprintf("trailer << /Size 4 /XRefStm %010d >>\\n", supplementOffset)
+			data := append([]byte(classic), []byte(trailer)...)
+
+			var records []byte
+			if tt.entryType == 1 {
+				entryOffset := supplementOffset + tt.offsetDelta
+				records = []byte{
+					1,
+					byte(entryOffset >> 24), byte(entryOffset >> 16),
+					byte(entryOffset >> 8), byte(entryOffset),
+					byte(tt.generation >> 8), byte(tt.generation),
+				}
+			} else {
+				records = []byte{0, 0, 0, 0, 0, 0, 0}
+			}
+			stream := fmt.Sprintf("3 0 obj\\n<< /Type /XRef /Size 4 /Index [3 1] /W [1 4 2] /Length %d >>\\nstream\\n", len(records))
+			data = append(data, []byte(stream)...)
+			data = append(data, records...)
+			data = append(data, []byte("\\nendstream\\nendobj\\n")...)
+
+			_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+			if err == nil || !strings.Contains(err.Error(), "has no matching in-use cross-reference entry") {
+				t.Fatalf("mismatched hybrid XRef stream self-entry error = %v", err)
+			}
+		})
+	}
+}
