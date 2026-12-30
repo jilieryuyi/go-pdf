@@ -136,12 +136,25 @@ func FuzzParseObjectStreamPDFStream(f *testing.F) {
 	f.Add(compressed, uint8(9))
 	f.Add(plain, uint8(10))
 	f.Add(compressed, uint8(11))
+	exactBudget := append([]byte("5 0 null"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 null"))...)
+	overBudget := append(append([]byte(nil), exactBudget...), ' ')
+	exactCompressed := compressObjectStreamFuzzSeed(f, exactBudget)
+	overCompressed := compressObjectStreamFuzzSeed(f, overBudget)
+	corruptChecksum := append([]byte(nil), compressed...)
+	corruptChecksum[len(corruptChecksum)-1] ^= 0xff
+	truncated := append([]byte(nil), compressed[:len(compressed)-2]...)
+	withTrailing := append(append([]byte(nil), compressed...), []byte("TAIL")...)
+	f.Add(exactCompressed, uint8(12))
+	f.Add(overCompressed, uint8(13))
+	f.Add(corruptChecksum, uint8(14))
+	f.Add(truncated, uint8(15))
+	f.Add(withTrailing, uint8(16))
 
 	f.Fuzz(func(t *testing.T, encoded []byte, mode uint8) {
 		if len(encoded) > 64<<10 {
 			t.Skip()
 		}
-		_, _ = parseObjectStreamPDFStreamFixture(encoded, mode%12, 64<<10)
+		_, _ = parseObjectStreamPDFStreamFixture(encoded, mode%17, 64<<10)
 	})
 }
 
@@ -167,6 +180,11 @@ func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
 		{name: "fractional Predictor rounded to one", encoded: compressed, mode: 9, wantError: "must be the exact integer 1"},
 		{name: "DecodeParms without Filter", encoded: plain, mode: 10, wantError: "requires a /Filter"},
 		{name: "multi-entry DecodeParms array", encoded: compressed, mode: 11, wantError: "array must contain one entry"},
+		{name: "decoded output exactly at budget", encoded: compressObjectStreamFuzzSeed(t, append([]byte("5 0 null"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 null"))...)), mode: 12},
+		{name: "decoded output exceeds budget", encoded: compressObjectStreamFuzzSeed(t, append(append([]byte("5 0 null"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 null"))...), ' ')), mode: 13, wantError: "resource limit"},
+		{name: "corrupt Flate checksum", encoded: corruptObjectStreamFuzzChecksum(t, compressed), mode: 14, wantError: "decode object stream"},
+		{name: "truncated Flate stream", encoded: compressed[:len(compressed)-2], mode: 15, wantError: "decode object stream"},
+		{name: "trailing bytes after Flate stream", encoded: append(append([]byte(nil), compressed...), []byte("TAIL")...), mode: 16, wantError: "trailing bytes after FlateDecode"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -185,6 +203,16 @@ func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
 			}
 		})
 	}
+}
+
+func corruptObjectStreamFuzzChecksum(tb testing.TB, encoded []byte) []byte {
+	tb.Helper()
+	if len(encoded) < 4 {
+		tb.Fatal("zlib seed is too short to contain a checksum")
+	}
+	corrupt := append([]byte(nil), encoded...)
+	corrupt[len(corrupt)-1] ^= 0xff
+	return corrupt
 }
 
 func compressObjectStreamFuzzSeed(tb testing.TB, data []byte) []byte {
@@ -228,6 +256,8 @@ func parseObjectStreamPDFStreamFixture(encoded []byte, mode uint8, maxBytes int6
 		dictionary = append(dictionary, []byte(" /DecodeParms null")...)
 	case 11:
 		dictionary = append(dictionary, []byte(" /Filter /FlateDecode /DecodeParms [null null]")...)
+	case 12, 13, 14, 15, 16:
+		dictionary = append(dictionary, []byte(" /Filter /FlateDecode")...)
 	}
 	src := make([]byte, 0, len(encoded)+len(dictionary)+80)
 	src = append(src, []byte("1 0 obj << ")...)
