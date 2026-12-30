@@ -6,48 +6,47 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   00344af9..ff484c27  main       -> origin/main
-Updating 00344af9..ff484c27
+   37f30ea2..df37ca11  main       -> origin/main
+Updating 37f30ea2..df37ca11
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++++-
- internal/syntax/resolver_test.go | 46 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 53 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  2 +-
+ internal/syntax/resolver_test.go | 22 +++++++++++++++-------
+ 2 files changed, 16 insertions(+), 8 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	13.060s
-ok  	github.com/jilieryuyi/go-pdf/display	2.835s
-ok  	github.com/jilieryuyi/go-pdf/geometry	5.192s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	2.824s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	5.250s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	5.269s
---- FAIL: TestSourceReadBudgetMaxInt64WaitersPreserveFIFO (1.00s)
-    resolver_test.go:9937: queued budget waiters = 0, want 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	4.952s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	6.466s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.802s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetMaxInt64WaitersPreserveFIFO$' -count=1 -timeout=60s =====
---- FAIL: TestSourceReadBudgetMaxInt64WaitersPreserveFIFO (1.00s)
-    resolver_test.go:9937: queued budget waiters = 0, want 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.052s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.050s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetMaxInt64WaitersPreserveFIFO$' -count=1 -timeout=120s =====
---- FAIL: TestSourceReadBudgetMaxInt64WaitersPreserveFIFO (1.00s)
-    resolver_test.go:9937: queued budget waiters = 0, want 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.503s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.352s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	6.502s
+ok  	github.com/jilieryuyi/go-pdf/display	0.070s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.043s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.055s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.681s
+
+===== exit 0 =====
