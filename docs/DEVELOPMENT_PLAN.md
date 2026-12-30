@@ -43778,4 +43778,11 @@ and accepted values on LZW streams.
 - When a producer's own context is canceled, do not deliver that cancellation as the result of a waiter whose context remains active; let the waiter retry resolution under its own context.
 - Preserve waiter cancellation precedence, Close admission semantics, cache publication rules, and cleanup of the canceled producer's in-flight entry.
 - Add a deterministic regression with a blocked first ReaderAt, a confirmed in-flight waiter, producer cancellation, and successful waiter retry; assert exactly two source reads, one cached object, and no stale in-flight entry.
-- Status: production change and regression committed directly to main; local focused test, Race test, and go vet verification pending.
+- Status: focused regression passed (3.489s), focused Race test passed (7.597s), and `go vet ./internal/syntax` passed in the user-provided log. The full package test exposed a compatibility regression: retrying a waiter after cancellation during the external cache-reservation callback invoked that callback twice. The follow-up fix limits waiter retry to producer cancellation before cache reservation begins; full package and Race revalidation are pending.
+
+### 588. Preserve shared-call cancellation once cache reservation has begun
+
+- The full syntax-package test run exposed a regression in task 587: an active waiter retried after its producer was canceled while the external cached-byte reservation callback was blocked.
+- That retry re-entered the callback and violated the existing single in-flight reservation lifecycle (the regression test's one-shot channel panicked on the second invocation).
+- Distinguish cancellation during object acquisition from cancellation after cache reservation starts. Only the former is eligible for active-waiter retry; the latter preserves the established shared-call cancellation result and releases any acquired cache lease exactly once.
+- Status: follow-up production fix committed directly to main; focused, package-wide, Race, and vet revalidation pending user-provided debug*.log.
