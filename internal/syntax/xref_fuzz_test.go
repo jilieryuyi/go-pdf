@@ -3,6 +3,7 @@ package syntax
 import (
 	"bytes"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -27,6 +28,7 @@ type xrefFileFuzzSeed struct {
 	wantEntryGeneration uint16
 	wantEntryOffset     uint64
 	wantTableOffset     int
+	wantErrorContains   string
 }
 
 // xrefFileFuzzSeeds is shared by the fuzz target and a deterministic test.
@@ -85,8 +87,11 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 		{name: "hybrid supplement", data: hybrid, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefInUse, wantEntryOffset: uint64(supplementOffset)},
 		{name: "hybrid supplement across Prev revisions", data: hybridRevision, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefInUse, wantEntryOffset: uint64(hybridObjectOffset), wantTableOffset: hybridRevisionXRefOffset},
 		{name: "hybrid classic table precedence", data: hybridTableOverride, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefFree, wantEntryGeneration: 1, wantTableOffset: hybridTableXRefOffset},
-		{name: "missing xref section", data: []byte("startxref\n0\n%%EOF")},
-		{name: "self-referential Prev", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF")},
+		{name: "missing xref section", data: []byte("startxref\n0\n%%EOF"), wantErrorContains: "startxref not found"},
+		{name: "self-referential Prev", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "xref /Prev cycle"},
+		{name: "forward Prev offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 1 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "must be earlier than current xref offset"},
+		{name: "self-referential XRefStm", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm 0 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "hybrid /XRefStm points to its own xref table"},
+		{name: "out-of-file XRefStm offset", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /XRefStm 999999 >>\nstartxref\n0\n%%EOF"), wantErrorContains: "outside file size"},
 	}
 }
 
@@ -122,6 +127,9 @@ func TestParseXRefFileFuzzSeeds(t *testing.T) {
 			} else {
 				if err == nil {
 					t.Fatal("ParseXRefFile() succeeded, want malformed seed rejection")
+				}
+				if seed.wantErrorContains != "" && !strings.Contains(err.Error(), seed.wantErrorContains) {
+					t.Fatalf("ParseXRefFile() error = %v, want it to contain %q", err, seed.wantErrorContains)
 				}
 				return
 			}
