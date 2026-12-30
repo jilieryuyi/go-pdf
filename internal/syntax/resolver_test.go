@@ -21,6 +21,14 @@ type panicReaderAt struct {
 	value any
 }
 
+type invalidReadCountReaderAt struct {
+	n int
+}
+
+func (r invalidReadCountReaderAt) ReadAt([]byte, int64) (int, error) {
+	return r.n, nil
+}
+
 func (r panicReaderAt) ReadAt([]byte, int64) (int, error) {
 	panic(r.value)
 }
@@ -2607,6 +2615,65 @@ func TestObjectResolverPartialReaderAtErrorRetainsReadLeaseUntilRelease(t *testi
 	}
 	if reserveCalls != 1 || releaseCalls != 1 {
 		t.Fatalf("external reservations after release = %d/%d, want 1/1", reserveCalls, releaseCalls)
+	}
+}
+
+func TestObjectResolverRejectsInvalidReaderAtByteCount(t *testing.T) {
+	tests := []struct {
+		name string
+		n    int
+	}{
+		{name: "negative count", n: -1},
+		{name: "count exceeds buffer", n: 33},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			reserveCalls, releaseCalls := 0, 0
+			resolver, err := NewObjectResolver(invalidReadCountReaderAt{n: tc.n}, 32, XRefTable{}, ResolverOptions{
+				InitialReadBytes:       32,
+				MaxConcurrentReadBytes: 32,
+				MaxConcurrentReads:     1,
+				ReserveReadBytes: func(int64) (func(), error) {
+					reserveCalls++
+					return func() { releaseCalls++ }, nil
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			data, n, readErr, release := resolver.readAtWindowContext(context.Background(), 32, 0, true)
+			if readErr == nil || !strings.Contains(readErr.Error(), "ReaderAt returned invalid byte count") {
+				t.Fatalf("invalid ReaderAt count error = %v, want explicit byte-count error", readErr)
+			}
+			if data != nil || n != 0 {
+				t.Fatalf("invalid ReaderAt result = (%d, %v), want (0, nil)", n, data)
+			}
+			if release == nil {
+				t.Fatal("invalid ReaderAt result returned a nil release callback")
+			}
+			resolver.readBudget.mu.Lock()
+			used := resolver.readBudget.used
+			resolver.readBudget.mu.Unlock()
+			if used != 32 || len(resolver.readSlots) != 1 {
+				t.Fatalf("reservations before release = (%d bytes, %d slots), want (32, 1)", used, len(resolver.readSlots))
+			}
+			if reserveCalls != 1 || releaseCalls != 0 {
+				t.Fatalf("external reservations before release = %d/%d, want 1/0", reserveCalls, releaseCalls)
+			}
+
+			release()
+			release()
+			resolver.readBudget.mu.Lock()
+			used = resolver.readBudget.used
+			resolver.readBudget.mu.Unlock()
+			if used != 0 || len(resolver.readSlots) != 0 {
+				t.Fatalf("reservations after release = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+			}
+			if reserveCalls != 1 || releaseCalls != 1 {
+				t.Fatalf("external reservations after release = %d/%d, want 1/1", reserveCalls, releaseCalls)
+			}
+		})
 	}
 }
 
