@@ -1,3 +1,10 @@
+### 601. Allow decoded object-stream release callbacks to reacquire the same key
+
+- Release the final decoded object-stream lease while the external reservation callback synchronously reacquires the same object-stream key.
+- Verify the callback can complete without deadlocking the aggregate decoded-byte budget, the replacement lease remains independently releasable, and the key and budget are cleared after its final release.
+- Verify both external reservations are released exactly once.
+- Status: regression test committed directly to main; focused race verification pending.
+
 ### 600. Allow decoded object-stream release callbacks to close the resolver
 
 - Acquire a decoded object-stream lease with a parent release callback that synchronously calls `ObjectResolver.Close`.
