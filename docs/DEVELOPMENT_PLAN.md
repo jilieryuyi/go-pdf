@@ -4,7 +4,8 @@
 - Preflight supplemental `/Index` ranges against the classic entry set before decoding, so duplicate object numbers do not consume the unique-entry budget twice and genuinely new entries still fail before stream decoding when over budget.
 - Count every parsed classic and supplemental record separately for `MaxTotalRevisionEntries`, including records whose object numbers are overridden or duplicated.
 - Normalize an early section-parser resource-limit rejection caused by the remaining cumulative revision budget to the cumulative-budget diagnostic.
-- Status: implementation committed directly to `main`; execution, Race, formatting, and vet verification pending the next user-provided `debug*.log`.
+- Add a regression proving a hybrid duplicate consumes one unique slot but two cumulative parse-work entries.
+- Status: implementation and regression committed directly to `main`; execution, Race, formatting, and vet verification pending the next user-provided `debug*.log`.
 
 ### 633. Verify exact hybrid XRef section-budget boundary
 
