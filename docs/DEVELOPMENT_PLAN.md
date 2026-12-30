@@ -1,3 +1,11 @@
+### 599. Return local read capacity before reentrant external release callbacks
+
+- Configure a single concurrent source-read slot and resolve one object.
+- From its external read-lease release callback, synchronously resolve a second object.
+- Verify the nested resolve completes without deadlock, both external leases release exactly once, and both objects are cached.
+- Fix the release ordering so resolver-owned byte budget and read slot are returned before invoking the external callback.
+- Status: regression test and production fix committed directly to main; focused race verification pending.
+
 ### 598. Close during multiple concurrent source ReaderAt calls
 
 - Admit two independent object resolves and hold both inside their external ReaderAt calls.
@@ -15,7 +23,7 @@
 
 - Resolve an indirect object while the external source-read release callback calls `Close`.
 - Verify the callback can close the resolver without deadlock, the in-flight resolve completes, the callback runs once, and no cache entry is republished after closure.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: verified by the user-provided root `debug.log`: `TestObjectResolverReadLeaseReleaseCallbackCanCloseResolver` passed with `-race` (2.823s); the syntax package tests also passed (0.246s).
 
 ### 595. Allow source-read release callbacks to re-enter the resolver
 
