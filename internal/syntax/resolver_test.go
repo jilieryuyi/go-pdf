@@ -7504,7 +7504,7 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 			t.Fatal("final producer returned nil decoded lease release")
 		}
 		got.release()
-	case <-time.After(2 * 5*time.Second):
+	case <-time.After(5*time.Second):
 		t.Fatalf("final producer did not finish after %d cancellations", retries)
 	}
 
