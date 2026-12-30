@@ -5,6 +5,13 @@
 - Use the benchmark as a baseline before changing the queue representation or cancellation algorithm.
 - Status: verified by the user's root `debug.log` on main: the 16-, 256-, and 1,024-waiter head-cancellation benchmarks completed (34.2 µs, 522.1 µs, and 2.112 ms respectively); the focused `TestSourceReadBudget` suite and its Race run, `go test ./... -count=1 -timeout=300s`, and `go vet ./...` all exited 0. No queue representation change is justified by this baseline alone.
 
+### 781. Stress arbitrary cancellation order across the full source-read waiter queue
+
+- Fill the 1,024-entry waiter queue in deterministic FIFO admission order while holding the full byte reservation.
+- Cancel every waiter in a deterministic permutation spanning head, middle, and tail positions; after each removal, verify the exact surviving waiter identities remain in FIFO order and byte accounting is unchanged.
+- Verify the final cancellation clears queue storage and releasing the held reservation returns accounting to zero.
+- Status: implementation committed; awaiting focused and Race validation.
+
 ### 779. Benchmark source-read FIFO cancellation at head, middle, and tail positions
 
 - Extend the cancellation-churn benchmark to measure repeated removal from the head, middle, and tail of full queues at 16, 256, and 1,024 waiters.

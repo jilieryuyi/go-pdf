@@ -1994,6 +1994,98 @@ func TestSourceReadBudgetCancelsFullQueueInFIFOOrderAndReleasesStorage(t *testin
 	}
 }
 
+// TestSourceReadBudgetArbitraryCancellationPreservesFullQueueOrder exercises
+// head, middle, and tail removal in a deterministic permutation at the hard limit.
+func TestSourceReadBudgetArbitraryCancellationPreservesFullQueueOrder(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	type waiter struct {
+		cancel context.CancelFunc
+		done   chan error
+	}
+	waiters := make([]waiter, maxSourceReadBudgetWaiters)
+	for i := range waiters {
+		ctx, cancel := context.WithCancel(context.Background())
+		waiters[i] = waiter{cancel: cancel, done: make(chan error, 1)}
+		go func(done chan error, ctx context.Context) {
+			done <- budget.acquire(ctx, 1)
+		}(waiters[i].done, ctx)
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
+	}
+	t.Cleanup(func() {
+		for i := range waiters {
+			waiters[i].cancel()
+		}
+	})
+
+	budget.mu.Lock()
+	initial := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if len(initial) != maxSourceReadBudgetWaiters {
+		t.Fatalf("initial waiter count = %d, want %d", len(initial), maxSourceReadBudgetWaiters)
+	}
+
+	canceled := make([]bool, len(waiters))
+	for step := 0; step < len(waiters); step++ {
+		// 405 is coprime to 1,024, so this visits every queue position once
+		// in a deterministic order that is not FIFO or reverse FIFO.
+		index := (step * 405) % len(waiters)
+		waiters[index].cancel()
+		select {
+		case err := <-waiters[index].done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiter %d error = %v, want context.Canceled", index, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not return after cancellation", index)
+		}
+		canceled[index] = true
+
+		budget.mu.Lock()
+		remaining := len(budget.waiters)
+		used := budget.used
+		queueNil := budget.waiters == nil
+		matches := remaining == len(waiters)-step-1
+		if matches {
+			position := 0
+			for original, queued := range initial {
+				if canceled[original] {
+					continue
+				}
+				if budget.waiters[position] != queued {
+					matches = false
+					break
+				}
+				position++
+			}
+		}
+		budget.mu.Unlock()
+
+		if !matches {
+			t.Fatalf("FIFO survivor order or queue length changed after cancellation step %d (waiter %d)", step, index)
+		}
+		if used != 8 {
+			t.Fatalf("reserved bytes after cancellation step %d = %d, want 8", step, used)
+		}
+		if step == len(waiters)-1 && !queueNil {
+			t.Fatal("fully canceled queue retained its backing storage")
+		}
+	}
+
+	budget.release(8)
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("final budget state: used=%d waiters=%d queueNil=%t, want 0/0/true", used, queued, queueNil)
+	}
+}
+
 // BenchmarkSourceReadBudgetCancelQueuePosition measures FIFO waiter removal
 // costs when cancellation repeatedly targets the head, middle, or tail.
 func BenchmarkSourceReadBudgetCancelQueuePosition(b *testing.B) {
