@@ -317,6 +317,62 @@ func TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease(t *
 	}
 }
 
+func TestObjectResolverProgressiveWindowReaderAtPanicPreservesPanicAndReleasesLease(t *testing.T) {
+	payload := bytes.Repeat([]byte("p"), 12<<10)
+	data := append([]byte("5 0 obj ("), payload...)
+	data = append(data, []byte(") endobj")...)
+	readCalls := 0
+	releaseCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readCalls++
+		if readCalls == 2 {
+			panic("progressive ReaderAt panic")
+		}
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		5: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes:       4 << 10,
+		MaxObjectBytes:         20 << 10,
+		MaxConcurrentReadBytes: 20 << 10,
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				releaseCalls++
+				if releaseCalls == 2 {
+					panic("progressive lease release panic")
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	func() {
+		defer func() {
+			if got := recover(); got != "progressive ReaderAt panic" {
+				t.Fatalf("panic = %v, want progressive ReaderAt panic", got)
+			}
+		}()
+		_, _ = resolver.Resolve(Reference{ObjectNumber: 5})
+	}()
+
+	if readCalls != 2 {
+		t.Fatalf("ReaderAt calls = %d, want 2", readCalls)
+	}
+	if releaseCalls != 2 {
+		t.Fatalf("parent read lease releases = %d, want exactly 2", releaseCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("read reservations after progressive ReaderAt panic = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+}
+
 func TestObjectResolverReadsAndCachesObject(t *testing.T) {
 	data := []byte("7 2 obj\n<< /Type /Example /Value 42 >>\nendobj\n")
 	xref := XRefTable{Entries: map[uint32]XRefEntry{
