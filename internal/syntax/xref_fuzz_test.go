@@ -18,12 +18,15 @@ func FuzzParseXRefTable(f *testing.F) {
 }
 
 type xrefFileFuzzSeed struct {
-	name             string
-	data             []byte
-	wantSuccess      bool
-	wantEntry1       bool
-	wantEntry1Offset uint64
-	wantTableOffset  int
+	name               string
+	data               []byte
+	wantSuccess        bool
+	wantEntry          bool
+	wantEntryNumber    uint32
+	wantEntryKind      XRefEntryKind
+	wantEntryGeneration uint16
+	wantEntryOffset    uint64
+	wantTableOffset    int
 }
 
 // xrefFileFuzzSeeds is shared by the fuzz target and a deterministic test.
@@ -74,9 +77,11 @@ func xrefFileFuzzSeeds() []xrefFileFuzzSeed {
 
 	return []xrefFileFuzzSeed{
 		{name: "classic table", data: classic, wantSuccess: true},
-		{name: "xref stream", data: xrefStream, wantSuccess: true, wantEntry1: true},
+		{name: "xref stream", data: xrefStream, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefInUse},
 		{name: "incremental Prev chain", data: []byte(incremental), wantSuccess: true, wantTableOffset: newOffset},
-		{name: "hybrid supplement", data: hybrid, wantSuccess: true, wantEntry1: true, wantEntry1Offset: uint64(supplementOffset)},
+		{name: "hybrid supplement", data: hybrid, wantSuccess: true, wantEntry: true, wantEntryNumber: 1, wantEntryKind: XRefInUse, wantEntryOffset: uint64(supplementOffset)},
+		{name: "hybrid supplement across Prev revisions", data: hybridRevision, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefInUse, wantEntryOffset: uint64(hybridObjectOffset)},
+		{name: "hybrid classic table precedence", data: hybridTableOverride, wantSuccess: true, wantEntry: true, wantEntryNumber: 7, wantEntryKind: XRefFree, wantEntryGeneration: 1},
 		{name: "missing xref section", data: []byte("startxref\n0\n%%EOF")},
 		{name: "self-referential Prev", data: []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 /Prev 0 >>\nstartxref\n0\n%%EOF")},
 	}
@@ -120,10 +125,10 @@ func TestParseXRefFileFuzzSeeds(t *testing.T) {
 			if got.Offset != seed.wantTableOffset {
 				t.Fatalf("merged XRef offset = %d, want %d", got.Offset, seed.wantTableOffset)
 			}
-			if seed.wantEntry1 {
-				entry, ok := got.Entries[1]
-				if !ok || entry.Kind != XRefInUse || entry.Offset != seed.wantEntry1Offset {
-					t.Fatalf("object 1 entry = %#v, present=%v; want in-use offset %d", entry, ok, seed.wantEntry1Offset)
+			if seed.wantEntry {
+				entry, ok := got.Entries[seed.wantEntryNumber]
+				if !ok || entry.Kind != seed.wantEntryKind || entry.Generation != seed.wantEntryGeneration || entry.Offset != seed.wantEntryOffset {
+					t.Fatalf("object %d entry = %#v, present=%v; want kind %d generation %d offset %d", seed.wantEntryNumber, entry, ok, seed.wantEntryKind, seed.wantEntryGeneration, seed.wantEntryOffset)
 				}
 			}
 		})
