@@ -2340,3 +2340,37 @@ func TestBudgetAcquireTaskFullQueueCancellationWinsAdmissionLimitRace(t *testing
 		}
 	}
 }
+
+
+func TestBudgetReleaseDoesNotConsumeLeaseReservations(t *testing.T) {
+	budget := NewBudget(Limits{MaxCachedBytes: 4})
+	releaseLease, err := budget.ReserveLease("cache_bytes", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := budget.Reserve("cache_bytes", 1); err != nil {
+		t.Fatalf("reserve non-lease cache byte: %v", err)
+	}
+
+	// Release applies only to Reserve calls. It must not invalidate a lease
+	// callback that may run later and accidentally release a newer reservation.
+	budget.Release("cache_bytes", 1)
+	if got := budget.Used("cache_bytes"); got != 3 {
+		t.Fatalf("used cache bytes after releasing non-lease reservation = %d, want 3", got)
+	}
+	if err := budget.Reserve("cache_bytes", 1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("reservation while lease holds three of four bytes = %v, want ErrResourceLimit", err)
+	}
+
+	releaseLease()
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("used cache bytes after releasing lease = %d, want 0", got)
+	}
+	if err := budget.Reserve("cache_bytes", 4); err != nil {
+		t.Fatalf("reserve full budget after lease release: %v", err)
+	}
+	budget.Release("cache_bytes", 4)
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("used cache bytes after releasing final reservation = %d, want 0", got)
+	}
+}
