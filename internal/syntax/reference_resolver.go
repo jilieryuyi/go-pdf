@@ -185,7 +185,6 @@ func (state *referenceWalkState) reserveCopy(size, limit int64) error {
 	return nil
 }
 
-
 // cloneToken detaches lexical token bytes from the source PDF buffer.
 func cloneToken(token Token) Token {
 	token.Raw = append([]byte(nil), token.Raw...)
