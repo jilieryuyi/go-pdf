@@ -1017,3 +1017,38 @@ func FuzzParseObjectStreamDecodedBounds(f *testing.F) {
 		)
 	})
 }
+
+func FuzzDecodeObjectStreamFlateBounds(f *testing.F) {
+	compress := func(data []byte) []byte {
+		var encoded bytes.Buffer
+		writer := zlib.NewWriter(&encoded)
+		if _, err := writer.Write(data); err != nil {
+			f.Fatal(err)
+		}
+		if err := writer.Close(); err != nil {
+			f.Fatal(err)
+		}
+		return encoded.Bytes()
+	}
+
+	valid := compress([]byte("bounded object-stream payload"))
+	f.Add(valid)
+	f.Add(append(append([]byte(nil), valid...), 0))
+	corruptChecksum := append([]byte(nil), valid...)
+	corruptChecksum[len(corruptChecksum)-1] ^= 0xff
+	f.Add(corruptChecksum)
+	f.Add(valid[:len(valid)-1])
+	f.Add(compress(bytes.Repeat([]byte("A"), (1<<20)+1)))
+
+	f.Fuzz(func(t *testing.T, encoded []byte) {
+		const maxEncodedBytes = 1 << 20
+		if len(encoded) == 0 || len(encoded) > maxEncodedBytes {
+			return
+		}
+		stream := Stream{
+			Dictionary: Dictionary{"Filter": Name("FlateDecode")},
+			Data:       encoded,
+		}
+		_, _ = decodeObjectStreamDataContext(context.Background(), stream, 1<<20)
+	})
+}
