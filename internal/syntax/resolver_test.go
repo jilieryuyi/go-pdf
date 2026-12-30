@@ -3281,6 +3281,93 @@ func TestObjectResolverPartialReaderAtErrorRetainsReadLeaseUntilRelease(t *testi
 	}
 }
 
+func TestObjectResolverPartialReaderAtErrorKeepsSlotUntilLeaseRelease(t *testing.T) {
+	readErr := errors.New("partial source read failed")
+	var callbackMu sync.Mutex
+	reserveCalls, releaseCalls := 0, 0
+	resolver, err := NewObjectResolver(dataAndErrorReaderAt{data: []byte("partial!"), err: readErr}, 32, XRefTable{}, ResolverOptions{
+		InitialReadBytes:       32,
+		MaxConcurrentReadBytes: 32,
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, _, firstErr, releaseFirst := resolver.readAtWindowContext(context.Background(), 32, 0, true)
+	if !errors.Is(firstErr, readErr) {
+		t.Fatalf("first partial ReaderAt error = %v, want %v", firstErr, readErr)
+	}
+
+	type readResult struct {
+		err     error
+		release func()
+	}
+	started := make(chan struct{})
+	done := make(chan readResult, 1)
+	go func() {
+		close(started)
+		_, _, readErr, release := resolver.readAtWindowContext(context.Background(), 32, 0, true)
+		done <- readResult{err: readErr, release: release}
+	}()
+	<-started
+
+	select {
+	case got := <-done:
+		if got.release != nil {
+			got.release()
+		}
+		t.Fatalf("second read completed while first lease retained: %v", got.err)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls := reserveCalls
+	gotReleaseCalls := releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 0 {
+		t.Fatalf("external reservations while first lease retained = %d/%d, want 1/0", gotReserveCalls, gotReleaseCalls)
+	}
+
+	releaseFirst()
+	select {
+	case got := <-done:
+		if !errors.Is(got.err, readErr) {
+			t.Fatalf("second partial ReaderAt error = %v, want %v", got.err, readErr)
+		}
+		if got.release == nil {
+			t.Fatal("second partial read returned a nil release callback")
+		}
+		got.release()
+	case <-time.After(5 * time.Second):
+		t.Fatal("second read did not proceed after first lease release")
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls = reserveCalls
+	gotReleaseCalls = releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 2 || gotReleaseCalls != 2 {
+		t.Fatalf("external reservations after both leases released = %d/%d, want 2/2", gotReserveCalls, gotReleaseCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local reservations after both leases released = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+}
+
 func TestObjectResolverNormalizesShortReaderAtWithoutError(t *testing.T) {
 	data := []byte("short")
 	reserveCalls, releaseCalls := 0, 0
