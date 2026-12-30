@@ -1702,6 +1702,48 @@ func TestObjectResolverBudgetsObjectStreamHeaderIndex(t *testing.T) {
 	}
 }
 
+func TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		MaxConcurrentObjectStreamHeaderBytes:  64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(2),
+			"First": Number(8),
+		},
+		Data: []byte("5 0 6 3 42 [1 2]"),
+	}
+	firstDecoded, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 21}, stream)
+	if err != nil {
+		t.Fatalf("acquire first decoded stream: %v", err)
+	}
+	defer releaseFirst()
+	if _, err := resolver.acquireObjectStreamHeader(context.Background(), firstCall, stream, firstDecoded, resolver.objectStreamOptions()); err != nil {
+		t.Fatalf("acquire first header index: %v", err)
+	}
+
+	secondDecoded, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 22}, stream)
+	if err != nil {
+		t.Fatalf("acquire second decoded stream: %v", err)
+	}
+	defer releaseSecond()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if _, err := resolver.acquireObjectStreamHeader(ctx, secondCall, stream, secondDecoded, resolver.objectStreamOptions()); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("second header acquisition error = %v, want context deadline exceeded", err)
+	}
+
+	releaseFirst()
+	if _, err := resolver.acquireObjectStreamHeader(context.Background(), secondCall, stream, secondDecoded, resolver.objectStreamOptions()); err != nil {
+		t.Fatalf("retry second header after first lease release: %v", err)
+	}
+}
 func TestObjectResolverRejectsHeaderIndexAboveBudget(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,

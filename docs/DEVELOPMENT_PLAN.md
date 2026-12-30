@@ -44731,6 +44731,6 @@ and accepted values on LZW streams.
 
 - Reserve a conservative per-member header-index working-set allowance before allocating the parsed number/offset slices and duplicate-number set.
 - Bound aggregate live header-index reservations independently from decoded payload reservations; keep header-index accounting independent from the decoded-payload parent callback contract.
-- Release both internal and parent reservations with the final decoded-object-stream lease, including parse failures, cancellation, and callback panic paths.
-- Add regressions for parent-budget release and rejection before index allocation when the aggregate header-index budget is too small.
+- Release the header-index reservation and decoded-payload parent reservation with the final decoded-object-stream lease; failed acquisition and cancellation must not leak either reservation.
+- Add regressions for decoded-payload parent-budget release, aggregate header-budget rejection, and canceled waiters retrying after capacity is returned.
 - Status: implementation and focused regressions committed; awaiting user-provided debug.log verification. The reservation uses 32 bytes per declared member to cover the two uint32 arrays plus conservative map/growth overhead. The default aggregate index budget is 64 MiB, with a 1 GiB hard ceiling.
