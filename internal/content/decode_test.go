@@ -51,6 +51,31 @@ func TestDecodeASCIIHex(t *testing.T) {
 	if string(got) != "ab`" { t.Fatalf("decoded = %q", got) }
 }
 
+func TestDecodeASCIIHexReservationIgnoresPDFWhitespace(t *testing.T) {
+	for _, input := range []string{"6 1 >", "\\x006\\n1\\t>"} {
+		t.Run(fmt.Sprintf("% x", []byte(input)), func(t *testing.T) {
+			reserved := int64(0)
+			reserve := func(size int64) (func(), error) {
+				if size > 1 {
+					return nil, fmt.Errorf("reservation %d exceeds available one-byte budget", size)
+				}
+				reserved += size
+				return func() { reserved -= size }, nil
+			}
+			got, err := DecodeWithBudget([]byte(input), []Filter{{Name: "ASCIIHexDecode"}}, 1, reserve)
+			if err != nil {
+				t.Fatalf("DecodeWithBudget rejected valid whitespace-separated hex: %v", err)
+			}
+			if !bytes.Equal(got, []byte{'a'}) {
+				t.Fatalf("decoded = %v, want byte 0x61", got)
+			}
+			if reserved != 0 {
+				t.Fatalf("reserved bytes after decode = %d, want 0", reserved)
+			}
+		})
+	}
+}
+
 func TestDecodeASCII85(t *testing.T) {
 	input := []byte("Hello world!")
 	encoded := make([]byte, ascii85.MaxEncodedLen(len(input)))
