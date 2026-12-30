@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3cbe33a..3f89a1f  main       -> origin/main
-Updating 3cbe33a..3f89a1f
+   3548910..8183cf4  main       -> origin/main
+Updating 3548910..8183cf4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- internal/syntax/resolver_test.go | 15 +++++----------
- 2 files changed, 6 insertions(+), 11 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  10 ++-
+ internal/syntax/resolver_test.go | 163 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 172 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -24,6 +24,6 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamIndependentWaitersAcrossClose$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.703s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.993s
 
 ===== exit 0 =====
