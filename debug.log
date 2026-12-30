@@ -6,20 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   be0c5c7..8705bf1  main       -> origin/main
-Updating be0c5c7..8705bf1
+   3f902ed..00d3830  main       -> origin/main
+Updating 3f902ed..00d3830
 Fast-forward
- docs/DEVELOPMENT_PLAN.md        | 12 ++++++++++--
- internal/content/decode_test.go |  4 ++--
- 2 files changed, 12 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
+ document_pdf.go          | 12 +++++++++---
+ document_pdf_test.go     | 18 ++++++++++++++++++
+ 3 files changed, 36 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	8.182s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	3.251s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
@@ -31,11 +32,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeWithBudgetLeaseReleases(PreviousStageOnLaterFilterFailure|BothBuffersOnPredictorFailure)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.047s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -run '^TestDecodeWithBudgetLeaseReleases(PreviousStageOnLaterFilterFailure|BothBuffersOnPredictorFailure)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	7.830s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.074s
 
 ===== exit 0 =====
