@@ -6,37 +6,37 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   cd2ae72..e83f849  main       -> origin/main
-Updating cd2ae72..e83f849
+   52bf302..0045ef4  main       -> origin/main
+Updating 52bf302..0045ef4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  3 +-
- .../syntax/xref_object_stream_revision_test.go     | 94 ++++++++++++++++++++++
- 2 files changed, 96 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer|TestObjectResolverCanceledCompressedMemberProducerRetriesForWaiter|TestObjectResolverRetriesSharedObjectStreamAfterTransientReservationFailure|TestObjectResolverReservationPanicWakesSharedCompressedMemberWaiter)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.089s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer|TestObjectResolverCanceledCompressedMemberProducerRetriesForWaiter|TestObjectResolverRetriesSharedObjectStreamAfterTransientReservationFailure|TestObjectResolverReservationPanicWakesSharedCompressedMemberWaiter)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.501s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_object_stream_revision_test.go =====
+ docs/DEVELOPMENT_PLAN.md                           |   3 +-
+ .../syntax/xref_object_stream_revision_test.go     | 129 +++++++++++++++++++++
+ 2 files changed, 131 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileFuzzSeeds$' -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+internal\syntax\xref_object_stream_revision_test.go:766:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefFile$' -fuzztime=30s -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+internal\syntax\xref_object_stream_revision_test.go:766:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+internal\syntax\xref_object_stream_revision_test.go:766:42: (*testing.common).Errorf format %d has arg want of wrong type github.com/jilieryuyi/go-pdf/internal/syntax.Number
+
+===== exit 1 =====
