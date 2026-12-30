@@ -172,6 +172,32 @@ func TestReferenceResolverEnforcesNodeBudget(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverPreflightsContainerNodeBudget(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxNodes: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		value Object
+	}{
+		{name: "array", value: Array{Null{}, Null{}}},
+		{name: "dictionary", value: Dictionary{"A": Null{}, "B": Null{}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			state := referenceWalkState{}
+			if _, err := resolver.walkContext(context.Background(), tc.value, 0, &state); err == nil || !strings.Contains(err.Error(), "object graph node count exceeds limit") {
+				t.Fatalf("node budget error = %v, want node count limit", err)
+			}
+			if state.nodes != 1 {
+				t.Fatalf("visited nodes after container preflight = %d, want only the container node", state.nodes)
+			}
+		})
+	}
+}
+
 func TestReferenceResolverDetectsCycles(t *testing.T) {
 	objects := resolverForObjects(t,
 		"1 0 obj 2 0 R endobj",

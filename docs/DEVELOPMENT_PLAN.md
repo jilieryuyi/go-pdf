@@ -44695,3 +44695,10 @@ and accepted values on LZW streams.
 - Implement those helpers as non-cancelable wrappers over the exact-capacity Context-aware cloning primitives; ReferenceResolver continues to use the cancellable variants.
 - Add coverage for nil preservation and exact backing capacities.
 - Status: implementation and regression added; focused, Race, package, full-suite, and vet verification pending.
+
+### 737. Preflight ReferenceResolver container node budgets before allocation
+
+- Before allocating expanded Array and Dictionary containers, verify that their direct children can fit within the remaining MaxNodes budget.
+- Keep MaxNodes accounting unchanged: the current container is already counted, and each direct child consumes at least one additional node; nested references and descendants remain checked by normal traversal.
+- Add Array and Dictionary regressions that assert an over-budget container is rejected before any child node is visited.
+- Status: implementation, regression, and plan entry committed; Go 1.26 targeted, package, Race, full-suite, and vet verification pending.

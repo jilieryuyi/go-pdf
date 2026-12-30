@@ -80,6 +80,15 @@ type referenceWalkState struct {
 	copiedBytes int64
 }
 
+
+func (r *ReferenceResolver) ensureChildNodeBudget(count int, state *referenceWalkState) error {
+	remaining := r.opts.MaxNodes - state.nodes
+	if count > remaining {
+		return fmt.Errorf("object graph node count exceeds limit %d", r.opts.MaxNodes)
+	}
+	return nil
+}
+
 func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth int, state *referenceWalkState) (Object, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -117,6 +126,9 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		if depth >= r.opts.MaxDepth {
 			return nil, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth)
 		}
+		if err := r.ensureChildNodeBudget(len(value), state); err != nil {
+			return nil, err
+		}
 		result := make(Array, len(value))
 		for i, item := range value {
 			resolved, err := r.walkContext(ctx, item, depth+1, state)
@@ -129,6 +141,9 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 	case Dictionary:
 		if depth >= r.opts.MaxDepth {
 			return nil, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth)
+		}
+		if err := r.ensureChildNodeBudget(len(value), state); err != nil {
+			return nil, err
 		}
 		result := make(Dictionary, len(value))
 		for key, item := range value {
