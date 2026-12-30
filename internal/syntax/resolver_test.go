@@ -1805,6 +1805,58 @@ func TestEstimateStreamSizeAccountsForBackingCapacity(t *testing.T) {
 	}
 }
 
+func TestEstimateStreamSizeIncludesTokenMetadata(t *testing.T) {
+	base := estimateIndirectObjectSize(IndirectObject{Value: Stream{}})
+	raw := make([]byte, 2, 128)
+	decoded := make([]byte, 1, 64)
+	arrayRaw := make([]byte, 3, 96)
+	arrayTokens := make([]Token, 1, 4)
+	arrayTokens[0] = Token{Raw: arrayRaw}
+	stream := Stream{
+		IntegerTokens: map[string]Token{
+			"Length": {Raw: raw, Bytes: decoded},
+		},
+		ArrayIntegerTokens: map[string][]Token{
+			"W": arrayTokens,
+		},
+		NestedIntegerTokens: map[string]Token{
+			"DecodeParms.Predictor": {Raw: make([]byte, 1, 48)},
+		},
+	}
+
+	got := estimateIndirectObjectSize(IndirectObject{Value: stream})
+	minimum := int64(cap(raw) + cap(decoded) + cap(arrayRaw) + cap(arrayTokens)*int(unsafe.Sizeof(Token{})) + 48)
+	if got < base+minimum {
+		t.Fatalf("stream estimate = %d, want at least base %d + metadata %d", got, base, minimum)
+	}
+}
+
+func TestCloneStreamTokenMetadataDetachesSourceBuffers(t *testing.T) {
+	raw := []byte("123")
+	decoded := []byte("abc")
+	arrayRaw := []byte("456")
+	stream := Stream{
+		IntegerTokens: map[string]Token{
+			"Length": {Raw: raw, Bytes: decoded},
+		},
+		ArrayIntegerTokens: map[string][]Token{
+			"W": {{Raw: arrayRaw}},
+		},
+		NestedIntegerTokens: map[string]Token{
+			"DecodeParms.Predictor": {Raw: raw},
+		},
+	}
+
+	cloned := cloneStreamTokenMetadata(stream)
+	cloned.IntegerTokens["Length"].Raw[0] = '9'
+	cloned.IntegerTokens["Length"].Bytes[0] = 'z'
+	cloned.ArrayIntegerTokens["W"][0].Raw[0] = '8'
+	cloned.NestedIntegerTokens["DecodeParms.Predictor"].Raw[0] = '7'
+	if string(raw) != "123" || string(decoded) != "abc" || string(arrayRaw) != "456" {
+		t.Fatalf("cloned stream metadata still aliases source buffers: raw=%q decoded=%q array=%q", raw, decoded, arrayRaw)
+	}
+}
+
 func TestObjectResolverDoesNotRetainOversizedBackingArray(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
