@@ -6,18 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c23a0d1..b4f4ede  main       -> origin/main
-Updating c23a0d1..b4f4ede
+   2b4e5ac..dfeff52  main       -> origin/main
+Updating 2b4e5ac..dfeff52
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   8 ++
- .../syntax/xref_object_stream_revision_test.go     | 119 +++++++++++++++++++++
- 2 files changed, 127 insertions(+)
- create mode 100644 internal/syntax/xref_object_stream_revision_test.go
+ docs/DEVELOPMENT_PLAN.md                           |  8 +++
+ .../syntax/xref_object_stream_revision_test.go     | 66 +++++++++++++++++++++-
+ 2 files changed, 73 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.228s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.229s
 
 ===== exit 0 =====
 
@@ -25,27 +24,15 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.228s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.051s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_object_stream_revision_test.go =====
-diff internal/syntax/xref_object_stream_revision_test.go.orig internal/syntax/xref_object_stream_revision_test.go
---- internal/syntax/xref_object_stream_revision_test.go.orig
-+++ internal/syntax/xref_object_stream_revision_test.go
-@@ -30,7 +30,7 @@
- 		len(records)+7,
- 	))
- 	records = append(records,
--		1, byte(xrefStreamOffset >> 24), byte(xrefStreamOffset >> 16), byte(xrefStreamOffset >> 8), byte(xrefStreamOffset), 0, 0, // object 11: XRef stream
-+		1, byte(xrefStreamOffset>>24), byte(xrefStreamOffset>>16), byte(xrefStreamOffset>>8), byte(xrefStreamOffset), 0, 0, // object 11: XRef stream
- 	)
- 	xrefStream := fmt.Sprintf(
- 		"11 0 obj\n<< /Type /XRef /Size 12 /W [1 4 2] /Index [0 1 5 1 10 2] /Length %d >>\nstream\n",
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream|TestParseXRefChainCompressedMemberTransitionsToDirectOrFree)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.049s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+
+===== exit 0 =====
