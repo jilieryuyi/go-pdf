@@ -43852,3 +43852,11 @@ and accepted values on LZW streams.
 - Add deterministic regressions for a missing self-entry, supplemental self-entry acceptance, classic-table precedence, and malformed supplemental offsets, including mismatched self-entry offset, generation, and free-entry cases.
 - The first focused user run exposed two pre-existing hybrid fixtures that omitted the newly required self-entry; updated the sparse >2^53 offset fixture to encode and assert the exact eight-byte self-entry, and updated the full-read-with-error fixture to include its matching self-entry. Also removed the extra blank line reported by gofmt in `xref_file.go`.
 - Status: fully verified by the user-provided root `debug.log` against the corrected `main` commit `a66a4f0b6f551a80f4238675cb7b2937ad58a865`: focused Hybrid XRef/ParseXRefAt/ParseXRefChain tests passed (3.466s), the same focused Race run passed (8.378s), the complete `internal/syntax` package passed (0.498s), `go vet ./...` passed, and `gofmt -d` for the three XRef files produced no diff. The preceding two fixture failures were resolved by commit `de3b850acad62c1acf77c6ca98a494e86e0e674c`; no failure remains in the supplied corrected-run log.
+
+
+### 631. Reject PDF LZW streams without the initial clear-table code
+
+- Require the first LZW code to be the clear-table code (256), as required by PDF 32000-1's LZW encoding rules.
+- Preserve subsequent clear-table resets and the existing EarlyChange, EOD, and output-budget behavior.
+- Add a malformed-stream regression with a literal as the first code and retain the existing valid initial-clear fixtures.
+- Status: implementation and regression committed directly to main in `abc1c378748a0065b8832457ef4701d76f828525`; focused tests and formatting verification pending user-provided debug*.log.
