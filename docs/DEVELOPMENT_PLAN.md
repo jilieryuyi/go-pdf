@@ -1,9 +1,16 @@
+### 770. Verify concurrent manual and lease releases preserve independent accounting
+
+- Fill the cache-byte budget with 128 one-byte leases and 128 manually reserved bytes.
+- Release every lease callback concurrently (including an idempotent repeated call) while a separate goroutine releases all manual reservations.
+- Assert aggregate usage and both ownership counters return to zero after all release operations complete.
+- Status: regression committed to main in `cb998c55cb96aac05071de528dd33a2434660608`; awaiting focused and Race verification plus the all-package suite.
+
 ### 769. Keep manual budget releases isolated from lease-owned reservations
 
 - Track Reserve reservations separately from ReserveLease reservations while retaining a shared per-resource usage total and limit.
 - Ensure Release can decrement only manually reserved units, while each idempotent lease callback decrements only its own lease accounting.
 - Add a regression where a manual release occurs while a lease remains live, proving the lease cannot later release capacity belonging to a newer reservation.
-- Status: production fix and regression committed to main; awaiting focused, Race, and all-package verification in the user's Bash environment and review of root debug*.log files.
+- Status: production fix committed in `2855b961fccad697590cc12c59e0513cc1065e3a`. The first user log exposed an incorrect regression expectation (one byte still fit after releasing the manual reservation); the boundary assertion and replacement-reservation ownership check were corrected in `5772f9df4d0ee44e1670d36000583d50ee05adf5` and `de939112dfac712133c7dcb754dbd6039c15800f`. Awaiting fresh focused, Race, and all-package verification.
 
 ### 768. Verify concurrent resource leases never exceed the configured budget
 
