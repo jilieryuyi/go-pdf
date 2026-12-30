@@ -43276,4 +43276,6 @@ and accepted values on LZW streams.
 - Verify both member values, exactly one decoded-byte reserve/release callback pair, final in-flight registry and aggregate budget cleanup, and independent parsed-object/container caching.
 - Correct the fixture's `startxref` and XRef self-entry to point to the XRef indirect-object header rather than its stream payload; the initial targeted run exposed this offset error.
 - Correct the second member's relative payload offset from 4 to 3; the next targeted run exposed that the previous offset selected the separator-adjacent byte and decoded the value `4` instead of `84`.
-- Status: synchronized two-member concurrency regression and fixture corrections committed directly to main; final targeted runtime verification pending user-provided root debug.log.
+- Add a file-level sibling-failure isolation case: object 5's member header identity is deliberately wrong while object 6 remains valid in the same payload; require object 5 to fail without poisoning object 6.
+- Assert the shared decoded-byte reservation is still acquired and released exactly once and that both the in-flight registry and aggregate budget are empty after mixed failure/success completion.
+- Status: synchronized two-member success and mixed failure/success isolation regressions committed directly to main; runtime verification pending user-provided root debug.log.
