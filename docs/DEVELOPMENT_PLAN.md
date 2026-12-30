@@ -1,9 +1,16 @@
+### 772. Prevent manual over-release from consuming lease-owned capacity
+
+- Hold seven lease bytes and three manually reserved bytes in a ten-byte budget.
+- Over-release ten manual bytes and assert only the three manual bytes are released; all seven lease bytes remain held.
+- Verify repeated and negative manual releases do not change usage, then release the lease twice and confirm usage remains exactly zero.
+- Status: regression committed to main in `281d5ef4aa77c795f5f8bd1e4c90fa75a68b8dff`; awaiting focused, Race, and full-suite verification.
+
 ### 771. Preserve budget accounting at the maximum signed integer boundary
 
 - Configure a cache-byte budget at MaxInt64 and reserve the entire limit through a lease.
 - Verify an additional unit is rejected without overflow and the reported usage remains MaxInt64.
 - Release the lease, repeat the exact-boundary and over-limit checks with a manual reservation, and verify usage returns to zero.
-- Status: regression committed to main in `c9a89de9319d1a7390fb781536d9699eda1c468c`; awaiting focused, Race, and full-suite verification.
+- Status: verified by the user's root `debug.log` at log commit `73c074fa739cacbc3d43d87c5165e389c736b47c`: the MaxInt64 boundary test and its Race run passed; `go test ./... -count=1 -timeout=300s` passed all packages; `go vet ./...` exited 0.
 
 ### 770. Verify concurrent manual and lease releases preserve independent accounting
 
