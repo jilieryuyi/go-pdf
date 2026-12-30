@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d6ee8ec..b0fd058  main       -> origin/main
-Updating d6ee8ec..b0fd058
+   d33371a..427c515  main       -> origin/main
+Updating d33371a..427c515
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |   2 +-
+ internal/syntax/resolver_test.go | 191 ++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 187 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,26 +20,38 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -5228,7 +5228,6 @@
+ 	}
+ }
+ 
+-
+ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T) {
+ 	reserveEntered := make(chan struct{})
+ 	allowReservationReturn := make(chan struct{})
+@@ -5241,7 +5240,7 @@
+ 	reservationCalls := 0
+ 	releaseCalls := 0
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+-		MaxDecodedObjectStreamBytes:          8,
++		MaxDecodedObjectStreamBytes:           8,
+ 		MaxConcurrentDecodedObjectStreamBytes: 16,
+ 		ReserveDecodedBytes: func(int64) (func(), error) {
+ 			callbackMu.Lock()
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.596s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry$' -race -count=1 -timeout=60s =====
---- FAIL: TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry (1.00s)
-    resolver_test.go:5356: remaining old-call waiter references = 0, want 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.839s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry (1.00s)
-    resolver_test.go:5356: remaining old-call waiter references = 0, want 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	5.326s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.906s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
