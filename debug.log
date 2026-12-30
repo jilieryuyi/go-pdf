@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8ba632d..90df829  main       -> origin/main
-Updating 8ba632d..90df829
+   c24d9d9..ba2e116  main       -> origin/main
+Updating c24d9d9..ba2e116
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 8 ++++----
- internal/syntax/xref_file.go      | 5 -----
- internal/syntax/xref_file_test.go | 3 +--
- 3 files changed, 5 insertions(+), 11 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          | 10 +++++++++-
+ internal/syntax/xref_file.go      |  8 ++++++++
+ internal/syntax/xref_file_test.go | 25 +++++++++++++++++++++++++
+ 3 files changed, 42 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -25,20 +25,32 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
+diff internal/syntax/xref_file_test.go.orig internal/syntax/xref_file_test.go
+--- internal/syntax/xref_file_test.go.orig
++++ internal/syntax/xref_file_test.go
+@@ -1833,4 +1833,3 @@
+ 		t.Fatalf("ParseXRefChain() error = %v, want aggregate revision-entry budget rejection", err)
+ 	}
+ }
+-
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefChainRejectsClassicEntryOutsideRevisionSize$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.478s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.689s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseXRefChainRejectsClassicEntryOutsideRevisionSize$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.717s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.731s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.496s
+--- FAIL: TestParseXRefChainDoesNotDoubleCountOverriddenEntries (0.00s)
+    xref_file_test.go:706: ParseXRefChain rejected overridden entry within unique-entry budget: PDF parser resource limit exceeded: total xref revision entries exceed budget 2
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.498s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
