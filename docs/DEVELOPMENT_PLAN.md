@@ -1,3 +1,11 @@
+### 618. Cancellation while an external cache reservation callback is blocked
+
+- Block the producer inside `ReserveCachedBytes` after parsing has completed, then join an independent in-flight waiter.
+- Cancel the producer context while the external callback remains blocked; document that the synchronous callback itself is not interruptible and cancellation is observed when it returns.
+- Verify the producer and shared waiter receive `context.Canceled`, the late reservation is released exactly once, the cache remains empty, and the in-flight entry is removed.
+- Ensure the callback gate is released during test cleanup.
+- Status: deterministic regression test committed in `02ae74a`; awaiting user-provided formatting, focused Race, package, and vet results.
+
 ### 617. Close during an in-flight cache reservation callback
 
 - Exercise the publication boundary where parsing has completed and the resolver is blocked inside the external `ReserveCachedBytes` callback.
