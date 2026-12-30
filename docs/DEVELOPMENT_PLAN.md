@@ -44432,4 +44432,4 @@ and accepted values on LZW streams.
 - Extend the blocked source-closer panic regression to start multiple concurrent Close callers while the first cleanup is still in progress.
 - Verify no waiter returns before the panicking cleanup is released, then verify every waiter wakes and returns nil after the first caller receives the original panic.
 - Retain exactly-once closer invocation and detached document-owned reference assertions.
-- Status: regression committed directly to main; focused and Race verification pending fresh user-provided debug log.
+- Status: verified by the user-provided root `debug.log` recorded at commit `4f1b0e334afbd43da004c4cf040042fd560b6028`: the focused regression passed (0.077s), its Race run passed (7.405s), `go test ./... -timeout=300s` passed across all packages, and `go vet ./...` passed. The same log exposed gofmt differences in the test file; these were corrected in a follow-up formatting-only commit.
