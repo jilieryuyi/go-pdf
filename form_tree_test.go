@@ -169,3 +169,28 @@ func TestFormParsingAndTreeAPIsRejectNilDocument(t *testing.T) {
 		t.Fatalf("TracePageXObjectTree error = %v, want ErrInvalidInput", err)
 	}
 }
+
+
+func TestParsePageFormXObjectReleasesDecodedBufferLeaseAfterParsing(t *testing.T) {
+	payload := []byte("q Q")
+	data := formXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1]",
+		payload,
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	form, err := doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{MaxDecodedBytes: 64})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if form.DecodedBytes != len(payload) {
+		t.Fatalf("decoded Form bytes = %d, want %d", form.DecodedBytes, len(payload))
+	}
+	if got := doc.budget.Used("decoded_bytes"); got != 0 {
+		t.Fatalf("decoded-byte budget after Form parsing = %d, want 0", got)
+	}
+}
