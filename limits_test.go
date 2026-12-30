@@ -1456,3 +1456,101 @@ func TestBudgetAcquireTaskWaitersAreAdmittedFIFO(t *testing.T) {
 	}
 }
 
+
+
+type gatedTaskContext struct {
+	context.Context
+	doneCalled chan struct{}
+	allowDone  chan struct{}
+	doneOnce   sync.Once
+}
+
+func (c *gatedTaskContext) Done() <-chan struct{} {
+	c.doneOnce.Do(func() { close(c.doneCalled) })
+	<-c.allowDone
+	return c.Context.Done()
+}
+
+func TestBudgetAcquireTaskCancellationRacingWithGrantReleasesSlot(t *testing.T) {
+	const iterations = 32
+	for i := 0; i < iterations; i++ {
+		func() {
+			budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+			heldRelease, err := budget.AcquireTask(context.Background())
+			if err != nil {
+				t.Fatalf("iteration %d acquire held slot: %v", i, err)
+			}
+
+			baseCtx, cancel := context.WithCancel(context.Background())
+			ctx := &gatedTaskContext{
+				Context:    baseCtx,
+				doneCalled: make(chan struct{}),
+				allowDone:  make(chan struct{}),
+			}
+			var allowDoneOnce sync.Once
+			defer func() {
+				cancel()
+				allowDoneOnce.Do(func() { close(ctx.allowDone) })
+				heldRelease()
+			}()
+
+			result := make(chan error, 1)
+			go func() {
+				_, err := budget.AcquireTask(ctx)
+				result <- err
+			}()
+
+			deadline := time.After(time.Second)
+			for {
+				budget.taskMu.Lock()
+				queued := budget.taskWaiters
+				budget.taskMu.Unlock()
+				if queued == 1 {
+					break
+				}
+				select {
+				case <-deadline:
+					t.Fatalf("iteration %d waiter did not enter queue", i)
+				case <-time.After(time.Millisecond):
+				}
+			}
+
+			select {
+			case <-ctx.doneCalled:
+			case <-time.After(time.Second):
+				t.Fatalf("iteration %d acquire did not reach select setup", i)
+			}
+
+			// Hold Done during select setup, then make both the grant and
+			// cancellation channels ready before allowing select to proceed.
+			heldRelease()
+			cancel()
+			allowDoneOnce.Do(func() { close(ctx.allowDone) })
+
+			select {
+			case err := <-result:
+				if !errors.Is(err, context.Canceled) {
+					t.Fatalf("iteration %d acquire error = %v, want context.Canceled", i, err)
+				}
+			case <-time.After(time.Second):
+				t.Fatalf("iteration %d canceled granted waiter did not return", i)
+			}
+
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			queueLen := len(budget.taskQueue) - budget.taskQueueHead
+			capacity := cap(budget.taskQueue)
+			active := budget.activeTasks
+			budget.taskMu.Unlock()
+			if queued != 0 || queueLen != 0 || capacity != 0 || active != 0 {
+				t.Fatalf("iteration %d leaked task state: waiters=%d len=%d cap=%d active=%d", i, queued, queueLen, capacity, active)
+			}
+
+			release, err := budget.AcquireTask(context.Background())
+			if err != nil {
+				t.Fatalf("iteration %d reacquire after cancellation: %v", i, err)
+			}
+			release()
+		}()
+	}
+}
