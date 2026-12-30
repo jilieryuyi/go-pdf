@@ -6,23 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c6b65a2..8f7b60a  main       -> origin/main
-Updating c6b65a2..8f7b60a
+   3448b88..f15a1c4  main       -> origin/main
+Updating 3448b88..f15a1c4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md        |  8 ++++++++
- internal/content/decode.go      |  4 +++-
- internal/content/decode_test.go | 22 ++++++++++++++++++++++
- 3 files changed, 33 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeASCII85' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	7.977s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.050s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -run '^TestDecodeASCII85' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	4.414s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.072s
 
 ===== exit 0 =====
 
@@ -35,21 +33,21 @@ ok  	github.com/jilieryuyi/go-pdf/internal/content	4.414s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeASCII85ReservationIgnoresWhitespaceInEODMarker$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.049s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeASCII85' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.084s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.049s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -run '^TestDecodeASCII85' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.072s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.084s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.059s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.098s
 
 ===== exit 0 =====
