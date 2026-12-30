@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   724fe71..292bf7a  main       -> origin/main
-Updating 724fe71..292bf7a
+   9fd0ee2..cd0e88d  main       -> origin/main
+Updating 9fd0ee2..cd0e88d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 7 +++++++
- internal/syntax/xref_fuzz_test.go | 2 +-
- 2 files changed, 8 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          |  8 ++++++++
+ internal/syntax/xref_file_test.go | 41 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 49 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.124s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.300s
 
 ===== exit 0 =====
 
@@ -24,39 +24,20 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.124s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.044s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_hybrid_revision_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_fuzz_test.go internal/syntax/xref_hybrid_revision_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefChainEnforcesRevisionAndAggregateEntryBudgets$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.450s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefFileFuzzSeeds|TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.047s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefFile$' -fuzztime=30s -timeout=120s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/390 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 390/390 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 1511104 (503107/sec), new interesting: 0 (total: 390)
-fuzz: elapsed: 6s, execs: 3178076 (556093/sec), new interesting: 1 (total: 391)
-fuzz: elapsed: 9s, execs: 4742656 (521489/sec), new interesting: 1 (total: 391)
-fuzz: elapsed: 12s, execs: 6458199 (572037/sec), new interesting: 1 (total: 391)
-fuzz: elapsed: 15s, execs: 7988673 (510111/sec), new interesting: 2 (total: 392)
-fuzz: elapsed: 18s, execs: 9577935 (529817/sec), new interesting: 2 (total: 392)
-fuzz: elapsed: 21s, execs: 11223747 (548529/sec), new interesting: 3 (total: 393)
-fuzz: elapsed: 24s, execs: 12826252 (534174/sec), new interesting: 3 (total: 393)
-fuzz: elapsed: 27s, execs: 14297802 (490569/sec), new interesting: 3 (total: 393)
-fuzz: elapsed: 30s, execs: 15740465 (480874/sec), new interesting: 4 (total: 394)
-fuzz: elapsed: 31s, execs: 15740465 (0/sec), new interesting: 4 (total: 394)
-PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	39.192s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefChainEnforcesRevisionAndAggregateEntryBudgets|TestParseXRefChainAppliesAggregateBudgetBeforeReadingSectionEntries|TestParseXRefFileFuzzSeeds)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.543s
 
 ===== exit 0 =====
