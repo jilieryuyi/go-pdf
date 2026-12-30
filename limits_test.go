@@ -787,3 +787,62 @@ func TestBudgetAcquireTaskAdmissionReleasesQueueSlot(t *testing.T) {
 	release()
 }
 
+
+func TestBudgetAcquireTaskWaitersAreAdmittedFIFO(t *testing.T) {
+	const waiters = 8
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type acquiredTask struct {
+		index   int
+		release func()
+	}
+	acquired := make(chan acquiredTask, waiters)
+	for i := 0; i < waiters; i++ {
+		index := i
+		go func() {
+			release, err := budget.AcquireTask(context.Background())
+			if err != nil {
+				t.Errorf("waiter %d acquire: %v", index, err)
+				return
+			}
+			acquired <- acquiredTask{index: index, release: release}
+		}()
+		deadline := time.After(time.Second)
+		for {
+			budget.taskMu.Lock()
+			queued := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if queued == i+1 {
+				break
+			}
+			select {
+			case <-deadline:
+				heldRelease()
+				t.Fatalf("waiter %d did not enter queue; queued = %d", i, queued)
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}
+
+	heldRelease()
+	for want := 0; want < waiters; want++ {
+		select {
+		case got := <-acquired:
+			if got.index != want {
+				got.release()
+				t.Fatalf("admitted waiter = %d, want FIFO waiter %d", got.index, want)
+			}
+			got.release()
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d was not admitted", want)
+		}
+	}
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after FIFO admissions = %d, want 0", got)
+	}
+}
+
