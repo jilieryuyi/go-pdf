@@ -121,6 +121,12 @@ func TestOpenPDFFileOwnsAndClosesFile(t *testing.T) {
 	if err := doc.Close(); err != nil {
 		t.Fatal(err)
 	}
+	if doc.pdfState != nil {
+		t.Fatal("Document.Close retained parsed PDF state")
+	}
+	if doc.source != nil || doc.closer != nil {
+		t.Fatal("Document.Close retained source or closer references")
+	}
 	if _, err := doc.PageCount(); !IsCode(err, ErrClosed) {
 		t.Fatalf("PageCount after Close error = %v, want ErrClosed", err)
 	}
