@@ -6,22 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   44a22041..2849839d  main       -> origin/main
-Updating 44a22041..2849839d
+   1c900873..90b98eca  main       -> origin/main
+Updating 1c900873..90b98eca
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  16 ++++
- limits_test.go           | 224 +++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 240 insertions(+)
+ docs/DEVELOPMENT_PLAN.md |  13 ++++-
+ limits_test.go           | 129 +++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 140 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	5.229s
-ok  	github.com/jilieryuyi/go-pdf/display	0.070s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
+ok  	github.com/jilieryuyi/go-pdf	5.156s
+ok  	github.com/jilieryuyi/go-pdf/display	0.071s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.043s
 ok  	github.com/jilieryuyi/go-pdf/internal/content	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.049s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.674s
 
 ===== exit 0 =====
@@ -30,16 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.674s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskCanceledGrantedWaiterTransfersSlotFIFO$' -count=1 -timeout=60s =====
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTask(CanceledGrantedWaiterTransfersSlotThroughFIFOChain|ConsecutiveCanceledGrantsTransferSlotFIFO)$' -count=1 -timeout=60s =====
 ok  	github.com/jilieryuyi/go-pdf	0.060s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskCanceledGrantedWaiterTransfersSlotFIFO$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	6.562s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTask(CanceledGrantedWaiterTransfersSlotThroughFIFOChain|ConsecutiveCanceledGrantsTransferSlotFIFO)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	3.019s
 
 ===== exit 0 =====
