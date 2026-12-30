@@ -1,36 +1,31 @@
 
 ===== git checkout . =====
-Updated 1 path from the index
+Updated 0 paths from the index
 
 ===== exit 0 =====
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   73b0630..adab65e  main       -> origin/main
-Updating 73b0630..adab65e
+   724fe71..292bf7a  main       -> origin/main
+Updating 724fe71..292bf7a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++++
- internal/syntax/xref_fuzz_test.go | 12 ++++++++++--
- 2 files changed, 17 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          | 7 +++++++
+ internal/syntax/xref_fuzz_test.go | 2 +-
+ 2 files changed, 8 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
---- FAIL: TestParseXRefFileFuzzSeeds (0.00s)
-    --- FAIL: TestParseXRefFileFuzzSeeds/missing_xref_section (0.00s)
-        xref_fuzz_test.go:132: ParseXRefFile() error = xref at offset 0: parse xref stream: invalid indirect object number at byte 0, want it to contain "startxref not found"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.335s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.124s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.045s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.044s
 
 ===== exit 0 =====
 
@@ -43,30 +38,25 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.045s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefFileFuzzSeeds|TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions)$' -count=1 -timeout=120s =====
---- FAIL: TestParseXRefFileFuzzSeeds (0.00s)
-    --- FAIL: TestParseXRefFileFuzzSeeds/missing_xref_section (0.00s)
-        xref_fuzz_test.go:132: ParseXRefFile() error = xref at offset 0: parse xref stream: invalid indirect object number at byte 0, want it to contain "startxref not found"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.043s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.047s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefFile$' -fuzztime=30s -timeout=120s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/376 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 376/376 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 1463101 (487068/sec), new interesting: 1 (total: 377)
-fuzz: elapsed: 6s, execs: 3001327 (513033/sec), new interesting: 2 (total: 378)
-fuzz: elapsed: 9s, execs: 4540317 (513297/sec), new interesting: 5 (total: 381)
-fuzz: elapsed: 12s, execs: 6164756 (541200/sec), new interesting: 7 (total: 383)
-fuzz: elapsed: 15s, execs: 7777712 (537998/sec), new interesting: 11 (total: 387)
-fuzz: elapsed: 18s, execs: 9419442 (547184/sec), new interesting: 11 (total: 387)
-fuzz: elapsed: 21s, execs: 11049321 (541423/sec), new interesting: 11 (total: 387)
-fuzz: elapsed: 24s, execs: 12588122 (514672/sec), new interesting: 12 (total: 388)
-fuzz: elapsed: 27s, execs: 14207048 (539652/sec), new interesting: 13 (total: 389)
-fuzz: elapsed: 30s, execs: 15901874 (565035/sec), new interesting: 14 (total: 390)
-fuzz: elapsed: 33s, execs: 15901874 (0/sec), new interesting: 14 (total: 390)
+fuzz: elapsed: 0s, gathering baseline coverage: 0/390 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 390/390 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 1511104 (503107/sec), new interesting: 0 (total: 390)
+fuzz: elapsed: 6s, execs: 3178076 (556093/sec), new interesting: 1 (total: 391)
+fuzz: elapsed: 9s, execs: 4742656 (521489/sec), new interesting: 1 (total: 391)
+fuzz: elapsed: 12s, execs: 6458199 (572037/sec), new interesting: 1 (total: 391)
+fuzz: elapsed: 15s, execs: 7988673 (510111/sec), new interesting: 2 (total: 392)
+fuzz: elapsed: 18s, execs: 9577935 (529817/sec), new interesting: 2 (total: 392)
+fuzz: elapsed: 21s, execs: 11223747 (548529/sec), new interesting: 3 (total: 393)
+fuzz: elapsed: 24s, execs: 12826252 (534174/sec), new interesting: 3 (total: 393)
+fuzz: elapsed: 27s, execs: 14297802 (490569/sec), new interesting: 3 (total: 393)
+fuzz: elapsed: 30s, execs: 15740465 (480874/sec), new interesting: 4 (total: 394)
+fuzz: elapsed: 31s, execs: 15740465 (0/sec), new interesting: 4 (total: 394)
 PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	40.723s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	39.192s
 
 ===== exit 0 =====
