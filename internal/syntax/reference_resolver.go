@@ -18,6 +18,10 @@ type ReferenceResolverOptions struct {
 	// MaxCopiedBytes bounds the aggregate bytes copied from Name, String, and
 	// Stream objects while expanding one object graph. Values <= 0 use 64 MiB.
 	MaxCopiedBytes int64
+	// MaxTokenMetadataEntries bounds aggregate Stream token-map entries and
+	// Token records copied while expanding one object graph. Values <= 0 use
+	// the default of 1,000,000.
+	MaxTokenMetadataEntries int64
 	// MaxNodes bounds the total PDF objects visited, including containers and
 	// primitive values. Values <= 0 use the default of 1,000,000.
 	MaxNodes int
@@ -43,6 +47,9 @@ func NewReferenceResolver(objects *ObjectResolver, opts ReferenceResolverOptions
 	}
 	if opts.MaxCopiedBytes <= 0 {
 		opts.MaxCopiedBytes = 64 << 20
+	}
+	if opts.MaxTokenMetadataEntries <= 0 {
+		opts.MaxTokenMetadataEntries = 1000000
 	}
 	if opts.MaxNodes <= 0 {
 		opts.MaxNodes = 1000000
@@ -77,7 +84,8 @@ type referenceWalkState struct {
 	active      map[Reference]struct{}
 	visited     int
 	nodes       int
-	copiedBytes int64
+	copiedBytes          int64
+	tokenMetadataEntries int64
 }
 
 func (r *ReferenceResolver) ensureChildNodeBudget(count int, state *referenceWalkState) error {
@@ -86,6 +94,55 @@ func (r *ReferenceResolver) ensureChildNodeBudget(count int, state *referenceWal
 		return fmt.Errorf("object graph node count exceeds limit %d", r.opts.MaxNodes)
 	}
 	return nil
+}
+
+func (state *referenceWalkState) reserveTokenMetadataEntries(count, limit int64) error {
+	if count < 0 || state.tokenMetadataEntries > math.MaxInt64-count ||
+		state.tokenMetadataEntries+count > limit {
+		return fmt.Errorf("stream token metadata entry budget exceeded (limit %d entries)", limit)
+	}
+	state.tokenMetadataEntries += count
+	return nil
+}
+
+func streamTokenMetadataEntriesContext(ctx context.Context, stream Stream) (int64, error) {
+	var total int64
+	add := func(count int64) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if count < 0 || total > math.MaxInt64-count {
+			return fmt.Errorf("stream token metadata entry count overflows int64")
+		}
+		total += count
+		return nil
+	}
+	for range stream.IntegerTokens {
+		// Count both the map entry and its Token record.
+		if err := add(2); err != nil {
+			return 0, err
+		}
+	}
+	for _, tokens := range stream.ArrayIntegerTokens {
+		// Count the map entry even when its Token slice is empty.
+		if err := add(1); err != nil {
+			return 0, err
+		}
+		for range tokens {
+			if err := add(1); err != nil {
+				return 0, err
+			}
+		}
+	}
+	for range stream.NestedIntegerTokens {
+		if err := add(2); err != nil {
+			return 0, err
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth int, state *referenceWalkState) (Object, error) {
@@ -170,6 +227,13 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		}
 		if err := state.reserveCopy(tokenBytes, r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy stream token metadata: %w", err)
+		}
+		metadataEntries, err := streamTokenMetadataEntriesContext(ctx, value)
+		if err != nil {
+			return nil, fmt.Errorf("count stream token metadata entries: %w", err)
+		}
+		if err := state.reserveTokenMetadataEntries(metadataEntries, r.opts.MaxTokenMetadataEntries); err != nil {
+			return nil, err
 		}
 		data, err := cloneByteSliceContext(ctx, value.Data)
 		if err != nil {

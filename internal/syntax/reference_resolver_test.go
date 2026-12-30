@@ -198,6 +198,66 @@ func TestReferenceResolverPreflightsContainerNodeBudget(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverBoundsTokenMetadataEntriesBeforeCopy(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = resolver.ResolveObject(Stream{
+		Dictionary: Dictionary{},
+		Data:       []byte("payload"),
+		IntegerTokens: map[string]Token{
+			"Length": {},
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "stream token metadata entry budget exceeded") {
+		t.Fatalf("token metadata budget error = %v, want metadata entry limit", err)
+	}
+
+	// Empty token slices still consume map storage and therefore count.
+	_, err = resolver.ResolveObject(Stream{
+		Dictionary: Dictionary{},
+		ArrayIntegerTokens: map[string][]Token{
+			"First":  nil,
+			"Second": nil,
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "stream token metadata entry budget exceeded") {
+		t.Fatalf("empty-slice metadata budget error = %v, want metadata entry limit", err)
+	}
+}
+
+func TestReferenceResolverAggregatesTokenMetadataEntryBudget(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	input := Array{
+		Stream{Dictionary: Dictionary{}, IntegerTokens: map[string]Token{"First": {}}},
+		Stream{Dictionary: Dictionary{}, IntegerTokens: map[string]Token{"Second": {}}},
+	}
+	state := referenceWalkState{}
+	_, err = resolver.walkContext(context.Background(), input, 0, &state)
+	if err == nil || !strings.Contains(err.Error(), "stream token metadata entry budget exceeded") {
+		t.Fatalf("aggregate token metadata budget error = %v, want metadata entry limit", err)
+	}
+	if state.tokenMetadataEntries != 2 {
+		t.Fatalf("reserved metadata entries = %d, want first stream's 2 entries only", state.tokenMetadataEntries)
+	}
+
+	allowed, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxTokenMetadataEntries: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := allowed.ResolveObject(input[:1][0]); err != nil {
+		t.Fatalf("resolve at exact token metadata entry budget: %v", err)
+	}
+}
+
 func TestReferenceResolverDetectsCycles(t *testing.T) {
 	objects := resolverForObjects(t,
 		"1 0 obj 2 0 R endobj",

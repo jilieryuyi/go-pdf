@@ -3008,6 +3008,10 @@ same object number as the corresponding type-2 XRef entry.
 `ReferenceResolver` applies `MaxDepth` to direct Array, Dictionary, and Stream nesting as well as indirect-reference expansion. This bounds caller-constructed cyclic object graphs that bypass the syntax parser's own nesting checks. The node-count budget remains an independent aggregate bound; it is not used as a substitute for recursion-depth protection.
 
 
+### Reference resolver Stream token metadata budget
+
+`ReferenceResolverOptions.MaxTokenMetadataEntries` bounds the aggregate number of Stream token-map entries and Token records copied while expanding one object graph. Map entries count even when an `ArrayIntegerTokens` value is an empty slice, because the destination map still allocates storage for that entry. The budget is independent of `MaxCopiedBytes`, which continues to account only for copied byte payloads. The resolver counts and reserves metadata entries, with context checks, before allocating copied Stream data or token metadata containers.
+
 ### Required XRef revision namespace size
 
 A complete XRef revision chain requires a valid trailer or XRef stream /Size

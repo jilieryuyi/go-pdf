@@ -44686,7 +44686,7 @@ and accepted values on LZW streams.
 - Copy large byte slices in bounded chunks with cancellation checks so cancellation does not wait for a single large allocation copy to finish.
 - Preserve exact-capacity copies, nil-slice behavior, byte-budget accounting, and source/cache isolation.
 - Add deterministic cancellation regressions for metadata counting, metadata cloning, and large byte-slice cloning.
-- Status: user-provided root `debug.log` at log commit `f454935c2738be2cd8c6ee6cba70110a58285917` exposed a build regression: the Context-aware refactor removed legacy `cloneToken`, `cloneTokenMap`, and `cloneTokenSliceMap` helpers still used by ObjectResolver and existing tests. The cancellation regressions did not execute because the package failed to compile. Compatibility wrappers and a regression are added in follow-up task #736; #735 remains unverified until the complete test suite passes.
+- Status: verified by user-provided root `debug.log` at log commit `6d11e71f4a926b12f6924f0035f73dc4abcb8348`, which pulled source through `f89f9e471be58d554f1b7039796e86134d46f90b` and passed `go test ./internal/syntax -count=1 -timeout=180s`; this package run includes the three cancellation regressions. This is package-level evidence, not a full-repository test.
 
 
 ### 736. Preserve ObjectResolver token-clone helper compatibility
@@ -44694,11 +44694,19 @@ and accepted values on LZW streams.
 - Keep the original package-private `cloneToken`, `cloneTokenMap`, and `cloneTokenSliceMap` entry points used by ObjectResolver's read-window detachment and existing tests.
 - Implement those helpers as non-cancelable wrappers over the exact-capacity Context-aware cloning primitives; ReferenceResolver continues to use the cancellable variants.
 - Add coverage for nil preservation and exact backing capacities.
-- Status: implementation and regression added; focused, Race, package, full-suite, and vet verification pending.
+- Status: verified by the same `debug.log` at `6d11e71f4a926b12f6924f0035f73dc4abcb8348`: the syntax package test passed and includes the legacy-helper nil/capacity regression. Full-repository tests and `go vet ./...` are not recorded.
 
 ### 737. Preflight ReferenceResolver container node budgets before allocation
 
 - Before allocating expanded Array and Dictionary containers, verify that their direct children can fit within the remaining MaxNodes budget.
 - Keep MaxNodes accounting unchanged: the current container is already counted, and each direct child consumes at least one additional node; nested references and descendants remain checked by normal traversal.
 - Add Array and Dictionary regressions that assert an over-budget container is rejected before any child node is visited.
-- Status: implementation, regression, and plan entry committed; Go 1.26 targeted, package, Race, full-suite, and vet verification pending.
+- Status: verified by `debug.log` at `6d11e71f4a926b12f6924f0035f73dc4abcb8348`: focused node-budget tests, their Race run, and `go test ./internal/syntax -count=1 -timeout=180s` all passed. The root package test and root `go vet` also passed; `go test ./...` and `go vet ./...` are not recorded.
+
+### 738. Bound Stream token metadata container allocations
+
+- Add an independent aggregate MaxTokenMetadataEntries budget for Stream token-map entries and Token records; do not conflate map/slice metadata allocations with MaxCopiedBytes.
+- Count metadata entries with context checks and reserve the aggregate budget before cloning Stream data or allocating token maps/slices.
+- Count empty ArrayIntegerTokens map entries even when their Token slices contain no records.
+- Add per-stream and aggregate regressions for rejection before metadata cloning and acceptance at the exact boundary.
+- Status: implementation, tests, and documentation committed; focused, Race, syntax-package, full-suite, and vet verification pending.
