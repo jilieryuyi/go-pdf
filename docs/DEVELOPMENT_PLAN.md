@@ -44448,7 +44448,7 @@ and accepted values on LZW streams.
 - Trace DecodePageContentStreamContext and DecodePageContentsContext from task-slot admission through the document read lock, resolver access, decoded-buffer lease release, and deferred task release.
 - Confirm an admitted synchronous decode holds the document read lock until its resolver and decoder work finishes, so Close cannot detach the resolver or close the owned source mid-operation.
 - Confirm a task waiting for a concurrency slot does not hold the document lock; after it acquires a slot it rechecks cancellation and then observes ErrClosed if Close won the lifecycle-lock race.
-- Audit result: the current ordering satisfies these invariants. No production change is indicated. The deterministic page-content resolver regression in item 705 is being corrected to force a cache miss via an indirect Contents array; its runtime verification remains pending.
+- Audit result: the current ordering satisfies these invariants. No production change is indicated. The deterministic page-content resolver regression in item 705 forces a cache miss via an indirect Contents array; its focused and Race tests passed in the user-provided root debug.log at commit `496cf907ee156271d5273ed387c41a8864ffb1e5`.
 
 
 ### 707. Keep Document.Close behind active page-content decoding
@@ -44456,4 +44456,4 @@ and accepted values on LZW streams.
 - Reuse a deterministic PDF fixture whose /Contents indirect array points to a stream object that remains unresolved after OpenPDF.
 - Block the backing ReaderAt while DecodePageContentsContext resolves and decodes that stream, then start Document.Close concurrently.
 - Assert Close cannot detach the resolver/source before the admitted decode finishes, and both operations complete successfully after the read is released.
-- Status: regression committed directly to main; focused, Race, and formatting verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root `debug.log` at commit `0412ac67d785e7ef4544941e7ffb64e1ae504edd`: the paired resolver/decode lifecycle tests passed (7.952s), the Race run passed (7.245s), and `go vet ./...` passed. `gofmt -d document_pdf_test.go` reports broad pre-existing formatting differences elsewhere in this legacy test file; the new helper and regression are formatted, so the file was not mass-reformatted.
