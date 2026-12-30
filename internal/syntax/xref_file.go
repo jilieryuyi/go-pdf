@@ -13,8 +13,9 @@ type XRefFileOptions struct {
 	Table           XRefOptions
 	MaxTailBytes    int64
 	MaxSectionBytes int64
-	MaxRevisions    int
-	MaxTotalEntries int
+	MaxRevisions            int
+	MaxTotalEntries         int
+	MaxTotalRevisionEntries int
 }
 
 // hasWhitespaceLinePrefix reports whether every byte between start and the
@@ -387,9 +388,12 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 	if opts.MaxTotalEntries <= 0 {
 		opts.MaxTotalEntries = 2_000_000
 	}
-	// A revision cannot contribute more entries than the entire chain is
-	// allowed to retain. Push the aggregate ceiling into each section parser
-	// so oversized sections are rejected before their entry maps are built.
+	if opts.MaxTotalRevisionEntries <= 0 {
+		opts.MaxTotalRevisionEntries = 8_000_000
+	}
+	// A revision cannot contribute more unique object numbers than the
+	// merged-entry ceiling. Push that limit into each section parser so an
+	// oversized section is rejected before its entry map is built.
 	if opts.Table.MaxEntries <= 0 || opts.Table.MaxEntries > opts.MaxTotalEntries {
 		opts.Table.MaxEntries = opts.MaxTotalEntries
 	}
@@ -411,11 +415,11 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		if err != nil {
 			return XRefTable{}, err
 		}
-		// Bound total work across the entire revision chain, including repeated
-		// object numbers that are overridden by newer revisions. The merged-map
-		// limit alone does not constrain a chain that redefines the same entries.
-		if uint64(len(table.Entries)) > uint64(opts.MaxTotalEntries)-totalRevisionEntries {
-			return XRefTable{}, fmt.Errorf("%w: total xref revision entries exceed budget %d", ErrResourceLimit, opts.MaxTotalEntries)
+		// Bound total parsing work independently from the unique merged-entry
+		// budget. Incremental revisions may legitimately redefine the same
+		// object numbers, but cannot do so without limit.
+		if uint64(len(table.Entries)) > uint64(opts.MaxTotalRevisionEntries)-totalRevisionEntries {
+			return XRefTable{}, fmt.Errorf("%w: total xref revision entries exceed budget %d", ErrResourceLimit, opts.MaxTotalRevisionEntries)
 		}
 		totalRevisionEntries += uint64(len(table.Entries))
 		// /Size is the object-number namespace boundary for each revision.
