@@ -3687,3 +3687,90 @@ func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
 		t.Fatalf("decoded budget after reentrant reacquire = %d, want 0", used)
 	}
 }
+
+
+func TestDecodedObjectStreamCloseDuringExternalReservationPreservesAdmittedLease(t *testing.T) {
+	reserveEntered := make(chan struct{})
+	allowReserve := make(chan struct{})
+	var releaseCalls int
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			close(reserveEntered)
+			<-allowReserve
+			return func() { releaseCalls++ }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type acquireResult struct {
+		data    []byte
+		release func()
+		err     error
+	}
+	done := make(chan acquireResult, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(
+			context.Background(),
+			Reference{ObjectNumber: 23},
+			Stream{Data: []byte("5 0 42")},
+		)
+		done <- acquireResult{data: data, release: release, err: acquireErr}
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("decoded producer did not enter external reservation callback")
+	}
+
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close during decoded reservation: %v", err)
+	}
+	close(allowReserve)
+
+	var got acquireResult
+	select {
+	case got = <-done:
+	case <-time.After(time.Second):
+		t.Fatal("admitted decoded producer did not finish after Close")
+	}
+	if got.err != nil {
+		t.Fatalf("acquire decoded object stream after concurrent Close: %v", got.err)
+	}
+	if string(got.data) != "5 0 42" {
+		t.Fatalf("decoded payload = %q, want %q", got.data, "5 0 42")
+	}
+	if got.release == nil {
+		t.Fatal("successful decoded acquisition returned a nil release callback")
+	}
+
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 64 {
+		t.Fatalf("decoded budget while admitted lease is active = %d, want 64", used)
+	}
+	if releaseCalls != 0 {
+		t.Fatalf("external release calls before lease release = %d, want 0", releaseCalls)
+	}
+
+	got.release()
+	if releaseCalls != 1 {
+		t.Fatalf("external release calls after final lease release = %d, want 1", releaseCalls)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded budget after final lease release = %d, want 0", used)
+	}
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight calls after final lease release = %d, want 0", remaining)
+	}
+}
