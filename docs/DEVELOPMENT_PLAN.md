@@ -1,3 +1,10 @@
+### 557. Fuzz startxref tail discovery independently
+
+- Add a focused fuzz target for `LocateStartXRef`, independent of downstream XRef section parsing, so tail-window scanning and marker validation receive concentrated mutations.
+- Seed valid markers, comment decoys, malformed signed and overflowing offsets, embedded keywords, invalid EOF boundaries, multiple candidates, and leading whitespace.
+- Bound input size and tail scanning so fuzzing remains deterministic in resource use.
+- Status: focused fuzz target and deterministic edge-case seeds committed directly to main. Runtime verification is pending.
+
 ### 556. Expand malformed XRef revision-pointer fuzz coverage
 
 - Add deterministic file-level fuzz seeds for negative, fractional, and uint64-overflowing classic trailer `/Prev` offsets.
