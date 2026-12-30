@@ -3,7 +3,8 @@
 - Retain two small objects under the cache byte budget, then resolve a larger object that requires evicting both entries.
 - Make the first external lease-release callback panic and require the remaining evicted lease callback to run as well.
 - Verify the newly resolved object is still cached, only its lease remains active, and a later Close releases that lease exactly once.
-- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Initial user log exposed a compile-time `[]byte`/`string` mismatch in the offset search; corrected to `bytes.Index` in commit `2303c1e`.
+- Status: fix committed to `main`; focused, Race, syntax package, vet, and formatting verification pending fresh root `debug*.log` evidence.
 
 ### 674. Verify concurrent Resolver Close does not wait for a cache release callback
 
