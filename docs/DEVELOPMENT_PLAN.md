@@ -44764,3 +44764,12 @@ and accepted values on LZW streams.
 - Assert the failed build immediately returns the entire header-index reservation even though its decoded-payload lease remains active.
 - Build a valid index for a separate decoded stream using the same aggregate budget, proving the failed build did not strand capacity; release both leases and assert the budget returns to zero.
 - Status: verified directly by the same `debug.log` at `e9691e276efb014fc42ba2e029aed56e0e2b821e`: focused test, focused `-race` test, Header/Budget focused Race suite, full syntax-package suite, `go test ./... -timeout=300s`, and `go vet ./...` all exited 0.
+
+
+### 747. Prevent starvation in aggregate source-read budgets
+
+- Replace broadcast-and-race budget admission with FIFO waiter reservations shared by source reads, decoded object streams, and object-stream header indexes.
+- Prevent immediate nested/non-waiting acquisitions from bypassing queued waiters.
+- Ensure cancellation removes a queued waiter, unblocks the next eligible request, and returns a reservation if cancellation races with a grant.
+- Add deterministic regressions for large-request starvation, FIFO ordering, and canceled-head queue progress.
+- Status: implementation and focused regressions committed; awaiting user-provided test-log verification.
