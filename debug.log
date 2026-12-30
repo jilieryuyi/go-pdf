@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f69cceb..1a7ca83  main       -> origin/main
-Updating f69cceb..1a7ca83
+   335a27a..100c266  main       -> origin/main
+Updating 335a27a..100c266
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                       |  2 +-
- internal/syntax/object_stream_pdf_fuzz_test.go | 58 ++++++++++++++++++++++++++
- 2 files changed, 59 insertions(+), 1 deletion(-)
- create mode 100644 internal/syntax/object_stream_pdf_fuzz_test.go
+ docs/ARCHITECTURE.md                           |   5 ++
+ docs/DEVELOPMENT_PLAN.md                       |  11 ++-
+ internal/syntax/object_stream_pdf_fuzz_test.go | 106 +++++++++++++++++++------
+ 3 files changed, 98 insertions(+), 24 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,31 +20,31 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^FuzzParseObjectStreamPDFObject$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.241s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseObjectStreamPDFObjectFuzzSeeds|FuzzParseObjectStreamPDFObject)$' -count=1 -timeout=120s =====
+--- FAIL: TestParseObjectStreamPDFObjectFuzzSeeds (0.00s)
+    --- FAIL: TestParseObjectStreamPDFObjectFuzzSeeds/missing_member_offset (0.00s)
+        object_stream_pdf_fuzz_test.go:75: parse error = invalid object stream member offset at index 0, want error containing "object stream header offset"
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.366s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseObjectStreamPDFObject$' -fuzztime=30s -timeout=120s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/12 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 12/12 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 1046993 (348897/sec), new interesting: 323 (total: 335)
-fuzz: elapsed: 6s, execs: 2210721 (387846/sec), new interesting: 360 (total: 372)
-fuzz: elapsed: 9s, execs: 3364332 (384481/sec), new interesting: 387 (total: 399)
-fuzz: elapsed: 12s, execs: 4615528 (417281/sec), new interesting: 407 (total: 419)
-fuzz: elapsed: 15s, execs: 5761578 (381961/sec), new interesting: 415 (total: 427)
-fuzz: elapsed: 18s, execs: 6982287 (406968/sec), new interesting: 421 (total: 433)
-fuzz: elapsed: 21s, execs: 8230404 (415946/sec), new interesting: 433 (total: 445)
-fuzz: elapsed: 24s, execs: 9438285 (402612/sec), new interesting: 444 (total: 456)
-fuzz: elapsed: 27s, execs: 10641098 (401027/sec), new interesting: 454 (total: 466)
-fuzz: elapsed: 30s, execs: 11828384 (395741/sec), new interesting: 456 (total: 468)
-fuzz: elapsed: 30s, execs: 11828384 (0/sec), new interesting: 456 (total: 468)
+fuzz: elapsed: 0s, gathering baseline coverage: 0/471 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 471/471 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 1174111 (391133/sec), new interesting: 5 (total: 476)
+fuzz: elapsed: 6s, execs: 2399345 (408526/sec), new interesting: 9 (total: 480)
+fuzz: elapsed: 9s, execs: 3668957 (423284/sec), new interesting: 17 (total: 488)
+fuzz: elapsed: 12s, execs: 4919538 (416664/sec), new interesting: 23 (total: 494)
+fuzz: elapsed: 15s, execs: 6088974 (389903/sec), new interesting: 27 (total: 498)
+fuzz: elapsed: 18s, execs: 7321061 (410664/sec), new interesting: 31 (total: 502)
+fuzz: elapsed: 21s, execs: 8495365 (391403/sec), new interesting: 34 (total: 505)
+fuzz: elapsed: 24s, execs: 9611813 (372278/sec), new interesting: 36 (total: 507)
+fuzz: elapsed: 27s, execs: 10699576 (362610/sec), new interesting: 39 (total: 510)
+fuzz: elapsed: 30s, execs: 11925274 (408122/sec), new interesting: 43 (total: 514)
+fuzz: elapsed: 31s, execs: 11925274 (0/sec), new interesting: 43 (total: 514)
 PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	38.368s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestObjectStream|TestObjectResolver' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.633s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	39.250s
 
 ===== exit 0 =====
