@@ -4728,3 +4728,133 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 		t.Fatalf("local decoded budget after successful retry = %d, want 0", used)
 	}
 }
+
+func TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWaiterRetry(t *testing.T) {
+	reserveEntered := make(chan struct{})
+	allowReservationReturn := make(chan struct{})
+	var releaseGateOnce sync.Once
+	releaseGate := func() {
+		releaseGateOnce.Do(func() { close(allowReservationReturn) })
+	}
+	t.Cleanup(releaseGate)
+
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			call := reservationCalls
+			callbackMu.Unlock()
+			if call == 1 {
+				close(reserveEntered)
+				<-allowReservationReturn
+			}
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 35}
+	stream := Stream{Data: []byte("5 0 42")}
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	t.Cleanup(cancelProducer)
+	type result struct {
+		data    []byte
+		release func()
+		err     error
+	}
+	producerDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		producerDone <- result{data: data, release: release, err: acquireErr}
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter external decoded reservation callback")
+	}
+
+	waiterDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		waiterDone <- result{data: data, release: release, err: acquireErr}
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[key]
+		refs := 0
+		if call != nil {
+			refs = call.refs
+		}
+		resolver.mu.Unlock()
+		if refs == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("producer/waiter references = %d, want 2", refs)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancelProducer()
+	releaseGate()
+
+	select {
+	case got := <-producerDone:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("canceled producer error = %v, want context.Canceled", got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not return after external reservation callback completed")
+	}
+
+	var waiterResult result
+	select {
+	case waiterResult = <-waiterDone:
+		if waiterResult.err != nil {
+			t.Fatalf("uncanceled waiter inherited producer cancellation: %v", waiterResult.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("waiter did not retry after canceled producer released its external reservation")
+	}
+	if string(waiterResult.data) != "5 0 42" {
+		t.Fatalf("waiter payload = %q, want %q", waiterResult.data, "5 0 42")
+	}
+	waiterResult.release()
+
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	gotReleases := releaseCalls
+	callbackMu.Unlock()
+	if gotReservations != 2 {
+		t.Fatalf("external decoded reservation calls = %d, want 2", gotReservations)
+	}
+	if gotReleases != 2 {
+		t.Fatalf("external decoded reservation release calls = %d, want 2", gotReleases)
+	}
+
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight calls after retry lease release = %d, want 0", remaining)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after canceled producer retry = %d, want 0", used)
+	}
+}
+
