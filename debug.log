@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c49c1e8..84b366f  main       -> origin/main
-Updating c49c1e8..84b366f
+   e1a9f2f..4a39327  main       -> origin/main
+Updating e1a9f2f..4a39327
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  9 ++++++++-
- internal/syntax/xref_fuzz_test.go | 15 +++++++++++++++
- 2 files changed, 23 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md          |  9 +++++++++
+ internal/syntax/xref_fuzz_test.go | 18 ++++++++++++++++++
+ 2 files changed, 27 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,11 +20,16 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.476s
+--- FAIL: TestParseXRefFileFuzzSeeds (0.00s)
+    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_supplement_entry_exceeds_Size (0.00s)
+        xref_fuzz_test.go:228: ParseXRefFile() error = parse hybrid /XRefStm at 70: xref stream Index range [2,3) exceeds /Size 2, want it to contain "hybrid /XRefStm object number 2 exceeds classic trailer /Size 2"
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.133s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRef' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.053s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.048s
 
 ===== exit 0 =====
