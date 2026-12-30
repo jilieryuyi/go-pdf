@@ -1,3 +1,10 @@
+### 578. Verify concurrent idempotent source-read lease release
+
+- Add a regression that invokes one returned source-read release closure concurrently from multiple goroutines.
+- Assert the external parent reservation is released exactly once, resolver-owned byte budget and read slots return to zero, and a subsequent read can acquire capacity.
+- Keep the test deterministic by joining all release callers before inspecting accounting state; use the existing Go test race detector when the repository's required toolchain is available.
+- Status: regression committed directly to main. Local execution is pending: the available Bash environment has Go 1.23.2 while the repository declares Go 1.26. No test result is inferred from the source change.
+
 ### 559. Cover hybrid XRefStm section-start offset in file-level fuzzing
 
 - Add an end-to-end `ParseXRefFile` corpus seed whose classic trailer `/XRefStm` points to whitespace immediately before the supplemental XRef stream object.
