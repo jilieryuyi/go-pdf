@@ -43279,4 +43279,6 @@ and accepted values on LZW streams.
 - Add a file-level sibling-failure isolation case: object 5's member header identity is deliberately wrong while object 6 remains valid in the same payload; require object 5 to fail without poisoning object 6.
 - Assert the shared decoded-byte reservation is still acquired and released exactly once and that both the in-flight registry and aggregate budget are empty after mixed failure/success completion.
 - Add a file-level cancellation-isolation case: cancel one member's context only after it joins a shared in-flight decode, then require the uncanceled sibling producer to finish and release the single shared reservation.
-- Status: shared success, sibling failure isolation, and canceled-waiter regressions committed directly to main; runtime verification pending user-provided root debug.log.
+- Add a file-level producer-cancellation/retry case: cancel the first member's producer after a sibling joins its in-flight decode; require the producer to return context cancellation while the uncanceled sibling retries the shared decode and succeeds.
+- Assert both failed and retried decode reservations are released exactly once and the in-flight registry and aggregate decoded-byte budget return to zero.
+- Status: shared success, sibling failure isolation, canceled-waiter, and canceled-producer retry regressions committed directly to main; runtime verification pending user-provided root debug.log.
