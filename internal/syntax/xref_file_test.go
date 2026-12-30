@@ -427,6 +427,51 @@ func TestParseHybridXRefAddsCompressedEntries(t *testing.T) {
 	}
 }
 
+func TestParseHybridXRefEnforcesCombinedUniqueEntryBudget(t *testing.T) {
+	prefix := []byte("%PDF-1.7\n")
+	classicTable := "xref\n0 2\n0000000000 65535 f\n0000000009 00000 n\n"
+	placeholderTrailer := fmt.Sprintf("trailer\n<< /Size 11 /XRefStm %010d >>\n", 0)
+	streamOffset := len(prefix) + len(classicTable) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer\n<< /Size 11 /XRefStm %010d >>\n", streamOffset)
+	data := append(prefix, []byte(classicTable+trailer)...)
+
+	// Object 1 overlaps the classic table and must not consume another slot;
+	// objects 2 and 3 extend the combined namespace (3 is the XRef stream).
+	records := []byte{
+		2, 0, 0, 0, 10, 0, 0,
+		2, 0, 0, 0, 10, 0, 1,
+		1, byte(streamOffset >> 24), byte(streamOffset >> 16), byte(streamOffset >> 8), byte(streamOffset), 0, 0,
+	}
+	streamObject := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [1 3] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(streamObject)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	t.Run("exact combined unique-entry limit", func(t *testing.T) {
+		got, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), uint64(len(prefix)), XRefFileOptions{
+			Table: XRefOptions{MaxEntries: 4},
+		})
+		if err != nil {
+			t.Fatalf("ParseXRefAt at exact combined budget: %v", err)
+		}
+		if len(got.Entries) != 4 {
+			t.Fatalf("combined entry count = %d, want 4 unique object numbers", len(got.Entries))
+		}
+		if entry := got.Entries[1]; entry.Kind != XRefInUse || entry.Offset != 9 {
+			t.Fatalf("classic entry 1 did not take precedence over supplement: %#v", entry)
+		}
+	})
+
+	t.Run("combined unique-entry limit exceeded", func(t *testing.T) {
+		_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), uint64(len(prefix)), XRefFileOptions{
+			Table: XRefOptions{MaxEntries: 3},
+		})
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("combined entry budget error = %v, want ErrResourceLimit", err)
+		}
+	})
+}
+
 func TestParseHybridXRefRejectsShortSupplementRead(t *testing.T) {
 	classic := "xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /XRefStm %010d >>\n"
 	placeholder := fmt.Sprintf(classic, 0)
