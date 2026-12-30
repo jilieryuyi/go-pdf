@@ -1,3 +1,10 @@
+### 661. Reject invalid ReaderAt counts during hybrid XRef supplement reads
+
+- Exercise negative and oversized ReaderAt counts at the exact `/XRefStm` supplement offset, after the classic section has been read successfully.
+- Require the shared ReaderAt guard to reject malformed counts before supplemental stream slicing or decoding.
+- Preserve the valid hybrid fixture, including the required XRef stream self-entry.
+- Status: regression added to `internal/syntax/xref_file_test.go`; local focused, package, Race, vet, and formatting verification pending. The current execution container has Go 1.23.2 while the repository requires Go 1.26, and cannot resolve GitHub for a local checkout.
+
 ### 660. Preserve cancellation precedence over invalid Reader counts
 
 - Exercise negative and oversized Reader counts returned in the same call that cancels the context.
