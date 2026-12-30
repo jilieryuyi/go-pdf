@@ -496,7 +496,7 @@ func TestBudgetAcquireTaskFIFOHeadIndexCancelAndRefill(t *testing.T) {
 	results := make(chan result, initialWaiters+1)
 	contexts := make([]context.Context, initialWaiters+1)
 	cancels := make([]context.CancelFunc, initialWaiters+1)
-	startWaiter := func(index int) {
+	startWaiter := func(index, expectedQueued int) {
 		contexts[index], cancels[index] = context.WithCancel(context.Background())
 		go func(ctx context.Context) {
 			release, err := budget.AcquireTask(ctx)
@@ -508,7 +508,7 @@ func TestBudgetAcquireTaskFIFOHeadIndexCancelAndRefill(t *testing.T) {
 			queued := budget.taskWaiters
 			queueLen := len(budget.taskQueue) - budget.taskQueueHead
 			budget.taskMu.Unlock()
-			if queued == index+1 && queueLen == index+1 {
+			if queued == expectedQueued && queueLen == expectedQueued {
 				break
 			}
 			select {
@@ -519,7 +519,7 @@ func TestBudgetAcquireTaskFIFOHeadIndexCancelAndRefill(t *testing.T) {
 		}
 	}
 	for i := 0; i < initialWaiters; i++ {
-		startWaiter(i)
+		startWaiter(i, i+1)
 	}
 
 	heldRelease()
@@ -543,7 +543,7 @@ func TestBudgetAcquireTaskFIFOHeadIndexCancelAndRefill(t *testing.T) {
 		t.Fatal("canceled waiter 3 did not return")
 	}
 
-	startWaiter(initialWaiters)
+	startWaiter(initialWaiters, initialWaiters-1)
 	first.release()
 	want := []int{1, 2, 4, 5, 6, 7, 8}
 	for _, expected := range want {
