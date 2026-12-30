@@ -12,7 +12,7 @@
 - Join a second Resolve waiter to the same in-flight operation, then close the resolver before the callback returns its release function.
 - Verify Close completes without waiting for the callback, both the admitted producer and waiter receive the parsed object, the result remains uncached, and the late-arriving external reservation is released exactly once.
 - Ensure the blocking callback gate is released during test cleanup to avoid leaked goroutines on early test failure.
-- Status: initial regression added in commits `e412253` and `512a23c`; commit `d5985a5` extends it to cover the in-flight waiter. The latest user-provided root `debug.log` confirms the extended test passed as part of `go test ./internal/syntax -count=1 -timeout=120s` (2.152s), with gofmt clean and `go vet ./...` passing. A focused `-race` run for this specific regression remains pending.
+- Status: initial regression added in commits `e412253` and `512a23c`; commit `d5985a5` extends it to cover the in-flight waiter. The latest user-provided root `debug.log` confirms the extended test passed as part of `go test ./internal/syntax -count=1 -timeout=120s` (2.152s), with gofmt clean and `go vet ./...` passing. The latest user-provided root `debug.log` also confirms `TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease` passed under `-race` (7.681s), with the syntax package, formatting checks, and `go vet ./...` passing.
 
 ### 616. Drain all canceled object-stream waiter leases before retry
 
@@ -28,7 +28,7 @@
 - Cancel the producer at publication, then verify the producer returns `context.Canceled` while the waiter retries and receives the decoded payload.
 - Assert the canceled producer's external decoded-byte reservation is released before the retry acquires its replacement reservation, with exactly two acquisitions/releases across both attempts.
 - Verify the decoded-object-stream in-flight map and resolver-owned decoded-byte budget return to zero after the successful waiter's lease is released.
-- Status: user-provided root `debug.log` confirms the focused regression passed with `-race` (7.724s), the syntax package passed (3.915s), and `go vet ./...` passed. The log also recorded gofmt differences in the new helper and option alignment; these were corrected in commit `51a9437`. A fresh gofmt run after that correction remains pending.
+- Status: user-provided root `debug.log` confirms the focused regression passed with `-race` (7.724s), the syntax package passed (3.915s), and `go vet ./...` passed. The log also recorded gofmt differences in the new helper and option alignment; these were corrected in commit `51a9437`. The latest repository-wide `gofmt -d` is clean, confirming formatting after commit `51a9437`.
 
 ### 614. Honor cancellation after object-stream decoding and before publication
 
@@ -36,7 +36,7 @@
 - Preserve the existing shared-call retry behavior for uncanceled waiters when the producer is canceled.
 - Add a deterministic context test that cancels exactly at the post-decode/pre-publication check.
 - Verify the external decoded-byte reservation is released exactly once and both the in-flight entry and resolver-owned decoded-byte budget return to zero.
-- Status: implementation and regression test committed directly to `main`. The user-provided root `debug.log` confirms the focused regression passed with `-race` (7.568s), `go test ./internal/syntax -count=1 -timeout=120s` passed (3.716s), and `go vet ./...` passed. The same log reports `gofmt -d internal/syntax/resolver_test.go` exiting 1 because the new test helper's fields were not gofmt-aligned; this formatting issue was corrected in commit `4b33bb4`. A fresh gofmt check after that correction is still pending.
+- Status: implementation and regression test committed directly to `main`. The user-provided root `debug.log` confirms the focused regression passed with `-race` (7.568s), `go test ./internal/syntax -count=1 -timeout=120s` passed (3.716s), and `go vet ./...` passed. The same log reports `gofmt -d internal/syntax/resolver_test.go` exiting 1 because the new test helper's fields were not gofmt-aligned; this formatting issue was corrected in commit `4b33bb4`. The latest repository-wide `gofmt -d` is clean, confirming formatting after commit `4b33bb4`.
 
 ### 612. Verify external decoded reservation release across canceled producer retry
 
