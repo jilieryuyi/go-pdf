@@ -44772,4 +44772,4 @@ and accepted values on LZW streams.
 - Prevent immediate nested/non-waiting acquisitions from bypassing queued waiters.
 - Ensure cancellation removes a queued waiter, unblocks the next eligible request, and returns a reservation if cancellation races with a grant.
 - Add deterministic regressions for large-request starvation, FIFO ordering, and canceled-head queue progress.
-- Status: implementation and focused regressions committed; awaiting user-provided test-log verification.
+- Status: FIFO implementation and regressions are committed. The first user-provided log exposed an older invalid-release test that still referenced the removed broadcast channel; that test now snapshots the FIFO waiter queue instead. The fix and updated architecture documentation are committed, awaiting a fresh test log.
