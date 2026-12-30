@@ -1495,6 +1495,10 @@ func TestSourceReadBudgetCancellationBurstPreservesSurvivorOrder(t *testing.T) {
 			}
 			w.done <- err
 		}(waiters[i], ctx)
+		// Establish queue order before starting the next goroutine. Starting
+		// goroutines in index order alone does not guarantee lock acquisition
+		// or FIFO admission in that same order.
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
 	}
 	t.Cleanup(func() {
 		for i := range waiters {

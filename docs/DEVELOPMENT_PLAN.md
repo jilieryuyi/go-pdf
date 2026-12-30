@@ -44804,4 +44804,4 @@ and accepted values on LZW streams.
 - Assert the remaining waiter objects retain their original identities and relative FIFO order after repeated slice compaction.
 - Release capacity incrementally and verify each surviving waiter is granted in order, with later survivors blocked until the current reservation is returned.
 - Assert all canceled requests have returned and both the aggregate reservation and waiter queue finish empty.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: the first user-provided `debug.log` exposed a test-fixture race: goroutines were launched in index order, but their actual FIFO admission order was not synchronized. The test now waits for each enqueue before starting the next request, so waiter identity assertions test the queue contract rather than scheduler order. Production FIFO logic was not implicated by this failure; the corrected regression is committed and awaiting focused and Race test logs.
