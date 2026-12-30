@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   116251c..e9a70b9  main       -> origin/main
-Updating 116251c..e9a70b9
+   a2aaa34..89e6329  main       -> origin/main
+Updating a2aaa34..89e6329
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                       | 4 ++--
- internal/syntax/object_stream_pdf_fuzz_test.go | 9 +++++++--
- 2 files changed, 9 insertions(+), 4 deletions(-)
+ docs/ARCHITECTURE.md                           | 12 +++++
+ docs/DEVELOPMENT_PLAN.md                       |  9 ++++
+ internal/syntax/object_stream_pdf_fuzz_test.go | 72 ++++++++++++++++++++++++--
+ 3 files changed, 90 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -19,26 +20,53 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefFileFuzzSeeds|TestFuzzResolveXRefFileCompressedObjectsSeeds)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.397s
+===== C:\Program Files\Git\bin\bash.exe -c go version =====
+go version go1.26.5 windows/amd64
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzResolveXRefFileCompressedObjects$' -fuzztime=30s -timeout=120s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/320 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 320/320 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 1124272 (374711/sec), new interesting: 4 (total: 324)
-fuzz: elapsed: 6s, execs: 2580409 (485024/sec), new interesting: 7 (total: 327)
-fuzz: elapsed: 9s, execs: 4335580 (585239/sec), new interesting: 9 (total: 329)
-fuzz: elapsed: 12s, execs: 5775948 (480300/sec), new interesting: 11 (total: 331)
-fuzz: elapsed: 15s, execs: 7342371 (522227/sec), new interesting: 12 (total: 332)
-fuzz: elapsed: 18s, execs: 9053322 (570068/sec), new interesting: 17 (total: 337)
-fuzz: elapsed: 21s, execs: 10448365 (464970/sec), new interesting: 21 (total: 341)
-fuzz: elapsed: 24s, execs: 12112318 (554888/sec), new interesting: 23 (total: 343)
-fuzz: elapsed: 27s, execs: 13647082 (511594/sec), new interesting: 29 (total: 349)
-fuzz: elapsed: 30s, execs: 14989572 (447441/sec), new interesting: 29 (total: 349)
-fuzz: elapsed: 31s, execs: 14989572 (0/sec), new interesting: 29 (total: 349)
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseObjectStreamPDFStreamLengthFuzzSeeds|TestParseObjectStreamPDFStreamFuzzSeeds)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.480s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseObjectStreamPDFStreamLength$' -fuzztime=30s -timeout=120s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/8 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 8/8 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 987526 (329092/sec), new interesting: 262 (total: 270)
+fuzz: elapsed: 6s, execs: 1848108 (286897/sec), new interesting: 295 (total: 303)
+fuzz: elapsed: 9s, execs: 2688854 (280214/sec), new interesting: 320 (total: 328)
+fuzz: elapsed: 12s, execs: 3867113 (392825/sec), new interesting: 356 (total: 364)
+fuzz: elapsed: 15s, execs: 5059130 (397341/sec), new interesting: 379 (total: 387)
+fuzz: elapsed: 18s, execs: 6141695 (360813/sec), new interesting: 390 (total: 398)
+fuzz: elapsed: 21s, execs: 7108161 (322127/sec), new interesting: 401 (total: 409)
+fuzz: elapsed: 24s, execs: 8210385 (367429/sec), new interesting: 412 (total: 420)
+fuzz: elapsed: 27s, execs: 9338430 (375827/sec), new interesting: 423 (total: 431)
+fuzz: elapsed: 30s, execs: 10470794 (377225/sec), new interesting: 436 (total: 444)
+fuzz: elapsed: 31s, execs: 10470794 (0/sec), new interesting: 436 (total: 444)
 PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	34.683s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	34.404s
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream_pdf_fuzz_test.go =====
+diff internal/syntax/object_stream_pdf_fuzz_test.go.orig internal/syntax/object_stream_pdf_fuzz_test.go
+--- internal/syntax/object_stream_pdf_fuzz_test.go.orig
++++ internal/syntax/object_stream_pdf_fuzz_test.go
+@@ -164,10 +164,10 @@
+ 	compressed := compressObjectStreamFuzzSeed(t, plain)
+ 
+ 	tests := []struct {
+-		name      string
+-		encoded   []byte
+-		mode      uint8
+-		wantError          string
++		name              string
++		encoded           []byte
++		mode              uint8
++		wantError         string
+ 		wantResourceLimit bool
+ 	}{
+ 		{name: "unfiltered stream", encoded: plain, mode: 0},
+
+===== exit 1 =====
