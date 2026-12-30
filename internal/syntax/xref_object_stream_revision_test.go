@@ -814,12 +814,10 @@ func xrefObjectStreamRevisionFixture(memberHeader, memberValue string) ([]byte, 
 		2, 0, 0, 0, 10, 0, 0, // object 5: compressed in object stream 10, index 0
 		1, byte(oldObjectStreamOffset >> 24), byte(oldObjectStreamOffset >> 16), byte(oldObjectStreamOffset >> 8), byte(oldObjectStreamOffset), 0, 0, // object 10: old object stream
 	}
-	xrefStreamOffset := oldXRefOffset + len(fmt.Sprintf(
-		"11 0 obj\n<< /Type /XRef /Size 12 /W [1 4 2] /Index [0 1 5 1 10 2] /Length %d >>\nstream\n",
-		len(records)+7,
-	))
+	// The XRef stream's self-entry points to the indirect object header,
+	// not to the stream payload after its dictionary.
 	records = append(records,
-		1, byte(xrefStreamOffset>>24), byte(xrefStreamOffset>>16), byte(xrefStreamOffset>>8), byte(xrefStreamOffset), 0, 0, // object 11: XRef stream
+		1, byte(oldXRefOffset>>24), byte(oldXRefOffset>>16), byte(oldXRefOffset>>8), byte(oldXRefOffset), 0, 0, // object 11: XRef stream
 	)
 	xrefStream := fmt.Sprintf(
 		"11 0 obj\n<< /Type /XRef /Size 12 /W [1 4 2] /Index [0 1 5 1 10 2] /Length %d >>\nstream\n",
