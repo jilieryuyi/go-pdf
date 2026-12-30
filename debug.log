@@ -6,19 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ddc3de3..8b293c8  main       -> origin/main
-Updating ddc3de3..8b293c8
+   e5bfd04..2c1380d  main       -> origin/main
+Updating e5bfd04..2c1380d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  7 +++
- .../syntax/xref_object_stream_revision_test.go     | 63 ++++++++++++++++++++++
- 2 files changed, 70 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                           |  7 ++
+ .../syntax/xref_object_stream_revision_test.go     | 79 ++++++++++++++++++++++
+ 2 files changed, 86 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.345s
+--- FAIL: TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload (0.00s)
+    xref_object_stream_revision_test.go:48: ParseXRefChain() error = xref at offset 188: parse xref stream: invalid indirect object number at byte 5
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.524s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
@@ -28,7 +32,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.345s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsUnavailable$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.049s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload$' -count=1 -timeout=120s =====
+--- FAIL: TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload (0.00s)
+    xref_object_stream_revision_test.go:48: ParseXRefChain() error = xref at offset 188: parse xref stream: invalid indirect object number at byte 5
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.050s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
