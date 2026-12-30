@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -172,5 +173,54 @@ func TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget(t *tes
 	}
 	if acquired < 2 || released != acquired || active != 0 {
 		t.Fatalf("read reservations acquired=%d released=%d active=%d, want at least 2 acquisitions, every reservation released, and no active reservations", acquired, released, active)
+	}
+}
+
+
+func TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget(t *testing.T) {
+	data := append([]byte(indirectStreamLengthFixturePrefix), []byte("2 0 obj 4 endobj\n")...)
+	lengthOffset := uint64(len(indirectStreamLengthFixturePrefix))
+	var calls, released, active int
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			1: {Kind: XRefInUse, Offset: 0},
+			2: {Kind: XRefInUse, Offset: lengthOffset},
+		},
+	}, ResolverOptions{
+		InitialReadBytes:       64,
+		MaxObjectBytes:         4096,
+		MaxCachedBytes:         8192,
+		MaxConcurrentReadBytes: 8192,
+		ReserveReadBytes: func(size int64) (func(), error) {
+			calls++
+			if calls == 1 {
+				return nil, errors.New("injected read reservation failure")
+			}
+			active++
+			var once sync.Once
+			return func() {
+				once.Do(func() {
+					released++
+					active--
+				})
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err == nil || !strings.Contains(err.Error(), "injected read reservation failure") {
+		t.Fatalf("first resolve error = %v, want injected reservation failure", err)
+	}
+	object, err := resolver.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatalf("resolve after reservation failure: %v", err)
+	}
+	stream, ok := object.Value.(Stream)
+	if !ok || !bytes.Equal(stream.Data, []byte("DATA")) {
+		t.Fatalf("resolved value = %#v, want stream DATA", object.Value)
+	}
+	if calls < 3 || released != calls-1 || active != 0 {
+		t.Fatalf("read reservations calls=%d released=%d active=%d, want first failure and all later reservations released", calls, released, active)
 	}
 }
