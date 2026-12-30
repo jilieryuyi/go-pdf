@@ -1,10 +1,16 @@
+### 658. Lock down valid terminal Reader results and no-progress handling
+
+- Add a contract-compliant Reader regression that returns the final payload and `io.EOF` in the same call; preserve those bytes rather than dropping them.
+- Add a zero-byte, nil-error Reader regression and require `io.ErrNoProgress` rather than looping indefinitely.
+- Keep invalid negative/oversized count rejection and cancellation precedence covered by #657.
+
 ### 657. Reject invalid decoded-stream Reader counts safely
 
 - Validate every Reader result before slicing or appending decoded bytes.
 - Reject negative counts and counts larger than the supplied read buffer with a descriptive error, avoiding panics and invalid budget arithmetic from a contract-violating Reader.
 - Add regressions for both invalid count directions.
 - Preserve cancellation precedence, exact over-budget detection, and normal short-read/EOF behavior.
-- Status: implementation and regressions committed directly to main; focused, Race, full syntax, gofmt, and vet verification pending fresh debug*.log evidence.
+- Status: verified by the user-provided root `debug.log`: focused invalid-count test and its Race run passed, the complete `internal/syntax` package passed both normal and uncached runs, `go vet ./...` passed, and `gofmt -d` for both changed files was clean.
 
 ### 656. Stop bounded decompression at the first byte beyond budget
 
