@@ -6,23 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ffe12c5..1f80b91  main       -> origin/main
-Updating ffe12c5..1f80b91
+   40ffdb5..e71f751  main       -> origin/main
+Updating 40ffdb5..e71f751
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      | 11 ++++++++++-
- internal/image/pixels.go      | 10 +++-------
- internal/image/pixels_test.go | 26 ++++++++++++++++++++++++++
- 3 files changed, 39 insertions(+), 8 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 14 ++++++--
+ image_xobject.go         |  6 ++++
+ image_xobject_test.go    | 89 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 107 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.113s
+ok  	github.com/jilieryuyi/go-pdf	7.851s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	2.169s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
@@ -31,22 +31,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go version =====
-go version go1.26.5 windows/amd64
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestNormalizeIndexedLookupStream' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.090s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/image -run 'TestConvertInlineSamplesIndexed' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.045s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestNormalizeIndexedLookupStream' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.327s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDecodePageImageXObjectRetainsIndexedPaletteLeaseDuringSampleDecode$' -count=1 -timeout=60s =====
 ok  	github.com/jilieryuyi/go-pdf	0.056s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/image -run 'TestConvertInlineSamplesIndexed' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/image	2.652s
 
 ===== exit 0 =====
