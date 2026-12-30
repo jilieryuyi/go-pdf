@@ -43893,3 +43893,11 @@ and accepted values on LZW streams.
 - Reuse the same self-entry predicate for hybrid `/XRefStm` validation so standalone and supplemental streams enforce identical identity rules.
 - Add file-level regressions for a missing self-entry, an incorrect offset, a generation mismatch, and free or compressed self-entries; retain the existing valid standalone and hybrid fixtures.
 - Status: implementation and regression tests committed directly to `main` in commits `19846311258aaa7d3761824d55ad50122362995d`, `f0c7b058c1fcec653861254cf58f4f92828d90e8`, `4e53791faca0dc1d972f1ea38551d2b71b04bc57`, and `0acd26c15aa2eeb8e9a1e6f78f1b5db7d002e41c`. Local execution of the new tests, formatting, package tests, Race tests, and vet remains pending. The supplied pre-change `debug.log` records `go test ./... -timeout=300s` and `go vet ./...` passing before this change; it does not validate this implementation.
+
+
+### 636. Correct XRef stream self-entry fixture offsets and preserve offset diagnostics
+
+- Correct the incremental-revision XRef stream fixture so object 11's type-1 self-entry points to the beginning of the indirect object header, not the later stream payload.
+- Keep the strict standalone and hybrid XRef stream self-entry checks; do not weaken identity, generation, or absolute-offset matching to accommodate malformed fixtures.
+- Validate active XRef entry file offsets before standalone stream self-entry matching so an out-of-file self-entry retains the specific offset diagnostic.
+- Status: production ordering and the six affected incremental-revision fixtures were corrected and committed directly to main. User execution of focused, Race, package-wide, formatting, and vet checks is pending the next root debug*.log; no post-fix test pass is claimed.
