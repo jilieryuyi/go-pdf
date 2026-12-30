@@ -3886,7 +3886,7 @@ func TestObjectResolverAdmittedWaiterRetriesAfterClose(t *testing.T) {
 	}
 
 	cancelProducer()
-	close(allowFirstRead)
+	releaseFirst()
 	select {
 	case err := <-producerDone:
 		if !errors.Is(err, context.Canceled) {
@@ -3904,7 +3904,7 @@ func TestObjectResolverAdmittedWaiterRetriesAfterClose(t *testing.T) {
 	if err := resolver.Close(); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
-	close(waiterCtx.release)
+	releaseWaiter()
 	select {
 	case err := <-waiterDone:
 		if err != nil {
