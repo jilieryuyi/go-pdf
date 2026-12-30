@@ -6,13 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   998a721..1fbc221  main       -> origin/main
-Updating 998a721..1fbc221
+   43f5506..920c141  main       -> origin/main
+Updating 43f5506..920c141
 Fast-forward
- docs/DEVELOPMENT_PLAN.md               |  2 +-
- internal/syntax/xref_file_fuzz_test.go | 21 ++++++++++++++++++---
- internal/syntax/xref_fuzz_test.go      | 26 --------------------------
- 3 files changed, 19 insertions(+), 30 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -21,6 +19,30 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.227s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.200s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLocateStartXRef' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.049s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzLocateStartXRef$' -fuzztime=30s -timeout=60s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/105 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 105/105 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 1343153 (446400/sec), new interesting: 3 (total: 108)
+fuzz: elapsed: 6s, execs: 2342285 (333980/sec), new interesting: 8 (total: 113)
+fuzz: elapsed: 9s, execs: 3277627 (311639/sec), new interesting: 12 (total: 117)
+fuzz: elapsed: 12s, execs: 4461146 (394703/sec), new interesting: 13 (total: 118)
+fuzz: elapsed: 15s, execs: 5718641 (418999/sec), new interesting: 14 (total: 119)
+fuzz: elapsed: 18s, execs: 6947895 (409924/sec), new interesting: 15 (total: 120)
+fuzz: elapsed: 21s, execs: 8176018 (408968/sec), new interesting: 15 (total: 120)
+fuzz: elapsed: 24s, execs: 9536086 (453622/sec), new interesting: 16 (total: 121)
+fuzz: elapsed: 27s, execs: 10919656 (461365/sec), new interesting: 16 (total: 121)
+fuzz: elapsed: 30s, execs: 12248603 (443007/sec), new interesting: 16 (total: 121)
+fuzz: elapsed: 31s, execs: 12248603 (0/sec), new interesting: 16 (total: 121)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	38.977s
 
 ===== exit 0 =====
