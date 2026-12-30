@@ -511,6 +511,47 @@ func TestParseHybridXRefAcceptsMatchingSize(t *testing.T) {
 	}
 }
 
+func TestParseXRefChainEnforcesRevisionAndAggregateEntryBudgets(t *testing.T) {
+	oldRevision := "xref\n1 1\n0000000000 00000 f\ntrailer << /Size 2 >>\n"
+	oldOffset := 0
+	newRevision := fmt.Sprintf("xref\n0 1\n0000000001 65535 f\ntrailer << /Size 2 /Prev %d >>\n", oldOffset)
+	data := []byte(oldRevision + newRevision)
+	newestOffset := uint64(len(oldRevision))
+
+	t.Run("exact revision limit and unique-entry budget", func(t *testing.T) {
+		got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), newestOffset, XRefFileOptions{
+			MaxRevisions:    2,
+			MaxTotalEntries: 2,
+		})
+		if err != nil {
+			t.Fatalf("ParseXRefChain at exact limits: %v", err)
+		}
+		if len(got.Entries) != 2 {
+			t.Fatalf("merged entry count = %d, want 2", len(got.Entries))
+		}
+	})
+
+	t.Run("revision limit", func(t *testing.T) {
+		_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), newestOffset, XRefFileOptions{
+			MaxRevisions:    1,
+			MaxTotalEntries: 2,
+		})
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("revision-limit error = %v, want ErrResourceLimit", err)
+		}
+	})
+
+	t.Run("aggregate unique-entry limit", func(t *testing.T) {
+		_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), newestOffset, XRefFileOptions{
+			MaxRevisions:    2,
+			MaxTotalEntries: 1,
+		})
+		if !errors.Is(err, ErrResourceLimit) {
+			t.Fatalf("aggregate-entry-limit error = %v, want ErrResourceLimit", err)
+		}
+	})
+}
+
 func TestParseXRefChainAppliesAggregateBudgetBeforeReadingSectionEntries(t *testing.T) {
 	// The declared subsection has two entries but the input only contains one.
 	// A one-entry aggregate budget must reject the declaration before the
