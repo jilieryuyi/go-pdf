@@ -4294,3 +4294,116 @@ func TestDecodedObjectStreamMultipleCanceledWaitersPreserveRemainingLeases(t *te
 		t.Fatalf("decoded in-flight calls after all leases released = %d, want 0", remainingCalls)
 	}
 }
+
+
+func TestDecodedObjectStreamProducerAndAllWaitersCancelTogether(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := Reference{ObjectNumber: 32}
+	stream := Stream{Data: []byte("payload")}
+
+	type result struct {
+		err error
+	}
+	for iteration := 0; iteration < 32; iteration++ {
+		if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil {
+			t.Fatalf("iteration %d: hold decoded budget: %v", iteration, err)
+		}
+
+		producerCtx, cancelProducer := context.WithCancel(context.Background())
+		waiterCtx, cancelWaiter := context.WithCancel(context.Background())
+		producerDone := make(chan result, 1)
+		waiterDone := make(chan result, 1)
+		go func() {
+			_, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+			if release != nil {
+				release()
+			}
+			producerDone <- result{err: acquireErr}
+		}()
+
+		deadline := time.Now().Add(time.Second)
+		var call *decodedObjectStreamCall
+		for {
+			resolver.mu.Lock()
+			call = resolver.decodedObjectStreams[key]
+			resolver.mu.Unlock()
+			if call != nil {
+				break
+			}
+			if time.Now().After(deadline) {
+				cancelProducer()
+				cancelWaiter()
+				resolver.decodedObjectStreamBudget.release(8)
+				t.Fatalf("iteration %d: producer did not publish in-flight call", iteration)
+			}
+			time.Sleep(time.Millisecond)
+		}
+
+		go func() {
+			_, release, acquireErr := resolver.acquireDecodedObjectStream(waiterCtx, key, stream)
+			if release != nil {
+				release()
+			}
+			waiterDone <- result{err: acquireErr}
+		}()
+
+		deadline = time.Now().Add(time.Second)
+		for {
+			resolver.mu.Lock()
+			refs := call.refs
+			resolver.mu.Unlock()
+			if refs == 2 {
+				break
+			}
+			if time.Now().After(deadline) {
+				cancelProducer()
+				cancelWaiter()
+				resolver.decodedObjectStreamBudget.release(8)
+				t.Fatalf("iteration %d: waiter did not join producer; refs = %d", iteration, refs)
+			}
+			time.Sleep(time.Millisecond)
+		}
+
+		// Cancel both contexts back-to-back after the waiter has definitely
+		// retained its lease, exercising either select branch ordering.
+		cancelWaiter()
+		cancelProducer()
+
+		for name, done := range map[string]<-chan result{
+			"producer": producerDone,
+			"waiter":   waiterDone,
+		} {
+			select {
+			case got := <-done:
+				if !errors.Is(got.err, context.Canceled) {
+					t.Fatalf("iteration %d: %s error = %v, want context.Canceled", iteration, name, got.err)
+				}
+			case <-time.After(time.Second):
+				t.Fatalf("iteration %d: %s did not return after cancellation", iteration, name)
+			}
+		}
+
+		resolver.mu.Lock()
+		remainingCalls := len(resolver.decodedObjectStreams)
+		resolver.mu.Unlock()
+		if remainingCalls != 0 {
+			t.Fatalf("iteration %d: decoded in-flight calls after both cancellations = %d, want 0", iteration, remainingCalls)
+		}
+
+		resolver.decodedObjectStreamBudget.release(8)
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		used := resolver.decodedObjectStreamBudget.used
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		if used != 0 {
+			t.Fatalf("iteration %d: decoded budget after both cancellations = %d, want 0", iteration, used)
+		}
+		cancelProducer()
+		cancelWaiter()
+	}
+}
