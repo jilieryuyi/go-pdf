@@ -6,12 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ed6afe3..d0f28c3  main       -> origin/main
-Updating ed6afe3..d0f28c3
+   b51706a..ad482e1  main       -> origin/main
+Updating b51706a..ad482e1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md     |  6 ++++++
- internal/syntax/xref_test.go | 20 ++++++++++++++++++++
- 2 files changed, 26 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          |  7 +++++++
+ internal/syntax/xref.go           | 13 +++++++++++--
+ internal/syntax/xref_file.go      |  5 +++--
+ internal/syntax/xref_file_test.go | 33 +++++++++++++++++++++++++++++++++
+ 4 files changed, 54 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,9 +22,14 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.890s
+--- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget (0.00s)
+    --- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget/exact_combined_unique-entry_limit (0.00s)
+        xref_file_test.go:604: ParseXRefAt at exact combined budget: parse hybrid /XRefStm at 99: PDF parser resource limit exceeded: xref stream record budget exceeds 2
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	5.533s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
@@ -32,21 +39,26 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.890s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefStreamPreflightsEntryBudgetBeforeDecode|TestParseXRefStreamRejectsOverlappingIndexRanges|TestParseXRefStreamPreflightsOverlappingIndexBeforeDecode|TestXRefBudgetErrorsPreserveResourceLimit' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.069s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement|TestParseHybridXRefSharedEntryBudgetAllowsExactLimit' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.088s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseXRefStreamPreflightsEntryBudgetBeforeDecode|TestParseXRefStreamRejectsOverlappingIndexRanges|TestParseXRefStreamPreflightsOverlappingIndexBeforeDecode' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.720s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseXRefChainPreflightsHybridCumulativeBudgetBeforeDecode|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.655s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref.go internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.705s
+--- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget (0.00s)
+    --- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget/exact_combined_unique-entry_limit (0.00s)
+        xref_file_test.go:604: ParseXRefAt at exact combined budget: parse hybrid /XRefStm at 99: PDF parser resource limit exceeded: xref stream record budget exceeds 2
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.501s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
