@@ -1,16 +1,23 @@
+### 771. Preserve budget accounting at the maximum signed integer boundary
+
+- Configure a cache-byte budget at MaxInt64 and reserve the entire limit through a lease.
+- Verify an additional unit is rejected without overflow and the reported usage remains MaxInt64.
+- Release the lease, repeat the exact-boundary and over-limit checks with a manual reservation, and verify usage returns to zero.
+- Status: regression committed to main in `c9a89de9319d1a7390fb781536d9699eda1c468c`; awaiting focused, Race, and full-suite verification.
+
 ### 770. Verify concurrent manual and lease releases preserve independent accounting
 
 - Fill the cache-byte budget with 128 one-byte leases and 128 manually reserved bytes.
 - Release every lease callback concurrently (including an idempotent repeated call) while a separate goroutine releases all manual reservations.
 - Assert aggregate usage and both ownership counters return to zero after all release operations complete.
-- Status: regression committed to main in `cb998c55cb96aac05071de528dd33a2434660608`; awaiting focused and Race verification plus the all-package suite.
+- Status: verified by the user-provided root `debug.log` at log commit `32d027876ab73d4910192f25d877be72cfec3152`: the focused release-isolation tests, their Race run, `go test ./... -count=1 -timeout=300s`, and `go vet ./...` all exited 0.
 
 ### 769. Keep manual budget releases isolated from lease-owned reservations
 
 - Track Reserve reservations separately from ReserveLease reservations while retaining a shared per-resource usage total and limit.
 - Ensure Release can decrement only manually reserved units, while each idempotent lease callback decrements only its own lease accounting.
 - Add a regression where a manual release occurs while a lease remains live, proving the lease cannot later release capacity belonging to a newer reservation.
-- Status: production fix committed in `2855b961fccad697590cc12c59e0513cc1065e3a`. The first user log exposed an incorrect regression expectation (one byte still fit after releasing the manual reservation); the boundary assertion and replacement-reservation ownership check were corrected in `5772f9df4d0ee44e1670d36000583d50ee05adf5` and `de939112dfac712133c7dcb754dbd6039c15800f`. Awaiting fresh focused, Race, and all-package verification.
+- Status: production fix committed in `2855b961fccad697590cc12c59e0513cc1065e3a`. The first user log exposed an incorrect regression expectation (one byte still fit after releasing the manual reservation); the boundary assertion and replacement-reservation ownership check were corrected in `5772f9df4d0ee44e1670d36000583d50ee05adf5` and `de939112dfac712133c7dcb754dbd6039c15800f`. Verified by the user-provided root `debug.log` at log commit `32d027876ab73d4910192f25d877be72cfec3152`: the corrected lease-isolation regression passed in the focused and Race runs, the full uncached package suite passed, and `go vet ./...` exited 0.
 
 ### 768. Verify concurrent resource leases never exceed the configured budget
 
