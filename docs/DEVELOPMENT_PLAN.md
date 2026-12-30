@@ -43383,7 +43383,6 @@ and accepted values on LZW streams.
 - Status: the user-provided root debug.log confirms the deterministic seed test passed and FuzzParseObjectStreamPDFStreamLength passed for 30 seconds (10,470,794 executions; 436 new interesting inputs; corpus total 444). gofmt -d reported an alignment-only formatting issue in an existing seed table; the field alignment was corrected and committed. The new indirect /Length target remains pending runtime verification.
 
 
-
 ### 577. Fuzz indirect PDF stream /Length resolution
 
 - Add a bounded raw-PDF fuzz target that resolves a stream whose /Length points to a separate in-use indirect object.
