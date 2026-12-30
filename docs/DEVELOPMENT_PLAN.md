@@ -1,8 +1,14 @@
+### 699. Verify Document.Close preserves closer errors after cleanup
+
+- Inject an owned source closer that returns a sentinel error.
+- Verify Close returns the classified I/O error while preserving the underlying cause, still releases parsed resolver cache reservations and document-owned references, and does not invoke the closer again on a repeated Close.
+- Status: focused regression added and committed to main; awaiting user test-log verification. No production change was required by the current Close implementation audit.
+
 ### 698. Verify concurrent Document.Close waits for cleanup completion
 
 - Exercise two concurrent Close callers while the first caller is blocked inside the owned source closer.
 - Verify the later caller does not return before the first cleanup finishes, the owned closer runs exactly once, parsed/source references remain detached, and resolver cache budget accounting is zero.
-- Status: deterministic blocking-closer regression added and committed to main; awaiting user test-log verification. The test covers concurrent Close serialization and post-cleanup invariants without changing production behavior.
+- Status: verified by the latest user-provided debug.log: the blocking-closer regression passed normally and under -race; gofmt -d document_test.go, all-package tests, and go vet passed. Two concurrent Close callers serialize behind the first owned closer; the closer runs once, document references are cleared, and resolver cache accounting returns to zero.
 
 ### 697. Verify Document.Close drains active source reads
 
