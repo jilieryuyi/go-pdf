@@ -1,10 +1,16 @@
+### 758. Preserve FIFO order when a queued task waiter is canceled
+
+- Add a deterministic three-waiter regression that cancels the middle waiter while the task slot is held.
+- Verify the canceled waiter exits with context cancellation, the remaining waiters are admitted in their original FIFO order, and queue/active accounting drains to zero.
+- Status: regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+
 ### 757. Preserve FIFO admission for document-scoped task waiters
 
 - Replace broadcast wake-ups and scheduler-dependent slot races with an explicit bounded FIFO waiter queue.
 - Transfer released task slots directly to the oldest queued waiter; prevent later arrivals from bypassing existing waiters.
 - Remove canceled waiters safely, including cancellation racing with a slot grant, and transfer a granted slot onward if its context is already canceled.
 - Add a deterministic FIFO admission regression.
-- Status: implementation and regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+- Status: verified by the user-provided root `debug.log` at commit `c7981078545a0603574a413c70b0340774a2d633`: FIFO and cancellation focused regressions passed, `go test -race . -run '^TestBudgetAcquireTask' -count=1 -timeout=120s` passed, uncached all-package tests passed, and `go vet ./...` passed.
 
 ### 756. Bound document-scoped task waiters
 
