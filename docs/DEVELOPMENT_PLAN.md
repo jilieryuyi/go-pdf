@@ -44933,7 +44933,7 @@ and accepted values on LZW streams.
 - Queue three task waiters behind one occupied slot and gate the first waiter's Context.Done setup.
 - Cancel the first waiter after it receives the grant; verify the second waiter receives the transferred slot while the third remains queued.
 - Release the second waiter and verify the third waiter is admitted next, then assert all task and queue accounting returns to zero.
-- Status: ordinary test verified by the user-provided root `debug.log` pulled through `2849839d`, where `go test ./... -count=1 -timeout=60s` passed. Its dedicated Race test remains pending.
+- Status: verified by the user-provided root `debug.log` pulled through `90b98eca`: included in the successful full `go test ./... -count=1 -timeout=60s` run and passed the dedicated focused and `-race` test runs.
 
 
 ### 770. Transfer task slots through consecutive canceled grants
@@ -44942,4 +44942,4 @@ and accepted values on LZW streams.
 - Grant and cancel the first waiter, then grant and cancel the second before either select can consume its ready notification.
 - Verify each cancellation transfers the single slot to the immediate FIFO successor, and the third waiter eventually owns it without bypass or duplicate accounting.
 - Assert active task and waiter queue state returns to zero after the third waiter releases.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: verified by the user-provided root `debug.log` pulled through `90b98eca`: dedicated focused and `-race` tests passed; the full `go test ./... -count=1 -timeout=60s` run and `go vet ./...` also passed.
