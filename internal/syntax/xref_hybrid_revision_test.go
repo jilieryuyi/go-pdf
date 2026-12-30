@@ -58,10 +58,10 @@ func hybridRevisionFixture(tableOverridesObject7 bool) ([]byte, int) {
 
 func TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions(t *testing.T) {
 	tests := []struct {
-		name                   string
-		tableOverridesObject7  bool
-		wantKind               XRefEntryKind
-		wantGeneration         uint16
+		name                  string
+		tableOverridesObject7 bool
+		wantKind              XRefEntryKind
+		wantGeneration        uint16
 	}{
 		{
 			name:           "supplement overrides previous revision free entry",
