@@ -1531,6 +1531,81 @@ func TestSourceReadBudgetCanceledMiddleWaiterPreservesFIFOOrder(t *testing.T) {
 	}
 }
 
+func TestSourceReadBudgetConcurrentGrantCancellationReleasesAllReservations(t *testing.T) {
+	const waiterCount = 32
+	const reservationSize int64 = waiterCount * 2
+	budget := newSourceReadBudget(reservationSize)
+	if err := budget.acquire(context.Background(), reservationSize); err != nil {
+		t.Fatal(err)
+	}
+
+	type gatedWaiter struct {
+		ctx  *grantCancelRaceContext
+		done chan error
+	}
+	waiters := make([]gatedWaiter, waiterCount)
+	for i := range waiters {
+		ctx := &grantCancelRaceContext{
+			Context:       context.Background(),
+			done:          make(chan struct{}),
+			doneRequested: make(chan struct{}),
+			allowDone:     make(chan struct{}),
+		}
+		waiters[i] = gatedWaiter{ctx: ctx, done: make(chan error, 1)}
+		go func(ctx *grantCancelRaceContext, done chan error) {
+			done <- budget.acquire(ctx, 2)
+		}(ctx, waiters[i].done)
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
+	}
+
+	// Hold every acquire at select setup until all 32 requests are queued.
+	for i := range waiters {
+		select {
+		case <-waiters[i].ctx.doneRequested:
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not begin selecting on cancellation", i)
+		}
+	}
+
+	// One release grants the entire queue. Cancel every context before any
+	// waiter can enter select, making grant and cancellation simultaneously
+	// observable by all acquire calls.
+	budget.release(reservationSize)
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	budget.mu.Unlock()
+	if used != reservationSize || queued != 0 {
+		t.Fatalf("state after granting all waiters: used=%d queued=%d, want %d/0", used, queued, reservationSize)
+	}
+	for i := range waiters {
+		close(waiters[i].ctx.done)
+	}
+	for i := range waiters {
+		close(waiters[i].ctx.allowDone)
+	}
+
+	for i := range waiters {
+		select {
+		case err := <-waiters[i].done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiter %d acquire error = %v, want context.Canceled", i, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not return after simultaneous grant and cancellation", i)
+		}
+	}
+
+	budget.mu.Lock()
+	used = budget.used
+	queued = len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("final budget state: used=%d queued=%d queueNil=%t, want 0/0/true", used, queued, queueNil)
+	}
+}
+
 func TestSourceReadBudgetCancellationAfterGrantReleasesReservation(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	if err := budget.acquire(context.Background(), 8); err != nil {

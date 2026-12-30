@@ -45089,4 +45089,13 @@ and accepted values on LZW streams.
 - Cancel half the waiters using a deterministic permutation spanning arbitrary queue positions, and verify every cancellation returns before grants begin.
 - Compare the remaining waiter identities with the original admission order, then release one byte at a time and require each surviving waiter to acquire in FIFO order.
 - Check queue length, head identity, reserved-byte accounting, and final backing-storage cleanup after the grant drain.
+- Status: verified by the user-provided root `debug.log` at log commit `cacaf57fa2a997b289340ad21990b21753386622`: the log pulled source through `cf131d02`, then passed the focused test, its `-race` run, `go test ./... -timeout=300s`, and `go vet ./...`.
+
+
+### 783. Stress simultaneous cancellation of multiple granted source-read waiters
+
+- Queue 32 gated waiters behind a fully reserved source-read budget and hold each waiter before select setup.
+- Grant the complete queue in one release, then cancel every waiter before allowing any select to proceed.
+- Require every acquire to return context.Canceled regardless of which ready select case wins.
+- Verify all granted reservations are returned exactly once and the waiter queue, backing storage, and reserved-byte accounting finish empty.
 - Status: regression committed; awaiting focused and Race validation.
