@@ -1054,3 +1054,31 @@ func TestDocumentCloseWaitsForActiveSinglePageContentDecode(t *testing.T) {
 }
 
 
+
+
+func TestPageContentDecodeReleasesTaskSlotAfterBudgetError(t *testing.T) {
+	source := newGatedPageContentReader()
+	doc, err := OpenPDF(source, int64(len(source.data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	if _, err := doc.DecodePageContentStreamContext(context.Background(), 0, 0, 2); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("DecodePageContentStreamContext with undersized budget error = %v, want resource limit", err)
+	}
+	if active := doc.Budget().ActiveTasks(); active != 0 {
+		t.Fatalf("active task slots after decode budget error = %d, want 0", active)
+	}
+
+	decoded, err := doc.DecodePageContentStreamContext(context.Background(), 0, 0, 3)
+	if err != nil {
+		t.Fatalf("DecodePageContentStreamContext after budget error: %v", err)
+	}
+	if string(decoded) != "abc" {
+		t.Fatalf("decoded content = %q, want %q", decoded, "abc")
+	}
+	if active := doc.Budget().ActiveTasks(); active != 0 {
+		t.Fatalf("active task slots after successful decode = %d, want 0", active)
+	}
+}
