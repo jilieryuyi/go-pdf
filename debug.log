@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   55952c6..3905ee1  main       -> origin/main
-Updating 55952c6..3905ee1
+   bed0205..f68a053  main       -> origin/main
+Updating bed0205..f68a053
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  10 ++-
- internal/syntax/resolver_test.go | 140 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 149 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |   9 ++-
+ internal/syntax/resolver_test.go | 119 ++++++++++++++++++++++++++++++++++++---
+ 2 files changed, 120 insertions(+), 8 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.526s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.580s
 
 ===== exit 0 =====
 
@@ -25,74 +25,19 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.526s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -3648,7 +3648,6 @@
- 	}
- }
- 
--
- func TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObject(t *testing.T) {
- 	data := []byte("1 0 obj 42 endobj\n2 0 obj 84 endobj")
- 	offset1 := strings.Index(string(data), "1 0 obj")
-@@ -3773,7 +3772,6 @@
- 	}
- }
- 
--
- func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
- 	var resolver *ObjectResolver
- 	var reservationCalls int
-@@ -3846,7 +3844,6 @@
- 	}
- }
- 
--
- func TestDecodedObjectStreamCloseDuringExternalReservationPreservesAdmittedLease(t *testing.T) {
- 	reserveEntered := make(chan struct{})
- 	allowReserve := make(chan struct{})
-@@ -3933,7 +3930,6 @@
- 	}
- }
- 
--
- func TestDecodedObjectStreamReservationCallbackCanCloseResolver(t *testing.T) {
- 	var resolver *ObjectResolver
- 	var closeCalls int
-@@ -4003,7 +3999,6 @@
- 	}
- }
- 
--
- func TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget(t *testing.T) {
- 	reservationErr := errors.New("decoded reservation rejected after close")
- 	var resolver *ObjectResolver
-@@ -4058,7 +4053,6 @@
- 	}
- }
- 
--
- func TestDecodedObjectStreamConcurrentReleasePanicAfterReentrantCloseIsNotRetried(t *testing.T) {
- 	var resolver *ObjectResolver
- 	var releaseCalls int
-@@ -4162,7 +4156,6 @@
- 	}
- }
- 
--
- func TestDecodedObjectStreamMultipleCanceledWaitersPreserveRemainingLeases(t *testing.T) {
- 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
- 		MaxDecodedObjectStreamBytes:           8,
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamMultipleCanceledWaitersPreserveRemainingLeases$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.749s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.273s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamProducerAndAllWaitersCancelTogether$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.654s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStream(MultipleCanceledWaitersPreserveRemainingLeases|ProducerAndAllWaitersCancelTogether)$' -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.182s
 
 ===== exit 0 =====
