@@ -1,9 +1,16 @@
+### 769. Keep manual budget releases isolated from lease-owned reservations
+
+- Track Reserve reservations separately from ReserveLease reservations while retaining a shared per-resource usage total and limit.
+- Ensure Release can decrement only manually reserved units, while each idempotent lease callback decrements only its own lease accounting.
+- Add a regression where a manual release occurs while a lease remains live, proving the lease cannot later release capacity belonging to a newer reservation.
+- Status: production fix and regression committed to main; awaiting focused, Race, and all-package verification in the user's Bash environment and review of root debug*.log files.
+
 ### 768. Verify concurrent resource leases never exceed the configured budget
 
 - Start 64 concurrent cache-byte lease requests against a budget of 10 units.
 - Hold every successful lease until all contenders finish, proving the shared accounting never admits more than the limit.
 - Assert exactly 10 successes, 54 resource-limit rejections, and zero usage after releasing all leases.
-- Status: regression committed to main; awaiting execution in the user's Bash environment and review of the resulting root debug*.log files.
+- Status: verified by the user's root `debug.log` at log commit `df5ca0ba2a03af47219a7fce12b9cb267be3a98e`: the focused concurrent lease test passed (2.568s), its Race run passed (2.883s), all packages passed `go test ./... -count=1 -timeout=300s` (6.954s), and `go vet ./...` exited 0.
 
 ### 767. Verify FIFO admission across multiple concurrent task slots
 
