@@ -6,23 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   32d02787..e991b75e  main       -> origin/main
-Updating 32d02787..e991b75e
+   73c074fa..a1fb0bb4  main       -> origin/main
+Updating 73c074fa..a1fb0bb4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 11 +++++++++--
- limits_test.go           | 31 +++++++++++++++++++++++++++++++
- 2 files changed, 40 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  9 ++++++++-
+ limits_test.go           | 39 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 47 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.939s
-ok  	github.com/jilieryuyi/go-pdf/display	0.073s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.652s
+ok  	github.com/jilieryuyi/go-pdf	10.152s
+ok  	github.com/jilieryuyi/go-pdf/display	0.080s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.048s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.058s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.067s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.058s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.650s
 
 ===== exit 0 =====
 
@@ -30,12 +30,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.652s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetReservationAccountingAtMaxInt64Boundary$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.092s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetOverReleaseCannotConsumeLeaseOrUnderflow$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.052s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetReservationAccountingAtMaxInt64Boundary$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	3.787s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetOverReleaseCannotConsumeLeaseOrUnderflow$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	2.890s
 
 ===== exit 0 =====
