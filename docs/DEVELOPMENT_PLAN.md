@@ -195,7 +195,7 @@
 - Block the producer inside the external decoded-byte reservation callback, close the resolver, then allow the admitted producer to complete.
 - Verify the operation that entered before Close can finish with a valid decoded payload, keeps its local and external reservations while the lease is active, and releases both exactly once when its final lease is returned.
 - Verify the decoded in-flight entry and aggregate local budget are cleared after final release.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: regression test is included in the syntax package suite; the user-provided root `debug.log` confirms `go test ./internal/syntax -count=1 -timeout=120s` passed (3.879s). Focused Race verification remains pending.
 
 ### 601. Allow decoded object-stream release callbacks to reacquire the same key
 
