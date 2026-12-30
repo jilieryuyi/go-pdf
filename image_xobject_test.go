@@ -864,7 +864,7 @@ func TestNormalizeIndexedLookupStream(t *testing.T) {
 			},
 		},
 	}
-	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 64, nil); err != nil {
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 64, nil, nil); err != nil {
 		t.Fatalf("normalize Indexed lookup: %v", err)
 	}
 	colorSpace := dictionary["ColorSpace"].(syntax.Array)
@@ -886,7 +886,7 @@ func TestNormalizeIndexedLookupStreamRejectsOversizedOutput(t *testing.T) {
 			syntax.Stream{Data: []byte{1, 2, 3, 4, 5, 6, 7}},
 		},
 	}
-	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 5, nil); err == nil {
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 5, nil, nil); err == nil {
 		t.Fatal("expected palette metadata budget error")
 	}
 }
@@ -902,7 +902,7 @@ func TestNormalizeIndexedLookupStreamHonorsCancellation(t *testing.T) {
 			syntax.Stream{Data: []byte{7}},
 		},
 	}
-	if err := normalizeIndexedLookupStream(ctx, dictionary, 8, nil); err == nil {
+	if err := normalizeIndexedLookupStream(ctx, dictionary, 8, nil, nil); err == nil {
 		t.Fatal("expected context cancellation")
 	}
 }
@@ -1315,13 +1315,21 @@ func TestNormalizeIndexedLookupStreamUsesDecodedBudgetLease(t *testing.T) {
 		if used > peak { peak = used }
 		return func() { used -= size }, nil
 	}
-	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 8, reserve); err != nil {
+	var release func()
+	if err := normalizeIndexedLookupStream(context.Background(), dictionary, 8, reserve, &release); err != nil {
 		t.Fatalf("normalize Indexed lookup: %v", err)
 	}
 	if peak != 2 {
 		t.Fatalf("peak decoded-byte reservation = %d, want 2", peak)
 	}
+	if used != 2 {
+		t.Fatalf("decoded-byte reservation while palette is retained = %d, want 2", used)
+	}
+	if release == nil {
+		t.Fatal("palette lease release function is nil")
+	}
+	release()
 	if used != 0 {
-		t.Fatalf("decoded-byte reservation after lookup decode = %d, want 0", used)
+		t.Fatalf("decoded-byte reservation after palette release = %d, want 0", used)
 	}
 }
