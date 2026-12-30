@@ -43860,3 +43860,11 @@ and accepted values on LZW streams.
 - Preserve subsequent clear-table resets and the existing EarlyChange, EOD, and output-budget behavior.
 - Add a malformed-stream regression with a literal as the first code and retain the existing valid initial-clear fixtures.
 - Status: implementation and regression committed directly to main in `abc1c378748a0065b8832457ef4701d76f828525`; focused tests and formatting verification pending user-provided debug*.log.
+
+
+### 632. Accept all PDF whitespace in ASCII85Decode streams
+
+- Treat all six PDF white-space characters, including NUL (0x00), as ignorable in ASCII85 encoded data and after the EOD marker.
+- Recognize the ASCII85 EOD marker after skipping PDF whitespace, and reject malformed markers or non-whitespace trailing bytes.
+- Add regressions for NUL before and within encoded tuples, before the EOD marker, within the EOD marker, and after EOD; retain rejection of other control bytes.
+- Status: implementation and regression tests committed directly to main in commits 8460dd7a455b8fec087e26c948d6006afbe9e8d9 and 81b6e9ec76969d669644aca5d7598169e08864c4; user-run focused tests and formatting verification pending.
