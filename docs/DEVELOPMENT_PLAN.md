@@ -3,7 +3,7 @@
 - Guard the shared byte-budget release primitive against non-positive releases and releases larger than the currently reserved amount.
 - Preserve the accounting and waiter notification channel when rejecting an invalid release, so a duplicate or oversized lease return cannot silently drive aggregate usage negative and permit overcommit.
 - Add negative, zero, and over-release regressions, then prove a valid release still restores full capacity.
-- Status: verified by the supplied root debug.log: focused budget-boundary tests passed, including the dedicated Race run; the full internal/syntax package, go vet ./..., and gofmt checks also exited successfully.
+- Status: implementation and regression committed directly to main. The currently available root debug.log is stale (it ends at fb688d0 and contains no #652 test commands), so focused tests, Race, package tests, vet, and formatting verification remain pending fresh user-provided debug*.log evidence.
 
 ### 651. Reject invalid decoded object-stream budgets before filter setup
 
