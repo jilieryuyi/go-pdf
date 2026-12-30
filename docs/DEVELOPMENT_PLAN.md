@@ -43763,3 +43763,11 @@ and accepted values on LZW streams.
 - Verify cancellation cannot prematurely return while the synchronous ReaderAt call is still running, and that the completed read reports context.Canceled while returning its release callback.
 - Assert all three reservations remain owned until that callback is invoked, then verify local byte budget, read slot, and external parent lease are each released exactly once.
 - Status: deterministic regression committed directly to main; targeted race verification pending the next user-provided root debug.log.
+
+### 586. Verify canceled in-flight object resolution cleanup and retry
+
+- Cancel the context of the active ResolveContext producer while its synchronous ReaderAt call is blocked.
+- Verify the producer cannot return before ReaderAt completes and that its read-byte budget, concurrent-read slot, and external parent lease remain held during the blocked call.
+- After ReaderAt returns, require context.Canceled, no cached object, no stale in-flight entry, and exactly-once release of all read reservations.
+- Retry the same object with a fresh context after the first read completes; require successful parsing, a second source read, and balanced reservation/release callbacks.
+- Status: deterministic regression committed directly to main; focused package and Race verification pending user-provided root debug.log.
