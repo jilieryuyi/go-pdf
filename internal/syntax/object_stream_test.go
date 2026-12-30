@@ -1370,7 +1370,7 @@ func TestDecodedObjectStreamCloseDoesNotWaitForExternalLeaseRelease(t *testing.T
 	defer unblockCallback()
 
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          64,
+		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
 		ReserveDecodedBytes: func(int64) (func(), error) {
 			callbackMu.Lock()
