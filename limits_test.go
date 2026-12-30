@@ -336,7 +336,7 @@ func TestBudgetAcquireTaskRepeatedFIFOQueueChurn(t *testing.T) {
 			for {
 				budget.taskMu.Lock()
 				queued := budget.taskWaiters
-				queueLen := len(budget.taskQueue)
+				queueLen := len(budget.taskQueue)-budget.taskQueueHead
 				budget.taskMu.Unlock()
 				if queued == i+1 && queueLen == i+1 {
 					break
@@ -396,7 +396,7 @@ func TestBudgetAcquireTaskRepeatedFIFOQueueChurn(t *testing.T) {
 		}
 		budget.taskMu.Lock()
 		queued := budget.taskWaiters
-		queueLen := len(budget.taskQueue)
+		queueLen := len(budget.taskQueue)-budget.taskQueueHead
 		active := budget.activeTasks
 		budget.taskMu.Unlock()
 		queueCap := cap(budget.taskQueue)
@@ -433,7 +433,7 @@ func TestBudgetAcquireTaskQueuedCancellationRacesWithReleaseDrainQueue(t *testin
 	for {
 		budget.taskMu.Lock()
 		queued := budget.taskWaiters
-		queueLen := len(budget.taskQueue)
+		queueLen := len(budget.taskQueue)-budget.taskQueueHead
 		budget.taskMu.Unlock()
 		if queued == waiters && queueLen == waiters {
 			break
@@ -476,7 +476,7 @@ func TestBudgetAcquireTaskQueuedCancellationRacesWithReleaseDrainQueue(t *testin
 
 	budget.taskMu.Lock()
 	queued := budget.taskWaiters
-	queueLen := len(budget.taskQueue)
+	queueLen := len(budget.taskQueue)-budget.taskQueueHead
 	active := budget.activeTasks
 	budget.taskMu.Unlock()
 	if queued != 0 || queueLen != 0 {
@@ -904,7 +904,7 @@ func TestBudgetAcquireTaskRejectsQueueBeyondHardLimit(t *testing.T) {
 	for {
 		budget.taskMu.Lock()
 		queued := budget.taskWaiters
-		queueLen := len(budget.taskQueue)
+		queueLen := len(budget.taskQueue)-budget.taskQueueHead
 		budget.taskMu.Unlock()
 		if queued == maxQueuedTasks && queueLen == maxQueuedTasks {
 			break
@@ -931,7 +931,7 @@ func TestBudgetAcquireTaskRejectsQueueBeyondHardLimit(t *testing.T) {
 
 	budget.taskMu.Lock()
 	queued := budget.taskWaiters
-	queueLen := len(budget.taskQueue)
+	queueLen := len(budget.taskQueue)-budget.taskQueueHead
 	active := budget.activeTasks
 	budget.taskMu.Unlock()
 	if queued != maxQueuedTasks || queueLen != maxQueuedTasks {
@@ -956,7 +956,7 @@ func TestBudgetAcquireTaskRejectsQueueBeyondHardLimit(t *testing.T) {
 	}
 	budget.taskMu.Lock()
 	queued = budget.taskWaiters
-	queueLen = len(budget.taskQueue)
+	queueLen = len(budget.taskQueue)-budget.taskQueueHead
 	budget.taskMu.Unlock()
 	if queued != 0 || queueLen != 0 {
 		t.Fatalf("queue after canceling all waiters = %d/%d, want 0/0", queued, queueLen)
@@ -1102,7 +1102,7 @@ func TestBudgetAcquireTaskCanceledMiddleWaiterPreservesFIFO(t *testing.T) {
 	}
 	budget.taskMu.Lock()
 	queued := budget.taskWaiters
-	queueLen := len(budget.taskQueue)
+	queueLen := len(budget.taskQueue)-budget.taskQueueHead
 	budget.taskMu.Unlock()
 	if queued != 0 || queueLen != 0 {
 		t.Fatalf("wait queue after canceled-middle FIFO drain = %d/%d, want 0/0", queued, queueLen)
