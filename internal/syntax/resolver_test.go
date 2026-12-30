@@ -7212,3 +7212,162 @@ func TestObjectResolverIndependentAdmittedWaitersAcrossClose(t *testing.T) {
 	}
 }
 
+
+
+func TestDecodedObjectStreamIndependentWaitersAcrossClose(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+	blockerHeld := true
+	t.Cleanup(func() {
+		if blockerHeld {
+			resolver.decodedObjectStreamBudget.release(8)
+		}
+	})
+
+	key := Reference{ObjectNumber: 43}
+	stream := Stream{Data: []byte("payload")}
+	type result struct {
+		data    []byte
+		release func()
+		err     error
+	}
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	t.Cleanup(cancelProducer)
+	producerDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(producerCtx, key, stream)
+		producerDone <- result{data: data, release: release, err: acquireErr}
+	}()
+	deadline := time.Now().Add(time.Second)
+	var original *decodedObjectStreamCall
+	for {
+		resolver.mu.Lock()
+		original = resolver.decodedObjectStreams[key]
+		resolver.mu.Unlock()
+		if original != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("decoded producer did not publish its in-flight call")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	type waiter struct {
+		ctx     *gatedErrContext
+		cancel  context.CancelFunc
+		done    chan result
+		release func()
+	}
+	waiters := make([]waiter, 2)
+	for i := range waiters {
+		base, cancel := context.WithCancel(context.Background())
+		ctx := &gatedErrContext{
+			Context: base,
+			blockAt: 2,
+			entered: make(chan struct{}),
+			release: make(chan struct{}),
+		}
+		var releaseOnce sync.Once
+		openGate := func() { releaseOnce.Do(func() { close(ctx.release) }) }
+		waiters[i] = waiter{ctx: ctx, cancel: cancel, done: make(chan result, 1), release: openGate}
+		t.Cleanup(func() {
+			cancel()
+			openGate()
+		})
+		go func(w *waiter) {
+			data, release, acquireErr := resolver.acquireDecodedObjectStream(w.ctx, key, stream)
+			w.done <- result{data: data, release: release, err: acquireErr}
+		}(&waiters[i])
+	}
+
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := original.refs
+		resolver.mu.Unlock()
+		if refs == 3 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("producer/two waiter references = %d, want 3", refs)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancelProducer()
+	select {
+	case got := <-producerDone:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("producer error = %v, want context.Canceled", got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled decoded producer did not return")
+	}
+	for i := range waiters {
+		select {
+		case <-waiters[i].ctx.entered:
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not reach its post-completion context check", i)
+		}
+	}
+
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	waiters[0].cancel()
+	resolver.decodedObjectStreamBudget.release(8)
+	blockerHeld = false
+	for i := range waiters {
+		waiters[i].release()
+	}
+
+	select {
+	case got := <-waiters[0].done:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("canceled waiter error = %v, want context.Canceled", got.err)
+		}
+		if got.release != nil {
+			got.release()
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled waiter did not finish after Close")
+	}
+	var active result
+	select {
+	case active = <-waiters[1].done:
+		if active.err != nil {
+			t.Fatalf("active admitted waiter failed to retry after Close: %v", active.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("active admitted waiter did not finish its retry after Close")
+	}
+	if string(active.data) != "payload" {
+		t.Fatalf("active waiter payload = %q, want payload", active.data)
+	}
+	if active.release == nil {
+		t.Fatal("active waiter returned a nil decoded lease release")
+	}
+	active.release()
+
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight calls after waiter completion = %d, want 0", remaining)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded budget after waiter completion = %d, want 0", used)
+	}
+}
