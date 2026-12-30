@@ -970,7 +970,6 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 	releaseBudget := last && call.reserved
 	var releaseExternal func()
 	if last {
-		close(call.released)
 		// No consumer may still be parsing this payload after the final lease
 		// is returned. Drop the call's reference immediately so a retained
 		// completion record cannot keep the decoded allocation alive.
@@ -985,6 +984,12 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 		call.releaseExternal = nil
 	}
 	r.mu.Unlock()
+	if last {
+		// Wake canceled-call waiters only after the parent reservation has
+		// actually been returned. The defer also wakes them if that callback
+		// panics, while preserving the callback panic for the releasing caller.
+		defer close(call.released)
+	}
 	if releaseBudget {
 		// Return resolver-owned capacity before invoking the parent callback.
 		// The callback may re-enter the resolver and start another decode for
