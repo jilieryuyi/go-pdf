@@ -1,9 +1,16 @@
+### 682. Wake in-flight waiters when the cache reservation callback panics
+
+- Block the cache reservation callback after a producer has parsed an object, then attach a concurrent waiter to the same in-flight resolution.
+- Panic from the external reservation callback and verify the producer propagates the original panic while publishing a terminal error to the waiter and removing the in-flight entry.
+- Retry the same reference after the panic and verify it resolves and caches successfully, with the successful reservation released exactly once by Close.
+- Status: regression test added; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 681. Close the resolver from the cache reservation callback before publication
 
 - Invoke Resolver.Close synchronously from ReserveCachedBytes while the current Resolve is still in flight and before its cache entry is published.
 - Verify the parsed object is still returned to the initiating caller, no cache entry or bytes remain retained, the acquired parent reservation is released exactly once, later Resolve calls return ErrObjectResolverClosed, and repeated Close is harmless.
 - Document the supported reentrant Close behavior and the prohibition on recursive Resolve from the pre-publication reservation callback.
-- Status: regression test and API callback contract added; local execution and root debug*.log verification pending.
+- Status: verified by root `debug.log`: focused test passed (0.055s), Race passed (7.459s), uncached syntax package passed (0.527s), full `go test ./... -timeout=300s`, and `go vet ./...` passed.
 
 ### 680. Allow an eviction release callback to close the resolver
 
