@@ -3638,6 +3638,7 @@ func TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease(t 
 	allowFirstRelease := make(chan struct{})
 	var mu sync.Mutex
 	releaseCalls := []int{0, 0}
+	reservations := 0
 	active := 0
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
 		Entries: map[uint32]XRefEntry{
@@ -3648,12 +3649,8 @@ func TestObjectResolverConcurrentCloseCompletesDuringPanickingEvictionRelease(t 
 		MaxCachedObjects: 1,
 		ReserveCachedBytes: func(int64) (func(), error) {
 			mu.Lock()
-			lease := len(releaseCalls)
-			_ = lease
-			reservation := len(releaseCalls)
-			if reservation == 0 {
-				reservation = 1
-			}
+			reservations++
+			reservation := reservations
 			active++
 			mu.Unlock()
 			return func() {
