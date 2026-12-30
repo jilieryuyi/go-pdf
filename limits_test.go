@@ -711,6 +711,11 @@ func TestBudgetAcquireTaskRejectsQueueBeyondHardLimit(t *testing.T) {
 	if _, err := budget.AcquireTask(context.Background()); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("acquire beyond queued-task limit error = %v, want ErrResourceLimit", err)
 	}
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := budget.AcquireTask(canceled); !errors.Is(err, context.Canceled) {
+		t.Fatalf("pre-canceled acquire at full queue error = %v, want context.Canceled", err)
+	}
 
 	budget.taskMu.Lock()
 	queued := budget.taskWaiters
