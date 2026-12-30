@@ -3,6 +3,7 @@ package pdf
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 )
@@ -175,5 +176,41 @@ func TestLimitsDefaultAndValidateDocumentReadBudget(t *testing.T) {
 	release()
 	if got := budget.Used("read_bytes"); got != 0 {
 		t.Fatalf("used read bytes after release = %d, want 0", got)
+	}
+}
+
+
+func TestBudgetAcquireTaskConcurrentReleaseIsIdempotent(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	release, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const callers = 32
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(callers)
+	for i := 0; i < callers; i++ {
+		go func() {
+			defer wg.Done()
+			<-start
+			release()
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after concurrent release = %d, want 0", got)
+	}
+
+	nextRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatalf("acquire after concurrent release: %v", err)
+	}
+	nextRelease()
+	if got := budget.ActiveTasks(); got != 0 {
+		t.Fatalf("active tasks after reacquire and release = %d, want 0", got)
 	}
 }
