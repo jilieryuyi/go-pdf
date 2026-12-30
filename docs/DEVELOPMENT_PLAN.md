@@ -4,7 +4,7 @@
 - Gate both waiters after completion, release only one old waiter lease, and assert that no replacement parent reservation starts while the other old lease remains.
 - Make the final old waiter release wake retries only after the old external reservation callback has completed, including panic-safe wakeup behavior.
 - Verify both waiters share one replacement decode and all external/local reservations and in-flight entries return to zero.
-- Status: production fix and deterministic regression committed directly to `main`; focused `-race`, syntax package, vet, and gofmt verification are pending user-provided test results.
+- Status: user-provided `debug.log` shows gofmt passed but the focused Race test, syntax package, and vet all failed at compile time because the regression test stored receive-only result channels in a bidirectional-channel map. Corrected the map type in commit `eaa8a2a`; all three test/vet commands must be rerun before this item can be considered verified.
 
 ### 615. Verify uncanceled waiter retry after post-decode producer cancellation
 
