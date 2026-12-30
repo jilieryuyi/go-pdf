@@ -43849,5 +43849,5 @@ and accepted values on LZW streams.
 - Read the indirect object number and generation from each supplemental XRef stream without changing the public `XRefTable` layout.
 - When parsing a hybrid revision, require the effective merged XRef entry for the supplemental stream object to be an in-use entry whose absolute offset and generation match the actual stream object.
 - Accept the self-entry from either the classic table or the supplemental stream, while preserving classic-table precedence for duplicate object numbers.
-- Add deterministic regressions for a missing self-entry, supplemental self-entry acceptance, classic-table precedence, and malformed supplemental offsets.
+- Add deterministic regressions for a missing self-entry, supplemental self-entry acceptance, classic-table precedence, and malformed supplemental offsets, including mismatched self-entry offset, generation, and free-entry cases.
 - Status: implementation and regression fixtures committed directly to main; focused, package-wide, Race, gofmt, and vet verification pending user-provided debug*.log.
