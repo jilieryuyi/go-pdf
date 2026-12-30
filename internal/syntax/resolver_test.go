@@ -3010,6 +3010,88 @@ func TestObjectResolverReadLeaseReleaseCallbackCanReenterResolver(t *testing.T) 
 	}
 }
 
+func TestObjectResolverConcurrentReaderAtCallsCloseResolver(t *testing.T) {
+	data := []byte("1 0 obj (first) endobj\n2 0 obj (second) endobj")
+	offset1 := strings.Index(string(data), "1 0 obj")
+	offset2 := strings.Index(string(data), "2 0 obj")
+	started := make(chan struct{}, 2)
+	proceed := make(chan struct{})
+	var resolver *ObjectResolver
+	var mu sync.Mutex
+	readCalls := 0
+	releaseCalls := 0
+	var closeErr error
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		mu.Lock()
+		readCalls++
+		call := readCalls
+		mu.Unlock()
+		started <- struct{}{}
+		if call == 2 {
+			closeErr = resolver.Close()
+			close(proceed)
+		} else {
+			<-proceed
+		}
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(offset1)},
+		2: {Kind: XRefInUse, Offset: uint64(offset2)},
+	}}, ResolverOptions{
+		InitialReadBytes:   64,
+		MaxObjectBytes:     64,
+		MaxConcurrentReads: 2,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	results := make(chan error, 2)
+	for _, number := range []uint32{1, 2} {
+		go func(number uint32) {
+			_, resolveErr := resolver.Resolve(Reference{ObjectNumber: number})
+			results <- resolveErr
+		}(number)
+	}
+	for i := 0; i < 2; i++ {
+		select {
+		case <-started:
+		case <-time.After(time.Second):
+			t.Fatal("both independent ReaderAt calls did not start")
+		}
+	}
+	for i := 0; i < 2; i++ {
+		select {
+		case err := <-results:
+			if err != nil {
+				t.Fatalf("admitted resolve after concurrent ReaderAt Close: %v", err)
+			}
+		case <-time.After(time.Second):
+			t.Fatal("in-flight resolve did not finish after concurrent Close")
+		}
+	}
+	mu.Lock()
+	gotReadCalls, gotReleaseCalls := readCalls, releaseCalls
+	mu.Unlock()
+	if closeErr != nil {
+		t.Fatalf("Close from concurrent ReaderAt: %v", closeErr)
+	}
+	if gotReadCalls != 2 || gotReleaseCalls != 2 {
+		t.Fatalf("ReaderAt/release calls = %d/%d, want 2/2", gotReadCalls, gotReleaseCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after concurrent ReaderAt Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+}
+
 func TestObjectResolverReaderAtCanCloseResolver(t *testing.T) {
 	data := []byte("1 0 obj 42 endobj")
 	var resolver *ObjectResolver
