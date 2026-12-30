@@ -7529,6 +7529,64 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 	}
 }
 
+type budgetLockWaitContext struct {
+	context.Context
+	observed chan struct{}
+	once     sync.Once
+}
+
+func (c *budgetLockWaitContext) Err() error {
+	err := c.Context.Err()
+	c.once.Do(func() { close(c.observed) })
+	return err
+}
+
+func TestSourceReadBudgetAcquireHonorsCancellationWhileWaitingForMutex(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		acquire func(*sourceReadBudget, context.Context, int64) error
+	}{
+		{name: "blocking acquire", acquire: (*sourceReadBudget).acquire},
+		{name: "nonblocking acquire", acquire: (*sourceReadBudget).tryAcquire},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := newSourceReadBudget(8)
+			budget.mu.Lock()
+
+			base, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			ctx := &budgetLockWaitContext{Context: base, observed: make(chan struct{})}
+			done := make(chan error, 1)
+			go func() { done <- tc.acquire(budget, ctx, 4) }()
+
+			select {
+			case <-ctx.observed:
+			case <-time.After(time.Second):
+				budget.mu.Unlock()
+				t.Fatal("budget acquisition did not check context before waiting for mutex")
+			}
+			cancel()
+			budget.mu.Unlock()
+
+			select {
+			case err := <-done:
+				if !errors.Is(err, context.Canceled) {
+					t.Fatalf("acquire error = %v, want context.Canceled", err)
+				}
+			case <-time.After(time.Second):
+				t.Fatal("canceled budget acquisition did not return")
+			}
+
+			budget.mu.Lock()
+			used := budget.used
+			budget.mu.Unlock()
+			if used != 0 {
+				t.Fatalf("reserved bytes after canceled acquisition = %d, want 0", used)
+			}
+		})
+	}
+}
+
 func TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting(t *testing.T) {
 	for _, tc := range []struct {
 		name string
