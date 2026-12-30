@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dffbfaf..02670c7  main       -> origin/main
-Updating dffbfaf..02670c7
+   d2cd55b..ede39d9  main       -> origin/main
+Updating d2cd55b..ede39d9
 Fast-forward
- docs/ARCHITECTURE.md                       |  2 +-
- docs/DEVELOPMENT_PLAN.md                   |  2 +-
- internal/syntax/stream_length_fuzz_test.go | 60 +++++++++++++++++++++++++++++-
- 3 files changed, 61 insertions(+), 3 deletions(-)
+ docs/ARCHITECTURE.md                       |   2 +-
+ docs/DEVELOPMENT_PLAN.md                   |   9 +-
+ internal/syntax/stream_length_fuzz_test.go | 164 ++++++++++++++++++++++++++++-
+ 3 files changed, 171 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -24,42 +24,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.536s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverIndirectStreamLengthFuzzSeeds|TestObjectResolverIndirectStreamLengthXRefStates|TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget|TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget|TestObjectResolverReadBudgetCancellationReleasesReadSlot|TestParseObjectStreamPDFStreamLengthFuzzSeeds)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.075s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent$' -count=100 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.281s
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadBudgetCancellationReleasesReadSlot$' -count=100 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.053s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/stream_length_fuzz_test.go internal/syntax/object_stream_pdf_fuzz_test.go =====
-diff internal/syntax/stream_length_fuzz_test.go.orig internal/syntax/stream_length_fuzz_test.go
---- internal/syntax/stream_length_fuzz_test.go.orig
-+++ internal/syntax/stream_length_fuzz_test.go
-@@ -7,9 +7,9 @@
- 	"fmt"
- 	"runtime"
- 	"strings"
--	"time"
- 	"sync"
- 	"testing"
-+	"time"
- )
- 
- const indirectStreamLengthFixturePrefix = "1 0 obj << /Length 2 0 R >>\nstream\nDATA\nendstream\nendobj\n"
-@@ -227,7 +227,6 @@
- 	}
- }
- 
--
- func TestObjectResolverReadBudgetCancellationReleasesReadSlot(t *testing.T) {
- 	data := []byte("0123456789")
- 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
-
-===== exit 1 =====
