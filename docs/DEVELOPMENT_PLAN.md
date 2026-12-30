@@ -44970,3 +44970,11 @@ and accepted values on LZW streams.
 - Append 96 replacement waiters and drain surviving originals before replacements.
 - Assert waiter count, queue length, backing capacity, and active task accounting return to zero.
 - Status: verified by the user-provided root `debug.log` pulled through `0df0b11b`: the focused test and its `-race` run passed; `go test ./... -timeout=300s` and `go vet ./...` also passed.
+
+### 774. Prefer cancellation over the full task queue admission limit
+
+- Fill the bounded task waiter queue deterministically while one task slot remains held.
+- Use a context whose first Err check succeeds and whose second check reports cancellation, deterministically placing cancellation between the initial check and full-queue rejection.
+- Verify AcquireTask returns context.Canceled, not ErrResourceLimit, without changing queue or active-slot accounting.
+- Release and drain all queued tasks to ensure the test leaves no waiters or active slots behind.
+- Status: regression committed; awaiting focused and Race test logs.
