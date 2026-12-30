@@ -6,39 +6,44 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   04650aa..1d92529  main       -> origin/main
-Updating 04650aa..1d92529
+   5a0e391..9e42664  main       -> origin/main
+Updating 5a0e391..9e42664
 Fast-forward
- docs/DEVELOPMENT_PLAN.md               | 11 +++-
- internal/syntax/xref_file_fuzz_test.go | 96 ++++++++++++++++++++++++++++++++++
- 2 files changed, 106 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefFileFuzzSeeds$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.004s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzParseXRefFile$' -fuzztime=30s -timeout=60s =====
-fuzz: elapsed: 0s, gathering baseline coverage: 0/413 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 413/413 completed, now fuzzing with 52 workers
-fuzz: elapsed: 3s, execs: 1295940 (432042/sec), new interesting: 0 (total: 413)
-fuzz: elapsed: 6s, execs: 2655651 (453017/sec), new interesting: 0 (total: 413)
-fuzz: elapsed: 9s, execs: 4011261 (452005/sec), new interesting: 0 (total: 413)
-fuzz: elapsed: 12s, execs: 5303949 (430925/sec), new interesting: 0 (total: 413)
-fuzz: elapsed: 15s, execs: 6601190 (432218/sec), new interesting: 1 (total: 414)
-fuzz: elapsed: 18s, execs: 8042110 (480520/sec), new interesting: 1 (total: 414)
-fuzz: elapsed: 21s, execs: 9337526 (431795/sec), new interesting: 1 (total: 414)
-fuzz: elapsed: 24s, execs: 10568604 (410286/sec), new interesting: 1 (total: 414)
-fuzz: elapsed: 27s, execs: 11801525 (410986/sec), new interesting: 1 (total: 414)
-fuzz: elapsed: 30s, execs: 13060156 (419437/sec), new interesting: 1 (total: 414)
-fuzz: elapsed: 31s, execs: 13060156 (0/sec), new interesting: 1 (total: 414)
-PASS
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	39.571s
+ docs/DEVELOPMENT_PLAN.md               |  3 +-
+ internal/syntax/xref_file_fuzz_test.go | 72 ++++++++++++++++++++++++++++++++--
+ 2 files changed, 70 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestFuzzResolveXRefFileCompressedObjectsSeeds$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.895s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -fuzz '^FuzzResolveXRefFileCompressedObjects$' -fuzztime=30s -timeout=120s =====
+fuzz: elapsed: 0s, gathering baseline coverage: 0/2 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 2/2 completed, now fuzzing with 52 workers
+fuzz: elapsed: 3s, execs: 257886 (85933/sec), new interesting: 4 (total: 6)
+fuzz: elapsed: 6s, execs: 1941127 (561167/sec), new interesting: 27 (total: 29)
+fuzz: elapsed: 9s, execs: 3857632 (637778/sec), new interesting: 37 (total: 39)
+fuzz: elapsed: 12s, execs: 5486215 (543235/sec), new interesting: 49 (total: 51)
+fuzz: elapsed: 15s, execs: 6808165 (440385/sec), new interesting: 57 (total: 59)
+fuzz: elapsed: 18s, execs: 8582269 (592156/sec), new interesting: 67 (total: 69)
+fuzz: elapsed: 21s, execs: 10220270 (545720/sec), new interesting: 76 (total: 78)
+fuzz: elapsed: 24s, execs: 11743793 (507593/sec), new interesting: 76 (total: 78)
+fuzz: elapsed: 27s, execs: 13147009 (468293/sec), new interesting: 80 (total: 82)
+fuzz: elapsed: 30s, execs: 14664862 (505824/sec), new interesting: 81 (total: 83)
+fuzz: elapsed: 31s, execs: 14664862 (0/sec), new interesting: 81 (total: 83)
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	45.635s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRef|TestObjectResolver' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.190s
 
 ===== exit 0 =====
