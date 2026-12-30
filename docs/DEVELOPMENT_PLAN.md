@@ -17,7 +17,7 @@
 - Extend the existing dual-panic subtest rather than duplicate its already-covered ReaderAt/release panic scenario.
 - Count the parent release callback and assert it is invoked exactly once while the original ReaderAt panic remains observable.
 - Verify resolver-owned byte and read-slot capacity returns to zero.
-- Status: strengthened regression assertion committed directly to `main`; focused, Race, syntax package, formatting, and vet verification pending.
+- Status: the exact-once assertion is now covered more strongly by #625's nested `ReaderAt`/dual-release-panic regression, which independently counts both parent leases. That regression passed focused and `-race` runs, and the complete `internal/syntax` package passed in the root `debug.log` committed at `73f6a3042f43c3a30b3e760676a81643c952c3c3`; `go vet ./...` and the resolver-test gofmt check also passed.
 
 ### 623. Verify read-lease release callback can resolve another object with one slot
 
