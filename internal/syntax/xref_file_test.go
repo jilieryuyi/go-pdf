@@ -1809,3 +1809,28 @@ func TestParseXRefChainRejectsClassicEntryOutsideRevisionSize(t *testing.T) {
 		t.Fatalf("ParseXRefChain() error = %v, want classic entry outside /Size rejection", err)
 	}
 }
+
+func TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions(t *testing.T) {
+	prefix := []byte("%PDF-1.7\\n")
+	oldOffset := len(prefix)
+	old := "xref\\n0 2\\n0000000000 65535 f\\n0000000000 00000 n\\ntrailer << /Size 2 >>\\n"
+	data := append(append([]byte(nil), prefix...), []byte(old)...)
+
+	newOffset := len(data)
+	newer := fmt.Sprintf(
+		"xref\\n0 2\\n0000000000 65535 f\\n0000000000 00000 n\\ntrailer << /Size 2 /Prev %d >>\\n",
+		oldOffset,
+	)
+	data = append(data, []byte(newer)...)
+
+	_, err := ParseXRefChain(
+		bytes.NewReader(data),
+		int64(len(data)),
+		uint64(newOffset),
+		XRefFileOptions{MaxTotalEntries: 3},
+	)
+	if !errors.Is(err, ErrResourceLimit) || !strings.Contains(err.Error(), "total xref revision entries exceed budget 3") {
+		t.Fatalf("ParseXRefChain() error = %v, want aggregate revision-entry budget rejection", err)
+	}
+}
+
