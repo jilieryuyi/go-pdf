@@ -1612,6 +1612,160 @@ func TestSourceReadBudgetReleaseRacingWithQueuedCancellationPreservesAccounting(
 	}
 }
 
+func TestSourceReadBudgetPartialReleaseCancellationPreservesFIFOGrants(t *testing.T) {
+	budget := newSourceReadBudget(12)
+	if err := budget.acquire(context.Background(), 12); err != nil {
+		t.Fatal(err)
+	}
+
+	type waiterResult struct {
+		name string
+		err  error
+	}
+	headAcquired := make(chan struct{})
+	headRelease := make(chan struct{})
+	headDone := make(chan waiterResult, 1)
+	go func() {
+		err := budget.acquire(context.Background(), 8)
+		if err == nil {
+			close(headAcquired)
+			<-headRelease
+			budget.release(8)
+		}
+		headDone <- waiterResult{name: "head", err: err}
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+	head := budget.waiters[0]
+
+	middleCtx, cancelMiddle := context.WithCancel(context.Background())
+	middleDone := make(chan waiterResult, 1)
+	go func() {
+		middleDone <- waiterResult{name: "middle", err: budget.acquire(middleCtx, 4)}
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+	middle := budget.waiters[1]
+
+	tailAcquired := make(chan struct{})
+	tailRelease := make(chan struct{})
+	tailDone := make(chan waiterResult, 1)
+	go func() {
+		err := budget.acquire(context.Background(), 2)
+		if err == nil {
+			close(tailAcquired)
+			<-tailRelease
+			budget.release(2)
+		}
+		tailDone <- waiterResult{name: "tail", err: err}
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 3)
+	tail := budget.waiters[2]
+
+	// Seven free bytes could satisfy both queued followers, but the eight-byte
+	// head retains FIFO priority until the final byte is released.
+	budget.release(7)
+	budget.mu.Lock()
+	used := budget.used
+	queued := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if used != 5 {
+		t.Fatalf("reserved bytes after partial release = %d, want 5", used)
+	}
+	if len(queued) != 3 || queued[0] != head || queued[1] != middle || queued[2] != tail {
+		t.Fatalf("waiters after partial release = %#v, want original FIFO order", queued)
+	}
+	select {
+	case <-headAcquired:
+		t.Fatal("eight-byte head was granted with only seven bytes free")
+	case <-tailAcquired:
+		t.Fatal("two-byte tail bypassed the blocked FIFO head")
+	default:
+	}
+
+	cancelMiddle()
+	select {
+	case result := <-middleDone:
+		if !errors.Is(result.err, context.Canceled) {
+			t.Fatalf("middle waiter error = %v, want context.Canceled", result.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled middle waiter did not return")
+	}
+	budget.mu.Lock()
+	used = budget.used
+	queued = append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if used != 5 {
+		t.Fatalf("reserved bytes after middle cancellation = %d, want 5", used)
+	}
+	if len(queued) != 2 || queued[0] != head || queued[1] != tail {
+		t.Fatalf("surviving waiters after middle cancellation = %#v, want head then tail", queued)
+	}
+
+	// The head is granted only when its full reservation fits. The smaller
+	// tail remains queued while the head owns the entire remaining budget.
+	budget.release(1)
+	select {
+	case <-headAcquired:
+	case result := <-headDone:
+		t.Fatalf("head waiter failed: %v", result.err)
+	case <-time.After(time.Second):
+		t.Fatal("head waiter was not granted after its reservation became available")
+	}
+	budget.mu.Lock()
+	used = budget.used
+	queued = append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if used != 12 {
+		t.Fatalf("reserved bytes after head grant = %d, want 12", used)
+	}
+	if len(queued) != 1 || queued[0] != tail {
+		t.Fatalf("waiters after head grant = %#v, want only tail", queued)
+	}
+	select {
+	case <-tailAcquired:
+		t.Fatal("tail waiter was granted before the head released its reservation")
+	default:
+	}
+
+	close(headRelease)
+	select {
+	case result := <-headDone:
+		if result.err != nil {
+			t.Fatalf("head waiter error = %v, want nil", result.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("head waiter did not finish after release")
+	}
+	select {
+	case <-tailAcquired:
+	case result := <-tailDone:
+		t.Fatalf("tail waiter failed: %v", result.err)
+	case <-time.After(time.Second):
+		t.Fatal("tail waiter was not granted after head release")
+	}
+
+	// Four bytes from the original reservation remain; return them and the
+	// tail lease independently, then verify all accounting and queue state.
+	budget.release(4)
+	close(tailRelease)
+	select {
+	case result := <-tailDone:
+		if result.err != nil {
+			t.Fatalf("tail waiter error = %v, want nil", result.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("tail waiter did not finish after release")
+	}
+	budget.mu.Lock()
+	used = budget.used
+	queuedCount := len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queuedCount != 0 || !queueNil {
+		t.Fatalf("final budget state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queuedCount, queueNil)
+	}
+}
+
 func TestSourceReadBudgetConcurrentGrantCancellationReleasesAllReservations(t *testing.T) {
 	const waiterCount = 32
 	const reservationSize int64 = waiterCount * 2
