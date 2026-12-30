@@ -1,9 +1,15 @@
+### 595. Allow source-read release callbacks to re-enter the resolver
+
+- Resolve a real indirect object while its external source-read lease release callback calls the resolver's CachedObjects method.
+- Verify the callback completes without deadlocking resolver synchronization and runs exactly once.
+- Status: regression test committed directly to main; focused verification pending.
+
 ### 594. Make concurrent source-read lease release idempotent
 
 - Start multiple goroutines that invoke the same source-read release closure concurrently.
 - Hold the external release callback open while callers contend on the once-only release path.
 - Verify the external callback runs exactly once and local byte budget and read slot return to zero without races.
-- Status: the user-provided `debug.log` exposed a duplicate test function name already present in `stream_length_fuzz_test.go`; the resolver test was renamed to retain its stronger callback-contention coverage. Re-run focused race and package tests pending.
+- Status: verified by the user-provided root `debug.log`: after correcting a duplicate test name, `gofmt -d`, `go test ./internal/syntax -count=1 -timeout=60s` (3.386s), and both `go vet` commands passed. The logged focused race command targeted the pre-existing test name rather than the renamed resolver test; focused race verification of the renamed test remains pending.
 
 ### 593. Do not retry a read-lease release callback after it panics
 
