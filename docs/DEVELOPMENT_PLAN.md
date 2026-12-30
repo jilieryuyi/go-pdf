@@ -43443,4 +43443,12 @@ and accepted values on LZW streams.
 - Add a deterministic regression where the parent ReserveReadBytes callback rejects the first source-read reservation and permits the next attempt.
 - Assert the failed attempt immediately returns both resolver-owned byte budget and its concurrent read slot, without invoking a release callback for a lease that was never granted.
 - Retry the same bounded source read and verify its bytes, active local reservations, and exactly-once external release after the caller releases the lease.
-- Status: regression committed directly to main; targeted race verification pending the next user-provided root debug.log.
+- Status: verified by the user-provided root debug.log after commit bf48d86: go vet ./..., go vet ./internal/syntax, and TestObjectResolverReadReservationFailureReleasesSlotAndRetries with -race all passed (7.478s).
+
+
+### 585. Verify cancellation during an in-flight ReaderAt call
+
+- Block a source ReaderAt after its local byte budget, concurrent read slot, and external parent reservation have been acquired; cancel the context while ReaderAt remains blocked.
+- Verify cancellation cannot prematurely return while the synchronous ReaderAt call is still running, and that the completed read reports context.Canceled while returning its release callback.
+- Assert all three reservations remain owned until that callback is invoked, then verify local byte budget, read slot, and external parent lease are each released exactly once.
+- Status: deterministic regression committed directly to main; targeted race verification pending the next user-provided root debug.log.
