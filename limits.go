@@ -109,6 +109,12 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 		}
 		if waiter == nil {
 			if b.taskWaiters >= maxQueuedTasks {
+				// Prefer cancellation over a queue-limit error if cancellation
+				// raced with the initial context check.
+				if err := ctx.Err(); err != nil {
+					b.taskMu.Unlock()
+					return nil, err
+				}
 				b.taskMu.Unlock()
 				return nil, &Error{
 					Code: ErrResourceLimit, Stage: "budget", Op: "AcquireTask",
