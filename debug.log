@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0b566f5..c77eac7  main       -> origin/main
-Updating 0b566f5..c77eac7
+   1c68df5..4150c23  main       -> origin/main
+Updating 1c68df5..4150c23
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 ++++-
- internal/syntax/resolver_test.go | 87 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 96 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 3 +--
+ 2 files changed, 2 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,40 +20,20 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -6168,7 +6168,6 @@
- 	}
- }
- 
--
- func TestDecodedObjectStreamReservationErrorReleasePanicCleansUpAndRetries(t *testing.T) {
- 	reservationErr := errors.New("parent decoded budget reservation rejected")
- 	var mu sync.Mutex
-@@ -6175,7 +6174,7 @@
- 	reservationCalls := 0
- 	releaseCalls := 0
- 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
--		MaxDecodedObjectStreamBytes:          8,
-+		MaxDecodedObjectStreamBytes:           8,
- 		MaxConcurrentDecodedObjectStreamBytes: 8,
- 		ReserveDecodedBytes: func(int64) (func(), error) {
- 			mu.Lock()
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.630s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.681s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.055s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError$' -race -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.519s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.628s
 
 ===== exit 0 =====
