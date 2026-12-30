@@ -1,3 +1,10 @@
+### 607. Make decoded lease release panic safe under concurrent duplicate callers
+
+- Start concurrent callers on the same decoded-object-stream lease while its external release callback closes the resolver reentrantly and then panics.
+- Verify only one caller observes the original panic, the external callback is never retried, and the decoded in-flight entry and local byte budget are already cleared before the callback runs.
+- Verify the resolver remains closed and later duplicate release calls are harmless.
+- Status: regression test committed directly to main; focused race verification pending user-provided root debug log.
+
 ### 606. Do not retry a decoded lease release callback that panics after reentrant Close
 
 - Acquire a decoded object-stream lease whose external release callback synchronously closes the resolver and then panics.
