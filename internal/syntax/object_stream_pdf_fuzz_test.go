@@ -1,6 +1,8 @@
 package syntax
 
 import (
+	"bytes"
+	"compress/zlib"
 	"strconv"
 	"strings"
 	"testing"
@@ -114,5 +116,107 @@ func parseObjectStreamPDFObjectFixture(data, nToken, firstToken []byte, maxPaylo
 	return parseObjectStreamDecoded(stream, stream.Data, 5, 0, ObjectStreamOptions{
 		MaxObjects:      16,
 		MaxDecodedBytes: int64(maxPayload),
+	})
+}
+
+
+// FuzzParseObjectStreamPDFStream exercises the complete raw PDF stream path,
+// including /Filter and /DecodeParms parsing before bounded decompression.
+func FuzzParseObjectStreamPDFStream(f *testing.F) {
+	plain := []byte("5 0 42")
+	compressed := compressObjectStreamFuzzSeed(f, plain)
+	f.Add(plain, uint8(0))
+	f.Add(compressed, uint8(1))
+	f.Add(plain, uint8(2))
+	f.Add(compressed, uint8(3))
+
+	f.Fuzz(func(t *testing.T, encoded []byte, mode uint8) {
+		if len(encoded) > 64<<10 {
+			t.Skip()
+		}
+		_, _ = parseObjectStreamPDFStreamFixture(encoded, mode%4, 64<<10)
+	})
+}
+
+func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
+	plain := []byte("5 0 42")
+	compressed := compressObjectStreamFuzzSeed(t, plain)
+
+	tests := []struct {
+		name      string
+		encoded   []byte
+		mode      uint8
+		wantError string
+	}{
+		{name: "unfiltered stream", encoded: plain, mode: 0},
+		{name: "FlateDecode stream", encoded: compressed, mode: 1},
+		{name: "unsupported filter", encoded: plain, mode: 2, wantError: "single /FlateDecode filter"},
+		{name: "incompatible DecodeParms", encoded: compressed, mode: 3, wantError: "EarlyChange requires LZWDecode"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseObjectStreamPDFStreamFixture(tc.encoded, tc.mode, 64<<10)
+			if tc.wantError != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+					t.Fatalf("parse object stream error = %v, want %q", err, tc.wantError)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parse object stream: %v", err)
+			}
+			if got != Number(42) {
+				t.Fatalf("parsed member = %#v, want 42", got)
+			}
+		})
+	}
+}
+
+func compressObjectStreamFuzzSeed(tb testing.TB, data []byte) []byte {
+	tb.Helper()
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write(data); err != nil {
+		tb.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		tb.Fatal(err)
+	}
+	return encoded.Bytes()
+}
+
+func parseObjectStreamPDFStreamFixture(encoded []byte, mode uint8, maxBytes int64) (Object, error) {
+	if len(encoded) > int(maxBytes) {
+		return nil, ErrResourceLimit
+	}
+	dictionary := []byte("/Type /ObjStm /N 1 /First 4")
+	switch mode {
+	case 1:
+		dictionary = append(dictionary, []byte(" /Filter /FlateDecode")...)
+	case 2:
+		dictionary = append(dictionary, []byte(" /Filter /UnsupportedFilter")...)
+	case 3:
+		dictionary = append(dictionary, []byte(" /Filter /FlateDecode /DecodeParms << /EarlyChange 1 >>")...)
+	}
+	src := make([]byte, 0, len(encoded)+len(dictionary)+80)
+	src = append(src, []byte("1 0 obj << ")...)
+	src = append(src, dictionary...)
+	src = append(src, []byte(" /Length ")...)
+	src = append(src, strconv.Itoa(len(encoded))...)
+	src = append(src, []byte(" >>\nstream\n")...)
+	src = append(src, encoded...)
+	src = append(src, []byte("\nendstream\nendobj")...)
+
+	object, err := ParseIndirectObject(src, ParserOptions{})
+	if err != nil {
+		return nil, err
+	}
+	stream, ok := object.Value.(Stream)
+	if !ok {
+		return nil, nil
+	}
+	return parseObjectStream(stream, 5, 0, ObjectStreamOptions{
+		MaxObjects:      16,
+		MaxDecodedBytes: maxBytes,
 	})
 }
