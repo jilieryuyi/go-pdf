@@ -370,21 +370,44 @@ func ascii85OutputCapacity(payload []byte) int64 {
 // encoding/ascii85. Other control bytes, including NUL, are invalid data.
 func isASCII85Whitespace(b byte) bool {
 	switch b {
-	case '\t', '\n', '\f', '\r', ' ':
+	case 0, '\t', '\n', '\f', '\r', ' ':
 		return true
 	default:
 		return false
 	}
 }
 
+// ascii85Terminator finds the EOD marker after ignoring PDF whitespace.
+// The returned payload excludes the marker; trailing bytes must be whitespace.
+func ascii85Terminator(data []byte) (int, int, error) {
+	for i := 0; i < len(data); i++ {
+		if data[i] != '~' {
+			continue
+		}
+		j := i + 1
+		for j < len(data) && isASCII85Whitespace(data[j]) {
+			j++
+		}
+		if j >= len(data) || data[j] != '>' {
+			return 0, 0, fmt.Errorf("invalid ASCII85 EOD marker")
+		}
+		return i, j + 1, nil
+	}
+	return 0, 0, fmt.Errorf("ASCII85 stream is missing ~> terminator")
+}
+
 // decodeASCII85 decodes one tuple at a time. The standard library decoder
 // requires four bytes of destination space even for a partial final tuple;
 // a fixed scratch buffer avoids inflating the budgeted output allocation.
 func decodeASCII85(data []byte, limit int64) ([]byte, error) {
-	terminator := bytes.Index(data, []byte("~>"))
-	if terminator < 0 { return nil, fmt.Errorf("ASCII85 stream is missing ~> terminator") }
-	for _, b := range data[terminator+2:] {
-		if !isASCII85Whitespace(b) { return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator") }
+	terminator, trailingStart, err := ascii85Terminator(data)
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range data[trailingStart:] {
+		if !isASCII85Whitespace(b) {
+			return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator")
+		}
 	}
 	payload := data[:terminator]
 	capacity := ascii85OutputCapacity(payload)
