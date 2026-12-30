@@ -43914,10 +43914,10 @@ and accepted values on LZW streams.
 ### 640. Bound aggregate XRef entries processed across revisions
 
 - Count entries parsed from every revision, including object numbers later overridden during newest-to-oldest merging.
-- Enforce `MaxTotalEntries` against cumulative per-revision entries so repeated redefinitions cannot multiply parser work by the revision limit while keeping the merged map small.
+- Keep `MaxTotalEntries` as the unique merged-object ceiling for compatibility; add an independent `MaxTotalRevisionEntries` ceiling (default 8,000,000) for cumulative parsing work across revisions.
 - Preserve the existing unique merged-entry ceiling and per-section preflight budget.
 - Add a multi-revision regression where each section fits the configured limit but their aggregate exceeds it through repeated object numbers.
-- Status: implementation and regression committed directly to `main`; focused, Race, package, vet, and formatting verification pending the next user-provided root `debug*.log`.
+- Status: implementation and regression committed directly to `main`; the first package log exposed a compatibility regression from conflating unique and cumulative budgets. The budgets are now separate; fresh focused, Race, package, vet, and formatting verification pending.
 
 ### 639. Reject classic XRef entries outside their revision's /Size namespace
 
