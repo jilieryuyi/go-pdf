@@ -767,7 +767,8 @@ func TestParseXRefChainDoesNotDoubleCountOverriddenEntries(t *testing.T) {
 
 	got, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), newestOffset, XRefFileOptions{
 		MaxRevisions:    2,
-		MaxTotalEntries: 2,
+		MaxTotalEntries:         2,
+		MaxTotalRevisionEntries: 3,
 	})
 	if err != nil {
 		t.Fatalf("ParseXRefChain rejected overridden entry within unique-entry budget: %v", err)
