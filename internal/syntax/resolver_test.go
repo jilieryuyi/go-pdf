@@ -9011,6 +9011,48 @@ func TestEstimateStreamTokenMetadataAccountsForMapBucketOverhead(t *testing.T) {
 	}
 }
 
+func TestEstimateMapAccountingAcrossBucketGrowthBoundaries(t *testing.T) {
+	for _, count := range []int{1, 8, 9, 16, 32, 64} {
+		t.Run(fmt.Sprintf("entries_%d", count), func(t *testing.T) {
+			dictionary := make(Dictionary, count)
+			integerTokens := make(map[string]Token, count)
+			arrayTokens := make(map[string][]Token, count)
+			nestedTokens := make(map[string]Token, count)
+			keyBytes := 0
+			for i := 0; i < count; i++ {
+				key := fmt.Sprintf("Key%d", i)
+				keyBytes += len(key)
+				dictionary[key] = Null{}
+				integerTokens[key] = Token{}
+				arrayTokens[key] = []Token{{}}
+				nestedTokens[key] = Token{}
+			}
+
+			dictionaryMinimum := int64(320 + count*64 + keyBytes + count*16)
+			if got := estimateDictionarySize(dictionary); got < dictionaryMinimum {
+				t.Fatalf("dictionary estimate = %d, want at least %d for %d entries", got, dictionaryMinimum, count)
+			}
+
+			tokenSize := int64(unsafe.Sizeof(Token{}))
+			for _, tc := range []struct {
+				name   string
+				stream Stream
+			}{
+				{name: "integer", stream: Stream{IntegerTokens: integerTokens}},
+				{name: "array_integer", stream: Stream{ArrayIntegerTokens: arrayTokens}},
+				{name: "nested_integer", stream: Stream{NestedIntegerTokens: nestedTokens}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					minimum := int64(320+count*64+keyBytes) + int64(count)*tokenSize
+					if got := estimateStreamTokenMetadataSize(tc.stream); got < minimum {
+						t.Fatalf("metadata estimate = %d, want at least %d for %d entries", got, minimum, count)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestEstimateEmptyDictionaryMapStorage(t *testing.T) {
 	if got := estimateDictionarySize(nil); got != 0 {
 		t.Fatalf("nil dictionary estimate = %d, want 0", got)
