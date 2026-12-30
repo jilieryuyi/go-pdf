@@ -1,9 +1,17 @@
+### 757. Preserve FIFO admission for document-scoped task waiters
+
+- Replace broadcast wake-ups and scheduler-dependent slot races with an explicit bounded FIFO waiter queue.
+- Transfer released task slots directly to the oldest queued waiter; prevent later arrivals from bypassing existing waiters.
+- Remove canceled waiters safely, including cancellation racing with a slot grant, and transfer a granted slot onward if its context is already canceled.
+- Add a deterministic FIFO admission regression.
+- Status: implementation and regression committed to main; awaiting user-provided focused, Race, and all-package test logs.
+
 ### 756. Bound document-scoped task waiters
 
 - Limit the number of goroutines queued behind `Budget.MaxConcurrentTasks` so an adversarial workload cannot create an unbounded population of blocked task acquisitions.
 - Reject excess queued acquisitions with `ErrResourceLimit` after 1,024 waiters, retain existing cancellation and wake-up semantics, and release queue capacity on cancellation or successful admission.
 - Add regressions for cancellation/reuse of a queue slot and hard-limit rejection.
-- Status: implementation and focused regressions committed to main. User-provided logs confirm the focused tests and Race tests pass. A full-suite failure exposed an unnecessary extra `ctx.Err` poll during admission; removed that redundant poll so cancellation checkpoints retain their established ordering. Awaiting fresh full-suite logs.
+- Status: implementation, focused regressions, Race tests, and uncached all-package tests verified by the user-provided root debug.log after removing the redundant cancellation poll. The subsequent FIFO waiter-queue enhancement is tracked separately in #757.
 
 ### 703. Keep concurrent Document.Close callers waiting when cleanup panics
 
