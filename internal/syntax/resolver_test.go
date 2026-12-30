@@ -1210,6 +1210,48 @@ func TestSourceReadBudgetGrantsReservationsInFIFOOrder(t *testing.T) {
 	close(releaseSmall)
 }
 
+func TestSourceReadBudgetTryAcquireDoesNotBypassQueuedWaiter(t *testing.T) {
+	budget := newSourceReadBudget(10)
+	if err := budget.acquire(context.Background(), 6); err != nil {
+		t.Fatal(err)
+	}
+	headAcquired := make(chan struct{})
+	headRelease := make(chan struct{})
+	headDone := make(chan error, 1)
+	go func() {
+		if err := budget.acquire(context.Background(), 5); err != nil {
+			headDone <- err
+			return
+		}
+		close(headAcquired)
+		<-headRelease
+		budget.release(5)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	// Four bytes are currently free, but the older five-byte waiter owns
+	// admission priority. A nested/non-waiting one-byte read must not jump it.
+	if err := budget.tryAcquire(context.Background(), 1); err == nil {
+		t.Fatal("non-waiting acquisition bypassed an older queued waiter")
+	}
+	budget.mu.Lock()
+	used := budget.used
+	budget.mu.Unlock()
+	if used != 6 {
+		t.Fatalf("budget after rejected bypass = %d, want 6", used)
+	}
+
+	budget.release(6)
+	select {
+	case <-headAcquired:
+	case err := <-headDone:
+		t.Fatalf("head waiter failed: %v", err)
+	case <-time.After(time.Second):
+		t.Fatal("head waiter was not granted after capacity release")
+	}
+	close(headRelease)
+}
+
 func TestSourceReadBudgetCanceledHeadWaiterUnblocksQueue(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	if err := budget.acquire(context.Background(), 8); err != nil {
