@@ -3529,6 +3529,97 @@ func TestObjectResolverCanceledDuringReaderAtReleasesReadLease(t *testing.T) {
 	}
 }
 
+func TestObjectResolverCloseDoesNotWaitForExternalReadLeaseRelease(t *testing.T) {
+	data := []byte("source")
+	callbackEntered := make(chan struct{})
+	allowCallbackReturn := make(chan struct{})
+	var unblockOnce sync.Once
+	unblockCallback := func() {
+		unblockOnce.Do(func() { close(allowCallbackReturn) })
+	}
+	defer unblockCallback()
+
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       int64(len(data)),
+		MaxObjectBytes:         int64(len(data)),
+		MaxConcurrentReadBytes: int64(len(data)),
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+				close(callbackEntered)
+				<-allowCallbackReturn
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, n, readErr, release := resolver.readAtWindowContext(context.Background(), int64(len(data)), 0, true)
+	if readErr != nil {
+		t.Fatalf("read source window: %v", readErr)
+	}
+	if n != len(data) || !bytes.Equal(got[:n], data) {
+		t.Fatalf("read result = (%d, %q), want (%d, %q)", n, got[:n], len(data), data)
+	}
+
+	releaseDone := make(chan struct{})
+	go func() {
+		release()
+		close(releaseDone)
+	}()
+	select {
+	case <-callbackEntered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("external read-lease release callback did not start")
+	}
+
+	closeDone := make(chan error, 1)
+	go func() {
+		closeDone <- resolver.Close()
+	}()
+	select {
+	case closeErr := <-closeDone:
+		if closeErr != nil {
+			t.Fatalf("Close while external read-lease release callback is blocked: %v", closeErr)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Resolver.Close blocked behind the external read-lease release callback")
+	}
+
+	unblockCallback()
+	select {
+	case <-releaseDone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("read-lease release did not finish after unblocking the external callback")
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("external read reservation callbacks = (%d reserve, %d release), want (1, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	remainingBudget := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("source read budget after Close/release = %d, want 0", remainingBudget)
+	}
+	if remainingSlots := len(resolver.readSlots); remainingSlots != 0 {
+		t.Fatalf("source read slots after Close/release = %d, want 0", remainingSlots)
+	}
+}
+
 func TestObjectResolverReadLeaseReleaseCallbackCanReenterResolver(t *testing.T) {
 	data := []byte("1 0 obj 42 endobj")
 	var resolver *ObjectResolver
