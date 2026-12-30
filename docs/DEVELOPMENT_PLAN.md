@@ -43137,3 +43137,12 @@ and accepted values on LZW streams.
 - Preserve the original token spelling and detach token byte slices from the ObjectResolver cache, just as stream data is detached.
 - Add a regression using a Predictor decimal that rounds to 1 as float64, proving the copied stream retains the exact-integer rejection and all token metadata maps are independently owned.
 - Status: implementation and targeted regression committed directly to main; user-provided debug.log verification pending.
+
+
+### 553. Account for copied stream token metadata in reference expansion budgets
+
+- Count the bytes duplicated from every retained stream integer token's Raw and Bytes slices against ReferenceResolverOptions.MaxCopiedBytes before allocating the copied metadata.
+- Detect aggregate token-byte count overflow before reserving the copy budget.
+- Correct the referenceWalkState field alignment reported by the user's targeted gofmt check.
+- Add a boundary regression showing stream data alone fits a 3-byte budget but its copied Length token requires one additional byte; verify a 4-byte budget succeeds.
+- Status: implementation and targeted regression committed directly to main; user-provided debug.log verification pending.

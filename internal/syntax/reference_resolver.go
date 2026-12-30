@@ -74,7 +74,7 @@ func (r *ReferenceResolver) ResolveObjectContext(ctx context.Context, obj Object
 }
 
 type referenceWalkState struct {
-	active  map[Reference]struct{}
+	active      map[Reference]struct{}
 	visited     int
 	nodes       int
 	copiedBytes int64
@@ -150,6 +150,13 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		if err := state.reserveCopy(int64(len(value.Data)), r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy stream data: %w", err)
 		}
+		tokenBytes, err := streamTokenMetadataBytes(value)
+		if err != nil {
+			return nil, fmt.Errorf("copy stream token metadata: %w", err)
+		}
+		if err := state.reserveCopy(tokenBytes, r.opts.MaxCopiedBytes); err != nil {
+			return nil, fmt.Errorf("copy stream token metadata: %w", err)
+		}
 		return Stream{
 			Dictionary:          dictionary.(Dictionary),
 			Data:                append([]byte(nil), value.Data...),
@@ -216,4 +223,36 @@ func cloneTokenSliceMap(source map[string][]Token) map[string][]Token {
 		cloned[key] = copied
 	}
 	return cloned
+}
+
+
+func streamTokenMetadataBytes(stream Stream) (int64, error) {
+	var total int64
+	add := func(token Token) error {
+		for _, size := range []int{len(token.Raw), len(token.Bytes)} {
+			if int64(size) > math.MaxInt64-total {
+				return fmt.Errorf("token metadata byte count overflows int64")
+			}
+			total += int64(size)
+		}
+		return nil
+	}
+	for _, token := range stream.IntegerTokens {
+		if err := add(token); err != nil {
+			return 0, err
+		}
+	}
+	for _, tokens := range stream.ArrayIntegerTokens {
+		for _, token := range tokens {
+			if err := add(token); err != nil {
+				return 0, err
+			}
+		}
+	}
+	for _, token := range stream.NestedIntegerTokens {
+		if err := add(token); err != nil {
+			return 0, err
+		}
+	}
+	return total, nil
 }

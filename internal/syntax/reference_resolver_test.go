@@ -291,3 +291,23 @@ func TestReferenceResolverPreservesStreamIntegerTokenMetadata(t *testing.T) {
 		t.Fatal("mutating copied array token changed cached stream metadata")
 	}
 }
+
+
+func TestReferenceResolverCountsStreamTokenMetadataCopyBudget(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj << /Length 3 >> stream\nabc\nendstream endobj")
+	limited, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := limited.ResolveObject(Reference{ObjectNumber: 1}); err == nil || !strings.Contains(err.Error(), "copied byte budget exceeded") {
+		t.Fatalf("stream metadata copy budget error = %v, want copied byte budget exceeded", err)
+	}
+
+	allowed, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := allowed.ResolveObject(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("stream copy at exact data-plus-token budget failed: %v", err)
+	}
+}
