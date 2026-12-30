@@ -1824,6 +1824,65 @@ func TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder(t *testing
 	}
 }
 
+func TestObjectStreamHeaderBudgetRemainsLeasedAcrossResolverClose(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		MaxConcurrentObjectStreamHeaderBytes:  64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(2),
+			"First": Number(8),
+		},
+		Data: []byte("5 0 6 3 42 [1 2]"),
+	}
+	decoded, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 24}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded stream: %v", err)
+	}
+	if _, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions()); err != nil {
+		release()
+		t.Fatalf("build object-stream header index: %v", err)
+	}
+
+	if err := resolver.Close(); err != nil {
+		release()
+		t.Fatalf("close resolver with active object-stream lease: %v", err)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 64 {
+		release()
+		t.Fatalf("header-index budget after Close = %d, want 64 while lease is active", used)
+	}
+
+	// Close prevents new resolver work, but the active lease still owns both
+	// the decoded payload and its immutable index until its final release.
+	if got, err := parseObjectStreamMemberContext(context.Background(), decoded, call.header, 5, 0, resolver.objectStreamOptions()); err != nil || got == nil {
+		release()
+		t.Fatalf("parse member using active header lease after Close: value=%v error=%v", got, err)
+	}
+	release()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("header-index budget after final lease release = %d, want 0", used)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if decodedUsed != 0 {
+		t.Fatalf("decoded payload budget after final lease release = %d, want 0", decodedUsed)
+	}
+}
+
 func TestObjectResolverRejectsHeaderIndexAboveBudget(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
