@@ -6,36 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f6bfa9bd..a26fbf4c  main       -> origin/main
-Updating f6bfa9bd..a26fbf4c
+   7fdac2af..8d9fa164  main       -> origin/main
+Updating 7fdac2af..8d9fa164
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 +++++
- limits_test.go           | 79 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 87 insertions(+)
+ docs/DEVELOPMENT_PLAN.md  |   7 +++
+ limits_task_queue_test.go | 144 ++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 151 insertions(+)
+ create mode 100644 limits_task_queue_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.391s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskFIFOWithMultipleConcurrentSlots$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf	2.611s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBudgetAcquireTaskHeadOffsetCancellationCompactsAndRefillsFIFO$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.575s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskHeadOffsetCancellationCompactsAndRefillsFIFO$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	3.416s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBudgetAcquireTaskFIFOWithMultipleConcurrentSlots$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.859s
 
 ===== exit 0 =====
