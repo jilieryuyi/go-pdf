@@ -283,6 +283,30 @@ func TestParseXRefAtRejectsOffsetsBeforeSectionStart(t *testing.T) {
 	})
 }
 
+func TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement(t *testing.T) {
+	classic := "xref\n0 1\n0000000000 65535 f\n"
+	placeholderTrailer := "trailer << /Size 11 /XRefStm 0000000000 >>\n"
+	supplementOffset := len(classic) + len(placeholderTrailer)
+	trailer := fmt.Sprintf("trailer << /Size 11 /XRefStm %010d >>\n", supplementOffset)
+	data := []byte(classic + trailer)
+
+	// The classic section consumes one entry. The supplemental stream
+	// declares two more, but only contains one record. The shared two-entry
+	// budget must reject its /Index before the truncated payload is decoded.
+	records := []byte{2, 0, 0, 0, 10, 0, 0}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 11 /W [1 4 2] /Index [2 2] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{
+		Table: XRefOptions{MaxEntries: 2},
+	})
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("ParseXRefAt() hybrid section budget error = %v, want ErrResourceLimit before stream data-length validation", err)
+	}
+}
+
 func TestParseHybridXRefClassicTrailerOverridesSupplementTrailer(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	classicTable := "xref\n0 1\n0000000000 65535 f\n"
