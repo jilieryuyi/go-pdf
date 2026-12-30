@@ -69,6 +69,9 @@ func TestDecodeASCIIHexReservationIgnoresPDFWhitespace(t *testing.T) {
 			if !bytes.Equal(got, []byte{'a'}) {
 				t.Fatalf("decoded = %v, want byte 0x61", got)
 			}
+			if cap(got) != 1 {
+				t.Fatalf("decoded capacity = %d, want exact one-byte allocation", cap(got))
+			}
 			if reserved != 0 {
 				t.Fatalf("reserved bytes after decode = %d, want 0", reserved)
 			}
