@@ -3851,6 +3851,14 @@ func TestObjectResolverAdmittedWaiterRetriesAfterClose(t *testing.T) {
 		entered: make(chan struct{}),
 		release: make(chan struct{}),
 	}
+	var releaseFirstRead sync.Once
+	releaseFirst := func() { releaseFirstRead.Do(func() { close(allowFirstRead) }) }
+	var releaseWaiterGate sync.Once
+	releaseWaiter := func() { releaseWaiterGate.Do(func() { close(waiterCtx.release) }) }
+	t.Cleanup(func() {
+		releaseFirst()
+		releaseWaiter()
+	})
 	waiterDone := make(chan error, 1)
 	go func() {
 		object, resolveErr := resolver.ResolveContext(waiterCtx, ref)
