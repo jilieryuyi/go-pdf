@@ -9968,7 +9968,7 @@ func TestSourceReadBudgetMaxInt64WaitersPreserveFIFO(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("second waiter was not granted after first reservation was released")
 	}
-	budget.release(1)
+	budget.release(2)
 	if got := budget.used; got != 0 {
 		t.Fatalf("used read bytes after FIFO MaxInt64 waiter releases = %d, want 0", got)
 	}
