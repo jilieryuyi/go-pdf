@@ -1,9 +1,17 @@
+### 608. Preserve decoded object-stream leases when multiple waiters cancel independently
+
+- Hold the aggregate decoded-byte budget so one producer remains in-flight while eight independent waiters join the same object-stream decode.
+- Cancel half the waiters independently and verify each canceled waiter releases only its own reference while the producer and uncanceled waiters retain the shared call.
+- Release the held budget, verify the remaining waiters share the producer's decoded payload, and release all surviving leases.
+- Verify the aggregate byte budget and in-flight map return to zero after the final release.
+- Status: regression test committed directly to main; focused race verification pending user-provided root debug log.
+
 ### 607. Make decoded lease release panic safe under concurrent duplicate callers
 
 - Start concurrent callers on the same decoded-object-stream lease while its external release callback closes the resolver reentrantly and then panics.
 - Verify only one caller observes the original panic, the external callback is never retried, and the decoded in-flight entry and local byte budget are already cleared before the callback runs.
 - Verify the resolver remains closed and later duplicate release calls are harmless.
-- Status: regression test committed directly to main; focused race verification pending user-provided root debug log.
+- Status: verified by the user-provided root `debug.log`: the focused pair passed with `-race` (7.736s), the syntax package passed independently (4.134s), and `go vet ./...` passed.
 
 ### 606. Do not retry a decoded lease release callback that panics after reentrant Close
 
