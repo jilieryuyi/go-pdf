@@ -1226,6 +1226,14 @@ func TestParseXRefChainPreservesPrevOffsetAboveFloat64Precision(t *testing.T) {
 	if _, ok := got.Entries[0]; !ok {
 		t.Fatal("previous revision entry was not loaded")
 	}
+	prevToken, ok := got.TrailerIntegerTokens["Prev"]
+	if !ok || string(prevToken.Raw) != fmt.Sprint(previousOffset) {
+		t.Fatalf("merged /Prev token = %q, present=%v; want exact newest token %d", prevToken.Raw, ok, previousOffset)
+	}
+	sizeToken, ok := got.TrailerIntegerTokens["Size"]
+	if !ok || string(sizeToken.Raw) != "1" {
+		t.Fatalf("merged /Size token = %q, present=%v; want newest token 1", sizeToken.Raw, ok)
+	}
 }
 
 func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T) {
