@@ -5,22 +5,17 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   37344e6..34ad566  main       -> origin/main
-Updating 37344e6..34ad566
-Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+Already up to date.
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ParseHybridXRef\|ParseXRefAt\|ParseXRefChain' -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s [no tests to run]
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached) [no tests to run]
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.501s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
