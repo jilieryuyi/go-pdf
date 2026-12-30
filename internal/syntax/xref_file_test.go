@@ -1243,7 +1243,7 @@ func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T
 	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 4 /XRefStm +9007199254740993 >>\n")
 	records := []byte{
 		1, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0,
-		1, 0, 32, 0, 0, 0, 0, 0, 0, 1, 0,
+		1, 0, 32, 0, 0, 0, 0, 0, 1, 0, 0,
 	}
 	// The eight-byte offset field preserves the exact sparse-file offset,
 	// which is deliberately larger than the exact-integer range of float64.
@@ -1498,7 +1498,8 @@ func TestParseHybridXRefAcceptsFullSupplementReadWithError(t *testing.T) {
 	placeholder := fmt.Sprintf(classic, 0)
 	supplementOffset := len(placeholder)
 	classicData := []byte(fmt.Sprintf(classic, supplementOffset))
-	records := []byte{1, 0, 0, 0, 0, 0, 0}
+	supplementOffset32 := uint32(supplementOffset)
+	records := []byte{1, byte(supplementOffset32 >> 24), byte(supplementOffset32 >> 16), byte(supplementOffset32 >> 8), byte(supplementOffset32), 0, 0}
 	stream := fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
 	data := append(append([]byte(nil), classicData...), []byte(stream)...)
 	data = append(data, records...)
