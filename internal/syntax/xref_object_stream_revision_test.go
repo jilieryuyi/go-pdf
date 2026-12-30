@@ -932,8 +932,6 @@ func xrefObjectStreamContainerTransitionFixture(free bool) ([]byte, uint64) {
 	return data, uint64(newestOffset)
 }
 
-
-
 func TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsReusedAtNonZeroGeneration(t *testing.T) {
 	data, previousOffset := xrefObjectStreamRevisionFixture("5 0 ", "99")
 	containerOffset := len(data)
