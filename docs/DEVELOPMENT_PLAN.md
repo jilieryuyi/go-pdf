@@ -43814,4 +43814,14 @@ and accepted values on LZW streams.
 - Require the waiter to return its own context.Canceled without starting a retry after Close.
 - Assert exactly one ReaderAt call, no cached object, and no stale in-flight resolution.
 - Register once-only cleanup for both blocking gates.
-- Status: regression committed directly to main; focused, Race, and syntax-package verification pending user-provided debug*.log.
+- Status: verified by the user-provided root debug.log after syncing through 352a5ee: focused regression passed (3.674s), focused Race regression passed (8.327s), cancellation/Close regression group passed (0.141s), full internal/syntax package passed (2.170s), and go vet ./internal/syntax passed.
+
+
+### 592. Keep independent admitted waiters isolated across producer cancellation and Close
+
+- Start one blocked producer and admit two waiters with independent contexts to the same in-flight resolution.
+- Cancel the producer and arrange for one waiter to cancel while the other remains active.
+- Close the resolver during the handoff and verify the canceled waiter returns its own context error without retrying.
+- Verify the still-active admitted waiter can retry and complete, without duplicate concurrent ownership or stale in-flight entries.
+- Assert source-read counts, empty post-Close cache, and complete in-flight cleanup.
+- Status: regression design recorded; implementation and user-log verification pending.
