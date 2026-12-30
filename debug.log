@@ -6,18 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c0da775..c3168b9  main       -> origin/main
-Updating c0da775..c3168b9
+   c815216..4190e35  main       -> origin/main
+Updating c815216..4190e35
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 +++++-
- internal/syntax/resolver_test.go | 72 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 81 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 ++++-
+ internal/syntax/resolver_test.go | 84 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 92 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\resolver_test.go:3636:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
 ok  	github.com/jilieryuyi/go-pdf	(cached)
@@ -25,26 +28,46 @@ ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:3636:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+internal\syntax\resolver_test.go:3637:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+internal\syntax\resolver_test.go:3638:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.828s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverConcurrentCloseDoesNotWaitForCacheReleaseCallback$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.052s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicStillReleasesAllLeases$' -count=1 -timeout=30s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:3636:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+internal\syntax\resolver_test.go:3637:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+internal\syntax\resolver_test.go:3638:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverConcurrentCloseDoesNotWaitForCacheReleaseCallback$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.491s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicStillReleasesAllLeases$' -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:3636:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+internal\syntax\resolver_test.go:3637:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+internal\syntax\resolver_test.go:3638:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.516s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:3636:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+internal\syntax\resolver_test.go:3637:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+internal\syntax\resolver_test.go:3638:24: cannot use data (variable of type []byte) as string value in argument to strings.Index
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
