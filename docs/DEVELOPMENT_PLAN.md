@@ -1,16 +1,23 @@
+### 667. Retain shared decoded Object Stream budget until the final consumer releases
+
+- Acquire two leases for the same in-flight decoded Object Stream and verify they share one payload and one external reservation.
+- Release the first lease while the second remains active; require the decoded-byte budget, shared call record, and external reservation to remain retained.
+- Release the final lease and require the local budget, in-flight record, and external reservation to be returned exactly once.
+- Status: final-consumer lease lifetime regression added to `internal/syntax/object_stream_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 666. Cancel a competing Object Stream decode blocked by the aggregate budget
 
 - Build two independent Object Stream containers whose decoded payloads each consume the complete aggregate decoded-byte allowance.
 - Hold the first stream's external reservation while the second stream reaches acquisition, then cancel only the second caller.
 - Verify cancellation returns promptly without invoking a second parent reservation, while the first decode completes normally and all local/external reservations and in-flight records are released.
-- Status: aggregate-budget cancellation regression added to `internal/syntax/object_stream_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by the user-provided root `debug.log`: the focused cancellation regression passed (0.063s), its Race run passed (7.400s), the uncached syntax package passed (0.527s), the full repository `go test ./... -timeout=300s` passed, `go vet ./...` passed, and both formatting checks exited 0.
 
 ### 665. Make shared Object Stream single-flight concurrency coverage deterministic
 
 - Hold the first decoded-payload reservation while both distinct compressed members attach to the same in-flight Object Stream decode.
 - Assert the shared call reaches exactly two member consumers before allowing the decode to publish.
 - Verify the external decoded-byte reservation is acquired and released exactly once, the resolver's decoded-byte budget returns to zero, and no in-flight decode record remains after all callers finish.
-- Status: verified by the user-provided root `debug.log`: the deterministic 24-caller shared-member test passed (0.053s), its Race run passed (7.433s), the uncached syntax package passed (0.529s), the full repository `go test ./... -timeout=300s` passed, and `go vet ./...` passed. The first `gofmt -d` run identified one field-alignment issue, corrected in the next commit.
+- Status: verified by the user-provided root `debug.log`: the deterministic 24-caller shared-member test passed (0.053s), its Race run passed (7.433s), the uncached syntax package passed (0.529s), the full repository `go test ./... -timeout=300s` passed, and `go vet ./...` passed. A subsequent user-provided root `debug.log` confirmed `gofmt -d internal/syntax/object_stream_test.go` exited 0.
 
 ### 664. Exercise concurrent resolution of shared Object Stream members
 

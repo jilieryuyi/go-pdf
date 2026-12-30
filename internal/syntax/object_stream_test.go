@@ -1105,6 +1105,92 @@ func TestObjectResolverRejectsNonZeroObjectStreamGeneration(t *testing.T) {
 	}
 }
 
+func TestDecodedObjectStreamBudgetRetainedUntilFinalConsumerRelease(t *testing.T) {
+	var reserveCalls, releaseCalls int
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(size int64) (func(), error) {
+			if size != 64 {
+				return nil, fmt.Errorf("decoded reservation size = %d, want 64", size)
+			}
+			reserveCalls++
+			return func() { releaseCalls++ }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := resolver.Close(); err != nil {
+			t.Errorf("close object resolver: %v", err)
+		}
+	}()
+
+	key := Reference{ObjectNumber: 10}
+	stream := Stream{Data: []byte("5 0 42")}
+	firstData, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("first decoded-object-stream lease: %v", err)
+	}
+	secondData, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("second decoded-object-stream lease: %v", err)
+	}
+	if string(firstData) != "5 0 42" || string(secondData) != string(firstData) {
+		releaseFirst()
+		releaseSecond()
+		t.Fatalf("shared decoded payloads = %q and %q, want identical object-stream bytes", firstData, secondData)
+	}
+	if reserveCalls != 1 {
+		releaseFirst()
+		releaseSecond()
+		t.Fatalf("external decoded reservations = %d, want 1 for shared payload", reserveCalls)
+	}
+
+	releaseFirst()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	usedAfterFirstRelease := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	resolver.mu.Lock()
+	callAfterFirstRelease := resolver.decodedObjectStreams[key]
+	remainingRefs := 0
+	if callAfterFirstRelease != nil {
+		remainingRefs = callAfterFirstRelease.refs
+	}
+	resolver.mu.Unlock()
+	if usedAfterFirstRelease != 64 {
+		releaseSecond()
+		t.Fatalf("decoded budget after first consumer release = %d, want 64 until final consumer exits", usedAfterFirstRelease)
+	}
+	if callAfterFirstRelease == nil || remainingRefs != 1 {
+		releaseSecond()
+		t.Fatalf("shared decode after first release = call %v, refs %d; want retained call with one consumer", callAfterFirstRelease != nil, remainingRefs)
+	}
+	if releaseCalls != 0 {
+		releaseSecond()
+		t.Fatalf("external decoded releases after first consumer = %d, want 0", releaseCalls)
+	}
+
+	releaseSecond()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	usedAfterFinalRelease := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if usedAfterFinalRelease != 0 {
+		t.Fatalf("decoded budget after final consumer release = %d, want 0", usedAfterFinalRelease)
+	}
+	if remainingCalls != 0 {
+		t.Fatalf("decoded object-stream calls after final release = %d, want 0", remainingCalls)
+	}
+	if reserveCalls != 1 || releaseCalls != 1 {
+		t.Fatalf("external decoded reservation callbacks = (%d reserve, %d release), want (1, 1)", reserveCalls, releaseCalls)
+	}
+}
+
 func TestDecodedObjectStreamReservationCallbacksCanReenter(t *testing.T) {
 	var resolver *ObjectResolver
 	var err error
