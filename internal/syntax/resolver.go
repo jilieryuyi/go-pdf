@@ -471,6 +471,9 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if b.used > b.limit-size {
 		return fmt.Errorf("%s %d cannot fit remaining aggregate byte budget %d (used %d of %d)", b.label, size, b.limit-b.used, b.used, b.limit)
 	}
@@ -487,6 +490,10 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 			return err
 		}
 		b.mu.Lock()
+		if err := ctx.Err(); err != nil {
+			b.mu.Unlock()
+			return err
+		}
 		if b.used <= b.limit-size {
 			b.used += size
 			b.mu.Unlock()
