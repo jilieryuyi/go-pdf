@@ -7528,3 +7528,50 @@ func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(
 		t.Fatalf("decoded budget after repeated cancellation = %d, want 0", used)
 	}
 }
+
+func TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		size  int64
+	}{
+		{name: "negative", size: -1},
+		{name: "zero", size: 0},
+		{name: "exceeds reservation", size: 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := newSourceReadBudgetWithLabel(8, "test budget")
+			if err := budget.acquire(context.Background(), 4); err != nil {
+				t.Fatal(err)
+			}
+			budget.mu.Lock()
+			changed := budget.changed
+			budget.mu.Unlock()
+
+			func() {
+				defer func() {
+					if recovered := recover(); recovered == nil {
+						t.Fatal("invalid release did not panic")
+					}
+				}()
+				budget.release(tc.size)
+			}()
+
+			budget.mu.Lock()
+			used := budget.used
+			currentChanged := budget.changed
+			budget.mu.Unlock()
+			if used != 4 {
+				t.Fatalf("reserved bytes after rejected release = %d, want 4", used)
+			}
+			if currentChanged != changed {
+				t.Fatal("rejected release notified budget waiters")
+			}
+
+			budget.release(4)
+			if err := budget.acquire(context.Background(), 8); err != nil {
+				t.Fatalf("budget was not reusable after valid release: %v", err)
+			}
+			budget.release(8)
+		})
+	}
+}
