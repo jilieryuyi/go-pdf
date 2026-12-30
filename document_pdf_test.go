@@ -884,7 +884,7 @@ func (r *gatedReaderAt) ReadAt(p []byte, off int64) (int, error) {
 	return bytes.NewReader(r.data).ReadAt(p, off)
 }
 
-func TestDocumentCloseWaitsForActivePageContentResolution(t *testing.T) {
+func newGatedPageContentReader() *gatedReaderAt {
 	objects := []string{
 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
 		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>\nendobj\n",
@@ -907,8 +907,11 @@ func TestDocumentCloseWaitsForActivePageContentResolution(t *testing.T) {
 	}
 	data.WriteString(fmt.Sprintf("trailer\n<< /Size %d /Root 1 0 R >>\n", len(offsets)))
 	data.WriteString(fmt.Sprintf("startxref\n%d\n%%%%EOF\n", xrefOffset))
+	return &gatedReaderAt{data: data.Bytes(), entered: make(chan struct{}), release: make(chan struct{})}
+}
 
-	source := &gatedReaderAt{data: data.Bytes(), entered: make(chan struct{}), release: make(chan struct{})}
+func TestDocumentCloseWaitsForActivePageContentResolution(t *testing.T) {
+	source := newGatedPageContentReader()
 	releaseSource := func() {
 		select {
 		case <-source.release:
@@ -953,3 +956,52 @@ func TestDocumentCloseWaitsForActivePageContentResolution(t *testing.T) {
 		t.Fatal("Document.Close retained parsed state or source after active page-content resolution")
 	}
 }
+
+func TestDocumentCloseWaitsForActivePageContentDecode(t *testing.T) {
+	source := newGatedPageContentReader()
+	releaseSource := func() {
+		select {
+		case <-source.release:
+		default:
+			close(source.release)
+		}
+	}
+	defer releaseSource()
+
+	doc, err := OpenPDF(source, int64(len(source.data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.block = true
+
+	decodeDone := make(chan error, 1)
+	go func() {
+		_, err := doc.DecodePageContentsContext(context.Background(), 0, 64)
+		decodeDone <- err
+	}()
+	select {
+	case <-source.entered:
+	case <-time.After(time.Second):
+		t.Fatal("DecodePageContentsContext did not enter the underlying ReaderAt")
+	}
+
+	closeDone := make(chan error, 1)
+	go func() { closeDone <- doc.Close() }()
+	select {
+	case err := <-closeDone:
+		t.Fatalf("Document.Close returned before active page-content decoding completed: %v", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	releaseSource()
+	if err := <-decodeDone; err != nil {
+		t.Fatalf("DecodePageContentsContext: %v", err)
+	}
+	if err := <-closeDone; err != nil {
+		t.Fatalf("Document.Close: %v", err)
+	}
+	if doc.pdfState != nil || doc.source != nil {
+		t.Fatal("Document.Close retained parsed state or source after active page-content decoding")
+	}
+}
+
