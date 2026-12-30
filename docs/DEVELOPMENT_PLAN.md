@@ -44520,4 +44520,12 @@ and accepted values on LZW streams.
 - Start 64 callers simultaneously against a 64-byte cache budget, with each caller requesting an independent 2-byte lease.
 - Verify exactly 32 reservations succeed, all other attempts fail with `ErrResourceLimit`, and accounted usage reaches but never exceeds the budget limit.
 - Release every successful lease concurrently, verify usage returns to zero, and prove the full budget can be reserved again.
+- Status: verified by the user-provided root debug.log at repository commit 3d20317d632dfe29029475dadd91d016f8e46847: `go test ./... -timeout=300s` passed (root package 8.453s; other listed packages cached), `go test . -count=1 -timeout=60s` passed (1.597s), `go vet ./...` passed, the focused concurrent-admission test passed (0.058s), its Race run passed (7.276s), and `go test . -run '^TestBudget' -count=1 -timeout=60s` passed (0.084s).
+
+
+### 716. Stress concurrent resource-budget lease churn
+
+- Run 32 concurrent workers performing repeated one-byte temporary-resource lease reservations and releases against a 17-byte budget.
+- Treat expected capacity rejections as contention, but fail on unexpected errors or any observed usage outside the configured bounds.
+- Verify all workers finish, accounted usage returns to zero, and the full budget can be reserved again.
 - Status: regression test added directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
