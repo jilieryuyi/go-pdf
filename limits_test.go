@@ -2286,7 +2286,10 @@ func TestBudgetAcquireTaskFullQueueCancellationWinsAdmissionLimitRace(t *testing
 	results := make(chan error, maxQueuedTasks)
 	for i := 0; i < maxQueuedTasks; i++ {
 		go func() {
-			_, err := budget.AcquireTask(context.Background())
+			release, err := budget.AcquireTask(context.Background())
+			if err == nil {
+				release()
+			}
 			results <- err
 		}()
 		deadline := time.After(10 * time.Second)
@@ -2325,6 +2328,7 @@ func TestBudgetAcquireTaskFullQueueCancellationWinsAdmissionLimitRace(t *testing
 		t.Fatalf("active tasks after canceled full-queue admission = %d, want 1", active)
 	}
 
+	heldRelease()
 	for i := 0; i < maxQueuedTasks; i++ {
 		select {
 		case err := <-results:
