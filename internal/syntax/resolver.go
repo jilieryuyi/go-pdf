@@ -288,7 +288,9 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 	}
 
 	var cacheReserveErr error
+	cacheReservationStarted := false
 	if resolveErr == nil && r.opts.ReserveCachedBytes != nil {
+		cacheReservationStarted = true
 		retained := estimateIndirectObjectSize(object)
 		if retained <= r.opts.MaxCachedBytes {
 			cacheRelease, cacheReserveErr = r.opts.ReserveCachedBytes(retained)
@@ -302,7 +304,11 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 	if err := ctx.Err(); err != nil {
 		object = IndirectObject{}
 		resolveErr = err
-		call.producerCanceled = true
+		// Before cache reservation starts, a canceled producer may have
+		// abandoned the actual object read; active waiters can safely retry.
+		// Once the external cache reservation callback has started, preserve
+		// the established shared-call cancellation result for its waiters.
+		call.producerCanceled = !cacheReservationStarted
 	}
 	if resolveErr == nil && cacheReserveErr == nil {
 		if element, ok := r.cache[ref]; ok {
