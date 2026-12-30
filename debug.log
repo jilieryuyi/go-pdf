@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   612a8ba..9df8eff  main       -> origin/main
-Updating 612a8ba..9df8eff
+   dffbfaf..02670c7  main       -> origin/main
+Updating dffbfaf..02670c7
 Fast-forward
  docs/ARCHITECTURE.md                       |  2 +-
- docs/DEVELOPMENT_PLAN.md                   |  3 +-
- internal/syntax/stream_length_fuzz_test.go | 55 ++++++++++++++++++++++++++++--
- 3 files changed, 55 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                   |  2 +-
+ internal/syntax/stream_length_fuzz_test.go | 60 +++++++++++++++++++++++++++++-
+ 3 files changed, 61 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -28,8 +28,13 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverIndirectStreamLengthFuzzSeeds|TestObjectResolverIndirectStreamLengthXRefStates|TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget|TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget|TestParseObjectStreamPDFStreamLengthFuzzSeeds)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.393s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverIndirectStreamLengthFuzzSeeds|TestObjectResolverIndirectStreamLengthXRefStates|TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget|TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget|TestObjectResolverReadBudgetCancellationReleasesReadSlot|TestParseObjectStreamPDFStreamLengthFuzzSeeds)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.075s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadBudgetCancellationReleasesReadSlot$' -count=100 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.053s
 
 ===== exit 0 =====
 
@@ -37,13 +42,24 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.393s
 diff internal/syntax/stream_length_fuzz_test.go.orig internal/syntax/stream_length_fuzz_test.go
 --- internal/syntax/stream_length_fuzz_test.go.orig
 +++ internal/syntax/stream_length_fuzz_test.go
-@@ -176,7 +176,6 @@
+@@ -7,9 +7,9 @@
+ 	"fmt"
+ 	"runtime"
+ 	"strings"
+-	"time"
+ 	"sync"
+ 	"testing"
++	"time"
+ )
+ 
+ const indirectStreamLengthFixturePrefix = "1 0 obj << /Length 2 0 R >>\nstream\nDATA\nendstream\nendobj\n"
+@@ -227,7 +227,6 @@
  	}
  }
  
 -
- func TestObjectResolverIndirectStreamLengthReadReservationFailureReleasesBudget(t *testing.T) {
- 	data := append([]byte(indirectStreamLengthFixturePrefix), []byte("2 0 obj 4 endobj\n")...)
- 	lengthOffset := uint64(len(indirectStreamLengthFixturePrefix))
+ func TestObjectResolverReadBudgetCancellationReleasesReadSlot(t *testing.T) {
+ 	data := []byte("0123456789")
+ 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
 
 ===== exit 1 =====
