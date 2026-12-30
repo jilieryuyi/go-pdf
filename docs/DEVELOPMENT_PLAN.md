@@ -44488,4 +44488,12 @@ and accepted values on LZW streams.
 - Invoke one acquired task-slot release closure concurrently from 32 goroutines.
 - Verify the active task count returns to zero without underflow or panic, then reacquire and release the slot to prove the budget remains usable.
 - Exercise the shared `sync.Once` release guard under the race detector.
-- Status: regression test added directly to main; focused, Race, and package verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root debug.log at repository commit 27027a9f4b530536faa367958978858403de5ab7: `go test ./... -timeout=300s` passed (root package 7.830s; other listed packages cached), `go test . -count=1 -timeout=60s` passed (0.375s), `go vet ./...` passed, the focused concurrent-release test passed (0.056s), its Race run passed (7.280s), and `go test . -run '^TestBudget' -count=1 -timeout=60s` passed (0.079s).
+
+
+### 712. Verify concurrent release of resource-budget leases
+
+- Reserve a cache-byte lease and invoke its shared release closure concurrently from 32 goroutines.
+- Verify the held-byte counter returns to zero, then reserve the full budget and release it to prove no capacity leaked or was released more than once.
+- Exercise `ReserveLease`'s `sync.Once` and the underlying budget accounting under the race detector.
+- Status: regression test added directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
