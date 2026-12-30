@@ -209,6 +209,9 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if maxBytes < 0 || maxBytes > int64(^uint(0)>>1) {
+		return nil, fmt.Errorf("invalid decoded object stream budget %d", maxBytes)
+	}
 	filter, exists := stream.Dictionary["Filter"]
 	params, hasParams := stream.Dictionary["DecodeParms"]
 	if !exists {
