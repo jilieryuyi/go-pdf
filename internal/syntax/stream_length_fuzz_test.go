@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -9,22 +10,28 @@ import (
 const indirectStreamLengthFixturePrefix = "1 0 obj << /Length 2 0 R >>\nstream\nDATA\nendstream\nendobj\n"
 
 func resolveIndirectStreamLengthFixture(value []byte) (Stream, error) {
+	return resolveIndirectStreamLengthFixtureWithXRef(value, &XRefEntry{Kind: XRefInUse}, 2, 0)
+}
+
+func resolveIndirectStreamLengthFixtureWithXRef(value []byte, lengthEntry *XRefEntry, bodyObjectNumber uint32, bodyGeneration uint16) (Stream, error) {
 	if len(value) > 4096 {
 		return Stream{}, ErrResourceLimit
 	}
-	streamObject := []byte(indirectStreamLengthFixturePrefix)
-	data := append([]byte(nil), streamObject...)
+	data := []byte(indirectStreamLengthFixturePrefix)
 	lengthOffset := uint64(len(data))
-	data = append(data, []byte("2 0 obj ")...)
+	data = append(data, []byte(fmt.Sprintf("%d %d obj ", bodyObjectNumber, bodyGeneration))...)
 	data = append(data, value...)
 	data = append(data, []byte(" endobj\n")...)
 
-	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
-		Entries: map[uint32]XRefEntry{
-			1: {Kind: XRefInUse, Offset: 0},
-			2: {Kind: XRefInUse, Offset: lengthOffset},
-		},
-	}, ResolverOptions{
+	entries := map[uint32]XRefEntry{1: {Kind: XRefInUse, Offset: 0}}
+	if lengthEntry != nil {
+		entry := *lengthEntry
+		if entry.Offset == 0 {
+			entry.Offset = lengthOffset
+		}
+		entries[2] = entry
+	}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: entries}, ResolverOptions{
 		InitialReadBytes:       64,
 		MaxObjectBytes:         4096,
 		MaxCachedBytes:         8192,
@@ -98,6 +105,34 @@ func TestObjectResolverIndirectStreamLengthFuzzSeeds(t *testing.T) {
 			}
 			if !bytes.Equal(stream.Data, []byte("DATA")) {
 				t.Fatalf("stream data = %q, want DATA", stream.Data)
+			}
+		})
+	}
+}
+
+
+// TestObjectResolverIndirectStreamLengthXRefStates exercises the XRef checks
+// performed before reading the indirect /Length scalar and the body identity
+// check performed after parsing it.
+func TestObjectResolverIndirectStreamLengthXRefStates(t *testing.T) {
+	tests := []struct {
+		name             string
+		entry            *XRefEntry
+		bodyObjectNumber uint32
+		bodyGeneration   uint16
+		wantError        string
+	}{
+		{name: "missing entry", wantError: "stream length object 2 is not in use"},
+		{name: "free entry", entry: &XRefEntry{Kind: XRefFree}, wantError: "stream length object 2 is not in use"},
+		{name: "generation mismatch", entry: &XRefEntry{Kind: XRefInUse, Generation: 1}, wantError: "stream length object 2 generation mismatch"},
+		{name: "offset outside file", entry: &XRefEntry{Kind: XRefInUse, Offset: uint64(len(indirectStreamLengthFixturePrefix) + len("2 0 obj 4 endobj\n") + 1)}, wantError: "stream length object 2 offset is outside file"},
+		{name: "body identity mismatch", entry: &XRefEntry{Kind: XRefInUse}, bodyObjectNumber: 3, wantError: "stream length object identity mismatch"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := resolveIndirectStreamLengthFixtureWithXRef([]byte("4"), tc.entry, tc.bodyObjectNumber, tc.bodyGeneration)
+			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("resolve indirect stream length error = %v, want %q", err, tc.wantError)
 			}
 		})
 	}
