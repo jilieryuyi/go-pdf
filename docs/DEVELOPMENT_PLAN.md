@@ -43824,4 +43824,4 @@ and accepted values on LZW streams.
 - Close the resolver during the handoff and verify the canceled waiter returns its own context error without retrying.
 - Verify the still-active admitted waiter can retry and complete, without duplicate concurrent ownership or stale in-flight entries.
 - Assert source-read counts, empty post-Close cache, and complete in-flight cleanup.
-- Status: regression design recorded; implementation and user-log verification pending.
+- Status: two-waiter regression committed directly to main, including once-only cleanup for the blocked producer; focused, Race, and package verification pending user-provided debug*.log.
