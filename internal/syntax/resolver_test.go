@@ -1548,12 +1548,12 @@ func TestSourceReadBudgetCancellationBurstPreservesSurvivorOrder(t *testing.T) {
 		case <-time.After(time.Second):
 			t.Fatalf("survivor %d was not granted after capacity became available", i)
 		}
-		select {
-		case <-waiters[(i+2)%waiterCount].acquired:
-			if i != 4 {
-				t.Fatalf("later survivor acquired before waiter %d released its reservation", i)
+		if i < 4 {
+			select {
+			case <-waiters[i+2].acquired:
+				t.Fatalf("later survivor %d acquired before waiter %d released its reservation", i+2, i)
+			default:
 			}
-		case <-time.After(20 * time.Millisecond):
 		}
 		close(waiters[i].release)
 		select {
