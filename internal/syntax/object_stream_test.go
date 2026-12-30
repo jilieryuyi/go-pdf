@@ -1744,7 +1744,7 @@ func TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation(t *testin
 		t.Fatalf("retry second header after first lease release: %v", err)
 	}
 }
-func TestObjectResolverHeaderIndexBuilderCancellationDoesNotDisturbWaiter(t *testing.T) {
+func TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
 		MaxConcurrentDecodedObjectStreamBytes: 1024,
