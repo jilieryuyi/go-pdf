@@ -1,3 +1,9 @@
+### 774. Preserve FIFO waiter order at the MaxInt64 source-read budget boundary
+
+- Queue a MaxInt64-minus-one request ahead of a one-byte request while one byte is held.
+- Release capacity and verify the head waiter is granted first, the second cannot bypass it, and all reservations drain to zero.
+- Status: regression committed to main in `8a861f6606be87056eaf3509ea3b0e807e146a3b`; awaiting focused and Race verification.
+
 ### 773. Preserve source-read budget accounting at the MaxInt64 boundary
 
 - Acquire the entire signed 64-bit read-window budget and verify an additional unit is rejected without changing usage.
