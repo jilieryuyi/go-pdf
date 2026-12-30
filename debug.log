@@ -6,13 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ea9ec983..14130bca  main       -> origin/main
-Updating ea9ec983..14130bca
+   deb37906..83612128  main       -> origin/main
+Updating deb37906..83612128
 Fast-forward
- docs/ARCHITECTURE.md                  |  5 +++++
- docs/DEVELOPMENT_PLAN.md              |  8 +++++++-
- internal/syntax/object_stream_test.go | 33 +++++++++++++++++++++++++++++++++
- 3 files changed, 45 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md              | 2 +-
+ internal/syntax/object_stream_test.go | 1 +
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
@@ -23,41 +26,6 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestParseObjectStreamMemberDetachesNameAndStringBytes (0.00s)
-    object_stream_test.go:312: object stream must have /Type /ObjStm
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	4.090s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.164s
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
---- FAIL: TestParseObjectStreamMemberDetachesNameAndStringBytes (0.00s)
-    object_stream_test.go:312: object stream must have /Type /ObjStm
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.520s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseObjectStreamMemberDetachesNameAndStringBytes$' -count=1 -timeout=60s =====
---- FAIL: TestParseObjectStreamMemberDetachesNameAndStringBytes (0.00s)
-    object_stream_test.go:312: object stream must have /Type /ObjStm
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.060s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseObjectStreamMemberDetachesNameAndStringBytes$' -count=1 -timeout=120s =====
---- FAIL: TestParseObjectStreamMemberDetachesNameAndStringBytes (0.00s)
-    object_stream_test.go:312: object stream must have /Type /ObjStm
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.539s
-FAIL
-
-===== exit 1 =====
