@@ -494,3 +494,66 @@ func TestBudgetReserveLeaseConcurrentChurnReturnsToZero(t *testing.T) {
 	}
 	releaseAll()
 }
+
+
+func TestBudgetReserveLeaseSeparatesResourceKinds(t *testing.T) {
+	budget := NewBudget(Limits{
+		MaxCachedBytes: 8,
+		MaxTempBytes:   5,
+	})
+
+	releaseCache, err := budget.ReserveLease("cache_bytes", 8)
+	if err != nil {
+		t.Fatalf("reserve full cache budget: %v", err)
+	}
+	releaseTemp, err := budget.ReserveLease("temp_bytes", 5)
+	if err != nil {
+		t.Fatalf("reserve full temp budget independently: %v", err)
+	}
+
+	if got := budget.Used("cache_bytes"); got != 8 {
+		t.Fatalf("used cache bytes = %d, want 8", got)
+	}
+	if got := budget.Used("temp_bytes"); got != 5 {
+		t.Fatalf("used temp bytes = %d, want 5", got)
+	}
+	if _, err := budget.ReserveLease("cache_bytes", 1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("cache over-budget reservation error = %v, want ErrResourceLimit", err)
+	}
+	if _, err := budget.ReserveLease("temp_bytes", 1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("temp over-budget reservation error = %v, want ErrResourceLimit", err)
+	}
+
+	releaseCache()
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("cache bytes after cache lease release = %d, want 0", got)
+	}
+	if got := budget.Used("temp_bytes"); got != 5 {
+		t.Fatalf("temp bytes after cache lease release = %d, want 5", got)
+	}
+
+	reacquireCache, err := budget.ReserveLease("cache_bytes", 8)
+	if err != nil {
+		t.Fatalf("reserve cache budget while temp lease is held: %v", err)
+	}
+	releaseTemp()
+	if got := budget.Used("temp_bytes"); got != 0 {
+		t.Fatalf("temp bytes after temp lease release = %d, want 0", got)
+	}
+	if got := budget.Used("cache_bytes"); got != 8 {
+		t.Fatalf("cache bytes after temp lease release = %d, want 8", got)
+	}
+
+	reacquireTemp, err := budget.ReserveLease("temp_bytes", 5)
+	if err != nil {
+		t.Fatalf("reserve temp budget while cache lease is held: %v", err)
+	}
+	reacquireCache()
+	reacquireTemp()
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("cache bytes after final releases = %d, want 0", got)
+	}
+	if got := budget.Used("temp_bytes"); got != 0 {
+		t.Fatalf("temp bytes after final releases = %d, want 0", got)
+	}
+}
