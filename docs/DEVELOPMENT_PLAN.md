@@ -11,6 +11,7 @@
 - Reject unfiltered payloads that exceed the exact record size and stop FlateDecode as soon as decompressed output exceeds that size.
 - Preserve the independent 64 MiB hard ceiling, checksum validation, trailing encoded-byte rejection, and short-payload length diagnostics.
 - Add unfiltered and FlateDecode regressions with a one-record /Index and a highly oversized decoded payload.
+- Formatting follow-up: remove the trailing blank line reported by the #654 gofmt check; fresh gofmt verification remains pending.
 - Status: implementation and regressions committed directly to main; local test, Race, Vet, and gofmt verification are pending user-provided debug*.log evidence.
 
 ### 653. Recheck cancellation after acquiring the shared budget mutex
