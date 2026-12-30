@@ -1219,8 +1219,9 @@ func TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO(t *testing.T) {
 	default:
 	}
 
-	// One more byte makes the head fit. It must be granted before the tail.
-	budget.release(1)
+	// Release enough additional capacity for the nine-byte head waiter.
+	// The two-byte tail must remain queued until the head is granted and released.
+	budget.release(7)
 	if err := <-headDone; err != nil {
 		t.Fatalf("head acquire error = %v", err)
 	}

@@ -44828,4 +44828,4 @@ and accepted values on LZW streams.
 - Queue a large head waiter followed by a smaller waiter while the aggregate budget is fully reserved.
 - Release enough capacity for the smaller waiter only and verify it remains queued and ungranted behind the head waiter.
 - Release the additional capacity needed by the head and verify both waiters are granted in FIFO order with exact accounting.
-- Status: verified by the user-provided root `debug.log` at log commit `fd2b477d3efbca17e18c6c1855333cc15b500b6a`. The log pulled source through `dfee975d` and passed the full Go test suite, focused `TestSourceReadBudget` suite, `go vet ./...`, and the focused Race suite.
+- Status: regression committed; previous test attempt timed out because the test released only 3 of the 9 bytes required by the head waiter. The release sequence is corrected; awaiting focused and Race test logs.
