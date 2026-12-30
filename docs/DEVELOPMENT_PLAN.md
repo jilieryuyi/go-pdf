@@ -1,9 +1,16 @@
+### 697. Verify Document.Close drains active source reads
+
+- Exercise the lifecycle barrier with a ReaderAt implementation that blocks inside an admitted read.
+- Prove Close cannot detach the source while an active read is using it, then completes after that read exits.
+- Keep the existing queued-task regression: Close must not wait for operations that have not entered document access.
+- Status: deterministic blocking-ReaderAt regression added and committed; awaiting user test-log verification. The test exercises the actual Document.ReadAt read-lock critical section, confirms Close remains blocked while the source call is active, and verifies the source reference is dropped after the read drains.
+
 ### 696. Release document-owned parsed state on Close
 
 - Audit retained references in `Document` after the resolver cache and source closer are released.
 - Ensure Close drops the parsed PDF state and source/closer references only after active document operations drain under the lifecycle lock.
 - Add a regression proving parsed state and owned source references are cleared while closed APIs continue returning `ErrClosed`.
-- Status: implementation and regression committed; awaiting user test-log verification. The audit found that `pdfState.catalog` and `pageResources` can retain parsed dictionaries and object graphs even after `ObjectResolver.Close` releases cache leases. `Document.Close` now detaches `pdfState`, `source`, and `closer` under the exclusive document lock, after admitted read-locked operations have drained, then closes the resolver and owned source. The document PDF lifecycle test asserts these references are cleared.
+- Status: implementation and regression verified by the latest user-provided log: the focused Close regression, its Race run, all-package tests, and vet passed. The log also exposed formatting differences in `document.go` and pre-existing unformatted sections of `document_pdf_test.go`; the `document.go` spacing issue was corrected separately. The audit found that `pdfState.catalog` and `pageResources` can retain parsed dictionaries and object graphs even after `ObjectResolver.Close` releases cache leases. `Document.Close` now detaches `pdfState`, `source`, and `closer` under the exclusive document lock, after admitted read-locked operations have drained, then closes the resolver and owned source. The document PDF lifecycle test asserts these references are cleared.
 
 ### 695. Audit resolver cache read-only ownership contract
 
