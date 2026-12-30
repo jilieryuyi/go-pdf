@@ -43391,4 +43391,5 @@ and accepted values on LZW streams.
 - Add deterministic assertions for successful payload extraction and rejection of malformed or non-integer referenced values.
 - Add XRef-state regressions for a missing target, a free entry, generation mismatch, out-of-file offset, and a parsed body whose object identity disagrees with the XRef target.
 - Bound the referenced token and resolver object reads at 4 KiB; keep the stream fixture fixed and minimal.
-- Status: implementation, deterministic scalar-token seeds, and XRef-state regressions are committed directly to main; runtime verification is pending because the available user-provided debug.log predates this target.
+- Add a malformed indirect length-object regression that verifies nested and enclosing source-read reservations are both released after parse failure.
+- Status: scalar-token fuzz, deterministic XRef-state tests, and the new read-budget cleanup regression are committed directly to main. The latest user debug.log confirms the XRef/scalar tests and fuzz pass; the formatting discrepancy is being corrected, and the cleanup regression awaits execution.
