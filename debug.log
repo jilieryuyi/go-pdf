@@ -6,12 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   386d26a..c539300  main       -> origin/main
-Updating 386d26a..c539300
+   9f74aef..5ff0bb1  main       -> origin/main
+Updating 9f74aef..5ff0bb1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 8 ++++----
- 2 files changed, 5 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	0.328s
+ok  	github.com/jilieryuyi/go-pdf/display	0.070s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.049s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.555s
 
 ===== exit 0 =====
 
@@ -19,31 +29,17 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_test.go =====
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketOverhead|MapAccountingAcrossBucketGrowthBoundaries|EmptyDictionaryMapStorage)|TestObjectResolverCacheEnforcesAggregateByteBudget|TestEstimateStreamSizeAccountsForBackingCapacity|TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose|TestObjectResolverEvictionReleasePanicStillReleasesAllLeases' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.252s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestEstimate(DictionaryAccountsForMapBucketOverhead|StreamTokenMetadataAccountsForMapBucketOverhead|MapAccountingAcrossBucketGrowthBoundaries|EmptyDictionaryMapStorage)|TestObjectResolverCacheEnforcesAggregateByteBudget|TestEstimateStreamSizeAccountsForBackingCapacity|TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose|TestObjectResolverEvictionReleasePanicStillReleasesAllLeases' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.594s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	0.325s
-ok  	github.com/jilieryuyi/go-pdf/display	0.156s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.045s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.088s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.047s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.565s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	0.262s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.564s
 
 ===== exit 0 =====
