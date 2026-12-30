@@ -214,3 +214,39 @@ func TestBudgetAcquireTaskConcurrentReleaseIsIdempotent(t *testing.T) {
 		t.Fatalf("active tasks after reacquire and release = %d, want 0", got)
 	}
 }
+
+
+func TestBudgetReserveLeaseConcurrentReleaseIsIdempotent(t *testing.T) {
+	budget := NewBudget(Limits{MaxCachedBytes: 64})
+	release, err := budget.ReserveLease("cache_bytes", 32)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const callers = 32
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(callers)
+	for i := 0; i < callers; i++ {
+		go func() {
+			defer wg.Done()
+			<-start
+			release()
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("cached bytes after concurrent lease release = %d, want 0", got)
+	}
+
+	nextRelease, err := budget.ReserveLease("cache_bytes", 64)
+	if err != nil {
+		t.Fatalf("reserve after concurrent lease release: %v", err)
+	}
+	nextRelease()
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("cached bytes after reacquire and release = %d, want 0", got)
+	}
+}
