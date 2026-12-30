@@ -106,11 +106,20 @@ func (d *Document) Close() error {
 		return nil
 	}
 	d.closed = true
-	if d.pdfState != nil && d.pdfState.objects != nil {
-		_ = d.pdfState.objects.Close()
+	state := d.pdfState
+	closer := d.closer
+	// Drop document-owned references while holding the lifecycle lock. Public
+	// methods have drained their read locks, so no operation can still access
+	// the parsed state or source after this point. In particular, pageResources
+	// and catalog can retain objects that the resolver cache is about to evict.
+	d.pdfState = nil
+	d.source = nil
+	d.closer = nil
+	if state != nil && state.objects != nil {
+		_ = state.objects.Close()
 	}
-	if d.closer != nil {
-		if err := d.closer.Close(); err != nil {
+	if closer != nil {
+		if err := closer.Close(); err != nil {
 			return wrapError(ErrIO, "close", "Document.Close", err)
 		}
 	}
