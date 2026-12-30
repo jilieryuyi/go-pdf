@@ -6,47 +6,33 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f322272..2458b49  main       -> origin/main
-Updating f322272..2458b49
+   826246e..19d644d  main       -> origin/main
+Updating 826246e..19d644d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 +++++-
- internal/syntax/resolver_test.go | 60 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 68 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\stream_length_fuzz_test.go:385:6: TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent redeclared in this block
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\stream_length_fuzz_test.go:385:6: TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent redeclared in this block
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent$' -count=1 -race -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\stream_length_fuzz_test.go:385:6: TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent redeclared in this block
-	internal\syntax\resolver_test.go:2969:6: other declaration of TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.486s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\stream_length_fuzz_test.go:385:6: TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent redeclared in this block
-	internal\syntax\resolver_test.go:2969:6: other declaration of TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.386s
 
-===== exit 1 =====
+===== exit 0 =====
