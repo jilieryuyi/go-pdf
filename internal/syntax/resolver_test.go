@@ -5232,6 +5232,11 @@ func TestDecodedObjectStreamPostDecodeCancellationRetriesUncanceledWaiter(t *tes
 func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T) {
 	reserveEntered := make(chan struct{})
 	allowReservationReturn := make(chan struct{})
+	var reservationGateOnce sync.Once
+	openReservation := func() {
+		reservationGateOnce.Do(func() { close(allowReservationReturn) })
+	}
+	t.Cleanup(openReservation)
 	var callbackMu sync.Mutex
 	reservationCalls := 0
 	releaseCalls := 0
@@ -5305,7 +5310,7 @@ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T
 		return ctx, done, panicked
 	}
 	firstCtx, firstDone, firstPanic := newWaiter()
-	secondCtx, secondDone, secondPanic := newWaiter()
+	secondCtx, _, secondPanic := newWaiter()
 
 	deadline := time.Now().Add(time.Second)
 	var oldCall *decodedObjectStreamCall
@@ -5328,7 +5333,7 @@ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T
 	}
 
 	cancelProducer()
-	close(allowReservationReturn)
+	openReservation()
 	select {
 	case got := <-producerDone:
 		if !errors.Is(got.err, context.Canceled) {
