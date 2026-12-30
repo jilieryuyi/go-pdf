@@ -4,7 +4,7 @@
 - Trace every production consumer of `ObjectResolver.Resolve` and `ResolveContext` results, including nested dictionaries, arrays, stream payloads, and token metadata.
 - Verify callers honor the documented read-only contract and do not mutate cached backing storage or invalidate byte-accounting assumptions.
 - Add a focused regression or clarify ownership/API documentation only if a concrete contract ambiguity or violating caller is found.
-- Status: queued; source review pending.
+- Status: source audit completed; no production caller violates the read-only contract. Traced resolver consumers in page-tree traversal, page content/filter decoding, Form XObject parsing, Image XObject/mask decoding, and `ReferenceResolver`. These consumers inspect cached dictionaries, arrays, token metadata, and stream bytes without mutating them; `ReferenceResolver` recursively creates new arrays/dictionaries and copies stream bytes/token metadata, while the public encoded page-content API returns a byte copy. Resolver and Stream API comments explicitly require read-only treatment. No defensive clone or redundant test was added because cloning on every cache hit would defeat shared-cache ownership and add substantial allocations; future mutating callers must explicitly copy first.
 
 
 - Exercise dictionary and Stream token-metadata maps at cardinalities around Go map bucket growth boundaries.
