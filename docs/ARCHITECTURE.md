@@ -484,6 +484,18 @@ parser windows. Nested indirect /Length reads acquire both slot and byte budget
 non-blockingly; inability to acquire either returns an explicit error instead
 of self-deadlocking when the parent parse owns the available capacity.
 
+### Fair aggregate budget admission
+
+Blocking aggregate-budget requests are admitted in FIFO order. This prevents a
+large earlier reservation from being perpetually bypassed by a stream of
+smaller later requests. Non-blocking nested reservations never jump ahead of
+queued requests; if they cannot be admitted immediately, they fail explicitly
+rather than waiting while the parent parse holds resources. Canceling a queued
+request removes it and immediately reevaluates the remaining queue. FIFO
+admission deliberately permits head-of-line blocking when the oldest request
+does not yet fit; this trades some opportunistic utilization for bounded
+starvation under sustained contention.
+
 
 ## Aggregate decoded object-stream memory budget
 
