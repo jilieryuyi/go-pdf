@@ -191,10 +191,6 @@ func TestParseXRefFileFuzzSeeds(t *testing.T) {
 	}
 }
 
-// FuzzParseXRefFile exercises the complete file-level XRef path, including
-// startxref discovery, classic tables, XRef streams, hybrid supplements and
-// incremental /Prev traversal. All parser budgets remain deliberately small
-// so malformed inputs cannot turn the fuzz target into an unbounded workload.
 // FuzzLocateStartXRef isolates bounded tail scanning and startxref line
 // validation from the downstream XRef parsers. The focused corpus emphasizes
 // marker decoys, malformed numeric tokens, and tail-window boundaries.
@@ -221,6 +217,10 @@ func FuzzLocateStartXRef(f *testing.F) {
 	})
 }
 
+// FuzzParseXRefFile exercises the complete file-level XRef path, including
+// startxref discovery, classic tables, XRef streams, hybrid supplements and
+// incremental /Prev traversal. All parser budgets remain deliberately small
+// so malformed inputs cannot turn the fuzz target into an unbounded workload.
 func FuzzParseXRefFile(f *testing.F) {
 	for _, seed := range xrefFileFuzzSeeds() {
 		f.Add(seed.data)
