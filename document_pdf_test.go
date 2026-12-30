@@ -908,6 +908,14 @@ func TestDocumentCloseWaitsForActivePageContentResolution(t *testing.T) {
 	data.WriteString(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", xrefOffset))
 
 	source := &gatedReaderAt{data: data.Bytes(), entered: make(chan struct{}), release: make(chan struct{})}
+	releaseSource := func() {
+		select {
+		case <-source.release:
+		default:
+			close(source.release)
+		}
+	}
+	defer releaseSource()
 	doc, err := OpenPDF(source, int64(len(source.data)), OpenOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -933,7 +941,7 @@ func TestDocumentCloseWaitsForActivePageContentResolution(t *testing.T) {
 	case <-time.After(20 * time.Millisecond):
 	}
 
-	close(source.release)
+	releaseSource()
 	if err := <-readDone; err != nil {
 		t.Fatalf("PageContentStream: %v", err)
 	}
