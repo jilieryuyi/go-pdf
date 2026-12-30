@@ -1827,10 +1827,9 @@ func TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions(t *testing.T)
 		bytes.NewReader(data),
 		int64(len(data)),
 		uint64(newOffset),
-		XRefFileOptions{MaxTotalEntries: 3},
+		XRefFileOptions{MaxTotalRevisionEntries: 3},
 	)
 	if !errors.Is(err, ErrResourceLimit) || !strings.Contains(err.Error(), "total xref revision entries exceed budget 3") {
 		t.Fatalf("ParseXRefChain() error = %v, want aggregate revision-entry budget rejection", err)
 	}
 }
-
