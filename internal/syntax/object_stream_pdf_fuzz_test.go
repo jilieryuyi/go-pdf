@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"errors"
 	"compress/zlib"
 	"strconv"
 	"strings"
@@ -166,7 +167,8 @@ func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
 		name      string
 		encoded   []byte
 		mode      uint8
-		wantError string
+		wantError          string
+		wantResourceLimit bool
 	}{
 		{name: "unfiltered stream", encoded: plain, mode: 0},
 		{name: "FlateDecode stream", encoded: compressed, mode: 1},
@@ -181,7 +183,7 @@ func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
 		{name: "DecodeParms without Filter", encoded: plain, mode: 10, wantError: "requires a /Filter"},
 		{name: "multi-entry DecodeParms array", encoded: compressed, mode: 11, wantError: "array must contain one entry"},
 		{name: "decoded output exactly at budget", encoded: compressObjectStreamFuzzSeed(t, append([]byte("5 0 42"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 42"))...)), mode: 12},
-		{name: "decoded output exceeds budget", encoded: compressObjectStreamFuzzSeed(t, append(append([]byte("5 0 42"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 42"))...), ' ')), mode: 13, wantError: "decoded object stream exceeds"},
+		{name: "decoded output exceeds budget", encoded: compressObjectStreamFuzzSeed(t, append(append([]byte("5 0 42"), bytes.Repeat([]byte(" "), (64<<10)-len("5 0 42"))...), ' ')), mode: 13, wantError: "decoded object stream exceeds", wantResourceLimit: true},
 		{name: "corrupt Flate checksum", encoded: corruptObjectStreamFuzzChecksum(t, compressed), mode: 14, wantError: "decode object stream"},
 		{name: "truncated Flate stream", encoded: compressed[:len(compressed)-2], mode: 15, wantError: "decode object stream"},
 		{name: "trailing bytes after Flate stream", encoded: append(append([]byte(nil), compressed...), []byte("TAIL")...), mode: 16, wantError: "trailing bytes after FlateDecode"},
@@ -192,6 +194,9 @@ func TestParseObjectStreamPDFStreamFuzzSeeds(t *testing.T) {
 			if tc.wantError != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.wantError) {
 					t.Fatalf("parse object stream error = %v, want %q", err, tc.wantError)
+				}
+				if tc.wantResourceLimit && !errors.Is(err, ErrResourceLimit) {
+					t.Fatalf("parse object stream error = %v, want ErrResourceLimit", err)
 				}
 				return
 			}
