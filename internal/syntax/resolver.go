@@ -1056,6 +1056,9 @@ func acquireObjectStreamHeader(ctx context.Context, call *decodedObjectStreamCal
 		call.headerMu.Unlock()
 
 		header, err := parseObjectStreamHeaderContext(ctx, stream, decoded, opts)
+		if err == nil {
+			err = ctx.Err()
+		}
 		call.headerMu.Lock()
 		if err == nil {
 			call.header = header
@@ -1069,7 +1072,7 @@ func acquireObjectStreamHeader(ctx context.Context, call *decodedObjectStreamCal
 	}
 }
 
-// readCompressedObject resolves an object stored inside an /ObjStm.
+// acquireDecodedObjectStream returns a shared decoded payload and its lease.
 func (r *ObjectResolver) acquireDecodedObjectStream(ctx context.Context, key Reference, stream Stream) ([]byte, *decodedObjectStreamCall, func(), error) {
 	if ctx == nil {
 		return nil, nil, func() {}, fmt.Errorf("nil context")

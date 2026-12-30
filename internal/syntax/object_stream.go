@@ -113,7 +113,7 @@ func parseObjectStreamHeaderContext(ctx context.Context, stream Stream, decoded 
 		offsets:    make([]uint32, int(n)),
 	}
 	headerLexer := NewLexer(decoded[:int(first)], opts.Parser.Lexer)
-	seenNumbers := make(map[uint32]struct{}, int(n))
+	seenNumbers := make(map[uint32]struct{})
 	var previousOffset uint64
 	for i := uint64(0); i < n; i++ {
 		if err := ctx.Err(); err != nil {
