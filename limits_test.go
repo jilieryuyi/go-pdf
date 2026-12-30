@@ -557,3 +557,54 @@ func TestBudgetReserveLeaseSeparatesResourceKinds(t *testing.T) {
 		t.Fatalf("temp bytes after final releases = %d, want 0", got)
 	}
 }
+
+
+func TestBudgetReserveLeaseReleasesTransientReadAndDecodeBytes(t *testing.T) {
+	budget := NewBudget(Limits{
+		MaxReadBytes:    11,
+		MaxDecodedBytes: 13,
+		MaxObjects:      17,
+	})
+
+	if err := budget.Reserve("objects", 3); err != nil {
+		t.Fatalf("reserve cumulative object count: %v", err)
+	}
+	releaseRead, err := budget.ReserveLease("read_bytes", 11)
+	if err != nil {
+		t.Fatalf("reserve full read-byte lease: %v", err)
+	}
+	releaseDecoded, err := budget.ReserveLease("decoded_bytes", 13)
+	if err != nil {
+		t.Fatalf("reserve full decoded-byte lease independently: %v", err)
+	}
+
+	releaseRead()
+	if got := budget.Used("read_bytes"); got != 0 {
+		t.Fatalf("read bytes after lease release = %d, want 0", got)
+	}
+	if got := budget.Used("decoded_bytes"); got != 13 {
+		t.Fatalf("decoded bytes after read lease release = %d, want 13", got)
+	}
+	if got := budget.Used("objects"); got != 3 {
+		t.Fatalf("cumulative object count after read lease release = %d, want 3", got)
+	}
+
+	releaseDecoded()
+	if got := budget.Used("decoded_bytes"); got != 0 {
+		t.Fatalf("decoded bytes after lease release = %d, want 0", got)
+	}
+	if got := budget.Used("objects"); got != 3 {
+		t.Fatalf("cumulative object count after decoded lease release = %d, want 3", got)
+	}
+
+	reacquireRead, err := budget.ReserveLease("read_bytes", 11)
+	if err != nil {
+		t.Fatalf("reacquire full read-byte budget: %v", err)
+	}
+	reacquireDecoded, err := budget.ReserveLease("decoded_bytes", 13)
+	if err != nil {
+		t.Fatalf("reacquire full decoded-byte budget: %v", err)
+	}
+	reacquireRead()
+	reacquireDecoded()
+}
