@@ -80,7 +80,6 @@ func xrefHybridSharedObjectStreamFixture() []byte {
 	return data
 }
 
-
 func TestFuzzResolveXRefFileCompressedObjectsSeeds(t *testing.T) {
 	tests := []struct {
 		name string
@@ -122,7 +121,11 @@ func TestFuzzResolveXRefFileCompressedObjectsSeeds(t *testing.T) {
 			}
 			defer resolver.Close()
 
-			for objectNumber, want := range map[uint32]Number{5: 42, 6: 84} {
+			for _, expected := range []struct {
+				objectNumber uint32
+				value        Number
+			}{{objectNumber: 5, value: 42}, {objectNumber: 6, value: 84}} {
+				objectNumber := expected.objectNumber
 				entry, ok := xref.Entries[objectNumber]
 				if !ok || entry.Kind != XRefCompressed {
 					t.Fatalf("XRef entry for object %d = %#v, present %t; want compressed entry", objectNumber, entry, ok)
@@ -135,8 +138,8 @@ func TestFuzzResolveXRefFileCompressedObjectsSeeds(t *testing.T) {
 				if err != nil {
 					t.Fatalf("ResolveContext(object %d) error = %v", objectNumber, err)
 				}
-				if got.Value != want {
-					t.Fatalf("resolved object %d = %#v, want %v", objectNumber, got.Value, want)
+				if got.Value != expected.value {
+					t.Fatalf("resolved object %d = %#v, want %v", objectNumber, got.Value, expected.value)
 				}
 			}
 		})
