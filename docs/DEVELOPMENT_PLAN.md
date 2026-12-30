@@ -43237,3 +43237,11 @@ and accepted values on LZW streams.
 - The classic trailer's `/Prev` must remain the revision-chain link; the supplemental stream contributes cross-reference entries but must not redirect traversal or create a false self-cycle.
 - Preserve assertions for compressed-entry replacement, inherited `/Root`, and the newest classic XRef offset.
 - Status: deterministic precedence regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
+
+### 564. Expand file-level XRef fuzz coverage for revision overlays and namespace monotonicity
+
+- Add a deterministic three-revision sparse-overlay seed in which an intermediate free tombstone must survive a newer revision that omits that object, while the final merged free-list remains valid.
+- Add a malformed incremental-chain seed whose older revision advertises a larger /Size than the newer revision; require the exact namespace-monotonicity diagnostic.
+- Reuse the shared deterministic seed assertions so the fuzz corpus proves both successful merge semantics and rejection of invalid revision metadata.
+- Keep production parsing unchanged; this task adds end-to-end regression and fuzz coverage.
+- Status: two file-level fuzz seeds and their deterministic expectations committed directly to main; runtime verification pending user-provided debug log.
