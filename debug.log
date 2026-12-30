@@ -6,29 +6,66 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ee45d2f8..a9ee1366  main       -> origin/main
-Updating ee45d2f8..a9ee1366
+   f22302b5..bd57f8ad  main       -> origin/main
+Updating f22302b5..bd57f8ad
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- internal/syntax/resolver_test.go | 12 +++++++++---
- 2 files changed, 10 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 6 +++---
+ 2 files changed, 4 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetReleaseRacingWithQueuedCancellationPreservesAccounting$' -count=1 -timeout=120s =====
---- FAIL: TestSourceReadBudgetReleaseRacingWithQueuedCancellationPreservesAccounting (0.05s)
-    resolver_test.go:1600: iteration 0 after release/cancel race: used=32 queued=0 queueNil=true, want 64/0/true
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.341s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^$' -bench '^BenchmarkSourceReadBudgetCancelQueuePosition$' -benchmem -benchtime=5x -count=5 -timeout=60s =====
+goos: windows
+goarch: amd64
+pkg: github.com/jilieryuyi/go-pdf/internal/syntax
+cpu: Intel(R) Xeon(R) Gold 6230R CPU @ 2.10GHz
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/head-52         	       5	     68520 ns/op	        16.00 waiters/op	      54 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/head-52         	       5	     58000 ns/op	        16.00 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/head-52         	       5	     60800 ns/op	        16.00 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/head-52         	       5	     57100 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/head-52         	       5	     65660 ns/op	        16.00 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/middle-52       	       5	     50280 ns/op	        16.00 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/middle-52       	       5	     59420 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/middle-52       	       5	     62140 ns/op	        16.00 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/middle-52       	       5	     60600 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/middle-52       	       5	     64280 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/tail-52         	       5	     71420 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/tail-52         	       5	     82360 ns/op	        16.00 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/tail-52         	       5	     46840 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/tail-52         	       5	     56740 ns/op	        16.00 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-16/tail-52         	       5	     49060 ns/op	        16.00 waiters/op	       0 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/head-52        	       5	    656280 ns/op	       256.0 waiters/op	      89 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/head-52        	       5	    734240 ns/op	       256.0 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/head-52        	       5	    717440 ns/op	       256.0 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/head-52        	       5	    686400 ns/op	       256.0 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/head-52        	       5	    717780 ns/op	       256.0 waiters/op	      67 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/middle-52      	       5	    680340 ns/op	       256.0 waiters/op	      67 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/middle-52      	       5	    705360 ns/op	       256.0 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/middle-52      	       5	    691280 ns/op	       256.0 waiters/op	       0 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/middle-52      	       5	    773080 ns/op	       256.0 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/middle-52      	       5	    718180 ns/op	       256.0 waiters/op	      67 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/tail-52        	       5	    728000 ns/op	       256.0 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/tail-52        	       5	    789840 ns/op	       256.0 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/tail-52        	       5	    737860 ns/op	       256.0 waiters/op	      22 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/tail-52        	       5	    718680 ns/op	       256.0 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-256/tail-52        	       5	    768160 ns/op	       256.0 waiters/op	      67 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/head-52       	       5	   2468900 ns/op	      1024 waiters/op	      67 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/head-52       	       5	   2574620 ns/op	      1024 waiters/op	      67 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/head-52       	       5	   2684920 ns/op	      1024 waiters/op	     112 B/op	       1 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/head-52       	       5	   2942040 ns/op	      1024 waiters/op	      89 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/head-52       	       5	   2695560 ns/op	      1024 waiters/op	      89 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/middle-52     	       5	   3169340 ns/op	      1024 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/middle-52     	       5	   2910240 ns/op	      1024 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/middle-52     	       5	   2936640 ns/op	      1024 waiters/op	      67 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/middle-52     	       5	   3002180 ns/op	      1024 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/middle-52     	       5	   2963020 ns/op	      1024 waiters/op	      89 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/tail-52       	       5	   3095580 ns/op	      1024 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/tail-52       	       5	   3073500 ns/op	      1024 waiters/op	      89 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/tail-52       	       5	   2979500 ns/op	      1024 waiters/op	      89 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/tail-52       	       5	   3138240 ns/op	      1024 waiters/op	      44 B/op	       0 allocs/op
+BenchmarkSourceReadBudgetCancelQueuePosition/waiters-1024/tail-52       	       5	   3477760 ns/op	      1024 waiters/op	    2083 B/op	       2 allocs/op
+PASS
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	163.169s
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetReleaseRacingWithQueuedCancellationPreservesAccounting$' -count=1 -timeout=180s =====
---- FAIL: TestSourceReadBudgetReleaseRacingWithQueuedCancellationPreservesAccounting (0.05s)
-    resolver_test.go:1600: iteration 0 after release/cancel race: used=32 queued=0 queueNil=true, want 64/0/true
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.391s
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
