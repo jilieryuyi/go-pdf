@@ -43307,3 +43307,12 @@ and accepted values on LZW streams.
 - Add a file-level reservation-panic case with two compressed members sharing one in-flight decode; require the producer panic to propagate, the sibling waiter to wake with a decode-panic error, and both resolution/decode registries plus the aggregate budget to be cleared.
 - Add a file-level release-callback panic case with two members holding one decoded-payload lease; require exactly one member's final release to propagate the panic while its sibling completes successfully, with one external release and no remaining resolution/decode registry entries or local budget usage.
 - Status: shared success, sibling failure isolation, canceled-waiter, canceled-producer retry, transient reservation failure/retry, shared reservation-panic wakeup, and shared release-panic sibling-isolation regressions committed directly to main; runtime verification pending user-provided root debug.log.
+
+
+### 569. Fuzz hybrid XRef supplement namespace invariants
+
+- Extend the shared file-level XRef fuzz corpus with malformed variants of the valid hybrid fixture.
+- Reject a supplemental XRef stream whose /Size disagrees with the authoritative classic trailer /Size.
+- Reject a supplemental /Index entry whose object number is outside the classic trailer's advertised namespace.
+- Keep both cases in TestParseXRefFileFuzzSeeds so fuzz-corpus loading also asserts the exact rejection paths.
+- Status: two deterministic file-level malformed hybrid seeds added to the shared fuzz corpus; targeted runtime verification pending user-provided debug.log.
