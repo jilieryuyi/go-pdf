@@ -527,6 +527,17 @@ func TestBudgetAcquireTaskFIFOHeadIndexCompactsBeforeFullQueueAppend(t *testing.
 		waitForQueue(i + 1)
 	}
 
+	// Slice growth may leave spare capacity beyond the waiter limit. Clip the
+	// test queue to its current length so the next append deterministically
+	// exercises compaction rather than depending on the runtime growth policy.
+	budget.taskMu.Lock()
+	if got := len(budget.taskQueue); got != waiters {
+		budget.taskMu.Unlock()
+		t.Fatalf("queue length before capacity clamp = %d, want %d", got, waiters)
+	}
+	budget.taskQueue = budget.taskQueue[:len(budget.taskQueue):len(budget.taskQueue)]
+	budget.taskMu.Unlock()
+
 	heldRelease()
 	var first struct {
 		release func()
@@ -548,8 +559,8 @@ func TestBudgetAcquireTaskFIFOHeadIndexCompactsBeforeFullQueueAppend(t *testing.
 	queueLen := len(budget.taskQueue)
 	capacity := cap(budget.taskQueue)
 	budget.taskMu.Unlock()
-	if head != 0 || queueLen != waiters || capacity < waiters {
-		t.Fatalf("queue after full-capacity refill = head:%d len:%d cap:%d, want head:0 len:%d cap>=%d", head, queueLen, capacity, waiters, waiters)
+	if head != 0 || queueLen != waiters || capacity != waiters {
+		t.Fatalf("queue after full-capacity refill = head:%d len:%d cap:%d, want head:0 len:%d cap:%d", head, queueLen, capacity, waiters, waiters)
 	}
 
 	for _, cancel := range cancels {
