@@ -3,7 +3,7 @@
 - Occupy the only configured read slot with a blocked ReaderAt operation, then start a second read with a context that signals when its Done channel is consulted by the slot-acquisition select.
 - Cancel the waiting read and verify it returns context.Canceled without acquiring byte budget or invoking another external ReserveReadBytes callback.
 - Confirm the active read retains its slot and external lease until released, then verify all local and external accounting returns to zero exactly once.
-- Status: deterministic regression committed directly to main; runtime verification is pending user-provided debug*.log results.
+- Status: verified by the user-provided root debug.log at 5d96714: go vet ./..., go vet ./internal/syntax, and TestObjectResolverCanceledWhileWaitingForReadSlot with -race all passed (7.523s).
 
 ### 582. Verify cancellation while waiting for aggregate source-read budget
 
@@ -43436,3 +43436,11 @@ and accepted values on LZW streams.
 - Add a malformed indirect length-object regression that verifies nested and enclosing source-read reservations are both released after parse failure.
 - Add a parent read-reservation callback failure regression that retries resolution and proves the failed reservation did not strand resolver capacity.
 - Status: the latest user-provided debug.log confirms the scalar-token/XRef deterministic tests, parse-failure and reservation-failure cleanup regressions, and the cancellation-while-waiting-for-budget test pass; the cancellation test also passed 100 consecutive runs. `go vet ./...` and `go vet ./internal/syntax` pass. The targeted gofmt check exposed import ordering and an extra blank line; both have been corrected in the latest main commits. Additional regressions now cover ReaderAt panic cleanup and a panicking external release callback, including proof that internal byte budget and read slots are reusable afterward; these new panic tests await user-run validation.
+
+
+### 584. Verify source-read slot cleanup after external reservation failure
+
+- Add a deterministic regression where the parent ReserveReadBytes callback rejects the first source-read reservation and permits the next attempt.
+- Assert the failed attempt immediately returns both resolver-owned byte budget and its concurrent read slot, without invoking a release callback for a lease that was never granted.
+- Retry the same bounded source read and verify its bytes, active local reservations, and exactly-once external release after the caller releases the lease.
+- Status: regression committed directly to main; targeted race verification pending the next user-provided root debug.log.
