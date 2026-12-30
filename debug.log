@@ -5,16 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   742f700..ebe1d3a  main       -> origin/main
-Updating 742f700..ebe1d3a
-Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+Already up to date.
 
 ===== exit 0 =====
 
@@ -22,17 +13,17 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver.(IndirectLength|NestedStreamLength|ReadBudget|ReadReservation)' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.083s [no tests to run]
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolver.*(IndirectLength|NestedStreamLength|ReadBudget|ReadReservation)|TestSourceReadBudget)' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestObjectResolver.(IndirectLength|NestedStreamLength|ReadBudget|ReadReservation)' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.128s [no tests to run]
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolver.*(IndirectLength|NestedStreamLength|ReadBudget|ReadReservation)|TestSourceReadBudget)' -count=1 -timeout=240s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.100s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.506s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.486s
 
 ===== exit 0 =====
