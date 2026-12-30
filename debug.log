@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c52b0aa..d7be5c2  main       -> origin/main
-Updating c52b0aa..d7be5c2
+   7794ac9..df7e1c7  main       -> origin/main
+Updating 7794ac9..df7e1c7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  6 +++---
- internal/syntax/resolver_test.go | 10 ++++++++++
- 2 files changed, 13 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  6 +++++
+ internal/syntax/resolver_test.go | 56 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 62 insertions(+)
 
 ===== exit 0 =====
 
@@ -23,7 +23,16 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot$' -race -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.544s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverProgressiveWindowReaderAtPanicPreservesPanicAndReleasesLease$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.218s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverProgressiveWindowReaderAtPanicPreservesPanicAndReleasesLease$' -race -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.552s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
