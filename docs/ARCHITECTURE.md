@@ -3141,3 +3141,15 @@ The raw-PDF object-stream fuzz target also varies PDF-level representation shape
 ### Raw PDF object-stream Flate failure and budget fuzzing
 
 The raw indirect-object object-stream fuzz target now includes compressed payloads that decode exactly to the 64 KiB limit or exceed it by one byte, as well as corrupted zlib checksums, truncated Flate streams, and trailing bytes after a completed Flate stream. Each case passes through the PDF indirect-object parser with an exact /Length before bounded object-stream decoding, so malformed compressed data and resource-limit behavior are exercised at the real file boundary.
+
+
+### Raw PDF object-stream /Length fuzz boundary
+
+The raw object-stream stream target now varies the original direct `/Length`
+token independently from the encoded payload. Deterministic seeds cover exact
+and explicitly positive integer spellings, negative and fractional values,
+values beyond the signed 64-bit byte range, non-PDF exponent notation, and
+declared lengths that truncate or overrun the actual stream boundary. These
+cases pass through `ParseIndirectObject` before object-stream decoding, so
+lexical integer validation and byte-boundary enforcement remain covered
+alongside filter and decompression behavior.
