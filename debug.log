@@ -6,14 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   49fae13..d355c46  main       -> origin/main
-Updating 49fae13..d355c46
+   a09f265..cfc223d  main       -> origin/main
+Updating a09f265..cfc223d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                            | 12 ++++++++++--
- internal/syntax/xref_file.go                        | 10 +++++++---
- internal/syntax/xref_file_test.go                   | 19 +++++++++++--------
- internal/syntax/xref_object_stream_revision_test.go |  6 +++---
- 4 files changed, 31 insertions(+), 16 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          | 10 +++++++-
+ internal/syntax/xref_file_test.go | 51 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 60 insertions(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.590s
 
 ===== exit 0 =====
 
@@ -22,13 +25,13 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	16.428s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.924s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.483s
 
 ===== exit 0 =====
 
@@ -36,21 +39,21 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	5.924s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file.go internal/syntax/xref_file_test.go internal/syntax/xref_object_stream_revision_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseHybridXRef(AcceptsClassicTableSelfEntry|RejectsMismatchedSupplementSelfEntry)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.590s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseHybridXRef(ClassicSelfEntryTakesPrecedenceOverSupplement|AcceptsClassicTableSelfEntry|RejectsMismatchedSupplementSelfEntry)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.993s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseHybridXRef(AcceptsClassicTableSelfEntry|RejectsMismatchedSupplementSelfEntry)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.599s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseHybridXRef(ClassicSelfEntryTakesPrecedenceOverSupplement|AcceptsClassicTableSelfEntry|RejectsMismatchedSupplementSelfEntry)$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.662s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.485s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.494s
 
 ===== exit 0 =====
