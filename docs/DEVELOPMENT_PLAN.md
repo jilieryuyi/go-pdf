@@ -1,3 +1,11 @@
+### 587. Reject invalid ReaderAt byte counts without leaking source-read leases
+
+- Validate the byte count returned by the backing ReaderAt before exposing the buffer to parsers or callers.
+- Reject negative counts and counts larger than the allocated read window with an explicit error and a zero-length, nil-data result.
+- Preserve the acquired source-read lease in the returned release callback so byte budget, concurrency slot, and parent reservation remain owned until caller cleanup.
+- Add deterministic regressions for both invalid count boundaries and verify repeated release remains idempotent.
+- Status: implementation and regression tests committed directly to main; local Go verification pending.
+
 ### 586. Verify partial ReaderAt errors retain and release source-read leases
 
 - Use a ReaderAt that returns a non-empty partial buffer together with a sentinel non-EOF error.
