@@ -468,12 +468,18 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	return data, n, err, release
 }
 
+type sourceReadBudgetWaiter struct {
+	size    int64
+	ready   chan struct{}
+	granted bool
+}
+
 type sourceReadBudget struct {
 	label   string
 	mu      sync.Mutex
 	used    int64
 	limit   int64
-	changed chan struct{}
+	waiters []*sourceReadBudgetWaiter
 }
 
 func newSourceReadBudget(limit int64) *sourceReadBudget {
@@ -481,7 +487,24 @@ func newSourceReadBudget(limit int64) *sourceReadBudget {
 }
 
 func newSourceReadBudgetWithLabel(limit int64, label string) *sourceReadBudget {
-	return &sourceReadBudget{label: label, limit: limit, changed: make(chan struct{})}
+	return &sourceReadBudget{label: label, limit: limit}
+}
+
+// grantWaitersLocked grants reservations in arrival order. A large request at
+// the head intentionally applies backpressure rather than allowing an
+// unbounded stream of smaller requests to starve it.
+func (b *sourceReadBudget) grantWaitersLocked() {
+	for len(b.waiters) > 0 {
+		waiter := b.waiters[0]
+		if b.used > b.limit-waiter.size {
+			return
+		}
+		b.waiters[0] = nil
+		b.waiters = b.waiters[1:]
+		b.used += waiter.size
+		waiter.granted = true
+		close(waiter.ready)
+	}
 }
 
 func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
@@ -496,38 +519,61 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if b.used > b.limit-size {
-		return fmt.Errorf("%s %d cannot fit remaining aggregate byte budget %d (used %d of %d)", b.label, size, b.limit-b.used, b.used, b.limit)
+	if len(b.waiters) != 0 || b.used > b.limit-size {
+		return fmt.Errorf("%s %d cannot acquire immediately (remaining aggregate byte budget %d; used %d of %d)", b.label, size, b.limit-b.used, b.used, b.limit)
 	}
 	b.used += size
 	return nil
 }
 
 func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if size <= 0 || size > b.limit {
 		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
 	}
-	for {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		b.mu.Lock()
-		if err := ctx.Err(); err != nil {
-			b.mu.Unlock()
-			return err
-		}
-		if b.used <= b.limit-size {
-			b.used += size
-			b.mu.Unlock()
-			return nil
-		}
-		changed := b.changed
+	b.mu.Lock()
+	if err := ctx.Err(); err != nil {
 		b.mu.Unlock()
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-changed:
+		return err
+	}
+	if len(b.waiters) == 0 && b.used <= b.limit-size {
+		b.used += size
+		b.mu.Unlock()
+		return nil
+	}
+	waiter := &sourceReadBudgetWaiter{size: size, ready: make(chan struct{})}
+	b.waiters = append(b.waiters, waiter)
+	b.grantWaitersLocked()
+	b.mu.Unlock()
+
+	select {
+	case <-waiter.ready:
+		if err := ctx.Err(); err != nil {
+			b.release(size)
+			return err
 		}
+		return nil
+	case <-ctx.Done():
+		b.mu.Lock()
+		granted := waiter.granted
+		if !granted {
+			for i, queued := range b.waiters {
+				if queued == waiter {
+					copy(b.waiters[i:], b.waiters[i+1:])
+					b.waiters[len(b.waiters)-1] = nil
+					b.waiters = b.waiters[:len(b.waiters)-1]
+					break
+				}
+			}
+			b.grantWaitersLocked()
+		}
+		b.mu.Unlock()
+		if granted {
+			b.release(size)
+		}
+		return ctx.Err()
 	}
 }
 
@@ -538,8 +584,7 @@ func (b *sourceReadBudget) release(size int64) {
 		panic(fmt.Sprintf("%s release must be positive and no greater than reserved bytes: release=%d used=%d", b.label, size, b.used))
 	}
 	b.used -= size
-	close(b.changed)
-	b.changed = make(chan struct{})
+	b.grantWaitersLocked()
 }
 
 // releaseReadPreservingPanic returns a read lease during stack unwinding
