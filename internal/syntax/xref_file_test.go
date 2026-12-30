@@ -572,7 +572,7 @@ func TestParseHybridXRefRejectsShortSupplementRead(t *testing.T) {
 	placeholder := fmt.Sprintf(classic, 0)
 	supplementOffset := len(placeholder)
 	classicData := []byte(fmt.Sprintf(classic, supplementOffset))
-	records := []byte{1, 0, 0, 0, 0, 0, 0}
+	records := []byte{1, byte(supplementOffset >> 24), byte(supplementOffset >> 16), byte(supplementOffset >> 8), byte(supplementOffset), 0, 0}
 	stream := fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /Index [1 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
 	data := append(append([]byte(nil), classicData...), []byte(stream)...)
 	data = append(data, records...)
@@ -1240,9 +1240,14 @@ func TestParseXRefChainPreservesPrevOffsetAboveFloat64Precision(t *testing.T) {
 
 func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T) {
 	const supplementOffset uint64 = 9007199254740993
-	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 2 /XRefStm +9007199254740993 >>\n")
-	records := []byte{1, 0, 0, 0, 42, 0, 0}
-	supplement := []byte(fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Index [1 1] /Length %d >>\nstream\n", len(records)))
+	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 4 /XRefStm +9007199254740993 >>\n")
+	records := []byte{
+		1, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0,
+		1, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0,
+	}
+	// The eight-byte offset field preserves the exact sparse-file offset,
+	// which is deliberately larger than the exact-integer range of float64.
+	supplement := []byte(fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /W [1 8 2] /Index [1 1 3 1] /Length %d >>\nstream\n", len(records)))
 	supplement = append(supplement, records...)
 	supplement = append(supplement, []byte("\nendstream\nendobj")...)
 	size := int64(supplementOffset) + int64(len(supplement))
@@ -1256,6 +1261,9 @@ func TestParseHybridXRefPreservesXRefStmOffsetAboveFloat64Precision(t *testing.T
 	}
 	if entry, ok := got.Entries[1]; !ok || entry.Kind != XRefInUse || entry.Offset != 42 {
 		t.Fatalf("supplement entry = %#v, present=%v", entry, ok)
+	}
+	if entry, ok := got.Entries[3]; !ok || entry.Kind != XRefInUse || entry.Offset != supplementOffset {
+		t.Fatalf("supplement self-entry = %#v, present=%v; want exact offset %d", entry, ok, supplementOffset)
 	}
 }
 
