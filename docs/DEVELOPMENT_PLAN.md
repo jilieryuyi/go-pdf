@@ -43215,3 +43215,10 @@ and accepted values on LZW streams.
 - Add a hybrid fixture whose supplemental XRef stream deliberately carries conflicting `/Root` and `/Info` values; verify the classic trailer remains authoritative while supplemental entries are merged.
 - Cover trailer dictionary precedence separately from XRef entry precedence and the hybrid chain aggregate-budget checks.
 - Status: deterministic regression tests committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
+
+### 562. Preserve exact integer tokens in the merged XRef trailer
+
+- Extend the sparse `/Prev` fixture above the float64 exact-integer range to inspect the returned `TrailerIntegerTokens` map.
+- Assert the merged trailer retains the exact newest `/Prev` decimal token and the newest `/Size` token rather than a rounded Number representation or an older revision token.
+- Keep lexical integer fidelity covered at the public chain-result boundary, not only during offset traversal.
+- Status: deterministic regression committed directly to main; targeted runtime verification pending the next user-provided root debug.log.
