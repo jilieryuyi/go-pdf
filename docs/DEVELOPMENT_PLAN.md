@@ -44909,7 +44909,7 @@ and accepted values on LZW streams.
 - Fill all but one queue slot with stable existing waiters and enqueue a cancellable waiter into the final slot.
 - Cancel it and verify the queue returns to its prior size without changing existing waiter identities or order.
 - Enqueue a replacement waiter to prove the freed slot is reusable, then cancel it and recheck queue integrity.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: verified by the user-provided root `debug.log` pulled through `2849839d`: the focused FIFO transfer test and its `-race` run passed; `go test ./... -count=1 -timeout=60s` and `go vet ./...` also passed.
 
 
 ### 767. Release task slots when cancellation races with a waiter grant
@@ -44925,7 +44925,7 @@ and accepted values on LZW streams.
 - Queue two waiters behind an occupied task slot and gate the first waiter's Context.Done setup.
 - Grant the first waiter, cancel it before select setup completes, and verify its granted slot is transferred to the second waiter rather than lost or double-counted.
 - Assert the second waiter acquires the slot in FIFO order, active task accounting remains exactly one while it owns the slot, and queue storage/accounting return to zero after release.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: ordinary test verified by the user-provided root `debug.log` pulled through `2849839d`, where `go test ./... -count=1 -timeout=60s` passed. Its dedicated Race test remains pending.
 
 
 ### 769. Preserve FIFO order across a canceled-grant transfer chain
@@ -44933,4 +44933,13 @@ and accepted values on LZW streams.
 - Queue three task waiters behind one occupied slot and gate the first waiter's Context.Done setup.
 - Cancel the first waiter after it receives the grant; verify the second waiter receives the transferred slot while the third remains queued.
 - Release the second waiter and verify the third waiter is admitted next, then assert all task and queue accounting returns to zero.
+- Status: regression committed; awaiting focused and Race test logs.
+
+
+### 770. Transfer task slots through consecutive canceled grants
+
+- Queue three waiters behind one occupied slot; gate Context.Done setup for the first two waiters.
+- Grant and cancel the first waiter, then grant and cancel the second before either select can consume its ready notification.
+- Verify each cancellation transfers the single slot to the immediate FIFO successor, and the third waiter eventually owns it without bypass or duplicate accounting.
+- Assert active task and waiter queue state returns to zero after the third waiter releases.
 - Status: regression committed; awaiting focused and Race test logs.
