@@ -43859,7 +43859,7 @@ and accepted values on LZW streams.
 - Require the first LZW code to be the clear-table code (256), as required by PDF 32000-1's LZW encoding rules.
 - Preserve subsequent clear-table resets and the existing EarlyChange, EOD, and output-budget behavior.
 - Add a malformed-stream regression with a literal as the first code and retain the existing valid initial-clear fixtures.
-- Status: implementation and regression committed directly to main in `abc1c378748a0065b8832457ef4701d76f828525`; focused tests and formatting verification pending user-provided debug*.log.
+- Status: implementation and regression committed directly to main in `abc1c378748a0065b8832457ef4701d76f828525`; focused LZW tests and Race tests passed in user-provided `debug.log`. Formatting verification remains unconfirmed because the logged `gofmt -d` command had no file arguments.
 
 
 ### 632. Accept all PDF whitespace in ASCII85Decode streams
@@ -43867,7 +43867,7 @@ and accepted values on LZW streams.
 - Treat all six PDF white-space characters, including NUL (0x00), as ignorable in ASCII85 encoded data and after the EOD marker.
 - Recognize the ASCII85 EOD marker after skipping PDF whitespace, and reject malformed markers or non-whitespace trailing bytes.
 - Add regressions for NUL before and within encoded tuples, before the EOD marker, within the EOD marker, and after EOD; retain rejection of other control bytes.
-- Status: implementation and regression tests committed directly to main in commits 8460dd7a455b8fec087e26c948d6006afbe9e8d9 and 81b6e9ec76969d669644aca5d7598169e08864c4; user-run focused tests and formatting verification pending.
+- Status: implementation and regression tests committed directly to main in commits 8460dd7a455b8fec087e26c948d6006afbe9e8d9 and 81b6e9ec76969d669644aca5d7598169e08864c4; focused ASCII85 tests and Race tests passed in user-provided `debug.log`. Formatting verification remains unconfirmed because the logged `gofmt -d` command had no file arguments.
 
 
 ### 633. Keep ASCII85 output reservations consistent with whitespace-separated EOD markers
@@ -43875,4 +43875,4 @@ and accepted values on LZW streams.
 - Reuse the ASCII85 EOD parser when estimating the encoded payload size for pre-allocation budget reservations.
 - Exclude the complete EOD marker, including PDF whitespace between `~` and `>`, from the output-capacity estimate.
 - Add a regression proving a valid whitespace-separated EOD marker decodes when the reservation callback permits exactly the three output bytes.
-- Status: implementation and regression committed directly to main in commits 023010b9c085be9bdc04a298f0befa0623b82546 and e72610e14a5711933434e07f91080efbc0896496; user-run focused tests and formatting verification pending.
+- Status: implementation and regression committed directly to main in commits 023010b9c085be9bdc04a298f0befa0623b82546 and e72610e14a5711933434e07f91080efbc0896496; focused reservation regression, complete ASCII85 tests, Race tests, and the full `internal/content` package passed in user-provided `debug.log`. Formatting verification remains unconfirmed because the logged `gofmt -d` command had no file arguments.
