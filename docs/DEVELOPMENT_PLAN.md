@@ -44528,4 +44528,12 @@ and accepted values on LZW streams.
 - Run 32 concurrent workers performing repeated one-byte temporary-resource lease reservations and releases against a 17-byte budget.
 - Treat expected capacity rejections as contention, but fail on unexpected errors or any observed usage outside the configured bounds.
 - Verify all workers finish, accounted usage returns to zero, and the full budget can be reserved again.
-- Status: regression test added directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root `debug.log` at repository commit 68c2ce282b9a898d5c591478a8e14c96893f8217: `go test ./... -timeout=300s`, `go test . -count=1 -timeout=60s`, `go vet ./...`, `go test . -run '^TestBudget' -count=1 -timeout=60s`, the focused concurrent-churn test, and its `-race` run all exited successfully.
+
+
+### 717. Verify resource-budget leases remain isolated by resource kind
+
+- Fill the cache-byte and temporary-byte budgets simultaneously using independent leases with different configured limits.
+- Verify each resource kind independently rejects over-budget reservations and releasing one kind does not change the other kind's usage.
+- Reacquire each full budget while the other kind remains fully leased, then release both and assert all accounting returns to zero.
+- Status: regression test committed directly to main; focused, Race, and Budget-suite verification pending the next user-provided root debug log.
