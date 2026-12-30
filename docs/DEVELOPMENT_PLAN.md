@@ -43334,4 +43334,13 @@ and accepted values on LZW streams.
 - Fuzz member header number/offset tokens through the real lexer, including duplicate object numbers, non-monotonic offsets, oversized integers, missing pairs, and extra tokens.
 - Keep decoded payload and declared object-count budgets bounded; malformed documents must return errors without panics or unbounded allocation.
 - Add deterministic seed assertions for each intended validation path before enabling mutation fuzzing.
-- Status: added `FuzzParseObjectStreamPDFObject` in `internal/syntax/object_stream_pdf_fuzz_test.go`. It constructs bounded raw indirect-object bytes, parses them with `ParseIndirectObject`, then exercises metadata validation and decoded member parsing. Seeds cover valid single/multiple members, duplicate IDs, non-monotonic offsets, fractional/negative/exponent/overflow `/N` and `/First`, and a missing member header. Runtime verification is pending the next user-provided root debug log; the current log only records `go vet ./...` passing.
+- Status: the raw indirect-object fuzz target and deterministic seed regression are committed directly to main. The user-provided root debug.log confirms go vet ./..., the seed run, a 30-second fuzz run (11,828,384 executions; 456 new interesting inputs; corpus total 468), and the object-stream/ObjectResolver race tests all passed.
+
+
+### 572. Lock parsed object-stream PDF fuzz seed expectations
+
+- Factor bounded raw /ObjStm indirect-object construction into one helper shared by the fuzz target and deterministic seed regression.
+- Assert successful parsing for valid single-member and multi-member seeds, including the selected member value.
+- Assert precise rejection paths for duplicate object numbers, non-increasing offsets, fractional/negative/overflow metadata, and missing member-header tokens; exponent spellings must be rejected by the PDF lexical/parser boundary.
+- Keep the fuzz input ceiling at 64 KiB, metadata tokens at 32 bytes, and object count at 16.
+- Status: deterministic regression added directly to main; runtime verification pending the next user-provided root debug log.
