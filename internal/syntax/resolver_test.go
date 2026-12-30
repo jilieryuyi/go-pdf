@@ -2086,6 +2086,147 @@ func TestSourceReadBudgetArbitraryCancellationPreservesFullQueueOrder(t *testing
 	}
 }
 
+func TestSourceReadBudgetArbitraryCancellationThenGrantsPreserveFIFO(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	type waiter struct {
+		cancel context.CancelFunc
+		done   chan error
+	}
+	waiters := make([]waiter, maxSourceReadBudgetWaiters)
+	for i := range waiters {
+		ctx, cancel := context.WithCancel(context.Background())
+		waiters[i] = waiter{cancel: cancel, done: make(chan error, 1)}
+		go func(done chan error, ctx context.Context) {
+			done <- budget.acquire(ctx, 1)
+		}(waiters[i].done, ctx)
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
+	}
+	t.Cleanup(func() {
+		for i := range waiters {
+			waiters[i].cancel()
+		}
+	})
+
+	budget.mu.Lock()
+	initial := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if len(initial) != maxSourceReadBudgetWaiters {
+		t.Fatalf("initial waiter count = %d, want %d", len(initial), maxSourceReadBudgetWaiters)
+	}
+
+	canceled := make([]bool, len(waiters))
+	for step := 0; step < len(waiters)/2; step++ {
+		// Use the same full-cycle permutation as the cancellation stress test,
+		// but retain half the waiters to exercise subsequent FIFO grants.
+		index := (step * 405) % len(waiters)
+		waiters[index].cancel()
+		select {
+		case err := <-waiters[index].done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiter %d error = %v, want context.Canceled", index, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not return after cancellation", index)
+		}
+		canceled[index] = true
+	}
+
+	survivors := make([]*sourceReadBudgetWaiter, 0, len(waiters)/2)
+	for i, queued := range initial {
+		if !canceled[i] {
+			survivors = append(survivors, queued)
+		}
+	}
+	if len(survivors) != len(waiters)/2 {
+		t.Fatalf("surviving waiter count = %d, want %d", len(survivors), len(waiters)/2)
+	}
+
+	budget.mu.Lock()
+	queueMatches := len(budget.waiters) == len(survivors)
+	if queueMatches {
+		for i, queued := range survivors {
+			if budget.waiters[i] != queued {
+				queueMatches = false
+				break
+			}
+		}
+	}
+	used := budget.used
+	budget.mu.Unlock()
+	if !queueMatches {
+		t.Fatal("arbitrary cancellations changed surviving FIFO waiter order")
+	}
+	if used != 8 {
+		t.Fatalf("reserved bytes before survivor grants = %d, want 8", used)
+	}
+
+	// Open exactly one byte at a time. Each released grant is immediately
+	// returned before the next release, so only the FIFO head can be admitted.
+	for i, expected := range survivors {
+		budget.release(1)
+		select {
+		case err := <-waiters[0].done:
+			_ = err
+			t.Fatal("unexpected completion from waiter zero")
+		default:
+		}
+		// Locate the original waiter by its queue identity rather than relying
+		// on the original admission index after the arbitrary cancellations.
+		var done <-chan error
+		for original, queued := range initial {
+			if queued == expected {
+				done = waiters[original].done
+				break
+			}
+		}
+		if done == nil {
+			t.Fatalf("surviving waiter %d has no completion channel", i)
+		}
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("FIFO survivor %d acquire: %v", i, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("FIFO survivor %d was not granted", i)
+		}
+
+		budget.mu.Lock()
+		remaining := len(budget.waiters)
+		used = budget.used
+		headMatches := remaining == len(survivors)-i-1
+		if headMatches && remaining > 0 {
+			headMatches = budget.waiters[0] == survivors[i+1]
+		}
+		queueNil := budget.waiters == nil
+		budget.mu.Unlock()
+		if !headMatches {
+			t.Fatalf("queue head or length changed after granting survivor %d", i)
+		}
+		if used != 8 {
+			t.Fatalf("reserved bytes after granting survivor %d = %d, want 8", i, used)
+		}
+		if remaining == 0 && !queueNil {
+			t.Fatal("drained waiter queue retained its backing storage")
+		}
+	}
+
+	budget.release(1)
+	budget.release(7)
+	budget.mu.Lock()
+	used = budget.used
+	queued := len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("final budget state: used=%d waiters=%d queueNil=%t, want 0/0/true", used, queued, queueNil)
+	}
+}
+
 // BenchmarkSourceReadBudgetCancelQueuePosition measures FIFO waiter removal
 // costs when cancellation repeatedly targets the head, middle, or tail.
 func BenchmarkSourceReadBudgetCancelQueuePosition(b *testing.B) {

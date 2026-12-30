@@ -10,7 +10,7 @@
 - Fill the 1,024-entry waiter queue in deterministic FIFO admission order while holding the full byte reservation.
 - Cancel every waiter in a deterministic permutation spanning head, middle, and tail positions; after each removal, verify the exact surviving waiter identities remain in FIFO order and byte accounting is unchanged.
 - Verify the final cancellation clears queue storage and releasing the held reservation returns accounting to zero.
-- Status: implementation committed; awaiting focused and Race validation.
+- Status: verified by the user-provided root `debug.log` at log commit `445e6d07667cb0482cf686aaf867de62e6b3b49e`: the log pulled source through `274abef5`, then passed the focused test, its `-race` run, `go test ./... -timeout=300s`, and `go vet ./...`.
 
 ### 779. Benchmark source-read FIFO cancellation at head, middle, and tail positions
 
@@ -45081,3 +45081,12 @@ and accepted values on LZW streams.
 - Verify AcquireTask returns context.Canceled, not ErrResourceLimit, without changing queue or active-slot accounting.
 - Release and drain all queued tasks to ensure the test leaves no waiters or active slots behind.
 - Status: regression committed; awaiting focused and Race test logs.
+
+
+### 782. Preserve FIFO grants after arbitrary full-queue cancellations
+
+- Fill the 1,024-entry source-read waiter queue in deterministic FIFO admission order while holding the complete byte reservation.
+- Cancel half the waiters using a deterministic permutation spanning arbitrary queue positions, and verify every cancellation returns before grants begin.
+- Compare the remaining waiter identities with the original admission order, then release one byte at a time and require each surviving waiter to acquire in FIFO order.
+- Check queue length, head identity, reserved-byte accounting, and final backing-storage cleanup after the grant drain.
+- Status: regression committed; awaiting focused and Race validation.
