@@ -1,3 +1,10 @@
+### 629. Enforce cumulative XRef revision budget before parsing entries
+
+- Apply the remaining `MaxTotalRevisionEntries` allowance to each revision's section parser before it reads or allocates the revision entry map.
+- Preserve the post-parse aggregate check as a defensive invariant, including hybrid-reference sections.
+- Add a regression where the newest revision consumes part of the budget and an older truncated subsection declares more entries than remain; require `ErrResourceLimit` to take precedence over the truncated-record error.
+- Status: implementation and regression test committed to `main`; local Go test, Race, vet, and formatting results are pending user-provided root `debug*.log` evidence.
+ 
 ### 628. Wake decoded object-stream waiters when reservation cleanup panics
 
 - Hold the producer inside `ReserveDecodedBytes` while multiple consumers join the same in-flight decoded stream.
