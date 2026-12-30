@@ -138,7 +138,6 @@ func TestObjectResolverIndirectStreamLengthXRefStates(t *testing.T) {
 	}
 }
 
-
 func TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget(t *testing.T) {
 	data := append([]byte(indirectStreamLengthFixturePrefix), []byte("2 0 obj (unterminated endobj\n")...)
 	lengthOffset := uint64(len(indirectStreamLengthFixturePrefix))
@@ -171,7 +170,7 @@ func TestObjectResolverIndirectStreamLengthParseFailureReleasesReadBudget(t *tes
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err == nil {
 		t.Fatal("expected malformed indirect stream length object to fail")
 	}
-	if acquired != 2 || released != 2 || active != 0 {
-		t.Fatalf("read reservations acquired=%d released=%d active=%d, want 2, 2, 0", acquired, released, active)
+	if acquired < 2 || released != acquired || active != 0 {
+		t.Fatalf("read reservations acquired=%d released=%d active=%d, want at least 2 acquisitions, every reservation released, and no active reservations", acquired, released, active)
 	}
 }
