@@ -1,10 +1,18 @@
+### 611. Verify shared decoded reservation failure wakes waiters and permits retry
+
+- Block the first external decoded-byte reservation callback while a producer and waiter share the same in-flight object-stream call.
+- Return a controlled parent-budget error and verify both callers observe the shared failure and the in-flight entry is removed.
+- Verify the resolver-owned decoded-byte budget is returned after the failed reservation.
+- Retry the same key after the parent reservation becomes available; verify the payload is decoded, the external release callback runs exactly once, and all local budget is returned.
+- Status: deterministic regression committed directly to main; focused race verification pending the next user-provided root debug log.
+
 ### 610. Prevent stale canceled-producer cleanup from removing a replacement decode
 
 - Hold the aggregate decoded-byte budget while an old producer and waiter join the same object-stream key.
 - Cancel the old producer and gate the waiter's post-completion context check so a new producer can publish a replacement call before the waiter releases its old-call lease and retries.
 - Verify the retry joins the replacement call, the old call reaches zero references without clearing the new map entry, and both replacement callers share one decoded payload.
 - Verify all decoded-byte budget and in-flight entries return to zero after both replacement leases are released.
-- Status: deterministic regression committed directly to main. The gated waiter is released through a `sync.Once` cleanup as well as the normal path, preventing a failed assertion from stranding the test goroutine; focused race verification pending the next user-provided root debug log.
+- Status: verified by the user-provided root `debug.log`: the focused replacement-call race test passed (7.722s), the combined cancellation/retry race tests passed (1.208s), the syntax package passed (3.531s), and `go vet ./...` passed. The same log found one extra trailing blank line; it has been removed in the next test commit.
 
 ### 609. Exercise producer and waiter cancellation racing on one decoded object stream
 
