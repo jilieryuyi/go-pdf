@@ -314,6 +314,34 @@ func cloneTokenSliceMapContext(ctx context.Context, source map[string][]Token) (
 	return cloned, nil
 }
 
+
+ // Legacy helpers remain available to ObjectResolver's cache-detachment path.
+ // Their background context cannot be canceled; the Context variants are used
+ // by ReferenceResolver when caller cancellation must be observed.
+func cloneToken(token Token) Token {
+	cloned, err := cloneTokenContext(context.Background(), token)
+	if err != nil {
+		panic(err)
+	}
+	return cloned
+}
+
+func cloneTokenMap(source map[string]Token) map[string]Token {
+	cloned, err := cloneTokenMapContext(context.Background(), source)
+	if err != nil {
+		panic(err)
+	}
+	return cloned
+}
+
+func cloneTokenSliceMap(source map[string][]Token) map[string][]Token {
+	cloned, err := cloneTokenSliceMapContext(context.Background(), source)
+	if err != nil {
+		panic(err)
+	}
+	return cloned
+}
+
 func streamTokenMetadataBytesContext(ctx context.Context, stream Stream) (int64, error) {
 	if err := ctx.Err(); err != nil {
 		return 0, err

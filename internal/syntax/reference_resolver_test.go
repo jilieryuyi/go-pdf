@@ -376,6 +376,26 @@ func TestReferenceResolverChecksCancellationDuringLargeByteCopy(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverLegacyTokenCloneHelpersPreserveNilAndCapacity(t *testing.T) {
+	if cloneToken(Token{}).Raw != nil {
+		t.Fatal("cloneToken changed a nil Raw slice")
+	}
+	if cloneTokenMap(nil) != nil {
+		t.Fatal("cloneTokenMap changed a nil map")
+	}
+	if cloneTokenSliceMap(nil) != nil {
+		t.Fatal("cloneTokenSliceMap changed a nil map")
+	}
+
+	raw := make([]byte, 7, 32)
+	decoded := make([]byte, 9, 48)
+	cloned := cloneToken(Token{Raw: raw, Bytes: decoded})
+	if len(cloned.Raw) != 7 || cap(cloned.Raw) != 7 || len(cloned.Bytes) != 9 || cap(cloned.Bytes) != 9 {
+		t.Fatalf("legacy clone capacities = Raw %d/%d, Bytes %d/%d; want 7/7 and 9/9",
+			len(cloned.Raw), cap(cloned.Raw), len(cloned.Bytes), cap(cloned.Bytes))
+	}
+}
+
 func TestReferenceResolverCopyBudgetUsesExactBackingCapacities(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj null endobj")
 	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 165})

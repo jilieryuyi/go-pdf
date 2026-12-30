@@ -44686,4 +44686,12 @@ and accepted values on LZW streams.
 - Copy large byte slices in bounded chunks with cancellation checks so cancellation does not wait for a single large allocation copy to finish.
 - Preserve exact-capacity copies, nil-slice behavior, byte-budget accounting, and source/cache isolation.
 - Add deterministic cancellation regressions for metadata counting, metadata cloning, and large byte-slice cloning.
-- Status: implementation and regression tests added; focused, Race, package, and vet verification pending.
+- Status: user-provided root `debug.log` at log commit `f454935c2738be2cd8c6ee6cba70110a58285917` exposed a build regression: the Context-aware refactor removed legacy `cloneToken`, `cloneTokenMap`, and `cloneTokenSliceMap` helpers still used by ObjectResolver and existing tests. The cancellation regressions did not execute because the package failed to compile. Compatibility wrappers and a regression are added in follow-up task #736; #735 remains unverified until the complete test suite passes.
+
+
+### 736. Preserve ObjectResolver token-clone helper compatibility
+
+- Keep the original package-private `cloneToken`, `cloneTokenMap`, and `cloneTokenSliceMap` entry points used by ObjectResolver's read-window detachment and existing tests.
+- Implement those helpers as non-cancelable wrappers over the exact-capacity Context-aware cloning primitives; ReferenceResolver continues to use the cancellable variants.
+- Add coverage for nil preservation and exact backing capacities.
+- Status: implementation and regression added; focused, Race, package, full-suite, and vet verification pending.
