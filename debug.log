@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   408467d..d2506e6  main       -> origin/main
-Updating 408467d..d2506e6
+   121c4e2..5ea955b  main       -> origin/main
+Updating 121c4e2..5ea955b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                   |  2 +-
- internal/syntax/stream_length_fuzz_test.go | 31 +++++++++++++++++++++++++-----
- 2 files changed, 27 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 +++-
+ internal/syntax/resolver_test.go | 98 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 106 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -23,7 +23,7 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledDuringCacheReservationReleasesLease$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.588s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledDuringExternalReadReservationReleasesLease$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.615s
 
 ===== exit 0 =====
