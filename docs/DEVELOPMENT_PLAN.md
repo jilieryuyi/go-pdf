@@ -1,9 +1,16 @@
+### 692. Audit resolver cache accounting for parser token and object backing storage
+
+- Cross-check cache estimator coverage against every parser-produced Object and Stream field, including dictionary keys, token metadata, slice capacities, and nested arrays.
+- Verify decoded compressed members cannot retain parser input buffers through any value or metadata path.
+- Add a focused regression or fix only for a demonstrated cache-budget undercount or unintended backing-buffer retention.
+- Status: pending source review.
+
 ### 691. Audit decoded object-stream cache retention and shared-buffer ownership
 
 - Trace decoded object-stream buffers from decode allocation through cache publication, concurrent consumers, cancellation, and final lease release.
 - Compare decoded-budget accounting with retained buffer capacity and any metadata or slices that can keep larger backing allocations alive.
 - Add a focused regression or fix only for a demonstrated retention or ownership defect.
-- Status: pending source and parser-model review.
+- Status: completed against current `main`. Traced unfiltered and FlateDecode paths, bounded output growth, decode failures/cancellation, singleflight publication, consumer references, Close races, and final release callbacks. Filtered output capacity is bounded by the configured decoded-byte ceiling; unfiltered output aliases the already-cached source stream data and introduces no second decoded allocation. The object parser copies Name/String payload bytes into independent values, while compressed-member parsing does not retain the decoded input slice in returned objects. Existing regressions cover shared consumers, cancellation, reservation failures, re-entry, Close, and callback Panic. No decoded-buffer ownership or budget-accounting defect was found; no redundant test was added.
 
 ### 690. Audit resolver cache object graph retention and estimate consistency
 
