@@ -120,12 +120,12 @@
 - Status: verified by the user-provided root `debug.log`: the focused `TestDecodedObjectStreamCanceledProducerReleasesExternalReservationBeforeWaiterRetry` passed with `-race` (7.798s), and `go vet ./...` passed. The log's `gofmt -d internal/syntax/resolver_test.go` found formatting differences in the subsequently added #613 test; these were normalized in commit `a57fc13`. The focused ordering test asserts the replacement reservation cannot begin before the canceled producer's external release callback completes. Repeated stress execution remains recommended.
 
 
-### 613. Verify external decoded reservation cleanup when producer and waiter both cancel
+### 613. Verify external decoded reservation cleanup when producer and multiple waiters cancel
 
-- Block the external decoded-byte reservation callback after a producer and waiter have joined the same in-flight object-stream call.
-- Cancel both contexts while the external callback is blocked, then allow it to return its release callback.
-- Verify both callers report `context.Canceled`, the external reservation is acquired and released exactly once, and the in-flight entry and local decoded-byte budget return to zero.
-- Status: deterministic regression committed directly to main; the latest user-provided log did not execute this test. Its formatting differences were corrected in `a57fc13`; focused race verification is pending.
+- Block the external decoded-byte reservation callback after one producer and four waiters have joined the same in-flight object-stream call.
+- Cancel the producer and all waiters while the external callback is blocked, then allow it to return its release callback.
+- Verify every caller reports `context.Canceled`, the external reservation is acquired and released exactly once, and the in-flight entry and local decoded-byte budget return to zero.
+- Status: expanded deterministic regression committed directly to `main` in `dfc27e9f`; focused, Race, syntax package, formatting, and vet verification pending.
 
 ### 611. Verify shared decoded reservation failure wakes waiters and permits retry
 
