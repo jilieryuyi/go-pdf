@@ -10,7 +10,7 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.431s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.478s
 
 ===== exit 0 =====
 
@@ -19,11 +19,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.431s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'IndirectLength|NestedStreamLength|ReadBudget|ReadReservation|SourceReadBudget' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.063s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'IndirectLength|NestedStreamLength|ReadBudget|ReadReservation|SourceReadBudget' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.124s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.227s
 
 ===== exit 0 =====
