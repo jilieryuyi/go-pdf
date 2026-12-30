@@ -22,7 +22,6 @@ func (r shortReadAt) ReadAt(p []byte, off int64) (int, error) {
 	return n, err
 }
 
-
 type invalidXRefReadAt struct {
 	count int
 }

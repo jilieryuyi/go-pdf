@@ -20,10 +20,6 @@ type XRefFileOptions struct {
 	MaxTotalRevisionEntries int
 }
 
-// hasWhitespaceLinePrefix reports whether every byte between start and the
-// preceding CR/LF (or the beginning of the file) is PDF whitespace. The
-// backward scan is capped so a maliciously long line cannot cause unbounded
-// I/O when the startxref marker lies at the beginning of the tail window.
 // readXRefAt validates the ReaderAt count before callers use it for slicing or bounds checks.
 func readXRefAt(src io.ReaderAt, buf []byte, offset int64) (int, error) {
 	n, err := src.ReadAt(buf, offset)
@@ -33,6 +29,10 @@ func readXRefAt(src io.ReaderAt, buf []byte, offset int64) (int, error) {
 	return n, err
 }
 
+// hasWhitespaceLinePrefix reports whether every byte between start and the
+// preceding CR/LF (or the beginning of the file) is PDF whitespace. The
+// backward scan is capped so a maliciously long line cannot cause unbounded
+// I/O when the startxref marker lies at the beginning of the tail window.
 func hasWhitespaceLinePrefix(src io.ReaderAt, start, maxScan int64) (bool, error) {
 	const chunkSize = int64(4096)
 	cursor := start
