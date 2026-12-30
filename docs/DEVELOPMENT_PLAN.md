@@ -1,9 +1,15 @@
+### 686. Verify cache release panic isolation across eviction and Close
+
+- Review the complete release-callback lifecycle across eviction, Close, failed reservations, and reentrant callbacks.
+- Add a focused regression only if the audit identifies an uncovered observable invariant; avoid duplicating the existing multi-panic Close and eviction tests.
+- Status: audit in progress; no additional defect identified yet.
+
 ### 685. Preserve the first panic while draining multiple cache lease releases
 
 - Extend the Close regression so both detached cache lease release callbacks panic.
 - Verify Close still invokes every release callback, drains the parent lease count to zero, and propagates the first callback's panic rather than replacing it with a later panic.
 - Verify the cache remains empty and repeated Close does not retry either callback.
-- Status: implementation behavior is already provided by `runCacheReservationReleases`; the strengthened regression is committed to `main` and awaits focused, Race, syntax package, and formatting evidence from root `debug*.log`.
+- Status: verified by root `debug.log` after syncing through `fcf7e9b`: the strengthened two-callback panic regression passed (2.338s), its Race run passed (7.479s), the full `internal/syntax` package passed (0.519s), `go test ./... -timeout=300s` passed, `go vet ./...` passed, and `gofmt -d internal/syntax/resolver_test.go` produced no diff.
 
 ### 684. Recover resolver state when a failed cache reservation's rollback panics
 
