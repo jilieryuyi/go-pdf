@@ -1,7 +1,7 @@
 ### 766. Compact a consumed prefix before appending to a full FIFO backing slice
 
-- Fill the bounded queue with actual waiters, grant the head to create a consumed prefix, then append one replacement while the backing slice is full.
-- Assert append compacts the live suffix before extending the queue and preserves the hard waiter bound.
+- Fill the bounded queue with actual waiters and explicitly clip the test slice capacity to its length, avoiding dependence on Go's slice-growth policy.
+- Grant the head to create a consumed prefix, then append one replacement and assert append compacts the live suffix before extending the queue while preserving the hard waiter bound.
 - Cancel and drain every remaining waiter, checking queue count, logical length, backing capacity, and active task count return to zero.
 - Status: regression committed to main; awaiting focused, Race, and all-package test logs.
 
