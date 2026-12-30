@@ -1776,3 +1776,132 @@ func TestBudgetAcquireTaskCanceledGrantedWaiterTransfersSlotThroughFIFOChain(t *
 		t.Fatalf("state after FIFO transfer chain: active=%d waiters=%d queueLen=%d capacity=%d, want 0/0/0/0", active, queued, queueLen, capacity)
 	}
 }
+
+func TestBudgetAcquireTaskConsecutiveCanceledGrantsTransferSlotFIFO(t *testing.T) {
+	budget := NewBudget(Limits{MaxConcurrentTasks: 1})
+	heldRelease, err := budget.AcquireTask(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	newGatedContext := func() (*gatedTaskContext, context.CancelFunc, *sync.Once) {
+		base, cancel := context.WithCancel(context.Background())
+		ctx := &gatedTaskContext{
+			Context:    base,
+			doneCalled: make(chan struct{}),
+			allowDone:  make(chan struct{}),
+		}
+		var allow sync.Once
+		return ctx, cancel, &allow
+	}
+	firstCtx, cancelFirst, allowFirst := newGatedContext()
+	secondCtx, cancelSecond, allowSecond := newGatedContext()
+	defer func() {
+		cancelFirst()
+		cancelSecond()
+		allowFirst.Do(func() { close(firstCtx.allowDone) })
+		allowSecond.Do(func() { close(secondCtx.allowDone) })
+		heldRelease()
+	}()
+
+	waitForQueue := func(want int) {
+		t.Helper()
+		deadline := time.After(time.Second)
+		for {
+			budget.taskMu.Lock()
+			got := budget.taskWaiters
+			budget.taskMu.Unlock()
+			if got == want {
+				return
+			}
+			select {
+			case <-deadline:
+				t.Fatalf("queued task waiters = %d, want %d", got, want)
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}
+	firstResult := make(chan error, 1)
+	go func() {
+		_, err := budget.AcquireTask(firstCtx)
+		firstResult <- err
+	}()
+	waitForQueue(1)
+	select {
+	case <-firstCtx.doneCalled:
+	case <-time.After(time.Second):
+		t.Fatal("first waiter did not reach select setup")
+	}
+
+	secondResult := make(chan error, 1)
+	go func() {
+		_, err := budget.AcquireTask(secondCtx)
+		secondResult <- err
+	}()
+	waitForQueue(2)
+	select {
+	case <-secondCtx.doneCalled:
+	case <-time.After(time.Second):
+		t.Fatal("second waiter did not reach select setup")
+	}
+
+	thirdAcquired := make(chan func(), 1)
+	go func() {
+		release, err := budget.AcquireTask(context.Background())
+		if err != nil {
+			t.Errorf("third waiter acquire: %v", err)
+			return
+		}
+		thirdAcquired <- release
+	}()
+	waitForQueue(3)
+
+	// Each canceled granted waiter must pass the same single slot to its
+	// immediate FIFO successor, without allowing the third waiter to bypass.
+	heldRelease()
+	cancelFirst()
+	allowFirst.Do(func() { close(firstCtx.allowDone) })
+	select {
+	case err := <-firstResult:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("first waiter error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("first canceled granted waiter did not return")
+	}
+
+	cancelSecond()
+	allowSecond.Do(func() { close(secondCtx.allowDone) })
+	select {
+	case err := <-secondResult:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("second waiter error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("second canceled granted waiter did not return")
+	}
+
+	var thirdRelease func()
+	select {
+	case thirdRelease = <-thirdAcquired:
+	case <-time.After(time.Second):
+		t.Fatal("third FIFO waiter did not receive the twice-transferred slot")
+	}
+	budget.taskMu.Lock()
+	active := budget.activeTasks
+	queued := budget.taskWaiters
+	queueLen := len(budget.taskQueue) - budget.taskQueueHead
+	budget.taskMu.Unlock()
+	if active != 1 || queued != 0 || queueLen != 0 {
+		t.Fatalf("state while third waiter owns slot: active=%d waiters=%d queueLen=%d, want 1/0/0", active, queued, queueLen)
+	}
+	thirdRelease()
+
+	budget.taskMu.Lock()
+	active = budget.activeTasks
+	capacity := cap(budget.taskQueue)
+	budget.taskMu.Unlock()
+	if active != 0 || capacity != 0 {
+		t.Fatalf("state after consecutive canceled grants: active=%d queue capacity=%d, want 0/0", active, capacity)
+	}
+}
