@@ -2428,3 +2428,34 @@ func TestBudgetConcurrentManualAndLeaseReleasesRemainIsolated(t *testing.T) {
 		t.Fatalf("leased cache bytes after release = %d, want 0", got)
 	}
 }
+
+
+func TestBudgetReservationAccountingAtMaxInt64Boundary(t *testing.T) {
+	budget := NewBudget(Limits{MaxCachedBytes: int64(^uint64(0) >> 1)})
+
+	releaseLease, err := budget.ReserveLease("cache_bytes", int64(^uint64(0)>>1))
+	if err != nil {
+		t.Fatalf("reserve maximum int64 lease: %v", err)
+	}
+	if err := budget.Reserve("cache_bytes", 1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("reserve beyond maximum int64 lease = %v, want ErrResourceLimit", err)
+	}
+	if got := budget.Used("cache_bytes"); got != int64(^uint64(0)>>1) {
+		t.Fatalf("used cache bytes at maximum lease boundary = %d, want MaxInt64", got)
+	}
+
+	releaseLease()
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("used cache bytes after maximum lease release = %d, want 0", got)
+	}
+	if err := budget.Reserve("cache_bytes", int64(^uint64(0)>>1)); err != nil {
+		t.Fatalf("reserve maximum int64 manually: %v", err)
+	}
+	if err := budget.Reserve("cache_bytes", 1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("reserve beyond maximum int64 manual reservation = %v, want ErrResourceLimit", err)
+	}
+	budget.Release("cache_bytes", int64(^uint64(0)>>1))
+	if got := budget.Used("cache_bytes"); got != 0 {
+		t.Fatalf("used cache bytes after maximum manual release = %d, want 0", got)
+	}
+}
