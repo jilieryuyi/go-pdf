@@ -9,10 +9,10 @@ import (
 	"time"
 )
 
-func xrefSharedObjectStreamMembersFixture() ([]byte, uint64) {
+func xrefSharedObjectStreamMembersFixture(firstMemberObjectNumber uint32) ([]byte, uint64) {
 	data := []byte("%PDF-1.7\n")
 	objectStreamOffset := len(data)
-	members := []byte("5 0 6 3 42 84")
+	members := []byte(fmt.Sprintf("%d 0 6 3 42 84", firstMemberObjectNumber))
 	objectStreamHeader := fmt.Sprintf(
 		"10 0 obj\n<< /Type /ObjStm /N 2 /First 8 /Length %d >>\nstream\n",
 		len(members),
@@ -44,7 +44,7 @@ func xrefSharedObjectStreamMembersFixture() ([]byte, uint64) {
 }
 
 func TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload(t *testing.T) {
-	data, startXRef := xrefSharedObjectStreamMembersFixture()
+	data, startXRef := xrefSharedObjectStreamMembersFixture(5)
 	xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
 	if err != nil {
 		t.Fatalf("ParseXRefChain() error = %v", err)
@@ -143,6 +143,115 @@ func TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload(t 
 	}
 	if got := resolver.CachedObjects(); got != 3 {
 		t.Fatalf("cached objects after resolving two members and their container = %d, want 3", got)
+	}
+}
+
+
+func TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream(t *testing.T) {
+	// Object 5's XRef entry points at index 0, whose header deliberately names
+	// object 7. Object 6 remains valid at index 1 in the same decoded payload.
+	data, startXRef := xrefSharedObjectStreamMembersFixture(7)
+	xref, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), startXRef, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefChain() error = %v", err)
+	}
+
+	reserveEntered := make(chan struct{}, 1)
+	allowReservation := make(chan struct{})
+	var callbackMu sync.Mutex
+	reserveCalls, releaseCalls := 0, 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1024,
+		MaxConcurrentDecodedObjectStreamBytes: 1024,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			reserveEntered <- struct{}{}
+			<-allowReservation
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+
+	type resolveResult struct {
+		objectNumber uint32
+		value        Object
+		err          error
+	}
+	results := make(chan resolveResult, 2)
+	for _, objectNumber := range []uint32{5, 6} {
+		go func(objectNumber uint32) {
+			resolved, resolveErr := resolver.Resolve(Reference{ObjectNumber: objectNumber, Generation: 0})
+			results <- resolveResult{objectNumber: objectNumber, value: resolved.Value, err: resolveErr}
+		}(objectNumber)
+	}
+
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("first compressed member did not enter decoded-byte reservation")
+	}
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[Reference{ObjectNumber: 10, Generation: 0}]
+		joined := call != nil && call.refs == 2
+		resolver.mu.Unlock()
+		if joined {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("second compressed member did not join the in-flight object-stream decode")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	close(allowReservation)
+
+	gotResults := make(map[uint32]resolveResult, 2)
+	for range 2 {
+		select {
+		case got := <-results:
+			gotResults[got.objectNumber] = got
+		case <-time.After(time.Second):
+			t.Fatal("compressed member resolution did not complete")
+		}
+	}
+	failed := gotResults[5]
+	if failed.err == nil || !strings.Contains(failed.err.Error(), "contains object 7, want 5") {
+		t.Fatalf("Resolve(object 5) error = %v, want member-identity mismatch", failed.err)
+	}
+	valid := gotResults[6]
+	if valid.err != nil {
+		t.Fatalf("Resolve(object 6) error = %v; invalid sibling must not poison it", valid.err)
+	}
+	if valid.value != Number(84) {
+		t.Fatalf("object 6 value = %#v, want 84", valid.value)
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("decoded-byte callbacks = (%d reserves, %d releases), want (1, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+	resolver.mu.Lock()
+	remainingDecoded := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingDecoded != 0 {
+		t.Fatalf("decoded object-stream calls after member failure and success = %d, want 0", remainingDecoded)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded object-stream budget after member failure and success = %d, want 0", used)
 	}
 }
 
