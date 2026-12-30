@@ -45098,4 +45098,13 @@ and accepted values on LZW streams.
 - Grant the complete queue in one release, then cancel every waiter before allowing any select to proceed.
 - Require every acquire to return context.Canceled regardless of which ready select case wins.
 - Verify all granted reservations are returned exactly once and the waiter queue, backing storage, and reserved-byte accounting finish empty.
+- Status: verified by the user-provided root `debug.log` at log commit `59425ad75b117fa0f33588438666f1d9b2d8af13`: the log pulled source through `e06f14ec`, then passed the focused test, its `-race` run, `go test ./... -timeout=300s`, and `go vet ./...`.
+
+
+### 784. Race partial budget release against cancellation of queued waiters
+
+- Repeat 16 rounds with 32 FIFO-queued waiters behind a fully reserved source-read budget.
+- Start a half-budget release concurrently with cancellation of every queued waiter, allowing the mutex ordering to vary naturally between grant and removal.
+- Require all waiters to return context.Canceled, the original held reservation to remain exactly accounted, and the queue/backing storage to become empty.
+- Release the held reservation and verify final accounting is zero in every round.
 - Status: regression committed; awaiting focused and Race validation.

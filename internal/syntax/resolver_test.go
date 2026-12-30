@@ -1531,6 +1531,81 @@ func TestSourceReadBudgetCanceledMiddleWaiterPreservesFIFOOrder(t *testing.T) {
 	}
 }
 
+func TestSourceReadBudgetReleaseRacingWithQueuedCancellationPreservesAccounting(t *testing.T) {
+	const waiterCount = 32
+	const reservationSize int64 = waiterCount * 2
+	const iterations = 16
+
+	for iteration := 0; iteration < iterations; iteration++ {
+		budget := newSourceReadBudget(reservationSize)
+		if err := budget.acquire(context.Background(), reservationSize); err != nil {
+			t.Fatal(err)
+		}
+
+		type waiter struct {
+			cancel context.CancelFunc
+			done   chan error
+		}
+		waiters := make([]waiter, waiterCount)
+		for i := range waiters {
+			ctx, cancel := context.WithCancel(context.Background())
+			waiters[i] = waiter{cancel: cancel, done: make(chan error, 1)}
+			go func(ctx context.Context, done chan error) {
+				done <- budget.acquire(ctx, 2)
+			}(ctx, waiters[i].done)
+			waitForSourceReadBudgetWaiters(t, budget, i+1)
+		}
+
+		start := make(chan struct{})
+		var racers sync.WaitGroup
+		racers.Add(1 + waiterCount)
+		go func() {
+			defer racers.Done()
+			<-start
+			budget.release(reservationSize / 2)
+		}()
+		for i := range waiters {
+			go func(cancel context.CancelFunc) {
+				defer racers.Done()
+				<-start
+				cancel()
+			}(waiters[i].cancel)
+		}
+		close(start)
+		racers.Wait()
+
+		for i := range waiters {
+			select {
+			case err := <-waiters[i].done:
+				if !errors.Is(err, context.Canceled) {
+					t.Fatalf("iteration %d waiter %d error = %v, want context.Canceled", iteration, i, err)
+				}
+			case <-time.After(time.Second):
+				t.Fatalf("iteration %d waiter %d did not return", iteration, i)
+			}
+		}
+
+		budget.mu.Lock()
+		used := budget.used
+		queued := len(budget.waiters)
+		queueNil := budget.waiters == nil
+		budget.mu.Unlock()
+		if used != reservationSize || queued != 0 || !queueNil {
+			t.Fatalf("iteration %d after release/cancel race: used=%d queued=%d queueNil=%t, want %d/0/true", iteration, used, queued, queueNil, reservationSize)
+		}
+
+		budget.release(reservationSize)
+		budget.mu.Lock()
+		used = budget.used
+		queued = len(budget.waiters)
+		queueNil = budget.waiters == nil
+		budget.mu.Unlock()
+		if used != 0 || queued != 0 || !queueNil {
+			t.Fatalf("iteration %d final budget state: used=%d queued=%d queueNil=%t, want 0/0/true", iteration, used, queued, queueNil)
+		}
+	}
+}
+
 func TestSourceReadBudgetConcurrentGrantCancellationReleasesAllReservations(t *testing.T) {
 	const waiterCount = 32
 	const reservationSize int64 = waiterCount * 2
