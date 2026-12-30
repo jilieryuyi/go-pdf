@@ -850,21 +850,34 @@ func cloneStreamTokenMetadata(stream Stream) Stream {
 
 func estimateStreamTokenMetadataSize(stream Stream) int64 {
 	size := int64(0)
+	addMapStorage := func(length int) {
+		if length == 0 {
+			size = addSaturated(size, 64)
+			return
+		}
+		// A small Go map still owns a complete bucket. For larger maps,
+		// 64 bytes per live entry conservatively covers bucket slack,
+		// key/value slots, and overflow links.
+		size = addSaturated(size, 320)
+		size = addSaturated(size, saturatedMul(int64(length), 64))
+	}
 	addToken := func(token Token) {
 		size = addSaturated(size, int64(unsafe.Sizeof(Token{})))
 		size = addSaturated(size, int64(cap(token.Raw)))
 		size = addSaturated(size, int64(cap(token.Bytes)))
 	}
+	if stream.IntegerTokens != nil {
+		addMapStorage(len(stream.IntegerTokens))
+	}
 	for key, token := range stream.IntegerTokens {
-		size = addSaturated(size, 64)
 		size = addSaturated(size, int64(len(key)))
-		size = addSaturated(size, 32)
 		addToken(token)
 	}
+	if stream.ArrayIntegerTokens != nil {
+		addMapStorage(len(stream.ArrayIntegerTokens))
+	}
 	for key, tokens := range stream.ArrayIntegerTokens {
-		size = addSaturated(size, 64)
 		size = addSaturated(size, int64(len(key)))
-		size = addSaturated(size, 32)
 		size = addSaturated(size, saturatedMul(int64(cap(tokens)), int64(unsafe.Sizeof(Token{}))))
 		for _, token := range tokens {
 			// Token structs are included in the backing-slice capacity above.
@@ -872,10 +885,11 @@ func estimateStreamTokenMetadataSize(stream Stream) int64 {
 			size = addSaturated(size, int64(cap(token.Bytes)))
 		}
 	}
+	if stream.NestedIntegerTokens != nil {
+		addMapStorage(len(stream.NestedIntegerTokens))
+	}
 	for key, token := range stream.NestedIntegerTokens {
-		size = addSaturated(size, 64)
 		size = addSaturated(size, int64(len(key)))
-		size = addSaturated(size, 32)
 		addToken(token)
 	}
 	return size
@@ -909,7 +923,16 @@ func estimateObjectSize(object Object) int64 {
 }
 
 func estimateDictionarySize(value Dictionary) int64 {
-	size := addSaturated(64, saturatedMul(int64(len(value)), 32))
+	if value == nil {
+		return 0
+	}
+	size := int64(64)
+	if len(value) > 0 {
+		// Include the map header and at least one complete bucket for small
+		// dictionaries. The per-entry allowance covers bucket slack as the
+		// map grows instead of assuming a packed 32-byte entry layout.
+		size = addSaturated(320, saturatedMul(int64(len(value)), 64))
+	}
 	for key, item := range value {
 		size = addSaturated(size, int64(len(key)))
 		size = addSaturated(size, estimateObjectSize(item))
