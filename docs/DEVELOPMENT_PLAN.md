@@ -1,9 +1,16 @@
+### 689. Audit cache entry ownership across replacement, cancellation, and concurrent publication
+
+- Trace per-reference in-flight ownership when cache entries already exist, reservations fail, callers cancel, and Close races with publication.
+- Verify replacement/eviction cannot orphan or double-release parent cache reservations and cache byte counters remain synchronized with LRU membership.
+- Add a focused regression or fix only for a demonstrated ownership or accounting defect.
+- Status: pending source review and user-provided test-log evidence.
+
 ### 688. Audit resolver resource-accounting boundaries and overflow handling
 
 - Trace cache byte accounting and decoded/read budget arithmetic at configured limits, including platform integer conversions and cumulative updates.
 - Verify rejected reservations and failed parsing leave cache counters, active leases, and waiters consistent.
 - Add a focused regression or fix only when a concrete boundary defect is demonstrated.
-- Status: pending source review and user-provided test-log evidence.
+- Status: completed against current `main`. Traced constructor normalization and hard caps for read/decoded budgets, `sourceReadBudget` subtraction-based admission and guarded release arithmetic, cache insertion/eviction accounting, and recursive object-size estimation with saturating add/multiply. Confirmed cache addition is bounded by `MaxCachedBytes-retained`, subtraction occurs only for entries actually detached from the LRU, and transient budgets cannot overflow because configured limits are capped at 1 GiB. Existing tests cover cache cap/oversize behavior, parent cache accounting through eviction and Close, budget overcommit, and invalid release. No concrete arithmetic or counter defect was found; no code change or duplicate boundary test was warranted.
 
 ### 687. Audit decoded object-stream and source-read lease panic cleanup
 
