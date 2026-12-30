@@ -15,7 +15,7 @@ var ErrObjectResolverClosed = errors.New("object resolver is closed")
 
 const (
 	maxConcurrentSourceReads         = 1024
-	maxSourceReadBudgetWaiters        = maxConcurrentSourceReads
+	maxSourceReadBudgetWaiters       = maxConcurrentSourceReads
 	maxConcurrentSourceReadBytes     = int64(1 << 30)
 	defaultConcurrentSourceReadBytes = int64(64 << 20)
 )

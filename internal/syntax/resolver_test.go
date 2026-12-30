@@ -9288,7 +9288,7 @@ func TestSourceReadBudgetRejectsWaiterQueueOverflow(t *testing.T) {
 	budget.waiters = make([]*sourceReadBudgetWaiter, maxSourceReadBudgetWaiters)
 	for i := range budget.waiters {
 		budget.waiters[i] = &sourceReadBudgetWaiter{
-			size: 1,
+			size:  1,
 			ready: make(chan struct{}),
 		}
 	}
