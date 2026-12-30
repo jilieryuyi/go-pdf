@@ -3529,6 +3529,107 @@ func TestObjectResolverCanceledDuringReaderAtReleasesReadLease(t *testing.T) {
 	}
 }
 
+func TestObjectResolverCloseDuringExternalReadReservationPreservesAdmittedLease(t *testing.T) {
+	data := []byte("source")
+	reserveEntered := make(chan struct{})
+	allowReserve := make(chan struct{})
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       int64(len(data)),
+		MaxObjectBytes:         int64(len(data)),
+		MaxConcurrentReadBytes: int64(len(data)),
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			close(reserveEntered)
+			<-allowReserve
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type readResult struct {
+		data    []byte
+		n       int
+		err     error
+		release func()
+	}
+	done := make(chan readResult, 1)
+	go func() {
+		read, n, readErr, release := resolver.readAtWindowContext(context.Background(), int64(len(data)), 0, true)
+		done <- readResult{data: read, n: n, err: readErr, release: release}
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("source read did not enter external reservation callback")
+	}
+
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close during external source-read reservation: %v", err)
+	}
+	close(allowReserve)
+
+	var got readResult
+	select {
+	case got = <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("admitted source read did not finish after Close")
+	}
+	if got.err != nil {
+		t.Fatalf("source read after concurrent Close: %v", got.err)
+	}
+	if got.n != len(data) || !bytes.Equal(got.data[:got.n], data) {
+		t.Fatalf("source read result = (%d, %q), want (%d, %q)", got.n, got.data[:got.n], len(data), data)
+	}
+	if got.release == nil {
+		t.Fatal("successful source read returned a nil release callback")
+	}
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 0 {
+		t.Fatalf("external source reservation callbacks before lease release = (%d reserve, %d release), want (1, 0)", gotReserveCalls, gotReleaseCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != int64(len(data)) {
+		t.Fatalf("source read budget while admitted lease is active = %d, want %d", used, len(data))
+	}
+	if slots := len(resolver.readSlots); slots != 1 {
+		t.Fatalf("source read slots while admitted lease is active = %d, want 1", slots)
+	}
+
+	got.release()
+	callbackMu.Lock()
+	gotReleaseCalls = releaseCalls
+	callbackMu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("external source reservation release calls = %d, want 1", gotReleaseCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	used = resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("source read budget after admitted lease release = %d, want 0", used)
+	}
+	if slots := len(resolver.readSlots); slots != 0 {
+		t.Fatalf("source read slots after admitted lease release = %d, want 0", slots)
+	}
+}
+
 func TestObjectResolverCloseDoesNotWaitForExternalReadLeaseRelease(t *testing.T) {
 	data := []byte("source")
 	callbackEntered := make(chan struct{})
