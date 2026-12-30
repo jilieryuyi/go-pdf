@@ -43245,3 +43245,11 @@ and accepted values on LZW streams.
 - Reuse the shared deterministic seed assertions so the fuzz corpus proves both successful merge semantics and rejection of invalid revision metadata.
 - Keep production parsing unchanged; this task adds end-to-end regression and fuzz coverage.
 - Status: two file-level fuzz seeds and their deterministic expectations committed directly to main; runtime verification pending user-provided debug log.
+
+### 565. Verify inherited compressed members against the latest object-stream revision
+
+- Build a complete two-revision PDF whose older XRef stream defines object 5 as compressed in object stream 10, index 0.
+- Redefine object stream 10 in the newer classic XRef revision without redefining object 5; verify the inherited compressed entry resolves from the latest container when the member identity is preserved.
+- Change the member identity at the inherited index and verify ObjectResolver rejects the stale compressed entry instead of returning a different object's value.
+- Exercise the full ParseXRefChain -> NewObjectResolver -> Resolve path for both the valid update and identity-mismatch rejection.
+- Status: end-to-end regression committed directly to main; runtime verification pending user-provided debug log.
