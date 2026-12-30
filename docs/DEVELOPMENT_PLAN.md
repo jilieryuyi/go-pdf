@@ -43859,7 +43859,7 @@ and accepted values on LZW streams.
 - Require the first LZW code to be the clear-table code (256), as required by PDF 32000-1's LZW encoding rules.
 - Preserve subsequent clear-table resets and the existing EarlyChange, EOD, and output-budget behavior.
 - Add a malformed-stream regression with a literal as the first code and retain the existing valid initial-clear fixtures.
-- Status: implementation and regression committed directly to main in `abc1c378748a0065b8832457ef4701d76f828525`; focused LZW tests and Race tests passed in user-provided `debug.log`. Formatting verification remains unconfirmed because the logged `gofmt -d` command had no file arguments.
+- Status: implementation and regression committed directly to main in `abc1c378748a0065b8832457ef4701d76f828525`; the complete `internal/content` package passed in user-provided `debug.log`, which exercises the LZW regression. A dedicated LZW Race run remains unconfirmed. Formatting verification remains unconfirmed because the logged `gofmt -d` command had no file arguments.
 
 
 ### 632. Accept all PDF whitespace in ASCII85Decode streams
