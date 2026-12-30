@@ -25,7 +25,7 @@
 - During the first source-read lease release, synchronously resolve a different object from the parent release callback.
 - Verify the nested resolve completes, both parsed values are correct, both parent leases are released, and all local read capacity returns to zero.
 - This exercises the release ordering requirement: resolver-owned byte capacity and the read slot must be returned before invoking a reentrant parent callback.
-- Status: verified by the latest root `debug.log`: `TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot` passed (0.059s), its dedicated `-race` run passed (9.161s), the syntax package passed (3.981s), and `go vet ./...` passed. The log exposed a pre-existing gofmt alignment difference in `resolver_test.go`; corrected that single formatting-only line in commit `c019142`. The corrected file's formatting check is pending a refreshed user run.
+- Status: verified by the latest root `debug.log`: `TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot` passed (0.059s), its dedicated `-race` run passed (9.161s), the syntax package passed (3.981s), and `go vet ./...` passed. The log exposed a pre-existing gofmt alignment difference in `resolver_test.go`; corrected that single formatting-only line in commit `c019142`. The refreshed root `debug.log` committed at `73f6a3042f43c3a30b3e760676a81643c952c3c3` confirms `gofmt -d internal/syntax/resolver_test.go` is now clean; the full syntax package also passes (0.425s).
 
 ### 622. Preserve read-budget cleanup when a rejected parent lease release panics
 
