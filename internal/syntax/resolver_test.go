@@ -2342,6 +2342,75 @@ func TestObjectResolverCacheReservationCallbacksCanReenter(t *testing.T) {
 	}
 }
 
+func TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reservationEntered := make(chan struct{})
+	allowReservation := make(chan struct{})
+	var mu sync.Mutex
+	releases := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-allowReservation
+			return func() {
+				mu.Lock()
+				releases++
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type result struct {
+		object IndirectObject
+		err    error
+	}
+	done := make(chan result, 1)
+	go func() {
+		object, resolveErr := resolver.Resolve(Reference{ObjectNumber: 1})
+		done <- result{object: object, err: resolveErr}
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(time.Second):
+		t.Fatal("Resolve did not enter the cache reservation callback")
+	}
+
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close during cache reservation callback: %v", err)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	close(allowReservation)
+
+	select {
+	case got := <-done:
+		if got.err != nil {
+			t.Fatalf("Resolve after Close during cache reservation: %v", got.err)
+		}
+		if got.object.Value != (Null{}) {
+			t.Fatalf("resolved value = %#v, want null", got.object.Value)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("Resolve did not finish after cache reservation callback returned")
+	}
+
+	mu.Lock()
+	gotReleases := releases
+	mu.Unlock()
+	if gotReleases != 1 {
+		t.Fatalf("cache reservation releases = %d, want exactly 1", gotReleases)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache repopulated after Close: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+}
+
 func TestObjectResolverParentCacheBudgetLeaseReleasesOnEvictionAndClose(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
 	offset1 := strings.Index(string(data), "1 0 obj")
