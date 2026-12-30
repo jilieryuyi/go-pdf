@@ -4,7 +4,7 @@
 - Add matching malformed hybrid `/XRefStm` offset seeds.
 - Assert the parser rejects each malformed pointer through the intended unsigned-integer validation path, rather than accepting an incidental parse failure.
 - Preserve the existing valid classic, XRef-stream, hybrid, incremental, and malformed-chain seeds.
-- Status: six deterministic regression seeds added and committed directly to main; runtime verification pending.
+- Status: six deterministic regression seeds added and committed directly to main. The latest user-provided root `debug.log` exposed a compile-time `go vet` format mismatch in an adjacent object-stream regression (`syntax.Number` passed to `%d`); corrected the test diagnostic to `%#v` directly on main. Runtime verification of the XRef seed test and fuzz target remains pending.
 
 ### 555. Assert malformed XRef revision-pointer rejection in file fuzz seeds
 
