@@ -234,7 +234,11 @@ func compressObjectStreamFuzzSeed(tb testing.TB, data []byte) []byte {
 }
 
 func parseObjectStreamPDFStreamFixture(encoded []byte, mode uint8, maxBytes int64) (Object, error) {
-	if len(encoded) > int(maxBytes) {
+	return parseObjectStreamPDFStreamFixtureWithLength(encoded, mode, []byte(strconv.Itoa(len(encoded))), maxBytes)
+}
+
+func parseObjectStreamPDFStreamFixtureWithLength(encoded []byte, mode uint8, lengthToken []byte, maxBytes int64) (Object, error) {
+	if len(encoded) > int(maxBytes) || len(lengthToken) == 0 || len(lengthToken) > 32 {
 		return nil, ErrResourceLimit
 	}
 	dictionary := []byte("/Type /ObjStm /N 1 /First 4")
@@ -264,14 +268,14 @@ func parseObjectStreamPDFStreamFixture(encoded []byte, mode uint8, maxBytes int6
 	case 12, 13, 14, 15, 16:
 		dictionary = append(dictionary, []byte(" /Filter /FlateDecode")...)
 	}
-	src := make([]byte, 0, len(encoded)+len(dictionary)+80)
+	src := make([]byte, 0, len(encoded)+len(dictionary)+len(lengthToken)+80)
 	src = append(src, []byte("1 0 obj << ")...)
 	src = append(src, dictionary...)
 	src = append(src, []byte(" /Length ")...)
-	src = append(src, strconv.Itoa(len(encoded))...)
-	src = append(src, []byte(" >>\nstream\n")...)
+	src = append(src, lengthToken...)
+	src = append(src, []byte(" >>\\nstream\\n")...)
 	src = append(src, encoded...)
-	src = append(src, []byte("\nendstream\nendobj")...)
+	src = append(src, []byte("\\nendstream\\nendobj")...)
 
 	object, err := ParseIndirectObject(src, ParserOptions{})
 	if err != nil {
@@ -285,4 +289,67 @@ func parseObjectStreamPDFStreamFixture(encoded []byte, mode uint8, maxBytes int6
 		MaxObjects:      16,
 		MaxDecodedBytes: maxBytes,
 	})
+}
+
+
+// FuzzParseObjectStreamPDFStreamLength varies the original PDF /Length token
+// independently from the stream bytes. This reaches exact integer validation
+// and stream-boundary checks before object-stream filter decoding.
+func FuzzParseObjectStreamPDFStreamLength(f *testing.F) {
+	plain := []byte("5 0 42")
+	for _, token := range [][]byte{
+		[]byte("6"),
+		[]byte("+6"),
+		[]byte("-6"),
+		[]byte("6.00000000000000001"),
+		[]byte("9223372036854775808"),
+		[]byte("6e0"),
+		[]byte("5"),
+		[]byte("7"),
+	} {
+		f.Add(plain, token)
+	}
+	f.Fuzz(func(t *testing.T, encoded, lengthToken []byte) {
+		if len(encoded) > 64<<10 || len(lengthToken) == 0 || len(lengthToken) > 32 {
+			t.Skip()
+		}
+		_, _ = parseObjectStreamPDFStreamFixtureWithLength(encoded, 0, lengthToken, 64<<10)
+	})
+}
+
+// TestParseObjectStreamPDFStreamLengthFuzzSeeds locks valid signed integer
+// spelling, lexical rejection, and declared-length boundary behavior.
+func TestParseObjectStreamPDFStreamLengthFuzzSeeds(t *testing.T) {
+	plain := []byte("5 0 42")
+	tests := []struct {
+		name       string
+		length     []byte
+		wantError  string
+	}{
+		{name: "exact length", length: []byte("6")},
+		{name: "explicit positive sign", length: []byte("+6")},
+		{name: "negative length", length: []byte("-6"), wantError: "stream /Length must be an exact non-negative integer"},
+		{name: "fractional length rounded to integer", length: []byte("6.00000000000000001"), wantError: "stream /Length must be an exact non-negative integer"},
+		{name: "uint64-sized length exceeds int64", length: []byte("9223372036854775808"), wantError: "stream /Length must be an exact non-negative integer"},
+		{name: "exponent spelling", length: []byte("6e0"), wantError: "unexpected keyword"},
+		{name: "declared length too short", length: []byte("5"), wantError: "expected endstream"},
+		{name: "declared length too long", length: []byte("7"), wantError: "expected endstream"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseObjectStreamPDFStreamFixtureWithLength(plain, 0, tc.length, 64<<10)
+			if tc.wantError != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+					t.Fatalf("parse object stream error = %v, want %q", err, tc.wantError)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parse object stream: %v", err)
+			}
+			if got != Number(42) {
+				t.Fatalf("parsed member = %#v, want 42", got)
+			}
+		})
+	}
 }
