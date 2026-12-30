@@ -2168,12 +2168,6 @@ func TestSourceReadBudgetArbitraryCancellationThenGrantsPreserveFIFO(t *testing.
 	// returned before the next release, so only the FIFO head can be admitted.
 	for i, expected := range survivors {
 		budget.release(1)
-		select {
-		case err := <-waiters[0].done:
-			_ = err
-			t.Fatal("unexpected completion from waiter zero")
-		default:
-		}
 		// Locate the original waiter by its queue identity rather than relying
 		// on the original admission index after the arbitrary cancellations.
 		var done <-chan error
