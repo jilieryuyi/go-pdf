@@ -7672,8 +7672,8 @@ func FuzzObjectResolverCompressedEntryXRefConsistency(f *testing.F) {
 			},
 		}}
 		resolver, err := NewObjectResolver(bytes.NewReader(source), int64(len(source)), xref, ResolverOptions{
-			MaxObjectBytes:              1 << 20,
-			MaxDecodedObjectStreamBytes: 1 << 20,
+			MaxObjectBytes:                        1 << 20,
+			MaxDecodedObjectStreamBytes:           1 << 20,
 			MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
 		})
 		if err != nil {

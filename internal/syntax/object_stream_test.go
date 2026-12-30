@@ -334,6 +334,65 @@ func TestObjectResolverReadsCompressedObjects(t *testing.T) {
 	}
 }
 
+func TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers(t *testing.T) {
+	data, xref := makeObjectStreamPDF(t, true)
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           1 << 20,
+		MaxConcurrentDecodedObjectStreamBytes: 1 << 20,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := resolver.Close(); err != nil {
+			t.Errorf("close object resolver: %v", err)
+		}
+	}()
+
+	const workers = 24
+	results := make([]struct {
+		ref    uint32
+		object IndirectObject
+		err    error
+	}, workers)
+	var wait sync.WaitGroup
+	wait.Add(workers)
+	for i := 0; i < workers; i++ {
+		go func(index int) {
+			defer wait.Done()
+			ref := uint32(5)
+			if index%2 != 0 {
+				ref = 6
+			}
+			object, resolveErr := resolver.Resolve(Reference{ObjectNumber: ref})
+			results[index].ref = ref
+			results[index].object = object
+			results[index].err = resolveErr
+		}(i)
+	}
+	wait.Wait()
+
+	for i, result := range results {
+		if result.err != nil {
+			t.Fatalf("worker %d resolving object %d: %v", i, result.ref, result.err)
+		}
+		if result.object.ObjectNumber != result.ref || result.object.Generation != 0 {
+			t.Fatalf("worker %d resolved identity = %d %d, want %d 0", i, result.object.ObjectNumber, result.object.Generation, result.ref)
+		}
+		switch result.ref {
+		case 5:
+			if result.object.Value != Number(42) {
+				t.Fatalf("worker %d resolved object 5 = %#v, want 42", i, result.object.Value)
+			}
+		case 6:
+			array, ok := result.object.Value.(Array)
+			if !ok || len(array) != 2 || array[0] != Number(1) || array[1] != Number(2) {
+				t.Fatalf("worker %d resolved object 6 = %#v, want [1 2]", i, result.object.Value)
+			}
+		}
+	}
+}
+
 func TestObjectResolverRejectsCompressedObjectIndexMismatch(t *testing.T) {
 	data, xref := makeObjectStreamPDF(t, false)
 	entry := xref.Entries[5]

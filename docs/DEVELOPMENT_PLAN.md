@@ -1,9 +1,16 @@
+### 664. Exercise concurrent resolution of shared Object Stream members
+
+- Resolve multiple type-2 XRef entries that share one Flate-compressed Object Stream from concurrent callers.
+- Alternate requests for different member indexes while also creating same-object contention.
+- Verify every result preserves its requested object number, generation, and decoded value; close the resolver after all callers complete.
+- Status: concurrent resolver regression added to `internal/syntax/object_stream_test.go`; focused, Race, syntax package, vet, and fresh formatting verification pending root `debug*.log` evidence.
+
 ### 663. Fuzz compressed-object XRef and Object Stream consistency
 
 - Exercise the resolver boundary between type-2 XRef entries, their in-use Object Stream container, and the Object Stream header's member-number/index pair.
 - Mutate the container object number and generation, compressed-entry generation, member object number, and member index while keeping source bytes and parser budgets bounded.
 - Assert that every successful resolution returns the requested object identity and expected value; malformed cross-reference combinations must fail without panicking.
-- Status: fuzz target added to `internal/syntax/resolver_test.go`; seed execution, sustained fuzzing, Race, syntax package, vet, and formatting verification pending fresh root `debug*.log` evidence.
+- Status: verified by the user-provided root `debug.log`: seed execution passed (0.051s), the dedicated Race run passed (7.507s), 30-second fuzzing passed after 9,783,056 executions with 5 new interesting inputs, the syntax package passed normal and uncached runs, and `go vet ./...` passed. The log's `gofmt -d` found a field-alignment discrepancy; the source alignment has been corrected in the next commit, with a fresh gofmt run pending.
 
 ### 662. Reject invalid ReaderAt counts while traversing /Prev revisions
 
