@@ -11041,3 +11041,136 @@ func TestSourceReadBudgetFullQueueHeadCancellationGrantsFirstFollower(t *testing
 		t.Fatalf("final budget state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
 	}
 }
+
+
+func TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO(t *testing.T) {
+	const waiterCount = maxSourceReadBudgetWaiters
+	const limit = int64(waiterCount + 1)
+	budget := newSourceReadBudget(limit)
+	if err := budget.acquire(context.Background(), limit); err != nil {
+		t.Fatal(err)
+	}
+
+	type queuedWaiter struct {
+		cancel context.CancelFunc
+		done   chan error
+	}
+	waiters := make([]queuedWaiter, waiterCount)
+	for i := range waiters {
+		ctx, cancel := context.WithCancel(context.Background())
+		size := int64(1)
+		if i == 0 {
+			size = 2
+		}
+		waiters[i] = queuedWaiter{cancel: cancel, done: make(chan error, 1)}
+		go func(done chan error, ctx context.Context, size int64) {
+			done <- budget.acquire(ctx, size)
+		}(waiters[i].done, ctx, size)
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
+	}
+	t.Cleanup(func() {
+		for i := range waiters {
+			waiters[i].cancel()
+		}
+	})
+
+	budget.mu.Lock()
+	initial := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if len(initial) != waiterCount {
+		t.Fatalf("initial waiter count = %d, want %d", len(initial), waiterCount)
+	}
+
+	// Leave one byte free: the two-byte head remains blocked, so no
+	// one-byte follower may be granted while a middle waiter is removed.
+	budget.release(1)
+	middle := waiterCount / 2
+	waiters[middle].cancel()
+	select {
+	case err := <-waiters[middle].done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("middle waiter cancellation error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("middle waiter did not return after cancellation")
+	}
+
+	budget.mu.Lock()
+	used := budget.used
+	remaining := append([]*sourceReadBudgetWaiter(nil), budget.waiters...)
+	budget.mu.Unlock()
+	if used != limit-1 {
+		t.Fatalf("reserved bytes after middle cancellation = %d, want %d", used, limit-1)
+	}
+	if len(remaining) != waiterCount-1 {
+		t.Fatalf("waiter count after middle cancellation = %d, want %d", len(remaining), waiterCount-1)
+	}
+	for i, waiter := range remaining {
+		want := initial[i]
+		if i >= middle {
+			want = initial[i+1]
+		}
+		if waiter != want {
+			t.Fatalf("remaining waiter %d changed FIFO identity/order after middle cancellation", i)
+		}
+	}
+	select {
+	case err := <-waiters[1].done:
+		t.Fatalf("follower was granted while the head remained blocked: %v", err)
+	default:
+	}
+
+	// Removing the head exposes the already-free byte to the first follower.
+	waiters[0].cancel()
+	select {
+	case err := <-waiters[0].done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("head waiter cancellation error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("head waiter did not return after cancellation")
+	}
+	select {
+	case err := <-waiters[1].done:
+		if err != nil {
+			t.Fatalf("first follower acquisition error = %v, want nil", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("first follower was not granted after head cancellation")
+	}
+
+	for i := 1; i < waiterCount; i++ {
+		if i == middle {
+			continue
+		}
+		waiters[i].cancel()
+		select {
+		case err := <-waiters[i].done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiter %d cancellation error = %v, want context.Canceled", i, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not return after cancellation", i)
+		}
+	}
+
+	budget.mu.Lock()
+	used = budget.used
+	queued := len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != limit || queued != 0 || !queueNil {
+		t.Fatalf("state after queue drain = (%d bytes, %d waiters, queue nil %t), want (%d, 0, true)", used, queued, queueNil, limit)
+	}
+
+	budget.release(1)
+	budget.release(limit - 1)
+	budget.mu.Lock()
+	used = budget.used
+	queued = len(budget.waiters)
+	queueNil = budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("final budget state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
+	}
+}
