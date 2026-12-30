@@ -1,8 +1,15 @@
+### 775. Cancel the head MaxInt64 source-read waiter without stranding followers
+
+- Hold two bytes in a MaxInt64 budget, queue a MaxInt64-minus-one head waiter, then queue a one-byte follower.
+- Cancel the head waiter and verify it exits with context cancellation, is removed, and the follower is granted without requiring another release.
+- Drain both reservations and assert usage and waiter count return to zero.
+- Status: regression committed to main; awaiting focused and Race verification.
+
 ### 774. Preserve FIFO waiter order at the MaxInt64 source-read budget boundary
 
 - Queue a MaxInt64-minus-one request ahead of a one-byte request while one byte is held.
 - Release capacity and verify the head waiter is granted first, the second cannot bypass it, and all reservations drain to zero.
-- Initial focused, Race, and full-suite runs exposed a test setup error: the first reservation left exactly enough capacity for the nominal waiter, so it never queued. The setup now holds two bytes before requesting MaxInt64-1, forcing genuine FIFO contention. The corrected setup also drains both the remaining initial byte and the second waiter's byte before asserting zero usage. Final test adjustment committed in `accc146ce19215142d6874be6c109d8e1f813e6b`; awaiting rerun.
+- Initial focused, Race, and full-suite runs exposed a test setup error: the first reservation left exactly enough capacity for the nominal waiter, so it never queued. The setup was corrected to hold two bytes, force genuine FIFO contention, and release all reservations. Status: verified by the user's root `debug.log` at log commit `e24e9088f065578e39b0e95bfe07530bfcf31ce4`: focused test, Race test, uncached `go test ./... -count=1 -timeout=300s`, and `go vet ./...` all exited 0.
 
 ### 773. Preserve source-read budget accounting at the MaxInt64 boundary
 
