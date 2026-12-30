@@ -3630,6 +3630,78 @@ func TestObjectResolverCloseDuringExternalReadReservationPreservesAdmittedLease(
 	}
 }
 
+func TestObjectResolverConcurrentCloseDoesNotWaitForCacheReleaseCallback(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	releaseEntered := make(chan struct{})
+	allowRelease := make(chan struct{})
+	var releaseOnce sync.Once
+	var callbackMu sync.Mutex
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{1: {Kind: XRefInUse, Offset: 0}},
+	}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+				releaseOnce.Do(func() { close(releaseEntered) })
+				<-allowRelease
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("resolve cacheable object: %v", err)
+	}
+
+	firstCloseDone := make(chan error, 1)
+	go func() { firstCloseDone <- resolver.Close() }()
+	select {
+	case <-releaseEntered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("first Close did not enter the external cache release callback")
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache while external release is blocked = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+
+	secondCloseDone := make(chan error, 1)
+	go func() { secondCloseDone <- resolver.Close() }()
+	select {
+	case err := <-secondCloseDone:
+		if err != nil {
+			t.Fatalf("concurrent second Close: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("concurrent Close waited for an external cache release callback")
+	}
+	callbackMu.Lock()
+	gotReleaseCalls := releaseCalls
+	callbackMu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("external cache release callback calls while blocked = %d, want 1", gotReleaseCalls)
+	}
+
+	close(allowRelease)
+	select {
+	case err := <-firstCloseDone:
+		if err != nil {
+			t.Fatalf("first Close after release callback: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("first Close did not finish after external release callback returned")
+	}
+	callbackMu.Lock()
+	gotReleaseCalls = releaseCalls
+	callbackMu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("external cache release callback calls after both Close calls = %d, want exactly 1", gotReleaseCalls)
+	}
+}
+
 func TestObjectResolverCacheReleaseCallbackCanReenterClose(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	var resolver *ObjectResolver
