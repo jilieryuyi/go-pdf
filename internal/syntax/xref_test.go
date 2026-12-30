@@ -326,6 +326,7 @@ func TestParseXRefAtRecognizesXRefStream(t *testing.T) {
 func TestParseXRefAtRequiresXRefStreamSelfEntry(t *testing.T) {
 	prefix := []byte("%PDF-1.7\n")
 	offset := uint32(len(prefix))
+	reservedObjectZero := []byte{0, 0, 0, 0, 0, 0xff, 0xff}
 	makeInUseEntry := func(entryOffset uint32, generation uint16) []byte {
 		return []byte{
 			1,
@@ -345,22 +346,27 @@ func TestParseXRefAtRequiresXRefStreamSelfEntry(t *testing.T) {
 		{
 			name:  "missing self entry",
 			index: "[0 1]",
-			entry: []byte{0, 0, 0, 0, 0, 0xff, 0xff},
+			entry: reservedObjectZero,
 		},
 		{
 			name:  "self entry points elsewhere",
-			index: "[1 1]",
-			entry: makeInUseEntry(offset+1, 0),
+			index: "[0 2]",
+			entry: append(append([]byte(nil), reservedObjectZero...), makeInUseEntry(offset+1, 0)...),
 		},
 		{
 			name:  "self entry generation mismatch",
-			index: "[1 1]",
-			entry: makeInUseEntry(offset, 1),
+			index: "[0 2]",
+			entry: append(append([]byte(nil), reservedObjectZero...), makeInUseEntry(offset, 1)...),
 		},
 		{
 			name:  "self entry is free",
-			index: "[1 1]",
-			entry: []byte{0, 0, 0, 0, 0, 0, 0},
+			index: "[0 2]",
+			entry: append(append([]byte(nil), reservedObjectZero...), []byte{0, 0, 0, 0, 0, 0, 0}...),
+		},
+		{
+			name:  "self entry is compressed",
+			index: "[0 2]",
+			entry: append(append([]byte(nil), reservedObjectZero...), []byte{2, 0, 0, 0, 10, 0, 0}...),
 		},
 	}
 	for _, tc := range tests {
