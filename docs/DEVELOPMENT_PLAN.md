@@ -1,9 +1,16 @@
+### 703. Keep concurrent Document.Close callers waiting when cleanup panics
+
+- Block the first Close call inside the owned source closer, start a concurrent Close caller, and make the first closer panic after it is released.
+- Verify the second Close caller remains blocked until the first cleanup attempt has finished, then returns idempotently without retrying the closer.
+- Verify the first caller still receives the original panic and document-owned references remain detached.
+- Status: regression committed to main; focused and Race verification pending user-provided root debug log.
+
 ### 702. Run Document.Close cleanup callbacks outside the lifecycle lock
 
 - Detach parsed state and owned source references while holding the exclusive lifecycle lock, then release the lock before invoking resolver and source cleanup callbacks.
 - Preserve the existing guarantee that concurrent Close callers wait until the first cleanup attempt finishes, while public Document methods called from an owned closer observe ErrClosed instead of deadlocking on the lifecycle lock.
 - Keep resolver-panic precedence, source-close panic propagation, and exactly-once cleanup behavior intact.
-- Status: implementation and a focused callback-reentry regression committed to main. Awaiting user test-log verification. Reentrant calls to Close itself from a cleanup callback remain unsupported because they would wait for their own in-progress cleanup.
+- Status: verified by the user-provided root `debug.log`: focused Document.Close regressions and their Race run passed; `go test ./... -timeout=300s` passed across all packages; `go vet ./...` passed. Reentrant calls to Close itself from a cleanup callback remain unsupported because they would wait for their own in-progress cleanup.
 
 ### 701. Preserve the first panic when Document.Close cleanup callbacks both panic
 
