@@ -8,6 +8,7 @@ import (
 	"io"
 	"math"
 	"sync"
+	"unsafe"
 )
 
 var ErrObjectResolverClosed = errors.New("object resolver is closed")
@@ -567,6 +568,9 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 				owned := make([]byte, len(stream.Data))
 				copy(owned, stream.Data)
 				stream.Data = owned
+				// Parser token Raw slices otherwise keep the entire source read
+				// window alive after its read lease is released.
+				stream = cloneStreamTokenMetadata(stream)
 				object.Value = stream
 			}
 		}
@@ -821,8 +825,46 @@ func estimateIndirectObjectSize(object IndirectObject) int64 {
 	case Stream:
 		size = addSaturated(size, estimateDictionarySize(value.Dictionary))
 		size = addSaturated(size, int64(cap(value.Data)))
+		size = addSaturated(size, estimateStreamTokenMetadataSize(value))
 	default:
 		size = addSaturated(size, estimateObjectSize(object.Value))
+	}
+	return size
+}
+
+// cloneStreamTokenMetadata detaches parser tokens from the source read window.
+// Token.Raw and Token.Bytes are slices and may otherwise retain a much larger
+// ReaderAt buffer than the token data itself.
+func cloneStreamTokenMetadata(stream Stream) Stream {
+	stream.IntegerTokens = cloneTokenMap(stream.IntegerTokens)
+	stream.ArrayIntegerTokens = cloneTokenSliceMap(stream.ArrayIntegerTokens)
+	stream.NestedIntegerTokens = cloneTokenMap(stream.NestedIntegerTokens)
+	return stream
+}
+
+func estimateStreamTokenMetadataSize(stream Stream) int64 {
+	size := int64(0)
+	addToken := func(token Token) {
+		size = addSaturated(size, int64(unsafe.Sizeof(Token{})))
+		size = addSaturated(size, int64(cap(token.Raw)))
+		size = addSaturated(size, int64(cap(token.Bytes)))
+	}
+	for key, token := range stream.IntegerTokens {
+		size = addSaturated(size, 64+int64(len(key))+32)
+		addToken(token)
+	}
+	for key, tokens := range stream.ArrayIntegerTokens {
+		size = addSaturated(size, 64+int64(len(key))+32)
+		size = addSaturated(size, saturatedMul(int64(cap(tokens)), int64(unsafe.Sizeof(Token{}))))
+		for _, token := range tokens {
+			// Token structs are included in the backing-slice capacity above.
+			size = addSaturated(size, int64(cap(token.Raw)))
+			size = addSaturated(size, int64(cap(token.Bytes)))
+		}
+	}
+	for key, token := range stream.NestedIntegerTokens {
+		size = addSaturated(size, 64+int64(len(key))+32)
+		addToken(token)
 	}
 	return size
 }
