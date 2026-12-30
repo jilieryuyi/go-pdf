@@ -43770,4 +43770,12 @@ and accepted values on LZW streams.
 - Verify the producer cannot return before ReaderAt completes and that its read-byte budget, concurrent-read slot, and external parent lease remain held during the blocked call.
 - After ReaderAt returns, require context.Canceled, no cached object, no stale in-flight entry, and exactly-once release of all read reservations.
 - Retry the same object with a fresh context after the first read completes; require successful parsing, a second source read, and balanced reservation/release callbacks.
-- Status: deterministic regression committed directly to main; focused package and Race verification pending user-provided root debug.log.
+- Status: verified by the user-provided root debug.log after syncing through `26762f1`: the focused test passed (3.286s), and the same test passed under `-race` (7.699s).
+
+### 587. Prevent canceled object-resolution producers from poisoning active waiters
+
+- Add an explicit in-flight completion state distinguishing producer-context cancellation from ordinary object-resolution errors.
+- When a producer's own context is canceled, do not deliver that cancellation as the result of a waiter whose context remains active; let the waiter retry resolution under its own context.
+- Preserve waiter cancellation precedence, Close admission semantics, cache publication rules, and cleanup of the canceled producer's in-flight entry.
+- Add a deterministic regression with a blocked first ReaderAt, a confirmed in-flight waiter, producer cancellation, and successful waiter retry; assert exactly two source reads, one cached object, and no stale in-flight entry.
+- Status: production change and regression committed directly to main; local focused test, Race test, and go vet verification pending.
