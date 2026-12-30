@@ -114,13 +114,25 @@ func (d *Document) Close() error {
 	d.pdfState = nil
 	d.source = nil
 	d.closer = nil
+	var resolverPanic any
 	if state != nil && state.objects != nil {
-		_ = state.objects.Close()
+		func() {
+			defer func() { resolverPanic = recover() }()
+			_ = state.objects.Close()
+		}()
 	}
+	var closeErr error
 	if closer != nil {
-		if err := closer.Close(); err != nil {
-			return wrapError(ErrIO, "close", "Document.Close", err)
-		}
+		closeErr = closer.Close()
+	}
+	// Resolver reservation callbacks are internal extension points and may
+	// panic. Preserve that panic, but do not let it skip closing the document's
+	// independently owned source file.
+	if resolverPanic != nil {
+		panic(resolverPanic)
+	}
+	if closeErr != nil {
+		return wrapError(ErrIO, "close", "Document.Close", closeErr)
 	}
 	return nil
 }
