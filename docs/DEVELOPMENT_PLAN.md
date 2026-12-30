@@ -3,7 +3,7 @@
 - Release the final decoded object-stream lease while the external reservation callback synchronously reacquires the same object-stream key.
 - Verify the callback can complete without deadlocking the aggregate decoded-byte budget, the replacement lease remains independently releasable, and the key and budget are cleared after its final release.
 - Verify both external reservations are released exactly once.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: verified by the user-provided root `debug.log`: the corrected `TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey` passed with `-race` (7.443s), the syntax package tests passed (3.692s), the full repository test suite passed (some packages cached), and `go vet ./...` passed.
 
 ### 600. Allow decoded object-stream release callbacks to close the resolver
 
