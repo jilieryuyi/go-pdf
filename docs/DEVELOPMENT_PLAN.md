@@ -43389,5 +43389,7 @@ and accepted values on LZW streams.
 - Vary the referenced object's original scalar token independently from the stream payload.
 - Seed exact and explicitly positive integers, negative and fractional values, signed-64-bit overflow, strings, nested references, and null.
 - Add deterministic assertions for successful payload extraction and rejection of malformed or non-integer referenced values.
+- Add XRef-state regressions for a missing target, a free entry, generation mismatch, out-of-file offset, and a parsed body whose object identity disagrees with the XRef target.
+- Status: implementation and the original scalar-token seeds are committed; the user-provided debug.log predates this target, so runtime verification is pending. The XRef-state regression cases are now added and also await user-run validation.
 - Bound the referenced token and resolver object reads at 4 KiB; keep the stream fixture fixed and minimal.
 - Status: implementation and deterministic seed coverage committed directly to main; runtime verification pending the next user-provided root debug.log.
