@@ -123,6 +123,69 @@ func TestParseXRefChainCompressedMemberTransitionsToDirectOrFree(t *testing.T) {
 	}
 }
 
+func xrefObjectStreamContainerTransitionFixture(free bool) ([]byte, uint64) {
+	data, previousOffset := xrefObjectStreamRevisionFixture("5 0 ", "99")
+	var newestXRef string
+	if free {
+		newestXRef = fmt.Sprintf(
+			"xref\n0 1\n%010d 65535 f\n10 1\n0000000000 00001 f\ntrailer << /Size 12 /Prev %d >>\n",
+			10, previousOffset,
+		)
+	} else {
+		containerOffset := len(data)
+		data = append(data, []byte("10 0 obj\n<< /Type /Example >>\nendobj\n")...)
+		newestXRef = fmt.Sprintf(
+			"xref\n0 1\n0000000000 65535 f\n10 1\n%010d 00000 n\ntrailer << /Size 12 /Prev %d >>\n",
+			containerOffset, previousOffset,
+		)
+	}
+	newestOffset := len(data)
+	newestXRef += fmt.Sprintf("startxref\n%d\n%%%%EOF\n", newestOffset)
+	data = append(data, []byte(newestXRef)...)
+	return data, uint64(newestOffset)
+}
+
+func TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsUnavailable(t *testing.T) {
+	tests := []struct {
+		name string
+		free bool
+		want string
+	}{
+		{name: "container freed", free: true, want: "object stream 10 is not a normal in-use object"},
+		{name: "container number reused by ordinary object", want: "object stream 10 is not a stream"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data, newestOffset := xrefObjectStreamContainerTransitionFixture(tc.free)
+			merged, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), newestOffset, XRefFileOptions{})
+			if err != nil {
+				t.Fatalf("ParseXRefChain() error = %v", err)
+			}
+			memberEntry, ok := merged.Entries[5]
+			if !ok || memberEntry.Kind != XRefCompressed || memberEntry.ObjectStream != 10 {
+				t.Fatalf("inherited compressed member entry = %#v, present=%v", memberEntry, ok)
+			}
+			containerEntry, ok := merged.Entries[10]
+			if !ok {
+				t.Fatal("latest container entry is missing")
+			}
+			if tc.free && containerEntry.Kind != XRefFree {
+				t.Fatalf("container entry = %#v, want free", containerEntry)
+			}
+			if !tc.free && containerEntry.Kind != XRefInUse {
+				t.Fatalf("reused container entry = %#v, want in-use", containerEntry)
+			}
+			resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), merged, ResolverOptions{})
+			if err != nil {
+				t.Fatalf("NewObjectResolver() error = %v", err)
+			}
+			if _, err := resolver.Resolve(Reference{ObjectNumber: 5, Generation: 0}); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("Resolve(inherited compressed member) error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream(t *testing.T) {
 	tests := []struct {
 		name           string
