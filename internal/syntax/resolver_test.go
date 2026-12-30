@@ -5822,3 +5822,52 @@ func TestObjectResolverReleasesCacheLeaseReturnedWithReservationError(t *testing
 		t.Fatalf("in-flight calls after rejected cache reservation = %d, want 0", remainingInflight)
 	}
 }
+
+func TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError(t *testing.T) {
+	reservationErr := errors.New("parent decoded budget reservation rejected")
+	var mu sync.Mutex
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, reservationErr
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 41}
+	_, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("5 0 42")})
+	if !errors.Is(err, reservationErr) {
+		t.Fatalf("decoded reservation error = %v, want %v", err, reservationErr)
+	}
+	if release != nil {
+		release()
+		t.Fatal("failed decoded reservation returned a live lease")
+	}
+
+	mu.Lock()
+	gotReleases := releaseCalls
+	mu.Unlock()
+	if gotReleases != 1 {
+		t.Fatalf("external decoded reservation release calls = %d, want exactly 1", gotReleases)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after rejected reservation = %d, want 0", used)
+	}
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("decoded in-flight entries after rejected reservation = %d, want 0", remaining)
+	}
+}
