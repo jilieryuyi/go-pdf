@@ -366,7 +366,7 @@ func TestParseXRefAtRequiresXRefStreamSelfEntry(t *testing.T) {
 		{
 			name:  "self entry is compressed",
 			index: "[0 2]",
-			entry: append(append([]byte(nil), reservedObjectZero...), []byte{2, 0, 0, 0, 10, 0, 0}...),
+			entry: append(append([]byte(nil), reservedObjectZero...), []byte{2, 0, 0, 0, 1, 0, 0}...),
 		},
 	}
 	for _, tc := range tests {
