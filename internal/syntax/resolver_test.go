@@ -2966,7 +2966,7 @@ func TestObjectResolverCanceledDuringReaderAtReleasesReadLease(t *testing.T) {
 	}
 }
 
-func TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent(t *testing.T) {
+func TestObjectResolverReadLeaseConcurrentReleaseWaitsForCallback(t *testing.T) {
 	data := []byte("source")
 	callbackStarted := make(chan struct{})
 	allowCallbackReturn := make(chan struct{})
