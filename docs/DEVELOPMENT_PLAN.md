@@ -3,7 +3,7 @@
 - Add a focused fuzz target for `LocateStartXRef`, independent of downstream XRef section parsing, so tail-window scanning and marker validation receive concentrated mutations.
 - Seed valid markers, comment decoys, malformed signed and overflowing offsets, embedded keywords, invalid EOF boundaries, multiple candidates, and leading whitespace.
 - Bound input size and tail scanning so fuzzing remains deterministic in resource use.
-- Status: focused fuzz target and deterministic edge-case seeds committed directly to main. Runtime verification is pending.
+- Status: expanded the repository's pre-existing `FuzzLocateStartXRef` target rather than adding a duplicate declaration. Added focused seeds for comment decoys, signed and overflowing offsets, embedded markers, invalid EOF boundaries, multiple candidates, and leading whitespace; reduced its tail window from 1 MiB to 64 KiB. The first user-provided debug.log exposed the duplicate declaration in the initial implementation; the duplicate was removed and the original target extended. Runtime verification of the corrected target is pending.
 
 ### 556. Expand malformed XRef revision-pointer fuzz coverage
 
