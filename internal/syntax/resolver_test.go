@@ -5777,3 +5777,48 @@ func TestDecodedObjectStreamCanceledProducerWaitsForAllWaiterLeasesBeforeRetry(t
 		t.Fatalf("local decoded budget after both waiter retries = %d, want 0", used)
 	}
 }
+
+func TestObjectResolverReleasesCacheLeaseReturnedWithReservationError(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reservationErr := errors.New("parent cache reservation rejected")
+	var mu sync.Mutex
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, reservationErr
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := resolver.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatalf("cache reservation rejection must not fail object resolution: %v", err)
+	}
+	if got.Value != (Null{}) {
+		t.Fatalf("resolved value = %#v, want null", got.Value)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("object cached after parent reservation rejection: objects=%d bytes=%d", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+
+	mu.Lock()
+	gotReleases := releaseCalls
+	mu.Unlock()
+	if gotReleases != 1 {
+		t.Fatalf("cache reservation release calls = %d, want exactly 1", gotReleases)
+	}
+	resolver.mu.Lock()
+	remainingInflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if remainingInflight != 0 {
+		t.Fatalf("in-flight calls after rejected cache reservation = %d, want 0", remainingInflight)
+	}
+}
