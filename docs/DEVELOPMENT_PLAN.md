@@ -43275,4 +43275,5 @@ and accepted values on LZW streams.
 - Gate the external decoded-byte reservation callback so the second member deterministically joins the first member's in-flight decode before publication.
 - Verify both member values, exactly one decoded-byte reserve/release callback pair, final in-flight registry and aggregate budget cleanup, and independent parsed-object/container caching.
 - Correct the fixture's `startxref` and XRef self-entry to point to the XRef indirect-object header rather than its stream payload; the initial targeted run exposed this offset error.
-- Status: synchronized two-member concurrency regression committed directly to main; corrected targeted runtime verification pending user-provided root debug.log.
+- Correct the second member's relative payload offset from 4 to 3; the next targeted run exposed that the previous offset selected the separator-adjacent byte and decoded the value `4` instead of `84`.
+- Status: synchronized two-member concurrency regression and fixture corrections committed directly to main; final targeted runtime verification pending user-provided root debug.log.
