@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7e93692..0bd7bde  main       -> origin/main
-Updating 7e93692..0bd7bde
+   c0cb55a..8d4df8b  main       -> origin/main
+Updating c0cb55a..8d4df8b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 ++++++++-
- internal/syntax/resolver_test.go | 18 ++++++++++++++++++
- 2 files changed, 26 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 ++++++-
+ internal/syntax/resolver_test.go | 53 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 61 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -28,7 +28,12 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.547s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.923s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverAcceptsCompleteObjectWithShortReadWithoutError$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	6.543s
 
 ===== exit 0 =====
 
@@ -36,7 +41,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.547s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverAcceptsCompleteObjectWithShortReadWithoutError$' -count=1 -race -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.518s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverProgressiveWindowReleasesEachReadLease$' -count=1 -race -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.085s
 
 ===== exit 0 =====
