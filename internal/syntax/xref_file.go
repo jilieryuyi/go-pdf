@@ -175,6 +175,14 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	}
 }
 
+func xrefStreamHasMatchingSelfEntry(entries map[uint32]XRefEntry, objectNumber uint32, generation uint16, offset uint64) bool {
+	entry, exists := entries[objectNumber]
+	return exists &&
+		entry.Kind == XRefInUse &&
+		entry.Offset == offset &&
+		entry.Generation == generation
+}
+
 func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uint16, error) {
 	lexer := NewLexer(data, opts.Lexer)
 	objectToken, err := lexer.Next()
@@ -251,6 +259,15 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 	// Keep the lower-level table/stream parsers permissive for standalone use.
 	if table.Offset != 0 {
 		return XRefTable{}, fmt.Errorf("xref offset %d does not point to the section start (first token is %d bytes later)", offset, table.Offset)
+	}
+	if first.Kind != TokenKeyword || string(first.Raw) != "xref" {
+		streamObjectNumber, streamGeneration, identityErr := parseXRefStreamObjectIdentity(buf, opts.Table.Parser)
+		if identityErr != nil {
+			return XRefTable{}, fmt.Errorf("read XRef stream object identity at %d: %w", offset, identityErr)
+		}
+		if !xrefStreamHasMatchingSelfEntry(table.Entries, streamObjectNumber, streamGeneration, offset) {
+			return XRefTable{}, fmt.Errorf("XRef stream object %d has no matching in-use cross-reference entry", streamObjectNumber)
+		}
 	}
 	// A classic trailer may point to a supplemental XRef stream in a
 	// hybrid-reference file. The stream contributes entries that cannot be
@@ -329,11 +346,7 @@ func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOption
 			// hybrid revision that entry may come from either the classic
 			// table or the supplemental stream. Classic-table precedence is
 			// preserved when both sections define the same object number.
-			streamEntry, exists := table.Entries[streamObjectNumber]
-			if !exists ||
-				streamEntry.Kind != XRefInUse ||
-				streamEntry.Offset != supplementOffset ||
-				streamEntry.Generation != streamGeneration {
+			if !xrefStreamHasMatchingSelfEntry(table.Entries, streamObjectNumber, streamGeneration, supplementOffset) {
 				return XRefTable{}, fmt.Errorf("hybrid /XRefStm object %d has no matching in-use cross-reference entry", streamObjectNumber)
 			}
 		}
