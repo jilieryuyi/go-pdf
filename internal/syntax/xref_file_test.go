@@ -1655,3 +1655,31 @@ func TestParseHybridXRefRejectsMissingSupplementSelfEntry(t *testing.T) {
 		t.Fatalf("missing hybrid XRef stream self-entry error = %v", err)
 	}
 }
+
+func TestParseHybridXRefAcceptsClassicTableSelfEntry(t *testing.T) {
+	classicTemplate := "xref\n0 1\n0000000000 65535 f\n3 1\n0000000000 00000 n\n"
+	placeholder := "trailer << /Size 4 /XRefStm 0000000000 >>\n"
+	supplementOffset := len(classicTemplate) + len(placeholder)
+	classic := fmt.Sprintf("xref\n0 1\n0000000000 65535 f\n3 1\n%010d 00000 n\n", supplementOffset)
+	trailer := fmt.Sprintf("trailer << /Size 4 /XRefStm %010d >>\n", supplementOffset)
+	data := append([]byte(classic), []byte(trailer)...)
+
+	// The classic table indexes object 3 (the supplemental XRef stream).
+	// The stream contributes object 2 but omits its own entry.
+	records := []byte{2, 0, 0, 0, 1, 0, 0}
+	stream := fmt.Sprintf("3 0 obj\n<< /Type /XRef /Size 4 /Index [2 1] /W [1 4 2] /Length %d >>\nstream\n", len(records))
+	data = append(data, []byte(stream)...)
+	data = append(data, records...)
+	data = append(data, []byte("\nendstream\nendobj\n")...)
+
+	got, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+	if err != nil {
+		t.Fatalf("ParseXRefAt() with classic-table self-entry: %v", err)
+	}
+	if entry := got.Entries[3]; entry.Kind != XRefInUse || entry.Offset != uint64(supplementOffset) || entry.Generation != 0 {
+		t.Fatalf("classic-table XRef stream self-entry = %#v; want in-use offset %d generation 0", entry, supplementOffset)
+	}
+	if entry := got.Entries[2]; entry.Kind != XRefCompressed || entry.ObjectStream != 1 {
+		t.Fatalf("supplemental compressed entry = %#v; want object-stream 1", entry)
+	}
+}
