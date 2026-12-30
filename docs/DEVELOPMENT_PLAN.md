@@ -1,3 +1,10 @@
+### 696. Release document-owned parsed state on Close
+
+- Audit retained references in `Document` after the resolver cache and source closer are released.
+- Ensure Close drops the parsed PDF state and source/closer references only after active document operations drain under the lifecycle lock.
+- Add a regression proving parsed state and owned source references are cleared while closed APIs continue returning `ErrClosed`.
+- Status: implementation and regression committed; awaiting user test-log verification. The audit found that `pdfState.catalog` and `pageResources` can retain parsed dictionaries and object graphs even after `ObjectResolver.Close` releases cache leases. `Document.Close` now detaches `pdfState`, `source`, and `closer` under the exclusive document lock, after admitted read-locked operations have drained, then closes the resolver and owned source. The document PDF lifecycle test asserts these references are cleared.
+
 ### 695. Audit resolver cache read-only ownership contract
 
 - Trace every production consumer of `ObjectResolver.Resolve` and `ResolveContext` results, including nested dictionaries, arrays, stream payloads, and token metadata.
