@@ -3,7 +3,7 @@
 - Exercise dictionary and Stream token-metadata maps at cardinalities around Go map bucket growth boundaries.
 - Verify the conservative per-map base and per-entry allowance do not undercount small maps or larger bucket slack.
 - Add a focused regression or refine the estimate only if a concrete undercount is demonstrated.
-- Status: pending source review and user test-log verification.
+- Status: source review completed; user debug.log shows the three focused estimator tests and their Race run passed, while the full suite exposed four pre-existing assumptions invalidated by the larger retained-size estimate (two cache budgets, one exact Stream estimate, and an eviction-panic fixture whose two seed objects no longer fit). Updated those test fixtures to express the intended invariants under the revised estimate and added explicit 1/8/9/16/32/64-entry boundary coverage for Dictionary and each of the three Stream token-metadata maps. These test-only corrections are committed; rerun focused, Race, and full package tests before marking verified. The accounting remains a conservative estimate, not an exact runtime heap measurement.
 
 ### 693. Audit resolver cache metadata and dictionary key retention
 
