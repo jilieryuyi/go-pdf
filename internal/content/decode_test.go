@@ -105,10 +105,30 @@ func TestDecodeASCII85PartialTuplesWithinExactBudget(t *testing.T) {
 }
 
 func TestDecodeASCII85RejectsNonWhitespaceControlBytes(t *testing.T) {
-	for _, input := range []string{"\x00!!!!~>", "\x01!!!!~>", "!!!!~>\x00", "!!!!~>\x01"} {
+	for _, input := range []string{"\x01!!!!~>", "!!!!~>\x01"} {
 		t.Run(fmt.Sprintf("% x", []byte(input)), func(t *testing.T) {
 			if _, err := Decode([]byte(input), []Filter{{Name: "ASCII85Decode"}}, 16); err == nil {
 				t.Fatalf("Decode accepted non-whitespace control byte in %q", input)
+			}
+		})
+	}
+}
+
+func TestDecodeASCII85AcceptsPDFNullWhitespace(t *testing.T) {
+	for _, input := range []string{
+		"\x00!!!!~>",
+		"!!\x00!!~>",
+		"!!!!\x00~>",
+		"!!!!~\x00>",
+		"!!!!~>\x00",
+	} {
+		t.Run(fmt.Sprintf("% x", []byte(input)), func(t *testing.T) {
+			got, err := Decode([]byte(input), []Filter{{Name: "ASCII85Decode"}}, 4)
+			if err != nil {
+				t.Fatalf("Decode rejected PDF NUL whitespace: %v", err)
+			}
+			if !bytes.Equal(got, []byte{0, 0, 0}) {
+				t.Fatalf("decoded = %v, want three zero bytes", got)
 			}
 		})
 	}
