@@ -1,10 +1,15 @@
+### 698. Verify concurrent Document.Close waits for cleanup completion
+
+- Exercise two concurrent Close callers while the first caller is blocked inside the owned source closer.
+- Verify the later caller does not return before the first cleanup finishes, the owned closer runs exactly once, parsed/source references remain detached, and resolver cache budget accounting is zero.
+- Status: deterministic blocking-closer regression added and committed to main; awaiting user test-log verification. The test covers concurrent Close serialization and post-cleanup invariants without changing production behavior.
+
 ### 697. Verify Document.Close drains active source reads
 
 - Exercise the lifecycle barrier with a ReaderAt implementation that blocks inside an admitted read.
 - Prove Close cannot detach the source while an active read is using it, then completes after that read exits.
 - Keep the existing queued-task regression: Close must not wait for operations that have not entered document access.
-- Status: deterministic blocking-ReaderAt regression added and committed; awaiting user test-log verification. The test exercises the actual Document.ReadAt read-lock critical section, confirms Close remains blocked while the source call is active, and verifies the source reference is dropped after the read drains.
-
+- Status: verified by the latest user-provided debug.log: the deterministic blocking-ReaderAt regression passed normally and under -race; the queued page-decode Close regression passed; gofmt -d document.go document_test.go was clean; go test ./... -count=1 -timeout=300s, the root package Race suite, and go vet ./... passed. The test blocks inside the admitted Document.ReadAt source call and proves Close waits until it drains, then clears the source reference.
 ### 696. Release document-owned parsed state on Close
 
 - Audit retained references in `Document` after the resolver cache and source closer are released.
