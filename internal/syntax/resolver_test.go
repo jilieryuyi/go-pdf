@@ -3283,21 +3283,14 @@ func TestObjectResolverPartialReaderAtErrorRetainsReadLeaseUntilRelease(t *testi
 
 func TestObjectResolverPartialReaderAtErrorKeepsSlotUntilLeaseRelease(t *testing.T) {
 	readErr := errors.New("partial source read failed")
-	var callbackMu sync.Mutex
 	reserveCalls, releaseCalls := 0, 0
 	resolver, err := NewObjectResolver(dataAndErrorReaderAt{data: []byte("partial!"), err: readErr}, 32, XRefTable{}, ResolverOptions{
 		InitialReadBytes:       32,
 		MaxConcurrentReadBytes: 32,
 		MaxConcurrentReads:     1,
 		ReserveReadBytes: func(int64) (func(), error) {
-			callbackMu.Lock()
 			reserveCalls++
-			callbackMu.Unlock()
-			return func() {
-				callbackMu.Lock()
-				releaseCalls++
-				callbackMu.Unlock()
-			}, nil
+			return func() { releaseCalls++ }, nil
 		},
 	})
 	if err != nil {
@@ -3309,59 +3302,39 @@ func TestObjectResolverPartialReaderAtErrorKeepsSlotUntilLeaseRelease(t *testing
 		t.Fatalf("first partial ReaderAt error = %v, want %v", firstErr, readErr)
 	}
 
-	type readResult struct {
-		err     error
-		release func()
+	// Probe the occupied slot without scheduling a goroutine or relying on a
+	// timing window: a non-waiting read must fail before reserving parent bytes.
+	_, n, blockedErr, releaseBlocked := resolver.readAtWindowContext(context.Background(), 32, 0, false)
+	if blockedErr == nil || !strings.Contains(blockedErr.Error(), "cannot acquire a concurrent read slot") {
+		releaseBlocked()
+		t.Fatalf("read with retained partial-read lease = (%d, %v), want concurrent-slot rejection", n, blockedErr)
 	}
-	started := make(chan struct{})
-	done := make(chan readResult, 1)
-	go func() {
-		close(started)
-		_, _, readErr, release := resolver.readAtWindowContext(context.Background(), 32, 0, true)
-		done <- readResult{err: readErr, release: release}
-	}()
-	<-started
-
-	select {
-	case got := <-done:
-		if got.release != nil {
-			got.release()
-		}
-		t.Fatalf("second read completed while first lease retained: %v", got.err)
-	case <-time.After(20 * time.Millisecond):
-	}
-
-	callbackMu.Lock()
-	gotReserveCalls := reserveCalls
-	gotReleaseCalls := releaseCalls
-	callbackMu.Unlock()
-	if gotReserveCalls != 1 || gotReleaseCalls != 0 {
-		t.Fatalf("external reservations while first lease retained = %d/%d, want 1/0", gotReserveCalls, gotReleaseCalls)
-	}
-
-	releaseFirst()
-	select {
-	case got := <-done:
-		if !errors.Is(got.err, readErr) {
-			t.Fatalf("second partial ReaderAt error = %v, want %v", got.err, readErr)
-		}
-		if got.release == nil {
-			t.Fatal("second partial read returned a nil release callback")
-		}
-		got.release()
-	case <-time.After(5 * time.Second):
-		t.Fatal("second read did not proceed after first lease release")
-	}
-
-	callbackMu.Lock()
-	gotReserveCalls = reserveCalls
-	gotReleaseCalls = releaseCalls
-	callbackMu.Unlock()
-	if gotReserveCalls != 2 || gotReleaseCalls != 2 {
-		t.Fatalf("external reservations after both leases released = %d/%d, want 2/2", gotReserveCalls, gotReleaseCalls)
+	releaseBlocked()
+	if reserveCalls != 1 || releaseCalls != 0 {
+		t.Fatalf("external reservations while first lease retained = %d/%d, want 1/0", reserveCalls, releaseCalls)
 	}
 	resolver.readBudget.mu.Lock()
 	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 32 || len(resolver.readSlots) != 1 {
+		t.Fatalf("local reservations while first lease retained = (%d bytes, %d slots), want (32, 1)", used, len(resolver.readSlots))
+	}
+
+	releaseFirst()
+	_, _, secondErr, releaseSecond := resolver.readAtWindowContext(context.Background(), 32, 0, true)
+	if !errors.Is(secondErr, readErr) {
+		t.Fatalf("second partial ReaderAt error = %v, want %v", secondErr, readErr)
+	}
+	if releaseSecond == nil {
+		t.Fatal("second partial read returned a nil release callback")
+	}
+	releaseSecond()
+
+	if reserveCalls != 2 || releaseCalls != 2 {
+		t.Fatalf("external reservations after both leases released = %d/%d, want 2/2", reserveCalls, releaseCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	used = resolver.readBudget.used
 	resolver.readBudget.mu.Unlock()
 	if used != 0 || len(resolver.readSlots) != 0 {
 		t.Fatalf("local reservations after both leases released = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
