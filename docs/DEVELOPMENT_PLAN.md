@@ -43371,4 +43371,4 @@ and accepted values on LZW streams.
 - Add deterministic raw-PDF cases for a corrupted zlib checksum, truncated Flate data, and bytes trailing the completed Flate stream.
 - Retain the same exact /Length construction and invoke ParseIndirectObject before object-stream decoding so the tests cover the complete stream boundary.
 - Keep encoded fuzz inputs capped at 64 KiB and decoded output capped at 64 KiB.
-- Status: deterministic seeds and mutation modes committed directly to main; runtime verification pending the next user-provided root debug.log.
+- Status: the user-provided root debug.log confirms `go vet ./...`, gofmt, and the 30-second raw-PDF Flate fuzz run passed (8,941,773 executions; 490 new interesting inputs; corpus total 507). The deterministic seed run exposed a test assertion mismatch: the implementation correctly wraps `ErrResourceLimit` with the message `decoded object stream exceeds 65536-byte budget`, while the test expected the symbolic code text `resource_limit`. The expected message was corrected; rerunning deterministic seeds is pending.
