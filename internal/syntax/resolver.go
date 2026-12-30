@@ -59,9 +59,10 @@ type cachedObject struct {
 }
 
 type resolveCall struct {
-	done   chan struct{}
-	object IndirectObject
-	err    error
+	done             chan struct{}
+	object           IndirectObject
+	err              error
+	producerCanceled bool
 }
 
 type decodedObjectStreamCall struct {
@@ -221,6 +222,12 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 			if err := ctx.Err(); err != nil {
 				return IndirectObject{}, err
 			}
+			if call.producerCanceled {
+				// A producer's canceled context must not poison a waiter whose
+				// own context is still active. The canceled producer publishes no
+				// cache entry, so retry resolution under the waiter's context.
+				return r.resolveContext(ctx, ref, true)
+			}
 			return call.object, call.err
 		}
 	}
@@ -295,6 +302,7 @@ func (r *ObjectResolver) resolveContext(ctx context.Context, ref Reference, admi
 	if err := ctx.Err(); err != nil {
 		object = IndirectObject{}
 		resolveErr = err
+		call.producerCanceled = true
 	}
 	if resolveErr == nil && cacheReserveErr == nil {
 		if element, ok := r.cache[ref]; ok {
