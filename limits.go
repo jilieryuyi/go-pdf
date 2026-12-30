@@ -56,6 +56,8 @@ type Budget struct {
 	limits       Limits
 	mu           sync.Mutex
 	used         map[string]int64
+	reserved     map[string]int64
+	leased       map[string]int64
 	taskMu       sync.Mutex
 	activeTasks  int
 	taskWaiters  int
@@ -68,6 +70,8 @@ func NewBudget(limits Limits) *Budget {
 	return &Budget{
 		limits:      normalized,
 		used:        make(map[string]int64),
+		reserved:    make(map[string]int64),
+		leased:      make(map[string]int64),
 	}
 }
 
@@ -238,41 +242,82 @@ func (b *Budget) limit(kind string) int64 {
 // Cumulative counters (for example objects) should not be released; use ReserveLease
 // for operation-scoped resources such as read, decoded, cached, and temporary bytes.
 func (b *Budget) Reserve(kind string, n int64) error {
-	if n < 0 { return wrapError(ErrInvalidInput, "budget", "reserve", fmt.Errorf("negative reservation")) }
+	return b.reserve(kind, n, false)
+}
+
+func (b *Budget) reserve(kind string, n int64, lease bool) error {
+	if n < 0 {
+		return wrapError(ErrInvalidInput, "budget", "reserve", fmt.Errorf("negative reservation"))
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	limit := b.limit(kind)
-	if limit == 0 { return wrapError(ErrInvalidInput, "budget", "reserve", fmt.Errorf("unknown resource %q", kind)) }
+	if limit == 0 {
+		return wrapError(ErrInvalidInput, "budget", "reserve", fmt.Errorf("unknown resource %q", kind))
+	}
 	if n > limit-b.used[kind] {
-		return &Error{Code: ErrResourceLimit, Stage: "budget", Op: "reserve", Offset: -1, Object: -1, Page: -1, Err: fmt.Errorf("%s budget exceeded: requested %d, used %d, limit %d", kind, n, b.used[kind], limit)}
+		return &Error{
+			Code: ErrResourceLimit, Stage: "budget", Op: "reserve",
+			Offset: -1, Object: -1, Page: -1,
+			Err: fmt.Errorf("%s budget exceeded: requested %d, used %d, limit %d", kind, n, b.used[kind], limit),
+		}
 	}
 	b.used[kind] += n
+	if lease {
+		b.leased[kind] += n
+	} else {
+		b.reserved[kind] += n
+	}
 	return nil
 }
 
-
- 
 // ReserveLease reserves n units of a resource and returns an idempotent
 // release function. It is intended for resources whose lifetime is scoped to
 // an operation, such as temporary buffers or retained cache entries.
-// Cumulative counters should continue to use Reserve without a lease.
+// Its release function owns this reservation; Release only releases units
+// acquired through Reserve. Cumulative counters should use Reserve without a lease.
 func (b *Budget) ReserveLease(kind string, n int64) (func(), error) {
-	if err := b.Reserve(kind, n); err != nil {
+	if err := b.reserve(kind, n, true); err != nil {
 		return nil, err
 	}
 	var once sync.Once
 	return func() {
 		once.Do(func() {
-			b.Release(kind, n)
+			b.releaseLease(kind, n)
 		})
 	}, nil
 }
 
-func (b *Budget) Release(kind string, n int64) {
-	if n <= 0 { return }
+func (b *Budget) releaseLease(kind string, n int64) {
+	if n <= 0 {
+		return
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if n >= b.used[kind] { b.used[kind] = 0 } else { b.used[kind] -= n }
+	if n >= b.leased[kind] {
+		b.used[kind] -= b.leased[kind]
+		b.leased[kind] = 0
+	} else {
+		b.used[kind] -= n
+		b.leased[kind] -= n
+	}
+}
+
+// Release releases units reserved through Reserve. Lease reservations must
+// be released through the callback returned by ReserveLease.
+func (b *Budget) Release(kind string, n int64) {
+	if n <= 0 {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if n >= b.reserved[kind] {
+		b.used[kind] -= b.reserved[kind]
+		b.reserved[kind] = 0
+	} else {
+		b.used[kind] -= n
+		b.reserved[kind] -= n
+	}
 }
 
 func (b *Budget) Used(kind string) int64 {
