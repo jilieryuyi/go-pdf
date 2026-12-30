@@ -6,31 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a73e2b1..a66a4f0  main       -> origin/main
-Updating a73e2b1..a66a4f0
+   37344e6..34ad566  main       -> origin/main
+Updating 37344e6..34ad566
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 2 +-
- internal/syntax/xref_file_test.go | 5 +++--
- 2 files changed, 4 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ParseHybridXRef\|ParseXRefAt\|ParseXRefChain' -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s [no tests to run]
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ParseHybridXRef|ParseXRefAt|ParseXRefChain' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.466s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'ParseHybridXRef|ParseXRefAt|ParseXRefChain' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.378s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.498s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.501s
 
 ===== exit 0 =====
 
@@ -38,6 +28,6 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.498s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file.go internal/syntax/xref_file_test.go internal/syntax/xref_hybrid_revision_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
