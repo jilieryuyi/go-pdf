@@ -1191,6 +1191,85 @@ func TestDecodedObjectStreamBudgetRetainedUntilFinalConsumerRelease(t *testing.T
 	}
 }
 
+func TestDecodedObjectStreamDistinctLeasesReleaseConcurrently(t *testing.T) {
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(size int64) (func(), error) {
+			if size != 64 {
+				return nil, fmt.Errorf("decoded reservation size = %d, want 64", size)
+			}
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := resolver.Close(); err != nil {
+			t.Errorf("close object resolver: %v", err)
+		}
+	}()
+
+	key := Reference{ObjectNumber: 10}
+	stream := Stream{Data: []byte("5 0 42")}
+	_, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("first decoded-object-stream lease: %v", err)
+	}
+	_, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("second decoded-object-stream lease: %v", err)
+	}
+
+	start := make(chan struct{})
+	var wait sync.WaitGroup
+	wait.Add(2)
+	go func() {
+		defer wait.Done()
+		<-start
+		releaseFirst()
+	}()
+	go func() {
+		defer wait.Done()
+		<-start
+		releaseSecond()
+	}()
+	close(start)
+	wait.Wait()
+
+	callbackMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	callbackMu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("external decoded reservation callbacks = (%d reserve, %d release), want (1, 1)", gotReserveCalls, gotReleaseCalls)
+	}
+
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	remainingBudget := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingBudget != 0 {
+		t.Fatalf("decoded budget after concurrent distinct-lease release = %d, want 0", remainingBudget)
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after concurrent distinct-lease release = %d, want 0", remainingCalls)
+	}
+}
+
 func TestDecodedObjectStreamReservationCallbacksCanReenter(t *testing.T) {
 	var resolver *ObjectResolver
 	var err error

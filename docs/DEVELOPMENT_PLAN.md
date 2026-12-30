@@ -1,9 +1,16 @@
+### 668. Release distinct shared Object Stream leases concurrently
+
+- Acquire two independent leases for one shared decoded Object Stream, then release both leases concurrently from separate goroutines.
+- Verify the parent reservation and release callbacks each run exactly once regardless of which consumer wins the final-reference race.
+- Require the aggregate decoded-byte budget and in-flight decode map entry to be empty after both release calls return.
+- Status: concurrent distinct-lease release regression added to `internal/syntax/object_stream_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 667. Retain shared decoded Object Stream budget until the final consumer releases
 
 - Acquire two leases for the same in-flight decoded Object Stream and verify they share one payload and one external reservation.
 - Release the first lease while the second remains active; require the decoded-byte budget, shared call record, and external reservation to remain retained.
 - Release the final lease and require the local budget, in-flight record, and external reservation to be returned exactly once.
-- Status: final-consumer lease lifetime regression added to `internal/syntax/object_stream_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by the user-provided root `debug.log`: the focused final-consumer lease test passed (0.056s), its Race run passed (7.529s), the uncached syntax package passed (1.216s), the full repository `go test ./... -timeout=300s` passed, `go vet ./...` passed, and formatting checks exited 0.
 
 ### 666. Cancel a competing Object Stream decode blocked by the aggregate budget
 
