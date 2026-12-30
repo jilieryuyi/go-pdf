@@ -428,6 +428,38 @@ func TestReadObjectStreamBoundedRejectsBudgetOverflow(t *testing.T) {
 	}
 }
 
+type readRequestRecordingReader struct {
+	data       []byte
+	bytesRead  int
+	maxRequest int
+}
+
+func (r *readRequestRecordingReader) Read(p []byte) (int, error) {
+	if len(p) > r.maxRequest {
+		r.maxRequest = len(p)
+	}
+	if r.bytesRead == len(r.data) {
+		return 0, io.EOF
+	}
+	n := copy(p, r.data[r.bytesRead:])
+	r.bytesRead += n
+	return n, nil
+}
+
+func TestReadObjectStreamBoundedReadsOnlyOneBytePastBudget(t *testing.T) {
+	reader := &readRequestRecordingReader{data: bytes.Repeat([]byte("x"), 1<<20)}
+	_, err := readObjectStreamBounded(reader, 3)
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("bounded read error = %v, want ErrResourceLimit", err)
+	}
+	if reader.maxRequest != 4 {
+		t.Fatalf("maximum read request = %d, want budget plus one byte (4)", reader.maxRequest)
+	}
+	if reader.bytesRead != 4 {
+		t.Fatalf("bytes consumed = %d, want exactly 4 before rejecting overflow", reader.bytesRead)
+	}
+}
+
 func TestReadObjectStreamBoundedAllowsEmptyPayload(t *testing.T) {
 	got, err := readObjectStreamBounded(strings.NewReader(""), 0)
 	if err != nil {

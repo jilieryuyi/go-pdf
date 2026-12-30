@@ -336,7 +336,15 @@ func readObjectStreamBoundedContext(ctx context.Context, reader io.Reader, maxBy
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		n, readErr := reader.Read(chunk[:])
+		readBuffer := chunk[:]
+		remaining := maxBytes - int64(len(decoded))
+		if remaining < int64(len(readBuffer)) {
+			// Read at most one byte beyond the remaining allowance. This
+			// detects overflow without asking decompressors to materialize a
+			// full chunk of output that the caller cannot retain.
+			readBuffer = readBuffer[:int(remaining)+1]
+		}
+		n, readErr := reader.Read(readBuffer)
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}

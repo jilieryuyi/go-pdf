@@ -1,3 +1,11 @@
+### 656. Stop bounded decompression at the first byte beyond budget
+
+- Limit each bounded-reader call to the remaining decoded allowance plus one detection byte, instead of always offering a 32 KiB read buffer.
+- This prevents FlateDecode and other readers from being asked to materialize a full chunk beyond a small exact XRef or Object Stream budget.
+- Add a recording-reader regression asserting that a three-byte budget consumes exactly four bytes and rejects immediately.
+- Preserve geometric output allocation, context checks, and the existing ErrResourceLimit behavior.
+- Status: implementation and regression committed directly to main; focused, Race, full syntax, gofmt, and vet verification pending fresh debug*.log evidence.
+
 ### 655. Make the post-decode cancellation regression honor the Context contract
 
 - The full syntax package run exposed that the post-decode cancellation fixture canceled on the fourth Err call, which is the decoder-entry check rather than the publication check (the shared budget performs two Err checks).
