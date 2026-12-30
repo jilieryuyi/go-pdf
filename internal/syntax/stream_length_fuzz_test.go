@@ -379,3 +379,66 @@ func TestObjectResolverExternalReadReleasePanicReleasesInternalBudget(t *testing
 		t.Fatalf("reservation calls=%d normal releases=%d, want 2 and 1", calls, released)
 	}
 }
+
+// TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent verifies that
+// concurrent callers cannot return the same resolver-owned read capacity twice.
+func TestObjectResolverReadLeaseConcurrentReleaseIsIdempotent(t *testing.T) {
+	var (
+		mu           sync.Mutex
+		releaseCalls int
+	)
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		InitialReadBytes:       1,
+		MaxObjectBytes:         1,
+		MaxConcurrentReadBytes: 1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, n, readErr, release := resolver.readAtWindowContext(context.Background(), 1, 0, true)
+	if readErr != nil || n != 1 {
+		t.Fatalf("initial read = n:%d err:%v, want one byte and no error", n, readErr)
+	}
+
+	const callers = 32
+	var wg sync.WaitGroup
+	wg.Add(callers)
+	for range callers {
+		go func() {
+			defer wg.Done()
+			release()
+		}()
+	}
+	wg.Wait()
+
+	mu.Lock()
+	gotReleaseCalls := releaseCalls
+	mu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("external reservation releases = %d, want exactly 1", gotReleaseCalls)
+	}
+
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("read budget after concurrent release = %d, want 0", used)
+	}
+	if got := len(resolver.readSlots); got != 0 {
+		t.Fatalf("read slots after concurrent release = %d, want 0", got)
+	}
+
+	_, n, readErr, releaseNext := resolver.readAtWindowContext(context.Background(), 1, 0, true)
+	releaseNext()
+	if readErr != nil || n != 1 {
+		t.Fatalf("read after concurrent release = n:%d err:%v, want one byte and no error", n, readErr)
+	}
+}
