@@ -59,6 +59,7 @@ type Budget struct {
 	taskMu       sync.Mutex
 	activeTasks  int
 	taskWaiters  int
+	taskQueueHead int
 	taskQueue    []*taskWaiter
 }
 
@@ -123,6 +124,9 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 				}
 			}
 			waiter = &taskWaiter{ready: make(chan struct{})}
+			if b.taskQueueHead > 0 && len(b.taskQueue) == cap(b.taskQueue) {
+				b.compactTaskQueueLocked()
+			}
 			b.taskQueue = append(b.taskQueue, waiter)
 			b.taskWaiters++
 		}
@@ -159,31 +163,48 @@ func taskReleaseFunc(release func()) func() {
 
 // removeTaskWaiterLocked removes a waiter that has not yet received a slot.
 func (b *Budget) removeTaskWaiterLocked(target *taskWaiter) {
-	for i, waiter := range b.taskQueue {
-		if waiter != target {
+	for i := b.taskQueueHead; i < len(b.taskQueue); i++ {
+		if b.taskQueue[i] != target {
 			continue
 		}
 		copy(b.taskQueue[i:], b.taskQueue[i+1:])
 		b.taskQueue[len(b.taskQueue)-1] = nil
 		b.taskQueue = b.taskQueue[:len(b.taskQueue)-1]
 		b.taskWaiters--
-		if len(b.taskQueue) == 0 {
+		if b.taskWaiters == 0 {
 			b.taskQueue = nil
+			b.taskQueueHead = 0
+		} else if b.taskQueueHead >= 64 && b.taskQueueHead*2 >= len(b.taskQueue) {
+			b.compactTaskQueueLocked()
 		}
 		return
 	}
 }
 
+func (b *Budget) compactTaskQueueLocked() {
+	if b.taskQueueHead == 0 {
+		return
+	}
+	remaining := copy(b.taskQueue, b.taskQueue[b.taskQueueHead:])
+	for i := remaining; i < len(b.taskQueue); i++ {
+		b.taskQueue[i] = nil
+	}
+	b.taskQueue = b.taskQueue[:remaining]
+	b.taskQueueHead = 0
+}
+
 func (b *Budget) releaseTask() {
 	b.taskMu.Lock()
-	if len(b.taskQueue) != 0 {
-		waiter := b.taskQueue[0]
-		copy(b.taskQueue, b.taskQueue[1:])
-		b.taskQueue[len(b.taskQueue)-1] = nil
-		b.taskQueue = b.taskQueue[:len(b.taskQueue)-1]
+	if b.taskWaiters != 0 {
+		waiter := b.taskQueue[b.taskQueueHead]
+		b.taskQueue[b.taskQueueHead] = nil
+		b.taskQueueHead++
 		b.taskWaiters--
-		if len(b.taskQueue) == 0 {
+		if b.taskWaiters == 0 {
 			b.taskQueue = nil
+			b.taskQueueHead = 0
+		} else if b.taskQueueHead >= 64 && b.taskQueueHead*2 >= len(b.taskQueue) {
+			b.compactTaskQueueLocked()
 		}
 		waiter.granted = true
 		close(waiter.ready)
