@@ -1996,7 +1996,7 @@ func TestSourceReadBudgetCancelsFullQueueInFIFOOrderAndReleasesStorage(t *testin
 
 // BenchmarkSourceReadBudgetCancelQueueHead measures the cost of draining a
 // populated FIFO waiter queue by canceling waiters at different queue positions.
-func BenchmarkSourceReadBudgetCancelQueueHead(b *testing.B) {
+func BenchmarkSourceReadBudgetCancelQueuePosition(b *testing.B) {
 	for _, waiterCount := range []int{16, 256, maxSourceReadBudgetWaiters} {
 		for _, position := range []string{"head", "middle", "tail"} {
 			b.Run(fmt.Sprintf("waiters-%d/%s", waiterCount, position), func(b *testing.B) {
@@ -2014,25 +2014,27 @@ func BenchmarkSourceReadBudgetCancelQueueHead(b *testing.B) {
 						done   chan error
 					}
 					waiters := make([]queuedWaiter, waiterCount)
+					deadline := time.Now().Add(10 * time.Second)
 					for i := range waiters {
 						ctx, cancel := context.WithCancel(context.Background())
 						waiters[i] = queuedWaiter{cancel: cancel, done: make(chan error, 1)}
 						go func(done chan error, ctx context.Context) {
 							done <- budget.acquire(ctx, 1)
 						}(waiters[i].done, ctx)
-					}
-					deadline := time.Now().Add(10 * time.Second)
-					for {
-						budget.mu.Lock()
-						queued := len(budget.waiters)
-						budget.mu.Unlock()
-						if queued == waiterCount {
-							break
+						// Admit one waiter at a time so the benchmark's position labels
+						// match the actual FIFO order rather than goroutine scheduling.
+						for {
+							budget.mu.Lock()
+							queued := len(budget.waiters)
+							budget.mu.Unlock()
+							if queued == i+1 {
+								break
+							}
+							if time.Now().After(deadline) {
+								b.Fatalf("queued waiters = %d, want %d", queued, i+1)
+							}
+							time.Sleep(time.Millisecond)
 						}
-						if time.Now().After(deadline) {
-							b.Fatalf("queued waiters = %d, want %d", queued, waiterCount)
-						}
-						time.Sleep(time.Millisecond)
 					}
 
 					// Precompute the cancellation order outside the timed region.

@@ -8,7 +8,7 @@
 ### 779. Benchmark source-read FIFO cancellation at head, middle, and tail positions
 
 - Extend the cancellation-churn benchmark to measure repeated removal from the head, middle, and tail of full queues at 16, 256, and 1,024 waiters.
-- Precompute each cancellation order before timing so the measured interval covers queue cancellation/removal and waiter completion, not benchmark bookkeeping.
+- Admit waiters one at a time to make their FIFO order deterministic, and precompute each cancellation order before timing so the measured interval covers queue cancellation/removal and waiter completion, not benchmark bookkeeping.
 - Compare scan and compaction costs across positions before considering a queue representation change.
 - Status: benchmark committed to main; awaiting user benchmark and focused Race results.
 
