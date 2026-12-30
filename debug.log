@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9f1399c..2074f08  main       -> origin/main
-Updating 9f1399c..2074f08
+   0495d66..2a0916c  main       -> origin/main
+Updating 0495d66..2a0916c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 ++++++-
- internal/syntax/resolver_test.go | 53 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 61 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 ++++++-
+ internal/syntax/resolver_test.go | 56 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 65 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.721s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.981s
 
 ===== exit 0 =====
 
@@ -28,12 +28,28 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.721s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadReservationErrorReleasePanicReturnsLocalBudget$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.085s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadReservation(ErrorReleasePanicReturnsLocalBudget|ReleasesLeaseReturnedWithError)$' -race -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.622s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObjectWithSingleSlot$' -race -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.161s
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -5828,7 +5828,7 @@
+ 	var mu sync.Mutex
+ 	releaseCalls := 0
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+-		MaxDecodedObjectStreamBytes:          8,
++		MaxDecodedObjectStreamBytes:           8,
+ 		MaxConcurrentDecodedObjectStreamBytes: 8,
+ 		ReserveDecodedBytes: func(int64) (func(), error) {
+ 			return func() {
+
+===== exit 1 =====
