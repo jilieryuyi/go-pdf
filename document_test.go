@@ -320,7 +320,6 @@ func TestDocumentCloseClosesOwnedSourceAfterResolverReleasePanic(t *testing.T) {
 	}
 }
 
-
 type panickingCloser struct {
 	panicValue any
 	calls      int
@@ -418,9 +417,9 @@ func TestDocumentClosePropagatesOwnedCloserPanicAfterCleanup(t *testing.T) {
 }
 
 type reentrantReadCloser struct {
-	doc *Document
+	doc     *Document
 	readErr error
-	calls int
+	calls   int
 }
 
 func (c *reentrantReadCloser) Close() error {
@@ -451,7 +450,7 @@ func TestDocumentCloseAllowsOwnedCloserToCallDocumentMethods(t *testing.T) {
 type blockingPanickingCloser struct {
 	entered chan struct{}
 	release chan struct{}
-	calls int
+	calls   int
 }
 
 func (c *blockingPanickingCloser) Close() error {
