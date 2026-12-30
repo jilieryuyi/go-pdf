@@ -3567,8 +3567,6 @@ func TestObjectResolverReadLeaseReleaseCallbackCanReenterResolver(t *testing.T) 
 	}
 }
 
-
-
 func TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	readerStarted := make(chan struct{}, 1)
@@ -3665,7 +3663,6 @@ func TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter(t *testing.T) {
 		t.Fatalf("in-flight resolutions after waiter retry = %d, want 0", inflight)
 	}
 }
-
 
 func TestObjectResolverRepeatedProducerCancellationRetriesIteratively(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
@@ -3800,7 +3797,6 @@ func TestObjectResolverRepeatedProducerCancellationRetriesIteratively(t *testing
 		t.Fatalf("in-flight resolutions = %d, want 0", inflight)
 	}
 }
-
 
 func TestObjectResolverAdmittedWaiterRetriesAfterClose(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
@@ -7106,10 +7102,10 @@ func TestObjectResolverIndependentAdmittedWaitersAcrossClose(t *testing.T) {
 	}
 
 	type waiter struct {
-		ctx       *gatedErrContext
-		cancel    context.CancelFunc
-		done      chan error
-		release   func()
+		ctx     *gatedErrContext
+		cancel  context.CancelFunc
+		done    chan error
+		release func()
 	}
 	waiters := make([]waiter, 2)
 	for i := range waiters {
@@ -7212,10 +7208,9 @@ func TestObjectResolverIndependentAdmittedWaitersAcrossClose(t *testing.T) {
 	}
 }
 
-
 func TestDecodedObjectStreamIndependentWaitersAcrossClose(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          8,
+		MaxDecodedObjectStreamBytes:           8,
 		MaxConcurrentDecodedObjectStreamBytes: 8,
 	})
 	if err != nil {
