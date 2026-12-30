@@ -6,14 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   89e80ef5..91066cfb  main       -> origin/main
-Updating 89e80ef5..91066cfb
+   3af7dce1..f20de6f1  main       -> origin/main
+Updating 3af7dce1..f20de6f1
 Fast-forward
- docs/ARCHITECTURE.md                  |  12 ++++
- docs/DEVELOPMENT_PLAN.md              |   9 +++
- internal/syntax/object_stream_test.go |  84 +++++++++++++++++++++++++-
- internal/syntax/resolver.go           | 108 ++++++++++++++++++++++++++++++++--
- 4 files changed, 208 insertions(+), 5 deletions(-)
+ docs/ARCHITECTURE.md                  |  7 ++++---
+ docs/DEVELOPMENT_PLAN.md              |  2 +-
+ internal/syntax/object_stream_test.go |  4 ++--
+ internal/syntax/resolver.go           | 37 +++--------------------------------
+ 4 files changed, 10 insertions(+), 40 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,42 +22,22 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	14.961s
+ok  	github.com/jilieryuyi/go-pdf	3.266s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	11.610s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	11.626s
---- FAIL: TestObjectResolverConcurrentlyResolvesSharedObjectStreamMembers (0.00s)
-    object_stream_test.go:462: worker 0 resolving object 5: index object stream 10 header: decoded reservation size = 64, want 1048576
---- FAIL: TestObjectResolverCancelsWaiterForAggregateDecodedBudget (0.01s)
-    object_stream_test.go:653: first object resolution failed after releasing budget: index object stream 10 header: decoded reservation size = 32, want 64
---- FAIL: TestObjectResolverRejectsHeaderIndexAboveBudget (0.00s)
-    object_stream_test.go:1728: header index error = object-stream header index allocation 64 exceeds aggregate byte budget 63, want ErrResourceLimit
---- FAIL: TestObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload (0.00s)
-    xref_object_stream_revision_test.go:132: decoded-byte callbacks = (2 reserves, 2 releases), want (1, 1)
---- FAIL: TestObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream (0.00s)
-    xref_object_stream_revision_test.go:243: decoded-byte callbacks = (2 reserves, 2 releases), want (1, 1)
---- FAIL: TestObjectResolverCanceledCompressedMemberWaiterPreservesSharedProducer (0.00s)
-    xref_object_stream_revision_test.go:345: decoded-byte callbacks = (2 reserves, 2 releases), want (1, 1)
---- FAIL: TestObjectResolverCanceledCompressedMemberProducerRetriesForWaiter (0.00s)
-    xref_object_stream_revision_test.go:451: decoded-byte callbacks = (3 reserves, 3 releases), want (2, 2)
---- FAIL: TestObjectResolverRetriesSharedObjectStreamAfterTransientReservationFailure (0.00s)
-    xref_object_stream_revision_test.go:560: decoded-byte callbacks = (3 reserves, 2 releases), want (2, 1)
---- FAIL: TestObjectResolverSharedReleasePanicDoesNotBlockSiblingMember (0.00s)
-    xref_object_stream_revision_test.go:753: object 6 panic = close of closed channel, want shared decoded release panic
-    xref_object_stream_revision_test.go:772: member outcomes = (2 panics, 0 successes), want (1, 1)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.054s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	6.963s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver(BudgetsObjectStreamHeaderIndex|RejectsHeaderIndexAboveBudget|SharesObjectStreamHeaderIndex)' -count=1 -race -timeout=120s =====
---- FAIL: TestObjectResolverRejectsHeaderIndexAboveBudget (0.00s)
-    object_stream_test.go:1728: header index error = object-stream header index allocation 64 exceeds aggregate byte budget 63, want ErrResourceLimit
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.574s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver(ConcurrentlyResolvesSharedObjectStreamMembers|CancelsWaiterForAggregateDecodedBudget|BudgetsObjectStreamHeaderIndex|RejectsHeaderIndexAboveBudget|ResolvesMultipleMembersAndReleasesSharedDecodedPayload|IsolatesCompressedMemberFailureWithinSharedObjectStream|CanceledCompressedMemberWaiterPreservesSharedProducer|CanceledCompressedMemberProducerRetriesForWaiter|RetriesSharedObjectStreamAfterTransientReservationFailure|SharedReleasePanicDoesNotBlockSiblingMember)' -count=1 -race -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.609s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.686s
+
+===== exit 0 =====
