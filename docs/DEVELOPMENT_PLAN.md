@@ -1,9 +1,16 @@
+### 580. Verify cancellation during external cache reservation
+
+- Pause ResolveContext inside the external ReserveCachedBytes callback, cancel its context, and then allow the callback to return its release lease.
+- Verify the resolve returns context.Canceled, does not publish the object into the cache, and releases the newly acquired external reservation exactly once.
+- Retry the same reference without cancellation and verify it resolves and caches successfully, proving cancellation did not strand the in-flight registry or cache capacity.
+- Status: deterministic regression committed directly to main; runtime verification is pending user-provided debug.log results.
+
 ### 579. Verify Close racing with cache reservation publication
 
 - Pause an in-flight Resolve inside the external cached-byte reservation callback, then call Close before allowing the callback to return.
 - Verify Close does not block on the external callback, the already-admitted Resolve can finish without publishing into the closed cache, and its external reservation is released exactly once.
 - Assert cache object/byte accounting remains zero and all later Resolve calls return ErrObjectResolverClosed.
-- Status: deterministic regression committed directly to main; runtime verification is pending user-provided debug.log results.
+- Status: verified by the subsequent user-provided root `debug.log`: `go vet ./...`, `go vet ./internal/syntax`, and `TestObjectResolverCloseDuringCacheReservationDoesNotRetainObject` with `-race` passed (7.589s).
 
 ### 578. Verify concurrent idempotent source-read lease release
 
