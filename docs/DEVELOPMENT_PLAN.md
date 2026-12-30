@@ -43876,3 +43876,11 @@ and accepted values on LZW streams.
 - Exclude the complete EOD marker, including PDF whitespace between `~` and `>`, from the output-capacity estimate.
 - Add a regression proving a valid whitespace-separated EOD marker decodes when the reservation callback permits exactly the three output bytes.
 - Status: implementation and regression committed directly to main in commits 023010b9c085be9bdc04a298f0befa0623b82546 and e72610e14a5711933434e07f91080efbc0896496; focused reservation regression, complete ASCII85 tests, Race tests, and the full `internal/content` package passed in user-provided `debug.log`. Formatting verification remains unconfirmed because the logged `gofmt -d` command had no file arguments.false
+
+### 634. Align ASCIIHex output reservations and allocations with PDF whitespace-aware decoding
+
+- Estimate output capacity from non-whitespace hexadecimal nibbles before the `>` EOD marker, rather than raw encoded input length.
+- Account exactly for paired nibbles and an odd final nibble; cap over-budget estimates at the first byte beyond the configured output limit.
+- Use the same exact capacity for the decoder's backing allocation so whitespace-heavy input does not bypass decoded-buffer accounting.
+- Add a regression proving whitespace-heavy valid input succeeds when the reservation callback permits exactly the one decoded byte, including PDF NUL, LF, and Tab whitespace; assert the returned slice has exact capacity.
+- Status: implementation and regression tests committed directly to main; user-run focused tests, Race tests, and formatting verification pending.
