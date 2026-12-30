@@ -6,12 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b5e65df..ecb0918  main       -> origin/main
-Updating b5e65df..ecb0918
+   73f6a30..9ce7653  main       -> origin/main
+Updating 73f6a30..9ce7653
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- internal/syntax/resolver_test.go | 17 +++++++++++++----
- 2 files changed, 14 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -23,17 +22,17 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.317s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverNestedStreamLengthReaderAtPanicReleasesOuterReadLease$' -race -count=1 -timeout=90s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.596s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.425s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.053s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError$' -race -count=1 -timeout=90s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.070s
 
 ===== exit 0 =====
