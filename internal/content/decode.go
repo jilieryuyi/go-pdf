@@ -304,9 +304,11 @@ func decodeRunLengthWithBudget(data []byte, limit int64, reserve func(int64) (fu
 }
 
 func decodeASCIIHex(data []byte, limit int64) ([]byte, error) {
-	capacity := len(data) / 2
-	if int64(capacity) > limit { capacity = int(limit) }
-	out := make([]byte, 0, capacity)
+	capacity := asciiHexOutputCapacity(data)
+	if capacity > limit {
+		capacity = limit
+	}
+	out := make([]byte, 0, int(capacity))
 	high := -1
 	terminator := -1
 	for index, b := range data {
