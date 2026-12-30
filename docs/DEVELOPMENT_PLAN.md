@@ -43834,4 +43834,4 @@ and accepted values on LZW streams.
 - Close the resolver, cancel only one waiter, and verify it returns its own context error without retrying.
 - Verify the still-active admitted waiter waits for all old-call leases to drain, retries under its own context after Close, and obtains the decoded payload.
 - Assert the decoded budget and in-flight decoded-stream map are fully released after completion.
-- Status: user-provided debug.log confirms the focused regression passed (4.401s), focused Race passed (7.990s), decoded-stream cancellation/Close regression group passed (0.253s), and the full syntax package passed (0.462s). `go vet ./...` passed. `gofmt -d` exposed whitespace/alignment differences in this test file; normalized directly on main in `d41e822`, with a clean-format recheck pending.
+- Status: verified by user-provided root `debug.log`: `gofmt -d internal/syntax/resolver_test.go` produced no diff, `go vet ./...` passed, and the focused regression passed (3.703s). Earlier focused Race, regression-group, and package tests also passed; they were not rerun in this log.
