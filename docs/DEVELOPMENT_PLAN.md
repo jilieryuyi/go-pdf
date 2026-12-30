@@ -1,9 +1,16 @@
+### 621. Release a source-read parent lease returned alongside a reservation error
+
+- Exercise the defensive `ReserveReadBytes` callback case where a non-nil release function is returned together with an error.
+- Verify the external release runs exactly once, no `ReaderAt` call or read buffer allocation proceeds, and resolver-owned byte/slot capacity returns to zero.
+- Verify the failed read returns the original parent reservation error and a safe release closure.
+- Status: regression test `TestObjectResolverReadReservationReleasesLeaseReturnedWithError` committed directly to `main`; focused test, Race, syntax package, formatting, and vet verification are pending.
+
 ### 620. Release a decoded-object-stream parent lease returned alongside a reservation error
 
 - Handle the defensive callback case where `ReserveDecodedBytes` returns both a non-nil release function and an error.
 - Return the reservation error without publishing decoded bytes, release the external lease exactly once, and return resolver-owned decoded-byte capacity.
 - Verify the decoded in-flight entry is removed and no failed lease escapes to the caller.
-- Status: production fix and regression test `TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError` committed directly to `main`; focused test, syntax package, race, formatting, and vet verification are pending.
+- Status: verified by the latest root `debug.log`: `TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError` is included in the passing `internal/syntax` package run (4.005s); `go vet ./...` passed and repository-wide `gofmt -d` was clean. The new test was exercised by the package run; a dedicated focused Race run remains pending.
 
 ### 619. Release a parent cache lease returned alongside a reservation error
 
