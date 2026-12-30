@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   10724775..dfee975d  main       -> origin/main
-Updating 10724775..dfee975d
+   fd2b477d..3cc751fa  main       -> origin/main
+Updating fd2b477d..3cc751fa
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
- internal/syntax/resolver_test.go | 35 +++++++++++++++++++++++++++++++++++
- 2 files changed, 43 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         | 10 ++++-
+ internal/syntax/resolver_test.go | 90 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 99 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,20 +22,164 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.928s
+panic: test timed out after 5m0s
+	running tests:
+		TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO (5m0s)
 
-===== exit 0 =====
+goroutine 319 [running]:
+testing.(*M).startAlarm.func1()
+	C:/Program Files/Go/src/testing/testing.go:2802 +0x354
+created by time.goFunc
+	C:/Program Files/Go/src/time/sleep.go:215 +0x2d
+
+goroutine 1 [chan receive, 4 minutes]:
+testing.(*T).Run(0x3e049e81a200, {0x7ff6636308db?, 0x7ff6633df48e?}, 0x7ff663641070)
+	C:/Program Files/Go/src/testing/testing.go:2109 +0x4c7
+testing.runTests.func1(0x3e049e81a200)
+	C:/Program Files/Go/src/testing/testing.go:2585 +0x3e
+testing.tRunner(0x3e049e81a200, 0x3e049e92dc58)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+testing.runTests({0x7ff663617337, 0x1c}, {0x7ff66362355b, 0x2c}, 0x3e049e8220c0, {0x7ff663888240, 0x1a7, 0x1a7}, {0xc2c57b4651baf9bc, 0x45d974a7b1, ...})
+	C:/Program Files/Go/src/testing/testing.go:2583 +0x4f0
+testing.(*M).Run(0x3e049e944140)
+	C:/Program Files/Go/src/testing/testing.go:2443 +0x6ac
+main.main()
+	_testmain.go:926 +0x9b
+
+goroutine 193 [select, 4 minutes]:
+github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0x3e049eb7e1c0, {0x7ff663648168, 0x7ff6638d3660}, 0x2)
+	D:/go-pdf/internal/syntax/resolver.go:556 +0x566
+github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO.func2()
+	D:/go-pdf/internal/syntax/resolver_test.go:1194 +0x33
+created by github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO in goroutine 191
+	D:/go-pdf/internal/syntax/resolver_test.go:1193 +0x192
+
+goroutine 191 [chan receive, 4 minutes]:
+github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO(0x3e049eb74c00)
+	D:/go-pdf/internal/syntax/resolver_test.go:1224 +0x465
+testing.tRunner(0x3e049eb74c00, 0x7ff663641070)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
+
+goroutine 192 [select, 4 minutes]:
+github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0x3e049eb7e1c0, {0x7ff663648168, 0x7ff6638d3660}, 0x9)
+	D:/go-pdf/internal/syntax/resolver.go:556 +0x566
+github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO.func1()
+	D:/go-pdf/internal/syntax/resolver_test.go:1188 +0x33
+created by github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO in goroutine 191
+	D:/go-pdf/internal/syntax/resolver_test.go:1187 +0x117
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	303.430s
+FAIL
+
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.163s
+panic: test timed out after 1m0s
+	running tests:
+		TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO (1m0s)
 
-===== exit 0 =====
+goroutine 35 [running]:
+testing.(*M).startAlarm.func1()
+	C:/Program Files/Go/src/testing/testing.go:2802 +0x354
+created by time.goFunc
+	C:/Program Files/Go/src/time/sleep.go:215 +0x2d
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0x3076ef56c000, {0x7ff6c86708db?, 0x7ff6c841f48e?}, 0x7ff6c8681070)
+	C:/Program Files/Go/src/testing/testing.go:2109 +0x4c7
+testing.runTests.func1(0x3076ef56c000)
+	C:/Program Files/Go/src/testing/testing.go:2585 +0x3e
+testing.tRunner(0x3076ef56c000, 0x3076ef3c1c58)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+testing.runTests({0x7ff6c8657337, 0x1c}, {0x7ff6c866355b, 0x2c}, 0x3076ef5140a8, {0x7ff6c88c8240, 0x1a7, 0x1a7}, {0xc2c57b5599cacfec, 0xdf84f04d9, ...})
+	C:/Program Files/Go/src/testing/testing.go:2583 +0x4f0
+testing.(*M).Run(0x3076ef510140)
+	C:/Program Files/Go/src/testing/testing.go:2443 +0x6ac
+main.main()
+	_testmain.go:926 +0x9b
+
+goroutine 20 [chan receive]:
+github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO(0x3076ef56c200)
+	D:/go-pdf/internal/syntax/resolver_test.go:1224 +0x465
+testing.tRunner(0x3076ef56c200, 0x7ff6c8681070)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0x4a9
+
+goroutine 21 [select]:
+github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0x3076ef512940, {0x7ff6c8688168, 0x7ff6c8913660}, 0x9)
+	D:/go-pdf/internal/syntax/resolver.go:556 +0x566
+github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO.func1()
+	D:/go-pdf/internal/syntax/resolver_test.go:1188 +0x33
+created by github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO in goroutine 20
+	D:/go-pdf/internal/syntax/resolver_test.go:1187 +0x117
+
+goroutine 34 [select]:
+github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0x3076ef512940, {0x7ff6c8688168, 0x7ff6c8913660}, 0x2)
+	D:/go-pdf/internal/syntax/resolver.go:556 +0x566
+github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO.func2()
+	D:/go-pdf/internal/syntax/resolver_test.go:1194 +0x33
+created by github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO in goroutine 20
+	D:/go-pdf/internal/syntax/resolver_test.go:1193 +0x192
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	60.060s
+FAIL
+
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudget' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.124s
+panic: test timed out after 1m0s
+	running tests:
+		TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO (1m0s)
 
-===== exit 0 =====
+goroutine 9 [running]:
+testing.(*M).startAlarm.func1()
+	C:/Program Files/Go/src/testing/testing.go:2802 +0x605
+created by time.goFunc
+	C:/Program Files/Go/src/time/sleep.go:215 +0x45
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0xc000002200, {0x14056ad15, 0x3a}, 0x14057b5a0)
+	C:/Program Files/Go/src/testing/testing.go:2109 +0xb56
+testing.runTests.func1(0xc000002200)
+	C:/Program Files/Go/src/testing/testing.go:2585 +0x85
+testing.tRunner(0xc000002200, 0xc000035ad0)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0x1cb
+testing.runTests({0x1405516a5, 0x1c}, {0x14055d908, 0x2c}, 0xc00000a0c0, {0x1404ba2a0, 0x1a7, 0x1a7}, {0xc2c57b6833ddb0ac, 0xdf84f86ed, ...})
+	C:/Program Files/Go/src/testing/testing.go:2583 +0x9f8
+testing.(*M).Run(0xc00012e140)
+	C:/Program Files/Go/src/testing/testing.go:2443 +0xf4c
+main.main()
+	_testmain.go:926 +0x165
+
+goroutine 7 [chan receive]:
+github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO(0xc000002400)
+	D:/go-pdf/internal/syntax/resolver_test.go:1224 +0x729
+testing.tRunner(0xc000002400, 0x14057b5a0)
+	C:/Program Files/Go/src/testing/testing.go:2036 +0x1cb
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:2101 +0xb2b
+
+goroutine 8 [select]:
+github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0xc000126980, {0x140583088, 0x140833c60}, 0x9)
+	D:/go-pdf/internal/syntax/resolver.go:556 +0xa9a
+github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO.func1()
+	D:/go-pdf/internal/syntax/resolver_test.go:1188 +0x47
+created by github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO in goroutine 7
+	D:/go-pdf/internal/syntax/resolver_test.go:1187 +0x273
+
+goroutine 18 [select]:
+github.com/jilieryuyi/go-pdf/internal/syntax.(*sourceReadBudget).acquire(0xc000126980, {0x140583088, 0x140833c60}, 0x2)
+	D:/go-pdf/internal/syntax/resolver.go:556 +0xa9a
+github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO.func2()
+	D:/go-pdf/internal/syntax/resolver_test.go:1194 +0x47
+created by github.com/jilieryuyi/go-pdf/internal/syntax.TestSourceReadBudgetBlockingAcquirePreservesHeadOfLineFIFO in goroutine 7
+	D:/go-pdf/internal/syntax/resolver_test.go:1193 +0x36b
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	66.502s
+FAIL
+
+===== exit 1 =====
