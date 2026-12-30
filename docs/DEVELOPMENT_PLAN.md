@@ -3,7 +3,7 @@
 - Admit two independent object resolves and hold both inside their external ReaderAt calls.
 - Have one ReaderAt callback close the resolver while the other read is still active.
 - Verify both admitted resolves finish, each external read lease releases exactly once, and no cache entries are published after closure.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: verified by the user-provided root `debug.log`: `TestObjectResolverConcurrentReaderAtCallsCloseResolver` passed with `-race` (7.659s). The test admitted two independent source reads, closed the resolver re-entrantly while both were active, and verified both resolves and lease releases completed without republishing cache entries.
 
 ### 597. Allow ReaderAt implementations to close the resolver reentrantly
 
