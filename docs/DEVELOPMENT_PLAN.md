@@ -43353,3 +43353,13 @@ and accepted values on LZW streams.
 - Add deterministic valid-member and rejection assertions alongside the mutation target.
 - Keep encoded input and decoded output bounded at 64 KiB and declared object count at 16.
 - Status: fuzz target and deterministic seed tests committed directly to main; runtime verification pending user-provided debug logs.
+
+
+### 574. Fuzz raw object-stream Filter and DecodeParms representations
+
+- Extend the raw-PDF object-stream filter target beyond scalar /Filter and dictionary /DecodeParms forms.
+- Cover one-entry and multi-entry /Filter arrays, one-entry /DecodeParms arrays containing null or predictor dictionaries, and malformed multi-entry parameter arrays.
+- Verify predictor value 1 is accepted, unsupported predictor values are rejected, and fractional decimal spellings that round to 1 are still rejected using the retained lexical integer token.
+- Verify /DecodeParms without /Filter is rejected before decompression.
+- Keep the encoded input and decoded output bounded at 64 KiB and retain deterministic assertions for each intended path.
+- Status: expanded deterministic seed coverage and mutation modes committed directly to main; runtime verification pending the next user-provided root debug.log.
