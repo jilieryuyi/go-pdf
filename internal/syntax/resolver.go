@@ -504,10 +504,13 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 
 func (b *sourceReadBudget) release(size int64) {
 	b.mu.Lock()
+	defer b.mu.Unlock()
+	if size <= 0 || size > b.used {
+		panic(fmt.Sprintf("%s release must be positive and no greater than reserved bytes: release=%d used=%d", b.label, size, b.used))
+	}
 	b.used -= size
 	close(b.changed)
 	b.changed = make(chan struct{})
-	b.mu.Unlock()
 }
 
 // releaseReadPreservingPanic returns a read lease during stack unwinding
