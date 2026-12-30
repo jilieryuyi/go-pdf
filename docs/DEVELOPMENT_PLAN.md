@@ -44677,4 +44677,13 @@ and accepted values on LZW streams.
 - Ensure a caller-supplied MaxCopiedBytes limit cannot be exceeded by allocator-rounded backing-array capacity when the resolver reports that the exact byte budget was respected.
 - Add a regression with deliberately over-capacity source slices and an exact aggregate budget covering Name, String, Stream data, and token metadata; assert detached output slices retain exactly their charged capacity.
 - Preserve nil slices, source isolation, token metadata, and the existing aggregate budget semantics.
-- Status: implementation and regression added; focused, Race, full-suite, and vet verification pending.
+- Status: verified by the user-provided root `debug.log` at log commit `0490dbacfbe1c7339e34a1c00d18c1bb5fa0504f`: the exact-capacity regression, related Race tests, `go test ./internal/syntax -count=1 -timeout=180s`, `go test ./... -timeout=300s`, and `go vet ./...` all exited 0.
+
+
+### 735. Make ReferenceResolver cancellation responsive during large stream copies
+
+- Check the caller context while traversing stream lexical-token metadata and while cloning token maps/slices, rather than only before and after the entire stream branch.
+- Copy large byte slices in bounded chunks with cancellation checks so cancellation does not wait for a single large allocation copy to finish.
+- Preserve exact-capacity copies, nil-slice behavior, byte-budget accounting, and source/cache isolation.
+- Add deterministic cancellation regressions for metadata counting, metadata cloning, and large byte-slice cloning.
+- Status: implementation and regression tests added; focused, Race, package, and vet verification pending.

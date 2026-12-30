@@ -150,31 +150,55 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		if err := state.reserveCopy(int64(len(value.Data)), r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy stream data: %w", err)
 		}
-		tokenBytes, err := streamTokenMetadataBytes(value)
+		tokenBytes, err := streamTokenMetadataBytesContext(ctx, value)
 		if err != nil {
 			return nil, fmt.Errorf("copy stream token metadata: %w", err)
 		}
 		if err := state.reserveCopy(tokenBytes, r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy stream token metadata: %w", err)
 		}
+		data, err := cloneByteSliceContext(ctx, value.Data)
+		if err != nil {
+			return nil, fmt.Errorf("copy stream data: %w", err)
+		}
+		integerTokens, err := cloneTokenMapContext(ctx, value.IntegerTokens)
+		if err != nil {
+			return nil, fmt.Errorf("copy stream integer tokens: %w", err)
+		}
+		arrayIntegerTokens, err := cloneTokenSliceMapContext(ctx, value.ArrayIntegerTokens)
+		if err != nil {
+			return nil, fmt.Errorf("copy stream array integer tokens: %w", err)
+		}
+		nestedIntegerTokens, err := cloneTokenMapContext(ctx, value.NestedIntegerTokens)
+		if err != nil {
+			return nil, fmt.Errorf("copy stream nested integer tokens: %w", err)
+		}
 		return Stream{
 			Dictionary:          dictionary.(Dictionary),
-			Data:                cloneByteSlice(value.Data),
+			Data:                data,
 			DataOffset:          value.DataOffset,
-			IntegerTokens:       cloneTokenMap(value.IntegerTokens),
-			ArrayIntegerTokens:  cloneTokenSliceMap(value.ArrayIntegerTokens),
-			NestedIntegerTokens: cloneTokenMap(value.NestedIntegerTokens),
+			IntegerTokens:       integerTokens,
+			ArrayIntegerTokens:  arrayIntegerTokens,
+			NestedIntegerTokens: nestedIntegerTokens,
 		}, nil
 	case Name:
 		if err := state.reserveCopy(int64(len(value)), r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy name bytes: %w", err)
 		}
-		return Name(cloneByteSlice(value)), nil
+		cloned, err := cloneByteSliceContext(ctx, value)
+		if err != nil {
+			return nil, fmt.Errorf("copy name bytes: %w", err)
+		}
+		return Name(cloned), nil
 	case String:
 		if err := state.reserveCopy(int64(len(value)), r.opts.MaxCopiedBytes); err != nil {
 			return nil, fmt.Errorf("copy string bytes: %w", err)
 		}
-		return String(cloneByteSlice(value)), nil
+		cloned, err := cloneByteSliceContext(ctx, value)
+		if err != nil {
+			return nil, fmt.Errorf("copy string bytes: %w", err)
+		}
+		return String(cloned), nil
 	case Null, Boolean, Number:
 		return value, nil
 	case nil:
@@ -192,54 +216,101 @@ func (state *referenceWalkState) reserveCopy(size, limit int64) error {
 	return nil
 }
 
-// cloneByteSlice detaches bytes without append's allocator size-class slack.
-// ReferenceResolver charges the exact copied length against MaxCopiedBytes;
-// retaining a larger rounded-up capacity would otherwise exceed that budget.
-func cloneByteSlice(source []byte) []byte {
+// cloneByteSliceContext detaches bytes with bounded cancellation latency.
+func cloneByteSliceContext(ctx context.Context, source []byte) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if source == nil {
-		return nil
+		return nil, nil
 	}
 	cloned := make([]byte, len(source))
-	copy(cloned, source)
-	return cloned
+	const chunkSize = 32 << 10
+	for offset := 0; offset < len(source); {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		end := offset + chunkSize
+		if end > len(source) {
+			end = len(source)
+		}
+		copy(cloned[offset:end], source[offset:end])
+		offset = end
+	}
+	return cloned, nil
 }
 
-// cloneToken detaches lexical token bytes from the source PDF buffer.
-func cloneToken(token Token) Token {
-	token.Raw = cloneByteSlice(token.Raw)
-	token.Bytes = cloneByteSlice(token.Bytes)
-	return token
+func cloneTokenContext(ctx context.Context, token Token) (Token, error) {
+	var err error
+	token.Raw, err = cloneByteSliceContext(ctx, token.Raw)
+	if err != nil {
+		return Token{}, err
+	}
+	token.Bytes, err = cloneByteSliceContext(ctx, token.Bytes)
+	if err != nil {
+		return Token{}, err
+	}
+	return token, nil
 }
 
-func cloneTokenMap(source map[string]Token) map[string]Token {
+func cloneTokenMapContext(ctx context.Context, source map[string]Token) (map[string]Token, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if source == nil {
-		return nil
+		return nil, nil
 	}
 	cloned := make(map[string]Token, len(source))
 	for key, token := range source {
-		cloned[key] = cloneToken(token)
-	}
-	return cloned
-}
-
-func cloneTokenSliceMap(source map[string][]Token) map[string][]Token {
-	if source == nil {
-		return nil
-	}
-	cloned := make(map[string][]Token, len(source))
-	for key, tokens := range source {
-		copied := make([]Token, len(tokens))
-		for i, token := range tokens {
-			copied[i] = cloneToken(token)
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		copied, err := cloneTokenContext(ctx, token)
+		if err != nil {
+			return nil, err
 		}
 		cloned[key] = copied
 	}
-	return cloned
+	return cloned, nil
 }
 
-func streamTokenMetadataBytes(stream Stream) (int64, error) {
+func cloneTokenSliceMapContext(ctx context.Context, source map[string][]Token) (map[string][]Token, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if source == nil {
+		return nil, nil
+	}
+	cloned := make(map[string][]Token, len(source))
+	for key, tokens := range source {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		copied := make([]Token, len(tokens))
+		for i, token := range tokens {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			copiedToken, err := cloneTokenContext(ctx, token)
+			if err != nil {
+				return nil, err
+			}
+			copied[i] = copiedToken
+		}
+		cloned[key] = copied
+	}
+	return cloned, nil
+}
+
+func streamTokenMetadataBytesContext(ctx context.Context, stream Stream) (int64, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
 	var total int64
 	add := func(token Token) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		for _, size := range []int{len(token.Raw), len(token.Bytes)} {
 			if int64(size) > math.MaxInt64-total {
 				return fmt.Errorf("token metadata byte count overflows int64")
@@ -254,6 +325,9 @@ func streamTokenMetadataBytes(stream Stream) (int64, error) {
 		}
 	}
 	for _, tokens := range stream.ArrayIntegerTokens {
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
 		for _, token := range tokens {
 			if err := add(token); err != nil {
 				return 0, err

@@ -311,6 +311,71 @@ func TestReferenceResolverCountsStreamTokenMetadataCopyBudget(t *testing.T) {
 	}
 }
 
+type cancelAfterErrChecksContext struct {
+	context.Context
+	cancelAfter int
+	checks       int
+}
+
+func (ctx *cancelAfterErrChecksContext) Err() error {
+	ctx.checks++
+	if ctx.checks > ctx.cancelAfter {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestReferenceResolverChecksCancellationDuringStreamMetadataTraversal(t *testing.T) {
+	tokens := make(map[string]Token, 128)
+	for i := 0; i < 128; i++ {
+		tokens[fmt.Sprintf("Length%d", i)] = Token{Raw: []byte("123"), Bytes: []byte("123")}
+	}
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 5,
+	}
+	_, err := streamTokenMetadataBytesContext(ctx, Stream{IntegerTokens: tokens})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("metadata traversal error = %v, want context.Canceled", err)
+	}
+	if ctx.checks <= ctx.cancelAfter {
+		t.Fatalf("context checks = %d, want cancellation to be observed during traversal", ctx.checks)
+	}
+}
+
+func TestReferenceResolverChecksCancellationDuringStreamMetadataCopy(t *testing.T) {
+	tokens := make(map[string]Token, 128)
+	for i := 0; i < 128; i++ {
+		tokens[fmt.Sprintf("Length%d", i)] = Token{Raw: []byte("123"), Bytes: []byte("123")}
+	}
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 5,
+	}
+	_, err := cloneTokenMapContext(ctx, tokens)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("metadata copy error = %v, want context.Canceled", err)
+	}
+	if ctx.checks <= ctx.cancelAfter {
+		t.Fatalf("context checks = %d, want cancellation to be observed during copy", ctx.checks)
+	}
+}
+
+func TestReferenceResolverChecksCancellationDuringLargeByteCopy(t *testing.T) {
+	source := make([]byte, 96<<10)
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 2,
+	}
+	_, err := cloneByteSliceContext(ctx, source)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("byte copy error = %v, want context.Canceled", err)
+	}
+	if ctx.checks <= ctx.cancelAfter {
+		t.Fatalf("context checks = %d, want cancellation to be observed during copy", ctx.checks)
+	}
+}
+
 func TestReferenceResolverCopyBudgetUsesExactBackingCapacities(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj null endobj")
 	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxCopiedBytes: 165})
