@@ -43913,10 +43913,10 @@ and accepted values on LZW streams.
 
 ### 639. Reject classic XRef entries outside their revision's /Size namespace
 
-- Validate every entry parsed from a revision against that revision's trailer /Size before merging it into the chain.
-- Reject classic-table object numbers at or above /Size, matching the existing namespace validation already applied to XRef streams and hybrid supplements.
-- Add a regression with an otherwise valid in-file object and classic xref entry whose object number exceeds /Size.
-- Status: implementation and regression committed directly to `main`; focused, Race, package, vet, and formatting verification pending the next user-provided root `debug*.log`.
+- Confirm the existing classic-table parser rejects object numbers at or above trailer /Size when reached through ParseXRefChain.
+- Keep a regression with an otherwise valid in-file object and classic xref entry whose object number exceeds /Size.
+- The first test run exposed that ParseXRefTable already performs this validation with a stable, more specific diagnostic; remove the redundant chain-level check and assert the established error.
+- Status: regression and cleanup committed directly to `main`; focused, Race, package, vet, and formatting verification pending fresh user-provided root `debug*.log`.
 
 ### 638. Preserve classic-table authority for supplemental XRef self-entry duplicates
 
