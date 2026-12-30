@@ -564,6 +564,9 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			return r.resolveStreamLengthContext(ctx, ref)
 		})
 		if parseErr == nil {
+			// ValueToken.Raw points into the source read window just like the
+			// stream metadata tokens. Detach it before releasing the read lease.
+			object.ValueToken = cloneToken(object.ValueToken)
 			if stream, ok := object.Value.(Stream); ok {
 				owned := make([]byte, len(stream.Data))
 				copy(owned, stream.Data)
@@ -821,6 +824,9 @@ func (r *ObjectResolver) CachedBytes() int64 {
 
 func estimateIndirectObjectSize(object IndirectObject) int64 {
 	size := int64(64)
+	size = addSaturated(size, int64(unsafe.Sizeof(Token{})))
+	size = addSaturated(size, int64(cap(object.ValueToken.Raw)))
+	size = addSaturated(size, int64(cap(object.ValueToken.Bytes)))
 	switch value := object.Value.(type) {
 	case Stream:
 		size = addSaturated(size, estimateDictionarySize(value.Dictionary))
