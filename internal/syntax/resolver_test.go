@@ -3648,7 +3648,6 @@ func TestObjectResolverRejectsCompressedEntryWithInvalidObjectStreamState(t *tes
 	}
 }
 
-
 func TestObjectResolverReadLeaseReleaseCallbackCanResolveAnotherObject(t *testing.T) {
 	data := []byte("1 0 obj 42 endobj\n2 0 obj 84 endobj")
 	offset1 := strings.Index(string(data), "1 0 obj")
@@ -3773,7 +3772,6 @@ func TestDecodedObjectStreamReleaseCallbackCanCloseResolver(t *testing.T) {
 	}
 }
 
-
 func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
 	var resolver *ObjectResolver
 	var reservationCalls int
@@ -3845,7 +3843,6 @@ func TestDecodedObjectStreamReleaseCallbackCanReacquireSameKey(t *testing.T) {
 		t.Fatalf("decoded budget after reentrant reacquire = %d, want 0", used)
 	}
 }
-
 
 func TestDecodedObjectStreamCloseDuringExternalReservationPreservesAdmittedLease(t *testing.T) {
 	reserveEntered := make(chan struct{})
@@ -3933,7 +3930,6 @@ func TestDecodedObjectStreamCloseDuringExternalReservationPreservesAdmittedLease
 	}
 }
 
-
 func TestDecodedObjectStreamReservationCallbackCanCloseResolver(t *testing.T) {
 	var resolver *ObjectResolver
 	var closeCalls int
@@ -4003,7 +3999,6 @@ func TestDecodedObjectStreamReservationCallbackCanCloseResolver(t *testing.T) {
 	}
 }
 
-
 func TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget(t *testing.T) {
 	reservationErr := errors.New("decoded reservation rejected after close")
 	var resolver *ObjectResolver
@@ -4057,7 +4052,6 @@ func TestDecodedObjectStreamReservationCallbackCloseErrorReleasesBudget(t *testi
 		t.Fatalf("decoded budget after failed external reservation = %d, want 0", used)
 	}
 }
-
 
 func TestDecodedObjectStreamConcurrentReleasePanicAfterReentrantCloseIsNotRetried(t *testing.T) {
 	var resolver *ObjectResolver
@@ -4161,7 +4155,6 @@ func TestDecodedObjectStreamConcurrentReleasePanicAfterReentrantCloseIsNotRetrie
 		t.Fatalf("external decoded release callback retried after concurrent panic = %d calls, want 1", releaseCalls)
 	}
 }
-
 
 func TestDecodedObjectStreamMultipleCanceledWaitersPreserveRemainingLeases(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
