@@ -6,35 +6,98 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3d54b89..63c1e7e  main       -> origin/main
-Updating 3d54b89..63c1e7e
+   961333d..7860c48  main       -> origin/main
+Updating 961333d..7860c48
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |  12 ++-
- internal/syntax/resolver_test.go | 153 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 164 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverIndependentAdmittedWaitersAcrossClose$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.174s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverIndependentAdmittedWaitersAcrossClose$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.076s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'CanceledProducer|RepeatedProducerCancellation|AdmittedWaiterRetriesAfterClose|AdmittedWaiterCancellationAfterClose|IndependentAdmittedWaitersAcrossClose' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.265s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.503s
+ internal/syntax/resolver_test.go | 158 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 169 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -3567,8 +3567,6 @@
+ 	}
+ }
+ 
+-
+-
+ func TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter(t *testing.T) {
+ 	data := []byte("7 0 obj null endobj")
+ 	readerStarted := make(chan struct{}, 1)
+@@ -3666,7 +3664,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectResolverRepeatedProducerCancellationRetriesIteratively(t *testing.T) {
+ 	data := []byte("7 0 obj null endobj")
+ 	firstReadStarted := make(chan struct{}, 1)
+@@ -3801,7 +3798,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectResolverAdmittedWaiterRetriesAfterClose(t *testing.T) {
+ 	data := []byte("7 0 obj null endobj")
+ 	firstReadStarted := make(chan struct{}, 1)
+@@ -7106,10 +7102,10 @@
+ 	}
+ 
+ 	type waiter struct {
+-		ctx       *gatedErrContext
+-		cancel    context.CancelFunc
+-		done      chan error
+-		release   func()
++		ctx     *gatedErrContext
++		cancel  context.CancelFunc
++		done    chan error
++		release func()
+ 	}
+ 	waiters := make([]waiter, 2)
+ 	for i := range waiters {
+@@ -7212,10 +7208,9 @@
+ 	}
+ }
+ 
+-
+ func TestDecodedObjectStreamIndependentWaitersAcrossClose(t *testing.T) {
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+-		MaxDecodedObjectStreamBytes:          8,
++		MaxDecodedObjectStreamBytes:           8,
+ 		MaxConcurrentDecodedObjectStreamBytes: 8,
+ 	})
+ 	if err != nil {
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamIndependentWaitersAcrossClose$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.401s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamIndependentWaitersAcrossClose$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.990s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'DecodedObjectStream.*(Close|Waiter|Producer)' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.253s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.462s
 
 ===== exit 0 =====
