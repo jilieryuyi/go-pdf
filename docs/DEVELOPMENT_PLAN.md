@@ -44943,3 +44943,11 @@ and accepted values on LZW streams.
 - Verify each cancellation transfers the single slot to the immediate FIFO successor, and the third waiter eventually owns it without bypass or duplicate accounting.
 - Assert active task and waiter queue state returns to zero after the third waiter releases.
 - Status: verified by the user-provided root `debug.log` pulled through `90b98eca`: dedicated focused and `-race` tests passed; the full `go test ./... -count=1 -timeout=60s` run and `go vet ./...` also passed.
+
+
+### 771. Refill a full task waiter queue after middle cancellation
+
+- Fill the bounded task waiter queue to its hard limit, cancel a middle waiter, and wait for its removal before enqueuing a replacement.
+- Refill the queue to the exact limit and drain it, verifying every surviving waiter retains FIFO order and the replacement is admitted last.
+- Assert waiter counts, logical queue length, backing capacity, and active task accounting all return to zero.
+- Status: regression committed; awaiting focused and Race test logs.
