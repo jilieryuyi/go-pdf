@@ -1,10 +1,18 @@
+### 786. Grant the next FIFO waiter when head cancellation exposes partial capacity
+
+- Hold a partial source-read reservation and queue a larger head request ahead of a smaller follower.
+- Release capacity sufficient for the follower but insufficient for the head; verify FIFO prevents bypass.
+- Cancel the head and verify cancellation immediately re-runs waiter grants so the follower acquires from already-free capacity without another release.
+- Assert exact accounting, empty queue state, and release of queue backing storage.
+- Status: regression added to `internal/syntax/resolver_test.go`; focused and Race validation are pending the user's next root `debug*.log`.
+
 ### 785. Preserve FIFO grants across partial releases and middle-waiter cancellation
 
 - Hold a full source-read byte budget and queue mixed-size head, middle, and tail requests in deterministic FIFO order.
 - Release insufficient capacity and prove that smaller followers cannot bypass the head-of-line request.
 - Cancel the middle waiter, verify the surviving waiter identities remain ordered and accounting is unchanged, then release the final byte needed to grant the head.
 - Verify the tail remains queued until the head releases, then drain all original and granted reservations and assert the queue backing storage is released.
-- Status: regression added to `internal/syntax/resolver_test.go`; focused and Race validation are pending the user's next root `debug*.log`.
+- Status: verified by the user's root `debug.log` at log commit `d14748de7701520875e40214f60af9da93925b3f`: focused test passed (3.270s), its Race run passed (7.385s), and `go vet` exited 0.
 
 ### 784. Verify source-read release racing with queued cancellation preserves accounting
 
