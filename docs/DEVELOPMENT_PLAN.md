@@ -1,10 +1,17 @@
+### 675. Preserve all cache lease releases when an eviction callback panics
+
+- Retain two small objects under the cache byte budget, then resolve a larger object that requires evicting both entries.
+- Make the first external lease-release callback panic and require the remaining evicted lease callback to run as well.
+- Verify the newly resolved object is still cached, only its lease remains active, and a later Close releases that lease exactly once.
+- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+
 ### 674. Verify concurrent Resolver Close does not wait for a cache release callback
 
 - Cache an object with an external parent-budget lease whose release callback blocks.
 - Start the first Close and wait until its callback is blocked, then invoke Close concurrently a second time.
 - Require the second Close to return without waiting for the external callback, while cache accounting is already empty and the callback has run exactly once.
 - Unblock the callback and verify the first Close completes and the lease is not released again.
-- Status: deterministic regression added to `internal/syntax/resolver_test.go`; focused, Race, syntax package, vet, and formatting verification pending root `debug*.log` evidence.
+- Status: verified by root `debug.log`: focused test passed (0.052s), Race passed (7.491s), uncached syntax package passed (0.516s), full `go test ./... -timeout=300s`, `go vet ./...`, and gofmt checks passed.
 
 ### 673. Cover reentrant Resolver Close from a cached-object release callback
 
