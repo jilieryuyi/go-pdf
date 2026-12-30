@@ -10,14 +10,14 @@
 - Build a two-revision classic XRef chain whose newest section reads normally and whose older section returns an invalid ReaderAt count.
 - Exercise both negative counts and counts larger than the supplied buffer at the exact older-revision offset.
 - Require ParseXRefChain to return the shared invalid-count diagnostic without slicing, indexing, or panicking on the malformed count.
-- Status: regression added to `internal/syntax/xref_file_test.go`; focused, Race, syntax package, vet, and formatting verification pending fresh root `debug*.log` evidence.
+- Status: verified by the user-provided root `debug.log`: the focused regression passed (0.066s), its dedicated Race run passed (7.560s), both syntax package runs passed (0.522s and 0.511s), and `go vet ./...` passed; all recorded exit codes were 0.
 
 ### 661. Reject invalid ReaderAt counts during hybrid XRef supplement reads
 
 - Exercise negative and oversized ReaderAt counts at the exact `/XRefStm` supplement offset, after the classic section has been read successfully.
 - Require the shared ReaderAt guard to reject malformed counts before supplemental stream slicing or decoding.
 - Preserve the valid hybrid fixture, including the required XRef stream self-entry.
-- Status: verified by the user-provided root `debug.log`: the focused regression passed (0.066s), its dedicated Race run passed (7.560s), both syntax package runs passed (0.522s and 0.511s), and `go vet ./...` passed; all recorded exit codes were 0.
+- Status: verified by the user-provided root `debug.log`: the focused hybrid-supplement regression passed (0.060s), its dedicated Race run passed (7.502s), the complete `internal/syntax` package passed both normal and uncached runs, and `go vet ./...` passed; all recorded exit codes were 0.
 
 ### 660. Preserve cancellation precedence over invalid Reader counts
 
