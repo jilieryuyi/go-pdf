@@ -125,7 +125,7 @@
 - Block the external decoded-byte reservation callback after one producer and four waiters have joined the same in-flight object-stream call.
 - Cancel the producer and all waiters while the external callback is blocked, then allow it to return its release callback.
 - Verify every caller reports `context.Canceled`, the external reservation is acquired and released exactly once, and the in-flight entry and local decoded-byte budget return to zero.
-- Status: expanded deterministic regression committed directly to `main` in `dfc27e9f`; focused, Race, syntax package, formatting, and vet verification pending.
+- Status: expanded deterministic regression committed directly to `main` in `dfc27e9f`; the user-provided root `debug.log` confirms `go test ./internal/syntax -count=1 -timeout=120s` passed (3.879s), `gofmt -d internal/syntax/resolver_test.go` was clean, and `go vet ./...` passed. Focused and Race verification remain pending.
 
 ### 611. Verify shared decoded reservation failure wakes waiters and permits retry
 
@@ -169,7 +169,7 @@
 
 - Acquire a decoded object-stream lease whose external release callback synchronously closes the resolver and then panics.
 - Verify the local decoded-byte budget and in-flight entry are cleared before the callback, the resolver remains closed, and invoking the same lease release again does not retry the panicking external callback.
-- Status: regression test committed directly to main; focused race verification pending.
+- Status: regression test is included in the syntax package suite; the user-provided root `debug.log` confirms `go test ./internal/syntax -count=1 -timeout=120s` passed (3.879s). Focused Race verification remains pending.
 
 ### 605. Wake decoded-object-stream waiters when a reservation callback closes and panics
 
