@@ -6,51 +6,36 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b3081ee..2fbc129  main       -> origin/main
-Updating b3081ee..2fbc129
+   dd9247b..560c5a3  main       -> origin/main
+Updating dd9247b..560c5a3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 +++-
- internal/syntax/resolver.go      | 14 ++++--
- internal/syntax/resolver_test.go | 98 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 118 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 +++++++++-
+ internal/syntax/resolver.go      |  8 +++++++-
+ internal/syntax/resolver_test.go |  9 ++++++++-
+ 3 files changed, 24 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.489s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.597s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.095s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter|TestObjectResolverCancellationDuringCacheReservationReleasesLease)$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.097s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-panic: close of closed channel [recovered, repanicked]
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.437s
 
-goroutine 371 [running]:
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContext.func1()
-	D:/go-pdf/internal/syntax/resolver.go:261 +0x87
-panic({0x7ff642465c80?, 0x7ff6424e1ef0?})
-	C:/Program Files/Go/src/runtime/panic.go:860 +0x13a
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverCancellationDuringCacheReservationReleasesLease.func2(0x1?)
-	D:/go-pdf/internal/syntax/resolver_test.go:2321 +0x36
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContext(0x106f164a30e0, {0x7ff6424e56c0, 0x106f1649c440}, {0x1, 0x0}, 0x1)
-	D:/go-pdf/internal/syntax/resolver.go:294 +0x125d
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).resolveContext(0x106f164a30e0, {0x7ff6424e56c0, 0x106f1649c440}, {0x1, 0x0}, 0x0)
-	D:/go-pdf/internal/syntax/resolver.go:229 +0x629
-github.com/jilieryuyi/go-pdf/internal/syntax.(*ObjectResolver).ResolveContext(...)
-	D:/go-pdf/internal/syntax/resolver.go:188
-github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverCancellationDuringCacheReservationReleasesLease.func4()
-	D:/go-pdf/internal/syntax/resolver_test.go:2354 +0x76
-created by github.com/jilieryuyi/go-pdf/internal/syntax.TestObjectResolverCancellationDuringCacheReservationReleasesLease in goroutine 369
-	D:/go-pdf/internal/syntax/resolver_test.go:2353 +0x619
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.162s
-FAIL
+===== exit 0 =====
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.006s
 
 ===== exit 0 =====
