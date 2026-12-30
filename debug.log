@@ -6,18 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dc95870..fb688d0  main       -> origin/main
-Updating dc95870..fb688d0
+   36a0e17..b0783f3  main       -> origin/main
+Updating 36a0e17..b0783f3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  9 ++++++++-
- internal/syntax/object_stream.go      |  3 +++
- internal/syntax/object_stream_test.go | 26 ++++++++++++++++++++++++++
- 3 files changed, 37 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  7 ++++++
+ internal/syntax/resolver.go      |  5 ++++-
+ internal/syntax/resolver_test.go | 47 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 58 insertions(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.111s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.927s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.536s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	7.898s
 
 ===== exit 0 =====
 
@@ -25,21 +36,39 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.927s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodeObjectStreamDataRejectsInvalidDecodedBudgetBeforeFilterHandling$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodeObjectStreamDataRejectsInvalidDecodedBudgetBeforeFilterHandling$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.722s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.524s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.641s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream.go internal/syntax/object_stream_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.633s
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -7531,8 +7531,8 @@
+ 
+ func TestSourceReadBudgetRejectsInvalidReleaseWithoutCorruptingAccounting(t *testing.T) {
+ 	for _, tc := range []struct {
+-		name  string
+-		size  int64
++		name string
++		size int64
+ 	}{
+ 		{name: "negative", size: -1},
+ 		{name: "zero", size: 0},
+
+===== exit 1 =====
