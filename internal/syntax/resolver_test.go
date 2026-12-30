@@ -2561,6 +2561,55 @@ func TestObjectResolverReadReservationFailureReleasesSlotAndRetries(t *testing.T
 	}
 }
 
+func TestObjectResolverPartialReaderAtErrorRetainsReadLeaseUntilRelease(t *testing.T) {
+	readErr := errors.New("partial source read failed")
+	data := []byte("partial!")
+	reserveCalls, releaseCalls := 0, 0
+	resolver, err := NewObjectResolver(dataAndErrorReaderAt{data: data, err: readErr}, 32, XRefTable{}, ResolverOptions{
+		InitialReadBytes:       32,
+		MaxConcurrentReadBytes: 32,
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			reserveCalls++
+			return func() { releaseCalls++ }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, n, gotErr, release := resolver.readAtWindowContext(context.Background(), 32, 0, true)
+	if !errors.Is(gotErr, readErr) {
+		t.Fatalf("partial ReaderAt error = %v, want %v", gotErr, readErr)
+	}
+	if n != len(data) || !bytes.Equal(got[:n], data) {
+		t.Fatalf("partial ReaderAt result = (%d, %q), want (%d, %q)", n, got[:n], len(data), data)
+	}
+	if release == nil {
+		t.Fatal("partial read returned a nil release callback")
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 32 || len(resolver.readSlots) != 1 {
+		t.Fatalf("local reservations before release = (%d bytes, %d slots), want (32, 1)", used, len(resolver.readSlots))
+	}
+	if reserveCalls != 1 || releaseCalls != 0 {
+		t.Fatalf("external reservations before release = %d/%d, want 1/0", reserveCalls, releaseCalls)
+	}
+
+	release()
+	resolver.readBudget.mu.Lock()
+	used = resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local reservations after release = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+	if reserveCalls != 1 || releaseCalls != 1 {
+		t.Fatalf("external reservations after release = %d/%d, want 1/1", reserveCalls, releaseCalls)
+	}
+}
+
 func TestObjectResolverCanceledDuringReaderAtReleasesReadLease(t *testing.T) {
 	data := []byte("0123456789abcdef0123456789abcdef")
 	reader := &blockingReaderAt{started: make(chan struct{}, 1), release: make(chan struct{}), data: data}
