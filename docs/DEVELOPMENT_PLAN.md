@@ -3,7 +3,7 @@
 - Block the first Close call inside the owned source closer, start a concurrent Close caller, and make the first closer panic after it is released.
 - Verify the second Close caller remains blocked until the first cleanup attempt has finished, then returns idempotently without retrying the closer.
 - Verify the first caller still receives the original panic and document-owned references remain detached.
-- Status: regression committed to main; focused and Race verification pending user-provided root debug log.
+- Status: verified by the user-provided root `debug.log` recorded at commit `401de6a554478d8a1cff5a2cd8f4e9d0906b6b76`: the focused regression passed (3.093s), its Race run passed (9.680s), `go test ./... -timeout=300s` passed across all packages, and `go vet ./...` passed.
 
 ### 702. Run Document.Close cleanup callbacks outside the lifecycle lock
 
@@ -44425,3 +44425,11 @@ and accepted values on LZW streams.
 - Centralize XRef file-reader calls behind a count validator that rejects negative and oversized counts before slicing or comparing lengths.
 - Apply the guard to bounded tail discovery, backward line-prefix scans, classic/XRef stream section reads, and hybrid supplemental stream reads.
 - Add regressions for negative and oversized ReaderAt counts across the shared read paths.
+
+
+### 704. Wake every concurrent Document.Close waiter after cleanup panic
+
+- Extend the blocked source-closer panic regression to start multiple concurrent Close callers while the first cleanup is still in progress.
+- Verify no waiter returns before the panicking cleanup is released, then verify every waiter wakes and returns nil after the first caller receives the original panic.
+- Retain exactly-once closer invocation and detached document-owned reference assertions.
+- Status: regression committed directly to main; focused and Race verification pending fresh user-provided debug log.
