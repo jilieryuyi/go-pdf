@@ -249,7 +249,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 			}
 		}
 	}
-	if err := normalizeIndexedLookupStream(ctx, dictionary, maxMetadata); err != nil {
+	if err := normalizeIndexedLookupStream(ctx, dictionary, maxMetadata, func(size int64) (func(), error) { return d.budget.ReserveLease("decoded_bytes", size) }); err != nil {
 		return nil, wrapError(ErrMalformedPDF, "image-color-space", "DecodePageImageXObject", err)
 	}
 	filterValue, paramsValue := dictionary["Filter"], dictionary["DecodeParms"]
@@ -788,7 +788,7 @@ func applyImageColorKeyMask(ctx context.Context, raw syntax.Object, spec pdfimag
 // before handing the palette to the pixel converter. The reference resolver
 // has already expanded indirect objects and bounded metadata copies; this
 // helper separately bounds filter output to the exact palette size.
-func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Dictionary, maxBytes int64) error {
+func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Dictionary, maxBytes int64, reserve func(int64) (func(), error)) error {
 	colorSpace, ok := dictionary["ColorSpace"].(syntax.Array)
 	if !ok || len(colorSpace) != 4 {
 		return nil
@@ -840,7 +840,7 @@ func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Diction
 			return fmt.Errorf("Indexed lookup filter %q is not supported", filter.Name)
 		}
 	}
-	decoded, err := content.DecodeWithBudget(lookup.Data, filters, expected, nil)
+	decoded, err := content.DecodeWithBudget(lookup.Data, filters, expected, reserve)
 	if err != nil {
 		return fmt.Errorf("decode Indexed lookup stream: %w", err)
 	}
