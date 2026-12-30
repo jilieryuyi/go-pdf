@@ -47,6 +47,11 @@ func (l Limits) normalized() Limits {
 // maxQueuedTasks bounds goroutines waiting for a document-scoped task slot.
 const maxQueuedTasks = 1024
 
+type taskWaiter struct {
+	ready   chan struct{}
+	granted bool
+}
+
 type Budget struct {
 	limits       Limits
 	mu           sync.Mutex
@@ -54,7 +59,7 @@ type Budget struct {
 	taskMu       sync.Mutex
 	activeTasks  int
 	taskWaiters  int
-	taskChanged  chan struct{}
+	taskQueue    []*taskWaiter
 }
 
 func NewBudget(limits Limits) *Budget {
@@ -62,7 +67,6 @@ func NewBudget(limits Limits) *Budget {
 	return &Budget{
 		limits:      normalized,
 		used:        make(map[string]int64),
-		taskChanged: make(chan struct{}),
 	}
 }
 
@@ -75,36 +79,35 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 		return nil, wrapError(ErrInvalidInput, "budget", "AcquireTask", fmt.Errorf("nil context"))
 	}
 
-	queued := false
+	var waiter *taskWaiter
 	for {
 		if err := ctx.Err(); err != nil {
-			if queued {
+			if waiter != nil {
 				b.taskMu.Lock()
-				b.taskWaiters--
+				granted := waiter.granted
+				if !granted {
+					b.removeTaskWaiterLocked(waiter)
+				}
 				b.taskMu.Unlock()
+				if granted {
+					b.releaseTask()
+				}
 			}
 			return nil, err
 		}
 
 		b.taskMu.Lock()
-		if b.activeTasks < b.limits.MaxConcurrentTasks {
-			if queued {
-				b.taskWaiters--
-			}
+		if waiter == nil && b.activeTasks < b.limits.MaxConcurrentTasks && b.taskWaiters == 0 {
 			b.activeTasks++
 			b.taskMu.Unlock()
-
 			// Do not hand out a slot if cancellation raced with admission.
 			if err := ctx.Err(); err != nil {
 				b.releaseTask()
 				return nil, err
 			}
-			var once sync.Once
-			return func() {
-				once.Do(b.releaseTask)
-			}, nil
+			return taskReleaseFunc(b.releaseTask), nil
 		}
-		if !queued {
+		if waiter == nil {
 			if b.taskWaiters >= maxQueuedTasks {
 				b.taskMu.Unlock()
 				return nil, &Error{
@@ -113,27 +116,68 @@ func (b *Budget) AcquireTask(ctx context.Context) (func(), error) {
 					Err: fmt.Errorf("queued task limit exceeded: limit %d", maxQueuedTasks),
 				}
 			}
+			waiter = &taskWaiter{ready: make(chan struct{})}
+			b.taskQueue = append(b.taskQueue, waiter)
 			b.taskWaiters++
-			queued = true
 		}
-		changed := b.taskChanged
 		b.taskMu.Unlock()
 
 		select {
 		case <-ctx.Done():
 			b.taskMu.Lock()
-			b.taskWaiters--
+			granted := waiter.granted
+			if !granted {
+				b.removeTaskWaiterLocked(waiter)
+			}
 			b.taskMu.Unlock()
+			if granted {
+				b.releaseTask()
+			}
 			return nil, ctx.Err()
-		case <-changed:
+		case <-waiter.ready:
+			if err := ctx.Err(); err != nil {
+				b.releaseTask()
+				return nil, err
+			}
+			return taskReleaseFunc(b.releaseTask), nil
 		}
 	}
 }
+
+func taskReleaseFunc(release func()) func() {
+	var once sync.Once
+	return func() {
+		once.Do(release)
+	}
+}
+
+// removeTaskWaiterLocked removes a waiter that has not yet received a slot.
+func (b *Budget) removeTaskWaiterLocked(target *taskWaiter) {
+	for i, waiter := range b.taskQueue {
+		if waiter != target {
+			continue
+		}
+		copy(b.taskQueue[i:], b.taskQueue[i+1:])
+		b.taskQueue[len(b.taskQueue)-1] = nil
+		b.taskQueue = b.taskQueue[:len(b.taskQueue)-1]
+		b.taskWaiters--
+		return
+	}
+}
+
 func (b *Budget) releaseTask() {
 	b.taskMu.Lock()
-	b.activeTasks--
-	close(b.taskChanged)
-	b.taskChanged = make(chan struct{})
+	if len(b.taskQueue) != 0 {
+		waiter := b.taskQueue[0]
+		copy(b.taskQueue, b.taskQueue[1:])
+		b.taskQueue[len(b.taskQueue)-1] = nil
+		b.taskQueue = b.taskQueue[:len(b.taskQueue)-1]
+		b.taskWaiters--
+		waiter.granted = true
+		close(waiter.ready)
+	} else {
+		b.activeTasks--
+	}
 	b.taskMu.Unlock()
 }
 
