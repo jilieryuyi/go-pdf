@@ -5873,3 +5873,62 @@ func TestDecodedObjectStreamReleasesLeaseReturnedWithReservationError(t *testing
 		t.Fatalf("decoded in-flight entries after rejected reservation = %d, want 0", remaining)
 	}
 }
+
+func TestObjectResolverReadReservationReleasesLeaseReturnedWithError(t *testing.T) {
+	data := []byte("data")
+	reservationErr := errors.New("parent read budget rejected")
+	var mu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		mu.Lock()
+		readCalls++
+		mu.Unlock()
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       int64(len(data)),
+		MaxObjectBytes:         int64(len(data)),
+		MaxConcurrentReadBytes: int64(len(data)),
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reserveCalls++
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+			}, reservationErr
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, n, readErr, release := resolver.readAtWindowContext(context.Background(), int64(len(data)), 0, true)
+	if !errors.Is(readErr, reservationErr) {
+		t.Fatalf("read reservation error = %v, want %v", readErr, reservationErr)
+	}
+	if got != nil || n != 0 {
+		t.Fatalf("read result = %q, %d; want nil, 0 when parent reservation fails", got, n)
+	}
+	if release == nil {
+		t.Fatal("failed read reservation returned a nil release function")
+	}
+	release()
+
+	mu.Lock()
+	gotReserveCalls, gotReleaseCalls, gotReadCalls := reserveCalls, releaseCalls, readCalls
+	mu.Unlock()
+	if gotReserveCalls != 1 || gotReleaseCalls != 1 || gotReadCalls != 0 {
+		t.Fatalf("reserve/release/ReaderAt calls = %d/%d/%d, want 1/1/0", gotReserveCalls, gotReleaseCalls, gotReadCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local read reservations after rejected parent lease = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+}
