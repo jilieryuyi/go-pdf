@@ -603,8 +603,7 @@ func TestObjectResolverReservationPanicWakesSharedCompressedMemberWaiter(t *test
 	producer := make(chan any, 1)
 	go func() {
 		defer func() { producer <- recover() }()
-		_, resolveErr := resolver.Resolve(Reference{ObjectNumber: 5, Generation: 0})
-		producer <- resolveErr
+		_, _ = resolver.Resolve(Reference{ObjectNumber: 5, Generation: 0})
 	}()
 	select {
 	case <-reservationEntered:
