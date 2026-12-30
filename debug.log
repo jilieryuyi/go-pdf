@@ -6,22 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e9e013c..ad2d115  main       -> origin/main
-Updating e9e013c..ad2d115
+   c5cc5a4..732d0b5  main       -> origin/main
+Updating c5cc5a4..732d0b5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  9 +++++++-
- internal/syntax/object_stream_test.go | 43 +++++++++++++++++++++++++++++++++++
- 2 files changed, 51 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md                           |  9 +++++-
+ internal/syntax/object_stream_test.go              |  6 ++--
+ .../syntax/xref_object_stream_revision_test.go     | 34 ++++++++++++++++++++++
+ 3 files changed, 45 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.886s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.076s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.926s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.988s
 
 ===== exit 0 =====
 
@@ -29,36 +30,20 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.926s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverRejectsNestedOrSelfReferentialObjectStreamContainers$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.109s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverRejectsNestedOrSelfReferentialObjectStreamContainers$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.128s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/object_stream_test.go =====
-diff internal/syntax/object_stream_test.go.orig internal/syntax/object_stream_test.go
---- internal/syntax/object_stream_test.go.orig
-+++ internal/syntax/object_stream_test.go
-@@ -946,9 +946,9 @@
- 
- func TestObjectResolverRejectsNestedOrSelfReferentialObjectStreamContainers(t *testing.T) {
- 	tests := []struct {
--		name        string
--		entries     map[uint32]XRefEntry
--		wantErr     string
-+		name    string
-+		entries map[uint32]XRefEntry
-+		wantErr string
- 	}{
- 		{
- 			name: "object stream container is itself compressed",
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_object_stream_revision_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsReusedAtNonZeroGeneration$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.071s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsReusedAtNonZeroGeneration$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.995s
+
+===== exit 0 =====
