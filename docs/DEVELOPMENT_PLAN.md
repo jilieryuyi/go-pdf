@@ -44969,4 +44969,4 @@ and accepted values on LZW streams.
 - Assert the remaining live suffix is compacted to head zero without changing FIFO order.
 - Append 96 replacement waiters and drain surviving originals before replacements.
 - Assert waiter count, queue length, backing capacity, and active task accounting return to zero.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: verified by the user-provided root `debug.log` pulled through `0df0b11b`: the focused test and its `-race` run passed; `go test ./... -timeout=300s` and `go vet ./...` also passed.
