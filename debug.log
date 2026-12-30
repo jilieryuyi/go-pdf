@@ -6,15 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ec290ae..896f753  main       -> origin/main
-Updating ec290ae..896f753
+   6b96069..646169f  main       -> origin/main
+Updating 6b96069..646169f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 9 ++++++++-
- 1 file changed, 8 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+ docs/DEVELOPMENT_PLAN.md | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
