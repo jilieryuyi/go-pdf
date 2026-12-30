@@ -1793,13 +1793,13 @@ func TestParseHybridXRefRejectsMismatchedSupplementSelfEntry(t *testing.T) {
 }
 
 func TestParseXRefChainRejectsClassicEntryOutsideRevisionSize(t *testing.T) {
-	data := []byte("%PDF-1.7\\n")
+	data := []byte("%PDF-1.7\n")
 	objectOffset := len(data)
-	data = append(data, []byte("3 0 obj\\nnull\\nendobj\\n")...)
+	data = append(data, []byte("3 0 obj\nnull\nendobj\n")...)
 
 	xrefOffset := len(data)
 	xref := fmt.Sprintf(
-		"xref\\n0 1\\n0000000000 65535 f\\n3 1\\n%010d 00000 n\\ntrailer << /Size 2 >>\\n",
+		"xref\n0 1\n0000000000 65535 f\n3 1\n%010d 00000 n\ntrailer << /Size 2 >>\n",
 		objectOffset,
 	)
 	data = append(data, []byte(xref)...)
