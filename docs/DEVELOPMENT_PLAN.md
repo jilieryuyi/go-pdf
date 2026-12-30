@@ -44560,4 +44560,4 @@ and accepted values on LZW streams.
 - Audit found that Indexed color-space lookup streams are decoded through `DecodeWithBudget(..., nil)`, bypassing the document-wide decoded-byte lease used by image samples, soft masks, and explicit masks.
 - Thread the document decoded-byte reservation into lookup decoding and add a regression that proves palette decoding participates in the same shared budget.
 - Preserve metadata-size validation and ensure all leases are released on decode and validation failures.
-- Status: audit finding confirmed in `image_xobject.go`; implementation and regression test pending.
+- Status: implementation and focused unit regression committed directly to main; focused, Race, and image/Budget verification pending the next user-provided root debug log.
