@@ -520,7 +520,7 @@ Flate-decoded /ObjStm payloads are accumulated in bounded chunks. The output sli
 
 ## Object-stream header metadata budgeting
 
-Object-stream member lookup scans the `/N` header pairs while retaining only the requested member identity and its next offset; it no longer allocates full-length number and offset arrays. Duplicate object numbers are still rejected, using a set that grows only as validated header entries are encountered. Before scanning, `/N` is checked against the minimum encoded header size implied by `/First`, preventing tiny headers from triggering large metadata allocations based solely on a forged member count.
+Resolver-backed object-stream lookup builds and caches a complete immutable header index containing the `/N` member numbers and offsets. The index is shared by concurrent member lookups for the same decoded object stream, and duplicate object numbers and invalid or non-increasing offsets are rejected before the index is published. Before allocating the index arrays and duplicate-number set, the resolver reserves a conservative 32-byte-per-member allowance from an aggregate header-index budget that is independent of the decoded-payload budget. The reservation remains live for as long as any decoded-stream lease can use the cached index, including across `ObjectResolver.Close`, and is returned with the final lease release. Failed or canceled builds return their temporary reservation and do not publish a partial index. The `/N` count is also bounded by parser limits and checked against the minimum encoded header size implied by `/First`.
 
 ## Cancellation-aware object-stream decompression
 
