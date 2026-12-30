@@ -7366,7 +7366,6 @@ func TestDecodedObjectStreamIndependentWaitersAcrossClose(t *testing.T) {
 	}
 }
 
-
 func TestDecodedObjectStreamRetriesIterativelyAfterRepeatedProducerCancellation(t *testing.T) {
 	const retries = 32
 	allowReservations := make([]chan struct{}, retries+1)
