@@ -319,3 +319,100 @@ func TestDocumentCloseClosesOwnedSourceAfterResolverReleasePanic(t *testing.T) {
 		t.Fatalf("owned closer calls after repeated Close = %d, want 1", closer.calls)
 	}
 }
+
+
+type panickingCloser struct {
+	panicValue any
+	calls      int
+}
+
+func (c *panickingCloser) Close() error {
+	c.calls++
+	panic(c.panicValue)
+}
+
+func TestDocumentClosePreservesResolverPanicWhenOwnedCloserAlsoPanics(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := doc.pdfState.objects.Close(); err != nil {
+		t.Fatalf("close initial resolver: %v", err)
+	}
+
+	objectData := []byte("1 0 obj null endobj")
+	resolver, err := syntax.NewObjectResolver(bytes.NewReader(objectData), int64(len(objectData)), syntax.XRefTable{
+		Entries: map[uint32]syntax.XRefEntry{
+			1: {Kind: syntax.XRefInUse, Offset: 0},
+		},
+	}, syntax.ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			return func() { panic("resolver release panic") }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(syntax.Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("resolve cached object: %v", err)
+	}
+	doc.pdfState.objects = resolver
+
+	closer := &panickingCloser{panicValue: "source close panic"}
+	doc.closer = closer
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_ = doc.Close()
+	}()
+	if recovered != "resolver release panic" {
+		t.Fatalf("Document.Close panic = %v, want original resolver release panic", recovered)
+	}
+	if closer.calls != 1 {
+		t.Fatalf("owned closer calls = %d, want 1", closer.calls)
+	}
+	if doc.pdfState != nil || doc.source != nil || doc.closer != nil {
+		t.Fatal("Document.Close retained parsed state, source, or closer after cleanup panics")
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("resolver cache after release panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	if err := doc.Close(); err != nil {
+		t.Fatalf("repeated Close after cleanup panics: %v", err)
+	}
+	if closer.calls != 1 {
+		t.Fatalf("owned closer calls after repeated Close = %d, want 1", closer.calls)
+	}
+}
+
+func TestDocumentClosePropagatesOwnedCloserPanicAfterCleanup(t *testing.T) {
+	data := minimalPDFForOpenTest()
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closer := &panickingCloser{panicValue: "source close panic"}
+	doc.closer = closer
+
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_ = doc.Close()
+	}()
+	if recovered != "source close panic" {
+		t.Fatalf("Document.Close panic = %v, want source close panic", recovered)
+	}
+	if closer.calls != 1 {
+		t.Fatalf("owned closer calls = %d, want 1", closer.calls)
+	}
+	if doc.pdfState != nil || doc.source != nil || doc.closer != nil {
+		t.Fatal("Document.Close retained parsed state, source, or closer after closer panic")
+	}
+	if err := doc.Close(); err != nil {
+		t.Fatalf("repeated Close after closer panic: %v", err)
+	}
+	if closer.calls != 1 {
+		t.Fatalf("owned closer calls after repeated Close = %d, want 1", closer.calls)
+	}
+}
