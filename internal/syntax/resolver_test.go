@@ -432,6 +432,59 @@ func TestObjectResolverGrowsWindowForLargeObjects(t *testing.T) {
 	}
 }
 
+func TestObjectResolverProgressiveWindowReleasesEachReadLease(t *testing.T) {
+	payload := bytes.Repeat([]byte("x"), 12<<10)
+	data := append([]byte("5 0 obj ("), payload...)
+	data = append(data, []byte(") endobj")...)
+	source := &countingReaderAt{reader: bytes.NewReader(data)}
+	var reserveSizes []int64
+	var activeBytes int64
+	var releaseCalls int
+	resolver, err := NewObjectResolver(source, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		5: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		MaxObjectBytes:         20 << 10,
+		MaxConcurrentReadBytes: 20 << 10,
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(size int64) (func(), error) {
+			reserveSizes = append(reserveSizes, size)
+			activeBytes += size
+			var once sync.Once
+			return func() {
+				once.Do(func() {
+					activeBytes -= size
+					releaseCalls++
+				})
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 5}); err != nil {
+		t.Fatal(err)
+	}
+
+	wantSizes := []int64{4 << 10, 8 << 10, 16 << 10}
+	if len(reserveSizes) != len(wantSizes) {
+		t.Fatalf("external reservation sizes = %v, want %v", reserveSizes, wantSizes)
+	}
+	for i := range wantSizes {
+		if reserveSizes[i] != wantSizes[i] {
+			t.Fatalf("external reservation sizes = %v, want %v", reserveSizes, wantSizes)
+		}
+	}
+	if releaseCalls != len(wantSizes) || activeBytes != 0 {
+		t.Fatalf("external read leases = %d releases, %d active bytes; want %d releases and 0 active bytes", releaseCalls, activeBytes, len(wantSizes))
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("local read reservations after progressive resolve = (%d bytes, %d slots), want (0, 0)", used, len(resolver.readSlots))
+	}
+}
+
 func TestObjectResolverProgressiveWindowHonorsMaximum(t *testing.T) {
 	payload := bytes.Repeat([]byte("z"), 12<<10)
 	data := append([]byte("3 0 obj ("), payload...)
