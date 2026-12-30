@@ -34,6 +34,10 @@ type XRefTable struct {
 	TrailerIntegerTokens map[string]Token
 	Offset               int
 	TrailerOffset        int
+
+	xrefStreamObjectNumber uint32
+	xrefStreamGeneration   uint16
+	hasXRefStreamObject    bool
 }
 
 type XRefOptions struct {
