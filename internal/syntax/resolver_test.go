@@ -4161,3 +4161,146 @@ func TestDecodedObjectStreamConcurrentReleasePanicAfterReentrantCloseIsNotRetrie
 		t.Fatalf("external decoded release callback retried after concurrent panic = %d calls, want 1", releaseCalls)
 	}
 }
+
+
+func TestDecodedObjectStreamMultipleCanceledWaitersPreserveRemainingLeases(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Hold the full budget so the producer remains in-flight while all
+	// consumers independently join and some of them cancel.
+	if err := resolver.decodedObjectStreamBudget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+	blockerHeld := true
+	t.Cleanup(func() {
+		if blockerHeld {
+			resolver.decodedObjectStreamBudget.release(8)
+		}
+	})
+
+	key := Reference{ObjectNumber: 31}
+	stream := Stream{Data: []byte("payload")}
+	type result struct {
+		data    []byte
+		release func()
+		err     error
+	}
+	producer := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		producer <- result{data: data, release: release, err: acquireErr}
+	}()
+
+	deadline := time.Now().Add(time.Second)
+	var call *decodedObjectStreamCall
+	for {
+		resolver.mu.Lock()
+		call = resolver.decodedObjectStreams[key]
+		resolver.mu.Unlock()
+		if call != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("producer did not publish in-flight call")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	const waiterCount = 8
+	type waiter struct {
+		cancel context.CancelFunc
+		done   chan result
+	}
+	waiters := make([]waiter, waiterCount)
+	for i := range waiters {
+		ctx, cancel := context.WithCancel(context.Background())
+		waiters[i] = waiter{cancel: cancel, done: make(chan result, 1)}
+		go func(done chan result, ctx context.Context) {
+			data, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			done <- result{data: data, release: release, err: acquireErr}
+		}(waiters[i].done, ctx)
+	}
+
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := call.refs
+		resolver.mu.Unlock()
+		if refs == waiterCount+1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("joined decoded lease references = %d, want %d", refs, waiterCount+1)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	for i := 0; i < waiterCount; i += 2 {
+		waiters[i].cancel()
+		select {
+		case got := <-waiters[i].done:
+			if !errors.Is(got.err, context.Canceled) {
+				t.Fatalf("canceled waiter %d error = %v, want context.Canceled", i, got.err)
+			}
+			if got.release != nil {
+				got.release()
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("canceled waiter %d did not return", i)
+		}
+	}
+	for i := 0; i < waiterCount; i++ {
+		waiters[i].cancel()
+	}
+
+	resolver.mu.Lock()
+	remainingRefs := call.refs
+	resolver.mu.Unlock()
+	if remainingRefs != waiterCount/2+1 {
+		t.Fatalf("references after canceling half the waiters = %d, want %d", remainingRefs, waiterCount/2+1)
+	}
+
+	resolver.decodedObjectStreamBudget.release(8)
+	blockerHeld = false
+
+	producerResult := <-producer
+	if producerResult.err != nil {
+		t.Fatalf("producer acquire: %v", producerResult.err)
+	}
+	if string(producerResult.data) != "payload" {
+		t.Fatalf("producer payload = %q, want payload", producerResult.data)
+	}
+	for i := 1; i < waiterCount; i += 2 {
+		select {
+		case got := <-waiters[i].done:
+			if got.err != nil {
+				t.Fatalf("remaining waiter %d error: %v", i, got.err)
+			}
+			if len(got.data) == 0 || &got.data[0] != &producerResult.data[0] {
+				t.Fatalf("remaining waiter %d did not share the producer payload", i)
+			}
+			got.release()
+		case <-time.After(time.Second):
+			t.Fatalf("remaining waiter %d did not receive the published lease", i)
+		}
+	}
+	producerResult.release()
+
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded budget after all active leases released = %d, want 0", used)
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remainingCalls != 0 {
+		t.Fatalf("decoded in-flight calls after all leases released = %d, want 0", remainingCalls)
+	}
+}
