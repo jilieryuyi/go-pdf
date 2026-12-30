@@ -6,13 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   71ce1ba..b458378  main       -> origin/main
-Updating 71ce1ba..b458378
+   f711d3d..87b5f20  main       -> origin/main
+Updating f711d3d..87b5f20
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          | 106 ++++++++++++++++++++---------
- internal/syntax/xref_file.go      |  71 ++++++++++++++------
- internal/syntax/xref_file_test.go | 138 ++++++++++++++++++++++++++++++++++++--
- 3 files changed, 260 insertions(+), 55 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          |   9 ++++
+ internal/syntax/xref.go           |  23 +++++++++
+ internal/syntax/xref_file.go      | 102 +++++++++++++++++++-------------------
+ internal/syntax/xref_file_test.go |  33 +++++++++++-
+ 4 files changed, 115 insertions(+), 52 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,64 +21,29 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
-diff internal/syntax/xref_file.go.orig internal/syntax/xref_file.go
---- internal/syntax/xref_file.go.orig
-+++ internal/syntax/xref_file.go
-@@ -10,12 +10,12 @@
- // XRefFileOptions bounds file-tail discovery, individual xref sections and
- // revision-chain traversal.
- type XRefFileOptions struct {
--	Table                    XRefOptions
--	MaxTailBytes             int64
--	MaxSectionBytes          int64
--	MaxRevisions             int
--	MaxTotalEntries          int
--	MaxTotalRevisionEntries  int
-+	Table                   XRefOptions
-+	MaxTailBytes            int64
-+	MaxSectionBytes         int64
-+	MaxRevisions            int
-+	MaxTotalEntries         int
-+	MaxTotalRevisionEntries int
- }
- 
- // hasWhitespaceLinePrefix reports whether every byte between start and the
-diff internal/syntax/xref_file_test.go.orig internal/syntax/xref_file_test.go
---- internal/syntax/xref_file_test.go.orig
-+++ internal/syntax/xref_file_test.go
-@@ -757,8 +757,8 @@
- 	data := []byte(oldRevision + newRevision)
- 
- 	_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newestOffset), XRefFileOptions{
--		MaxRevisions:             2,
--		MaxTotalEntries:          2,
-+		MaxRevisions:            2,
-+		MaxTotalEntries:         2,
- 		MaxTotalRevisionEntries: 2,
- 	})
- 	if !errors.Is(err, ErrResourceLimit) {
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement|TestParseHybridXRefSharedEntryBudgetAllowsExactLimit|TestParseHybridXRefClassicTrailerOverridesSupplementTrailer|TestParseHybridXRefChainFollowsClassicPrev' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.507s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement|TestParseHybridXRefSharedEntryBudgetAllowsExactLimit' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.582s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/xref.go internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseHybridXRefEnforcesCombinedUniqueEntryBudget|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions|TestParseXRefChainAppliesRemainingRevisionBudgetBeforeReadingEntries|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.405s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestParseHybridXRefEnforcesCombinedUniqueEntryBudget|TestParseXRefChainCountsDuplicateHybridSectionEntriesAgainstRevisionBudget|TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions|TestParseXRefChainAppliesRemainingRevisionBudgetBeforeReadingEntries|TestParseHybridXRefSharesEntryBudgetBeforeDecodingSupplement' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.698s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget (0.00s)
-    --- FAIL: TestParseHybridXRefEnforcesCombinedUniqueEntryBudget/exact_combined_unique-entry_limit (0.00s)
-        xref_file_test.go:604: ParseXRefAt at exact combined budget: parse hybrid /XRefStm at 99: PDF parser resource limit exceeded: xref stream entry budget exceeds 2
---- FAIL: TestParseXRefChainBoundsTotalEntriesAcrossOverriddenRevisions (0.00s)
-    xref_file_test.go:1964: ParseXRefChain() error = xref at offset 9: PDF parser resource limit exceeded: xref subsection count exceeds entry budget 1, want aggregate revision-entry budget rejection
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.498s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.875s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
