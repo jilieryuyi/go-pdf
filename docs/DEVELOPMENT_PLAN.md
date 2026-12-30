@@ -43785,4 +43785,5 @@ and accepted values on LZW streams.
 - The full syntax-package test run exposed a regression in task 587: an active waiter retried after its producer was canceled while the external cached-byte reservation callback was blocked.
 - That retry re-entered the callback and violated the existing single in-flight reservation lifecycle (the regression test's one-shot channel panicked on the second invocation).
 - Distinguish cancellation during object acquisition from cancellation after cache reservation starts. Only the former is eligible for active-waiter retry; the latter preserves the established shared-call cancellation result and releases any acquired cache lease exactly once.
-- Status: follow-up production fix committed directly to main; focused, package-wide, Race, and vet revalidation pending user-provided debug*.log.
+- Add an explicit callback-count assertion to the cache-reservation cancellation regression, requiring exactly one external reserve and one release.
+- Status: follow-up production fix and callback-count regression committed directly to main; focused, package-wide, Race, and vet revalidation pending user-provided debug*.log.
