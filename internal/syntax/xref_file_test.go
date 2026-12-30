@@ -641,7 +641,7 @@ func TestParseHybridXRefAcceptsMatchingSize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if entry, ok := got.Entries[1]; !ok || entry.Kind != XRefInUse || entry.Offset != 42 {
+	if entry, ok := got.Entries[1]; !ok || entry.Kind != XRefInUse || entry.Offset != uint64(offset) {
 		t.Fatalf("supplement entry = %#v, present=%v", entry, ok)
 	}
 	if _, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{
