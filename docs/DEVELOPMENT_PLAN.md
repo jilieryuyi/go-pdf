@@ -1,7 +1,7 @@
 ### 756. Bound document-scoped task waiters
 
 - Limit the number of goroutines queued behind `Budget.MaxConcurrentTasks` so an adversarial workload cannot create an unbounded population of blocked task acquisitions.
-- Reject excess queued acquisitions with `ErrResourceLimit`, retain existing cancellation and wake-up semantics, and release queue capacity on cancellation or successful admission.
+- Reject excess queued acquisitions with `ErrResourceLimit` after 1,024 waiters, retain existing cancellation and wake-up semantics, and release queue capacity on cancellation or successful admission.
 - Add regressions for cancellation/reuse of a queue slot and hard-limit rejection.
 - Status: implementation and focused regressions committed to main; awaiting user-provided non-cached and Race test logs.
 
