@@ -4594,3 +4594,133 @@ func TestDecodedObjectStreamCanceledProducerRetryDoesNotRemoveReplacementCall(t 
 	}
 }
 
+func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *testing.T) {
+	reservationErr := errors.New("parent decoded budget temporarily exhausted")
+	reserveEntered := make(chan struct{})
+	allowReservationFailure := make(chan struct{})
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           8,
+		MaxConcurrentDecodedObjectStreamBytes: 8,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			call := reservationCalls
+			callbackMu.Unlock()
+			if call == 1 {
+				close(reserveEntered)
+				<-allowReservationFailure
+				return nil, reservationErr
+			}
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 34}
+	stream := Stream{Data: []byte("5 0 42")}
+	type result struct {
+		data    []byte
+		release func()
+		err     error
+	}
+	producerDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		producerDone <- result{data: data, release: release, err: acquireErr}
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter parent decoded reservation callback")
+	}
+
+	waiterDone := make(chan result, 1)
+	go func() {
+		data, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		waiterDone <- result{data: data, release: release, err: acquireErr}
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		call := resolver.decodedObjectStreams[key]
+		refs := 0
+		if call != nil {
+			refs = call.refs
+		}
+		resolver.mu.Unlock()
+		if refs == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("waiter references = %d, want 2", refs)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	close(allowReservationFailure)
+	for label, done := range map[string]<-chan result{
+		"producer": producerDone,
+		"waiter":   waiterDone,
+	} {
+		select {
+		case got := <-done:
+			if !errors.Is(got.err, reservationErr) {
+				t.Errorf("%s error = %v, want parent reservation error", label, got.err)
+			}
+			if got.release == nil {
+				t.Errorf("%s returned nil release callback", label)
+			}
+		case <-time.After(time.Second):
+			t.Errorf("%s did not wake after reservation failure", label)
+		}
+	}
+
+	resolver.mu.Lock()
+	remaining := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("in-flight calls after shared reservation failure = %d, want 0", remaining)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after reservation failure = %d, want 0", used)
+	}
+
+	data, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("retry after parent reservation failure: %v", err)
+	}
+	if string(data) != "5 0 42" {
+		t.Fatalf("retry payload = %q, want %q", data, "5 0 42")
+	}
+	release()
+
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	gotReleases := releaseCalls
+	callbackMu.Unlock()
+	if gotReservations != 2 {
+		t.Fatalf("parent reservation calls = %d, want 2", gotReservations)
+	}
+	if gotReleases != 1 {
+		t.Fatalf("parent reservation release calls = %d, want 1", gotReleases)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("local decoded budget after successful retry = %d, want 0", used)
+	}
+}
+
