@@ -1596,11 +1596,11 @@ func TestSourceReadBudgetReleaseRacingWithQueuedCancellationPreservesAccounting(
 		queued := len(budget.waiters)
 		queueNil := budget.waiters == nil
 		budget.mu.Unlock()
-		if used != reservationSize || queued != 0 || !queueNil {
-			t.Fatalf("iteration %d after release/cancel race: used=%d queued=%d queueNil=%t, want %d/0/true", iteration, used, queued, queueNil, reservationSize)
+		if used != reservationSize/2 || queued != 0 || !queueNil {
+			t.Fatalf("iteration %d after release/cancel race: used=%d queued=%d queueNil=%t, want %d/0/true", iteration, used, queued, queueNil, reservationSize/2)
 		}
 
-		budget.release(reservationSize)
+		budget.release(reservationSize / 2)
 		budget.mu.Lock()
 		used = budget.used
 		queued = len(budget.waiters)

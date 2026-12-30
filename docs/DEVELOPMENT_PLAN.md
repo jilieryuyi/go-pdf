@@ -45107,4 +45107,4 @@ and accepted values on LZW streams.
 - Start a half-budget release concurrently with cancellation of every queued waiter, allowing the mutex ordering to vary naturally between grant and removal.
 - Require all waiters to return context.Canceled, the original held reservation to remain exactly accounted, and the queue/backing storage to become empty.
 - Release the held reservation and verify final accounting is zero in every round.
-- Status: regression committed; initial user log exposed an invalid assertion that assumed cancellation always wins after a concurrent grant. The test now accepts either legal outcome and releases every successful lease; awaiting focused and Race revalidation.
+- Status: regression committed; successive user logs exposed two test-model errors. The test accepts either legal cancellation/grant outcome, returns successful leases, and now accounts for the half of the original reservation intentionally released to grant waiters. Awaiting focused and Race revalidation.
