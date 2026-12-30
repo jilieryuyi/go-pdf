@@ -1,3 +1,11 @@
+### 615. Verify uncanceled waiter retry after post-decode producer cancellation
+
+- Hold the producer at the deterministic post-decode/pre-publication context check while an uncanceled waiter joins the same object-stream call.
+- Cancel the producer at publication, then verify the producer returns `context.Canceled` while the waiter retries and receives the decoded payload.
+- Assert the canceled producer's external decoded-byte reservation is released before the retry acquires its replacement reservation, with exactly two acquisitions/releases across both attempts.
+- Verify the decoded-object-stream in-flight map and resolver-owned decoded-byte budget return to zero after the successful waiter's lease is released.
+- Status: deterministic regression committed directly to `main`; execution with `-race`, syntax package verification, and formatting checks are pending user-provided test results.
+
 ### 614. Honor cancellation after object-stream decoding and before publication
 
 - Treat a context cancellation observed after a successful decode but before the shared result is published as the producer's cancellation result.
