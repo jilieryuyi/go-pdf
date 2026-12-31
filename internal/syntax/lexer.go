@@ -558,6 +558,12 @@ func (l *Lexer) readInlineImageDataContext(ctx context.Context, maxBytes int, al
 		if end-start > maxBytes {
 			return nil, fmt.Errorf("inline image data exceeds byte budget %d", maxBytes)
 		}
+		// Check cancellation after locating and validating the terminator but
+		// before allocating a buffer proportional to the payload size. The
+		// periodic scan check may have happened up to 1 KiB earlier.
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		data := make([]byte, end-start)
 		const copyChunkSize = 32 << 10
 		for copied := 0; copied < len(data); {
