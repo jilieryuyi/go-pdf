@@ -6,12 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   07d1a6f2..ea7e6041  main       -> origin/main
-Updating 07d1a6f2..ea7e6041
+   40da73c6..0944ced9  main       -> origin/main
+Updating 40da73c6..0944ced9
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 4 ++--
- internal/syntax/resolver_test.go | 1 -
- 2 files changed, 2 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,7 +21,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.812s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
@@ -31,15 +30,5 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.812s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.087s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.046s
 
 ===== exit 0 =====
