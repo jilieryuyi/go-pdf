@@ -6,53 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   11714d40..bbd4b0d8  main       -> origin/main
-Updating 11714d40..bbd4b0d8
+   cfe704be..07bd8746  main       -> origin/main
+Updating cfe704be..07bd8746
 Fast-forward
  docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- path.go                  | 14 +++++++++++---
- 2 files changed, 19 insertions(+), 3 deletions(-)
+ path.go                  | 19 +++++++++----------
+ path_test.go             |  2 +-
+ 3 files changed, 18 insertions(+), 11 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestTracePathOperationsBoundsRetainedPaintPathGeometry (0.02s)
-    form_recursive_display_test.go:572: retained path geometry error = <nil>, want ErrResourceLimit
---- FAIL: TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ (0.01s)
-    --- FAIL: TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ/standalone_peak_budget (0.00s)
-        path_test.go:342: returned PathPaint geometry = 44000, want 41000
-    --- FAIL: TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ/shared_traversal_ledger (0.00s)
-        path_test.go:335: trace after nested Q releases discarded clip geometry: pdf resource_limit stage=path operation=TracePagePaths: recursive active clip geometry exceeds shared budget 65536 at byte 0
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	10.412s
+ok  	github.com/jilieryuyi/go-pdf	10.200s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-FAIL
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d form_image_display.go form_image_display_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormImageDisplayListSharesNestedPathGeometryLedger|TestBuildPageFormImageDisplayListReleasesSiblingPathGeometry)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	0.146s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBuildPageFormImageDisplayList' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf	3.478s
 
 ===== exit 0 =====
