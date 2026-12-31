@@ -1,11 +1,12 @@
 ### 878. Propagate ordinary path clipping through nested Form XObject invocations
 
-- Trace the existing page/Form path DisplayList assembly and identify where ordinary path clips are currently scoped to a single content stream instead of the nested `Do` invocation tree.
-- Preserve PDF graphics-state save/restore semantics and clip ordering across nested Forms, including Form `/BBox` clips and caller CTMs.
-- Add focused regressions for nested Forms with caller clips, local clips, q/Q restoration, and sibling invocations; enforce existing geometry/clip budgets before retained allocations.
-- Keep text/image paint interleaving explicitly out of scope unless the current shared command model can support it without changing established ordering.
-- Status: queued after completion of the #877 lifecycle audit; implementation and local validation pending.
-
+- Trace the existing page/Form path DisplayList assembly and identify where ordinary path clips are scoped to their content-stream caller.
+- Propagate page-level W/W* clips into root Form Do invocations using the page operator stream's q/Q-aware clip tracker; retain the existing recursive Form tracker for nested caller clips.
+- Preserve invocation-time clip snapshots, Form /BBox intersections, caller CTMs, sibling isolation, and the aggregate retained-geometry budget.
+- Added an integration regression with two sibling root Form invocations: the first inherits a q-scoped page path clip, while the second sees the restored unclipped page state after Q.
+- Existing nested-Form regressions already cover parent path clips, nested BBoxes, and q/Q restoration within Form streams.
+- Validation: remote source/test review only in this turn. No local Go test, Race, Vet, or gofmt command was run; the regression remains unexecuted pending the user's next root debug log.
+- Status: implementation and regression committed; local validation pending.
 ### 877. Audit decoded object-stream lease lifecycle after same-key replacement races
 
 - Review all decoded-call acquisition, publication, cancellation, final-release, Close, and external reservation callback paths after the #874–#876 regression series.
