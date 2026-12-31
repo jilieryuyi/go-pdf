@@ -11731,6 +11731,7 @@ func TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry(t *testing.T) {
 	}()
 
 	builderBase, cancelBuilder := context.WithCancel(context.Background())
+	defer cancelBuilder()
 	builderDone := make(chan error, 1)
 	go func() {
 		_, err := resolver.acquireObjectStreamHeader(builderBase, call, stream, decoded, resolver.objectStreamOptions())
@@ -11739,6 +11740,7 @@ func TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry(t *testing.T) {
 	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
 
 	waiterBase, cancelWaiter := context.WithCancel(context.Background())
+	defer cancelWaiter()
 	waiterCtx := &notifyingDoneContext{Context: waiterBase, doneCalled: make(chan struct{})}
 	type headerResult struct {
 		header *objectStreamHeader
