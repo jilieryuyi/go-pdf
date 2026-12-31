@@ -113,6 +113,17 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 	return displayListFromPathsWithTransformContext(context.Background(), paths, tolerance, maxSegmentsPerPath, transform)
 }
 
+// copyGeometryPointsContext copies retained geometry in cancellable steps.
+// A canceled copy never exposes its partially populated destination.
+func copyGeometryPointsContext(ctx context.Context, points []geometry.Point) ([]geometry.Point, error) {
+	if err := ctx.Err(); err != nil { return nil, err }
+	copied := make([]geometry.Point, len(points))
+	for i, point := range points {
+		if err := ctx.Err(); err != nil { return nil, err }
+		copied[i] = point
+	}
+	return copied, nil
+}
 func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathPaint, tolerance float64, maxSegmentsPerPath int, transform geometry.Matrix) (*display.List, error) {
 	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("nil context")) }
 	if err := ctx.Err(); err != nil { return nil, err }
@@ -156,10 +167,12 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 		hasPoint:=false
 		for _,contour:=range flattened.Contours {
 			if err := ctx.Err(); err != nil { return nil, err }
-			points:=append([]geometry.Point(nil),contour.Points...)
+			points, copyErr := copyGeometryPointsContext(ctx, contour.Points)
+			if copyErr != nil { return nil, copyErr }
 			if len(points)==0{continue}
 			contours=append(contours,display.Contour{Points:points,Closed:contour.Closed})
 			for _,point:=range points {
+				if err := ctx.Err(); err != nil { return nil, err }
 				if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d contains a non-finite point",i))}
 				if point.X<bounds.Min.X{bounds.Min.X=point.X};if point.Y<bounds.Min.Y{bounds.Min.Y=point.Y}
 				if point.X>bounds.Max.X{bounds.Max.X=point.X};if point.Y>bounds.Max.Y{bounds.Max.Y=point.Y}
@@ -174,6 +187,7 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 			case PathCurve: points=segment.Points[:]
 			}
 			for _,point:=range points {
+				if err := ctx.Err(); err != nil { return nil, err }
 				if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d contains a non-finite control point",i))}
 				if point.X<bounds.Min.X{bounds.Min.X=point.X};if point.Y<bounds.Min.Y{bounds.Min.Y=point.Y}
 				if point.X>bounds.Max.X{bounds.Max.X=point.X};if point.Y>bounds.Max.Y{bounds.Max.Y=point.Y}
@@ -206,8 +220,9 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 			clipContours:=make([]display.Contour,0,len(flatClip.Contours))
 			for _,contour:=range flatClip.Contours {
 				if err := ctx.Err(); err != nil { return nil, err }
-				points:=append([]geometry.Point(nil),contour.Points...)
-				for _,point:=range points{if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d contains a non-finite point",i,clipIndex))}}
+				points, copyErr := copyGeometryPointsContext(ctx, contour.Points)
+				if copyErr != nil { return nil, copyErr }
+				for _,point:=range points{if err := ctx.Err(); err != nil { return nil, err }; if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d contains a non-finite point",i,clipIndex))}}
 				clipContours=append(clipContours,display.Contour{Points:points,Closed:true})
 			}
 			activeClips=append(activeClips,display.ClipRegion{Contours:clipContours,EvenOdd:region.EvenOdd})

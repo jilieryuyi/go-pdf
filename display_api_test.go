@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/display"
@@ -232,4 +233,14 @@ func TestApplyCombinedClipStateSharesActiveAndSnapshotGeometryBudget(t *testing.
 	if got := displayClipRegionsSegmentCount(commands[0].ActiveClips); got != 4 {
 		t.Fatalf("command clip segments = %d, want 4", got)
 	}
+}
+
+func TestCopyGeometryPointsContextCancelsWithoutReturningPartialCopy(t *testing.T) {
+	points := make([]geometry.Point, 512)
+	for i := range points { points[i] = geometry.Point{X: float64(i), Y: float64(i * 2)} }
+	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 12}
+	copied, err := copyGeometryPointsContext(ctx, points)
+	if !errors.Is(err, context.Canceled) { t.Fatalf("copy error = %v, want context.Canceled", err) }
+	if copied != nil { t.Fatalf("canceled copy returned %d points; want nil", len(copied)) }
+	if ctx.calls != 12 { t.Fatalf("context Err calls = %d, want 12", ctx.calls) }
 }

@@ -46911,3 +46911,11 @@ the cancellation is returned and the document task count is restored.
 - Preserve context cancellation and deadline errors unchanged while retaining existing invalid-input and resource-limit classification for genuine flattening failures. Apply the same rule to visible paths and active clipping paths.
 - Strengthen deterministic path-flatten and recursive geometry-budget cancellation regressions to assert cancellation is not classified as `ErrInvalidInput`.
 - Validation: run the focused path flatten and recursive Form geometry-budget cancellation tests, then the relevant path/Form tests, full suite, and vet. The supplied `debug.log` validates `fa045f53` and does not validate this follow-up.
+
+
+### 980. Make DisplayList contour copies cancellation-aware
+
+- The context-aware path converter still copied each flattened contour with a single unchecked slice append, then scanned every copied point for finite coordinates and bounds without observing cancellation. Large retained contours and active clipping contours could therefore delay cancellation after flattening had completed.
+- Copy point slices one point at a time with context checks and return no destination on cancellation. Also check the context during visible-path bounds/control-point scans and active-clip validation so cancellation is observed throughout conversion, not only between contours.
+- Add a deterministic regression for cancellation during a large geometry copy and assert that no partial copied slice escapes.
+- Validation: run `go test . -run '^TestCopyGeometryPointsContextCancelsWithoutReturningPartialCopy$' -count=1`, followed by the focused path/Form cancellation tests. The current root debug.log validates `34de4c5` only and does not validate this change.
