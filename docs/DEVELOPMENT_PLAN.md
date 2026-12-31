@@ -1,9 +1,17 @@
+### 789. Reclaim a granted source-read reservation when cancellation races with notification
+
+- Queue a waiter behind a fully reserved budget, then cancel its context while holding the budget mutex.
+- Before releasing the mutex, expose capacity and grant that waiter, making both its ready notification and context cancellation observable together.
+- Require the acquire call to return context cancellation and reclaim its granted reservation exactly once, regardless of which ready/cancel select arm wins.
+- Verify the original reservation remains exact, the waiter queue is empty with nil storage, and final release returns usage to zero.
+- Status: regression added; focused and Race validation pending.
+
 ### 788. Preserve partial-capacity FIFO after middle cancellation at the full waiter limit
 
 - Fill all 1,024 source-read waiter slots with a two-byte head followed by one-byte followers.
 - Release one byte, cancel a middle waiter, and assert exact surviving waiter identities, unchanged FIFO order, and unchanged reservation accounting while the head remains blocked.
 - Cancel the head and verify the first follower receives the already-free byte; cancel and drain the rest, then assert zero usage and nil queue storage.
-- Status: regression added to `internal/syntax/resolver_test.go`. The first user run exposed a test-harness bug: the first follower was granted successfully but the test incorrectly waited for it to return context cancellation. The test now holds that granted reservation behind a release gate; focused and Race validation are pending.
+- Status: verified by the user's root `debug.log` at log commit `ffe811e484440e1ced1a76be93d357b149347bf4`: the corrected focused test passed (4.962s), its Race run passed (9.100s), `go vet` exited 0, and `go vet ./...` exited 0. The earlier failure was isolated to the test harness; no production-code defect was found.
 
 ### 787. Preserve full-queue FIFO after partial-capacity head cancellation
 
