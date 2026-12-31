@@ -47079,5 +47079,11 @@ the cancellation is returned and the document task count is restored.
 
 - `ReadInlineImageDataContext` and `ReadInlineImageDataAfterIDContext` promise to restore the original lexer offset when cancellation interrupts inline-image processing. The implementation scans with periodic checks, then allocates a bounded result and copies it in 32 KiB chunks with checks between chunks.
 - Add deterministic regressions for both entry points. Cancel at the second copy-chunk check after the scan has found a valid `EI` terminator; verify no partial data is returned, the original offset is restored (zero for the direct API and immediately after the consumed ID token for the AfterID API), and retry returns the complete payload and advances exactly past `EI`.
-- The supplied root `debug.log` exposed a test compile error in the first direct-API regression: a retry result redeclared existing `data` and `err` variables with `:=`. Correct that assignment and add the corresponding AfterID cancellation/retry regression.
-- Validation: compile fix and both regressions are committed to `main`; runtime validation remains pending because the supplied log records build failure before test execution. Run the two focused tests, then `go test ./internal/syntax -count=1`.
+- The initial test compile error from redeclaring retry variables was corrected. The subsequent root `debug.log` records both focused cancellation/retry tests, the complete syntax package, `go test ./... -count=1 -timeout=300s`, and `go vet ./...` all passing after pulling commit `345849f`.
+- Validation: runtime-verified by the supplied `debug.log` on `345849f`; the later `a1ae609` commit only updated the log.
+
+### 1002. Cover cancellation while skipping optional inline-image whitespace
+
+- Extend `ReadInlineImageDataAfterIDContext` coverage for `allowMissingSeparator=true`, where leading whitespace is consumed incrementally before scanning the encoded payload.
+- Cancel after the first 1 KiB of that whitespace has been consumed. Verify no partial data is returned, the lexer offset rolls back to the end of the already-consumed ID token, and a retry returns the payload and advances past `EI`.
+- Validation: regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run '^TestLexerReadInlineImageDataAfterIDContextCancelsWhileSkippingLeadingWhitespaceAndCanBeRetried -count=1`, then `go test ./internal/syntax -count=1`.
