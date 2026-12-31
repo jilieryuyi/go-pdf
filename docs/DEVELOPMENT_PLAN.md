@@ -1,3 +1,10 @@
+### 847. Cover cancellation during the PDF name decoding pass
+
+- Exercise cancellation after a long PDF Name has completed its source scan and while `decodeNameContext` is traversing the raw bytes.
+- Verify the canceled request rolls the lexer back to offset zero, then retry and compare both the complete raw token and decoded name bytes.
+- This complements the existing name-scan cancellation test, which previously canceled before the decoding pass began.
+- Status: regression test committed in cb11fac3768047f609fbf4241376d03baad68ef2; ordinary and Race validation pending.
+
 ### 795. Reject nil contexts before source read-slot admission
 
 - Guard the read-window admission helper before it selects on `ctx.Done()`, so a nil context cannot panic before reaching the already-guarded byte-budget admission methods.
