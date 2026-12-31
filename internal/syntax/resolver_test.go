@@ -13276,3 +13276,120 @@ func TestDecodedObjectStreamConcurrentLeaseReleaseCallbackPanicRunsOnce(t *testi
 		t.Fatalf("decoded budget after concurrent release panic = %d, want 0", used)
 	}
 }
+
+func TestDecodedObjectStreamConcurrentDistinctLeaseReleasesSurviveCallbackPanic(t *testing.T) {
+	const consumers = 32
+	callbackEntered := make(chan struct{})
+	allowCallbackPanic := make(chan struct{})
+	var callbackMu sync.Mutex
+	callbackCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			return func() {
+				callbackMu.Lock()
+				callbackCalls++
+				callbackMu.Unlock()
+				close(callbackEntered)
+				<-allowCallbackPanic
+				panic("distinct decoded lease release panic")
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := Reference{ObjectNumber: 48}
+	stream := Stream{Data: []byte("shared payload")}
+	leases := make([]func(), 0, consumers)
+	var call *decodedObjectStreamCall
+	for i := 0; i < consumers; i++ {
+		_, current, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if acquireErr != nil {
+			for _, held := range leases {
+				held()
+			}
+			t.Fatalf("acquire consumer %d: %v", i, acquireErr)
+		}
+		if call == nil {
+			call = current
+		} else if current != call {
+			release()
+			for _, held := range leases {
+				held()
+			}
+			t.Fatalf("consumer %d did not share the decoded call", i)
+		}
+		leases = append(leases, release)
+	}
+
+	start := make(chan struct{})
+	type releaseResult struct { panicValue any }
+	results := make(chan releaseResult, consumers)
+	for _, release := range leases {
+		release := release
+		go func() {
+			<-start
+			var panicValue any
+			func() {
+				defer func() { panicValue = recover() }()
+				release()
+			}()
+			results <- releaseResult{panicValue: panicValue}
+		}()
+	}
+	close(start)
+	select {
+	case <-callbackEntered:
+	case <-time.After(time.Second):
+		close(allowCallbackPanic)
+		t.Fatal("final distinct lease did not enter external callback")
+	}
+	close(allowCallbackPanic)
+
+	panicCount := 0
+	for i := 0; i < consumers; i++ {
+		select {
+		case result := <-results:
+			if result.panicValue != nil {
+				if result.panicValue != "distinct decoded lease release panic" {
+					t.Fatalf("release %d panic = %v, want callback panic", i, result.panicValue)
+				}
+				panicCount++
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("only %d of %d distinct lease releases returned", i, consumers)
+		}
+	}
+	if panicCount != 1 {
+		t.Fatalf("distinct lease release panic count = %d, want exactly 1", panicCount)
+	}
+	callbackMu.Lock()
+	gotCallbackCalls := callbackCalls
+	callbackMu.Unlock()
+	if gotCallbackCalls != 1 {
+		t.Fatalf("external release callback calls = %d, want exactly 1", gotCallbackCalls)
+	}
+
+	select {
+	case <-call.released:
+	default:
+		t.Fatal("final distinct lease release did not signal completion after callback panic")
+	}
+	resolver.mu.Lock()
+	refs := call.refs
+	remaining := len(resolver.decodedObjectStreams)
+	payload := call.data
+	resolver.mu.Unlock()
+	if refs != 0 || remaining != 0 || payload != nil {
+		t.Fatalf("decoded call after distinct lease releases = (%d refs, %d entries, payload %v), want (0, 0, nil)", refs, remaining, payload)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	waiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("decoded budget after distinct lease release panic = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+}
