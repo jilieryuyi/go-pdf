@@ -246,7 +246,7 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
-	forms, err := d.BuildPageFormPathDisplayList(pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000)
+	forms, err := d.buildPageFormPathDisplayListContext(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false)
 	if err != nil { return nil, err }
 	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
 	if remainingImageBudget <= 0 {
@@ -290,7 +290,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
-	forms, err := d.BuildPageFormPathDisplayListForDisplay(pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000)
+	forms, err := d.buildPageFormPathDisplayListForDisplayContext(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false)
 	if err != nil { return nil, err }
 	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
 	if remainingImageBudget <= 0 {
