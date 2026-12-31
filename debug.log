@@ -28,16 +28,6 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestPathClipStateTrackerSnapshotRetryAfterReleasingEarlierSnapshot|TestPathClipStateTrackerSharedLedgerSnapshotReleaseUnblocksSiblingTracker)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.090s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestPathClipStateTrackerSnapshotRetryAfterReleasingEarlierSnapshot|TestPathClipStateTrackerSharedLedgerSnapshotReleaseUnblocksSiblingTracker)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	1.110s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
