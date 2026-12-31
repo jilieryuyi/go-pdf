@@ -145,6 +145,18 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		return nil, err
 	}
 
+	// Root page-content decoding owns its own task slot and releases it before
+	// returning. Keep a separate slot for recursive Form decoding and tracing;
+	// otherwise nested streams bypass the document-wide concurrency ceiling.
+	releaseTask, err := d.budget.AcquireTask(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer releaseTask()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	if d.closed {

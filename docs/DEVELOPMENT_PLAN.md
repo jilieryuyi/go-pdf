@@ -46730,3 +46730,11 @@ and accepted values on LZW streams.
 - The #958 exact-capacity copy rewrite left behind part of the previous append-based loop after the new loop, placing statements outside the helper's function body and preventing the root package from compiling.
 - Replace the helper body with the intended exact-capacity, bounded-copy implementation and retain the final cancellation check. No behavior beyond restoring the intended #958 implementation is changed.
 - Validation: the supplied root `debug.log` records the syntax error at `form_xobject.go:306` after syncing to #958. This corrective commit requires fresh focused Form, root, repository-wide, and vet execution.
+
+
+### 960. Apply the document concurrency budget to recursive Form-tree decoding
+
+- TracePageXObjectTree parsed page-root XObject invocations through the page-content decoder's task slot, but that slot was released before recursive Form streams were decoded. The recursive parseFormXObjectValue calls therefore ran outside MaxConcurrentTasks, allowing concurrent tree traces to multiply expensive Form decoding beyond the document limit.
+- Acquire a separate document task slot after root tracing and hold it across the complete recursive Form traversal. Keep acquisition outside the document read lock, preserve cancellation while queued, and release the slot on every return path.
+- Add an integration regression with a large decoded Form stream and a context observer that verifies the document task slot is held during Form decoding, then verifies the slot is released after traversal.
+- Validation: implementation and regression committed to main; focused Form-tree tests, root tests, full tests, and go vet require fresh execution. The supplied debug.log validates #959 only.

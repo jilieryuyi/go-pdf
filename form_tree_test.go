@@ -305,6 +305,52 @@ func TestCountFormXObjectContentObjectsContextHonorsCancellationBetweenOperation
 	}
 }
 
+type formTreeTaskObservationContext struct {
+	context.Context
+	budget *Budget
+	threshold int64
+	maxActive int
+}
+
+func (ctx *formTreeTaskObservationContext) Err() error {
+	if ctx.budget.Used("decoded_bytes") >= ctx.threshold {
+		if active := ctx.budget.ActiveTasks(); active > ctx.maxActive {
+			ctx.maxActive = active
+		}
+	}
+	return ctx.Context.Err()
+}
+
+func TestTracePageXObjectTreeAccountsForRecursiveFormTask(t *testing.T) {
+	payload := append(bytes.Repeat([]byte(" "), 1<<20), []byte("q Q")...)
+	data := formXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1]",
+		payload,
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+		Limits: Limits{MaxConcurrentTasks: 1},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx := &formTreeTaskObservationContext{
+		Context: context.Background(),
+		budget: doc.budget,
+		threshold: 1 << 19,
+	}
+	if _, err := doc.TracePageXObjectTree(ctx, 0, ContentParseOptions{MaxDecodedBytes: 2 << 20}, 8, 16); err != nil {
+		t.Fatal(err)
+	}
+	if ctx.maxActive != 1 {
+		t.Fatalf("active document tasks during recursive Form decoding = %d, want 1", ctx.maxActive)
+	}
+	if active := doc.budget.ActiveTasks(); active != 0 {
+		t.Fatalf("active document tasks after Form-tree tracing = %d, want 0", active)
+	}
+}
+
 func TestTracePageXObjectTreeExpandsFormLocalResources(t *testing.T) {
 	data := formXObjectPDFForTest(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Inner 6 0 R >> >>",
