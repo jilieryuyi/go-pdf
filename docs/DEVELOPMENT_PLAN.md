@@ -45205,7 +45205,7 @@ and accepted values on LZW streams.
 - Use a ReaderAt implementation that panics after the local read slot, byte budget, and external read reservation have been acquired.
 - Make the external release callback panic too, and verify cleanup preserves the original ReaderAt panic rather than masking it.
 - Assert ReaderAt and the external release callback each run exactly once, and local reserved bytes, waiter storage, and read slots all return to zero.
-- Status: verified by the user-provided root `debug.log` at log commit `256c729cc8265b1eac7a8a4461c003fab89dc018`. The focused retry test and its `-race` run passed, the complete decoded-stream/header test group passed, `go test ./... -count=1 -timeout=300s` passed all seven packages, and `go vet ./...` exited 0.
+- Status: previous status text cited a log whose recorded focused test was an object-stream header retry, not this ReaderAt-panic regression. That evidence does not establish this item's validation; targeted test and Race evidence must be re-collected.
 
 
 ### 797. Retain object-stream header budget until the final decoded lease
@@ -45254,7 +45254,7 @@ and accepted values on LZW streams.
 - Verify one remaining consumer takes over the second retry while the other remains attached to the shared build.
 - Release the budget and require both remaining consumers to receive the same immutable header.
 - Assert the shared reservation is charged once and the header-budget waiter queue drains to zero.
-- Status: regression committed; focused and Race validation pending.
+- Status: verified by user-provided root `debug.log` at log commit `49b23b7ea6bcccc95e043a9d35ec88f4362aa58c`, which pulled `main` through `99e672c5`: the full `go test ./... -count=1 -timeout=300s` passed all seven packages, including this regression. Dedicated focused and Race runs remain pending.
 
 
 ### 802. Preserve shared object-stream header construction when one waiter cancels
@@ -45264,4 +45264,4 @@ and accepted values on LZW streams.
 - Require the canceled consumer to return `context.Canceled` without clearing the builder notification or removing the builder's budget waiter.
 - Release the budget and require the builder and surviving consumer to receive the same immutable header.
 - Assert the shared reservation is charged exactly once and the header-budget waiter queue drains to zero.
-- Status: regression committed; focused and Race validation pending.
+- Status: verified by user-provided root `debug.log` at log commit `49b23b7ea6bcccc95e043a9d35ec88f4362aa58c`, which pulled `main` through `99e672c5`: the full `go test ./... -count=1 -timeout=300s` passed all seven packages, including this regression. Dedicated focused and Race runs remain pending.
