@@ -3290,3 +3290,14 @@ reserves the completed Form path DisplayList's path and glyph Dash entries in
 the shared ledger before constructing recursive Form text. The same retained
 charge seeds Form image traversal, and the ledger remains authoritative for
 subsequent Form text glyph output in both user-space and display-space builds.
+
+### Combined retained-geometry budget propagation
+
+Combined page construction measures retained path contours, glyph outlines, and
+active clip contours from each completed component DisplayList. The user-space
+and display-space builders pass the remaining allowance to subsequent page text,
+recursive Form path, and recursive Form text builders instead of granting each
+component the full combined limit. Image component output is included before
+later builders are admitted, although the image builders still apply their own
+internal clip-geometry ceiling during construction; propagating the shared
+allowance into those image builders remains a follow-up.
