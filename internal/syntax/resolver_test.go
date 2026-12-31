@@ -5169,7 +5169,7 @@ func TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter(t *testin
 	go func() {
 		defer func() { leaderDone <- recover() }()
 		if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil {
-			leaderDone <- err
+			panic(err)
 		}
 	}()
 	select {
