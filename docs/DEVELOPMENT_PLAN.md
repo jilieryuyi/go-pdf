@@ -47101,4 +47101,11 @@ the cancellation is returned and the document task count is restored.
 - When ordinary tokenization absorbs an unseparated ASCII payload into the `ID` keyword token, `ReadInlineImageDataAfterIDContext` rewinds internally to the two-byte operator before scanning. On a non-cancellation scan error (for example, a missing valid `EI` terminator), the old code leaked that rewound offset to the caller, leaving the lexer behind the token it had already returned.
 - Restore the original post-token offset on every error in this special absorbed-payload path. Keep the existing cancellation rollback behavior for all token shapes.
 - Add a regression with an absorbed `IDpayload` token and no valid `EI` terminator; assert the scan fails and the lexer remains at `token.End`.
-- Validation: implementation and regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run 'TestLexerReadInlineImageDataAfterID(RestoresOffsetWhenAbsorbedPayloadIsInvalid|ContextCancelsWhenIDTokenContainsPayloadAndCanBeRetried)$' -count=1`, then `go test ./internal/syntax -count=1`.
+- Validation: runtime-verified by the supplied root `debug.log`: after pulling `70ea2be`, the focused #1004 regression, `go test ./internal/syntax -count=1 -timeout=60s`, uncached `go test ./... -count=1 -timeout=300s` across all seven packages, and `go vet ./...` all passed. The later `571913c` commit only updates `debug.log`.
+
+
+### 1005. Roll back the lexer offset when the inline-image ID fast path rejects an oversized token
+
+- `NextInlineImageIDContext` advances past the two-byte `ID` operator before enforcing `MaxTokenBytes`. When the configured token budget is smaller than two bytes, `checkLength` returns an error but the old implementation leaves the lexer positioned after `ID`, even though no token was returned. This makes the failed operation consume input and prevents a clean retry with corrected limits.
+- Restore the entry offset when the ID token length check fails. Extend the existing below-budget regression to assert that the offset remains at its original position; retain the exact-budget success case.
+- Validation: implementation and regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run '^TestLexerNextInlineImageIDRespectsTokenByteLimit$' -count=1`, then `go test ./internal/syntax -count=1`.
