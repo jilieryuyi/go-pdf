@@ -6,25 +6,28 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   07b4936b..cacd17b9  main       -> origin/main
-Updating 07b4936b..cacd17b9
+   e23c7fae..1919498e  main       -> origin/main
+Updating e23c7fae..1919498e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ docs/ARCHITECTURE.md          |  4 ++++
+ docs/DEVELOPMENT_PLAN.md      |  8 ++++++++
+ internal/syntax/lexer.go      |  5 +++--
+ internal/syntax/lexer_test.go | 26 ++++++++++++++++++++++++++
+ 4 files changed, 41 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.639s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.693s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	6.953s
+ok  	github.com/jilieryuyi/go-pdf	10.647s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.196s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.024s
 
 ===== exit 0 =====
