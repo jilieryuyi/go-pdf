@@ -45617,7 +45617,7 @@ and accepted values on LZW streams.
 - Inject a panic at the first lexer context check after the shared header builder has acquired aggregate header capacity and allocated the header index.
 - Require panic recovery cleanup to clear the in-flight builder notification and avoid publishing a header, caching an error, or retaining a reservation; preserve the original panic for the caller.
 - Verify the decoded-stream lease remains accounted for until its final release, then confirm decoded and header budgets and waiter queues return to zero.
-- Status: strengthened the panic injection to occur at the first lexer context check, after the header index has been allocated, so cleanup is exercised after parser work has begun. The latest user-provided root `debug.log` at `84a7d2dfca123651f7ae9909762daeb453849aad` contains only cached full-suite results and no focused run; ordinary and Race validation remain pending.
+- Status: verified by the user-provided root `debug.log` at log commit `1dbc5aca46b2f3874433840f6fa581578ba8e388`, which pulled test changes through `fdc2a1d036351e7a7f354cb9b2512e4d65ade7ef`: the focused ordinary run of this test and the related waiter-cancellation/Close and queued-key handoff regressions passed (0.070s); the same focused set passed under `-race` (2.639s). The uncached `internal/syntax` package also passed as part of `go test ./... -timeout=300s` (14.296s); all other packages were cached. `go vet ./...` and `gofmt -d internal/syntax/resolver_test.go` exited 0.
 
 
 ### 838. Verify waiter cancellation and resolver closure do not block header recovery after a builder panic
