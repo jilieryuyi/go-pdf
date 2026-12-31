@@ -136,3 +136,31 @@ func TestReserveTextGlyphDashEntriesUsesSharedBudget(t *testing.T) {
 		t.Fatalf("negative glyph dash reservation error = %v, want ErrInvalidInput", err)
 	}
 }
+
+
+func TestReserveDisplayListDashEntriesUsesSharedBudget(t *testing.T) {
+	list := &display.List{Commands: []display.Command{
+		{Kind: display.KindPath, Path: &display.Path{DashPattern: []float64{1, 2}}},
+		{Kind: display.KindText, Glyph: &display.Glyph{DashPattern: []float64{3}}},
+	}}
+	ledger := &pathClipGeometryLedger{usedDashEntries: pathClipTrackerDashEntryBudget - 3}
+	if err := reserveDisplayListDashEntries(list, ledger, "TestCombinedDashBudget"); err != nil {
+		t.Fatalf("reserve exact remaining component output dash budget: %v", err)
+	}
+	if ledger.usedDashEntries != pathClipTrackerDashEntryBudget {
+		t.Fatalf("component output dash ledger = %d, want %d", ledger.usedDashEntries, pathClipTrackerDashEntryBudget)
+	}
+	ledger.releaseDashEntries(3)
+	if ledger.usedDashEntries != pathClipTrackerDashEntryBudget-3 {
+		t.Fatalf("released component output dash ledger = %d, want %d", ledger.usedDashEntries, pathClipTrackerDashEntryBudget-3)
+	}
+
+	ledger.usedDashEntries = pathClipTrackerDashEntryBudget - 2
+	before := ledger.usedDashEntries
+	if err := reserveDisplayListDashEntries(list, ledger, "TestCombinedDashBudget"); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-over component output reservation error = %v, want ErrResourceLimit", err)
+	}
+	if ledger.usedDashEntries != before {
+		t.Fatalf("failed component output reservation changed ledger to %d, want %d", ledger.usedDashEntries, before)
+	}
+}
