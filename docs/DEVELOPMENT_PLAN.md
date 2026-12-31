@@ -1,3 +1,10 @@
+### 995. Update Form image ownership cancellation regression for context-aware transfer
+
+- The supplied root `debug.log` showed that the new context-aware RGBA ownership constructor adds an intentional cancellation checkpoint before it accepts the pixel buffer. The existing `TestFormImageDisplayCommandContextReleasesCanceledOwnershipTransfer` canceled on its second `Err` call, which now occurs inside the constructor before ownership transfer; its assertion therefore tested the wrong phase.
+- Preserve the Form command's early cancellation check (so pre-canceled requests are rejected before image validation), and move the deterministic test cancellation to the third check, after the constructor has accepted the pixels and ownership has been cleared from the decoder.
+- This is a regression-test timing correction, not a production behavior relaxation: cancellation during RGBA compaction remains checked by the constructor, and cancellation after transfer must still return no partial command while leaving no decoder alias.
+- Validation: the supplied log confirms the new constructor-specific and mid-compaction tests pass, but the ownership-transfer regression fails under its old check count. The corrected regression and affected test groups require a fresh run; no post-fix runtime pass is claimed.
+
 ### 994. Propagate cancellation into Form image RGBA ownership compaction
 
 - Continued auditing the Form image command's ownership transfer after #993 passed its focused and full-suite validation.
