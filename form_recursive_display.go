@@ -357,6 +357,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 			if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, len(paint.Segments)) {
 				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, paint.Offset))
 			}
+			if !tracker.ledger.reserve(len(paint.Segments)) {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive active clipping geometry exceeds shared segment budget %d at byte %d", pathClipTrackerGeometryBudget, paint.Offset))
+			}
 			tracker.active = append(tracker.active, PathClipRegion{
 				Segments: append([]PathSegment(nil), paint.Segments...),
 				EvenOdd: paint.ClipEvenOdd,
