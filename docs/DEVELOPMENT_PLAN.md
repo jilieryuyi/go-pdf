@@ -4,7 +4,7 @@
 - Replace the `Offset + len(Raw)` equality check with ordered, subtraction-based range validation: require `End >= Offset`, `End <= len(data)`, and `End-Offset == len(Raw)` before slicing.
 - Verify the complete token byte range against the source bytes before applying the ASCII-filter separator exception. This makes source identity validation uniform and avoids addition overflow in the range check.
 - Add a regression for a token whose end precedes its start, and assert rejection leaves the lexer offset unchanged.
-- Validation: implementation and regression are committed to `main`; fresh Go test results are pending.
+- Validation: the root `debug.log` produced after pulling `86aed690` records exit 0 for the focused stale/mismatched-token and cancellation regressions, `go test ./internal/syntax -count=1 -timeout=60s`, `go test . -count=1 -timeout=60s`, and `go test ./internal/syntax -race -count=1 -timeout=60s`. These results validate #896 at `86aed690`.
 
 ### 895. Repair regression fixtures exposed by the latest debug log
 
