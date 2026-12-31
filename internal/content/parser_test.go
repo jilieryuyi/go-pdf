@@ -78,6 +78,34 @@ func TestParseInlineImageASCIIHexPayloadDoesNotUseTokenBudget(t *testing.T) {
 	}
 }
 
+func TestParseInlineImageAcceptsAllLineEndingPairsAtExactBudget(t *testing.T) {
+	lineEndings := []struct {
+		name  string
+		bytes string
+	}{
+		{name: "LF", bytes: "\n"},
+		{name: "CR", bytes: "\r"},
+		{name: "CRLF", bytes: "\r\n"},
+	}
+	for _, idSeparator := range lineEndings {
+		for _, eiSeparator := range lineEndings {
+			t.Run(idSeparator.name+"/"+eiSeparator.name, func(t *testing.T) {
+				input := []byte("BI /W 2 ID" + idSeparator.bytes + "xy" + eiSeparator.bytes + "EI Q")
+				operations, err := Parse(input, Options{MaxInlineImageBytes: 2})
+				if err != nil {
+					t.Fatalf("Parse() rejected exact-budget inline image: %v", err)
+				}
+				if len(operations) != 2 || operations[0].Name != "BI" || operations[1].Name != "Q" {
+					t.Fatalf("operations = %#v, want BI followed by Q", operations)
+				}
+				if got := string(operations[0].InlineImageData); got != "xy" {
+					t.Fatalf("inline image data = %q, want xy", got)
+				}
+			})
+		}
+	}
+}
+
 func TestParseInlineImagePreservesBinaryAndResumesOperators(t *testing.T) {
 	input := append([]byte("q BI /W 2 /H 1 /BPC 8 /CS /RGB ID\r\n"), []byte{0x00, 0xff, 'E', 'I', 'x', 0x80}...)
 	input = append(input, []byte("\r\nEI Q")...)
