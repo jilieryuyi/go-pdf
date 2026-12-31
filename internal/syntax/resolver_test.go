@@ -17687,7 +17687,7 @@ func TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationL
 	case <-time.After(time.Second):
 		t.Fatal("decoded-stream builder did not reach its pre-publication context check")
 	}
-	// The third Err call is the builder's final check after decoding. Hold the
+	// The fifth Err call is the builder's final check after decoding. Hold the
 	// resolver mutex while allowing that check to return nil, then cancel before
 	// the builder can acquire the publication lock.
 	resolver.mu.Lock()
