@@ -10769,7 +10769,6 @@ func TestObjectResolverConcurrentCloseDuringCacheReservationPanic(t *testing.T) 
 	}
 }
 
-
 func TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	reservationEntered := make(chan struct{})
