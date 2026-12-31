@@ -6,70 +6,50 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ec7eb4d5..6babf4b2  main       -> origin/main
-Updating ec7eb4d5..6babf4b2
+   b5752cf4..040f1deb  main       -> origin/main
+Updating b5752cf4..040f1deb
 Fast-forward
- docs/ARCHITECTURE.md           |  9 +++++
- docs/DEVELOPMENT_PLAN.md       | 17 +++++++++
- form_recursive_display.go      | 26 +++++++-------
- form_recursive_display_test.go | 18 +++++-----
- form_tree.go                   | 41 +++++++++++++++-------
- form_tree_test.go              | 80 ++++++++++++++++++++++++++++++++++++++++++
- 6 files changed, 157 insertions(+), 34 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 9 ++++++++-
+ form_tree.go             | 3 +--
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestReserveFormXObjectTreeClipDescriptors$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
-.\form_tree.go:118:7: ok redeclared in this block
-	.\form_tree.go:110:11: other declaration of ok
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
+--- FAIL: TestReserveFormXObjectTreeClipDescriptors (0.00s)
+    --- FAIL: TestReserveFormXObjectTreeClipDescriptors/negative_used (0.00s)
+        form_tree_test.go:34: reserveFormXObjectTreeClipDescriptors(-1, 0, 65536) = (-1, false), want (0, false)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	2.807s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTree' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
-.\form_tree.go:118:7: ok redeclared in this block
-	.\form_tree.go:110:11: other declaration of ok
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
+ok  	github.com/jilieryuyi/go-pdf	0.077s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+--- FAIL: TestReserveFormXObjectTreeClipDescriptors (0.00s)
+    --- FAIL: TestReserveFormXObjectTreeClipDescriptors/negative_used (0.00s)
+        form_tree_test.go:34: reserveFormXObjectTreeClipDescriptors(-1, 0, 65536) = (-1, false), want (0, false)
 FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
-.\form_tree.go:118:7: ok redeclared in this block
-	.\form_tree.go:110:11: other declaration of ok
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
-ok  	github.com/jilieryuyi/go-pdf/display	0.095s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.066s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.377s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.131s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.075s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.837s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./... -timeout=60s =====
-# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
-.\form_tree.go:118:7: ok redeclared in this block
-	.\form_tree.go:110:11: other declaration of ok
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	2.294s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	2.906s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	1.180s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.584s
+FAIL	github.com/jilieryuyi/go-pdf	8.256s
+ok  	github.com/jilieryuyi/go-pdf/display	0.174s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.138s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.394s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.163s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.148s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.428s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf
-# [github.com/jilieryuyi/go-pdf]
-vet.exe: .\form_tree.go:118:7: ok redeclared in this block
 
-===== exit 1 =====
+===== exit 0 =====
