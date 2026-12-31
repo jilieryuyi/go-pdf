@@ -1112,11 +1112,20 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 		if call.header != nil {
 			header := call.header
 			call.headerMu.Unlock()
+			// The initial context check may have preceded a wait for headerMu.
+			// Recheck after acquiring the cached result so cancellation that
+			// occurred while waiting cannot be bypassed by a cache hit.
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			return header, nil
 		}
 		if call.headerErr != nil {
 			err := call.headerErr
 			call.headerMu.Unlock()
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return nil, ctxErr
+			}
 			return nil, err
 		}
 		if building := call.headerBuilding; building != nil {

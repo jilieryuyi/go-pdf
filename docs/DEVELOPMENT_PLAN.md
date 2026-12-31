@@ -45717,3 +45717,12 @@ and accepted values on LZW streams.
 - Keep the different key's cached header reservation active, verify the original waiter remains queued, then release the different decoded lease and require the original waiter to retry successfully.
 - Verify final header and decoded budgets and waiter queues return to zero.
 - Status: deterministic regression committed; focused ordinary and Race validation pending.
+
+
+
+### 856. Honor cancellation while waiting for a cached object-stream header
+
+- Recheck the consumer context after acquiring the header mutex before returning a cached header or cached parse error.
+- Add a deterministic regression that holds the header mutex, allows the initial context check to complete, cancels the consumer, and then releases the mutex.
+- Require the lookup to return context cancellation without exposing the cached header, while preserving the shared cached header and its single budget reservation for admitted consumers.
+- Status: implementation and regression committed; local ordinary and Race validation pending.

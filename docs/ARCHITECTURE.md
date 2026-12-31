@@ -3236,3 +3236,12 @@ shared decoded-byte reservation while the producer still owns a lease. The
 regressions combine resolver closure, concurrent follower cancellation, and
 publication, and verify that the final distinct lease performs exactly-once
 cleanup.
+
+
+### Object-stream header cache-hit cancellation
+
+A cached object-stream header lookup rechecks its consumer context after
+obtaining the header mutex. Cancellation that occurs while the caller waits
+for the mutex therefore wins over returning a cached header or cached parse
+error. The shared immutable header and its budget lease remain owned by other
+admitted consumers; a canceled lookup does not invalidate shared state.

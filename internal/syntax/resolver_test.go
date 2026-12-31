@@ -17374,3 +17374,95 @@ func TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClos
 		t.Fatalf("resources after final post-Close lease = (header %p/%d, header budget %d/%d, decoded budget %d/%d, calls %d), want all zero", cached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters, remainingCalls)
 	}
 }
+
+
+// observedErrContext reports after taking an Err snapshot, allowing tests to
+// coordinate cancellation after a caller's initial check but before a lock.
+type observedErrContext struct {
+	context.Context
+	observed chan struct{}
+	once     sync.Once
+}
+
+func (c *observedErrContext) Err() error {
+	err := c.Context.Err()
+	c.once.Do(func() { close(c.observed) })
+	return err
+}
+
+func TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decoded, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer release()
+
+	cached, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+	if err != nil {
+		t.Fatalf("build cached header: %v", err)
+	}
+	if cached == nil {
+		t.Fatal("header builder returned nil header")
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	observed := &observedErrContext{Context: ctx, observed: make(chan struct{})}
+	call.headerMu.Lock()
+	type result struct {
+		header *objectStreamHeader
+		err    error
+	}
+	done := make(chan result, 1)
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(observed, call, stream, decoded, resolver.objectStreamOptions())
+		done <- result{header: header, err: err}
+	}()
+	select {
+	case <-observed.observed:
+	case <-time.After(time.Second):
+		call.headerMu.Unlock()
+		t.Fatal("cached-header lookup did not perform its initial context check")
+	}
+	// Err has already returned the pre-cancellation snapshot. Keep the
+	// resolver lock held until cancellation is visible, forcing the lookup
+	// to observe cancellation only after it obtains the cached-header lock.
+	cancel()
+	call.headerMu.Unlock()
+
+	select {
+	case got := <-done:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("cached-header lookup error = %v, want context.Canceled", got.err)
+		}
+		if got.header != nil {
+			t.Fatalf("canceled cached-header lookup returned %p, want nil", got.header)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("cached-header lookup did not return after lock release")
+	}
+
+	call.headerMu.Lock()
+	stillCached := call.header
+	reservation := call.headerReservation
+	call.headerMu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	waiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if stillCached != cached || reservation != 32 || used != 32 || waiters != 0 {
+		t.Fatalf("shared header after canceled cache hit = (%p, reservation %d, budget %d, waiters %d), want (%p, 32, 32, 0)", stillCached, reservation, used, waiters, cached)
+	}
+}
