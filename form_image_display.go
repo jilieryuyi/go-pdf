@@ -27,6 +27,18 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 }
 
 func (d *Document) buildPageFormImageDisplayListContextWithInitialDashEntries(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects, initialDashEntries int) (*display.List, error) {
+	return d.buildPageFormImageDisplayListContextWithBudgets(ctx, pageIndex, contentOpts, imageOpts, maxDepth, maxObjects, initialDashEntries, 1<<16)
+}
+
+// buildPageFormImageDisplayListContextWithBudgets lets combined-list assembly
+// constrain Form image clip snapshots to geometry left by earlier components.
+func (d *Document) buildPageFormImageDisplayListContextWithBudgets(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects, initialDashEntries, maxClipSegments int) (*display.List, error) {
+	if maxClipSegments < 0 {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("clip segment budget cannot be negative"))
+	}
+	if maxClipSegments == 0 {
+		maxClipSegments = 1 << 16
+	}
 	if initialDashEntries < 0 || initialDashEntries > pathClipTrackerDashEntryBudget {
 		return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("initial recursive dash entries exceed budget %d", pathClipTrackerDashEntryBudget))
 	}
@@ -59,7 +71,7 @@ func (d *Document) buildPageFormImageDisplayListContextWithInitialDashEntries(ct
 	// Bound retained Form-image clip snapshots across the whole traversal. During
 	// command construction both the flattened working clips and the command's
 	// deep copy are live, so preflight two copies before allocating either.
-	const clipSegmentBudget = 1 << 16
+	clipSegmentBudget := maxClipSegments
 	usedClipSegments := 0
 	maxDecoded := contentOpts.MaxDecodedBytes
 	if maxDecoded == 0 {
@@ -334,6 +346,13 @@ func (d *Document) BuildPageFormImageDisplayListForDisplayContext(ctx context.Co
 }
 
 func (d *Document) buildPageFormImageDisplayListForDisplayContextWithInitialDashEntries(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects, initialDashEntries int) (*display.List, error) {
+	return d.buildPageFormImageDisplayListForDisplayContextWithBudgets(ctx, pageIndex, contentOpts, imageOpts, maxDepth, maxObjects, initialDashEntries, 1<<16)
+}
+
+func (d *Document) buildPageFormImageDisplayListForDisplayContextWithBudgets(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects, initialDashEntries, maxClipSegments int) (*display.List, error) {
+	if maxClipSegments < 0 {
+		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayListForDisplay", fmt.Errorf("clip segment budget cannot be negative"))
+	}
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayListForDisplay", fmt.Errorf("nil context"))
 	}
@@ -348,7 +367,7 @@ func (d *Document) buildPageFormImageDisplayListForDisplayContextWithInitialDash
 	if err != nil {
 		return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayListForDisplay", err)
 	}
-	list, err := d.buildPageFormImageDisplayListContextWithInitialDashEntries(ctx, pageIndex, contentOpts, imageOpts, maxDepth, maxObjects, initialDashEntries)
+	list, err := d.buildPageFormImageDisplayListContextWithBudgets(ctx, pageIndex, contentOpts, imageOpts, maxDepth, maxObjects, initialDashEntries, maxClipSegments)
 	if err != nil {
 		return nil, err
 	}
