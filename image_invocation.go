@@ -113,6 +113,9 @@ func tracePageImageXObjectInvocationsContext(ctx context.Context, operations []C
 			})
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if len(stack) != 0 {
 		return nil, wrapError(ErrMalformedPDF, "image", "TracePageImageXObjectInvocations", fmt.Errorf("content ends with %d unbalanced graphics-state saves", len(stack)))
 	}
