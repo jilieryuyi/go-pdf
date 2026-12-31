@@ -6,13 +6,19 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3fe0ef3b..f969cade  main       -> origin/main
-Updating 3fe0ef3b..f969cade
+   dadc7219..6a248c91  main       -> origin/main
+Updating dadc7219..6a248c91
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 +++++-----
- form_invocation.go       | 24 +++++-------------------
- form_invocation_test.go  | 13 +++++--------
- 3 files changed, 15 insertions(+), 32 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  8 +++++++
+ image_invocation.go      |  6 ++++-
+ image_invocation_test.go | 60 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 73 insertions(+), 1 deletion(-)
+ create mode 100644 image_invocation_test.go
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormXObjectTraceInvocations' -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.387s
 
 ===== exit 0 =====
 
@@ -21,22 +27,22 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.126s
-ok  	github.com/jilieryuyi/go-pdf/display	0.179s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.069s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.246s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.088s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.071s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.718s
+ok  	github.com/jilieryuyi/go-pdf	8.038s
+ok  	github.com/jilieryuyi/go-pdf/display	0.093s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.060s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.253s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.080s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.157s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.069s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormXObjectTraceInvocations(ChecksCancellationAfterResourceNameCopy|DetachesResourceName)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.067s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageImageXObjectInvocations(ChecksCancellationAfterResourceNameCopy|DetachesResourceName)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.073s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormXObjectTraceInvocations' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.069s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageImageXObjectInvocations' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.064s
 
 ===== exit 0 =====
