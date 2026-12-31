@@ -118,6 +118,43 @@ func TestTracePathOperationsChargesActiveClipSnapshotsToSharedLedger(t *testing.
 	}
 }
 
+func TestTracePathOperationsPaintClipSnapshotsOwnIndependentDescriptors(t *testing.T) {
+	ops := []ContentOperation{
+		pathOp("re", pathNum(0), pathNum(0), pathNum(10), pathNum(10)),
+		pathOp("W"),
+		pathOp("n"),
+		pathOp("re", pathNum(1), pathNum(1), pathNum(2), pathNum(2)),
+		pathOp("f"),
+		pathOp("re", pathNum(3), pathNum(3), pathNum(2), pathNum(2)),
+		pathOp("f"),
+	}
+	paints, err := tracePathOperations(ops, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paints) != 3 {
+		t.Fatalf("paint count = %d, want 3", len(paints))
+	}
+	first, second := paints[1].ActiveClips, paints[2].ActiveClips
+	if len(first) != 1 || len(second) != 1 {
+		t.Fatalf("clip snapshot lengths = %d and %d, want 1 each", len(first), len(second))
+	}
+	if &first[0] == &second[0] {
+		t.Fatal("distinct paints share the same clip descriptor array")
+	}
+	if len(first[0].Segments) != 5 || len(second[0].Segments) != 5 {
+		t.Fatalf("clip segment lengths = %d and %d, want 5 each", len(first[0].Segments), len(second[0].Segments))
+	}
+	if &first[0].Segments[0] == &second[0].Segments[0] {
+		t.Fatal("distinct paints share the same clip segment buffer")
+	}
+	first[0].EvenOdd = true
+	first[0].Segments[0].Points[0].X = 99
+	if second[0].EvenOdd || second[0].Segments[0].Points[0].X == 99 {
+		t.Fatal("mutating one paint snapshot changed another paint snapshot")
+	}
+}
+
 func TestTracePathOperationsBuildsAndPaintsCurves(t *testing.T) {
 	ops:=[]ContentOperation{pathOp("m",pathNum(1),pathNum(2)),pathOp("c",pathNum(3),pathNum(4),pathNum(5),pathNum(6),pathNum(7),pathNum(8)),pathOp("v",pathNum(9),pathNum(10),pathNum(11),pathNum(12)),pathOp("y",pathNum(13),pathNum(14),pathNum(15),pathNum(16)),pathOp("S")}
 	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}

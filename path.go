@@ -274,9 +274,15 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			// consumers, include the first clip in its own baseline snapshot;
 			// later clip paths are recorded against the previously active
 			// intersection and only then extend it.
-			clipsForPaint := append([]PathClipRegion(nil), activeClips...)
+			// Read the active descriptor slice directly. cloneClipRegions below
+			// creates the one independently owned Paint snapshot; a shallow
+			// intermediate copy would duplicate the descriptor array without
+			// extending its lifetime or providing isolation.
+			clipsForPaint := activeClips
+			var firstClip PathClipRegion
 			if pendingClip && len(clipsForPaint) == 0 {
-				clipsForPaint = append(clipsForPaint, PathClipRegion{Segments: segments, EvenOdd: pendingEvenOdd})
+				firstClip = PathClipRegion{Segments: segments, EvenOdd: pendingEvenOdd}
+				clipsForPaint = []PathClipRegion{firstClip}
 			}
 			// Bound all retained paint snapshots before allocating their deep copies.
 			clipSegments, fits := pathClipRegionSegmentCount(clipsForPaint)

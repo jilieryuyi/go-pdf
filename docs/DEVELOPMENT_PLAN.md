@@ -46004,3 +46004,10 @@ and accepted values on LZW streams.
 - Preserve the existing Form tracing wrapper for callers that do not already have prepared initial clips.
 - Add a regression comparing the prepared-initial-clips path trace with the existing wrapper, while retaining recursive path/image integration coverage for BBox clip visibility.
 - Status: implementation and regression committed; Go runtime, Race, and formatting validation are pending the next user-provided root debug log.
+
+### 890. Avoid the redundant shallow clip-descriptor copy for each PathPaint
+
+- Let PathPaint snapshot creation read the active clip descriptors directly and perform only the required independently owned deep clone.
+- Preserve the special first-clip behavior for a pending W/W* path when no earlier clip exists.
+- Add regression coverage proving separate Paint records retain independent descriptor arrays and independent Segment buffers.
+- Status: optimization and regression committed; focused runtime, Race, and formatting validation pending the next user-provided root debug log.
