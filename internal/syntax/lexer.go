@@ -139,7 +139,7 @@ func (l *Lexer) skipSpaceAndCommentsContext(ctx context.Context) error {
 
 func (l *Lexer) literalString() ([]byte,error) { return l.literalStringContext(context.Background()) }
 
-func (l *Lexer) literalStringContext(ctx context.Context) ([]byte,error) ([]byte,error) {
+func (l *Lexer) literalStringContext(ctx context.Context) ([]byte,error) {
 	start:=l.pos
 	l.pos++
 	out:=make([]byte,0,32)
