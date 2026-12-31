@@ -46941,3 +46941,11 @@ the cancellation is returned and the document task count is restored.
 - Cap only the initial command capacity at 256 entries. Ordinary append growth remains unrestricted, so legitimate larger output lists retain their existing behavior while allocation follows commands actually emitted.
 - Add a regression covering both a small input (which retains exact preallocation) and a much larger empty-path input (which must not reserve capacity for every source path).
 - Validation: run `go test . -run '^TestDisplayListInitialCommandCapacityIsBounded$' -count=1`, then the DisplayList path conversion tests and the full suite. The supplied `debug.log` validates commit `cf12ea60` only; it predates this change.
+
+
+### 984. Bound speculative image DisplayList allocation
+
+- The page image DisplayList converter preallocated one command slot for every traced XObject invocation, even though Form XObjects are deliberately skipped by this image-only pass and singular image transforms emit no command. An input with many non-emitting invocations could therefore force a large speculative allocation unrelated to retained image commands.
+- Share the capped initial command-capacity policy with the path converter and apply it to image invocation conversion. The cap affects only initial capacity; append growth still supports any permitted actual output.
+- Add boundary coverage for negative, empty, below-cap, exact-cap, and over-capacity input counts.
+- Validation: run `go test . -run 'TestInitialDisplayCommandCapacity|TestDisplayListInitialCommandCapacityIsBounded' -count=1`, then image DisplayList tests and the full suite. The supplied `debug.log` validates `879ea61a` only and predates this follow-up.
