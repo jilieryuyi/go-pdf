@@ -46175,3 +46175,13 @@ and accepted values on LZW streams.
 - Correct the retained paint Dash preflight to use the Dash-specific budget constant and error context.
 - Validation status: the latest supplied `debug.log` was against commit `92fa993a` and showed compile failures at two stale helper calls; those call sites are now fixed. The new combined-list changes and regression tests have not yet been executed locally or covered by a fresh debug log. Do not claim tests, Race, Vet, or gofmt passed.
 - Status: implementation committed to `main`; fresh test evidence pending.
+
+### 910. Include page and recursive Form text glyph Dash Patterns in the shared budget
+
+- Extend retained DisplayList Dash counting to include both `Path.DashPattern` and `Glyph.DashPattern`; glyph stroke styles are independent retained copies and were omitted by the path-only counter.
+- Charge traced `TextGlyphEvent.DashPattern` snapshots while converting page and Form text, then reserve the independently transformed `Glyph.DashPattern` copy before allocation.
+- Thread the same Dash ledger through page text conversion and recursive Form text traversal so page glyphs, parent Form glyphs, and nested child Form glyphs cannot each consume a separate full allowance.
+- Roll back emitted glyph Dash reservations when text conversion or subsequent Form BBox snapshot construction fails; release source event charges after conversion while retaining successful glyph output charges.
+- Add regressions for path-plus-glyph retained counts and exact/one-over text event reservation without mutating the ledger on failure.
+- Validation status: implementation and focused unit tests are committed to `main`; no fresh local test run or debug log is available for these commits.
+- Status: implementation committed; fresh validation pending.
