@@ -5242,7 +5242,6 @@ func TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter(t *testin
 	}
 }
 
-
 func TestObjectResolverEvictionReleasePanicReleasesAllEvictedLeases(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj\n3 0 obj null endobj\n4 0 obj null endobj")
 	xrefEntries := make(map[uint32]XRefEntry, 4)
