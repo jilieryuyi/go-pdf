@@ -1,13 +1,21 @@
 ### 878. Propagate ordinary path clipping through nested Form XObject invocations
 
 - Trace the existing page/Form path DisplayList assembly and identify where ordinary path clips are scoped to their content-stream caller.
-- Propagate page-level W/W* clips into root Form Do invocations using the page operator stream's q/Q-aware clip tracker; retain the existing recursive Form tracker for nested caller clips.
+- Propagate page-level W/W* clips into root Form Do invocations using the page operator stream's q/Q-aware clip tracker; prepare that trace before taking the traversal read lock or task slot, and retain the existing recursive Form tracker for nested caller clips.
 - Preserve invocation-time clip snapshots, Form /BBox intersections, caller CTMs, sibling isolation, and the aggregate retained-geometry budget.
 - Keep page-clip ownership singular in combined DisplayLists: the standalone Form-path builder captures page clips, while combined assembly delegates page-level clip replay to its existing shared clip-state pass to avoid duplicate snapshots.
 - Added an integration regression with two sibling root Form invocations: the first inherits a q-scoped page path clip transformed by the page CTM, while the second sees the restored unclipped page state after Q; the combined builder is also checked for duplicate clip suppression.
 - Existing nested-Form regressions already cover parent path clips, nested BBoxes, and q/Q restoration within Form streams.
 - Validation: remote source/test review only in this turn. No local Go test, Race, Vet, or gofmt command was run; the regression remains unexecuted pending the user's next root debug log.
 - Status: implementation and regression committed; local validation pending.
+### 879. Verify page clip state across Contents-array stream boundaries
+
+- Build a page whose /Contents is an array: establish a path clip and graphics-state save in one stream, then invoke Forms and restore state in a later stream.
+- Verify concatenated operator offsets remain aligned between TracePageImageXObjectInvocations, ParsePageContents, and the page clip tracker.
+- Cover a clip that must survive the stream boundary, a q/Q restoration that must affect only the appropriate sibling invocation, and a later clip that must not leak backward.
+- Keep the combined DisplayList's shared page-clip replay as the single owner of page clips; enforce aggregate clip/geometry budgets.
+- Status: queued after #878; implementation and validation pending.
+
 ### 877. Audit decoded object-stream lease lifecycle after same-key replacement races
 
 - Review all decoded-call acquisition, publication, cancellation, final-release, Close, and external reservation callback paths after the #874–#876 regression series.
