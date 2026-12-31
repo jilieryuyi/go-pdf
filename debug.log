@@ -6,12 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   80b71837..bde56399  main       -> origin/main
-Updating 80b71837..bde56399
+   fcf0cfb6..2c51f7ce  main       -> origin/main
+Updating fcf0cfb6..2c51f7ce
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   8 +--
- internal/syntax/resolver_test.go | 103 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 107 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,7 +21,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.429s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
