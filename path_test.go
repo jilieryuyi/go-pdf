@@ -720,8 +720,8 @@ func TestTracePathOperationsWithStateAndLedgerContextCancelsInsideDashScaling(t 
 	}
 }
 
-func TestTracePathOperationsWithStateAndLedgerContextCancelsInsideDashValidationAfterScaling(t *testing.T) {
-	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 12}
+func TestTracePathOperationsWithStateAndLedgerContextCancelsInsideTransformedDashValidation(t *testing.T) {
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 13}
 	operations := []ContentOperation{
 		pathOp("d", ContentValue{Kind: ContentArray, Array: []ContentValue{pathNum(1), pathNum(2)}}, pathNum(0)),
 		pathOp("m", pathNum(0), pathNum(0)),
@@ -734,8 +734,8 @@ func TestTracePathOperationsWithStateAndLedgerContextCancelsInsideDashValidation
 	if paints != nil {
 		t.Fatalf("canceled transformed dash validation returned partial paints: %#v", paints)
 	}
-	if ctx.calls != 12 {
-		t.Fatalf("context Err calls = %d, want cancellation inside transformed dash validation at 12", ctx.calls)
+	if ctx.calls != 13 {
+		t.Fatalf("context Err calls = %d, want cancellation inside transformed dash validation at 13", ctx.calls)
 	}
 }
 
