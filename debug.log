@@ -6,29 +6,28 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   124cbd54..f9b78d0a  main       -> origin/main
-Updating 124cbd54..f9b78d0a
+   0e1a4af5..6099d983  main       -> origin/main
+Updating 0e1a4af5..6099d983
 Fast-forward
- docs/ARCHITECTURE.md            |  5 +++
- docs/DEVELOPMENT_PLAN.md        |  9 ++++++
- form_xobject.go                 |  4 ++-
- internal/content/decode.go      | 72 +++++++++++++++++++++++++++++++++--------
- internal/content/decode_test.go | 31 ++++++++++++++++++
- 5 files changed, 106 insertions(+), 15 deletions(-)
+ docs/ARCHITECTURE.md            |  2 +-
+ docs/DEVELOPMENT_PLAN.md        | 16 ++++++++
+ internal/content/decode.go      | 86 +++++++++++++++++++++++++++--------------
+ internal/content/decode_test.go | 63 ++++++++++++++++++++++++++++++
+ 4 files changed, 137 insertions(+), 30 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeWithBudgetLeaseContextReleasesRunLengthBufferOnCancellation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	2.866s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	8.025s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestASCIIHexOutputCapacityContextObservesCancellation|TestASCII85OutputCapacityContextObservesCancellation|TestASCII85TerminatorContextObservesCancellationDuringPayloadSearch|TestASCII85TerminatorContextObservesCancellationDuringWhitespaceSearch|TestFilterOutputReservationContextObservesCancellationBeforeReservation' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.060s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.836s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'Form|TracePageXObjectTree' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	7.528s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.214s
 
 ===== exit 0 =====
