@@ -6,32 +6,32 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   41f9a4e3..821eefb5  main       -> origin/main
-Updating 41f9a4e3..821eefb5
+   06a02e22..3190c958  main       -> origin/main
+Updating 06a02e22..3190c958
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- image_invocation.go      | 27 +++++++++++++++++++++++++--
- image_invocation_test.go | 19 +++++++++++++++++++
- 3 files changed, 52 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md        | 12 +++++++++++-
+ internal/content/parser.go      | 26 ++++++++++++++++++++++----
+ internal/content/parser_test.go | 20 ++++++++++++++++++++
+ 3 files changed, 53 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.669s
-ok  	github.com/jilieryuyi/go-pdf/display	0.136s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.104s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.279s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.122s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.103s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.409s
+ok  	github.com/jilieryuyi/go-pdf	17.264s
+ok  	github.com/jilieryuyi/go-pdf/display	0.082s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	6.767s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.166s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.060s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.643s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.380s
+ok  	github.com/jilieryuyi/go-pdf	8.491s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.232s
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
@@ -43,11 +43,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageImageXObjectInvocationsChecksCancellationAfterRecordGrowthCopy$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.242s
+ok  	github.com/jilieryuyi/go-pdf	0.078s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestTracePageImageXObjectInvocations|TestBuildPageImageDisplayList' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.145s
+ok  	github.com/jilieryuyi/go-pdf	0.119s
 
 ===== exit 0 =====
