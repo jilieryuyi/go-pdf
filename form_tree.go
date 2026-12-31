@@ -159,6 +159,15 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		}
 		childOpts := opts
 		childOpts.MaxDecodedBytes = remaining
+		if childOpts.MaxOperations >= 0 {
+			remainingOperationRecords := formXObjectTreeOperationRecordBudget - activeOperationCapacity
+			if remainingOperationRecords <= 0 {
+				return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree active operation records exceed limit %d", formXObjectTreeOperationRecordBudget))
+			}
+			if childOpts.MaxOperations == 0 || childOpts.MaxOperations > remainingOperationRecords {
+				childOpts.MaxOperations = remainingOperationRecords
+			}
+		}
 		form, err := d.parseFormXObjectValue(ctx, indirect.Value, scope, name, childOpts, "TracePageXObjectTree")
 		if err != nil {
 			return err
