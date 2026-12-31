@@ -46160,3 +46160,15 @@ and accepted values on LZW streams.
 - Add exact-limit and one-over conversion tests that retain source and output dash arrays simultaneously.
 - Validation status: implementation and tests committed; fresh local test, Race, Vet, and gofmt runs remain pending. The root debug.log still reflects the older 07bd8746 snapshot and does not validate these changes.
 - Status: implementation committed; local validation pending.
+
+### 909. Share Dash Pattern budget across combined page and Form DisplayLists
+
+- Fix the two stale `displayListFromPathsWithinGeometryBudget` test calls identified by the latest user-provided debug log; pass a nil ledger for those isolated unit tests.
+- Seed recursive Form path expansion with the live Dash Entry charge already retained by the combined page path build, so page and Form path commands cannot each consume an independent 65,536-entry allowance.
+- Count page `PathPaint` Dash slices while they remain live for `applyCombinedClipState`, and count their separate output `DisplayList.Path.DashPattern` copies before Form traversal begins.
+- Route user-space and display-space combined page paths through the aggregate geometry-aware conversion helper; preserve the display transform while sharing Dash accounting.
+- Make the path-to-DisplayList helper roll back every Dash reservation made during a failed multi-path conversion, while retaining output charges after successful ownership transfer.
+- Add exact-peak and one-over rollback tests for source PathPaint plus output DisplayList Dash copies, including transformed commands.
+- Correct the retained paint Dash preflight to use the Dash-specific budget constant and error context.
+- Validation status: the latest supplied `debug.log` was against commit `92fa993a` and showed compile failures at two stale helper calls; those call sites are now fixed. The new combined-list changes and regression tests have not yet been executed locally or covered by a fresh debug log. Do not claim tests, Race, Vet, or gofmt passed.
+- Status: implementation committed to `main`; fresh test evidence pending.
