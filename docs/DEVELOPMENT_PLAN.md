@@ -46621,3 +46621,10 @@ and accepted values on LZW streams.
 - Add a stable `content.ErrObjectLimit` sentinel and wrap parser object-budget failures with it. Map parser operation and object budget sentinels to the public `ErrResourceLimit` code at both Form and page-content parsing boundaries, keeping resource exhaustion distinct from malformed content.
 - Add parser-level `errors.Is` coverage plus Form and page-content PDF regressions proving exhausted object and operation allowances return `ErrResourceLimit`.
 - Validation: implementation and focused regressions are committed to `main`; fresh targeted and full test results are pending the next root `debug*.log`. No local Go test execution is claimed.
+
+
+### 946. Verify inline-image EI whitespace boundaries through the public page API
+
+- Extend the Lexer-level EI delimiter coverage through `Document.ParsePageContents`, including PDF NUL, tab, LF, CR, form feed, space, and CRLF separators immediately before `EI`.
+- Use a binary PDF page fixture and an exact two-byte inline-image budget. Keep a trailing space inside the image payload so the regression proves only the terminator separator is removed, while the following `Q` operator is still parsed.
+- Validation: regression committed to `main`; fresh local execution and a post-change root `debug*.log` are pending. The preceding supplied root `debug.log` reports passing content package tests (including race) and syntax-package EI tests at commit `282ee63`; it does not include this public-API regression.
