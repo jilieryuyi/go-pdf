@@ -359,7 +359,8 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			if pendingClip {
 				paintGeometry += len(segments) // active clipping state retains its own copy.
 			}
-			if paintGeometry > pathClipTrackerGeometryBudget-retainedGeometrySegments {
+			if len(segments) > pathClipTrackerGeometryBudget-retainedGeometrySegments ||
+				paintGeometry > pathClipTrackerGeometryBudget-retainedGeometrySegments-len(segments) {
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained path geometry exceeds budget %d", pathClipTrackerGeometryBudget))
 			}
 			retainedGeometrySegments += paintGeometry

@@ -312,29 +312,40 @@ func TestTracePathOperationsReleasesDiscardedClipGeometryOnQ(t *testing.T) {
 
 	// The first clip's active-state copy is discarded by Q. The returned
 	// PathPaint remains live, but the discarded active copy must be reusable
-	// while tracing the larger second clip. Peak live geometry is 64,000.
+	// while tracing the larger second clip. Peak live geometry, including the in-progress path and all three retained copies, is 64,000.
 	operations := []ContentOperation{pathOp("q")}
-	operations = append(operations, makeClipPath(5000)...)
+	operations = append(operations, makeClipPath(3000)...)
 	operations = append(operations, pathOp("Q"))
-	operations = append(operations, makeClipPath(18000)...)
+	operations = append(operations, makeClipPath(14500)...)
 
-	ledger := &pathClipGeometryLedger{}
-	paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger)
-	if err != nil {
-		t.Fatalf("trace after Q releases discarded clip geometry: %v", err)
-	}
-	if len(paints) != 2 {
-		t.Fatalf("paint count = %d, want 2", len(paints))
-	}
-	want := pathPaintGeometrySegmentCount(paints)
-	if want != 46000 {
-		t.Fatalf("returned PathPaint geometry = %d, want 46000", want)
-	}
-	if ledger.used != want {
-		t.Fatalf("retained shared geometry charge = %d, want returned PathPaint geometry %d", ledger.used, want)
-	}
-	ledger.release(want)
-	if ledger.used != 0 {
-		t.Fatalf("shared geometry charge after releasing returned paints = %d, want 0", ledger.used)
+	for _, tc := range []struct {
+		name string
+		ledger *pathClipGeometryLedger
+	}{
+		{name: "standalone peak budget"},
+		{name: "shared traversal ledger", ledger: &pathClipGeometryLedger{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, tc.ledger)
+			if err != nil {
+				t.Fatalf("trace after Q releases discarded clip geometry: %v", err)
+			}
+			if len(paints) != 2 {
+				t.Fatalf("paint count = %d, want 2", len(paints))
+			}
+			want := pathPaintGeometrySegmentCount(paints)
+			if want != 35000 {
+				t.Fatalf("returned PathPaint geometry = %d, want 35000", want)
+			}
+			if tc.ledger != nil {
+				if tc.ledger.used != want {
+					t.Fatalf("retained shared geometry charge = %d, want returned PathPaint geometry %d", tc.ledger.used, want)
+				}
+				tc.ledger.release(want)
+				if tc.ledger.used != 0 {
+					t.Fatalf("shared geometry charge after releasing returned paints = %d, want 0", tc.ledger.used)
+				}
+			}
+		})
 	}
 }

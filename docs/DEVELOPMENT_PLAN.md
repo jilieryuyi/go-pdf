@@ -46108,3 +46108,11 @@ and accepted values on LZW streams.
 - Reject inconsistent accounting before mutating the ledger.
 - Add a regression with a 5,000-segment clip inside `q`, `Q`, and a subsequent 18,000-segment clip. The second clip must fit because the first clip's discarded active-state copy is no longer live, while both returned PathPaint snapshots remain retained.
 - Status: implementation and regression committed; focused runtime, Race, formatting, and full-suite validation pending the next user-provided root `debug*.log`.
+
+
+### 903. Include the in-progress path in the paint-time peak preflight
+
+- Tighten the Path interpreter's standalone retained-geometry preflight to include the current in-progress path together with returned PathPaint copies and any newly retained active clip copy.
+- Keep the shared-ledger reservation as a second independent guard; both paths must enforce the same peak-live ceiling.
+- Refine task 902's q/Q regression to a 3,000-segment discarded clip followed by a 14,500-segment clip. This produces a 64,000-segment true peak and verifies both standalone and shared-ledger accounting.
+- Status: preflight correction and expanded regression committed; focused runtime, Race, formatting, and full-suite validation pending.
