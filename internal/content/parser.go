@@ -211,8 +211,10 @@ func inlineImageAllowsMissingIDSeparator(dictionary syntax.Dictionary) bool {
 		first = value
 	case syntax.Array:
 		if len(value) == 0 { return false }
-		// The final filter in the array is applied first during decoding.
-		name, ok := value[len(value)-1].(syntax.Name)
+		// Filter arrays are listed in decoding order. The first filter reads
+		// the encoded bytes immediately following ID, so only it can use the
+		// ASCIIHex/ASCII85 missing-separator exception.
+		name, ok := value[0].(syntax.Name)
 		if !ok { return false }
 		first = name
 	default:
