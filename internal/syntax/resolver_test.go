@@ -14721,3 +14721,123 @@ func TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLea
 		t.Fatalf("external reservations/releases = %d/%d, want 1/1", gotReservations, gotReleases)
 	}
 }
+
+func TestDecodedObjectStreamConcurrentFollowerReleasesPreserveProducerLease(t *testing.T) {
+	const followerCount = 32
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 76}
+	stream := Stream{Data: []byte("producer lease must survive every follower release")}
+	producerData, producerCall, producerRelease, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("acquire producer lease: %v", err)
+	}
+	producerHeld := true
+	t.Cleanup(func() {
+		if producerHeld {
+			producerRelease()
+		}
+	})
+
+	followerReleases := make([]func(), 0, followerCount)
+	for i := 0; i < followerCount; i++ {
+		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if acquireErr != nil {
+			for _, held := range followerReleases {
+				held()
+			}
+			t.Fatalf("acquire follower lease %d: %v", i, acquireErr)
+		}
+		if call != producerCall || string(data) != string(producerData) {
+			release()
+			for _, held := range followerReleases {
+				held()
+			}
+			t.Fatalf("follower %d did not share producer call and payload", i)
+		}
+		followerReleases = append(followerReleases, release)
+	}
+
+	start := make(chan struct{})
+	var releases sync.WaitGroup
+	releases.Add(len(followerReleases))
+	for _, release := range followerReleases {
+		release := release
+		go func() {
+			defer releases.Done()
+			<-start
+			release()
+		}()
+	}
+	close(start)
+	releases.Wait()
+
+	resolver.mu.Lock()
+	retainedCall := resolver.decodedObjectStreams[key]
+	refsAfterFollowers := producerCall.refs
+	retainedData := producerCall.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	usedAfterFollowers := resolver.decodedObjectStreamBudget.used
+	waitersAfterFollowers := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	reservationsBeforeProducerRelease := reservationCalls
+	releasesBeforeProducerRelease := releaseCalls
+	callbackMu.Unlock()
+
+	if retainedCall != producerCall || refsAfterFollowers != 1 || string(retainedData) != string(producerData) {
+		t.Fatalf("shared call after follower releases = (map %p, refs %d, payload %q), want producer call, one ref, and retained payload",
+			retainedCall, refsAfterFollowers, retainedData)
+	}
+	if usedAfterFollowers != 64 || waitersAfterFollowers != 0 {
+		t.Fatalf("decoded budget after follower releases = (%d bytes, %d waiters), want (64, 0)",
+			usedAfterFollowers, waitersAfterFollowers)
+	}
+	if reservationsBeforeProducerRelease != 1 || releasesBeforeProducerRelease != 0 {
+		t.Fatalf("external reservations/releases before producer release = %d/%d, want 1/0",
+			reservationsBeforeProducerRelease, releasesBeforeProducerRelease)
+	}
+
+	producerRelease()
+	producerHeld = false
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	finalRefs := producerCall.refs
+	finalData := producerCall.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	finalBudget := resolver.decodedObjectStreamBudget.used
+	finalWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	finalReservations := reservationCalls
+	finalReleases := releaseCalls
+	callbackMu.Unlock()
+	if remainingCalls != 0 || finalRefs != 0 || finalData != nil || finalBudget != 0 || finalWaiters != 0 {
+		t.Fatalf("final state = (%d calls, %d refs, data %v, %d budget bytes, %d waiters), want all zero/nil",
+			remainingCalls, finalRefs, finalData, finalBudget, finalWaiters)
+	}
+	if finalReservations != 1 || finalReleases != 1 {
+		t.Fatalf("final external reservations/releases = %d/%d, want 1/1", finalReservations, finalReleases)
+	}
+}
