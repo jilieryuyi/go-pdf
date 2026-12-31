@@ -12754,3 +12754,71 @@ func TestObjectStreamHeaderParseFailureRetainedUntilFinalDecodedLease(t *testing
 		t.Fatalf("budgets after final lease release = (header %d bytes/%d waiters, decoded %d bytes/%d waiters), want all zero", headerUsed, headerWaiters, decodedUsed, decodedWaiters)
 	}
 }
+
+
+// TestDecodedObjectStreamLeaseReleaseIsIdempotent verifies that invoking one
+// lease's release function more than once cannot consume another consumer's
+// reference or release the shared decoded payload prematurely.
+func TestDecodedObjectStreamLeaseReleaseIsIdempotent(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := Reference{ObjectNumber: 43}
+	stream := Stream{Data: []byte("shared decoded payload")}
+	decoded, call, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("acquire first decoded lease: %v", err)
+	}
+	_, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("acquire second decoded lease: %v", err)
+	}
+	if secondCall != call {
+		releaseFirst()
+		releaseSecond()
+		t.Fatalf("second decoded call = %p, want shared call %p", secondCall, call)
+	}
+
+	releaseFirst()
+	releaseFirst()
+
+	resolver.mu.Lock()
+	retainedCall := resolver.decodedObjectStreams[key]
+	refs := call.refs
+	retainedData := call.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	waiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if retainedCall != call || refs != 1 || string(retainedData) != string(decoded) {
+		releaseSecond()
+		t.Fatalf("shared call after duplicate first release = (map %p, refs %d, data %q), want same call, one reference, and retained payload", retainedCall, refs, retainedData)
+	}
+	if used != 64 || waiters != 0 {
+		releaseSecond()
+		t.Fatalf("decoded budget after duplicate first release = (%d bytes, %d waiters), want (64, 0)", used, waiters)
+	}
+
+	releaseSecond()
+	resolver.mu.Lock()
+	retainedCall = resolver.decodedObjectStreams[key]
+	refs = call.refs
+	retainedData = call.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	waiters = len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if retainedCall != nil || refs != 0 || retainedData != nil {
+		t.Fatalf("shared call after final release = (map %p, refs %d, data %v), want evicted call with no payload", retainedCall, refs, retainedData)
+	}
+	if used != 0 || waiters != 0 {
+		t.Fatalf("decoded budget after final release = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+}
