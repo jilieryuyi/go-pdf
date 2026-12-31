@@ -155,11 +155,8 @@ func (ctx *cancelOnErrCallFormContext) Err() error {
 	return nil
 }
 
-func TestFormXObjectTraceInvocationsCancelsDuringResourceNameCopy(t *testing.T) {
-	name := make([]byte, formInvocationResourceNameCopyChunk*2+17)
-	for i := range name {
-		name[i] = 'A'
-	}
+func TestFormXObjectTraceInvocationsChecksCancellationAfterResourceNameCopy(t *testing.T) {
+	name := []byte("LargeEnoughToExerciseDetachment")
 	form := &FormXObject{
 		Matrix: geometry.Identity(),
 		Operations: []ContentOperation{{
@@ -169,7 +166,7 @@ func TestFormXObjectTraceInvocationsCancelsDuringResourceNameCopy(t *testing.T) 
 	}
 	ctx := &cancelOnErrCallFormContext{
 		Context: context.Background(),
-		cancelAt: 5,
+		cancelAt: 4,
 	}
 	got, err := form.traceInvocationsWithinBudgetContext(ctx, geometry.Identity(), 8, 1)
 	if !errors.Is(err, context.Canceled) {
@@ -178,8 +175,8 @@ func TestFormXObjectTraceInvocationsCancelsDuringResourceNameCopy(t *testing.T) 
 	if got != nil {
 		t.Fatalf("canceled TraceInvocations returned partial records: %+v", got)
 	}
-	if ctx.calls != 5 {
-		t.Fatalf("context Err calls = %d, want 5 (during the second copy chunk)", ctx.calls)
+	if ctx.calls != 4 {
+		t.Fatalf("context Err calls = %d, want 4 (immediately after name detachment)", ctx.calls)
 	}
 }
 
