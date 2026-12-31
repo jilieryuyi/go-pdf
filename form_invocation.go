@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
@@ -22,6 +23,33 @@ type FormXObjectInvocation struct {
 }
 
 const formInvocationRecordBudget = 1 << 16
+
+const formInvocationResourceNameCopyChunk = 32 << 10
+
+// cloneFormInvocationResourceNameContext detaches a resource name in bounded
+// chunks so cancellation can interrupt a large name copy.
+func cloneFormInvocationResourceNameContext(ctx context.Context, value []byte) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	var builder strings.Builder
+	builder.Grow(len(value))
+	for offset := 0; offset < len(value); {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		end := offset + formInvocationResourceNameCopyChunk
+		if end > len(value) {
+			end = len(value)
+		}
+		_, _ = builder.Write(value[offset:end])
+		offset = end
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	return builder.String(), nil
+}
 
 // TraceInvocations interprets the Form-local q, Q, cm, and Do operators.
 // It is a bounded placement-tracing primitive: resource lookup, nested Form
@@ -105,6 +133,10 @@ func (f *FormXObject) traceInvocationsWithinBudgetContext(ctx context.Context, c
 			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentName || len(operation.Operands[0].Bytes) == 0 {
 				return nil, graphicsError(operation, "Do requires one non-empty XObject resource name")
 			}
+			resourceName, err := cloneFormInvocationResourceNameContext(ctx, operation.Operands[0].Bytes)
+			if err != nil {
+				return nil, err
+			}
 			if len(invocations) >= maxInvocations {
 				return nil, wrapError(ErrResourceLimit, "form", "TraceInvocations", fmt.Errorf("Form invocation count exceeds limit %d at byte %d", maxInvocations, operation.Offset))
 			}
@@ -121,7 +153,7 @@ func (f *FormXObject) traceInvocationsWithinBudgetContext(ctx context.Context, c
 				invocations = next
 			}
 			invocations = append(invocations, FormXObjectInvocation{
-				ResourceName: string(operation.Operands[0].Bytes),
+				ResourceName: resourceName,
 				Offset: operation.Offset,
 				CTM: ctm,
 				ClipBBox: f.BBox,
