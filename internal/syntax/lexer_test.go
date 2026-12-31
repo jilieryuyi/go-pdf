@@ -419,6 +419,23 @@ func TestLexerInlineImageExactBudgetWithIDLineEnding(t *testing.T) {
 		}
 	}
 }
+func TestLexerInlineImageRejectsTerminatorBeyondScanBudget(t *testing.T) {
+	// A CRLF immediately before EI is the largest separator allowance.
+	// Moving EI one byte farther must exceed the bounded search window,
+	// even though the payload itself is still only two bytes.
+	input := []byte("ID\nxy\r\n EI")
+	lexer := NewLexer(input, LexerOptions{})
+	token, ok, err := lexer.NextInlineImageID(false)
+	if err != nil || !ok {
+		t.Fatalf("NextInlineImageID() = (%#v, %v, %v)", token, ok, err)
+	}
+	if _, err := lexer.ReadInlineImageDataAfterID(token, 2, false); err == nil {
+		t.Fatal("ReadInlineImageDataAfterID() accepted an EI terminator beyond the scan budget")
+	}
+	if got := lexer.Offset(); got != token.End {
+		t.Fatalf("lexer offset after scan-budget failure = %d, want post-ID offset %d", got, token.End)
+	}
+}
 func TestLexerInlineImageLeadingWhitespaceCountsAgainstScanBudget(t *testing.T) {
 	lexer := NewLexer([]byte("     x EI"), LexerOptions{})
 	if _, err := lexer.readInlineImageData(2, true); err == nil {
