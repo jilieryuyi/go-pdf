@@ -45792,7 +45792,7 @@ and accepted values on LZW streams.
 - Exercise the successful reservation-callback return path after multiple concurrent Close calls have already closed the resolver.
 - Verify the late lease is released exactly once even if its release callback panics, the producer retains that release panic, and the already-published in-flight waiter still receives the successful parsed object.
 - Confirm the cache and in-flight state remain empty and repeated Close does not retry the detached lease.
-- Added `TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic`. The root `debug.log` recorded `go test ./... -timeout=300s` exiting 0 with `internal/syntax` executed uncached (15.455s), so ordinary validation passed. The initial explicit `gofmt -d internal/syntax/resolver_test.go` failed on one extra blank line, which was removed in the follow-up test-file commit; a clean explicit gofmt check and focused Race validation remain pending.
+- Added `TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic`. The latest root `debug.log` records a clean `gofmt -d internal/syntax/resolver_test.go`, the focused ordinary and Race tests passing (0.723s and 2.985s), and `go test ./... -timeout=300s` passing with `internal/syntax` executed uncached (19.636s). `go vet ./...` also exited 0.
 
 
 
@@ -45800,4 +45800,4 @@ and accepted values on LZW streams.
 
 - Exercise a parent cache reservation callback that returns both a non-nil release function and an error after partial acquisition.
 - Verify the rejected cache admission does not fail object resolution, the returned partial lease is released exactly once, active in-flight waiters receive the parsed object, and cache/in-flight state remains empty.
-- Added `TestObjectResolverCacheReservationErrorReleasesReturnedLease`; focused ordinary and Race validation pending.
+- Added `TestObjectResolverCacheReservationErrorReleasesReturnedLease`. The latest root `debug.log` records the focused ordinary and Race tests passing (0.723s and 2.985s), the clean explicit gofmt check, and a successful full test suite and `go vet ./...`.
