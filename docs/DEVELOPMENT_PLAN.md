@@ -45486,3 +45486,10 @@ and accepted values on LZW streams.
 - Accept cancellation with no retained call/payload or successful publication with exactly one live lease, whether the acquisition joins the old call or creates a replacement.
 - Verify the old call is fully cleared, any successful replacement remains valid until its lease is released, and decoded budget, waiters, and external reservation callbacks balance across repeated iterations.
 - Status: regression committed; the user-provided root `debug.log` at log commit `ea423372c8abf9706968559c8e4d84c2a9a6fe87` records the focused test passing in 0.068s and its `-race` run passing in 1.091s. `go vet` also exited 0.
+
+### 829. Return shared object-stream header budget after cross-key cancellation
+
+- Retain one decoded call's parsed header reservation, then block a second key's header builder on the aggregate header budget.
+- Cancel the blocked builder and verify it clears its build state and queue entry without caching a cancellation error or retaining a reservation.
+- Release the first call's final decoded lease, retry the second header build, and verify both header and decoded budgets return to zero after final release.
+- Status: regression committed; focused and Race validation pending.
