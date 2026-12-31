@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dbb80ffb..00bee1bd  main       -> origin/main
-Updating dbb80ffb..00bee1bd
+   376a2dbe..ce2e3e5f  main       -> origin/main
+Updating 376a2dbe..ce2e3e5f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 +++-
- internal/syntax/resolver_test.go | 98 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 107 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  9 +++++-
+ internal/syntax/resolver_test.go | 66 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 74 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.868s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.055s
 
 ===== exit 0 =====
 
@@ -39,11 +39,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.868s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.162s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.080s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.752s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.928s
 
 ===== exit 0 =====
