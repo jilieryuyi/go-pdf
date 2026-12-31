@@ -17466,7 +17466,6 @@ func TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock(t *
 	}
 }
 
-
 func TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
