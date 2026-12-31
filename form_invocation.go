@@ -20,11 +20,13 @@ type FormXObjectInvocation struct {
 	ClipTransform geometry.Matrix
 }
 
+const formInvocationRecordBudget = 1 << 16
+
 // TraceInvocations interprets the Form-local q, Q, cm, and Do operators.
 // It is a bounded placement-tracing primitive: resource lookup, nested Form
 // expansion, painting, and clipping are intentionally performed by higher
-// layers. A zero stack limit selects the conservative default of 256.
-const formInvocationRecordBudget = 1 << 16
+// layers. A zero stack limit selects the conservative default of 256;
+// invocation records are independently capped by formInvocationRecordBudget.
 
 func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsStateDepth int) ([]FormXObjectInvocation, error) {
 	return f.traceInvocationsWithinBudget(callerCTM, maxGraphicsStateDepth, formInvocationRecordBudget)
