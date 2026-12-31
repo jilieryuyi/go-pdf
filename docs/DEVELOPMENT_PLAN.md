@@ -45577,3 +45577,12 @@ and accepted values on LZW streams.
 - Repeat the simultaneous-ready race and require the builder to return `context.Canceled` regardless of select choice, without publishing or caching a header.
 - Verify the granted header reservation is returned exactly once, the header waiter queue is empty, and final decoded leases return all decoded budget capacity.
 - Status: deterministic 32-iteration integration regression test, including guaranteed goroutine-unblock cleanup and cancellation becoming observable on the first post-grant context check, committed in `970bc65ac769a58d2736a16c0fcaf89484a5f012`; local ordinary and Race validation pending.
+
+### 840. Preserve cached object-stream headers across canceled consumer lookups
+
+- Build and cache a valid object-stream header while two independent decoded-stream leases are active.
+- Attempt to retrieve the cached header with an already-canceled consumer context and require `context.Canceled` with no returned header.
+- Verify the canceled lookup leaves the shared cached header and its aggregate header reservation intact.
+- Release one active lease and verify the cache and reservation remain available to the other consumer.
+- Release the final lease and verify the cached index, header reservation, decoded reservation, and both waiter queues are cleared.
+- Status: regression test committed in `1b12dcf63b61e182ec1efb9eded82fe985ceb515`; focused ordinary and Race validation pending.
