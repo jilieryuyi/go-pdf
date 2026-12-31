@@ -45415,4 +45415,4 @@ and accepted values on LZW streams.
 - Verify follower cancellation releases exactly its own lease and leaves the producer's single reference intact.
 - Unblock the external callback and require the original producer to publish the expected payload on the original shared call.
 - Release the producer lease and assert the call map, decoded-byte budget, waiter queue, and external reservation callbacks all return to zero/balanced state.
-- Status: regression committed in `2c3fbf2e2293e2e0cc5f957c71c60a3343c497cd`; focused and Race validation pending.
+- Status: regression committed in `2c3fbf2e2293e2e0cc5f957c71c60a3343c497cd`, with test cleanup hardened in `95d0c4a477663444da19c0428390d98067483dcb`; focused and Race validation pending.
