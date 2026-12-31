@@ -14009,4 +14009,3 @@ func TestDecodedObjectStreamCanceledProducerRetryChainKeepsSurvivingFollower(t *
 		t.Fatalf("external reservations/releases = %d/%d, want 2/2", gotReservations, gotReleases)
 	}
 }
-

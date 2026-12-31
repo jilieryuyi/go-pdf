@@ -6,22 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   962cb209..0980f56f  main       -> origin/main
-Updating 962cb209..0980f56f
+   57647941..5f63e4c5  main       -> origin/main
+Updating 57647941..5f63e4c5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 11 +++++-
- internal/syntax/resolver_test.go | 80 +++++++++++++++++++++++++++++++++++++---
- 2 files changed, 84 insertions(+), 7 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.461s [no tests to run]
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.412s [no tests to run]
+ docs/DEVELOPMENT_PLAN.md         |  13 ++-
+ internal/syntax/resolver_test.go | 199 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 210 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -29,12 +19,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.412s [no tests to run]
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledQueuedProducerSharesConcurrentSameKeyRetries$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.348s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerRetryChainKeepsSurvivingFollower$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.360s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledQueuedProducerSharesConcurrentSameKeyRetries$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.376s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerRetryChainKeepsSurvivingFollower$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.418s
 
 ===== exit 0 =====
