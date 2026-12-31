@@ -257,6 +257,12 @@ func displayListFromPathsWithinGeometryBudgetWithTransform(paths []PathPaint, to
 }
 
 func displayListFromPathsWithinGeometryBudgetWithTransformAndOperation(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger, operation string) (*display.List, int, error) {
+	return displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(paths, tolerance, maxSegmentsPerPath, aggregateLimit, transform, ledger, operation, true)
+}
+
+// skipUnpainted is true for recursive Form emission, which keeps clip-only and
+// no-op paths in its tracker rather than in the returned DisplayList.
+func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger, operation string, skipUnpainted bool) (*display.List, int, error) {
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, operation); err != nil {
 		return nil, 0, err
 	}
@@ -277,9 +283,10 @@ func displayListFromPathsWithinGeometryBudgetWithTransformAndOperation(paths []P
 		}
 	}()
 	for index, path := range paths {
-		// This recursive emitter retains only painted commands. Clip-only
-		// paths remain in the tracker state, not in the DisplayList.
-		if !path.Fill && !path.Stroke {
+		// Recursive Form emission retains only painted commands. The
+		// combined page builder can opt into the lower-level page converter's
+		// historical no-op-path behavior instead.
+		if !path.Fill && !path.Stroke && (skipUnpainted || path.Clip) {
 			continue
 		}
 		remaining := aggregateLimit - used
