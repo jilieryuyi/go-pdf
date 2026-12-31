@@ -17650,3 +17650,96 @@ func TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLo
 		t.Fatal("retry header build returned nil")
 	}
 }
+
+func TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationLock(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	key := Reference{ObjectNumber: 42}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	gate := &headerPublicationGateContext{
+		Context: ctx, gateAt: 3,
+		observed: make(chan struct{}), allow: make(chan struct{}), returned: make(chan struct{}),
+	}
+	type result struct {
+		data    []byte
+		call    *decodedObjectStreamCall
+		release func()
+		err     error
+	}
+	done := make(chan result, 1)
+	go func() {
+		data, call, release, err := resolver.acquireDecodedObjectStream(gate, key, stream)
+		done <- result{data: data, call: call, release: release, err: err}
+	}()
+
+	select {
+	case <-gate.observed:
+	case <-time.After(time.Second):
+		t.Fatal("decoded-stream builder did not reach its pre-publication context check")
+	}
+	// The third Err call is the builder's final check after decoding. Hold the
+	// resolver mutex while allowing that check to return nil, then cancel before
+	// the builder can acquire the publication lock.
+	resolver.mu.Lock()
+	close(gate.allow)
+	select {
+	case <-gate.returned:
+	case <-time.After(time.Second):
+		resolver.mu.Unlock()
+		t.Fatal("decoded-stream builder did not finish its pre-publication context check")
+	}
+	cancel()
+	resolver.mu.Unlock()
+
+	var got result
+	select {
+	case got = <-done:
+	case <-time.After(time.Second):
+		t.Fatal("decoded-stream builder did not return after publication lock release")
+	}
+	if !errors.Is(got.err, context.Canceled) {
+		t.Fatalf("decoded-stream builder error = %v, want context.Canceled", got.err)
+	}
+	if got.data != nil || got.call != nil {
+		t.Fatalf("canceled decoded-stream builder published data %p and call %p, want neither", got.data, got.call)
+	}
+
+	resolver.mu.Lock()
+	remainingCall := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used, waiters := resolver.decodedObjectStreamBudget.used, len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if remainingCall != nil || used != 0 || waiters != 0 {
+		t.Fatalf("state after canceled publication = (call %p, budget %d, waiters %d), want (nil, 0, 0)", remainingCall, used, waiters)
+	}
+
+	retried, retryCall, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("retry decoded-stream acquisition: %v", err)
+	}
+	if retryCall == nil || !bytes.Equal(retried, stream.Data) {
+		t.Fatalf("retry decoded payload = %q, call %p; want %q and a shared call", retried, retryCall, stream.Data)
+	}
+	release()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used, waiters = resolver.decodedObjectStreamBudget.used, len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	resolver.mu.Lock()
+	remainingCall = resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	if remainingCall != nil || used != 0 || waiters != 0 {
+		t.Fatalf("resources after retry release = (call %p, budget %d, waiters %d), want (nil, 0, 0)", remainingCall, used, waiters)
+	}
+}
+
