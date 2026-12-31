@@ -178,3 +178,35 @@ func TestLexerNextContextCancelsDuringLongScans(t *testing.T) {
 		})
 	}
 }
+
+
+func TestLexerNextContextCancellationCanBeRetried(t *testing.T) {
+	tests := []struct {
+		name  string
+		input []byte
+		want  string
+	}{
+		{name: "comment", input: append(append([]byte{'%'}, bytes.Repeat([]byte{'x'}, 1<<20)...), '\n', '42'), want: "42"},
+		{name: "literal string", input: append(append([]byte{'('}, bytes.Repeat([]byte{'x'}, 1<<20)...), ')'), want: "(" + strings.Repeat("x", 1<<20) + ")"},
+		{name: "hex string", input: append(append([]byte{'<'}, bytes.Repeat([]byte{'A'}, 1<<20)...), '>'), want: "<" + strings.Repeat("A", 1<<20) + ">"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			lexer := NewLexer(test.input, LexerOptions{})
+			ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+			if token, err := lexer.NextContext(ctx); err != context.Canceled {
+				t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
+			}
+			if got := lexer.Offset(); got != 0 {
+				t.Fatalf("lexer offset after cancellation = %d, want 0", got)
+			}
+			token, err := lexer.Next()
+			if err != nil {
+				t.Fatalf("retry Next() failed: %v", err)
+			}
+			if string(token.Raw) != test.want {
+				t.Fatalf("retry token raw length=%d, want length=%d", len(token.Raw), len(test.want))
+			}
+		})
+	}
+}
