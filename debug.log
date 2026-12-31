@@ -6,72 +6,52 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3f9a745a..7a7a5f61  main       -> origin/main
-Updating 3f9a745a..7a7a5f61
+   38d663c2..99c0bbce  main       -> origin/main
+Updating 38d663c2..99c0bbce
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 1 -
- 2 files changed, 1 insertion(+), 2 deletions(-)
+ internal/syntax/resolver_test.go | 7 +++++--
+ 2 files changed, 6 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.277s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
-    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.895s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.706s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasePanicWakesBudgetWaiter$' -count=1 -timeout=60s =====
---- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
-    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.063s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasePanicWakesBudgetWaiter$' -race -count=1 -timeout=120s =====
---- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
-    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.270s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.343s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement|TestDecodedObjectStreamConcurrentLeaseReleaseCallbackPanicRunsOnce|TestDecodedObjectStreamConcurrentDistinctLeaseReleasesSurviveCallbackPanic|TestDecodedObjectStreamReleasePanicWakesBudgetWaiter)$' -race -count=1 -timeout=180s =====
---- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
-    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.086s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.099s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.997s
-ok  	github.com/jilieryuyi/go-pdf/display	0.071s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.063s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.095s
---- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
-    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.185s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	7.626s
+ok  	github.com/jilieryuyi/go-pdf/display	0.081s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.070s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.078s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.059s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.575s
 
-===== exit 1 =====
+===== exit 0 =====
