@@ -46642,4 +46642,11 @@ and accepted values on LZW streams.
 
 - Extend the nested Form XObject tree regression so one Form invokes the same leaf resource twice under the same ancestor clip stack.
 - Assert both returned leaf invocations retain exact-capacity clip slices with distinct backing storage, then mutate one returned snapshot and verify its sibling remains unchanged. This protects the public invocation records from aliasing each other or depending on traversal-frame storage after recursion unwinds.
-- Validation: regression committed to `main`; targeted execution is pending the next root `debug*.log`. No local Go test execution is claimed.
+- Validation: the supplied root `debug.log` records the focused regression passing after syncing through commit `89c82c7`; the follow-up parent/descendant ownership assertion is pending fresh execution. No local Go test execution is claimed.
+
+
+### 949. Verify parent and descendant Form clip snapshot ownership
+
+- Extend the nested Form tree ownership regression beyond sibling leaves: the returned Form invocation snapshot and its descendant leaf snapshot must own independent backing arrays even though the descendant inherits the same ancestor clip descriptor.
+- Mutate the parent invocation's returned clip snapshot and verify the descendant's copy remains unchanged. This covers aliasing across recursive levels, not only between siblings.
+- Validation: regression committed to `main`; focused execution is pending the next root `debug*.log`. No local Go test execution is claimed.
