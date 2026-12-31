@@ -255,6 +255,25 @@ func TestTraceFormInvocationsHonorsCancellationBetweenOperations(t *testing.T) {
 	}
 }
 
+func TestCountContentValueObjectsContextHonorsCancellationDuringNestedTraversal(t *testing.T) {
+	value := ContentValue{
+		Kind: ContentArray,
+		Array: []ContentValue{{Kind: ContentNumber}},
+	}
+	ctx := &cancelAfterErrContext{Context: context.Background(), remaining: 1}
+	if _, _, err := countContentValueObjectsContext(ctx, value); err != context.Canceled {
+		t.Fatalf("nested content object count error = %v, want context.Canceled", err)
+	}
+}
+
+func TestCountFormXObjectContentObjectsContextHonorsCancellationBetweenOperations(t *testing.T) {
+	operations := []ContentOperation{{Name: "q"}, {Name: "Q"}}
+	ctx := &cancelAfterErrContext{Context: context.Background(), remaining: 1}
+	if _, _, err := countFormXObjectContentObjectsContext(ctx, operations); err != context.Canceled {
+		t.Fatalf("Form content object count error = %v, want context.Canceled", err)
+	}
+}
+
 func TestTracePageXObjectTreeExpandsFormLocalResources(t *testing.T) {
 	data := formXObjectPDFForTest(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Inner 6 0 R >> >>",

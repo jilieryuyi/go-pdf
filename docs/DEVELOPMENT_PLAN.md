@@ -46693,3 +46693,11 @@ and accepted values on LZW streams.
 - On cancellation after a decoded page stream has acquired its final-buffer lease, release that lease before returning. The individual stream API releases its temporary lease before returning caller-owned bytes, preserving its existing ownership contract.
 - Add deterministic tests for cancellation between root invocation operations and pre-canceled parser/tracer APIs.
 - Validation: implementation and regression tests are committed to `main`; execution is pending the next root `debug*.log`. The current user-provided log validates #952 and #953 through `6099d983`, but predates #954.
+
+
+### 955. Preserve cancellation through Form content-object budget accounting
+
+- Form parsing already propagated Context through filter decoding, token parsing, public operand conversion, and operation traversal, but its final retained-object count recursively walked every operation, inline-image dictionary, array, and dictionary without observing cancellation.
+- Add context-aware recursive and aggregate counting helpers. Check cancellation between operations, operands, dictionary entries, and nested values; propagate cancellation unchanged from Form parsing while preserving integer-overflow and resource-limit behavior. Keep existing context-free helper signatures as background-context wrappers.
+- Add deterministic cancellation regressions for nested value traversal and operation-level accounting.
+- Validation: implementation and focused regressions are committed to `main`; local execution is pending because this executor has Go 1.23.2 while the repository requires Go 1.26, and the GitHub host is not resolvable from the local Bash environment. No test pass is claimed. Required focused commands: `go test . -run 'TestCount(ContentValue|FormXObjectContentObjects)Context' -count=1`; then `go test . -count=1` and `go vet ./...`.

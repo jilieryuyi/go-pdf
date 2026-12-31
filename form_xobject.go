@@ -249,7 +249,10 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		}
 		out.Operations = append(out.Operations, converted)
 	}
-	objectCount, ok := countFormXObjectContentObjects(out.Operations)
+	objectCount, ok, countErr := countFormXObjectContentObjectsContext(ctx, out.Operations)
+	if countErr != nil {
+		return nil, countErr
+	}
 	if !ok {
 		return nil, wrapError(ErrResourceLimit, "form-content", op, fmt.Errorf("Form content object count overflows int"))
 	}
@@ -262,6 +265,19 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 
 
 func countContentValueObjects(value ContentValue) (int, bool) {
+	count, ok, _ := countContentValueObjectsContext(context.Background(), value)
+	return count, ok
+}
+
+// countContentValueObjectsContext counts a nested public content value while
+// observing cancellation at every container boundary and child value.
+func countContentValueObjectsContext(ctx context.Context, value ContentValue) (int, bool, error) {
+	if ctx == nil {
+		return 0, false, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, false, err
+	}
 	count := 1
 	add := func(additional int) bool {
 		maxInt := int(^uint(0) >> 1)
@@ -272,24 +288,50 @@ func countContentValueObjects(value ContentValue) (int, bool) {
 		return true
 	}
 	for _, item := range value.Array {
-		childCount, ok := countContentValueObjects(item)
+		if err := ctx.Err(); err != nil {
+			return 0, false, err
+		}
+		childCount, ok, err := countContentValueObjectsContext(ctx, item)
+		if err != nil {
+			return 0, false, err
+		}
 		if !ok || !add(childCount) {
-			return 0, false
+			return 0, false, nil
 		}
 	}
 	for _, item := range value.Dictionary {
-		if !add(1) { // Dictionary key.
-			return 0, false
+		if err := ctx.Err(); err != nil {
+			return 0, false, err
 		}
-		childCount, ok := countContentValueObjects(item)
+		if !add(1) { // Dictionary key.
+			return 0, false, nil
+		}
+		childCount, ok, err := countContentValueObjectsContext(ctx, item)
+		if err != nil {
+			return 0, false, err
+		}
 		if !ok || !add(childCount) {
-			return 0, false
+			return 0, false, nil
 		}
 	}
-	return count, true
+	return count, true, nil
 }
 
 func countFormXObjectContentObjects(operations []ContentOperation) (int, bool) {
+	count, ok, _ := countFormXObjectContentObjectsContext(context.Background(), operations)
+	return count, ok
+}
+
+// countFormXObjectContentObjectsContext accounts for operation operands and
+// inline-image dictionaries without making aggregate budget checks
+// uninterruptible after parsing has completed.
+func countFormXObjectContentObjectsContext(ctx context.Context, operations []ContentOperation) (int, bool, error) {
+	if ctx == nil {
+		return 0, false, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, false, err
+	}
 	count := 0
 	add := func(additional int) bool {
 		maxInt := int(^uint(0) >> 1)
@@ -300,26 +342,41 @@ func countFormXObjectContentObjects(operations []ContentOperation) (int, bool) {
 		return true
 	}
 	for _, operation := range operations {
+		if err := ctx.Err(); err != nil {
+			return 0, false, err
+		}
 		if operation.Name == "BI" && !add(1) { // Inline-image object record.
-			return 0, false
+			return 0, false, nil
 		}
 		for _, value := range operation.InlineImageDictionary {
-			if !add(1) { // Inline-image dictionary key.
-				return 0, false
+			if err := ctx.Err(); err != nil {
+				return 0, false, err
 			}
-			valueCount, ok := countContentValueObjects(value)
+			if !add(1) { // Inline-image dictionary key.
+				return 0, false, nil
+			}
+			valueCount, ok, err := countContentValueObjectsContext(ctx, value)
+			if err != nil {
+				return 0, false, err
+			}
 			if !ok || !add(valueCount) {
-				return 0, false
+				return 0, false, nil
 			}
 		}
 		for _, value := range operation.Operands {
-			valueCount, ok := countContentValueObjects(value)
+			if err := ctx.Err(); err != nil {
+				return 0, false, err
+			}
+			valueCount, ok, err := countContentValueObjectsContext(ctx, value)
+			if err != nil {
+				return 0, false, err
+			}
 			if !ok || !add(valueCount) {
-				return 0, false
+				return 0, false, nil
 			}
 		}
 	}
-	return count, true
+	return count, true, nil
 }
 
 // parseFormChildXObjectLocked parses a child Form using the parent's resource

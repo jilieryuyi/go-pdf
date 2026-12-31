@@ -3506,3 +3506,15 @@ before page invocation tracing begins.
 ### Context-aware stream filter decoding and decoded-byte lease ownership
 
 The content decoder exposes `DecodeWithBudgetLeaseContext` for callers that need cancellation during filter processing. Existing context-free entry points remain wrappers using `context.Background`. The context-aware path checks cancellation between filters and during bounded Flate/LZW reads, RunLength validation/materialization, ASCIIHex/ASCII85 decoding loops, predictor processing, and final lease handoff. Any cancellation after a temporary decoded-buffer reservation releases that stage's lease before returning; the caller owns the final lease only after successful return. Form XObject parsing passes its operation context into this decoder and preserves cancellation/deadline errors as control-flow results rather than malformed-PDF errors. ASCIIHex/ASCII85 output-reservation preflight now uses context-aware capacity scans and an ASCII85 EOD-marker search that also checks cancellation while skipping marker whitespace. The decoder propagates preflight cancellation before reserving output bytes, and the actual decoders reuse those context-aware capacity helpers.
+
+
+### Context-aware Form content-object accounting
+
+After a Form content stream is parsed and converted into its public operand
+representation, aggregate retained-object accounting also observes the
+operation context. Cancellation is checked between operations, inline-image
+dictionary entries, operands, and recursively nested array/dictionary values.
+This prevents a large but already parsed object graph from making the final
+resource-budget accounting phase unresponsive. Existing context-free counting
+helpers remain background-context wrappers, and integer-overflow rejection is
+unchanged.
