@@ -267,7 +267,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		visited[ref] = true
 		defer delete(visited, ref)
 		remainingInvocations := formInvocationRecordBudget - activeInvocationCapacity
-		children, err := form.traceInvocationsWithinBudget(ctm, opts.MaxGraphicsStateDepth, remainingInvocations)
+		children, err := form.traceInvocationsWithinBudgetContext(ctx, ctm, opts.MaxGraphicsStateDepth, remainingInvocations)
 		if err != nil {
 			return err
 		}
