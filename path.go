@@ -84,6 +84,35 @@ func tracePathOperations(operations []ContentOperation, maxDepth int) ([]PathPai
 // and inherited clip intersection. The initial clip is part of the baseline
 // graphics state and therefore survives every balanced q/Q pair.
 func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, initialCTM geometry.Matrix, initialClips []PathClipRegion) ([]PathPaint, error) {
+	return tracePathOperationsWithStateAndLedger(operations, maxDepth, initialCTM, initialClips, nil)
+}
+
+// tracePathOperationsWithStateAndLedger charges independently owned path and
+// clip buffers to the traversal-wide ledger before allocating them. On
+// success, only returned PathPaint geometry remains charged to the caller.
+func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDepth int, initialCTM geometry.Matrix, initialClips []PathClipRegion, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
+	ledgerCharged, paintCharged := 0, 0
+	completed := false
+	defer func() {
+		if ledger == nil {
+			return
+		}
+		if completed {
+			ledger.release(ledgerCharged - paintCharged)
+		} else {
+			ledger.release(ledgerCharged)
+		}
+	}()
+	reserve := func(segments int) bool {
+		if ledger == nil {
+			return true
+		}
+		if !ledger.reserve(segments) {
+			return false
+		}
+		ledgerCharged += segments
+		return true
+	}
 	if !finiteMatrix(initialCTM) {
 		return nil, wrapError(ErrInvalidInput, "path", "TracePagePaths", fmt.Errorf("initial CTM must be finite"))
 	}
@@ -100,6 +129,9 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 	if !initialFits {
 		return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("initial clip geometry exceeds budget %d", pathClipTrackerGeometryBudget))
 	}
+	if !reserve(initialClipSegments) {
+		return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive initial clip geometry exceeds shared budget %d", pathClipTrackerGeometryBudget))
+	}
 	retainedGeometrySegments := initialClipSegments
 	activeClips := cloneClipRegions(initialClips)
 	strokeStyle := StrokeStyle{Width: 1, MiterLimit: 10}
@@ -111,6 +143,9 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 		if len(additions) > pathClipTrackerGeometryBudget-retainedGeometrySegments ||
 			len(segments) > pathClipTrackerGeometryBudget-retainedGeometrySegments-len(additions) {
 			return wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("in-progress path geometry exceeds budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
+		}
+		if !reserve(len(additions)) {
+			return wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive in-progress path geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
 		}
 		segments = append(segments, additions...)
 		return nil
@@ -257,6 +292,13 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained path geometry exceeds budget %d", pathClipTrackerGeometryBudget))
 			}
 			retainedGeometrySegments += paintGeometry
+			if !reserve(clipSegments + len(segments)) {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive retained paint geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
+			}
+			paintCharged += clipSegments + len(segments)
+			if pendingClip && !reserve(len(segments)) {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive active clip geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
+			}
 			clipsForPaint = cloneClipRegions(clipsForPaint)
 			if len(segments)>0||pendingClip {
 				if len(strokeStyle.Dash) > pathClipTrackerGeometryBudget-retainedDashEntries {
@@ -280,12 +322,32 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 			if pendingClip {
 				activeClips = append(activeClips, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
 			}
+			if len(segments) > 0 && ledger != nil {
+				ledger.release(len(segments))
+				ledgerCharged -= len(segments)
+			}
 			segments=segments[:0];hasCurrent,hasSubpath=false,false;pendingClip,pendingEvenOdd=false,false
 		}
 	}
 	if len(stack)!=0{return nil,wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("content ends with %d unbalanced graphics-state saves",len(stack)))}
 	if len(segments)!=0||pendingClip{return nil,wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("content ends with an unpainted path"))}
+	completed = true
 	return paints,nil
+}
+
+// pathPaintGeometrySegmentCount counts geometry independently owned by the
+// returned PathPaint records, saturating on integer overflow.
+func pathPaintGeometrySegmentCount(paints []PathPaint) int {
+	count := 0
+	for i := range paints {
+		count = saturatingSegmentCountAdd(count, len(paints[i].Segments))
+		clips, fits := pathClipRegionSegmentCount(paints[i].ActiveClips)
+		if !fits {
+			return int(^uint(0) >> 1)
+		}
+		count = saturatingSegmentCountAdd(count, clips)
+	}
+	return count
 }
 
 func pathError(op ContentOperation,message string) error {
