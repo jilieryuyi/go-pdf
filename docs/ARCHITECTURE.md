@@ -3501,3 +3501,8 @@ recursive Form path display construction: default depth 32 and 10,000 objects,
 with absolute ceilings of 256 nested levels and 65,536 visited XObject nodes.
 Caller-selected lower limits remain effective, and negative limits are rejected
 before page invocation tracing begins.
+
+
+### Context-aware stream filter decoding and decoded-byte lease ownership
+
+The content decoder exposes `DecodeWithBudgetLeaseContext` for callers that need cancellation during filter processing. Existing context-free entry points remain wrappers using `context.Background`. The context-aware path checks cancellation between filters and during bounded Flate/LZW reads, RunLength validation/materialization, ASCIIHex/ASCII85 decoding loops, predictor processing, and final lease handoff. Any cancellation after a temporary decoded-buffer reservation releases that stage's lease before returning; the caller owns the final lease only after successful return. Form XObject parsing passes its operation context into this decoder and preserves cancellation/deadline errors as control-flow results rather than malformed-PDF errors.
