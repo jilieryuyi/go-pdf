@@ -3245,3 +3245,20 @@ obtaining the header mutex. Cancellation that occurs while the caller waits
 for the mutex therefore wins over returning a cached header or cached parse
 error. The shared immutable header and its budget lease remain owned by other
 admitted consumers; a canceled lookup does not invalidate shared state.
+
+### Shared Dash Pattern budget for combined page DisplayLists
+
+The user-space and display-space combined page builders count Dash Pattern
+entries retained by page `PathPaint` snapshots and their independent output
+`DisplayList.Path.DashPattern` copies. Those page-owned arrays remain charged
+while page clipping state is replayed. Recursive Form path expansion starts
+with that live charge, then reserves its own source snapshots and emitted
+DisplayList copies against the same 65,536-entry ceiling. This prevents page
+paths and recursive Form paths from each consuming a separate full allowance.
+
+Path-to-DisplayList conversion reserves each output dash copy before
+conversion. If a later path fails flattening or aggregate geometry validation,
+all output dash reservations made by that conversion call are rolled back;
+successful conversion retains the charge for the lifetime of the returned
+command list. The display-space combined builder uses the same accounting and
+preserves its checked page transform.
