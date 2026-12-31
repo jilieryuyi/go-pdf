@@ -126,6 +126,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		}
 		defer func() {
 			clipLedger.releaseResources(pathPaintGeometrySegmentCount(paths), pathPaintGeometryDescriptorCount(paths))
+			clipLedger.releaseDashEntries(pathPaintDashEntryCount(paths))
 		}()
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			releaseInitialClips()
