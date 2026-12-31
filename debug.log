@@ -6,25 +6,26 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9d390991..926a2fd5  main       -> origin/main
-Updating 9d390991..926a2fd5
+   92c5870d..e995559b  main       -> origin/main
+Updating 92c5870d..e995559b
 Fast-forward
- display_api.go           | 19 ++++++++++++++-----
- display_api_test.go      | 18 ++++++++++++++++++
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
+ display_api.go           | 10 +++++-----
+ display_api_test.go      |  6 +++---
+ docs/DEVELOPMENT_PLAN.md |  7 +++++++
+ form_text_display.go     |  5 ++++-
  image_display.go         |  2 +-
- 4 files changed, 41 insertions(+), 6 deletions(-)
+ 5 files changed, 20 insertions(+), 10 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.612s
-ok  	github.com/jilieryuyi/go-pdf/display	0.079s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.051s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.228s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.158s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.150s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.528s
+ok  	github.com/jilieryuyi/go-pdf	10.695s
+ok  	github.com/jilieryuyi/go-pdf/display	0.078s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.049s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.235s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.068s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.058s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.592s
 
 ===== exit 0 =====
 
@@ -32,16 +33,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.528s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestInitialDisplayCommandCapacity|TestDisplayListInitialCommandCapacityIsBounded' -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.069s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestInitialDisplayCommandCapacity|TestDisplayListInitialCommandCapacityIsBounded' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.070s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestInitialDisplayStorageCapacity|TestDisplayListInitialCommandCapacityIsBounded' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.067s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageImageDisplayList|TestNewPageImageRGBA' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.071s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageCombinedDisplayListIncludes(Nested)?FormTextInPaintOrder|TestBuildPageFormImageDisplayList' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.165s
 
 ===== exit 0 =====
