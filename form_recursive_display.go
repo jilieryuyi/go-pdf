@@ -494,6 +494,13 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		return nil
 	}
 
+	pageOperations, err := d.ParsePageContents(pageIndex, opts)
+	if err != nil { return nil, err }
+	pagePaths, err := tracePathOperations(pageOperations, opts.MaxGraphicsStateDepth)
+	if err != nil { return nil, err }
+	pageClipTracker, err := newPathClipStateTracker(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil)
+	if err != nil { return nil, err }
+
 	for _, root := range roots {
 		if err := ctx.Err(); err != nil { return nil, err }
 		ref, err := resolveFormXObjectReference(d.pdfState.objects, d.pdfState.pageResources[pageIndex], root.ResourceName)
@@ -514,7 +521,15 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		}
 		child, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, rootOpts, "BuildPageFormPathDisplayList")
 		if err != nil { return nil, err }
-		if err := walk(child, ref, root.CTM, nil, 1, root.Offset, []int{root.Offset}); err != nil { return nil, err }
+		// Page-level clipping is the caller graphics state for every root
+		// Form invocation. Snapshot it at the Do operator so clips established
+		// later in the page stream cannot leak backward, and q/Q restoration is
+		// replayed independently for each sibling invocation.
+		pageInherited, err := pageClipTracker.SnapshotAt(root.Offset)
+		if err != nil { return nil, err }
+		walkErr := walk(child, ref, root.CTM, pageInherited, 1, root.Offset, []int{root.Offset})
+		pageClipTracker.ReleaseSnapshot(pageInherited)
+		if walkErr != nil { return nil, walkErr }
 	}
 	return out, nil
 }
