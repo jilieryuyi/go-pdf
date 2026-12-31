@@ -46649,4 +46649,12 @@ and accepted values on LZW streams.
 
 - Extend the nested Form tree ownership regression beyond sibling leaves: the returned Form invocation snapshot and its descendant leaf snapshot must own independent backing arrays even though the descendant inherits the same ancestor clip descriptor.
 - Mutate the parent invocation's returned clip snapshot and verify the descendant's copy remains unchanged. This covers aliasing across recursive levels, not only between siblings.
-- Validation: regression committed to `main`; focused execution is pending the next root `debug*.log`. No local Go test execution is claimed.
+- Validation: the supplied root `debug.log` records `TestTracePageXObjectTreePreservesAllAncestorFormClips` passing after syncing through commit `5fb8738`, covering this parent/descendant assertion. No local Go test execution is claimed.
+
+
+### 950. Honor pre-canceled contexts before page XObject parsing
+
+- `TracePageXObjectTree` previously parsed and decoded page content to collect root XObject invocations before checking `ctx.Err()`. A caller that canceled before invoking the API could therefore incur unnecessary parsing work and receive a malformed-content error instead of the cancellation result.
+- Check the context immediately after nil-context validation, while retaining the later check after root collection to catch cancellation during that work.
+- Add a regression with malformed page content and a pre-canceled context; the API must return `context.Canceled` without entering page-content parsing.
+- Validation: implementation and regression committed to `main`; targeted execution is pending the next root `debug*.log`. No local Go test execution is claimed.
