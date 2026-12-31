@@ -13,7 +13,7 @@
 
 - Source review confirmed that DecodePageContents decodes each Contents member and inserts a newline before parsing; both root Form invocation tracing and the page clip tracker consume ParsePageContents, so they share the same concatenated operator offsets.
 - Added an integration regression with /Contents [4 0 R 6 0 R]: q and the caller CTM begin in the first stream, the first clip and Form invocation occur in the second, a later clip affects only the second Form invocation, and Q restores the third sibling invocation to the Form /BBox only.
-- The regression checks the three clip counts and the inherited clip coordinates after the cross-stream CTM. No production change was justified because the existing concatenation and common parser path already preserve offset continuity.
+- The regression checks strictly increasing Do offsets, the three clip counts, inherited clip coordinates after the cross-stream CTM, and identical clip ownership in the combined DisplayList. No production change was justified because the existing concatenation and common parser path already preserve offset continuity.
 - The corrected test PDF fixture writes the %%EOF marker literally rather than passing percent signs through fmt formatting.
 - Validation: the user's latest debug.log predates this test and records the prior fixture failure. The new corrected tests have not yet been executed; no Go test, Race, Vet, or gofmt pass is claimed.
 - Status: implementation review and integration regression committed; local validation pending.
