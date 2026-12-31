@@ -15,23 +15,33 @@ import (
 
 type cancelAfterErrContext struct {
 	context.Context
-	mu       sync.Mutex
-	checks   int
-	cancelAt int
-	done     chan struct{}
-	canceled bool
+	mu          sync.Mutex
+	checks      int
+	cancelAt    int
+	done        chan struct{}
+	cancelReady chan struct{}
+	allowCancel chan struct{}
+	canceled    bool
 }
 
 func (c *cancelAfterErrContext) Err() error {
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	c.checks++
 	if c.checks < c.cancelAt {
+		c.mu.Unlock()
 		return nil
 	}
 	if !c.canceled {
 		c.canceled = true
 		close(c.done)
+		if c.cancelReady != nil {
+			close(c.cancelReady)
+		}
+	}
+	allowCancel := c.allowCancel
+	c.mu.Unlock()
+	if allowCancel != nil {
+		<-allowCancel
 	}
 	return context.Canceled
 }
@@ -11439,11 +11449,14 @@ func TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO(t *testing.
 	const waiterCount = 3
 	waiters := make([]*cancelAfterErrContext, waiterCount)
 	done := make([]chan error, waiterCount)
+	var releaseOnce [waiterCount]sync.Once
 	for i := range waiters {
 		waiters[i] = &cancelAfterErrContext{
-			Context:  context.Background(),
-			cancelAt: 3,
-			done:     make(chan struct{}),
+			Context:     context.Background(),
+			cancelAt:    3,
+			done:        make(chan struct{}),
+			cancelReady: make(chan struct{}),
+			allowCancel: make(chan struct{}),
 		}
 		done[i] = make(chan error, 1)
 		go func(ctx *cancelAfterErrContext, result chan error) {
@@ -11452,15 +11465,21 @@ func TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO(t *testing.
 		waitForSourceReadBudgetWaiters(t, budget, i+1)
 	}
 	t.Cleanup(func() {
-		for _, waiter := range waiters {
-			waiter.Err()
+		for i := range waiters {
+			releaseOnce[i].Do(func() { close(waiters[i].allowCancel) })
 		}
 	})
 
-	// A single external release grants only the head. Each post-grant
-	// cancellation must return its reservation and hand it to the next waiter.
+	// A single external release grants only the head. Gate each post-grant
+	// cancellation so the next FIFO handoff cannot race the state assertions.
 	budget.release(2)
 	for i := range waiters {
+		select {
+		case <-waiters[i].cancelReady:
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not reach its post-grant cancellation check", i)
+		}
+		releaseOnce[i].Do(func() { close(waiters[i].allowCancel) })
 		select {
 		case err := <-done[i]:
 			if !errors.Is(err, context.Canceled) {
@@ -11470,13 +11489,21 @@ func TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO(t *testing.
 			t.Fatalf("granted waiter %d did not return after cancellation", i)
 		}
 
+		if i < waiterCount-1 {
+			select {
+			case <-waiters[i+1].cancelReady:
+			case <-time.After(time.Second):
+				t.Fatalf("waiter %d was not granted after waiter %d returned its reservation", i+1, i)
+			}
+		}
+
 		budget.mu.Lock()
 		used := budget.used
 		queued := len(budget.waiters)
 		queueNil := budget.waiters == nil
 		budget.mu.Unlock()
-		wantQueued := waiterCount - i - 1
 		if i < waiterCount-1 {
+			wantQueued := waiterCount - i - 2
 			if used != 2 || queued != wantQueued || queueNil {
 				t.Fatalf("state after canceled waiter %d: used=%d queued=%d queueNil=%t, want 2/%d/false", i, used, queued, queueNil, wantQueued)
 			}
