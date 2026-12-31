@@ -46553,5 +46553,5 @@ and accepted values on LZW streams.
 
 - The recursive Form-tree object budget is passed down as the content parser's `MaxObjects` limit, but parser object exhaustion returned an untyped error. `parseFormXObjectValue` therefore classified this budget failure as malformed PDF, unlike operation-record exhaustion.
 - Add a stable `content.ErrObjectLimit` sentinel and wrap parser object-budget failures with it. Map parser operation and object budget sentinels to the public `ErrResourceLimit` code at both Form and page-content parsing boundaries, keeping resource exhaustion distinct from malformed content.
-- Add parser-level `errors.Is` coverage and a Form PDF regression proving a deliberately exhausted `MaxObjects` allowance returns `ErrResourceLimit`.
-- Validation: implementation and regressions are committed to `main`; fresh targeted and full test results are pending the next root `debug*.log`. No local Go test execution is claimed.
+- Add parser-level `errors.Is` coverage plus Form and page-content PDF regressions proving deliberately exhausted `MaxObjects` allowances return `ErrResourceLimit`.
+- Validation: implementation and focused regressions are committed to `main`; fresh targeted and full test results are pending the next root `debug*.log`. No local Go test execution is claimed.
