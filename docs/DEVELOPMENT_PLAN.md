@@ -46183,5 +46183,6 @@ and accepted values on LZW streams.
 - Thread the same Dash ledger through page text conversion and recursive Form text traversal so page glyphs, parent Form glyphs, and nested child Form glyphs cannot each consume a separate full allowance.
 - Roll back emitted glyph Dash reservations when text conversion or subsequent Form BBox snapshot construction fails; release source event charges after conversion while retaining successful glyph output charges.
 - Add regressions for path-plus-glyph retained counts and exact/one-over text event reservation without mutating the ledger on failure.
+- Exercise exact, one-over, and negative retained-glyph reservation inputs through the same helper used immediately before transformed glyph Dash allocation.
 - Validation status: implementation and focused unit tests are committed to `main`; no fresh local test run or debug log is available for these commits.
 - Status: implementation committed; fresh validation pending.
