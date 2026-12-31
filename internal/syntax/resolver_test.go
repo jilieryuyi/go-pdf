@@ -12252,3 +12252,132 @@ func TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation(t *te
 		t.Fatalf("header budget after retry chain = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
 	}
 }
+
+
+// TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers verifies
+// that canceling one of several consumers does not interrupt the active
+// builder or detach the other consumers from the shared header publication.
+func TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes: 32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decoded, call, releaseLease, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer releaseLease()
+
+	const headerReservation = int64(32)
+	if err := resolver.objectStreamHeaderBudget.acquire(context.Background(), headerReservation); err != nil {
+		t.Fatalf("occupy header budget: %v", err)
+	}
+	held := true
+	defer func() {
+		if held {
+			resolver.objectStreamHeaderBudget.release(headerReservation)
+		}
+	}()
+
+	type headerResult struct {
+		header *objectStreamHeader
+		err    error
+	}
+	builderDone := make(chan headerResult, 1)
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+		builderDone <- headerResult{header: header, err: err}
+	}()
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+	contexts := make([]*notifyingDoneContext, 2)
+	cancels := make([]context.CancelFunc, 2)
+	results := make([]chan headerResult, 2)
+	for i := range contexts {
+		base, cancel := context.WithCancel(context.Background())
+		cancels[i] = cancel
+		contexts[i] = &notifyingDoneContext{Context: base, doneCalled: make(chan struct{})}
+		results[i] = make(chan headerResult, 1)
+		ctx, result := contexts[i], results[i]
+		go func() {
+			header, err := resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, resolver.objectStreamOptions())
+			result <- headerResult{header: header, err: err}
+		}()
+	}
+	defer func() {
+		for _, cancel := range cancels {
+			cancel()
+		}
+	}()
+	for i, ctx := range contexts {
+		select {
+		case <-ctx.doneCalled:
+		case <-time.After(time.Second):
+			t.Fatalf("header waiter %d did not reach the shared-build wait", i)
+		}
+	}
+
+	cancels[0]()
+	select {
+	case result := <-results[0]:
+		if !errors.Is(result.err, context.Canceled) {
+			t.Fatalf("canceled waiter error = %v, want context.Canceled", result.err)
+		}
+		if result.header != nil {
+			t.Fatalf("canceled waiter returned header %p, want nil", result.header)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled header waiter did not return")
+	}
+
+	call.headerMu.Lock()
+	building := call.headerBuilding
+	call.headerMu.Unlock()
+	if building == nil {
+		t.Fatal("canceling one waiter cleared the active builder notification")
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	queued := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if queued != 1 {
+		t.Fatalf("header budget waiters after one consumer cancellation = %d, want 1 builder", queued)
+	}
+
+	resolver.objectStreamHeaderBudget.release(headerReservation)
+	held = false
+	var sharedHeader *objectStreamHeader
+	for label, result := range []<-chan headerResult{builderDone, results[1]} {
+		select {
+		case got := <-result:
+			if got.err != nil {
+				t.Fatalf("remaining consumer %d error: %v", label, got.err)
+			}
+			if got.header == nil || len(got.header.numbers) != 1 {
+				t.Fatalf("remaining consumer %d header = %#v, want one indexed object", label, got.header)
+			}
+			if sharedHeader == nil {
+				sharedHeader = got.header
+			} else if got.header != sharedHeader {
+				t.Fatalf("remaining consumer %d received header %p, want shared header %p", label, got.header, sharedHeader)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("remaining consumer %d did not finish after budget release", label)
+		}
+	}
+
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	queued = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != headerReservation || queued != 0 {
+		t.Fatalf("header budget after surviving consumers = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+	}
+}
