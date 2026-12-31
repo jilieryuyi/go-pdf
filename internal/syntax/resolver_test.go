@@ -15498,7 +15498,6 @@ func TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPubl
 	}
 }
 
-
 // TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease verifies that
 // cancellation cannot strand a lease when a same-key acquisition races the
 // eviction of the previous call's final lease.
