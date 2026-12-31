@@ -6,25 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   97878923..4c933666  main       -> origin/main
-Updating 97878923..4c933666
+   c4657db4..972da04d  main       -> origin/main
+Updating c4657db4..972da04d
 Fast-forward
- docs/ARCHITECTURE.md             |  12 +++
- docs/DEVELOPMENT_PLAN.md         |  10 ++
- internal/syntax/resolver_test.go | 215 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 237 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |  2 +-
+ internal/syntax/resolver_test.go | 24 +++++++++++++++++++-----
+ 2 files changed, 20 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	7.499s
+ok  	github.com/jilieryuyi/go-pdf	7.942s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	9.126s
+ok  	github.com/jilieryuyi/go-pdf	9.003s
 
 ===== exit 0 =====
 
@@ -37,19 +36,11 @@ ok  	github.com/jilieryuyi/go-pdf	9.126s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace$' -count=1 -timeout=120s =====
---- FAIL: TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace (0.00s)
-    resolver_test.go:15420: canceled follower 0 retained a lease or payload
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.983s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.784s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace$' -race -count=1 -timeout=180s =====
---- FAIL: TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace (0.00s)
-    resolver_test.go:15420: canceled follower 0 retained a lease or payload
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.415s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.446s
 
-===== exit 1 =====
+===== exit 0 =====
