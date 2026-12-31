@@ -710,7 +710,11 @@ func formXObjectPDFForTestWithChildObject(formDictionary string, formPayload []b
 }
 
 func formXObjectPDFForTestWithChildObjects(formDictionary string, formPayload []byte, childObjects ...[]byte) []byte {
-	pageContent := []byte("/Fm1 Do")
+	return formXObjectPDFForTestWithPageContent("/Fm1 Do", formDictionary, formPayload, childObjects...)
+}
+
+func formXObjectPDFForTestWithPageContent(pageContentText string, formDictionary string, formPayload []byte, childObjects ...[]byte) []byte {
+	pageContent := []byte(pageContentText)
 	objects := [][]byte{
 		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
 		[]byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 10 10] /Resources << /XObject << /Fm1 4 0 R /PageImage 6 0 R >> >> >>\nendobj\n"),

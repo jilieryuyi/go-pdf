@@ -750,3 +750,61 @@ func TestBuildPageFormImageDisplayListRespectsInitialCombinedDashCharge(t *testi
 		t.Fatalf("Form image trace with one entry of remaining shared dash budget = %v, want ErrResourceLimit", err)
 	}
 }
+
+
+func TestBuildPageCombinedDisplayListEnforcesAggregatePageAndFormImagePixelBudget(t *testing.T) {
+	image := []byte{0x12, 0x80, 0xf0}
+	imageObject := bytes.NewBuffer(nil)
+	fmt.Fprintf(imageObject, "6 0 obj\\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\\nstream\\n", len(image))
+	imageObject.Write(image)
+	imageObject.WriteString("\\nendstream\\nendobj\\n")
+	data := formXObjectPDFForTestWithPageContent(
+		"/PageImage Do /Fm1 Do",
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >>",
+		[]byte("/Inner Do"),
+		imageObject.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	builders := []struct {
+		name string
+		build func(int64) (*display.List, error)
+	}{
+		{"user space", func(budget int64) (*display.List, error) {
+			return doc.buildPageCombinedDisplayListWithImageBudget(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 128, budget)
+		}},
+		{"display space", func(budget int64) (*display.List, error) {
+			return doc.buildPageCombinedDisplayListForDisplayWithImageBudget(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 128, budget)
+		}},
+	}
+	for _, builder := range builders {
+		t.Run(builder.name, func(t *testing.T) {
+			if _, err := builder.build(7); !IsCode(err, ErrResourceLimit) {
+				t.Fatalf("7-byte combined page/Form image budget error = %v, want ErrResourceLimit", err)
+			}
+			list, err := builder.build(8)
+			if err != nil {
+				t.Fatalf("8-byte combined page/Form image budget: %v", err)
+			}
+			if got := displayListImagePixelBytes(list); got != 8 {
+				t.Fatalf("combined retained image bytes = %d, want 8", got)
+			}
+			var images int
+			for _, command := range list.Commands {
+				if command.Kind == display.KindImage {
+					images++
+					if command.Image == nil {
+						t.Fatalf("image command has no retained image: %+v", command)
+					}
+				}
+			}
+			if images != 2 {
+				t.Fatalf("combined image command count = %d, want 2", images)
+			}
+		})
+	}
+}

@@ -307,6 +307,10 @@ func displayListDashEntryCount(list *display.List) int {
 // retain hierarchical source-offset paint keys so parent and nested Form
 // content interleave in source order. Form-local text is expanded recursively with inherited Form BBox and path clips.
 func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
+	return d.buildPageCombinedDisplayListWithImageBudget(pageIndex, opts, expansion, tolerance, maxSegments, DefaultMaxTotalImagePixelBytes)
+}
+
+func (d *Document) buildPageCombinedDisplayListWithImageBudget(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int, imageBudget int64) (*display.List, error) {
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegments, "BuildPageCombinedDisplayList"); err != nil {
 		return nil, err
 	}
@@ -332,7 +336,6 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	if err != nil { return nil, err }
 	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text)
 	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err) }
-	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
 	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images)
@@ -377,6 +380,10 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 // BuildPageCombinedDisplayListForDisplay is the display-space counterpart of
 // BuildPageCombinedDisplayList.
 func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int) (*display.List, error) {
+	return d.buildPageCombinedDisplayListForDisplayWithImageBudget(pageIndex, opts, expansion, tolerance, maxSegments, DefaultMaxTotalImagePixelBytes)
+}
+
+func (d *Document) buildPageCombinedDisplayListForDisplayWithImageBudget(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, tolerance float64, maxSegments int, imageBudget int64) (*display.List, error) {
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegments, "BuildPageCombinedDisplayListForDisplay"); err != nil {
 		return nil, err
 	}
@@ -405,7 +412,6 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, err }
 	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text)
 	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", err) }
-	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
 	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images)

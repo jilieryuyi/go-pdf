@@ -46315,3 +46315,12 @@ and accepted values on LZW streams.
 - Preserve context cancellation and `ErrResourceLimit`; continue classifying malformed Indexed palette data as `ErrMalformedPDF`.
 - Add regression coverage for all three classifications and document the decoder boundary.
 - Validation: implementation, regression, and documentation committed to `main`; focused tester validation pending.
+
+
+### 921. Enforce one aggregate pixel budget across page and recursive Form images
+
+- Extract the combined DisplayList image-byte allowance into internal budget-parameterized builders; public entry points continue to use the unchanged 512 MiB default.
+- Add one regression fixture containing a page-level image and a recursively invoked Form image. Exercise both user-space and display-space combined builders.
+- Assert a 7-byte allowance rejects the two retained 4-byte RGBA images, while an exact 8-byte allowance succeeds and the merged DisplayList retains exactly 8 image bytes.
+- This directly verifies that the page image allocation is deducted before recursive Form image expansion, rather than relying only on independent page and Form builder tests.
+- Validation: implementation and regression committed to `main`; focused and full test results pending in the next root `debug*.log` delivery.
