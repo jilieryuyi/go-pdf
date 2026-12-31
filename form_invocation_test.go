@@ -1,6 +1,8 @@
 package pdf
 
 import (
+	"context"
+	"errors"
 	"math"
 	"testing"
 
@@ -136,5 +138,66 @@ func TestFormXObjectTraceInvocationsEnforcesRecordBudget(t *testing.T) {
 	}
 	if _, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, -1); !IsCode(err, ErrInvalidInput) {
 		t.Fatalf("negative invocation budget error = %v, want ErrInvalidInput", err)
+	}
+}
+
+type cancelOnErrCallFormContext struct {
+	context.Context
+	calls    int
+	cancelAt int
+}
+
+func (ctx *cancelOnErrCallFormContext) Err() error {
+	ctx.calls++
+	if ctx.calls >= ctx.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestFormXObjectTraceInvocationsCancelsDuringResourceNameCopy(t *testing.T) {
+	name := make([]byte, formInvocationResourceNameCopyChunk*2+17)
+	for i := range name {
+		name[i] = 'A'
+	}
+	form := &FormXObject{
+		Matrix: geometry.Identity(),
+		Operations: []ContentOperation{{
+			Name: "Do",
+			Operands: []ContentValue{{Kind: ContentName, Bytes: name}},
+		}},
+	}
+	ctx := &cancelOnErrCallFormContext{
+		Context: context.Background(),
+		cancelAt: 5,
+	}
+	got, err := form.traceInvocationsWithinBudgetContext(ctx, geometry.Identity(), 8, 1)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("TraceInvocations error = %v, want context.Canceled", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled TraceInvocations returned partial records: %+v", got)
+	}
+	if ctx.calls != 5 {
+		t.Fatalf("context Err calls = %d, want 5 (during the second copy chunk)", ctx.calls)
+	}
+}
+
+func TestFormXObjectTraceInvocationsDetachesResourceName(t *testing.T) {
+	name := []byte("DetachedName")
+	form := &FormXObject{
+		Matrix: geometry.Identity(),
+		Operations: []ContentOperation{{
+			Name: "Do",
+			Operands: []ContentValue{{Kind: ContentName, Bytes: name}},
+		}},
+	}
+	got, err := form.TraceInvocations(geometry.Identity(), 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name[0] = 'X'
+	if len(got) != 1 || got[0].ResourceName != "DetachedName" {
+		t.Fatalf("resource name after mutating source bytes = %+v, want detached DetachedName", got)
 	}
 }
