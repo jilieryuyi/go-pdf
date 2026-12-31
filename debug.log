@@ -6,52 +6,57 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   61034cbf..01a4a38a  main       -> origin/main
-Updating 61034cbf..01a4a38a
+   12838560..632191bc  main       -> origin/main
+Updating 12838560..632191bc
 Fast-forward
- display/image.go           | 36 ++++++++++++++++++++++++++++++++--
- display/image_test.go      | 48 ++++++++++++++++++++++++++++++++++++++++++++++
- docs/DEVELOPMENT_PLAN.md   |  9 +++++++++
- form_image_display.go      |  5 ++++-
- form_image_display_test.go | 24 +++++++++++++++++++++++
- 5 files changed, 119 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md   | 7 +++++++
+ form_image_display_test.go | 8 ++++----
+ 2 files changed, 11 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestFormImageDisplayCommandContextReleasesCanceledOwnershipTransfer (0.00s)
-    form_image_display_test.go:26: decoded image retained pixel alias after ownership transfer
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	12.575s
-ok  	github.com/jilieryuyi/go-pdf/display	1.818s
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./display -run '^TestNewRGBAImageFromOwnedPixelsContext' -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/display	0.084s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	10.365s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormImageDisplayCommandContextReleasesCanceledOwnershipTransfer$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.084s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestFormImageDisplayCommandContext|TestBuildPageFormImageDisplayList' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.228s
+
+===== exit 0 =====
+
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./display -run '^TestNewRGBAImageFromOwnedPixelsContext' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/display	1.901s
+ok  	github.com/jilieryuyi/go-pdf/display	0.058s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormImageDisplayCommandContextPreservesCancellationDuringPixelCompaction$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.153s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	8.332s
+ok  	github.com/jilieryuyi/go-pdf/display	0.102s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.065s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.249s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.079s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.570s
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageFormImageDisplayList|TestFormImageDisplayCommandContext' -count=1 -timeout=60s =====
---- FAIL: TestFormImageDisplayCommandContextReleasesCanceledOwnershipTransfer (0.00s)
-    form_image_display_test.go:26: decoded image retained pixel alias after ownership transfer
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	0.177s
-FAIL
-
-===== exit 1 =====
