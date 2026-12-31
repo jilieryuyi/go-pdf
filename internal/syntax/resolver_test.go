@@ -14525,3 +14525,199 @@ func TestDecodedObjectStreamSuccessfulProducerSurvivesConcurrentFollowerCancella
 		t.Fatalf("external reservations/releases = %d/%d, want 1/1", gotReservations, gotReleases)
 	}
 }
+
+// TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases
+// exercises the shared-call completion/cancellation select boundary with many
+// followers and verifies that either outcome returns exactly one lease.
+func TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases(t *testing.T) {
+	const followerCount = 32
+	callbackEntered := make(chan struct{})
+	unblockCallback := make(chan struct{})
+	var callbackGate sync.Once
+	releaseCallbackGate := func() {
+		callbackGate.Do(func() { close(unblockCallback) })
+	}
+	t.Cleanup(releaseCallbackGate)
+
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			callbackMu.Unlock()
+			close(callbackEntered)
+			<-unblockCallback
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 75}
+	stream := Stream{Data: []byte("publication and follower cancellation race")}
+	type acquireResult struct {
+		data    []byte
+		call    *decodedObjectStreamCall
+		release func()
+		err     error
+	}
+	producerDone := make(chan acquireResult, 1)
+	go func() {
+		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		producerDone <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+	}()
+	var producerRelease func()
+	producerReceived := false
+	t.Cleanup(func() {
+		releaseCallbackGate()
+		if producerRelease != nil {
+			producerRelease()
+			return
+		}
+		if !producerReceived {
+			select {
+			case result := <-producerDone:
+				if result.release != nil {
+					result.release()
+				}
+			case <-time.After(time.Second):
+			}
+		}
+	})
+
+	select {
+	case <-callbackEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter external reservation callback")
+	}
+
+	type follower struct {
+		cancel context.CancelFunc
+		done   chan acquireResult
+	}
+	followers := make([]follower, followerCount)
+	for i := range followers {
+		ctx, cancel := context.WithCancel(context.Background())
+		followers[i] = follower{cancel: cancel, done: make(chan acquireResult, 1)}
+		go func(done chan acquireResult, ctx context.Context) {
+			data, call, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			done <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+		}(followers[i].done, ctx)
+	}
+
+	deadline := time.Now().Add(time.Second)
+	var sharedCall *decodedObjectStreamCall
+	for {
+		resolver.mu.Lock()
+		current := resolver.decodedObjectStreams[key]
+		refs := 0
+		if current != nil {
+			refs = current.refs
+		}
+		resolver.mu.Unlock()
+		if refs == followerCount+1 {
+			sharedCall = current
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("producer/follower references = %d, want %d", refs, followerCount+1)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	startRace := make(chan struct{})
+	var racers sync.WaitGroup
+	racers.Add(followerCount + 1)
+	for i := range followers {
+		go func(f follower) {
+			defer racers.Done()
+			<-startRace
+			f.cancel()
+		}(followers[i])
+	}
+	go func() {
+		defer racers.Done()
+		<-startRace
+		releaseCallbackGate()
+	}()
+	close(startRace)
+	racers.Wait()
+
+	canceled := 0
+	succeeded := 0
+	for i := range followers {
+		select {
+		case result := <-followers[i].done:
+			switch {
+			case errors.Is(result.err, context.Canceled):
+				canceled++
+				if result.release != nil {
+					t.Fatalf("canceled follower %d unexpectedly returned a lease", i)
+				}
+			case result.err == nil:
+				succeeded++
+				if result.call != sharedCall || string(result.data) != string(stream.Data) {
+					t.Fatalf("successful follower %d returned call %p and payload %q", i, result.call, result.data)
+				}
+				if result.release == nil {
+					t.Fatalf("successful follower %d returned nil release callback", i)
+				}
+				result.release()
+			default:
+				t.Fatalf("follower %d returned unexpected error: %v", i, result.err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("follower %d did not finish publication/cancellation race", i)
+		}
+	}
+	if canceled+succeeded != followerCount {
+		t.Fatalf("follower outcomes = %d canceled + %d successful, want %d total", canceled, succeeded, followerCount)
+	}
+
+	var producer acquireResult
+	select {
+	case producer = <-producerDone:
+		producerReceived = true
+	case <-time.After(time.Second):
+		t.Fatal("producer did not finish after external reservation callback returned")
+	}
+	if producer.err != nil {
+		t.Fatalf("producer acquire: %v", producer.err)
+	}
+	producerRelease = producer.release
+	if producer.call != sharedCall || string(producer.data) != string(stream.Data) {
+		t.Fatalf("producer result = (%p, %q), want shared call %p and payload %q", producer.call, producer.data, sharedCall, stream.Data)
+	}
+	producerRelease()
+	producerRelease = nil
+
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	finalRefs := sharedCall.refs
+	finalData := sharedCall.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	waiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	gotReleases := releaseCalls
+	callbackMu.Unlock()
+	if remainingCalls != 0 || finalRefs != 0 || finalData != nil || used != 0 || waiters != 0 {
+		t.Fatalf("final state = (%d calls, %d refs, data %v, %d budget bytes, %d waiters), want all zero/nil",
+			remainingCalls, finalRefs, finalData, used, waiters)
+	}
+	if gotReservations != 1 || gotReleases != 1 {
+		t.Fatalf("external reservations/releases = %d/%d, want 1/1", gotReservations, gotReleases)
+	}
+}
