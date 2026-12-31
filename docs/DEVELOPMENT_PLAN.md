@@ -45586,3 +45586,12 @@ and accepted values on LZW streams.
 - Release one active lease and verify the cache and reservation remain available to the other consumer.
 - Release the final lease and verify the cached index, header reservation, decoded reservation, and both waiter queues are cleared.
 - Status: regression test committed in `1b12dcf63b61e182ec1efb9eded82fe985ceb515`; focused ordinary and Race validation pending.
+
+### 841. Preserve cached object-stream headers for admitted leases after resolver Close
+
+- Acquire two decoded-stream leases and build the shared object-stream header before closing the resolver.
+- Close the resolver and verify an already-admitted lease can still retrieve the exact cached header.
+- Confirm Close does not prematurely release the decoded payload or its header-index reservation while leases remain active.
+- Release one lease and verify the cached header and reservation remain available to the other lease.
+- Release the final lease and verify the cached header, both byte reservations, waiter queues, and in-flight call entry are all cleared.
+- Status: regression test committed in `32648763da298943151956a3734cae5f87fe2405`; focused ordinary and Race validation pending.
