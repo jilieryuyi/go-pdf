@@ -20,10 +20,20 @@
 
 ### 880. Audit shared page/Form clip geometry accounting across recursive snapshots
 
-- Trace how page-level inherited clips, Form /BBox clips, and Form-local path clips are charged while snapshots are retained and released during recursive traversal.
-- Verify that combined DisplayList assembly counts each shared clip exactly once, standalone Form path assembly counts all retained copies, and nested sibling invocations cannot exceed the aggregate geometry budget through snapshot cloning or reference sharing.
-- Add exact-limit, one-over-limit, nested, and sibling-release regressions only where current tests leave a concrete accounting gap.
-- Preserve subtraction-based overflow-safe accounting and avoid unrelated formatting churn.
+- Found a concrete accounting gap: page and nested Form path-clip trackers each enforced the 64K segment ceiling independently, allowing simultaneously live snapshots from different recursion levels to exceed the intended traversal-wide clip-state budget.
+- Added a shared peak-live geometry ledger to the recursive Form path builder. Page and Form trackers now charge their active clip copies, q/Q saved copies, newly activated clip copies, and returned invocation snapshots against one subtraction-checked ceiling.
+- Q releases only the discarded active copy while transferring the saved snapshot into active state; ReleaseSnapshot debits caller-owned snapshots exactly once; tracker Close releases active and q/Q-retained state while leaving outstanding caller snapshots charged until released.
+- Added exact-limit and one-segment-over cross-tracker regressions, including cleanup ordering that verifies outstanding snapshots remain charged after tracker Close.
+- Combined DisplayList output continues to use its separate aggregate output-geometry budget; this ledger bounds recursive path-clip tracker state, not all PathPaint source/temporary geometry.
+- Validation: the latest user-supplied debug.log contains only successful go vet, go vet ./..., and gofmt -d commands; it contains no Go test or Race execution. The new changes have not been executed locally. No test pass is claimed.
+- Status: shared tracker accounting implementation and boundary regressions committed; runtime validation pending.
+
+### 881. Audit PathPaint source and temporary clip geometry across recursive Forms
+
+- Trace allocations retained by tracePathOperationsWithState, especially PathPaint.Segments, PathPaint.ActiveClips snapshots, pending clip copies, and per-Form q/Q state.
+- Determine whether these source/temporary buffers coexist across recursive parent/child traversal and whether per-call 64K limits can multiply independently of the new tracker ledger and the final DisplayList output budget.
+- If a concrete traversal-wide accounting gap remains, integrate pre-allocation reservations or a bounded streaming strategy without charging immutable buffers twice.
+- Add nested exact-limit, one-over-limit, and cleanup regressions that exercise actual recursive Form traversal.
 - Status: queued; implementation and validation pending.
 
 ### 877. Audit decoded object-stream lease lifecycle after same-key replacement races
