@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -102,15 +103,18 @@ func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([
 }
 
 func publicContentValue(object syntax.Object) (ContentValue, error) {
+	return publicContentValueContext(context.Background(), object)
+}
+
+func publicContentValueContext(ctx context.Context, object syntax.Object) (ContentValue, error) {
+	if ctx == nil { return ContentValue{}, fmt.Errorf("nil context") }
+	if err := ctx.Err(); err != nil { return ContentValue{}, err }
 	switch value := object.(type) {
 	case syntax.Number:
 		return ContentValue{Kind: ContentNumber, Number: float64(value)}, nil
 	case syntax.Name:
-		// The parser already copied token bytes out of the caller's input. Transfer
-		// ownership here instead of duplicating potentially large strings again.
 		return ContentValue{Kind: ContentName, Bytes: value}, nil
 	case syntax.String:
-		// The parser already owns this byte slice; public conversion transfers it.
 		return ContentValue{Kind: ContentString, Bytes: value}, nil
 	case syntax.Boolean:
 		return ContentValue{Kind: ContentBoolean, Boolean: bool(value)}, nil
@@ -119,7 +123,8 @@ func publicContentValue(object syntax.Object) (ContentValue, error) {
 	case syntax.Array:
 		out := ContentValue{Kind: ContentArray, Array: make([]ContentValue, 0, len(value))}
 		for _, item := range value {
-			converted, err := publicContentValue(item)
+			if err := ctx.Err(); err != nil { return ContentValue{}, err }
+			converted, err := publicContentValueContext(ctx, item)
 			if err != nil { return ContentValue{}, err }
 			out.Array = append(out.Array, converted)
 		}
@@ -127,7 +132,8 @@ func publicContentValue(object syntax.Object) (ContentValue, error) {
 	case syntax.Dictionary:
 		out := ContentValue{Kind: ContentDictionary, Dictionary: make(map[string]ContentValue, len(value))}
 		for key, item := range value {
-			converted, err := publicContentValue(item)
+			if err := ctx.Err(); err != nil { return ContentValue{}, err }
+			converted, err := publicContentValueContext(ctx, item)
 			if err != nil { return ContentValue{}, fmt.Errorf("dictionary key %q: %w", key, err) }
 			out.Dictionary[key] = converted
 		}
