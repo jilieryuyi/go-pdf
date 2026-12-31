@@ -119,11 +119,11 @@ func parseObjectStreamHeaderContext(ctx context.Context, stream Stream, decoded 
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		numberToken, err := headerLexer.Next()
+		numberToken, err := headerLexer.NextContext(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("object stream header number %d: %w", i, err)
 		}
-		offsetToken, err := headerLexer.Next()
+		offsetToken, err := headerLexer.NextContext(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("object stream header offset %d: %w", i, err)
 		}
@@ -154,7 +154,7 @@ func parseObjectStreamHeaderContext(ctx context.Context, stream Stream, decoded 
 		index.offsets[int(i)] = uint32(offsetValue)
 		previousOffset = offsetValue
 	}
-	trailing, err := headerLexer.Next()
+	trailing, err := headerLexer.NextContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("object stream header trailer: %w", err)
 	}
