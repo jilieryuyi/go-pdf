@@ -1,6 +1,6 @@
 ### Inline-image scan budget accounting
 
-The mandatory whitespace separator immediately following the inline-image `ID` operator is consumed before scanning begins and is not charged against the bounded payload/`EI` search allowance. Optional leading whitespace accepted for ASCIIHex/ASCII85 encoded payloads is scanned within that allowance. This keeps exact `MaxInlineImageBytes` payloads valid with either LF or CRLF after `ID` while retaining a finite bound on skipped encoded-payload whitespace.
+The mandatory whitespace separator immediately following the inline-image `ID` operator is consumed before scanning begins and is not charged against the bounded payload/`EI` search allowance. Optional leading whitespace accepted for ASCIIHex/ASCII85 encoded payloads is scanned within that allowance. This keeps exact `MaxInlineImageBytes` payloads valid with LF, CR, or CRLF after `ID` and before `EI` while retaining a finite bound on skipped encoded-payload whitespace.
 
 ### Inline-image token range validation
 
