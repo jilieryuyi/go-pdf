@@ -6,54 +6,66 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   578eef0e..8255500b  main       -> origin/main
-Updating 578eef0e..8255500b
+   a4d812f1..3e6d22be  main       -> origin/main
+Updating a4d812f1..3e6d22be
 Fast-forward
- docs/ARCHITECTURE.md     |  4 ++++
- docs/DEVELOPMENT_PLAN.md |  7 +++++++
- form_tree_test.go        | 28 ++++++++++++++++++++++++++++
- form_xobject.go          | 31 ++++++++++++++++++++++++++++++-
- 4 files changed, 69 insertions(+), 1 deletion(-)
+ docs/ARCHITECTURE.md     |  2 +-
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++++
+ form_tree_test.go        |  5 ++++-
+ form_xobject.go          | 20 ++++++++++++++++++--
+ 4 files changed, 31 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf
+# [github.com/jilieryuyi/go-pdf]
+vet.exe: .\form_xobject.go:306:2: expected declaration, found 'if'
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	16.623s
-ok  	github.com/jilieryuyi/go-pdf/display	1.501s
-ok  	github.com/jilieryuyi/go-pdf/geometry	1.429s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.698s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	1.536s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	1.404s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.276s
-
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestCopyInlineImageDataContext' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.066s
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\form_xobject.go:306:2: syntax error: non-declaration statement outside function body
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'Test(ParsePageFormXObject|CopyInlineImageDataContext|Count(ContentValue|FormXObjectContentObjects)Context)' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.065s
-
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	7.553s
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\form_xobject.go:306:2: syntax error: non-declaration statement outside function body
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.579s
-ok  	github.com/jilieryuyi/go-pdf/display	0.095s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.247s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.085s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.069s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.436s
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\form_xobject.go:306:2: syntax error: non-declaration statement outside function body
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+ok  	github.com/jilieryuyi/go-pdf/display	0.324s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.306s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.456s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.369s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.275s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.405s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestCopyInlineImageDataContext' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\form_xobject.go:306:2: syntax error: non-declaration statement outside function body
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'Form' -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
+.\form_xobject.go:306:2: syntax error: non-declaration statement outside function body
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+FAIL
+
+===== exit 1 =====
