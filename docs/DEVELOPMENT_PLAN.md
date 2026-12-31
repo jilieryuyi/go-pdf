@@ -46663,7 +46663,7 @@ and accepted values on LZW streams.
 ### 951. Propagate cancellation through Form content parsing and invocation traversal
 
 - The Form parser called `content.Parse`, which hard-wires `context.Background`, despite the public parser already providing `content.ParseContext`. Cancellation could therefore be ignored during content tokenization and inline-image scanning until parsing finished.
-- Switch Form parsing to `content.ParseContext(ctx, ...)`. Check cancellation during operation conversion, dictionary/operand conversion, and recursively while converting nested arrays and dictionaries, so large public operand graphs do not make cancellation unresponsive after parsing.
+- Switch Form parsing to `content.ParseContext(ctx, ...)` and preserve `context.Canceled` / `context.DeadlineExceeded` rather than misclassifying cancellation as malformed PDF. Check cancellation during operation conversion, dictionary/operand conversion, and recursively while converting nested arrays and dictionaries, so large public operand graphs do not make cancellation unresponsive after parsing.
 - Add a context-aware Form invocation traversal; preserve the existing non-context API as a background-context wrapper, and check cancellation between operations. Route recursive Form-tree traversal through the context-aware path.
 - Add a deterministic regression that cancels between Form operations and requires `context.Canceled`.
 - Validation: implementation and regression committed to `main`; focused execution is pending the next root `debug*.log`. Form stream filter decoding still uses the existing non-context decoder and remains a separate cancellation follow-up; no claim is made that cancellation interrupts an in-progress filter decode.
