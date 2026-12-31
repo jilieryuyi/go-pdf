@@ -1492,3 +1492,66 @@ func TestBuildPageFormPathDisplayListPreservesPageClipStateAcrossContentsStreams
 		}
 	}
 }
+
+
+func TestCombinedPathDisplayConversionSharesDashPeakAndRollsBack(t *testing.T) {
+	paths := []PathPaint{
+		{
+			Stroke: true,
+			Segments: []PathSegment{
+				{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{X: 4, Y: 0}}},
+			},
+			StrokeStyle: StrokeStyle{Width: 1, Dash: []float64{2, 3}},
+		},
+		{
+			Stroke: true,
+			Segments: []PathSegment{
+				{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 1}}},
+				{Kind: PathLine, Points: [3]geometry.Point{{X: 4, Y: 1}}},
+			},
+			StrokeStyle: StrokeStyle{Width: 1, Dash: []float64{5, 7}},
+		},
+	}
+	sourceEntries := pathPaintDashEntryCount(paths)
+	if sourceEntries != 4 {
+		t.Fatalf("source PathPaint dash entries = %d, want 4", sourceEntries)
+	}
+
+	t.Run("exact source and output peak", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		parentEntries := pathClipTrackerDashEntryBudget - 2*sourceEntries
+		if !ledger.reserveDashEntries(parentEntries + sourceEntries) {
+			t.Fatal("failed to reserve parent and source PathPaint dash entries")
+		}
+		transform := geometry.Matrix{A: 2, D: 2}
+		list, _, err := displayListFromPathsWithinGeometryBudgetWithTransform(paths, 0.1, 16, 16, transform, ledger)
+		if err != nil {
+			t.Fatalf("convert combined paths at exact shared dash peak: %v", err)
+		}
+		if got := displayListDashEntryCount(list); got != sourceEntries {
+			t.Fatalf("retained DisplayList dash entries = %d, want %d", got, sourceEntries)
+		}
+		if ledger.usedDashEntries != pathClipTrackerDashEntryBudget {
+			t.Fatalf("shared dash peak = %d, want %d", ledger.usedDashEntries, pathClipTrackerDashEntryBudget)
+		}
+		if len(list.Commands) != 2 || list.Commands[0].Transform != transform {
+			t.Fatalf("transformed path commands = %d, first transform = %#v", len(list.Commands), list.Commands[0].Transform)
+		}
+	})
+
+	t.Run("one over rolls back all converted output copies", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		parentEntries := pathClipTrackerDashEntryBudget - 2*sourceEntries + 1
+		if !ledger.reserveDashEntries(parentEntries + sourceEntries) {
+			t.Fatal("failed to reserve parent and source PathPaint dash entries")
+		}
+		if _, _, err := displayListFromPathsWithinGeometryBudgetWithTransform(paths, 0.1, 16, 16, geometry.Identity(), ledger); !IsCode(err, ErrResourceLimit) {
+			t.Fatalf("one-over combined dash conversion error = %v, want ErrResourceLimit", err)
+		}
+		want := parentEntries + sourceEntries
+		if ledger.usedDashEntries != want {
+			t.Fatalf("failed conversion left dash charge %d, want parent and source %d", ledger.usedDashEntries, want)
+		}
+	})
+}
