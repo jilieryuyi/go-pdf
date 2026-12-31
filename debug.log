@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   fcf0cfb6..2c51f7ce  main       -> origin/main
-Updating fcf0cfb6..2c51f7ce
+   438bb0b5..20c2a439  main       -> origin/main
+Updating 438bb0b5..20c2a439
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
- 1 file changed, 9 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  16 ++++
+ internal/syntax/resolver_test.go | 191 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 207 insertions(+)
 
 ===== exit 0 =====
 
@@ -21,10 +22,57 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.363s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -10580,7 +10580,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters(t *testing.T) {
+ 	data := []byte("1 0 obj null endobj")
+ 	reservationEntered := make(chan struct{})
+@@ -10669,7 +10668,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectResolverCacheReservationPanicPreservesSurvivingWaiterAfterCancellation(t *testing.T) {
+ 	data := []byte("1 0 obj null endobj")
+ 	reservationEntered := make(chan struct{})
+@@ -17947,7 +17945,7 @@
+ 
+ func TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationLock(t *testing.T) {
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+-		MaxDecodedObjectStreamBytes:          64,
++		MaxDecodedObjectStreamBytes:           64,
+ 		MaxConcurrentDecodedObjectStreamBytes: 64,
+ 	})
+ 	if err != nil {
+@@ -18036,4 +18034,3 @@
+ 		t.Fatalf("resources after retry release = (call %p, budget %d, waiters %d), want (nil, 0, 0)", remainingCall, used, waiters)
+ 	}
+ }
+-
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters|TestObjectResolverCacheReservationPanicPreservesSurvivingWaiterAfterCancellation)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.089s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters|TestObjectResolverCacheReservationPanicPreservesSurvivingWaiterAfterCancellation)$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.766s
 
 ===== exit 0 =====
