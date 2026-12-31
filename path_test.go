@@ -700,3 +700,20 @@ func TestTracePathOperationsWithStateAndLedgerContextRejectsPreCanceledContext(t
 		t.Fatalf("pre-canceled trace returned paints: %#v", paints)
 	}
 }
+
+func TestTracePathOperationsWithStateAndLedgerContextCancelsInsideDashValidation(t *testing.T) {
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 5}
+	operations := []ContentOperation{
+		pathOp("d", ContentValue{Kind: ContentArray, Array: []ContentValue{pathNum(1), pathNum(2)}}, pathNum(0)),
+	}
+	paints, err := tracePathOperationsWithStateAndLedgerContext(ctx, operations, 8, geometry.Identity(), nil, nil)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("trace error = %v, want context.Canceled", err)
+	}
+	if paints != nil {
+		t.Fatalf("canceled dash validation returned partial paints: %#v", paints)
+	}
+	if ctx.calls != 5 {
+		t.Fatalf("context Err calls = %d, want cancellation inside dash validation at 5", ctx.calls)
+	}
+}
