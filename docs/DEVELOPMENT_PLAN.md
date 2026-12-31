@@ -1,3 +1,9 @@
+### 898. Cover all PDF line-ending pairs around inline-image payloads
+
+- Extend the exact inline-image payload-budget regression across all PDF end-of-line forms: LF, CR, and CRLF after the ID operator, and independently LF, CR, and CRLF before the EI terminator.
+- Exercise all nine combinations with a payload exactly at its configured byte limit. This protects the separator accounting and payload-trimming boundary from regressions involving standalone CR as well as CRLF.
+- Validation: regression committed to main; focused and package tests are pending fresh root debug-log evidence.
+
 ### 897. Correct inline-image scan budget accounting for CRLF ID separators
 
 - Audit the inline-image `EI` search window against exact payload-byte budgets.
