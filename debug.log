@@ -6,65 +6,37 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4c3037ae..949ec72a  main       -> origin/main
-Updating 4c3037ae..949ec72a
+   ebabe918..4fd359b8  main       -> origin/main
+Updating ebabe918..4fd359b8
 Fast-forward
- content_api.go           | 29 +++++++++++++----
- content_api_test.go      |  9 +++++
- docs/ARCHITECTURE.md     | 14 +++++++-
- docs/DEVELOPMENT_PLAN.md | 21 ++++++++----
- document_pdf.go          | 19 ++++++++---
- form_tree.go             |  2 +-
- form_tree_test.go        | 56 +++++++++++++++++++++++++++++++
- form_xobject.go          | 85 ++++++++++++++++++++++++++++++++++++++++--------
- image_invocation.go      | 18 +++++++++-
- 9 files changed, 219 insertions(+), 34 deletions(-)
+ docs/ARCHITECTURE.md     | 5 +++++
+ docs/DEVELOPMENT_PLAN.md | 7 +++++++
+ document_pdf.go          | 2 +-
+ 3 files changed, 13 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.252s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestCount(ContentValueObjects|FormXObjectContentObjects)Context' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
-.\document_pdf.go:531:51: undefined: ctx
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
-.\document_pdf.go:531:51: undefined: ctx
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf [github.com/jilieryuyi/go-pdf.test]
-.\document_pdf.go:531:51: undefined: ctx
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
-ok  	github.com/jilieryuyi/go-pdf/display	0.115s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.087s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.271s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	2.348s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	2.312s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.386s
-FAIL
-
-===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf
-# [github.com/jilieryuyi/go-pdf]
-vet.exe: .\document_pdf.go:531:51: undefined: ctx
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestOpenPDFBuildsCatalogAndInheritedPageGeometry|TestCount(ContentValueObjects|FormXObjectContentObjects)Context' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.242s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.287s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.436s
+ok  	github.com/jilieryuyi/go-pdf/display	0.097s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.070s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.247s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.111s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.075s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.316s
+
+===== exit 0 =====
