@@ -45223,3 +45223,14 @@ and accepted values on LZW streams.
 - Verify the builder notification remains active, then release the held budget and require the original builder to publish the header successfully.
 - Assert the builder's header reservation remains accounted and the header-budget waiter queue is empty after completion.
 - Status: the user-provided root `debug.log` at log commit `4cadc80083930c8175ab437b8a11ab527f3350c5` pulled source through `e8a0b3cd`; the focused `^(TestDecodedObjectStream|TestObjectStreamHeader)` suite (which includes this regression), full `go test ./... -count=1 -timeout=300s`, and `go vet ./...` passed. The dedicated test `-race` run remains pending.
+
+
+### 799. Retry shared object-stream header construction after builder cancellation
+
+- Occupy the complete header-index budget and start a builder that blocks on reservation admission.
+- Start a second consumer and deterministically wait until it is blocked on the shared build notification.
+- Cancel the builder and require it to return context.Canceled while waking the existing consumer.
+- Verify the waiting consumer takes over as the replacement builder and queues for the header budget.
+- Release the held budget and require the replacement builder to publish the immutable header successfully.
+- Assert the final header reservation is retained exactly once and the header-budget waiter queue is empty.
+- Status: regression committed; awaiting focused and Race test logs.

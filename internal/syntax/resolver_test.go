@@ -11696,6 +11696,112 @@ func (c *notifyingDoneContext) Done() <-chan struct{} {
 	return c.Context.Done()
 }
 
+func TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes: 32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
+			"N":     Number(1),
+			"First": Number(4),
+		},
+		Data: []byte("5 0 42"),
+	}
+	decoded, call, releaseLease, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer releaseLease()
+
+	const headerReservation = int64(32)
+	if err := resolver.objectStreamHeaderBudget.acquire(context.Background(), headerReservation); err != nil {
+		t.Fatalf("occupy header budget: %v", err)
+	}
+	held := true
+	defer func() {
+		if held {
+			resolver.objectStreamHeaderBudget.release(headerReservation)
+		}
+	}()
+
+	builderBase, cancelBuilder := context.WithCancel(context.Background())
+	builderDone := make(chan error, 1)
+	go func() {
+		_, err := resolver.acquireObjectStreamHeader(builderBase, call, stream, decoded, resolver.objectStreamOptions())
+		builderDone <- err
+	}()
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+	waiterBase, cancelWaiter := context.WithCancel(context.Background())
+	waiterCtx := &notifyingDoneContext{Context: waiterBase, doneCalled: make(chan struct{})}
+	type headerResult struct {
+		header *objectStreamHeader
+		err    error
+	}
+	waiterDone := make(chan headerResult, 1)
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(waiterCtx, call, stream, decoded, resolver.objectStreamOptions())
+		waiterDone <- headerResult{header: header, err: err}
+	}()
+	select {
+	case <-waiterCtx.doneCalled:
+	case <-time.After(time.Second):
+		cancelBuilder()
+		cancelWaiter()
+		t.Fatal("header waiter did not reach the shared-build wait")
+	}
+
+	cancelBuilder()
+	select {
+	case err := <-builderDone:
+		if !errors.Is(err, context.Canceled) {
+			cancelWaiter()
+			t.Fatalf("canceled header builder error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		cancelWaiter()
+		t.Fatal("canceled header builder did not return")
+	}
+
+	call.headerMu.Lock()
+	building := call.headerBuilding
+	call.headerMu.Unlock()
+	if building == nil {
+		cancelWaiter()
+		t.Fatal("waiting consumer did not become the replacement header builder")
+	}
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+	resolver.objectStreamHeaderBudget.release(headerReservation)
+	held = false
+	select {
+	case result := <-waiterDone:
+		if result.err != nil {
+			t.Fatalf("replacement header builder error: %v", result.err)
+		}
+		if result.header == nil || len(result.header.numbers) != 1 {
+			t.Fatalf("replacement header = %#v, want one indexed object", result.header)
+		}
+	case <-time.After(time.Second):
+		cancelWaiter()
+		t.Fatal("replacement header builder did not finish after budget became available")
+	}
+
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	queued := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != headerReservation || queued != 0 {
+		t.Fatalf("header budget after replacement builder completion = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+	}
+}
+
 func TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:          64,
