@@ -164,3 +164,41 @@ func TestReserveDisplayListDashEntriesUsesSharedBudget(t *testing.T) {
 		t.Fatalf("failed component output reservation changed ledger to %d, want %d", ledger.usedDashEntries, before)
 	}
 }
+
+
+func TestRemainingCombinedDisplayListSegmentBudget(t *testing.T) {
+	pathList := &display.List{Commands: []display.Command{{
+		Kind: display.KindPath,
+		Path: &display.Path{Contours: []display.Contour{{Points: []geometry.Point{
+			{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1},
+		}}}},
+	}}}
+	glyphList := &display.List{Commands: []display.Command{{
+		Kind: display.KindText,
+		Glyph: &display.Glyph{Segments: []display.GlyphSegment{{}, {}}},
+	}}}
+
+	remaining, err := remainingCombinedDisplayListSegmentBudget(5, pathList, glyphList)
+	if err != nil {
+		t.Fatalf("remaining combined geometry budget: %v", err)
+	}
+	if remaining != 1 {
+		t.Fatalf("remaining combined geometry budget = %d, want 1", remaining)
+	}
+	if got := combinedDisplayListBudgetArgument(remaining); got != 1 {
+		t.Fatalf("nonzero budget argument = %d, want 1", got)
+	}
+	if got := combinedDisplayListBudgetArgument(0); got != 1 {
+		t.Fatalf("zero budget sentinel = %d, want 1", got)
+	}
+
+	if _, err := remainingCombinedDisplayListSegmentBudget(4, pathList, glyphList); err == nil {
+		t.Fatal("expected over-budget retained components to be rejected")
+	}
+	if _, err := remainingCombinedDisplayListSegmentBudget(-1); err == nil {
+		t.Fatal("expected negative combined geometry limit to be rejected")
+	}
+	if remaining, err := remainingCombinedDisplayListSegmentBudget(0); err != nil || remaining != 0 {
+		t.Fatalf("empty components at zero budget = (%d, %v), want (0, nil)", remaining, err)
+	}
+}
