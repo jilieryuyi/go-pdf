@@ -6,23 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5b0d59b5..417d2517  main       -> origin/main
-Updating 5b0d59b5..417d2517
+   9899c815..7d386974  main       -> origin/main
+Updating 9899c815..7d386974
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   8 +++
- internal/syntax/resolver_test.go | 108 +++++++++++++++++++++++++++++++++++++++
+ docs/DEVELOPMENT_PLAN.md         |   9 ++++
+ internal/syntax/resolver_test.go | 107 +++++++++++++++++++++++++++++++++++++++
  2 files changed, 116 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	6.747s
-ok  	github.com/jilieryuyi/go-pdf/display	0.085s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.067s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.070s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.333s
+ok  	github.com/jilieryuyi/go-pdf	7.637s
+ok  	github.com/jilieryuyi/go-pdf/display	0.124s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.095s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.114s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.119s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.104s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.892s
 
 ===== exit 0 =====
 
@@ -31,12 +31,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.333s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFinalReleaseAllowsSameKeyAcquireDuringExternalCallback$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.354s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFinalReleaseAllowsSameKeyAcquireDuringExternalCallback$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.310s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.410s
 
 ===== exit 0 =====
 
