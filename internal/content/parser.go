@@ -19,6 +19,9 @@ type Options struct {
 // Operation is one content-stream operator and its preceding operands.
 // Offset is the byte offset of the operator token in the supplied stream.
 // Inline-image fields are populated only for the BI operation.
+// maxOperationsBudget bounds retained content operators independently of caller options.
+const maxOperationsBudget = 1 << 20
+
 type Operation struct {
 	Name                   string
 	Operands               []syntax.Object
@@ -34,7 +37,7 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 	if opts.MaxInlineImageBytes <= 0 { opts.MaxInlineImageBytes = 64 << 20 }
 	if opts.MaxDepth <= 0 { opts.MaxDepth = 64 }
 	if opts.MaxOperands <= 0 { opts.MaxOperands = 4096 }
-	if opts.MaxOperations <= 0 { opts.MaxOperations = 1 << 20 }
+	if opts.MaxOperations <= 0 || opts.MaxOperations > maxOperationsBudget { opts.MaxOperations = maxOperationsBudget }
 	if opts.MaxObjects <= 0 { opts.MaxObjects = 1 << 20 }
 	p := parser{lexer: syntax.NewLexer(data, syntax.LexerOptions{MaxTokenBytes: opts.MaxTokenBytes}), opts: opts}
 	operations := make([]Operation, 0)

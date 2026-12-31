@@ -751,6 +751,10 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		if err != nil { return err }
 
 		type event struct { offset int; command *display.Command; invocation *FormXObjectInvocation }
+		// Both command and invocation events originate from distinct parsed
+		// operators. ParsePageContents enforces an absolute operation ceiling,
+		// so this merge cannot allocate an unbounded event slice even when a
+		// caller supplies a larger MaxOperations value.
 		events := make([]event, 0, local.Len()+len(invocations))
 		for i := range local.Commands { events = append(events, event{offset: local.Commands[i].ContentOffset, command: &local.Commands[i]}) }
 		for i := range invocations { events = append(events, event{offset: invocations[i].Offset, invocation: &invocations[i]}) }

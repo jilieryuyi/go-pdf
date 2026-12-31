@@ -303,3 +303,14 @@ func TestParseNestedArrayOperandLimitPrecedesNextObjectCharge(t *testing.T) {
 		t.Fatalf("error = %v, want content array element limit before MaxObjects exhaustion", err)
 	}
 }
+
+func TestParseEnforcesAbsoluteOperationBudgetWhenConfiguredHigher(t *testing.T) {
+	data := bytes.Repeat([]byte("q "), maxOperationsBudget+1)
+	_, err := Parse(data, Options{MaxOperations: maxOperationsBudget + 1})
+	if err == nil {
+		t.Fatal("Parse accepted more operations than the absolute resource budget")
+	}
+	if !strings.Contains(err.Error(), "content operation limit exceeds 1048576") {
+		t.Fatalf("error = %v, want absolute operation budget error", err)
+	}
+}

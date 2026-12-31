@@ -46419,3 +46419,11 @@ and accepted values on LZW streams.
 - Add a shared hard ceiling of 65,536 saved graphics-state frames and enforce it in both q handlers before cloning or appending state. Preserve the caller's lower maxDepth behavior and return ErrResourceLimit when the independent resource ceiling is reached.
 - Add boundary regressions for both the path interpreter and clip-state tracker using empty saved states, proving geometry-free q nesting cannot bypass the memory bound.
 - Validation: implementation and regressions committed to main; fresh focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
+
+
+### 934. Enforce an absolute content-operation ceiling
+
+- Content parsing defaulted MaxOperations to 1,048,576 but accepted arbitrarily larger caller overrides. Recursive Form path traversal then materialized one merged event per path-paint or XObject invocation, allowing the temporary event slice and retained operation records to grow beyond the intended default bound.
+- Clamp nonpositive and oversized MaxOperations values to the same 1,048,576 absolute ceiling while preserving smaller caller-selected limits. This makes the recursive event merge bounded by its parsed source operation count.
+- Add a parser regression that supplies MaxOperations above the ceiling and verifies the parser rejects the first operation beyond the hard limit.
+- Validation: implementation and regression committed to main; focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.

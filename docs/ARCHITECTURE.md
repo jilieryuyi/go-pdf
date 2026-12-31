@@ -3415,3 +3415,12 @@ The path interpreter and incremental clipping-state tracker share an independent
 65,536-frame ceiling for q/Q saved states. This bound applies even when saved
 states contain no clip geometry or Dash Pattern entries, so caller-configured
 graphics-state depth cannot bypass the engine's memory budget with empty frames.
+
+
+### Content-operation and recursive event bound
+
+The content parser applies an absolute ceiling of 1,048,576 operations, even when a
+caller requests a larger MaxOperations value. Recursive Form path traversal
+creates at most one command or XObject-invocation event for each parsed operator,
+so this also bounds each temporary merged event list. Smaller caller-supplied
+limits remain effective.
