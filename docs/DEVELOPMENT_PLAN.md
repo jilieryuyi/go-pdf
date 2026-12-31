@@ -47052,3 +47052,11 @@ the cancellation is returned and the document task count is restored.
 - Validation: implementation and regression are committed to `main`; run `go test . -run '^TestTracePageImageXObjectInvocationsChecksCancellationAfterRecordGrowthCopy
  -count=1 -timeout=60s`, then the page image invocation and page image display test groups. Follow with `go test ./... -count=1 -timeout=300s` and `go vet ./...`. The supplied `debug.log` validates the preceding page-image RGBA compaction fix, not this follow-up.
 - Validation result: the supplied root `debug.log` records the new regression and the page image invocation/display focused group passing, `go test ./... -count=1 -timeout=300s` passing across all packages, the cached full suite passing, and `go vet ./...` passing. Its `git pull` updated to `821eefb`, so this evidence covers the implementation and regression.
+
+
+### 998. Make content-operation slice growth cancellation-aware
+
+- The context-aware content-stream parser checks cancellation while tokenizing and constructing operands, but its operation-slice growth helper performed an unchecked contiguous copy. The parser allows up to 1,048,576 operation records, so a large stream could spend significant time copying retained operations after cancellation.
+- Replace the context-free append helper with a context-aware variant. Check cancellation before append and immediately before/after the bounded-by-parser-budget growth copy; on cancellation return no partial operation slice.
+- Add a deterministic helper regression that cancels at the post-copy check and verifies the source records remain unchanged.
+- Validation: implementation and regression are committed to `main`; runtime validation pending. Run `go test ./internal/content -run '^TestAppendContentOperationContextChecksCancellationAfterGrowthCopy$' -count=1 -timeout=60s`, then the internal content parser tests, followed by the full suite and `go vet ./...`.
