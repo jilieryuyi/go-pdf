@@ -16,6 +16,8 @@ type ImageXObjectInvocation struct {
 	CTM geometry.Matrix
 }
 
+const pageImageInvocationRecordBudget = 1 << 16
+
 // TracePageImageXObjectInvocations traces image-placement candidates in page
 // content order. It interprets q, Q, and cm so each Do receives the exact CTM
 // active at its operator. It does not resolve resources, decode images, or
@@ -85,9 +87,24 @@ func tracePageImageXObjectInvocationsContext(ctx context.Context, operations []C
 			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentName || len(operation.Operands[0].Bytes) == 0 {
 				return nil, graphicsError(operation, "Do requires one non-empty XObject resource name")
 			}
+			if len(invocations) >= pageImageInvocationRecordBudget {
+				return nil, wrapError(ErrResourceLimit, "image", "TracePageImageXObjectInvocations", fmt.Errorf("page image invocation count exceeds limit %d at byte %d", pageImageInvocationRecordBudget, operation.Offset))
+			}
 			resourceName, err := cloneFormInvocationResourceNameContext(ctx, operation.Operands[0].Bytes)
 			if err != nil {
 				return nil, err
+			}
+			if len(invocations) == cap(invocations) {
+				nextCapacity := cap(invocations) * 2
+				if nextCapacity == 0 {
+					nextCapacity = 1
+				}
+				if nextCapacity > pageImageInvocationRecordBudget {
+					nextCapacity = pageImageInvocationRecordBudget
+				}
+				next := make([]ImageXObjectInvocation, len(invocations), nextCapacity)
+				copy(next, invocations)
+				invocations = next
 			}
 			invocations = append(invocations, ImageXObjectInvocation{
 				ResourceName: resourceName,
