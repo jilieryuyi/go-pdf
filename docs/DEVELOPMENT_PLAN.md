@@ -1,3 +1,11 @@
+### 897. Correct inline-image scan budget accounting for CRLF ID separators
+
+- Audit the inline-image `EI` search window against exact payload-byte budgets.
+- Found that the required separator immediately after `ID` was counted against the payload-plus-terminator scan allowance even though scanning starts after that separator. A CRLF separator consumed two bytes of allowance, causing an otherwise valid payload exactly at `MaxInlineImageBytes` to be rejected; LF happened to consume only one byte.
+- Exclude the already-consumed mandatory `ID` separator from the `EI` search allowance. Continue counting optional leading whitespace skipped for ASCIIHex/ASCII85 payloads against the bounded scan allowance.
+- Add LF and CRLF regressions proving a payload exactly at its configured byte limit is accepted.
+- Validation: implementation and regression are committed to `main`; fresh test results are pending.
+
 ### 896. Validate inline-image token ranges without signed overflow
 
 - Continue auditing the Lexer API that accepts caller-supplied token metadata.
