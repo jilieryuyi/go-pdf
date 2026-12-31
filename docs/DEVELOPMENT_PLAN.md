@@ -46068,3 +46068,11 @@ and accepted values on LZW streams.
 - Keep each Form's returned PathPaint geometry and descriptor charges alive until its nested image/Form traversal completes, then release them on every return path. This prevents individually valid parent and child path traces from multiplying retained memory beyond the shared 65,536-segment ceiling.
 - Add an end-to-end nested PDF regression with large parent and child path paints and a leaf image; the traversal must reject their aggregate retained geometry with `ErrResourceLimit`.
 - Status: implementation and regression committed; focused ordinary/Race, gofmt, and full-suite validation pending the next user-provided root `debug*.log`.
+
+
+### 898. Normalize Form image traversal formatting after runtime validation
+
+- Read the latest root `debug.log`: the full `go test ./... -timeout=300s`, targeted Form-image test, targeted Race test, and `go vet ./...` all exited 0 on the preceding commit.
+- The same log records `gofmt -d form_image_display.go form_image_display_test.go` exiting 1 and provides the exact formatting differences.
+- Apply the reported gofmt transformations to the affected source and test files; no behavior or resource-budget semantics are changed.
+- Status: formatting-only correction committed; rerun gofmt and targeted/full validation in the next test batch.

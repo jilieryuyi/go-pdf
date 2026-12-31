@@ -192,7 +192,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 				// transfers ownership and clears decoded.Pixels.
 				decodedPixelBytes := int64(len(decoded.Pixels))
 				invocationPathClips, err := clipTracker.SnapshotAt(invocation.Offset)
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 				var activeClips []display.ClipRegion
 				clipSegments := 0
 				if len(invocationPathClips) != 0 {
@@ -245,7 +247,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 					return err
 				}
 				invocationPathClips, err := clipTracker.SnapshotAt(invocation.Offset)
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 				childErr := walk(child, childRef, invocation.CTM, invocationPathClips, depth+1, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset))
 				clipTracker.ReleaseSnapshot(invocationPathClips)
 				if childErr != nil {
@@ -315,8 +319,6 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 	return out, nil
 }
 
-
- 
 // BuildPageFormImageDisplayListForDisplayContext emits recursive Form images
 // with the page's checked user-to-display transform attached exactly once.
 func (d *Document) BuildPageFormImageDisplayListForDisplayContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
@@ -402,7 +404,6 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 	}, true, nil
 }
 
-
 // consumeFormDecodedByteBudget adds one Form stream's decoded size to the
 // traversal-wide budget without allowing signed overflow to bypass the limit.
 func consumeFormDecodedByteBudget(used, added, limit int64, operation string) (int64, error) {
@@ -414,7 +415,6 @@ func consumeFormDecodedByteBudget(used, added, limit int64, operation string) (i
 	}
 	return used + added, nil
 }
-
 
 // formImageClipSnapshotBudgetFits accounts for the temporary flattened clips
 // and the independent command-owned deep copy that coexist during emission.

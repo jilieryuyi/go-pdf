@@ -13,7 +13,6 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
-
 func TestFormImageContextErrorPrefersCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -131,12 +130,18 @@ func TestBuildPageCombinedDisplayListInterleavesFormPathsAndImages(t *testing.T)
 		imageObject.Bytes(),
 	)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 
 	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
-	if err != nil { t.Fatal(err) }
-	if list.Len() != 3 { t.Fatalf("combined command count = %d, want path/image/path", list.Len()) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 3 {
+		t.Fatalf("combined command count = %d, want path/image/path", list.Len())
+	}
 	want := []display.Kind{display.KindPath, display.KindImage, display.KindPath}
 	for i, kind := range want {
 		if list.Commands[i].Kind != kind {
@@ -220,8 +225,8 @@ func (c *cancelOnErrCallContext) Err() error {
 func TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing(t *testing.T) {
 	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
 	for _, tc := range []struct {
-		name     string
-		cancelAt int
+		name      string
+		cancelAt  int
 		wantCalls int
 	}{
 		{name: "after path tracing", cancelAt: 6, wantCalls: 7},
@@ -386,7 +391,6 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormImages(t *testing.T) {
 	}
 }
 
-
 func TestBuildPageFormImageDisplayListEnforcesAggregatePixelBudget(t *testing.T) {
 	image := []byte{0x12, 0x80, 0xf0}
 	imageObject := bytes.NewBuffer(nil)
@@ -415,7 +419,6 @@ func TestBuildPageFormImageDisplayListEnforcesAggregatePixelBudget(t *testing.T)
 		t.Fatalf("aggregate pixel budget error = %v, want resource limit", err)
 	}
 }
-
 
 // TestBuildPageFormImageDisplayListAccountsForRepeatedImageInvocations verifies
 // that each emitted invocation consumes the aggregate retained-pixel budget,
@@ -462,10 +465,16 @@ func TestBuildPageFormImageDisplayListAccountsForRepeatedImageInvocations(t *tes
 
 func TestConsumeFormDecodedByteBudgetAggregatesSiblingAndNestedForms(t *testing.T) {
 	used, err := consumeFormDecodedByteBudget(0, 4, 10, "BuildPageFormImageDisplayList")
-	if err != nil { t.Fatalf("first Form: %v", err) }
+	if err != nil {
+		t.Fatalf("first Form: %v", err)
+	}
 	used, err = consumeFormDecodedByteBudget(used, 6, 10, "BuildPageFormImageDisplayList")
-	if err != nil { t.Fatalf("nested/sibling Form exact budget: %v", err) }
-	if used != 10 { t.Fatalf("used bytes = %d, want 10", used) }
+	if err != nil {
+		t.Fatalf("nested/sibling Form exact budget: %v", err)
+	}
+	if used != 10 {
+		t.Fatalf("used bytes = %d, want 10", used)
+	}
 	if _, err := consumeFormDecodedByteBudget(used, 1, 10, "BuildPageFormImageDisplayList"); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("one-byte-over budget error = %v, want ErrResourceLimit", err)
 	}
@@ -497,12 +506,11 @@ func TestConsumeFormDecodedByteBudgetRejectsInvalidAndOverflowingCounts(t *testi
 	}
 }
 
-
 func TestFormImageClipSnapshotBudgetFits(t *testing.T) {
 	tests := []struct {
-		name string
+		name               string
 		used, added, limit int
-		want bool
+		want               bool
 	}{
 		{name: "empty", used: 0, added: 0, limit: 8, want: true},
 		{name: "two copies fit exactly", used: 2, added: 3, limit: 8, want: true},
@@ -523,7 +531,6 @@ func TestFormImageClipSnapshotBudgetFits(t *testing.T) {
 		})
 	}
 }
-
 
 func TestBuildPageFormImageDisplayListRestoresClipStateAfterQ(t *testing.T) {
 	image := []byte{0x12, 0x80, 0xf0}
@@ -557,7 +564,6 @@ func TestBuildPageFormImageDisplayListRestoresClipStateAfterQ(t *testing.T) {
 		t.Fatalf("image after Q clip count = %d, want only restored Form BBox", got)
 	}
 }
-
 
 // Nested Form image traversal must share the same retained path/clip geometry
 // ceiling across parent and child Forms, even though only the leaf emits an image.
