@@ -46011,3 +46011,11 @@ and accepted values on LZW streams.
 - Preserve the special first-clip behavior for a pending W/W* path when no earlier clip exists.
 - Add regression coverage proving separate Paint records retain independent descriptor arrays and independent Segment buffers.
 - Status: optimization and regression committed; focused runtime, Race, and formatting validation pending the next user-provided root debug log.
+
+### 891. Bound empty clip descriptors independently in the Path interpreter
+
+- Add a descriptor-count ceiling separate from the Segment geometry ceiling so empty Region entries cannot bypass resource limits.
+- Account for the active clip descriptor array, q-saved copies, and independently retained PathPaint clip snapshots.
+- Allocate active and saved descriptor arrays at exact capacity and account for old/new active arrays during replacement; Q transfers saved descriptor ownership back to active state.
+- Add a regression that drives repeated empty W/n clips beyond the descriptor budget and requires ErrResourceLimit.
+- Status: Path-interpreter-local guard and regression committed; shared recursive ledger, tracker lifecycle, Race, and formatting validation remain pending.

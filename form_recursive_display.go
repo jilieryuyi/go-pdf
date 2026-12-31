@@ -107,6 +107,10 @@ func formBBoxPathClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion
 // operation and paint event is consumed at most once per Form.
 const pathClipTrackerGeometryBudget = 1 << 16
 
+// pathClipTrackerDescriptorBudget independently bounds live Region descriptors,
+// including empty regions that carry no Segment geometry.
+const pathClipTrackerDescriptorBudget = 1 << 16
+
 // pathClipGeometryLedger applies one peak-live geometry ceiling across the
 // page tracker and every recursively nested Form tracker in a traversal.
 type pathClipGeometryLedger struct {

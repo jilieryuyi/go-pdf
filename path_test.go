@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -115,6 +116,20 @@ func TestTracePathOperationsChargesActiveClipSnapshotsToSharedLedger(t *testing.
 	ledger.release(want)
 	if ledger.used != 0 {
 		t.Fatalf("shared charge after releasing PathPaint records = %d, want 0", ledger.used)
+	}
+}
+
+func TestTracePathOperationsBoundsEmptyClipDescriptors(t *testing.T) {
+	ops := make([]ContentOperation, 0, 800)
+	for i := 0; i < 400; i++ {
+		ops = append(ops, pathOp("W"), pathOp("n"))
+	}
+	_, err := tracePathOperations(ops, 8)
+	if err == nil {
+		t.Fatal("expected empty clip descriptor growth to exceed its independent budget")
+	}
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("error = %v, want ErrResourceLimit", err)
 	}
 }
 

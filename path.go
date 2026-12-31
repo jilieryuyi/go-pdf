@@ -59,6 +59,12 @@ type PathClipRegion struct {
 	EvenOdd bool
 }
 
+func clonePathClipRegionDescriptors(regions []PathClipRegion) []PathClipRegion {
+	out := make([]PathClipRegion, len(regions))
+	copy(out, regions)
+	return out
+}
+
 func cloneClipRegions(regions []PathClipRegion) []PathClipRegion {
 	out := make([]PathClipRegion, len(regions))
 	for i, region := range regions {
@@ -122,6 +128,7 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 	type savedState struct {
 		ctm geometry.Matrix
 		clips []PathClipRegion
+		clipDescriptors int
 		stroke StrokeStyle
 	}
 	stack := make([]savedState, 0)
@@ -133,6 +140,11 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 		return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive initial clip geometry exceeds shared budget %d", pathClipTrackerGeometryBudget))
 	}
 	retainedGeometrySegments := initialClipSegments
+	retainedClipDescriptors := len(initialClips)
+	if retainedClipDescriptors > pathClipTrackerDescriptorBudget {
+		return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("initial clip descriptors exceed budget %d", pathClipTrackerDescriptorBudget))
+	}
+	activeClipDescriptors := len(initialClips)
 	activeClips := cloneClipRegions(initialClips)
 	strokeStyle := StrokeStyle{Width: 1, MiterLimit: 10}
 	// Counts independently owned dash entries in the active state, saved
@@ -168,13 +180,19 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("saved dash state exceeds entry budget %d", pathClipTrackerGeometryBudget))
 			}
 			retainedDashEntries += len(strokeStyle.Dash)
-			stack=append(stack,savedState{ctm:ctm, clips:append([]PathClipRegion(nil), activeClips...), stroke:cloneStrokeStyle(strokeStyle)})
+			if activeClipDescriptors > pathClipTrackerDescriptorBudget-retainedClipDescriptors {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("saved clip descriptors exceed budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
+			}
+			retainedClipDescriptors += activeClipDescriptors
+			stack=append(stack,savedState{ctm:ctm, clips:clonePathClipRegionDescriptors(activeClips), clipDescriptors:activeClipDescriptors, stroke:cloneStrokeStyle(strokeStyle)})
 		case "Q":
 			if len(nums)!=0 { return nil,pathError(op,"Q must not have operands") }
 			if len(stack)==0 { return nil,pathError(op,"graphics-state stack underflow") }
 			saved:=stack[len(stack)-1]
 			ctm=saved.ctm
+			retainedClipDescriptors -= activeClipDescriptors
 			activeClips=saved.clips
+			activeClipDescriptors=saved.clipDescriptors
 			// Transfer the saved dash slice into the active state instead of
 			// cloning it; release the previous active state's accounting.
 			retainedDashEntries -= len(strokeStyle.Dash)
@@ -299,6 +317,10 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			}
 			retainedGeometrySegments += paintGeometry
 			if len(segments) > 0 || pendingClip {
+				if len(clipsForPaint) > pathClipTrackerDescriptorBudget-retainedClipDescriptors {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained paint clip descriptors exceed budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
+				}
+				retainedClipDescriptors += len(clipsForPaint)
 				if !reserve(clipSegments + len(segments)) {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive retained paint geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
 				}
@@ -326,7 +348,19 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 				})
 			}
 			if pendingClip {
-				activeClips = append(activeClips, PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd})
+				// Charge the replacement descriptor array while the previous
+				// active array is still live, then retire the previous array.
+				newDescriptorCount := len(activeClips) + 1
+				if newDescriptorCount > pathClipTrackerDescriptorBudget-retainedClipDescriptors {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("active clip descriptors exceed budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
+				}
+				nextClips := make([]PathClipRegion, newDescriptorCount)
+				copy(nextClips, activeClips)
+				nextClips[len(activeClips)] = PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd}
+				retainedClipDescriptors += newDescriptorCount
+				retainedClipDescriptors -= activeClipDescriptors
+				activeClipDescriptors = newDescriptorCount
+				activeClips = nextClips
 			}
 			if len(segments) > 0 && ledger != nil {
 				ledger.release(len(segments))
