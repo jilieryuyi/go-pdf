@@ -607,12 +607,15 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
-		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
-		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, opts.MaxGraphicsStateDepth, clipLedger)
+		formInitialClips, err := pathClipRegionReferencesWithLedger(inherited, formBBox, clipLedger)
 		if err != nil { return err }
+		releaseInitialClips := func() { clipLedger.releaseResources(len(formBBox.Segments), len(formInitialClips)) }
+		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, opts.MaxGraphicsStateDepth, clipLedger)
+		if err != nil { releaseInitialClips(); return err }
 		defer func() { clipLedger.releaseResources(pathPaintGeometrySegmentCount(paths), pathPaintGeometryDescriptorCount(paths)) }()
 		clipTracker, err := newPathClipStateTrackerWithLedger(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips, clipLedger)
-		if err != nil { return err }
+		if err != nil { releaseInitialClips(); return err }
+		releaseInitialClips()
 		defer clipTracker.Close()
 		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudget(paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments)
 		if err != nil { return err }

@@ -46045,3 +46045,9 @@ and accepted values on LZW streams.
 - Route recursive path and image display Form setup through the bounded combiner.
 - Add success/release and aggregate descriptor-limit failure regressions.
 - Status: implementation committed; focused runtime, Race, formatting, and integration validation pending.
+
+### 895. Account the prepared clip source in recursive Form traversal
+
+- Route the recursive Form path builder through the ledger-aware combined clip helper, rather than the compatibility wrapper.
+- Retain the temporary BBox geometry and combined descriptor charge only until the Path interpreter and Tracker have made their independent copies; release on every setup error path.
+- Status: follow-up accounting correction committed; runtime and Race validation pending.
