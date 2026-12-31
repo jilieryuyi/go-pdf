@@ -6,18 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   944a681f..82958a49  main       -> origin/main
-Updating 944a681f..82958a49
+   157e9043..e9db10f0  main       -> origin/main
+Updating 157e9043..e9db10f0
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       | 19 ++++++++++++
- form_image_display.go          |  2 +-
- form_image_display_test.go     | 49 +++++++++++++++++++++++++++++
- form_recursive_display.go      | 13 ++++----
- form_recursive_display_test.go | 70 ++++++++++++++++++++++++++++++++++++++++++
- form_text_display.go           |  7 ++---
- image_display.go               |  7 ++---
- image_display_test.go          | 34 ++++++++++++++++++++
- 8 files changed, 185 insertions(+), 16 deletions(-)
+ docs/DEVELOPMENT_PLAN.md       | 6 ++++++
+ form_image_display_test.go     | 2 +-
+ form_recursive_display_test.go | 8 ++++----
+ image_display_test.go          | 8 ++++----
+ 4 files changed, 15 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
@@ -25,57 +21,17 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormImageDisplayListContextCancelsDuringPageRootDecode|TestBuildPageFormPathDisplayListContextCancelsDuringPageRootDecode|TestBuildPageFormTextDisplayListContextCancelsDuringPageRootDecode|TestBuildPageImageDisplayListContextCancelsDuringPageRootDecode)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	7.297s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormImageDisplayList|TestBuildPageFormPathDisplayList|TestBuildPageImageDisplayList)' -count=1 -timeout=180s =====
---- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing (0.00s)
-    --- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing/after_invocation_tracing (0.00s)
-        form_image_display_test.go:376: context Err calls = 9, want 10
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
 --- FAIL: TestBuildPageFormPathDisplayListRechecksCancellationAfterTracing (0.00s)
     form_recursive_display_test.go:1726: context Err calls = 3, want preflight and post-trace checks
---- FAIL: TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparation (0.00s)
-    --- FAIL: TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparation/Err_call_3 (0.00s)
-        form_recursive_display_test.go:1783: context Err calls = 4, want cancellation at call 3
-    --- FAIL: TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparation/Err_call_4 (0.00s)
-        form_recursive_display_test.go:1783: context Err calls = 5, want cancellation at call 4
---- FAIL: TestBuildPageImageDisplayListContextRechecksCancellationAfterTracing (0.00s)
-    image_display_test.go:77: context Err calls = 3, want preflight and post-trace checks
---- FAIL: TestBuildPageImageDisplayListContextRechecksCancellationBeforeReturning (0.00s)
-    image_display_test.go:112: context Err calls = 4, want preflight, post-trace, and final checks
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf	0.538s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
---- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing (0.00s)
-    --- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing/after_invocation_tracing (0.00s)
-        form_image_display_test.go:376: context Err calls = 9, want 10
---- FAIL: TestBuildPageFormTextDisplayListRechecksCancellationAfterTracing (0.00s)
-    form_recursive_display_test.go:1672: context Err calls = 3, want preflight and post-trace checks
---- FAIL: TestBuildPageFormPathDisplayListRechecksCancellationAfterTracing (0.00s)
-    form_recursive_display_test.go:1726: context Err calls = 3, want preflight and post-trace checks
---- FAIL: TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparation (0.00s)
-    --- FAIL: TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparation/Err_call_3 (0.00s)
-        form_recursive_display_test.go:1783: context Err calls = 4, want cancellation at call 3
-    --- FAIL: TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparation/Err_call_4 (0.00s)
-        form_recursive_display_test.go:1783: context Err calls = 5, want cancellation at call 4
---- FAIL: TestBuildPageImageDisplayListContextRechecksCancellationAfterTracing (0.00s)
-    image_display_test.go:77: context Err calls = 3, want preflight and post-trace checks
---- FAIL: TestBuildPageImageDisplayListContextRechecksCancellationBeforeReturning (0.00s)
-    image_display_test.go:112: context Err calls = 4, want preflight, post-trace, and final checks
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	7.888s
-ok  	github.com/jilieryuyi/go-pdf/display	0.090s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.070s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.249s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.083s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.069s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.918s
+FAIL	github.com/jilieryuyi/go-pdf	14.701s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 FAIL
 
 ===== exit 1 =====
