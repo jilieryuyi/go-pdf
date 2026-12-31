@@ -46879,3 +46879,11 @@ the cancellation is returned and the document task count is restored.
 - Replace the combined stable sort with a linear two-way merge of the two source-ordered streams. Check the caller context on every emitted event and before returning; preserve the previous stable tie rule that path commands at the same byte offset precede `Do` invocations.
 - Add regressions for stable ordering, equal-offset behavior, and deterministic cancellation during a large merge. A canceled merge returns no partial event slice.
 - Validation: the supplied root `debug.log` validates commit `e05f4c29` only (focused Form/path cancellation tests, all seven Go packages, and `go vet ./...`). The current HEAD `ab26f7d5` adds only that log. Run the new merge tests and recursive Form path tests, then the full suite and vet against this change.
+
+
+### 976. Observe cancellation after Form invocation-record slice growth
+
+- The bounded Form invocation tracer checked cancellation between content operations and around resource-name detachment, but geometric growth copied all previously retained invocation records with an unchecked `copy`. A Form containing many `Do` operators could therefore delay cancellation during a growth step, even though the total record count is capped at 65,536.
+- Move the growth copy into a context-aware helper that checks cancellation immediately before and after the contiguous copy. The runtime copy itself remains non-interruptible; the existing invocation-record ceiling bounds its maximum size, and cancellation during the copy is observed before the new slice is retained or any result is returned.
+- Add a deterministic regression that reaches the second capacity growth and cancels specifically at the post-copy check; canceled tracing must return no partial invocation records.
+- Validation: implementation and regression are committed to `main`; run `go test . -run '^TestFormXObjectTraceInvocations(ChecksCancellationAfterRecordGrowthCopy|ChecksCancellationAfterResourceNameCopy|ChecksCancellationAfterFinalOperation)$' -count=1`, then the Form invocation test group, repository-wide tests, and `go vet ./...`. The supplied `debug.log` validates `bf2829e9` only and does not validate this change or current HEAD.

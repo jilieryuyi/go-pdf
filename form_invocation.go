@@ -37,6 +37,27 @@ func cloneFormInvocationResourceNameContext(ctx context.Context, value []byte) (
 	return name, nil
 }
 
+// cloneFormXObjectInvocationsContext grows the retained invocation slice while
+// observing cancellation around the bounded contiguous copy. The copy itself
+// is not interruptible; the record ceiling bounds its maximum size.
+func cloneFormXObjectInvocationsContext(ctx context.Context, records []FormXObjectInvocation, capacity int) ([]FormXObjectInvocation, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if capacity < len(records) {
+		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("invocation capacity %d is smaller than record count %d", capacity, len(records)))
+	}
+	out := make([]FormXObjectInvocation, len(records), capacity)
+	copy(out, records)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TraceInvocations interprets the Form-local q, Q, cm, and Do operators.
 // It is a bounded placement-tracing primitive: resource lookup, nested Form
 // expansion, painting, and clipping are intentionally performed by higher
@@ -134,8 +155,10 @@ func (f *FormXObject) traceInvocationsWithinBudgetContext(ctx context.Context, c
 				if nextCapacity > maxInvocations {
 					nextCapacity = maxInvocations
 				}
-				next := make([]FormXObjectInvocation, len(invocations), nextCapacity)
-				copy(next, invocations)
+				next, err := cloneFormXObjectInvocationsContext(ctx, invocations, nextCapacity)
+				if err != nil {
+					return nil, err
+				}
 				invocations = next
 			}
 			invocations = append(invocations, FormXObjectInvocation{

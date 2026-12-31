@@ -180,6 +180,30 @@ func TestFormXObjectTraceInvocationsChecksCancellationAfterResourceNameCopy(t *t
 	}
 }
 
+func TestFormXObjectTraceInvocationsChecksCancellationAfterRecordGrowthCopy(t *testing.T) {
+	form := &FormXObject{
+		Matrix: geometry.Identity(),
+		Operations: []ContentOperation{
+			{Name: "Do", Operands: []ContentValue{{Kind: ContentName, Bytes: []byte("First")}}},
+			{Name: "Do", Operands: []ContentValue{{Kind: ContentName, Bytes: []byte("Second")}}},
+		},
+	}
+	ctx := &cancelOnErrCallFormContext{
+		Context:  context.Background(),
+		cancelAt: 11,
+	}
+	got, err := form.traceInvocationsWithinBudgetContext(ctx, geometry.Identity(), 8, 2)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("TraceInvocations error = %v, want context.Canceled after record growth copy", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled TraceInvocations returned partial records: %+v", got)
+	}
+	if ctx.calls != 11 {
+		t.Fatalf("context Err calls = %d, want 11 (immediately after invocation-record growth copy)", ctx.calls)
+	}
+}
+
 func TestFormXObjectTraceInvocationsChecksCancellationAfterFinalOperation(t *testing.T) {
 	ctx := &cancelOnErrCallFormContext{
 		Context: context.Background(),
