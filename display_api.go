@@ -138,7 +138,14 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 	if !finiteMatrix(transform) {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("display transform must be finite"))
 	}
-	list := &display.List{Commands: make([]display.Command, 0, len(paths))}
+	// Avoid eagerly duplicating an attacker-controlled path count in the
+	// command backing array. Normal append growth still accommodates larger
+	// legitimate display lists as commands are actually emitted.
+	initialCommandCapacity := len(paths)
+	if initialCommandCapacity > 256 {
+		initialCommandCapacity = 256
+	}
+	list := &display.List{Commands: make([]display.Command, 0, initialCommandCapacity)}
 	segmentLimit := maxSegmentsPerPath
 	if segmentLimit == 0 {
 		segmentLimit = 1 << 16
