@@ -339,6 +339,7 @@ func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operation
 			}
 			allZero := len(values) > 0
 			for _, value := range values {
+				if err := ctx.Err(); err != nil { return nil, err }
 				if value.Kind != ContentNumber || !finite(value.Number) || value.Number < 0 {
 					return nil, pathError(op, "dash entries must be finite non-negative numbers")
 				}
@@ -356,6 +357,7 @@ func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operation
 			}
 			pattern := make([]float64, len(values))
 			for i, value := range values {
+				if err := ctx.Err(); err != nil { return nil, err }
 				pattern[i] = value.Number
 			}
 			oldEntries := len(strokeStyle.Dash)
