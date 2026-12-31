@@ -902,6 +902,57 @@ func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 // TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms verifies
 // that page-content W/W* state is inherited by root Form Do invocations and
 // that q/Q restoration keeps sibling invocations independent.
+func TestPathClipStateTrackerSnapshotReleaseIsolatesSharedLedgerOwners(t *testing.T) {
+	ledger := &pathClipGeometryLedger{}
+	trackerA, err := newPathClipStateTrackerWithLedger(nil, nil, 8,
+		[]PathClipRegion{{Segments: make([]PathSegment, 2)}}, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trackerB, err := newPathClipStateTrackerWithLedger(nil, nil, 8,
+		[]PathClipRegion{{Segments: make([]PathSegment, 3)}}, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshotA, err := trackerA.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshotB, err := trackerB.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ledger.used != 10 {
+		t.Fatalf("shared charge with both snapshots = %d, want 10", ledger.used)
+	}
+
+	// A tracker must not release a different owner's snapshot merely because
+	// both trackers account against the same traversal-wide geometry ledger.
+	trackerA.ReleaseSnapshot(snapshotB)
+	trackerB.ReleaseSnapshot(snapshotA)
+	if ledger.used != 10 || trackerA.snapshotSegments != 2 || trackerB.snapshotSegments != 3 {
+		t.Fatalf("cross-owner release changed accounting: ledger=%d A=%d B=%d, want 10/2/3",
+			ledger.used, trackerA.snapshotSegments, trackerB.snapshotSegments)
+	}
+
+	trackerB.ReleaseSnapshot(snapshotB)
+	if ledger.used != 7 || trackerB.snapshotSegments != 0 || trackerA.snapshotSegments != 2 {
+		t.Fatalf("releasing B snapshot changed accounting: ledger=%d A=%d B=%d, want 7/2/0",
+			ledger.used, trackerA.snapshotSegments, trackerB.snapshotSegments)
+	}
+	trackerA.ReleaseSnapshot(snapshotA)
+	if ledger.used != 5 || trackerA.snapshotSegments != 0 {
+		t.Fatalf("releasing A snapshot changed accounting: ledger=%d A=%d, want 5/0",
+			ledger.used, trackerA.snapshotSegments)
+	}
+
+	trackerA.Close()
+	trackerB.Close()
+	if ledger.used != 0 {
+		t.Fatalf("shared charge after closing both owners = %d, want 0", ledger.used)
+	}
+}
+
 func TestPathClipStateTrackerClosePreservesOutstandingSnapshotCharge(t *testing.T) {
 	ledger := &pathClipGeometryLedger{}
 	initial := []PathClipRegion{{Segments: make([]PathSegment, 2)}}
