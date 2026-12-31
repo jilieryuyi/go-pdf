@@ -12114,3 +12114,141 @@ func TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters(t *testing.T) {
 		t.Fatalf("header budget after shared retry = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
 	}
 }
+
+
+// TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation
+// verifies that a replacement builder can itself be canceled without stranding
+// the remaining consumers or leaking the shared header reservation.
+func TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes: 32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decoded, call, releaseLease, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer releaseLease()
+
+	const headerReservation = int64(32)
+	if err := resolver.objectStreamHeaderBudget.acquire(context.Background(), headerReservation); err != nil {
+		t.Fatalf("occupy header budget: %v", err)
+	}
+	held := true
+	defer func() {
+		if held {
+			resolver.objectStreamHeaderBudget.release(headerReservation)
+		}
+	}()
+
+	type headerResult struct {
+		header *objectStreamHeader
+		err    error
+	}
+	startBuilder := func(ctx context.Context) <-chan headerResult {
+		done := make(chan headerResult, 1)
+		go func() {
+			header, err := resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, resolver.objectStreamOptions())
+			done <- headerResult{header: header, err: err}
+		}()
+		return done
+	}
+	awaitCanceled := func(t *testing.T, done <-chan headerResult, label string) {
+		t.Helper()
+		select {
+		case result := <-done:
+			if !errors.Is(result.err, context.Canceled) {
+				t.Fatalf("%s error = %v, want context.Canceled", label, result.err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("%s did not return after cancellation", label)
+		}
+	}
+
+	originalCtx, cancelOriginal := context.WithCancel(context.Background())
+	defer cancelOriginal()
+	originalDone := startBuilder(originalCtx)
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+	// Start only the first waiter so its takeover is deterministic.
+	firstBase, cancelFirst := context.WithCancel(context.Background())
+	defer cancelFirst()
+	firstCtx := &notifyingDoneContext{Context: firstBase, doneCalled: make(chan struct{})}
+	firstDone := startBuilder(firstCtx)
+	select {
+	case <-firstCtx.doneCalled:
+	case <-time.After(time.Second):
+		cancelOriginal()
+		t.Fatal("first replacement waiter did not reach the shared-build wait")
+	}
+	cancelOriginal()
+	awaitCanceled(t, originalDone, "original builder")
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+	// The first waiter now owns the replacement build and is blocked on budget.
+	// Queue two more consumers behind it before canceling this replacement.
+	otherContexts := make([]*notifyingDoneContext, 2)
+	otherResults := make([]<-chan headerResult, 2)
+	for i := range otherContexts {
+		base, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		otherContexts[i] = &notifyingDoneContext{Context: base, doneCalled: make(chan struct{})}
+		otherResults[i] = startBuilder(otherContexts[i])
+	}
+	for i, ctx := range otherContexts {
+		select {
+		case <-ctx.doneCalled:
+		case <-time.After(time.Second):
+			cancelFirst()
+			t.Fatalf("remaining waiter %d did not reach the shared-build wait", i)
+		}
+	}
+
+	cancelFirst()
+	awaitCanceled(t, firstDone, "first replacement builder")
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+	call.headerMu.Lock()
+	building := call.headerBuilding
+	call.headerMu.Unlock()
+	if building == nil {
+		t.Fatal("remaining consumers did not establish a second replacement build")
+	}
+
+	resolver.objectStreamHeaderBudget.release(headerReservation)
+	held = false
+	var sharedHeader *objectStreamHeader
+	for i, done := range otherResults {
+		select {
+		case result := <-done:
+			if result.err != nil {
+				t.Fatalf("remaining waiter %d error: %v", i, result.err)
+			}
+			if result.header == nil || len(result.header.numbers) != 1 {
+				t.Fatalf("remaining waiter %d header = %#v, want one indexed object", i, result.header)
+			}
+			if sharedHeader == nil {
+				sharedHeader = result.header
+			} else if result.header != sharedHeader {
+				t.Fatalf("remaining waiter %d received header %p, want shared header %p", i, result.header, sharedHeader)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("remaining waiter %d did not finish after budget release", i)
+		}
+	}
+
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	queued := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != headerReservation || queued != 0 {
+		t.Fatalf("header budget after retry chain = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+	}
+}
