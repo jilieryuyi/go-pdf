@@ -1,10 +1,18 @@
+### 790. Regrant capacity after a granted head waiter cancels
+
+- Queue a head waiter and a same-sized follower behind a fully reserved budget.
+- Grant only the head, then deterministically cancel it during the post-grant context check.
+- Verify cancellation returns the head's reservation and immediately grants the follower without requiring another release.
+- Hold the follower reservation while checking exact accounting, then release both outstanding reservations and verify zero usage and nil queue storage.
+- Status: regression added; focused and Race validation pending.
+
 ### 789. Reclaim a granted source-read reservation when cancellation races with notification
 
 - Queue a waiter behind a fully reserved budget, then cancel its context while holding the budget mutex.
 - Before releasing the mutex, expose capacity and grant that waiter, making both its ready notification and context cancellation observable together.
 - Require the acquire call to return context cancellation and reclaim its granted reservation exactly once, regardless of which ready/cancel select arm wins.
 - Verify the original reservation remains exact, the waiter queue is empty with nil storage, and final release returns usage to zero.
-- Status: regression added; focused and Race validation pending.
+- Status: verified by the user's root `debug.log` after pulling `89ecf2bccfd9866861bb7a901b89390df6052bbf`: focused test passed (3.867s), Race run passed (8.007s), `go vet` exited 0, and `go vet ./...` exited 0.
 
 ### 788. Preserve partial-capacity FIFO after middle cancellation at the full waiter limit
 
