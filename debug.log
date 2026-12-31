@@ -6,12 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b376dece..5dac61c7  main       -> origin/main
-Updating b376dece..5dac61c7
+   af2fa3c2..edf1cddb  main       -> origin/main
+Updating af2fa3c2..edf1cddb
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  10 +++-
- internal/syntax/resolver_test.go | 111 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 120 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -23,12 +22,34 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetBatchGrantCancellationKeepsSurvivorReservation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.162s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.883s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetBatchGrantCancellationKeepsSurvivorReservation$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.417s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./... -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	12.936s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.131s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	4.864s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	1.299s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.551s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestDocumentClose.|TestDocumentConcurrentClose.)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.055s [no tests to run]
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestDocumentClose.|TestDocumentConcurrentClose.)$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	1.091s [no tests to run]
 
 ===== exit 0 =====
