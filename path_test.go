@@ -529,3 +529,53 @@ func TestTracePathOperationsReservesDashReplacementBeforeRetiringOldState(t *tes
 		t.Fatalf("dash charge after cleanup = %d, want 0", ledger.usedDashEntries)
 	}
 }
+
+
+func TestDisplayListFromPathsWithinGeometryBudgetChargesDashCopies(t *testing.T) {
+	paths := []PathPaint{{
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+		},
+		Stroke: true,
+		StrokeStyle: StrokeStyle{Width: 1, Dash: []float64{2, 3}},
+	}}
+
+	t.Run("exact source plus output peak", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		sourceEntries := len(paths[0].StrokeStyle.Dash)
+		parentEntries := pathClipTrackerDashEntryBudget - 2*sourceEntries
+		if !ledger.reserveDashEntries(parentEntries + sourceEntries) {
+			t.Fatal("failed to reserve parent and PathPaint dash entries")
+		}
+		list, _, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 16, 16, ledger)
+		if err != nil {
+			t.Fatalf("convert at exact source plus output dash peak: %v", err)
+		}
+		if list.Len() != 1 || list.Commands[0].Path == nil {
+			t.Fatalf("converted DisplayList does not contain one path: %#v", list)
+		}
+		if got := len(list.Commands[0].Path.DashPattern); got != sourceEntries {
+			t.Fatalf("DisplayList dash entries = %d, want %d", got, sourceEntries)
+		}
+		if ledger.usedDashEntries != pathClipTrackerDashEntryBudget {
+			t.Fatalf("shared dash charge = %d, want exact budget %d", ledger.usedDashEntries, pathClipTrackerDashEntryBudget)
+		}
+	})
+
+	t.Run("one over preserves source charge", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		sourceEntries := len(paths[0].StrokeStyle.Dash)
+		parentEntries := pathClipTrackerDashEntryBudget - 2*sourceEntries + 1
+		if !ledger.reserveDashEntries(parentEntries + sourceEntries) {
+			t.Fatal("failed to reserve parent and PathPaint dash entries")
+		}
+		if _, _, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 16, 16, ledger); !IsCode(err, ErrResourceLimit) {
+			t.Fatalf("one-over DisplayList dash copy error = %v, want ErrResourceLimit", err)
+		}
+		want := parentEntries + sourceEntries
+		if ledger.usedDashEntries != want {
+			t.Fatalf("failed conversion changed source charge to %d, want %d", ledger.usedDashEntries, want)
+		}
+	})
+}
