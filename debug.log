@@ -6,24 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ab26f7d5..bf2829e9  main       -> origin/main
-Updating ab26f7d5..bf2829e9
+   d2c36a34..ae576773  main       -> origin/main
+Updating d2c36a34..ae576773
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       |  8 ++++++
- form_recursive_display.go      | 54 +++++++++++++++++++++++++++++-------
- form_recursive_display_test.go | 62 ++++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 114 insertions(+), 10 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++++
+ form_invocation.go       | 27 +++++++++++++++++++++++++--
+ form_invocation_test.go  | 24 ++++++++++++++++++++++++
+ 3 files changed, 57 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.557s
+ok  	github.com/jilieryuyi/go-pdf	15.245s
 ok  	github.com/jilieryuyi/go-pdf/display	0.082s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.227s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.075s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.292s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.054s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.236s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.072s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.059s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.891s
 
 ===== exit 0 =====
 
@@ -31,23 +31,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.292s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.932s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormXObjectTraceInvocations(ChecksCancellationAfterRecordGrowthCopy|ChecksCancellationAfterResourceNameCopy|ChecksCancellationAfterFinalOperation)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.067s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestMergeFormPathDisplayEventsContext' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.060s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageFormPathDisplayList|TestTracePathOperationsWithStateAndLedgerContext|TestFormXObjectTraceInvocations' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.226s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormXObjectTraceInvocations' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.068s
 
 ===== exit 0 =====
