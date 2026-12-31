@@ -45750,5 +45750,14 @@ and accepted values on LZW streams.
 - Recheck the producer context while holding the publication mutex; a cancellation observed before the publication linearization point must prevent successful payload publication and preserve the canceled-producer retry semantics.
 - Add a deterministic regression that lets the pre-publication check return successfully, blocks the producer on the resolver mutex, cancels the context, and then releases the mutex.
 - Verify the canceled producer publishes neither decoded data nor a shared call, releases its aggregate decoded-byte reservation and waiter state, and allows a later live caller to decode successfully.
-- Status: implementation and regression test committed to `main`. Local targeted, Race, syntax-package, and vet validation remain pending; no passing result is claimed for this item.
+- Status: verified from the user-provided root `debug.log` at main log commit `d14a21f31ef0412596ffdd82617538a119e7cf24`. The focused regression passed (0.198s), its Race run passed (2.827s), the uncached `internal/syntax` package passed (11.971s), the full seven-package `go test ./... -timeout=300s` run passed (root 14.378s; syntax 18.364s; other packages used valid cached results), and `go vet ./...` exited 0. The log pulled the exact implementation through `36d1b4ef0f9266eaf4355555e39330caccee0812` before testing.
 
+
+
+### 860. Audit resolver cache publication against cancellation and Close
+
+- Extend the publication-linearization audit from decoded object streams to the resolver's parsed-object cache and in-flight `resolveCall` lifecycle.
+- Trace cancellation before and during external cache reservation, lock acquisition, cache insertion, and waiter notification; distinguish cancellation before the publication check from cancellation after the operation has linearized.
+- Add deterministic coverage only for an uncovered interleaving, asserting that cache bytes, external reservation leases, and in-flight waiter state are balanced and that a surviving waiter can retry when appropriate.
+- Recheck Close racing with publication so admitted callers retain their result without repopulating the closed resolver's cache.
+- Status: audit in progress; no new defect or validation result claimed yet.
