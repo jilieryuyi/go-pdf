@@ -371,7 +371,7 @@ func displayClipRegionsFromPathClips(regions []PathClipRegion, tolerance float64
 // page-invoked Form XObjects and nested child Forms, preserving Do/path order.
 // It deliberately omits Image XObjects and text. ContentOffset values remain
 // local to their source stream; list order is the authoritative paint order.
-func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int, inheritPageClips bool) (*display.List, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("nil context"))
 	}
@@ -494,12 +494,15 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		return nil
 	}
 
-	pageOperations, err := d.ParsePageContents(pageIndex, opts)
-	if err != nil { return nil, err }
-	pagePaths, err := tracePathOperations(pageOperations, opts.MaxGraphicsStateDepth)
-	if err != nil { return nil, err }
-	pageClipTracker, err := newPathClipStateTracker(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil)
-	if err != nil { return nil, err }
+	var pageClipTracker *pathClipStateTracker
+	if inheritPageClips {
+		pageOperations, err := d.ParsePageContents(pageIndex, opts)
+		if err != nil { return nil, err }
+		pagePaths, err := tracePathOperations(pageOperations, opts.MaxGraphicsStateDepth)
+		if err != nil { return nil, err }
+		pageClipTracker, err = newPathClipStateTracker(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil)
+		if err != nil { return nil, err }
+	}
 
 	for _, root := range roots {
 		if err := ctx.Err(); err != nil { return nil, err }
@@ -525,29 +528,44 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 		// Form invocation. Snapshot it at the Do operator so clips established
 		// later in the page stream cannot leak backward, and q/Q restoration is
 		// replayed independently for each sibling invocation.
-		pageInherited, err := pageClipTracker.SnapshotAt(root.Offset)
-		if err != nil { return nil, err }
+		var pageInherited []PathClipRegion
+		if inheritPageClips {
+			pageInherited, err = pageClipTracker.SnapshotAt(root.Offset)
+			if err != nil { return nil, err }
+		}
 		walkErr := walk(child, ref, root.CTM, pageInherited, 1, root.Offset, []int{root.Offset})
-		pageClipTracker.ReleaseSnapshot(pageInherited)
+		if inheritPageClips { pageClipTracker.ReleaseSnapshot(pageInherited) }
 		if walkErr != nil { return nil, walkErr }
 	}
 	return out, nil
 }
 
+// BuildPageFormPathDisplayListContext recursively emits Form paths with
+// the caller page's active clipping state captured at each root Do operator.
+func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+	return d.buildPageFormPathDisplayListContext(ctx, pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects, true)
+}
+
 // BuildPageFormPathDisplayListForDisplayContext emits recursive Form paths
 // with the checked page user-to-display transform attached to each command.
 // Path geometry and active clips remain in page user space.
-func (d *Document) BuildPageFormPathDisplayListForDisplayContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+func (d *Document) buildPageFormPathDisplayListForDisplayContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int, inheritPageClips bool) (*display.List, error) {
 	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayListForDisplay", fmt.Errorf("nil context")) }
 	if d == nil { return nil, nilDocumentError("display", "BuildPageFormPathDisplayListForDisplay") }
 	page, err := d.Page(pageIndex)
 	if err != nil { return nil, err }
 	transform, err := page.UserToDisplayMatrixChecked()
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormPathDisplayListForDisplay", err) }
-	list, err := d.BuildPageFormPathDisplayListContext(ctx, pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects)
+	list, err := d.buildPageFormPathDisplayListContext(ctx, pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects, inheritPageClips)
 	if err != nil { return nil, err }
 	for i := range list.Commands { list.Commands[i].Transform = transform }
 	return list, nil
+}
+
+// BuildPageFormPathDisplayListForDisplayContext is the public display-space
+// builder and includes page-level caller clipping at each Form invocation.
+func (d *Document) BuildPageFormPathDisplayListForDisplayContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int) (*display.List, error) {
+	return d.buildPageFormPathDisplayListForDisplayContext(ctx, pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects, true)
 }
 
 // BuildPageFormPathDisplayListForDisplay is the non-cancellable display-space wrapper.
