@@ -15272,3 +15272,221 @@ func TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease(t *testin
 		t.Fatalf("external reservation/release callbacks = %d/%d, want 1/1", finalReserveCalls, finalReleaseCalls)
 	}
 }
+
+
+func TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace(t *testing.T) {
+	const followerCount = 32
+	reserveEntered := make(chan struct{})
+	allowReserve := make(chan struct{})
+	var allowOnce sync.Once
+	unblockReserve := func() { allowOnce.Do(func() { close(allowReserve) }) }
+	t.Cleanup(unblockReserve)
+
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			callbackMu.Unlock()
+			close(reserveEntered)
+			<-allowReserve
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 87}
+	stream := Stream{Data: []byte("close and follower cancellation race")}
+	type acquireResult struct {
+		data    []byte
+		call    *decodedObjectStreamCall
+		release func()
+		err     error
+	}
+	producerDone := make(chan acquireResult, 1)
+	go func() {
+		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		producerDone <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter external decoded reservation callback")
+	}
+
+	resolver.mu.Lock()
+	original := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	if original == nil {
+		t.Fatal("producer did not publish its in-flight decoded call")
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close during admitted decoded producer: %v", err)
+	}
+
+	startFollowers := make(chan struct{})
+	followerResults := make(chan acquireResult, followerCount)
+	cancelFollowers := make([]context.CancelFunc, followerCount)
+	var followers sync.WaitGroup
+	followers.Add(followerCount)
+	for i := 0; i < followerCount; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancelFollowers[i] = cancel
+		go func(ctx context.Context) {
+			defer followers.Done()
+			<-startFollowers
+			data, call, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			followerResults <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+		}(ctx)
+	}
+	close(startFollowers)
+
+	deadline := time.After(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := original.refs
+		retained := resolver.decodedObjectStreams[key] == original
+		resolver.mu.Unlock()
+		if retained && refs == followerCount+1 {
+			break
+		}
+		select {
+		case <-deadline:
+			unblockReserve()
+			for _, cancel := range cancelFollowers {
+				cancel()
+			}
+			t.Fatalf("post-Close follower state = (retained %v, refs %d), want (true, %d)", retained, refs, followerCount+1)
+		case <-time.After(time.Millisecond):
+		}
+	}
+
+	// Race successful producer publication against cancellation of every
+	// admitted follower. Either select outcome is valid, but no follower may
+	// consume the producer's lease or invalidate its eventual payload.
+	startRace := make(chan struct{})
+	go func() {
+		<-startRace
+		unblockReserve()
+	}()
+	go func() {
+		<-startRace
+		for _, cancel := range cancelFollowers {
+			cancel()
+		}
+	}()
+	close(startRace)
+
+	var producer acquireResult
+	select {
+	case producer = <-producerDone:
+	case <-time.After(time.Second):
+		for _, cancel := range cancelFollowers {
+			cancel()
+		}
+		t.Fatal("producer did not publish after external reservation was released")
+	}
+	if producer.err != nil || producer.call != original || producer.release == nil || string(producer.data) != string(stream.Data) {
+		if producer.release != nil {
+			producer.release()
+		}
+		for _, cancel := range cancelFollowers {
+			cancel()
+		}
+		t.Fatalf("producer publication after Close/cancellation race = (call %p, release %v, data %q, err %v), want original successful call",
+			producer.call, producer.release != nil, producer.data, producer.err)
+	}
+	producerHeld := true
+	t.Cleanup(func() {
+		if producerHeld {
+			producer.release()
+		}
+	})
+	followers.Wait()
+
+	successfulFollowers := 0
+	for i := 0; i < followerCount; i++ {
+		result := <-followerResults
+		if result.err != nil {
+			if !errors.Is(result.err, context.Canceled) {
+				t.Fatalf("follower %d error = %v, want context.Canceled or successful publication", i, result.err)
+			}
+			if result.release != nil || result.call != nil || result.data != nil {
+				t.Fatalf("canceled follower %d retained a lease or payload", i)
+			}
+			continue
+		}
+		if result.call != original || result.release == nil || string(result.data) != string(stream.Data) {
+			if result.release != nil {
+				result.release()
+			}
+			t.Fatalf("successful follower %d did not receive the original call and payload", i)
+		}
+		successfulFollowers++
+		result.release()
+	}
+	for _, cancel := range cancelFollowers {
+		cancel()
+	}
+
+	resolver.mu.Lock()
+	retainedCall := resolver.decodedObjectStreams[key]
+	refsAfterFollowers := original.refs
+	retainedData := original.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	usedAfterFollowers := resolver.decodedObjectStreamBudget.used
+	waitersAfterFollowers := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	reservationsBeforeProducerRelease := reservationCalls
+	releasesBeforeProducerRelease := releaseCalls
+	callbackMu.Unlock()
+
+	if retainedCall != original || refsAfterFollowers != 1 || string(retainedData) != string(stream.Data) {
+		t.Fatalf("call after follower cancellation/publication race = (map %p, refs %d, payload %q), want original producer call with one lease",
+			retainedCall, refsAfterFollowers, retainedData)
+	}
+	if usedAfterFollowers != 64 || waitersAfterFollowers != 0 {
+		t.Fatalf("budget after follower cancellation/publication race = (%d bytes, %d waiters), want (64, 0)",
+			usedAfterFollowers, waitersAfterFollowers)
+	}
+	if reservationsBeforeProducerRelease != 1 || releasesBeforeProducerRelease != 0 {
+		t.Fatalf("external reservations/releases before producer release = %d/%d, want 1/0",
+			reservationsBeforeProducerRelease, releasesBeforeProducerRelease)
+	}
+
+	producer.release()
+	producerHeld = false
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	finalRefs := original.refs
+	finalData := original.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	finalBudget := resolver.decodedObjectStreamBudget.used
+	finalWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	finalReservations := reservationCalls
+	finalReleases := releaseCalls
+	callbackMu.Unlock()
+	if remainingCalls != 0 || finalRefs != 0 || finalData != nil || finalBudget != 0 || finalWaiters != 0 {
+		t.Fatalf("final Close/cancellation state = (%d calls, %d refs, data %v, %d budget bytes, %d waiters), want all zero/nil",
+			remainingCalls, finalRefs, finalData, finalBudget, finalWaiters)
+	}
+	if finalReservations != 1 || finalReleases != 1 {
+		t.Fatalf("final external reservations/releases = %d/%d, want 1/1", finalReservations, finalReleases)
+	}
+	_ = successfulFollowers
+}
