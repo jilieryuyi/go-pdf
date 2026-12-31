@@ -15125,6 +15125,9 @@ func TestDecodedObjectStreamFinalLeaseReleaseRacesWithSameKeyAcquire(t *testing.
 func TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease(t *testing.T) {
 	reserveEntered := make(chan struct{})
 	allowReserve := make(chan struct{})
+	var allowOnce sync.Once
+	unblockReserve := func() { allowOnce.Do(func() { close(allowReserve) }) }
+	t.Cleanup(unblockReserve)
 	var callbackMu sync.Mutex
 	reserveCalls := 0
 	releaseCalls := 0
