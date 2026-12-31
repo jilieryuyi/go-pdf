@@ -204,7 +204,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		MaxObjects: opts.MaxObjects,
 	})
 	if err != nil {
-		if errors.Is(err, content.ErrOperationLimit) {
+		if errors.Is(err, content.ErrOperationLimit) || errors.Is(err, content.ErrObjectLimit) {
 			return nil, wrapError(ErrResourceLimit, "form-content", op, err)
 		}
 		return nil, wrapError(ErrMalformedPDF, "form-content", op, err)
