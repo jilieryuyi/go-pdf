@@ -117,6 +117,53 @@ func TestBuildPageFormImageDisplayListResolvesScopedImageAndBBoxClip(t *testing.
 	}
 }
 
+func TestBuildPageCombinedDisplayListPassesRemainingBudgetToFormImageClips(t *testing.T) {
+	image := []byte{0x12, 0x80, 0xf0}
+	imageObject := bytes.NewBuffer(nil)
+	fmt.Fprintf(imageObject, "6 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\nstream\n", len(image))
+	imageObject.Write(image)
+	imageObject.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 6 0 R >> >> >>",
+		[]byte("/Inner Do"),
+		imageObject.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	builders := []struct {
+		name  string
+		build func(int) (*display.List, error)
+	}{
+		{"user space", func(limit int) (*display.List, error) {
+			return doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, limit)
+		}},
+		{"display space", func(limit int) (*display.List, error) {
+			return doc.BuildPageCombinedDisplayListForDisplay(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, limit)
+		}},
+	}
+	for _, builder := range builders {
+		t.Run(builder.name, func(t *testing.T) {
+			if _, err := builder.build(7); !IsCode(err, ErrResourceLimit) {
+				t.Fatalf("one-under Form image clip budget error = %v, want ErrResourceLimit", err)
+			}
+			list, err := builder.build(8)
+			if err != nil {
+				t.Fatalf("exact Form image clip budget: %v", err)
+			}
+			if list.Len() != 1 || list.Commands[0].Kind != display.KindImage {
+				t.Fatalf("combined commands = %#v, want one image", list.Commands)
+			}
+			if got := displayClipRegionsSegmentCount(list.Commands[0].ActiveClips); got != 4 {
+				t.Fatalf("retained Form BBox clip segments = %d, want 4", got)
+			}
+		})
+	}
+}
+
 func TestBuildPageCombinedDisplayListInterleavesFormPathsAndImages(t *testing.T) {
 	image := []byte{0x12, 0x80, 0xf0}
 	imageObject := bytes.NewBuffer(nil)
