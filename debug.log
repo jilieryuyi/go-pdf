@@ -6,49 +6,41 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4f554925..9bd453d7  main       -> origin/main
-Updating 4f554925..9bd453d7
+   71cea51b..a4adf597  main       -> origin/main
+Updating 71cea51b..a4adf597
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  11 ++++
- internal/syntax/resolver_test.go | 108 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 119 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         | 4 ++--
+ internal/syntax/resolver_test.go | 5 ++++-
+ 2 files changed, 6 insertions(+), 3 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.389s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.478s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStream|TestObjectStreamHeader)' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.290s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	7.481s
+ok  	github.com/jilieryuyi/go-pdf/display	0.079s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.069s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.077s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.604s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.170s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.468s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStream|TestObjectStreamHeader)' -count=1 -timeout=180s =====
---- FAIL: TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry (0.00s)
-    resolver_test.go:11779: waiting consumer did not become the replacement header builder
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.290s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.425s
-ok  	github.com/jilieryuyi/go-pdf/display	0.077s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.085s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.049s
---- FAIL: TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry (0.00s)
-    resolver_test.go:11779: waiting consumer did not become the replacement header builder
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	10.425s
-FAIL
-
-===== exit 1 =====
