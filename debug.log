@@ -6,13 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ebabe918..4fd359b8  main       -> origin/main
-Updating ebabe918..4fd359b8
+   578eef0e..8255500b  main       -> origin/main
+Updating 578eef0e..8255500b
 Fast-forward
- docs/ARCHITECTURE.md     | 5 +++++
- docs/DEVELOPMENT_PLAN.md | 7 +++++++
- document_pdf.go          | 2 +-
- 3 files changed, 13 insertions(+), 1 deletion(-)
+ docs/ARCHITECTURE.md     |  4 ++++
+ docs/DEVELOPMENT_PLAN.md |  7 +++++++
+ form_tree_test.go        | 28 ++++++++++++++++++++++++++++
+ form_xobject.go          | 31 ++++++++++++++++++++++++++++++-
+ 4 files changed, 69 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,23 +21,39 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestOpenPDFBuildsCatalogAndInheritedPageGeometry|TestCount(ContentValueObjects|FormXObjectContentObjects)Context' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.242s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.287s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.436s
-ok  	github.com/jilieryuyi/go-pdf/display	0.097s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.070s
+ok  	github.com/jilieryuyi/go-pdf	16.623s
+ok  	github.com/jilieryuyi/go-pdf/display	1.501s
+ok  	github.com/jilieryuyi/go-pdf/geometry	1.429s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.698s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	1.536s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	1.404s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.276s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestCopyInlineImageDataContext' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.066s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'Test(ParsePageFormXObject|CopyInlineImageDataContext|Count(ContentValue|FormXObjectContentObjects)Context)' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.065s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	7.553s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	7.579s
+ok  	github.com/jilieryuyi/go-pdf/display	0.095s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.061s
 ok  	github.com/jilieryuyi/go-pdf/internal/content	0.247s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.111s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.075s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.316s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.085s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.069s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.436s
 
 ===== exit 0 =====
