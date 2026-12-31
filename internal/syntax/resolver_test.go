@@ -12521,7 +12521,12 @@ func TestObjectStreamHeaderParseFailureBroadcastsCachedError(t *testing.T) {
 	resolver.objectStreamHeaderBudget.release(headerReservation)
 	held = false
 	var cachedErr error
-	for label, result := range append([]<-chan headerResult{builderDone}, channelsAsHeaderResults(results)...) {
+	resultChannels := make([]<-chan headerResult, 0, waiterCount+1)
+	resultChannels = append(resultChannels, builderDone)
+	for _, result := range results {
+		resultChannels = append(resultChannels, result)
+	}
+	for label, result := range resultChannels {
 		select {
 		case got := <-result:
 			if got.err == nil || !strings.Contains(got.err.Error(), "invalid object stream member offset") {
