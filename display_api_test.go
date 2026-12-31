@@ -203,7 +203,7 @@ func TestRemainingCombinedDisplayListSegmentBudget(t *testing.T) {
 	}
 }
 
- 
+
 func TestApplyCombinedClipStateSharesActiveAndSnapshotGeometryBudget(t *testing.T) {
 	pagePaths := []PathPaint{{
 		Offset: 1,
