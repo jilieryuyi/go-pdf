@@ -45667,3 +45667,11 @@ and accepted values on LZW streams.
 - Use a deterministic context that expires at the post-grant context check, then require the acquisition to return the deadline error and release its granted byte reservation exactly once.
 - Verify the final used-byte count is zero and the waiter queue is empty with its backing storage released.
 - Status: regression added; focused ordinary and Race validation pending.
+
+
+### 850. Verify deadline and source-read budget grant become ready simultaneously
+
+- Gate the waiter's context Done registration so the test can grant its reservation and expire its deadline before the acquire select proceeds.
+- Repeat the simultaneous-ready race and verify either select branch returns context.DeadlineExceeded while releasing the granted byte reservation exactly once.
+- Assert every iteration ends with zero used bytes and an empty, nil-backed waiter queue.
+- Status: deterministic race regression added; focused ordinary and Race validation pending.

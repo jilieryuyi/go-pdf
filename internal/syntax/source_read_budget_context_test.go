@@ -3,6 +3,7 @@ package syntax
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -141,5 +142,80 @@ func TestSourceReadBudgetDeadlineAfterGrantReleasesReservation(t *testing.T) {
 	budget.mu.Unlock()
 	if used != 0 || queued != 0 || !queueNil {
 		t.Fatalf("budget after post-grant deadline = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
+	}
+}
+
+type simultaneousDeadlineSourceReadContext struct {
+	context.Context
+	done          chan struct{}
+	doneRequested chan struct{}
+	allowDone     chan struct{}
+	checks        int
+}
+
+func (c *simultaneousDeadlineSourceReadContext) Err() error {
+	c.checks++
+	if c.checks <= 2 {
+		return nil
+	}
+	select {
+	case <-c.done:
+		return context.DeadlineExceeded
+	default:
+		return nil
+	}
+}
+
+func (c *simultaneousDeadlineSourceReadContext) Done() <-chan struct{} {
+	close(c.doneRequested)
+	<-c.allowDone
+	return c.done
+}
+
+func TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce(t *testing.T) {
+	for i := 0; i < 32; i++ {
+		t.Run(fmt.Sprintf("iteration_%02d", i), func(t *testing.T) {
+			budget := newSourceReadBudget(8)
+			if err := budget.acquire(context.Background(), 8); err != nil {
+				t.Fatal(err)
+			}
+
+			ctx := &simultaneousDeadlineSourceReadContext{
+				Context:       context.Background(),
+				done:          make(chan struct{}),
+				doneRequested: make(chan struct{}),
+				allowDone:     make(chan struct{}),
+			}
+			result := make(chan error, 1)
+			go func() {
+				result <- budget.acquire(ctx, 8)
+			}()
+			waitForSourceReadBudgetWaiters(t, budget, 1)
+			<-ctx.doneRequested
+
+			// Make the reservation grant and deadline observable before the
+			// acquire select proceeds. Either ready case may win; both paths
+			// must return the granted reservation exactly once.
+			budget.release(8)
+			close(ctx.done)
+			close(ctx.allowDone)
+			select {
+			case err := <-result:
+				if err != context.DeadlineExceeded {
+					t.Fatalf("racing acquire error = %v, want context.DeadlineExceeded", err)
+				}
+			case <-time.After(time.Second):
+				t.Fatal("deadline/grant race did not return")
+			}
+
+			budget.mu.Lock()
+			used := budget.used
+			queued := len(budget.waiters)
+			queueNil := budget.waiters == nil
+			budget.mu.Unlock()
+			if used != 0 || queued != 0 || !queueNil {
+				t.Fatalf("budget after deadline/grant race = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
+			}
+		})
 	}
 }
