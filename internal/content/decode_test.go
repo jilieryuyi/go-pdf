@@ -75,7 +75,7 @@ func TestFilterOutputReservationContextObservesCancellationBeforeReservation(t *
 			if !errors.Is(err, context.Canceled) {
 				t.Fatalf("filterOutputReservationContext error = %v, want context.Canceled", err)
 			}
-			decodeCtx := &cancelAfterChecksContext{Context: context.Background(), remaining: 1}
+			decodeCtx := &cancelAfterChecksContext{Context: context.Background(), remaining: 3}
 			reserved := false
 			reserve := func(int64) (func(), error) { reserved = true; return func(){}, nil }
 			_, _, decodeErr := DecodeWithBudgetLeaseContext(decodeCtx, tt.input, []Filter{tt.filter}, 1<<20, reserve)
