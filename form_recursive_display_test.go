@@ -758,6 +758,33 @@ func TestPathClipStateTrackerRejectsDecreasingOffsets(t *testing.T) {
 	}
 }
 
+func TestPrependClonedDisplayClipRegionsTransfersLocalOwnership(t *testing.T) {
+	inherited := []display.ClipRegion{{
+		EvenOdd: true,
+		Contours: []display.Contour{{Points: []geometry.Point{{X: 1, Y: 2}}}},
+	}}
+	local := []display.ClipRegion{{
+		Contours: []display.Contour{{Points: []geometry.Point{{X: 3, Y: 4}}}},
+	}}
+	combined := prependClonedDisplayClipRegions(inherited, local)
+	if len(combined) != 2 {
+		t.Fatalf("combined clip count = %d, want 2", len(combined))
+	}
+	if !combined[0].EvenOdd {
+		t.Fatal("inherited clip fill rule was not preserved")
+	}
+	if &combined[0].Contours[0].Points[0] == &inherited[0].Contours[0].Points[0] {
+		t.Fatal("inherited clip geometry was not deep-cloned")
+	}
+	if &combined[1].Contours[0].Points[0] != &local[0].Contours[0].Points[0] {
+		t.Fatal("local clip geometry was copied instead of transferred")
+	}
+	combined[0].Contours[0].Points[0].X = 9
+	if inherited[0].Contours[0].Points[0].X != 1 {
+		t.Fatal("mutating inherited output changed the source snapshot")
+	}
+}
+
 func TestPathClipRegionReferencesWithDoesNotCloneSegmentBuffers(t *testing.T) {
 	inherited := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 3, Y: 4}}}}}}
 	extra := PathClipRegion{Segments: []PathSegment{{Kind: PathClose}}}
