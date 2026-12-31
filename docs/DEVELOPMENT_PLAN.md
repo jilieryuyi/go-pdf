@@ -45308,6 +45308,14 @@ and accepted values on LZW streams.
 - Release the second lease and verify the call is evicted and decoded budget accounting returns to zero.
 - Status: committed and included in the user-provided `debug.log` full `go test ./... -count=1 -timeout=300s` run after pulling through `ff08028c`; ordinary test passed. Dedicated focused and Race runs remain pending.
 
+### 809. Allow same-key reacquisition while a final lease callback is blocked
+
+- Hold the first decoded-stream lease's external release callback after the resolver has returned its local budget and evicted the old call.
+- Acquire the same object-stream key while that callback is still blocked and require a distinct shared call with its own live payload and reservation.
+- Unblock the old callback and verify it cannot evict or clear the newly published call.
+- Release the new lease and assert both external callbacks ran exactly once, the decoded-call map is empty, and local budget accounting returns to zero.
+- Status: regression committed; focused and Race validation pending.
+
 ### 808. Release independent decoded object-stream leases concurrently
 
 - Acquire 32 independent leases for one shared decoded object-stream payload.
