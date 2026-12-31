@@ -45281,7 +45281,7 @@ and accepted values on LZW streams.
 - Attach three independent consumers to the active shared build notification before allowing the builder to proceed.
 - Require the builder and every waiter to receive the same cached parse-error instance, with no partial header published.
 - Verify the builder notification, header-budget reservation, and waiter queue are all cleared after the failure is broadcast.
-- Status: regression committed; focused and Race validation pending.
+- Status: regression committed in `bdde9a61178ea2e4c3d2f1ea3371b4064f7b7721`; the user-provided root `debug.log` at log commit `6e79f8a6175ce85fbc4a1b97523d2a631745b86c` records `gofmt` exiting 0, the focused test passing in 3.360s, and its `-race` run passing in 7.418s.
 
 ### 805. Evict cached object-stream header failures with the final decoded lease
 
@@ -45397,3 +45397,13 @@ and accepted values on LZW streams.
 - Cancel each successive producer only after its follower has acquired a lease on that call; verify the survivor waits for final old-call release and publishes the next replacement.
 - Release the capacity-filling call and verify the final survivor succeeds, all canceled calls drop their payloads and references, and local/external reservations and waiter state return to zero.
 - Status: regression committed; focused and Race validation pending.
+
+
+### 819. Let a timed-out same-key follower leave a canceled producer call without blocking survivors
+
+- Fill the aggregate decoded object-stream budget and queue a producer for a second object-stream key.
+- Join the queued call with a deadline-bound follower and an independent surviving follower.
+- Let the deadline-bound follower expire while the producer is still queued; verify it returns DeadlineExceeded and releases exactly its old-call lease.
+- Cancel the producer and verify the surviving follower alone publishes a replacement call, waits for capacity, then succeeds after the original reservation is released.
+- Assert canceled-call payload and references are cleared, and local budget, waiter queue, and external reservation callbacks are balanced.
+- Status: regression committed in `5b50693b124133d326e11cdd9939dd3e27cd3997`; focused and Race validation pending.
