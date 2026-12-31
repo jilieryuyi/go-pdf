@@ -45213,4 +45213,13 @@ and accepted values on LZW streams.
 - Acquire two concurrent leases for the same decoded object stream and build its shared header index once.
 - Verify the header reservation remains charged after the first lease is released and the second consumer still owns the decoded payload.
 - Release the final lease and assert the header index, header reservation, decoded payload, and decoded-byte reservation are all cleared.
-- Status: test fixture corrected after the user-provided `debug.log` showed the required `/Type /ObjStm` metadata was missing; awaiting focused and Race revalidation.
+- Status: verified by the user-provided root `debug.log` at log commit `7200cdc7f27aee80d5dabe86912d9ce0c7a6181d`: the focused test, its `-race` run, the related decoded-stream/header suite, full `go test ./... -count=1 -timeout=300s`, and `go vet ./...` all passed.
+
+
+### 798. Cancel a waiting object-stream header consumer without disrupting the builder
+
+- Hold the complete object-stream header-index budget so the first caller becomes the builder and blocks on reservation admission.
+- Start a second caller against the same decoded call, cancel its context while it waits for the shared header build, and require it to return context.Canceled.
+- Verify the builder notification remains active, then release the held budget and require the original builder to publish the header successfully.
+- Assert the builder's header reservation remains accounted and the header-budget waiter queue is empty after completion.
+- Status: regression committed; awaiting focused and Race test logs.
