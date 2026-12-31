@@ -686,3 +686,52 @@ func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 		t.Fatalf("duplicate final release changed charge to %d, want 0", tracker.snapshotSegments)
 	}
 }
+
+
+// TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms verifies
+// that page-content W/W* state is inherited by root Form Do invocations and
+// that q/Q restoration keeps sibling invocations independent.
+func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.T) {
+	pageContent := "q 0 0 5 5 re W n /Fm Do Q /Fm Do"
+	formContent := "1 1 m 2 1 l 2 2 l f"
+	objects := []string{
+		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] /Resources << /XObject << /Fm 5 0 R >> >> >>\nendobj\n",
+		"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n",
+		fmt.Sprintf("4 0 obj\n<< /Length %d >>\nstream\n%s\nendstream\nendobj\n", len(pageContent), pageContent),
+		fmt.Sprintf("5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length %d >>\nstream\n%s\nendstream\nendobj\n", len(formContent), formContent),
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.WriteString(object)
+	}
+	xrefOffset := data.Len()
+	fmt.Fprintf(&data, "xref\n0 %d\n", len(offsets))
+	data.WriteString("0000000000 65535 f \n")
+	for _, offset := range offsets[1:] {
+		fmt.Fprintf(&data, "%010d 00000 n \n", offset)
+	}
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), xrefOffset)
+
+	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil { t.Fatal(err) }
+	if list.Len() != 2 { t.Fatalf("Form command count = %d, want 2 sibling invocations", list.Len()) }
+	if got := len(list.Commands[0].Path.ActiveClips); got != 2 {
+		t.Fatalf("first sibling clip count = %d, want page path clip + Form BBox", got)
+	}
+	if got := len(list.Commands[1].Path.ActiveClips); got != 1 {
+		t.Fatalf("second sibling clip count = %d, want only Form BBox after page Q", got)
+	}
+	firstClip := list.Commands[0].Path.ActiveClips[0]
+	if len(firstClip.Contours) != 1 || len(firstClip.Contours[0].Points) < 3 ||
+		firstClip.Contours[0].Points[0] != (geometry.Point{X: 0, Y: 0}) {
+		t.Fatalf("first sibling did not retain the page path clip: %#v", firstClip)
+	}
+}
