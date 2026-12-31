@@ -42,6 +42,20 @@ func TestTracePageImageXObjectInvocationsChecksCancellationAfterResourceNameCopy
 	}
 }
 
+func TestTracePageImageXObjectInvocationsChecksCancellationAfterFinalOperation(t *testing.T) {
+	ctx := &cancelAfterImageErrCalls{Context: context.Background(), cancelAt: 2}
+	got, err := tracePageImageXObjectInvocationsContext(ctx, nil, ContentParseOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("trace error = %v, want context.Canceled", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled empty trace returned invocations: %+v", got)
+	}
+	if ctx.calls != 2 {
+		t.Fatalf("context Err calls = %d, want 2 (final completion check)", ctx.calls)
+	}
+}
+
 func TestTracePageImageXObjectInvocationsDetachesResourceName(t *testing.T) {
 	name := []byte("DetachedImageName")
 	operations := []ContentOperation{{
