@@ -45274,3 +45274,11 @@ and accepted values on LZW streams.
 - Verify the permanent parse error is cached for subsequent consumers and the builder notification is cleared.
 - Assert the temporary header-index reservation and waiter queue are both empty immediately after failure and remain empty on cached reads.
 - Status: regression committed; focused and Race validation pending.
+
+### 804. Broadcast cached object-stream header parse failures to concurrent consumers
+
+- Hold the complete header-index budget while one builder starts parsing a metadata-valid but malformed object-stream header.
+- Attach three independent consumers to the active shared build notification before allowing the builder to proceed.
+- Require the builder and every waiter to receive the same cached parse-error instance, with no partial header published.
+- Verify the builder notification, header-budget reservation, and waiter queue are all cleared after the failure is broadcast.
+- Status: regression committed; focused and Race validation pending.
