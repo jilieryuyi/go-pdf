@@ -120,10 +120,6 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			clipLedger.releaseResources(len(formBBox.Segments), len(formInitialClips))
 		}
 		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, contentOpts.MaxGraphicsStateDepth, clipLedger)
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			releaseInitialClips()
-			return ctxErr
-		}
 		if err != nil {
 			releaseInitialClips()
 			return err
@@ -131,6 +127,10 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		defer func() {
 			clipLedger.releaseResources(pathPaintGeometrySegmentCount(paths), pathPaintGeometryDescriptorCount(paths))
 		}()
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			releaseInitialClips()
+			return ctxErr
+		}
 		// Invocations are returned in content-stream order. Replay q/Q and
 		// completed W/W* paths once, rather than rescanning and cloning the
 		// entire Form clip history for every image or nested Form Do.
