@@ -352,7 +352,11 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 		// fails before pixel allocation.
 		remainingImageBudget = 1
 	}
-	formImages, err := d.buildPageFormImageDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries)
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms)
+	if err != nil {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err)
+	}
+	formImages, err := d.buildPageFormImageDisplayListContextWithBudgets(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries, combinedDisplayListBudgetArgument(remaining))
 	if err != nil { return nil, err }
 	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms, formImages)
 	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err) }
@@ -361,7 +365,11 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
-	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, segmentBudget); err != nil { return nil, err }
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms, formImages, formText)
+	if err != nil {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err)
+	}
+	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, combinedDisplayListBudgetArgument(remaining)); err != nil { return nil, err }
 	if err := validateCombinedDisplayListSegmentBudget(merged, segmentBudget); err != nil { return nil, err }
 	return merged, nil
 }
@@ -417,7 +425,11 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if remainingImageBudget <= 0 {
 		remainingImageBudget = 1
 	}
-	formImages, err := d.buildPageFormImageDisplayListForDisplayContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries)
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms)
+	if err != nil {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", err)
+	}
+	formImages, err := d.buildPageFormImageDisplayListForDisplayContextWithBudgets(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries, combinedDisplayListBudgetArgument(remaining))
 	if err != nil { return nil, err }
 	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms, formImages)
 	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", err) }
@@ -426,7 +438,11 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
-	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, segmentBudget); err != nil { return nil, err }
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms, formImages, formText)
+	if err != nil {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err)
+	}
+	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, combinedDisplayListBudgetArgument(remaining)); err != nil { return nil, err }
 	if err := validateCombinedDisplayListSegmentBudget(merged, segmentBudget); err != nil { return nil, err }
 	return merged, nil
 }
@@ -635,7 +651,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	retainedClipSegments := 0
 	reserveSnapshot := func(regions []display.ClipRegion) error {
 		count := displayClipRegionsSegmentCount(regions)
-		if !clipSegmentBudgetFits(0, retainedClipSegments, count, clipSegmentLimit) {
+		if !clipSegmentBudgetFits(activeClipSegments, retainedClipSegments, count, clipSegmentLimit) {
 			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
 				fmt.Errorf("retained clipping snapshots exceed segment limit %d", clipSegmentLimit))
 		}
@@ -647,7 +663,7 @@ func applyCombinedClipState(commands []display.Command, operations []ContentOper
 	}
 	appendActiveClip := func(region display.ClipRegion) error {
 		count := displayClipRegionsSegmentCount([]display.ClipRegion{region})
-		if count < 0 || count > clipSegmentLimit-activeClipSegments {
+		if !clipSegmentBudgetFits(activeClipSegments, retainedClipSegments, count, clipSegmentLimit) {
 			return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList",
 				fmt.Errorf("active clipping geometry exceeds segment limit %d", clipSegmentLimit))
 		}
