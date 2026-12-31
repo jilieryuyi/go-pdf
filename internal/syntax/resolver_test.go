@@ -11722,7 +11722,7 @@ func TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease(t *testing.T) {
 		releaseFirst()
 		t.Fatalf("acquire object-stream header: %v", err)
 	}
-	if header == nil || len(header.objects) != 1 {
+	if header == nil || len(header.numbers) != 1 {
 		releaseSecond()
 		releaseFirst()
 		t.Fatalf("parsed header = %#v, want one indexed object", header)

@@ -45213,4 +45213,4 @@ and accepted values on LZW streams.
 - Acquire two concurrent leases for the same decoded object stream and build its shared header index once.
 - Verify the header reservation remains charged after the first lease is released and the second consumer still owns the decoded payload.
 - Release the final lease and assert the header index, header reservation, decoded payload, and decoded-byte reservation are all cleared.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: test source corrected after the user-provided `debug.log` exposed an invalid struct field reference; awaiting focused and Race revalidation.
