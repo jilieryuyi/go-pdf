@@ -46225,3 +46225,12 @@ and accepted values on LZW streams.
 - The supplied log reports `go vet ./...` exit 0, but `go test ./... -timeout=300s` exits 1 with the two failures above. No fresh test run is available after these corrections; do not treat either fix as verified until a new root `debug*.log` is reviewed.
 - Log inventory: the latest tester commit contains root `debug.log`; repository code search did not find `debug-1.log`, `debug-2.log`, or `debug-3.log`. Re-enumerate all matching root log shards on the next tester delivery.
 - Status: fixes committed to `main`; focused and full validation pending.
+
+### 915. Roll back in-progress recursive Form path Dash reservations on conversion failure
+
+- A post-validation ownership audit found that recursive Form path-to-DisplayList conversion reserved each output Dash copy before flattening, but only added the reservation to the deferred rollback total after conversion succeeded.
+- If flattening or validation failed, the current path's reservation remained charged in the shared Dash ledger even though no DisplayList retained the copy. This could cause later sibling/parent work to fail spuriously with `ErrResourceLimit`.
+- Count the in-progress reservation immediately after successful reservation. On successful no-op conversion, release and subtract it immediately; on any conversion error, the existing deferred rollback now releases it with prior converted output reservations.
+- Add a regression that injects an invalid display transform after reservation and verifies failure leaves the caller's pre-existing ledger charge unchanged.
+- Validation: latest root `debug.log` reports `go test ./... -timeout=300s`, `go vet ./...`, and both focused regressions successful for the preceding #914 fixes. The new #915 regression and implementation have not yet been run by the tester; fresh validation is pending.
+- Status: implementation, failure-atomicity regression, architecture note, and this plan entry committed to `main`; not yet runtime-verified.
