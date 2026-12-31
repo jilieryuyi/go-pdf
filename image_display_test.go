@@ -73,8 +73,8 @@ func TestBuildPageImageDisplayListContextRechecksCancellationAfterTracing(t *tes
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("request error = %v, want context.Canceled after page tracing", err)
 	}
-	if ctx.calls != 2 {
-		t.Fatalf("context Err calls = %d, want preflight and post-trace checks", ctx.calls)
+	if ctx.calls != 3 {
+		t.Fatalf("context Err calls = %d, want preflight, context-aware trace, and post-trace checks", ctx.calls)
 	}
 }
 
@@ -108,8 +108,8 @@ func TestBuildPageImageDisplayListContextRechecksCancellationBeforeReturning(t *
 	if list != nil {
 		t.Fatal("canceled page image build returned a partial DisplayList")
 	}
-	if ctx.calls != 3 {
-		t.Fatalf("context Err calls = %d, want preflight, post-trace, and final checks", ctx.calls)
+	if ctx.calls != 4 {
+		t.Fatalf("context Err calls = %d, want preflight, context-aware trace, post-trace, and final checks", ctx.calls)
 	}
 }
 

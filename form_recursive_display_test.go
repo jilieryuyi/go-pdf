@@ -1668,8 +1668,8 @@ func TestBuildPageFormTextDisplayListRechecksCancellationAfterTracing(t *testing
 	if list != nil {
 		t.Fatal("canceled Form text build returned a DisplayList")
 	}
-	if ctx.calls != 2 {
-		t.Fatalf("context Err calls = %d, want preflight and post-trace checks", ctx.calls)
+	if ctx.calls != 3 {
+		t.Fatalf("context Err calls = %d, want preflight, context-aware trace, and post-trace checks", ctx.calls)
 	}
 }
 
@@ -1779,8 +1779,8 @@ func TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparati
 			if list != nil {
 				t.Fatal("canceled page clip preparation returned a DisplayList")
 			}
-			if ctx.calls != cancelAt {
-				t.Fatalf("context Err calls = %d, want cancellation at call %d", ctx.calls, cancelAt)
+			if ctx.calls != cancelAt+1 {
+				t.Fatalf("context Err calls = %d, want cancellation at call %d plus the post-cancel check", ctx.calls, cancelAt)
 			}
 		})
 	}

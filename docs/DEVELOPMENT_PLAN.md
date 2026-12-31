@@ -46757,3 +46757,9 @@ compatibility wrapper. Form path display also uses
 `ParsePageContentsContext` when preparing inherited page clipping state.
 Regression tests cancel during the decoded page-root stream and verify that
 the cancellation is returned and the document task count is restored.
+
+### Align cancellation-count regressions with context-aware page tracing
+
+- The page display builders now pass the caller context into root XObject tracing. The trace checks cancellation internally while resolving and traversing page operations, so older tests that counted only the builder's preflight/postflight checks must account for the additional trace check.
+- Update deterministic call-count expectations without weakening the required cancellation result or nil-display assertions. For clip-preparation cases, count the explicit post-cancel observation separately from the call that first reaches the cancellation threshold.
+- Validation: the supplied debug.log shows the four new page-root decode cancellation regressions and `go vet ./...` pass; focused aggregate and full-suite runs fail only on these stale Err-call count expectations. Re-run both suites after this test-only correction.
