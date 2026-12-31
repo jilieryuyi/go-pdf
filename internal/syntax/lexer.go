@@ -83,11 +83,13 @@ func (l *Lexer) NextContext(ctx context.Context) (Token, error) {
 		raw:=l.data[start:l.pos]
 		decoded,err:=decodeNameContext(ctx,raw[1:])
 		if err!=nil{return Token{},fmt.Errorf("PDF name at byte %d: %w",start,err)}
+		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenName,start,decoded,0),nil
 	case '<':
 		if l.pos+1<len(l.data) && l.data[l.pos+1]=='<' { l.pos+=2; return l.token(TokenDictStart,start,nil,0),nil }
 		b,err:=l.hexStringContext(ctx)
 		if err!=nil{return Token{},err}
+		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenHexString,start,b,0),nil
 	case '>':
 		if l.pos+1<len(l.data) && l.data[l.pos+1]=='>' { l.pos+=2; return l.token(TokenDictEnd,start,nil,0),nil }
@@ -110,8 +112,10 @@ func (l *Lexer) NextContext(ctx context.Context) (Token, error) {
 			if math.IsNaN(n) || math.IsInf(n,0) || (n==0 && hasNonZeroDigit(raw)) {
 				return Token{},fmt.Errorf("number is outside float64 range at byte %d",start)
 			}
+			if err:=ctx.Err(); err!=nil{return Token{},err}
 			return l.token(TokenNumber,start,nil,n),nil
 		}
+		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenKeyword,start,nil,0),nil
 	}
 }
