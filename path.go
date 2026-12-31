@@ -421,7 +421,7 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			if len(segments) > 0 {
 				// The paint and active-clip copies now own the retained geometry;
 				// the interpreter's in-progress path buffer is no longer live.
-				if len(segments) > retainedGeometrySegments {
+				if len(segments) > retainedGeometrySegments || (ledger != nil && len(segments) > ledgerCharged) {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("painted path geometry exceeds retained accounting at byte %d", op.Offset))
 				}
 				retainedGeometrySegments -= len(segments)
