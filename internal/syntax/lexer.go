@@ -401,7 +401,7 @@ func (l *Lexer) NextInlineImageIDContext(ctx context.Context, allowMissingSepara
 	if start+2 > len(l.data) || l.data[start] != 'I' || l.data[start+1] != 'D' {
 		return Token{}, false, nil
 	}
-	if start+2 < len(l.data) && !isWhiteSpace(l.data[start+2]) && !allowMissingSeparator {
+	if !allowMissingSeparator && (start+2 >= len(l.data) || !isWhiteSpace(l.data[start+2])) {
 		return Token{}, false, nil
 	}
 	l.pos += 2
