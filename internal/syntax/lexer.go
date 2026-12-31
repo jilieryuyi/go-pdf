@@ -502,7 +502,7 @@ func (l *Lexer) readInlineImageDataContext(ctx context.Context, maxBytes int, al
 	if maxBytes > int(^uint(0)>>1)-2 {
 		return nil, fmt.Errorf("inline image byte budget exceeds platform scan limits")
 	}
-	scanBudget := maxBytes + 2 // Reserve two bytes for the EI marker.
+	scanBudget := maxBytes + 2 // Allow the maximum two-byte CRLF separator before EI.
 	scanned := 0
 	if allowMissingSeparator {
 		// ASCIIHexDecode and ASCII85Decode permit omitted separators and
