@@ -6,31 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   822d26bf..3a2d0544  main       -> origin/main
-Updating 822d26bf..3a2d0544
+   9b18134b..dd815972  main       -> origin/main
+Updating 9b18134b..dd815972
 Fast-forward
- display_api.go                 | 168 +++++++++++++++++++++++++++++++++++++----
- display_api_test.go            |  71 +++++++++++++++++
- docs/ARCHITECTURE.md           |  35 +++++++++
- docs/DEVELOPMENT_PLAN.md       |  26 +++++++
- form_image_display.go          |  15 +++-
- form_image_display_test.go     |  28 +++++++
- form_recursive_display.go      |  58 ++++++++++----
- form_recursive_display_test.go |  98 +++++++++++++++++++++++-
- form_text_display.go           |   6 +-
- path.go                        |   4 +-
- 10 files changed, 473 insertions(+), 36 deletions(-)
+ display_api.go             | 29 +++++++++++++++++++----------
+ display_api_test.go        | 28 ++++++++++++++++++++++++++++
+ docs/ARCHITECTURE.md       | 10 ++++++++++
+ docs/DEVELOPMENT_PLAN.md   |  9 +++++++++
+ form_image_display_test.go |  2 +-
+ 5 files changed, 67 insertions(+), 11 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'Test(DisplayListDashEntryCountIncludesPathAndGlyphPatterns|ReserveTextGlyphEventDashEntriesUsesSharedBudget|ReserveTextGlyphDashEntriesUsesSharedBudget|CombinedPathDisplayConversionSharesDashPeakAndRollsBack|CombinedPathConversionPreservesNoOpPathSemantics|BuildPageFormImageDisplayListRespectsInitialCombinedDashCharge)$' -count=1 -timeout=120s =====
---- FAIL: TestBuildPageFormImageDisplayListRespectsInitialCombinedDashCharge (0.00s)
-    form_image_display_test.go:670: Form image trace with one entry of remaining shared dash budget = pdf malformed_pdf stage=path operation=TracePagePaths: dash operator requires an array and phase at byte 4, want ErrResourceLimit
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	2.589s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	2.422s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d display_api.go form_text_display.go form_recursive_display.go display_api_test.go =====
 diff display_api.go.orig display_api.go
@@ -219,7 +210,7 @@ diff display_api.go.orig display_api.go
  
  // textGlyphEventDashEntryCount counts dash values retained by traced text events.
  func textGlyphEventDashEntryCount(events []TextGlyphEvent) int {
-@@ -302,7 +341,9 @@
+@@ -315,7 +354,9 @@
  	}
  	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
  	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
@@ -230,7 +221,7 @@ diff display_api.go.orig display_api.go
  	// The page PathPaint arrays remain live for clip-state replay while their
  	// DisplayList copies are retained. Reserve both generations before Forms
  	// are traversed so page and Form paths share one peak-live dash ceiling.
-@@ -312,14 +353,22 @@
+@@ -325,14 +366,22 @@
  		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page path dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
  	}
  	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(pagePaths, tolerance, segmentBudget, segmentBudget, geometry.Identity(), dashLedger, "BuildPageCombinedDisplayList", false)
@@ -255,10 +246,10 @@ diff display_api.go.orig display_api.go
 +	if err != nil {
 +		return nil, err
 +	}
- 	combinedPathDashEntries := dashLedger.usedDashEntries
- 	formOutputDashEntries := displayListDashEntryCount(forms)
- 	if formOutputDashEntries > pathClipTrackerDashEntryBudget-combinedPathDashEntries {
-@@ -334,14 +383,24 @@
+ 	if err := reserveDisplayListDashEntries(forms, dashLedger, "BuildPageCombinedDisplayList"); err != nil {
+ 		return nil, err
+ 	}
+@@ -345,14 +394,24 @@
  		remainingImageBudget = 1
  	}
  	formImages, err := d.buildPageFormImageDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries)
@@ -290,7 +281,7 @@ diff display_api.go.orig display_api.go
  	return merged, nil
  }
  
-@@ -356,7 +415,9 @@
+@@ -367,7 +426,9 @@
  	}
  	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
  	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
@@ -301,7 +292,7 @@ diff display_api.go.orig display_api.go
  	// Keep the source PathPaint dash slices and transformed DisplayList copies
  	// in the same peak budget while recursively expanding Form paths.
  	dashLedger := &pathClipGeometryLedger{}
-@@ -365,18 +426,30 @@
+@@ -376,18 +437,30 @@
  		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", fmt.Errorf("page path dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
  	}
  	page, err := d.Page(pageIndex)
@@ -336,10 +327,10 @@ diff display_api.go.orig display_api.go
 +	if err != nil {
 +		return nil, err
 +	}
- 	combinedPathDashEntries := dashLedger.usedDashEntries
- 	formOutputDashEntries := displayListDashEntryCount(forms)
- 	if formOutputDashEntries > pathClipTrackerDashEntryBudget-combinedPathDashEntries {
-@@ -391,14 +464,24 @@
+ 	if err := reserveDisplayListDashEntries(forms, dashLedger, "BuildPageCombinedDisplayListForDisplay"); err != nil {
+ 		return nil, err
+ 	}
+@@ -400,14 +473,24 @@
  		remainingImageBudget = 1
  	}
  	formImages, err := d.buildPageFormImageDisplayListForDisplayContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries)
@@ -371,7 +362,7 @@ diff display_api.go.orig display_api.go
  	return merged, nil
  }
  
-@@ -405,15 +488,23 @@
+@@ -414,15 +497,23 @@
  // displayListImagePixelBytes returns the retained RGBA payload size in a list.
  // Saturation makes the result safe even if a future backend changes dimensions.
  func displayListImagePixelBytes(list *display.List) int64 {
@@ -399,7 +390,7 @@ diff display_api.go.orig display_api.go
  		total += bytes
  	}
  	return total
-@@ -467,16 +558,26 @@
+@@ -476,16 +567,26 @@
  		switch command.Kind {
  		case display.KindPath:
  			if command.Path != nil {
@@ -436,7 +427,7 @@ diff display_api.go.orig display_api.go
  		}
  	}
  	return used, nil
-@@ -557,7 +658,9 @@
+@@ -566,7 +667,9 @@
  // merged operator stream. This gives text glyphs the same active path clips
  // as ordinary paths and preserves text-clip lifetime across graphics restores.
  func applyCombinedClipState(commands []display.Command, operations []ContentOperation, pagePaths []PathPaint, maxDepth, maxSegments int) error {
@@ -447,7 +438,7 @@ diff display_api.go.orig display_api.go
  	if maxDepth < 0 {
  		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state depth cannot be negative"))
  	}
-@@ -608,8 +711,12 @@
+@@ -617,8 +720,12 @@
  				path := pagePaths[pathIndex]
  				if path.Clip {
  					contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
@@ -462,7 +453,7 @@ diff display_api.go.orig display_api.go
  				}
  				pathIndex++
  			}
-@@ -618,7 +725,9 @@
+@@ -627,7 +734,9 @@
  				if len(stack) >= maxDepth {
  					return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state stack exceeds limit %d", maxDepth))
  				}
@@ -473,7 +464,7 @@ diff display_api.go.orig display_api.go
  				stack = append(stack, cloneDisplayClipRegions(active))
  				stackClipSegments = append(stackClipSegments, activeClipSegments)
  			case "Q":
-@@ -646,14 +755,21 @@
+@@ -655,14 +764,21 @@
  			path := pagePaths[pathIndex]
  			if path.Clip {
  				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
@@ -498,7 +489,7 @@ diff display_api.go.orig display_api.go
  		}
  		switch command.Kind {
  		case display.KindText:
-@@ -662,8 +778,12 @@
+@@ -671,8 +787,12 @@
  				if command.PreserveActiveClips {
  					inheritedClips = command.Glyph.ActiveClips
  				}
@@ -513,7 +504,7 @@ diff display_api.go.orig display_api.go
  				command.Glyph.ActiveClips = append(cloneDisplayClipRegions(active), cloneDisplayClipRegions(inheritedClips)...)
  			}
  		case display.KindPath:
-@@ -675,8 +795,12 @@
+@@ -684,8 +804,12 @@
  				if command.PreserveActiveClips {
  					inheritedClips = command.Path.ActiveClips
  				}
@@ -528,7 +519,7 @@ diff display_api.go.orig display_api.go
  				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), cloneDisplayClipRegions(inheritedClips)...)
  				// A path's clipping operator takes effect after the path has
  				// been painted. Page traces normally carry the same clip-only
-@@ -685,8 +809,10 @@
+@@ -694,8 +818,10 @@
  				if command.Path.Clip && !pageClipTraceAtCommand {
  					if err := appendActiveClip(display.ClipRegion{
  						Contours: command.Path.Contours,
@@ -541,7 +532,7 @@ diff display_api.go.orig display_api.go
  				}
  			}
  		case display.KindImage:
-@@ -697,8 +823,12 @@
+@@ -706,8 +832,12 @@
  			if command.PreserveActiveClips {
  				inheritedClips = command.ActiveClips
  			}
@@ -556,7 +547,7 @@ diff display_api.go.orig display_api.go
  			command.ActiveClips = append(cloneDisplayClipRegions(active), cloneDisplayClipRegions(inheritedClips)...)
  		}
  		// A trace event at this command's offset is committed only after the
-@@ -707,15 +837,18 @@
+@@ -716,15 +846,18 @@
  			path := pagePaths[pathIndex]
  			if path.Clip {
  				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
@@ -584,7 +575,7 @@ diff display_api.go.orig display_api.go
  
  func pathSegmentsToDisplayContours(segments []PathSegment, maxSegments int) ([]display.Contour, error) {
  	flattened, err := (PathPaint{Segments: segments, Fill: true}).Flatten(0.1, maxSegments)
-@@ -764,7 +897,9 @@
+@@ -773,7 +906,9 @@
  func mergePageDisplayLists(lists ...*display.List) *display.List {
  	merged := &display.List{}
  	for _, list := range lists {
@@ -595,7 +586,7 @@ diff display_api.go.orig display_api.go
  	}
  	sort.SliceStable(merged.Commands, func(i, j int) bool {
  		return lessPaintOrder(merged.Commands[i], merged.Commands[j])
-@@ -783,10 +918,16 @@
+@@ -792,10 +927,16 @@
  
  func lessPaintOrder(a, b display.Command) bool {
  	left, right := a.PaintOrder, b.PaintOrder
@@ -615,7 +606,7 @@ diff display_api.go.orig display_api.go
  	}
  	return len(left) < len(right)
  }
-@@ -811,9 +952,13 @@
+@@ -820,9 +961,13 @@
  		return nil, nilDocumentError("display", "BuildPageTextDisplayListForDisplay")
  	}
  	page, err := d.Page(pageIndex)
@@ -632,7 +623,7 @@ diff display_api.go.orig display_api.go
  	return d.buildPageTextDisplayList(pageIndex, opts, expansion, maxSegments, transform)
  }
  
-@@ -823,7 +968,9 @@
+@@ -832,7 +977,9 @@
  
  func (d *Document) buildPageTextDisplayListWithDashLedger(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix, ledger *pathClipGeometryLedger) (*display.List, error) {
  	events, err := d.TracePageText(pageIndex, opts)
@@ -643,7 +634,7 @@ diff display_api.go.orig display_api.go
  	sourceDashEntries, err := reserveTextGlyphEventDashEntries(events, ledger, "BuildPageTextDisplayList")
  	if err != nil {
  		return nil, err
-@@ -832,17 +979,27 @@
+@@ -841,17 +988,27 @@
  		defer ledger.releaseDashEntries(sourceDashEntries)
  	}
  	operations, err := d.ParsePageContents(pageIndex, opts.Content)
@@ -676,7 +667,7 @@ diff display_api.go.orig display_api.go
  	list := &display.List{Commands: make([]display.Command, 0, len(events))}
  	resources := make(map[string]*font.Type0FontResource)
  	simpleResources := make(map[string]*font.SimpleFontResource)
-@@ -883,7 +1040,9 @@
+@@ -892,7 +1049,9 @@
  			simple := simpleResources[event.FontResource]
  			if simple == nil {
  				simple, err = simpleFont(event.FontResource)
@@ -687,7 +678,7 @@ diff display_api.go.orig display_api.go
  				simpleResources[event.FontResource] = simple
  			}
  			if simple.TrueTypeProgram == nil {
-@@ -904,25 +1063,41 @@
+@@ -913,25 +1072,41 @@
  			resource := resources[event.FontResource]
  			if resource == nil {
  				resource, err = type0Font(event.FontResource)
@@ -737,7 +728,7 @@ diff display_api.go.orig display_api.go
  		dashEntries := len(event.DashPattern)
  		if err := reserveTextGlyphDashEntries(ledger, dashEntries, "BuildTextDisplayList"); err != nil {
  			return nil, err
-@@ -974,10 +1149,18 @@
+@@ -983,10 +1158,18 @@
  						textClipBounds = geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}
  						hasTextClipBounds = true
  					} else {
@@ -760,7 +751,7 @@ diff display_api.go.orig display_api.go
  					}
  				}
  			}
-@@ -990,11 +1173,12 @@
+@@ -999,11 +1182,12 @@
  			hasTextClipBounds = false
  		}
  	}
@@ -778,7 +769,7 @@ diff display_api.go.orig display_api.go
  
  // BuildFormTextDisplayList resolves embedded TrueType outlines for text in a
  // Form XObject. Glyph geometry is emitted in the caller's user-space coordinate
-@@ -1014,7 +1198,9 @@
+@@ -1023,7 +1207,9 @@
  		return nil, nilDocumentError("display", "BuildFormTextDisplayList")
  	}
  	events, err := d.TraceFormText(form, callerCTM, opts)
@@ -789,7 +780,7 @@ diff display_api.go.orig display_api.go
  	sourceDashEntries, err := reserveTextGlyphEventDashEntries(events, ledger, "BuildFormTextDisplayList")
  	if err != nil {
  		return nil, err
-@@ -1024,8 +1210,12 @@
+@@ -1033,8 +1219,12 @@
  	}
  	list, err := d.buildTextDisplayList(events, opts, expansion, maxSegments, geometry.Identity(), form.Operations,
  		func(name string) (*font.Type0FontResource, error) { return d.FormType0Font(form, name, opts.Font) },
@@ -804,7 +795,7 @@ diff display_api.go.orig display_api.go
  	retainedGlyphDashEntries := displayListGlyphDashEntryCount(list)
  	completed := false
  	defer func() {
-@@ -1035,11 +1225,17 @@
+@@ -1044,11 +1234,17 @@
  	}()
  
  	bboxClip, err := formBBoxPathClip(form, callerCTM)
@@ -825,7 +816,7 @@ diff display_api.go.orig display_api.go
  	budget := maxSegments
  	if budget == 0 {
  		budget = 1 << 20
-@@ -1183,7 +1379,6 @@
+@@ -1192,7 +1388,6 @@
  	return usedClip + added, nil
  }
  
@@ -833,7 +824,7 @@ diff display_api.go.orig display_api.go
  // glyphPaintForRenderingMode returns the paint component of PDF text
  // rendering modes. Modes 4-7 additionally set Glyph.Clip and emit a deferred
  // clipping-path command at the end of their BT/ET text object.
-@@ -1214,4 +1409,3 @@
+@@ -1223,4 +1418,3 @@
  		E: event.DeviceGlyphOrigin.X, F: event.DeviceGlyphOrigin.Y,
  	}
  }
@@ -1770,5 +1761,13 @@ diff display_api_test.go.orig display_api_test.go
  func TestReserveTextGlyphDashEntriesUsesSharedBudget(t *testing.T) {
  	ledger := &pathClipGeometryLedger{usedDashEntries: pathClipTrackerDashEntryBudget - 4}
  	if err := reserveTextGlyphDashEntries(ledger, 4, "TestGlyphDashBudget"); err != nil {
+@@ -137,7 +173,6 @@
+ 	}
+ }
+ 
+-
+ func TestReserveDisplayListDashEntriesUsesSharedBudget(t *testing.T) {
+ 	list := &display.List{Commands: []display.Command{
+ 		{Kind: display.KindPath, Path: &display.Path{DashPattern: []float64{1, 2}}},
 
 ===== exit 1 =====
