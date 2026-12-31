@@ -13035,7 +13035,10 @@ func TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement(
 	reservationCalls := 0
 	externalReleaseCalls := 0
 	key := Reference{ObjectNumber: 46}
-	stream := Stream{Data: []byte("replacement payload")}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
 	var resolver *ObjectResolver
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
@@ -13062,9 +13065,18 @@ func TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement(
 		t.Fatal(err)
 	}
 
-	_, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	decoded, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 	if err != nil {
 		t.Fatal(err)
+	}
+	header, err := resolver.acquireObjectStreamHeader(context.Background(), firstCall, stream, decoded, resolver.objectStreamOptions())
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("acquire old object-stream header: %v", err)
+	}
+	if header == nil || len(header.numbers) != 1 {
+		releaseFirst()
+		t.Fatalf("old object-stream header = %#v, want one indexed object", header)
 	}
 	go func() {
 		defer func() { firstReleaseDone <- recover() }()
@@ -13121,6 +13133,23 @@ func TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement(
 	if oldRefs != 0 || oldPayload != nil {
 		releaseSecond()
 		t.Fatalf("old call after callback panic = (%d refs, payload %v), want fully released", oldRefs, oldPayload)
+	}
+	firstCall.headerMu.Lock()
+	oldHeader := firstCall.header
+	oldHeaderReservation := firstCall.headerReservation
+	oldHeaderBuilding := firstCall.headerBuilding
+	firstCall.headerMu.Unlock()
+	if oldHeader != nil || oldHeaderReservation != 0 || oldHeaderBuilding != nil {
+		releaseSecond()
+		t.Fatalf("old header state after callback panic = (%p, %d, %v), want (nil, 0, nil)", oldHeader, oldHeaderReservation, oldHeaderBuilding)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed := resolver.objectStreamHeaderBudget.used
+	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if headerUsed != 0 || headerWaiters != 0 {
+		releaseSecond()
+		t.Fatalf("header budget after callback panic = (%d bytes, %d waiters), want (0, 0)", headerUsed, headerWaiters)
 	}
 	if retainedCall != secondCall || refs != 1 || string(retainedPayload) != string(secondData) {
 		releaseSecond()
