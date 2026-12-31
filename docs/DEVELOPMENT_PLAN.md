@@ -47123,3 +47123,9 @@ the cancellation is returned and the document task count is restored.
 - `ReadInlineImageDataContext` consumed the required separator before returning ordinary scan errors, such as a missing valid `EI` terminator or an exceeded scan budget. It rolled back only cancellation. `ReadInlineImageDataAfterIDContext` had the same partial-consumption behavior for a normal two-byte `ID` token; only the special absorbed-payload path restored its offset on every error.
 - Make both public read operations transactional on every error. A failed direct read restores its entry offset; a failed AfterID read restores the caller's post-ID-token offset. Add regressions for invalid payloads with no valid `EI` terminator through both APIs.
 - Validation: implementation and regressions committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run '^TestLexerReadInlineImageData(RestoresOffsetOnInvalidPayload|AfterIDRestoresOffsetOnInvalidPayload)$' -count=1`, then `go test ./internal/syntax -count=1`.
+
+### 1008. Correct inline-image rollback regression fixtures
+
+- Review of the #1007 regressions found that both new inputs encoded the two characters `\\n` instead of an actual PDF line-feed separator. The direct-read test therefore did not exercise separator consumption, and the AfterID test did not present a valid `ID` token boundary.
+- Correct both fixtures to use an actual line-feed byte while retaining the malformed payload with no valid `EI` terminator. The assertions continue to verify that direct reads restore the original offset and AfterID reads restore the post-token offset.
+- Validation: fixture source and remote read-back verified. Runtime validation is pending; run `go test ./internal/syntax -run '^TestLexerReadInlineImageData(RestoresOffsetOnInvalidPayload|AfterIDRestoresOffsetOnInvalidPayload)$' -count=1`, then `go test ./internal/syntax -count=1` and `go test ./... -count=1 -timeout=300s`.
