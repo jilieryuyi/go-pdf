@@ -310,7 +310,7 @@ func TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ(t *testing.T)
 	}
 
 	// The inner Q discards B before C is added; the outer Q then discards A
-	// and C. Returned paint snapshots remain live. The final 10,000-segment
+	// and C. Returned paint snapshots remain live. The final 13,000-segment
 	// clip reaches a 64,000-segment peak only when both restores release the
 	// active-state geometry at their respective nesting levels.
 	operations := []ContentOperation{pathOp("q")}
@@ -320,7 +320,7 @@ func TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ(t *testing.T)
 	operations = append(operations, pathOp("Q"))
 	operations = append(operations, makeClipPath(3000)...)
 	operations = append(operations, pathOp("Q"))
-	operations = append(operations, makeClipPath(10000)...)
+	operations = append(operations, makeClipPath(13000)...)
 
 	for _, tc := range []struct {
 		name   string
@@ -338,8 +338,8 @@ func TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ(t *testing.T)
 				t.Fatalf("paint count = %d, want 4", len(paints))
 			}
 			want := pathPaintGeometrySegmentCount(paints)
-			if want != 44000 {
-				t.Fatalf("returned PathPaint geometry = %d, want 44000", want)
+			if want != 41000 {
+				t.Fatalf("returned PathPaint geometry = %d, want 41000", want)
 			}
 			if tc.ledger != nil {
 				if tc.ledger.used != want {
