@@ -629,6 +629,35 @@ func TestLexerInlineImageTerminatorLeadingWhitespaceBoundaries(t *testing.T) {
 }
 
 
+func TestLexerReadInlineImageDataContextCancelsDuringCopyAndCanBeRetried(t *testing.T) {
+	payload := bytes.Repeat([]byte{'x'}, 64<<10)
+	input := append([]byte{'\n'}, payload...)
+	input = append(input, []byte(" EI")...)
+	lexer := NewLexer(input, LexerOptions{})
+
+	// The initial check plus the periodic scan checks complete before copying.
+	// Cancel at the second 32 KiB copy-chunk check to exercise partial-copy
+	// cancellation without allowing the lexer offset to advance.
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 67}
+	if data, err := lexer.ReadInlineImageDataContext(ctx, len(payload)); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ReadInlineImageDataContext() = (%d bytes, %v), want context.Canceled", len(data), err)
+	}
+	if got := lexer.Offset(); got != 0 {
+		t.Fatalf("lexer offset after canceled inline-image copy = %d, want 0", got)
+	}
+
+	data, err := lexer.ReadInlineImageData(len(payload))
+	if err != nil {
+		t.Fatalf("retry ReadInlineImageData() failed: %v", err)
+	}
+	if !bytes.Equal(data, payload) {
+		t.Fatalf("retry inline-image data length = %d, want %d", len(data), len(payload))
+	}
+	if got := lexer.Offset(); got != len(input) {
+		t.Fatalf("lexer offset after successful retry = %d, want %d", got, len(input))
+	}
+}
+
 func TestLexerDecodedBuffersRespectTokenByteBudget(t *testing.T) {
 	tests := []struct {
 		name            string
