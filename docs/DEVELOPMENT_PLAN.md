@@ -46206,3 +46206,14 @@ and accepted values on LZW streams.
 - Limitation: page and Form image builders still enforce their own internal clip-geometry ceilings during image construction; their retained output is included when determining the allowance for later components. A subsequent change should pass the shared geometry allowance into those image builders before their clip snapshots are allocated.
 - Validation: no fresh tester result is available for these edits. The latest `debug.log` only validates the earlier Dash changes; its `gofmt -d` command exits 1.
 - Status: implementation and focused unit test committed to `main`; fresh validation pending.
+
+
+### 913. Propagate remaining geometry budget into image clip snapshots
+
+- The #912 remaining-budget propagation still left two construction-time gaps: recursive Form image traversal used a fixed 65,536-segment clip-snapshot ceiling, and combined page clip replay received the full combined limit after other component geometry was already retained.
+- Add an internal Form-image builder variant that accepts an explicit clip-snapshot geometry limit while preserving the existing standalone zero-means-default behavior. Both user-space and display-space combined builders now pass only the remaining geometry capacity after page paths, page text, page images, and recursive Form paths.
+- After Form text construction, pass the remaining capacity after every retained component into page clip replay. The replay helper now charges active clips, retained q/Q snapshots, and command snapshots together before cloning or appending geometry.
+- Add exact-limit and one-segment-under regressions for recursive Form BBox image clips in both combined output spaces, plus a replay regression proving active clip geometry and the command snapshot share one peak-live budget.
+- Page image commands do not independently allocate clip snapshots; their page-level clips are attached by the combined replay stage and are now covered by its remaining-budget allowance.
+- Validation: code and regressions prepared against remote main; no local Bash test, Race, Vet, or gofmt execution is available in this editing pass. Runtime validation remains pending and is not claimed.
+- Status: implementation, boundary regressions, architecture note, and this plan entry committed; local validation pending.
