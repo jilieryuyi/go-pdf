@@ -1,9 +1,16 @@
+### 870. Preserve replacement cache publication when an evicted lease release panics
+
+- Fill a one-object cache, then resolve a second object so insertion evicts the first entry.
+- Make the evicted entry's external lease release callback panic after the replacement has been published.
+- Verify the producer observes the panic while the replacement remains cached and resolvable, the evicted lease is not released twice, and Close releases the replacement lease.
+- Status: regression added; focused ordinary and Race validation pending.
+
 ### 869. Finish all cache lease releases when Close callbacks re-enter and panic
 
 - Cache two objects with independent parent-budget leases, then close the resolver.
 - Have each detached release callback re-enter cache accounting and idempotent Close to prove callbacks run outside the resolver mutex.
 - Panic from one callback and verify the other lease is still released, the cache remains empty, and future resolution stays rejected.
-- Status: regression added; focused ordinary and Race validation pending.
+- Status: included in the `internal/syntax` package run within the user-provided `debug.log` after pulling `ce2e3e5f97884fd2be032874661e8a944af6ff51`; the full `go test ./... -timeout=300s` passed (syntax package 16.055s), `go vet ./...` exited 0, and gofmt checks exited 0. Focused ordinary and Race runs remain pending.
 
 ### 868. Clean up rejected cache leases after every in-flight waiter cancels
 
@@ -11,7 +18,7 @@
 - Cancel both waiters and require each to return `context.Canceled` before allowing the callback to finish.
 - Return a partially acquired lease together with an admission error, then panic from its release callback.
 - Verify the producer observes the release panic, the orphaned lease is released exactly once, and cache/in-flight state is fully cleared even though no waiter remains.
-- Status: verified by the user-provided root `debug.log` at log commit `376a2dbe0cb562089a93b217e8c254d1c9e90101`, which records code pulled through `00bee1bd95bf9f279df9a6021b13dd1d045b4586`: focused ordinary test passed (0.162s), focused Race test passed (2.752s), `go test ./... -timeout=300s` passed all seven packages, `go vet ./...` exited 0, and gofmt checks exited 0.
+- Status: verified by the user-provided root `debug.log` at log commit `0537ac307031a45af555ca3e795628d50797de0f`, which records a pull through `ce2e3e5f97884fd2be032874661e8a944af6ff51`; the focused ordinary test passed (0.080s), focused Race test passed (2.928s), `go test ./... -timeout=300s` passed all seven packages, `go vet ./...` exited 0, and gofmt checks exited 0.
 
 ### 867. Preserve surviving cache-resolution waiters when another waiter cancels before a rejected lease release panic
 

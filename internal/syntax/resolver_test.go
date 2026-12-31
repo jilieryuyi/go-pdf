@@ -5048,6 +5048,79 @@ func TestObjectResolverCloseContinuesReentrantLeaseReleasesAfterPanic(t *testing
 	}
 }
 
+func TestObjectResolverEvictionReleasePanicPreservesNewCacheEntry(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
+	var mu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := [2]int{}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(strings.Index(string(data), "1 0 obj"))},
+		2: {Kind: XRefInUse, Offset: uint64(strings.Index(string(data), "2 0 obj"))},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reserveCalls++
+			lease := reserveCalls
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				releaseCalls[lease-1]++
+				mu.Unlock()
+				if lease == 1 {
+					panic("evicted cache lease release panic")
+				}
+			}, nil
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("Resolve first object: %v", err)
+	}
+
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _ = resolver.Resolve(Reference{ObjectNumber: 2})
+	}()
+	if recovered != "evicted cache lease release panic" {
+		t.Fatalf("second Resolve panic = %v, want eviction release panic", recovered)
+	}
+	if got := resolver.CachedObjects(); got != 1 {
+		t.Fatalf("cached objects after eviction release panic = %d, want new entry retained", got)
+	}
+	if got := resolver.CachedBytes(); got <= 0 {
+		t.Fatalf("cached bytes after eviction release panic = %d, want positive retained size", got)
+	}
+	// Publication precedes detached eviction callbacks: the new result remains
+	// available even though the producer observes the old lease's panic.
+	object, err := resolver.Resolve(Reference{ObjectNumber: 2})
+	if err != nil || object.ObjectNumber != 2 {
+		t.Fatalf("Resolve cached replacement after eviction panic = (%d, %v), want object 2", object.ObjectNumber, err)
+	}
+	mu.Lock()
+	gotReserveCalls, gotReleases := reserveCalls, releaseCalls
+	mu.Unlock()
+	if gotReserveCalls != 2 || gotReleases != [2]int{1, 0} {
+		t.Fatalf("lease callbacks before Close = reserves %d, releases %v; want 2 and [1 0]", gotReserveCalls, gotReleases)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close after eviction release panic: %v", err)
+	}
+	mu.Lock()
+	gotReleases = releaseCalls
+	mu.Unlock()
+	if gotReleases != [2]int{1, 1} {
+		t.Fatalf("lease releases after Close = %v, want [1 1]", gotReleases)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+}
+
 func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
