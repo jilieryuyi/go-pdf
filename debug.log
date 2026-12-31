@@ -6,48 +6,52 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9fe3dfbb..1f3ecfa9  main       -> origin/main
-Updating 9fe3dfbb..1f3ecfa9
+   cbf5ad22..345849f3  main       -> origin/main
+Updating cbf5ad22..345849f3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      | 11 +++++++++--
- internal/syntax/lexer_test.go | 33 +++++++++++++++++++++++++++++++++
- 2 files changed, 42 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md      |  5 +++--
+ internal/syntax/lexer_test.go | 39 ++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 41 insertions(+), 3 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	7.795s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.391s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.101s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.514s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.026s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerReadInlineImageData(Context|AfterIDContext)CancelsDuringCopyAndCanBeRetried$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.301s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.622s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer_test.go:653:12: no new variables on left side of :=
-ok  	github.com/jilieryuyi/go-pdf	8.552s
-ok  	github.com/jilieryuyi/go-pdf/display	0.189s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.153s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.351s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.083s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.173s
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	8.191s
+ok  	github.com/jilieryuyi/go-pdf/display	0.175s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.142s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.330s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.163s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.147s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.342s
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\lexer_test.go:653:12: no new variables on left side of :=
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer_test.go:653:12: no new variables on left side of :=
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerReadInlineImageDataContextCancelsDuringCopyAndCanBeRetried$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer_test.go:653:12: no new variables on left side of :=
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
