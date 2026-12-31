@@ -377,11 +377,11 @@ func TestLexerInlineImageExactBudgetWithIDLineEnding(t *testing.T) {
 		name string
 		bytes string
 	}{
-		{name: "LF", bytes: "\\n"},
-		{name: "CRLF", bytes: "\\r\\n"},
+		{name: "LF", bytes: "\n"},
+		{name: "CRLF", bytes: "\r\n"},
 	} {
 		t.Run(separator.name, func(t *testing.T) {
-			input := []byte("ID" + separator.bytes + "xy\\nEI")
+			input := []byte("ID" + separator.bytes + "xy\nEI")
 			lexer := NewLexer(input, LexerOptions{})
 			token, ok, err := lexer.NextInlineImageID(false)
 			if err != nil || !ok {
