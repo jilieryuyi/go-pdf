@@ -297,7 +297,7 @@ func TestBuildPageCombinedDisplayListIncludesNestedFormTextInPaintOrder(t *testi
 	fontObject := []byte("7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /FormSans /FirstChar 65 /LastChar 65 /Widths [625] >>\nendobj\n")
 	data := formXObjectPDFForTestWithChildObjects(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 30 30] /Resources << /XObject << /Child 6 0 R >> >>",
-		[]byte("/Child Do"), child.Bytes(), fontObject)
+		[]byte("0 0 m 10 0 l 10 10 l h W n /Child Do"), child.Bytes(), fontObject)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -314,8 +314,8 @@ func TestBuildPageCombinedDisplayListIncludesNestedFormTextInPaintOrder(t *testi
 	if len(command.PaintOrder) != 3 {
 		t.Fatalf("nested Form paint-order key = %v, want page/child/glyph offsets", command.PaintOrder)
 	}
-	if !command.PreserveActiveClips || len(command.Glyph.ActiveClips) != 2 {
-		t.Fatalf("nested Form must retain parent and child BBox clips: %+v", command.Glyph.ActiveClips)
+	if !command.PreserveActiveClips || len(command.Glyph.ActiveClips) != 3 {
+		t.Fatalf("nested Form must retain parent BBox, inherited path, and child BBox clips: %+v", command.Glyph.ActiveClips)
 	}
 }
 
