@@ -45306,4 +45306,4 @@ and accepted values on LZW streams.
 - Acquire two leases sharing one decoded object-stream call.
 - Invoke the first lease's release closure twice and verify the reference count decreases exactly once, the shared call and payload remain available to the second lease, and the decoded-byte reservation remains charged.
 - Release the second lease and verify the call is evicted and decoded budget accounting returns to zero.
-- Status: regression committed; focused and Race validation pending.
+- Status: committed and included in the user-provided `debug.log` full `go test ./... -count=1 -timeout=300s` run after pulling through `ff08028c`; ordinary test passed. Dedicated focused and Race runs remain pending.
