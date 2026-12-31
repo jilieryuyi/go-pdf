@@ -58,3 +58,26 @@ func TestTracePageImageXObjectInvocationsDetachesResourceName(t *testing.T) {
 		t.Fatalf("invocation after mutating source bytes = %+v, want detached image name and original placement", got)
 	}
 }
+
+
+func TestTracePageImageXObjectInvocationsEnforcesRecordBudget(t *testing.T) {
+	operations := make([]ContentOperation, pageImageInvocationRecordBudget+1)
+	for i := range operations {
+		operations[i] = ContentOperation{
+			Name: "Do",
+			Offset: i,
+			Operands: []ContentValue{{Kind: ContentName, Bytes: []byte("Im")}},
+		}
+	}
+	exact, err := tracePageImageXObjectInvocationsContext(context.Background(), operations[:pageImageInvocationRecordBudget], ContentParseOptions{})
+	if err != nil || len(exact) != pageImageInvocationRecordBudget || cap(exact) != pageImageInvocationRecordBudget {
+		t.Fatalf("exact invocation budget = len %d cap %d err %v, want len/cap %d", len(exact), cap(exact), err, pageImageInvocationRecordBudget)
+	}
+	over, err := tracePageImageXObjectInvocationsContext(context.Background(), operations, ContentParseOptions{})
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-over invocation budget error = %v, want ErrResourceLimit", err)
+	}
+	if over != nil {
+		t.Fatalf("one-over invocation budget returned partial records: len %d", len(over))
+	}
+}
