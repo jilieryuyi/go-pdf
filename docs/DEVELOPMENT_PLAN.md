@@ -1,3 +1,9 @@
+### 1016. Keep inline-image ID test declaration fix scoped correctly
+
+- Review of the #1015 patch showed the repeated retry statement text also occurs in an earlier table-driven test. The initial replacement changed that unrelated declaration instead of the #1014 regression's retry statement.
+- Restore the earlier test's short declaration and change only the retry statement inside `TestLexerNextInlineImageIDContextCancelsBeforeReturningToken` to assignment. This keeps both test scopes valid and avoids collateral edits.
+- Validation: source readback confirms the correction is applied within the intended test and the unrelated table-driven test is restored. Runtime validation remains pending; run the focused regression and syntax package tests after syncing.
+
 ### 1015. Fix inline-image ID cancellation regression test compilation
 
 - The supplied root `debug.log` shows that the #1014 test edit introduced a Go short-declaration error: the retry reused `token`, `ok`, and `err` already declared earlier in the same test scope.
