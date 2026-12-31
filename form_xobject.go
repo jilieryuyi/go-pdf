@@ -20,6 +20,7 @@ type FormXObject struct {
 	Operations []ContentOperation
 	ResourceNames PageResourceNames
 	DecodedBytes int
+	objectCount int
 
 	// resources is the resolved resource scope used by this Form. It remains
 	// private so callers cannot mutate the document's parsed resource graph.
@@ -238,10 +239,75 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		}
 		out.Operations = append(out.Operations, converted)
 	}
+	objectCount, ok := countFormXObjectContentObjects(out.Operations)
+	if !ok {
+		return nil, wrapError(ErrResourceLimit, "form-content", op, fmt.Errorf("Form content object count overflows int"))
+	}
+	out.objectCount = objectCount
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	return out, nil
+}
+
+
+func countContentValueObjects(value ContentValue) (int, bool) {
+	count := 1
+	add := func(additional int) bool {
+		maxInt := int(^uint(0) >> 1)
+		if additional < 0 || count > maxInt-additional {
+			return false
+		}
+		count += additional
+		return true
+	}
+	for _, item := range value.Array {
+		childCount, ok := countContentValueObjects(item)
+		if !ok || !add(childCount) {
+			return 0, false
+		}
+	}
+	for _, item := range value.Dictionary {
+		if !add(1) { // Dictionary key.
+			return 0, false
+		}
+		childCount, ok := countContentValueObjects(item)
+		if !ok || !add(childCount) {
+			return 0, false
+		}
+	}
+	return count, true
+}
+
+func countFormXObjectContentObjects(operations []ContentOperation) (int, bool) {
+	count := len(operations)
+	add := func(additional int) bool {
+		maxInt := int(^uint(0) >> 1)
+		if additional < 0 || count > maxInt-additional {
+			return false
+		}
+		count += additional
+		return true
+	}
+	for _, operation := range operations {
+		for key, value := range operation.InlineImageDictionary {
+			if !add(1) { // Inline-image dictionary key.
+				return 0, false
+			}
+			valueCount, ok := countContentValueObjects(value)
+			if !ok || !add(valueCount) {
+				return 0, false
+			}
+			_ = key
+		}
+		for _, value := range operation.Operands {
+			valueCount, ok := countContentValueObjects(value)
+			if !ok || !add(valueCount) {
+				return 0, false
+			}
+		}
+	}
+	return count, true
 }
 
 // parseFormChildXObjectLocked parses a child Form using the parent's resource
