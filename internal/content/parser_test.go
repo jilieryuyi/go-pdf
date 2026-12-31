@@ -129,7 +129,7 @@ func TestParseInlineImageRejectsMissingSeparatorAndTerminator(t *testing.T) {
 }
 
 func TestParseEnforcesOperationAndNestingBudgets(t *testing.T) {
-	if _, err := Parse([]byte("q Q"), Options{MaxOperations: 1}); err == nil { t.Fatal("expected operation budget error") }
+	if _, err := Parse([]byte("q Q"), Options{MaxOperations: 1}); !errors.Is(err, ErrOperationLimit) { t.Fatalf("operation budget error = %v, want ErrOperationLimit", err) }
 	if _, err := Parse([]byte("BI /W 0 ID\nEI Q"), Options{MaxOperations: 1}); err == nil {
 		t.Fatal("expected inline image and following operator to share operation budget")
 	}
