@@ -4130,7 +4130,7 @@ func TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock(t *testi
 	data := []byte("1 0 obj null endobj")
 	reservationEntered := make(chan struct{})
 	allowReservation := make(chan struct{})
-	reservationReturned := make(chan struct{})
+	reservationReleased := make(chan struct{})
 	var allowOnce sync.Once
 	allow := func() { allowOnce.Do(func() { close(allowReservation) }) }
 	t.Cleanup(allow)
@@ -4143,7 +4143,7 @@ func TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock(t *testi
 		ReserveCachedBytes: func(int64) (func(), error) {
 			close(reservationEntered)
 			<-allowReservation
-			close(reservationReturned)
+			close(reservationReleased)
 			return func() {
 				callbackMu.Lock()
 				releaseCalls++
@@ -4184,16 +4184,16 @@ func TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock(t *testi
 		t.Fatal("second Resolve did not join the in-flight lookup")
 	}
 
-	// Hold the publication mutex across the external callback's return. This
-	// places cancellation strictly after reservation has completed but before
-	// the producer can perform its final under-lock publication check.
+	// Hold the publication mutex while releasing the external callback. This
+	// places cancellation after the reservation gate opens but before the
+	// producer can perform its final under-lock publication check.
 	resolver.mu.Lock()
 	allow()
 	select {
-	case <-reservationReturned:
+	case <-reservationReleased:
 	case <-time.After(time.Second):
 		resolver.mu.Unlock()
-		t.Fatal("cache reservation callback did not return")
+		t.Fatal("cache reservation callback did not reach its release point")
 	}
 	cancel()
 	resolver.mu.Unlock()
