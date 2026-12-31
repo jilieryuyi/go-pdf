@@ -105,10 +105,10 @@ func finiteRect(rect geometry.Rect) bool {
 		rect.Min.X <= rect.Max.X && rect.Min.Y <= rect.Max.Y
 }
 
-// initialDisplayCommandCapacity bounds speculative command storage when an
-// input collection can contain entries that do not emit retained commands.
-// Lists still grow normally when their actual output exceeds this hint.
-func initialDisplayCommandCapacity(inputCount int) int {
+// initialDisplayStorageCapacity bounds speculative slice storage when an input
+// collection can contain entries that do not produce retained output. Slices
+// still grow normally when their actual output exceeds this initial hint.
+func initialDisplayStorageCapacity(inputCount int) int {
 	if inputCount <= 0 {
 		return 0
 	}
@@ -154,7 +154,7 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 	// Avoid eagerly duplicating an attacker-controlled path count in the
 	// command backing array. Normal append growth still accommodates larger
 	// legitimate display lists as commands are actually emitted.
-	list := &display.List{Commands: make([]display.Command, 0, initialDisplayCommandCapacity(len(paths)))}
+	list := &display.List{Commands: make([]display.Command, 0, initialDisplayStorageCapacity(len(paths)))}
 	segmentLimit := maxSegmentsPerPath
 	if segmentLimit == 0 {
 		segmentLimit = 1 << 16
