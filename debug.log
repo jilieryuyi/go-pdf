@@ -6,18 +6,18 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ed1ad19e..bd85a238  main       -> origin/main
-Updating ed1ad19e..bd85a238
+   bf6a27a0..59bb00c3  main       -> origin/main
+Updating bf6a27a0..59bb00c3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- image_display.go         | 16 ++++++++++++++--
- image_display_test.go    | 23 +++++++++++++++++++++++
- 3 files changed, 45 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md   |  6 ++++++
+ form_image_display.go      | 12 +++++++++++-
+ form_image_display_test.go | 21 +++++++++++++++++++++
+ 3 files changed, 38 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	9.633s
+ok  	github.com/jilieryuyi/go-pdf	11.147s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -28,6 +28,6 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestNewPageImageRGBAContextRechecksCancellationAfterOwnershipTransfer|TestNewPageImageRGBAContextRejectsPreCanceledContextBeforeOwnershipTransfer|TestBuildPageImageDisplayListContextHonorsPreCanceledContextBeforeTracing|TestBuildPageImageDisplayListContextRechecksCancellationAfterTracing' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.152s
+ok  	github.com/jilieryuyi/go-pdf	0.095s
 
 ===== exit 0 =====
