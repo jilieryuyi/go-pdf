@@ -6,14 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   157e9043..e9db10f0  main       -> origin/main
-Updating 157e9043..e9db10f0
+   6f4857c2..93e0c1a0  main       -> origin/main
+Updating 6f4857c2..93e0c1a0
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       | 6 ++++++
- form_image_display_test.go     | 2 +-
- form_recursive_display_test.go | 8 ++++----
- image_display_test.go          | 8 ++++----
- 4 files changed, 15 insertions(+), 9 deletions(-)
+ docs/DEVELOPMENT_PLAN.md       | 7 +++++++
+ form_recursive_display_test.go | 4 ++--
+ 2 files changed, 9 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,16 +20,28 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestBuildPageFormPathDisplayListRechecksCancellationAfterTracing (0.00s)
-    form_recursive_display_test.go:1726: context Err calls = 3, want preflight and post-trace checks
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	14.701s
+ok  	github.com/jilieryuyi/go-pdf	14.845s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-FAIL
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormPathDisplayListRechecksCancellationAfterTracing$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.153s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	8.002s
+ok  	github.com/jilieryuyi/go-pdf/display	0.095s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.063s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.239s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.086s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.076s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.024s
+
+===== exit 0 =====
