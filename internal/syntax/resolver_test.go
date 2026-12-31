@@ -13518,7 +13518,6 @@ func TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerRelease
 	}
 	var unblockOnce sync.Once
 	unblock := func() { unblockOnce.Do(func() { close(builderContext.release) }) }
-	defer unblock()
 
 	type builderResult struct {
 		header *objectStreamHeader
@@ -13528,6 +13527,13 @@ func TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerRelease
 	go func() {
 		header, buildErr := resolver.acquireObjectStreamHeader(builderContext, call, stream, secondDecoded, resolver.objectStreamOptions())
 		builderDone <- builderResult{header: header, err: buildErr}
+	}()
+	builderFinished := false
+	defer func() {
+		unblock()
+		if !builderFinished {
+			<-builderDone
+		}
 	}()
 	select {
 	case <-builderContext.entered:
@@ -13560,6 +13566,7 @@ func TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerRelease
 
 	unblock()
 	result := <-builderDone
+	builderFinished = true
 	if result.err != nil {
 		t.Fatalf("header builder after other consumer release: %v", result.err)
 	}
