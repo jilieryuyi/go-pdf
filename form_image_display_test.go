@@ -14,17 +14,17 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/font"
 )
 
-type cancelOnSecondFormImageErrContext struct { context.Context; calls int }
-func (c *cancelOnSecondFormImageErrContext) Err() error { c.calls++; if c.calls >= 2 { return context.Canceled }; return nil }
+type cancelOnThirdFormImageErrContext struct { context.Context; calls int }
+func (c *cancelOnThirdFormImageErrContext) Err() error { c.calls++; if c.calls >= 3 { return context.Canceled }; return nil }
 
 func TestFormImageDisplayCommandContextReleasesCanceledOwnershipTransfer(t *testing.T) {
 	decoded := &DecodedImage{Width: 1, Height: 1, Pixels: []byte{10, 20, 30, 255}}
-	ctx := &cancelOnSecondFormImageErrContext{Context: context.Background()}
+	ctx := &cancelOnThirdFormImageErrContext{Context: context.Background()}
 	command, drawable, err := formImageDisplayCommandContext(ctx, decoded, geometry.Identity(), nil, 0, nil)
 	if !errors.Is(err, context.Canceled) { t.Fatalf("command error = %v, want context.Canceled", err) }
 	if drawable || command.Image != nil { t.Fatal("canceled Form image conversion returned a retained command") }
 	if decoded.Pixels != nil { t.Fatal("decoded image retained pixel alias after ownership transfer") }
-	if ctx.calls != 2 { t.Fatalf("context Err calls = %d, want 2", ctx.calls) }
+	if ctx.calls != 3 { t.Fatalf("context Err calls = %d, want 3", ctx.calls) }
 }
 
 func TestFormImageDisplayCommandContextRejectsPreCanceledContext(t *testing.T) {
