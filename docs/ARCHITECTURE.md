@@ -1,3 +1,11 @@
+### Inline-image token range validation
+
+The Lexer validates caller-supplied inline-image ID tokens using ordered range
+checks and subtraction before slicing source bytes. The complete token range
+must match the current lexer position and the original source bytes; reversed,
+out-of-range, stale, or mismatched tokens are rejected without consuming image
+data. This avoids signed integer overflow in offset-plus-length validation.
+
 ### Inline-image ID token budget
 
 The inline-image dictionary fast path recognizes the `ID` operator directly from the source, but it must enforce the same `MaxTokenBytes` limit as ordinary lexical tokens before returning the token. Specialized scanning paths do not bypass lexical resource ceilings.
