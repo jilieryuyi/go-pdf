@@ -119,6 +119,51 @@ func TestTracePathOperationsChargesActiveClipSnapshotsToSharedLedger(t *testing.
 	}
 }
 
+func TestTracePathOperationsChargesClipDescriptorsToSharedLedger(t *testing.T) {
+	operations := []ContentOperation{
+		pathOp("re", pathNum(0), pathNum(0), pathNum(10), pathNum(10)),
+		pathOp("W"),
+		pathOp("n"),
+		pathOp("re", pathNum(1), pathNum(1), pathNum(2), pathNum(2)),
+		pathOp("f"),
+	}
+	ledger := &pathClipGeometryLedger{}
+	paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := pathPaintGeometryDescriptorCount(paints)
+	if want != 2 {
+		t.Fatalf("retained paint descriptors = %d, want 2", want)
+	}
+	if ledger.usedDescriptors != want {
+		t.Fatalf("shared descriptor charge = %d, want returned PathPaint descriptors %d", ledger.usedDescriptors, want)
+	}
+	ledger.releaseResources(pathPaintGeometrySegmentCount(paints), want)
+	if ledger.usedDescriptors != 0 {
+		t.Fatalf("descriptor charge after releasing PathPaint records = %d, want 0", ledger.usedDescriptors)
+	}
+}
+
+func TestTracePathOperationsDescriptorReservationRollsBackOnFailure(t *testing.T) {
+	ledger := &pathClipGeometryLedger{}
+	parentDescriptors := pathClipTrackerDescriptorBudget - 1
+	if !ledger.reserveResources(0, parentDescriptors) {
+		t.Fatal("failed to reserve parent descriptors")
+	}
+	initial := []PathClipRegion{{}}
+	if _, err := tracePathOperationsWithStateAndLedger([]ContentOperation{pathOp("q")}, 8, geometry.Identity(), initial, ledger); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("q snapshot over shared descriptor budget error = %v, want ErrResourceLimit", err)
+	}
+	if ledger.usedDescriptors != parentDescriptors {
+		t.Fatalf("failed trace changed parent descriptor charge to %d, want %d", ledger.usedDescriptors, parentDescriptors)
+	}
+	ledger.releaseResources(0, parentDescriptors)
+	if ledger.usedDescriptors != 0 {
+		t.Fatalf("parent descriptor charge after cleanup = %d, want 0", ledger.usedDescriptors)
+	}
+}
+
 func TestTracePathOperationsBoundsEmptyClipDescriptors(t *testing.T) {
 	ops := make([]ContentOperation, 0, 800)
 	for i := 0; i < 400; i++ {

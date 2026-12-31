@@ -124,6 +124,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		if err != nil {
 			return err
 		}
+		defer clipTracker.Close()
 		invocations, err := form.TraceInvocations(caller, contentOpts.MaxGraphicsStateDepth)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr

@@ -98,15 +98,16 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 // success, only returned PathPaint geometry remains charged to the caller.
 func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDepth int, initialCTM geometry.Matrix, initialClips []PathClipRegion, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
 	ledgerCharged, paintCharged := 0, 0
+	ledgerDescriptorCharged, paintDescriptorCharged := 0, 0
 	completed := false
 	defer func() {
 		if ledger == nil {
 			return
 		}
 		if completed {
-			ledger.release(ledgerCharged - paintCharged)
+			ledger.releaseResources(ledgerCharged-paintCharged, ledgerDescriptorCharged-paintDescriptorCharged)
 		} else {
-			ledger.release(ledgerCharged)
+			ledger.releaseResources(ledgerCharged, ledgerDescriptorCharged)
 		}
 	}()
 	reserve := func(segments int) bool {
@@ -118,6 +119,23 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 		}
 		ledgerCharged += segments
 		return true
+	}
+	reserveDescriptors := func(descriptors int) bool {
+		if ledger == nil {
+			return true
+		}
+		if !ledger.reserveResources(0, descriptors) {
+			return false
+		}
+		ledgerDescriptorCharged += descriptors
+		return true
+	}
+	releaseDescriptors := func(descriptors int) {
+		if ledger == nil || descriptors == 0 {
+			return
+		}
+		ledger.releaseResources(0, descriptors)
+		ledgerDescriptorCharged -= descriptors
 	}
 	if !finiteMatrix(initialCTM) {
 		return nil, wrapError(ErrInvalidInput, "path", "TracePagePaths", fmt.Errorf("initial CTM must be finite"))
@@ -145,6 +163,9 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 		return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("initial clip descriptors exceed budget %d", pathClipTrackerDescriptorBudget))
 	}
 	activeClipDescriptors := len(initialClips)
+	if !reserveDescriptors(activeClipDescriptors) {
+		return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive initial clip descriptors exceed shared budget %d", pathClipTrackerDescriptorBudget))
+	}
 	activeClips := cloneClipRegions(initialClips)
 	strokeStyle := StrokeStyle{Width: 1, MiterLimit: 10}
 	// Counts independently owned dash entries in the active state, saved
@@ -184,6 +205,9 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("saved clip descriptors exceed budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
 			}
 			retainedClipDescriptors += activeClipDescriptors
+			if !reserveDescriptors(activeClipDescriptors) {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive saved clip descriptors exceed shared budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
+			}
 			stack=append(stack,savedState{ctm:ctm, clips:clonePathClipRegionDescriptors(activeClips), clipDescriptors:activeClipDescriptors, stroke:cloneStrokeStyle(strokeStyle)})
 		case "Q":
 			if len(nums)!=0 { return nil,pathError(op,"Q must not have operands") }
@@ -191,6 +215,7 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			saved:=stack[len(stack)-1]
 			ctm=saved.ctm
 			retainedClipDescriptors -= activeClipDescriptors
+			releaseDescriptors(activeClipDescriptors)
 			activeClips=saved.clips
 			activeClipDescriptors=saved.clipDescriptors
 			// Transfer the saved dash slice into the active state instead of
@@ -321,6 +346,10 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained paint clip descriptors exceed budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
 				}
 				retainedClipDescriptors += len(clipsForPaint)
+				if !reserveDescriptors(len(clipsForPaint)) {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive retained paint clip descriptors exceed shared budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
+				}
+				paintDescriptorCharged += len(clipsForPaint)
 				if !reserve(clipSegments + len(segments)) {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive retained paint geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
 				}
@@ -354,11 +383,15 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 				if newDescriptorCount > pathClipTrackerDescriptorBudget-retainedClipDescriptors {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("active clip descriptors exceed budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
 				}
+				if !reserveDescriptors(newDescriptorCount) {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive active clip descriptors exceed shared budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
+				}
 				nextClips := make([]PathClipRegion, newDescriptorCount)
 				copy(nextClips, activeClips)
 				nextClips[len(activeClips)] = PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd}
 				retainedClipDescriptors += newDescriptorCount
 				retainedClipDescriptors -= activeClipDescriptors
+				releaseDescriptors(activeClipDescriptors)
 				activeClipDescriptors = newDescriptorCount
 				activeClips = nextClips
 			}
@@ -373,6 +406,16 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 	if len(segments)!=0||pendingClip{return nil,wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("content ends with an unpainted path"))}
 	completed = true
 	return paints,nil
+}
+
+// pathPaintGeometryDescriptorCount counts independently owned clip descriptors
+// retained by returned PathPaint records, saturating on integer overflow.
+func pathPaintGeometryDescriptorCount(paints []PathPaint) int {
+	count := 0
+	for i := range paints {
+		count = saturatingSegmentCountAdd(count, len(paints[i].ActiveClips))
+	}
+	return count
 }
 
 // pathPaintGeometrySegmentCount counts geometry independently owned by the

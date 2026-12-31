@@ -46027,3 +46027,12 @@ and accepted values on LZW streams.
 - Keep caller snapshots charged across Close and release both dimensions exactly once through ReleaseSnapshot.
 - Add regressions for atomic reservation, empty q-snapshot budget rejection, and caller snapshot descriptor lifetime after Close.
 - Status: implementation and regression committed; focused runtime, Race, formatting, and integration validation are pending.
+
+### 893. Charge Path interpreter clip descriptors to the recursive ledger
+
+- Reserve initial, q-saved, Paint-owned, and replacement active clip descriptor arrays against the same traversal-wide ledger used by recursive Form trackers.
+- Release discarded active descriptors on Q and clip-state replacement; retain Paint snapshot charges until the recursive display builder releases the corresponding PathPaint records.
+- Add a descriptor-count helper for returned PathPaint ownership and release both descriptor and Segment charges at Form/page traversal teardown.
+- Explicitly close the image display walk's per-Form clip tracker on every exit path.
+- Add shared-ledger regressions for PathPaint descriptor retention and q-snapshot failure rollback.
+- Status: implementation and regression committed; focused runtime, Race, formatting, and full integration validation pending.
