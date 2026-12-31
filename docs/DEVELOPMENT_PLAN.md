@@ -1,3 +1,12 @@
+### 889. Enforce exact content-container nesting depth across ordinary and inline-image dictionaries
+
+- Audit of the newly clamped parser limits found an off-by-one: the root container started at depth zero and the parser rejected only depth greater than MaxDepth, allowing one additional nested container at the configured and absolute ceiling.
+- Make the limit count actual container nesting: scalar children at the boundary remain valid, while an additional array or dictionary is rejected before descending.
+- Treat an inline-image dictionary as a root container and begin parsing its values at depth one, matching ordinary dictionaries.
+- Add exact-boundary tests for arrays, ordinary dictionaries, inline-image dictionaries, and scalar values.
+- Validation: source review identified the existing absolute-depth regression as inconsistent with the old comparison; this change is committed from the remote source snapshot. No local Bash/Go execution is available in this turn, so tests remain pending fresh root debug*.log evidence.
+- Status: implementation and regression tests committed; runtime validation pending.
+
 ### 888. Preserve page-image aggregate pixel accounting after ownership transfer
 
 - The page-image builder cleared `decoded.Pixels` during RGBA ownership transfer, then measured the cleared slice when updating its aggregate pixel budget.

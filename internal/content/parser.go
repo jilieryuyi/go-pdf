@@ -155,7 +155,9 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 		if valueToken.Kind == syntax.TokenEOF || valueToken.Kind == syntax.TokenKeyword && string(valueToken.Raw) == "ID" {
 			return nil, nil, fmt.Errorf("inline image dictionary key %q has no value at byte %d", name, key.Offset)
 		}
-		value, err := p.value(valueToken, 0)
+		// The inline-image dictionary is itself the root container, so its
+		// values begin one level below it, just like ordinary dictionaries.
+		value, err := p.value(valueToken, 1)
 		if err != nil { return nil, nil, fmt.Errorf("inline image dictionary key %q: %w", name, err) }
 		dictionary[name] = value
 	}
@@ -188,7 +190,9 @@ func inlineImageAllowsMissingIDSeparator(dictionary syntax.Dictionary) bool {
 
 func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 	if err := p.addObject(token.Offset); err != nil { return nil, err }
-	if depth > p.opts.MaxDepth { return nil, fmt.Errorf("content object nesting exceeds limit %d at byte %d", p.opts.MaxDepth, token.Offset) }
+	if depth > p.opts.MaxDepth || depth == p.opts.MaxDepth && (token.Kind == syntax.TokenArrayStart || token.Kind == syntax.TokenDictStart) {
+		return nil, fmt.Errorf("content object nesting exceeds limit %d at byte %d", p.opts.MaxDepth, token.Offset)
+	}
 	switch token.Kind {
 	case syntax.TokenNumber:
 		return syntax.Number(token.Number), nil

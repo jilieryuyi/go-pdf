@@ -360,3 +360,29 @@ func TestParseClampsCallerConfiguredContentNestingDepth(t *testing.T) {
 		t.Fatalf("error = %v, want absolute content nesting limit", err)
 	}
 }
+
+
+func TestParseEnforcesExactContainerNestingDepth(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		maxDepth int
+		wantErr bool
+	}{
+		{name: "one array at exact depth", input: "[1] Tj", maxDepth: 1},
+		{name: "two arrays exceed depth", input: "[[1]] Tj", maxDepth: 1, wantErr: true},
+		{name: "dictionary nested array exceeds depth", input: "<< /A [1] >> DP", maxDepth: 1, wantErr: true},
+		{name: "inline image dictionary nested array exceeds depth", input: "BI /A [1] ID\\nEI", maxDepth: 1, wantErr: true},
+		{name: "inline image dictionary exact scalar depth", input: "BI /A 1 ID\\nEI", maxDepth: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Parse([]byte(tc.input), Options{MaxDepth: tc.maxDepth})
+			if tc.wantErr && err == nil {
+				t.Fatalf("Parse(%q) succeeded beyond MaxDepth=%d", tc.input, tc.maxDepth)
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("Parse(%q) rejected exact MaxDepth=%d boundary: %v", tc.input, tc.maxDepth, err)
+			}
+		})
+	}
+}
