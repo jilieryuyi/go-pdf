@@ -231,6 +231,9 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 		case "q":
 			if len(nums)!=0 { return nil,pathError(op,"q must not have operands") }
 			if len(stack)>=maxDepth{return nil,pathError(op,fmt.Sprintf("graphics-state stack exceeds limit %d",maxDepth))}
+			if len(stack) >= pathClipTrackerStateStackBudget {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("graphics-state stack exceeds resource budget %d at byte %d", pathClipTrackerStateStackBudget, op.Offset))
+			}
 			if len(strokeStyle.Dash) > pathClipTrackerDashEntryBudget-retainedDashEntries {
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("saved dash state exceeds entry budget %d", pathClipTrackerDashEntryBudget))
 			}

@@ -3407,3 +3407,11 @@ The one-shot pathClipStateAtOffset helper closes its private incremental tracker
 after producing a snapshot. SnapshotAt returns an independent clone, so closing
 the tracker releases its active and saved state without invalidating the
 caller-owned result. The cleanup also runs when snapshot replay fails.
+
+
+### Graphics-state stack resource ceiling
+
+The path interpreter and incremental clipping-state tracker share an independent
+65,536-frame ceiling for q/Q saved states. This bound applies even when saved
+states contain no clip geometry or Dash Pattern entries, so caller-configured
+graphics-state depth cannot bypass the engine's memory budget with empty frames.

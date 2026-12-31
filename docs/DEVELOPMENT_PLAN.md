@@ -46411,3 +46411,11 @@ and accepted values on LZW streams.
 - Defer Close immediately after successful tracker construction so both successful snapshots and SnapshotAt errors release private tracker-owned state deterministically. The returned snapshot remains caller-owned because SnapshotAt clones it.
 - Add a regression checking that the returned snapshot contains the expected inherited and painted clips and does not alias the caller's initial geometry.
 - Validation: implementation and regression committed to main; fresh focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
+
+
+### 933. Bound graphics-state stack frames independently of saved geometry
+
+- Both the path interpreter and incremental clip-state tracker limited q/Q depth only through the caller-configurable maxDepth. A stream containing many q operators with an empty clipping state consumed almost no geometry, descriptor, or dash budget, so a very large caller-supplied depth could still grow the saved-state slice substantially.
+- Add a shared hard ceiling of 65,536 saved graphics-state frames and enforce it in both q handlers before cloning or appending state. Preserve the caller's lower maxDepth behavior and return ErrResourceLimit when the independent resource ceiling is reached.
+- Add boundary regressions for both the path interpreter and clip-state tracker using empty saved states, proving geometry-free q nesting cannot bypass the memory bound.
+- Validation: implementation and regressions committed to main; fresh focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.

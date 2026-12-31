@@ -117,6 +117,10 @@ const pathClipTrackerDashEntryBudget = 1 << 16
 // including empty regions that carry no Segment geometry.
 const pathClipTrackerDescriptorBudget = 1 << 16
 
+// pathClipTrackerStateStackBudget bounds q/Q frames even when saved states
+// contain no clipping geometry or dash entries.
+const pathClipTrackerStateStackBudget = 1 << 16
+
 // pathClipGeometryLedger applies independent peak-live ceilings for path
 // geometry, clip descriptors, and dash entries across a recursive traversal.
 type pathClipGeometryLedger struct {
@@ -448,6 +452,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 		case "q":
 			if len(tracker.stack) >= tracker.maxDepth {
 				return nil, pathError(operation, fmt.Sprintf("graphics-state stack exceeds limit %d", tracker.maxDepth))
+			}
+			if len(tracker.stack) >= pathClipTrackerStateStackBudget {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("graphics-state stack exceeds resource budget %d at byte %d", pathClipTrackerStateStackBudget, operation.Offset))
 			}
 			activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
 			if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, activeSegments) {

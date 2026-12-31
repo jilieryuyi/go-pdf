@@ -1852,3 +1852,23 @@ func TestPathClipStateAtOffsetReturnsIndependentSnapshot(t *testing.T) {
 		t.Fatal("one-shot snapshot aliases the caller's initial clip geometry")
 	}
 }
+
+func TestPathClipStateTrackerEnforcesIndependentStateStackBudget(t *testing.T) {
+	operations := make([]ContentOperation, pathClipTrackerStateStackBudget+1)
+	for i := range operations {
+		operations[i] = ContentOperation{Name: "q", Offset: i}
+	}
+	tracker, err := newPathClipStateTracker(operations, nil, pathClipTrackerStateStackBudget+1, nil)
+	if err != nil {
+		t.Fatalf("create tracker: %v", err)
+	}
+	defer tracker.Close()
+
+	_, err = tracker.SnapshotAt(len(operations))
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("empty-state q stack error = %v, want ErrResourceLimit", err)
+	}
+	if got := len(tracker.stack); got != pathClipTrackerStateStackBudget {
+		t.Fatalf("retained q stack depth = %d, want capped at %d", got, pathClipTrackerStateStackBudget)
+	}
+}

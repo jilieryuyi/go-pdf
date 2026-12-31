@@ -642,3 +642,14 @@ func TestPopPathTraceSavedStateClearsBackingArrayReferences(t *testing.T) {
 		t.Fatalf("restored state changed after clearing stack slot: %#v", restored)
 	}
 }
+
+func TestTracePathOperationsEnforcesIndependentStateStackBudget(t *testing.T) {
+	operations := make([]ContentOperation, pathClipTrackerStateStackBudget+1)
+	for i := range operations {
+		operations[i] = ContentOperation{Name: "q", Offset: i}
+	}
+	_, err := tracePathOperationsWithStateAndLedger(operations, pathClipTrackerStateStackBudget+1, geometry.Identity(), nil, nil)
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("empty-state q stack error = %v, want ErrResourceLimit", err)
+	}
+}
