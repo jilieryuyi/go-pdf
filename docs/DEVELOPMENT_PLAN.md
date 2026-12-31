@@ -46076,3 +46076,11 @@ and accepted values on LZW streams.
 - The same log records `gofmt -d form_image_display.go form_image_display_test.go` exiting 1 and provides the exact formatting differences.
 - Apply the reported gofmt transformations to the affected source and test files; no behavior or resource-budget semantics are changed.
 - Status: formatting-only correction committed; rerun gofmt and targeted/full validation in the next test batch.
+
+
+### 899. Verify recursive Form image geometry is released between siblings
+
+- Add a real nested-PDF regression with a 1,000-segment parent and two sequential 20,000-segment child Forms, each ending in a leaf image.
+- The parent remains live while each child is traversed, but the first child's PathPaint and clip-tracker charges must be released before the second child begins.
+- Assert that both sibling images are emitted successfully. This distinguishes peak-live geometry accounting from cumulative decoded-byte and pixel budgets, which intentionally remain traversal-wide.
+- Status: regression committed; focused ordinary/Race and full-suite validation pending the next user-provided root `debug*.log`.

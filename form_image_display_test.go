@@ -596,3 +596,51 @@ func TestBuildPageFormImageDisplayListSharesNestedPathGeometryLedger(t *testing.
 		t.Fatalf("nested Form retained path geometry error = %v, want ErrResourceLimit", err)
 	}
 }
+
+
+// Sequential sibling Form image walks must release each child's retained path
+// geometry before tracing the next sibling, while keeping the parent charged.
+func TestBuildPageFormImageDisplayListReleasesSiblingPathGeometry(t *testing.T) {
+	makeForm := func(objectNumber int, payload []byte, childName string, childRef int) []byte {
+		object := bytes.NewBuffer(nil)
+		fmt.Fprintf(object, "%d 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /XObject << /%s %d 0 R >> >> /Length %d >>\nstream\n",
+			objectNumber, childName, childRef, len(payload))
+		object.Write(payload)
+		object.WriteString("\nendstream\nendobj\n")
+		return object.Bytes()
+	}
+	makeImage := func(objectNumber int) []byte {
+		image := bytes.NewBuffer(nil)
+		pixels := []byte{0x12, 0x80, 0xf0}
+		fmt.Fprintf(image, "%d 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\nstream\n",
+			objectNumber, len(pixels))
+		image.Write(pixels)
+		image.WriteString("\nendstream\nendobj\n")
+		return image.Bytes()
+	}
+
+	parentPayload := formBudgetPathPayload(1000, "/First Do /Second Do")
+	firstPayload := formBudgetPathPayload(20000, "/Leaf Do")
+	secondPayload := formBudgetPathPayload(20000, "/Leaf Do")
+	data := formXObjectPDFForTestWithChildObjects(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /XObject << /First 6 0 R /Second 8 0 R >> >>",
+		parentPayload,
+		makeForm(6, firstPayload, "Leaf", 7),
+		makeImage(7),
+		makeForm(8, secondPayload, "Leaf", 9),
+		makeImage(9),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	list, err := doc.BuildPageFormImageDisplayList(0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
+	if err != nil {
+		t.Fatalf("sequential sibling Form traversal: %v", err)
+	}
+	if list.Len() != 2 {
+		t.Fatalf("image command count = %d, want two sibling images", list.Len())
+	}
+}
