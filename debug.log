@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   87683dd4..9b0211eb  main       -> origin/main
-Updating 87683dd4..9b0211eb
+   4db51159..607333b4  main       -> origin/main
+Updating 4db51159..607333b4
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |   9 +++
- internal/syntax/resolver_test.go | 125 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 134 insertions(+)
+ internal/syntax/resolver_test.go | 152 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 161 insertions(+)
 
 ===== exit 0 =====
 
@@ -21,22 +21,22 @@ Fast-forward
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	7.794s
+ok  	github.com/jilieryuyi/go-pdf	7.924s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
 PASS
-ok  	github.com/jilieryuyi/go-pdf	10.890s
+ok  	github.com/jilieryuyi/go-pdf	9.268s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamConcurrentFollowerAcquisitionsAndReleasesPreserveProducerLease|TestDecodedObjectStreamFinalLeaseReleaseRacesWithSameKeyAcquire)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.961s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.016s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamConcurrentFollowerAcquisitionsAndReleasesPreserveProducerLease|TestDecodedObjectStreamFinalLeaseReleaseRacesWithSameKeyAcquire)$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.410s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease$' -race -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.502s
 
 ===== exit 0 =====
