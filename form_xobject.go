@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 
@@ -202,6 +203,9 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		MaxObjects: opts.MaxObjects,
 	})
 	if err != nil {
+		if errors.Is(err, content.ErrOperationLimit) {
+			return nil, wrapError(ErrResourceLimit, "form-content", op, err)
+		}
 		return nil, wrapError(ErrMalformedPDF, "form-content", op, err)
 	}
 	out := &FormXObject{
