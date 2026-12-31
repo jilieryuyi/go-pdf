@@ -2327,7 +2327,7 @@ func TestObjectStreamHeaderContextCancelsDuringLongComment(t *testing.T) {
 		"First": Number(len(header)),
 	}}
 	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
-	if index, err := parseObjectStreamHeaderContext(ctx, stream, decoded, ObjectStreamOptions{}); err != context.Canceled {
+	if index, err := parseObjectStreamHeaderContext(ctx, stream, decoded, ObjectStreamOptions{}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("parseObjectStreamHeaderContext() = (%#v, %v), want context.Canceled", index, err)
 	}
 }
