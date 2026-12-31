@@ -6,29 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   190d8b07..70ea2be1  main       -> origin/main
-Updating 190d8b07..70ea2be1
+   571913cb..dd0f0217  main       -> origin/main
+Updating 571913cb..dd0f0217
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      | 10 +++++++++-
- internal/syntax/lexer.go      |  5 ++++-
- internal/syntax/lexer_test.go | 19 +++++++++++++++++++
- 3 files changed, 32 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md      | 9 ++++++++-
+ internal/syntax/lexer.go      | 1 +
+ internal/syntax/lexer_test.go | 3 +++
+ 3 files changed, 12 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.172s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.229s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	17.491s
-ok  	github.com/jilieryuyi/go-pdf/display	0.077s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	6.599s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	9.132s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	9.159s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.747s
+ok  	github.com/jilieryuyi/go-pdf	16.719s
+ok  	github.com/jilieryuyi/go-pdf/display	0.073s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	6.285s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	8.613s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	8.605s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.517s
 
 ===== exit 0 =====
 
@@ -36,7 +36,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.747s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestLexerReadInlineImageDataAfterID(RestoresOffsetWhenAbsorbedPayloadIsInvalid|ContextCancelsWhenIDTokenContainsPayloadAndCanBeRetried)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.076s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerNextInlineImageIDRespectsTokenByteLimit$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.062s
 
 ===== exit 0 =====
