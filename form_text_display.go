@@ -19,6 +19,10 @@ func (d *Document) buildPageFormTextDisplayList(pageIndex int, opts PageTextOpti
 }
 
 func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix, maxDepth, maxObjects int) (*display.List, error) {
+	return d.buildPageFormTextDisplayListContextWithDashLedger(ctx, pageIndex, opts, expansion, maxSegments, pageTransform, maxDepth, maxObjects, nil)
+}
+
+func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context.Context, pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix, maxDepth, maxObjects int, ledger *pathClipGeometryLedger) (*display.List, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormTextDisplayList", fmt.Errorf("nil context"))
 	}
@@ -117,7 +121,7 @@ func (d *Document) buildPageFormTextDisplayListContext(ctx context.Context, page
 		// lock around that call to avoid recursive RWMutex read-lock deadlocks
 		// when a writer is waiting.
 		d.mu.RUnlock()
-		local, err := d.BuildFormTextDisplayList(form, caller, opts, expansion, remainingBuildSegments)
+		local, err := d.buildFormTextDisplayListWithDashLedger(form, caller, opts, expansion, remainingBuildSegments, ledger)
 		d.mu.RLock()
 		if d.closed {
 			return &Error{Code: ErrClosed, Stage: "display", Op: "BuildPageFormTextDisplayList", Offset: -1, Object: -1, Page: pageIndex}
