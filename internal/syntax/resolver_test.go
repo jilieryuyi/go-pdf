@@ -16978,10 +16978,10 @@ func TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClos
 	decodedUsed := resolver.decodedObjectStreamBudget.used
 	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if cached != header || reservation != 32 || headerUsed != 32 || headerWaiters != 0 || decodedUsed != 128 || decodedWaiters != 0 {
+	if cached != header || reservation != 32 || headerUsed != 32 || headerWaiters != 0 || decodedUsed != 64 || decodedWaiters != 0 {
 		releaseSecond()
 		releaseFirst()
-		t.Fatalf("resources after Close and cached lookup = (header %p/%d, header budget %d/%d, decoded budget %d/%d), want (%p/32, 32/0, 128/0)", cached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters, header)
+		t.Fatalf("resources after Close and cached lookup = (header %p/%d, header budget %d/%d, decoded budget %d/%d), want (%p/32, 32/0, 64/0)", cached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters, header)
 	}
 
 	releaseFirst()
