@@ -475,9 +475,23 @@ func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operation
 				scale:=matrixMaxScale(ctm)
 				paintStrokeStyle.Width*=scale
 				paintStrokeStyle.DashPhase*=scale
-				for i:=range paintStrokeStyle.Dash{paintStrokeStyle.Dash[i]*=scale}
-				if !finite(paintStrokeStyle.Width)||!finite(paintStrokeStyle.DashPhase){return nil,pathError(op,"transformed stroke state is not finite")}
-				for _,value:=range paintStrokeStyle.Dash{if !finite(value){return nil,pathError(op,"transformed dash value is not finite")}}
+				for i := range paintStrokeStyle.Dash {
+					if err := ctx.Err(); err != nil {
+						return nil, err
+					}
+					paintStrokeStyle.Dash[i] *= scale
+				}
+				if !finite(paintStrokeStyle.Width) || !finite(paintStrokeStyle.DashPhase) {
+					return nil, pathError(op, "transformed stroke state is not finite")
+				}
+				for _, value := range paintStrokeStyle.Dash {
+					if err := ctx.Err(); err != nil {
+						return nil, err
+					}
+					if !finite(value) {
+						return nil, pathError(op, "transformed dash value is not finite")
+					}
+				}
 				paints=append(paints,PathPaint{
 					Segments:append([]PathSegment(nil),segments...),Stroke:stroke,Fill:fill,
 					EvenOdd:evenOdd,Clip:pendingClip,ClipEvenOdd:pendingEvenOdd,
