@@ -58,6 +58,22 @@ func reserveFormXObjectTreeOperationRecords(used, additional, limit int) (int, b
 	return used + additional, true
 }
 
+func appendFormXObjectTreeInvocation(out []FormXObjectTreeInvocation, invocation FormXObjectTreeInvocation, maxObjects int) []FormXObjectTreeInvocation {
+	if len(out) == cap(out) {
+		nextCapacity := cap(out) * 2
+		if nextCapacity == 0 {
+			nextCapacity = 1
+		}
+		if nextCapacity > maxObjects {
+			nextCapacity = maxObjects
+		}
+		grown := make([]FormXObjectTreeInvocation, len(out), nextCapacity)
+		copy(grown, out)
+		out = grown
+	}
+	return append(out, invocation)
+}
+
 // TracePageXObjectTree recursively traces page XObjects through Form-local
 // resource scopes. Form BBox clipping is retained on child invocation records;
 // this method traces placement and resources but does not paint commands.
@@ -139,11 +155,11 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		if !ok {
 			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree retained clip descriptors exceed limit %d", formXObjectTreeClipDescriptorBudget))
 		}
-		out = append(out, FormXObjectTreeInvocation{
+		out = appendFormXObjectTreeInvocation(out, FormXObjectTreeInvocation{
 			ResourceName: name, Subtype: string(subtype), Offset: offset, Depth: depth,
 			CTM: ctm, ClipBBox: clipBBox, ClipTransform: clipTransform,
 			Clips: append([]FormXObjectClip(nil), clips...),
-		})
+		}, maxObjects)
 		if string(subtype) != "Form" {
 			return nil
 		}
