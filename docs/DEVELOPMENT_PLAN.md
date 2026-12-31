@@ -45792,4 +45792,4 @@ and accepted values on LZW streams.
 - Exercise the successful reservation-callback return path after multiple concurrent Close calls have already closed the resolver.
 - Verify the late lease is released exactly once even if its release callback panics, the producer retains that release panic, and the already-published in-flight waiter still receives the successful parsed object.
 - Confirm the cache and in-flight state remain empty and repeated Close does not retry the detached lease.
-- Added `TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic`; focused ordinary and Race validation pending.
+- Added `TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic`. The root `debug.log` recorded `go test ./... -timeout=300s` exiting 0 with `internal/syntax` executed uncached (15.455s), so ordinary validation passed. The initial explicit `gofmt -d internal/syntax/resolver_test.go` failed on one extra blank line, which was removed in the follow-up test-file commit; a clean explicit gofmt check and focused Race validation remain pending.
