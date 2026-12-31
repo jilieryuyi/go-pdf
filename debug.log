@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a49dcb46..c9524c9d  main       -> origin/main
-Updating a49dcb46..c9524c9d
+   01e2b299..903c1787  main       -> origin/main
+Updating 01e2b299..903c1787
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  10 +++-
- internal/syntax/resolver_test.go | 108 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 117 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 ++++++-
+ internal/syntax/resolver_test.go | 57 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 66 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -23,12 +23,20 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetFullQueueCanceledGrantedHeadHandsOffToFollower$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.782s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO$' -count=1 -timeout=120s =====
+--- FAIL: TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO (0.01s)
+    resolver_test.go:11481: state after canceled waiter 0: used=2 queued=1 queueNil=false, want 2/2/false
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.130s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetFullQueueCanceledGrantedHeadHandsOffToFollower$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.955s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO$' -race -count=1 -timeout=120s =====
+--- FAIL: TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO (0.00s)
+    resolver_test.go:11481: state after canceled waiter 0: used=0 queued=0 queueNil=true, want 2/2/false
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.391s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
