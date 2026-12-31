@@ -366,7 +366,7 @@ func TestLexerNextInlineImageIDRespectsTokenByteLimit(t *testing.T) {
 			// The parser calls this fast path after consuming BI and all dictionary
 			// entries, so the lexer is positioned directly at the ID operator.
 			lexer := NewLexer([]byte("ID\nEI"), LexerOptions{MaxTokenBytes: tc.maxTokenBytes})
-			token, ok, err := lexer.NextInlineImageID(false)
+			token, ok, err = lexer.NextInlineImageID(false)
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("NextInlineImageID() = (%#v, %v, %v), want token-byte limit error", token, ok, err)
