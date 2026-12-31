@@ -45323,3 +45323,12 @@ and accepted values on LZW streams.
 - Verify the shared call is evicted, its payload is cleared, the reference count reaches zero, and decoded-byte budget/waiter accounting returns to zero.
 - Verify the parent decoded-byte reservation release callback runs exactly once and the final-release notification is closed.
 - Status: regression committed; focused and Race validation pending.
+
+### 810. Preserve same-key replacement after an old lease release callback panics
+
+- Block the first decoded-stream lease's external release callback after its old call has been removed and local budget returned.
+- Publish a new decoded call for the same key while the old callback remains blocked.
+- Make the old callback panic and verify the panic is observable by its releasing caller without damaging the replacement call, payload, reference count, or reservation.
+- Release the replacement lease and assert both external release callbacks ran once, the decoded-call map is empty, and local budget accounting returns to zero.
+- Status: regression committed; focused and Race validation pending.
+
