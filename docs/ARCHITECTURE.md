@@ -3399,3 +3399,11 @@ back into the active state and clears the corresponding stack backing-array slot
 before shortening the stack. This prevents stale saved Dash Pattern and clip
 descriptor references from remaining live after their budget charges are released;
 the transferred active state retains the original buffers unchanged.
+
+
+### One-shot path clip snapshot ownership
+
+The one-shot pathClipStateAtOffset helper closes its private incremental tracker
+after producing a snapshot. SnapshotAt returns an independent clone, so closing
+the tracker releases its active and saved state without invalidating the
+caller-owned result. The cleanup also runs when snapshot replay fails.

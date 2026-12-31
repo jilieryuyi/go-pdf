@@ -1822,3 +1822,33 @@ func TestPathClipStateTrackerCloseReleasesSourceSlicesButPreservesSnapshotReleas
 		t.Fatalf("closed tracker retained empty snapshot release map: %d entries", len(tracker.snapshotCharges))
 	}
 }
+
+
+func TestPathClipStateAtOffsetReturnsIndependentSnapshot(t *testing.T) {
+	initial := []PathClipRegion{{
+		Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 7, Y: 9}}}},
+	}}
+	operations := []ContentOperation{{Name: "q", Offset: 10}, {Name: "Q", Offset: 20}}
+	paints := []PathPaint{{
+		Offset: 5,
+		Clip: true,
+		Segments: []PathSegment{{Kind: PathLine, Points: [3]geometry.Point{{X: 3, Y: 4}}}},
+	}}
+
+	snapshot, err := pathClipStateAtOffset(operations, paints, 15, 8, initial)
+	if err != nil {
+		t.Fatalf("one-shot clip-state snapshot: %v", err)
+	}
+	if len(snapshot) != 2 {
+		t.Fatalf("snapshot region count = %d, want initial plus painted clip", len(snapshot))
+	}
+	if snapshot[0].Segments[0].Points[0].X != 7 || snapshot[1].Segments[0].Points[0].X != 3 {
+		t.Fatalf("one-shot snapshot geometry = %#v, want independent initial and painted clips", snapshot)
+	}
+	// The helper closes its private tracker before returning. Its returned
+	// snapshot must remain valid and independently owned after that cleanup.
+	snapshot[0].Segments[0].Points[0].X = 11
+	if initial[0].Segments[0].Points[0].X != 7 {
+		t.Fatal("one-shot snapshot aliases the caller's initial clip geometry")
+	}
+}

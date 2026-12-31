@@ -576,6 +576,7 @@ func pathClipStateAtOffset(operations []ContentOperation, paints []PathPaint, of
 	if err != nil {
 		return nil, err
 	}
+	defer tracker.Close()
 	return tracker.SnapshotAt(offset)
 }
 

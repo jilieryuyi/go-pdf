@@ -46403,3 +46403,11 @@ and accepted values on LZW streams.
 - Add a typed pop helper that transfers the snapshot and zeroes its backing slot before truncating the stack. This releases stale references to dash buffers and clip descriptors without mutating the restored active state.
 - Add a regression that inspects the backing array after pop and verifies both that the slot is cleared and that the transferred snapshot remains intact.
 - Validation: implementation and focused regression committed to main; fresh focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
+
+
+### 932. Close one-shot path clip trackers after snapshot creation
+
+- The one-shot pathClipStateAtOffset helper created a tracker, returned its independently cloned snapshot, and abandoned the private tracker without calling Close. This left its active state and any q/Q stack buffers for garbage collection rather than releasing them at the helper boundary.
+- Defer Close immediately after successful tracker construction so both successful snapshots and SnapshotAt errors release private tracker-owned state deterministically. The returned snapshot remains caller-owned because SnapshotAt clones it.
+- Add a regression checking that the returned snapshot contains the expected inherited and painted clips and does not alias the caller's initial geometry.
+- Validation: implementation and regression committed to main; fresh focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
