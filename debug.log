@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   08c424b4..03eec38c  main       -> origin/main
-Updating 08c424b4..03eec38c
+   dbb80ffb..00bee1bd  main       -> origin/main
+Updating dbb80ffb..00bee1bd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 18 +++++++++++++-----
- internal/syntax/resolver_test.go | 25 ++++++++++++++++++++-----
- 2 files changed, 33 insertions(+), 10 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 +++-
+ internal/syntax/resolver_test.go | 98 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 107 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.115s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.868s
 
 ===== exit 0 =====
 
@@ -38,12 +38,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.115s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.356s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.162s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.910s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.752s
 
 ===== exit 0 =====
