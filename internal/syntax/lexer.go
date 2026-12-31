@@ -366,7 +366,12 @@ func (l *Lexer) ReadInlineImageData(maxBytes int) ([]byte, error) {
 // ReadInlineImageDataContext is the cancellation-aware form of
 // ReadInlineImageData. Cancellation restores the original lexer offset.
 func (l *Lexer) ReadInlineImageDataContext(ctx context.Context, maxBytes int) ([]byte, error) {
-	return l.readInlineImageDataContext(ctx, maxBytes, false)
+	startPos := l.pos
+	data, err := l.readInlineImageDataContext(ctx, maxBytes, false)
+	if err != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+		l.pos = startPos
+	}
+	return data, err
 }
 
 // ReadInlineImageDataAfterID consumes image data after an ID token. It also
