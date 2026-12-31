@@ -40,6 +40,34 @@ func TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger(t *testin
 		}
 	})
 
+	t.Run("sibling reuse after release", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		for sibling := 0; sibling < 2; sibling++ {
+			paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger)
+			if err != nil {
+				t.Fatalf("sibling %d trace: %v", sibling, err)
+			}
+			if ledger.used != pathSegments {
+				t.Fatalf("sibling %d aggregate charge = %d, want %d", sibling, ledger.used, pathSegments)
+			}
+			ledger.release(pathPaintGeometrySegmentCount(paints))
+			if ledger.used != 0 {
+				t.Fatalf("sibling %d release left aggregate charge %d", sibling, ledger.used)
+			}
+		}
+	})
+
+	t.Run("malformed later path rolls back prior paints", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		malformed := append(append([]ContentOperation(nil), operations...), pathOp("l", pathNum(2), pathNum(2)))
+		if _, err := tracePathOperationsWithStateAndLedger(malformed, 8, geometry.Identity(), nil, ledger); err == nil {
+			t.Fatal("expected malformed trailing path error")
+		}
+		if ledger.used != 0 {
+			t.Fatalf("failed trace leaked aggregate charge %d, want 0", ledger.used)
+		}
+	})
+
 	t.Run("one over aggregate limit", func(t *testing.T) {
 		ledger := &pathClipGeometryLedger{}
 		parentSegments := pathClipTrackerGeometryBudget - pathSegments + 1
