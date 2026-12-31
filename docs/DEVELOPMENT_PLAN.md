@@ -1,10 +1,17 @@
+### 869. Finish all cache lease releases when Close callbacks re-enter and panic
+
+- Cache two objects with independent parent-budget leases, then close the resolver.
+- Have each detached release callback re-enter cache accounting and idempotent Close to prove callbacks run outside the resolver mutex.
+- Panic from one callback and verify the other lease is still released, the cache remains empty, and future resolution stays rejected.
+- Status: regression added; focused ordinary and Race validation pending.
+
 ### 868. Clean up rejected cache leases after every in-flight waiter cancels
 
 - Join two independently cancellable waiters to one producer blocked in the parent cache reservation callback.
 - Cancel both waiters and require each to return `context.Canceled` before allowing the callback to finish.
 - Return a partially acquired lease together with an admission error, then panic from its release callback.
 - Verify the producer observes the release panic, the orphaned lease is released exactly once, and cache/in-flight state is fully cleared even though no waiter remains.
-- Status: regression added; focused ordinary and Race validation pending.
+- Status: verified by the user-provided root `debug.log` at log commit `376a2dbe0cb562089a93b217e8c254d1c9e90101`, which records code pulled through `00bee1bd95bf9f279df9a6021b13dd1d045b4586`: focused ordinary test passed (0.162s), focused Race test passed (2.752s), `go test ./... -timeout=300s` passed all seven packages, `go vet ./...` exited 0, and gofmt checks exited 0.
 
 ### 867. Preserve surviving cache-resolution waiters when another waiter cancels before a rejected lease release panic
 

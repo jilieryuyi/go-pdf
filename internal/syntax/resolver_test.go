@@ -4982,6 +4982,72 @@ func TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel(t 
 	}
 }
 
+func TestObjectResolverCloseContinuesReentrantLeaseReleasesAfterPanic(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
+	var resolver *ObjectResolver
+	var releaseMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+		2: {Kind: XRefInUse, Offset: uint64(strings.Index(string(data), "2 0 obj"))},
+	}}, ResolverOptions{
+		MaxCachedObjects: 2,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			releaseMu.Lock()
+			reserveCalls++
+			lease := reserveCalls
+			releaseMu.Unlock()
+			return func() {
+				if gotObjects, gotBytes := resolver.CachedObjects(), resolver.CachedBytes(); gotObjects != 0 || gotBytes != 0 {
+					panic(fmt.Sprintf("cache visible during detached lease release: (%d objects, %d bytes)", gotObjects, gotBytes))
+				}
+				if err := resolver.Close(); err != nil {
+					panic(fmt.Sprintf("reentrant Close: %v", err))
+				}
+				releaseMu.Lock()
+				releaseCalls++
+				releaseMu.Unlock()
+				if lease == 1 {
+					panic("first cache lease release panic")
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ref := range []Reference{{ObjectNumber: 1}, {ObjectNumber: 2}} {
+		if _, err := resolver.Resolve(ref); err != nil {
+			t.Fatalf("Resolve object %d: %v", ref.ObjectNumber, err)
+		}
+	}
+	if got := resolver.CachedObjects(); got != 2 {
+		t.Fatalf("cached objects before Close = %d, want 2", got)
+	}
+
+	var closePanic any
+	func() {
+		defer func() { closePanic = recover() }()
+		_ = resolver.Close()
+	}()
+	if closePanic != "first cache lease release panic" {
+		t.Fatalf("Close panic = %v, want first cache lease release panic", closePanic)
+	}
+	releaseMu.Lock()
+	gotReserveCalls, gotReleaseCalls := reserveCalls, releaseCalls
+	releaseMu.Unlock()
+	if gotReserveCalls != 2 || gotReleaseCalls != 2 {
+		t.Fatalf("cache lease callbacks = %d/%d, want 2 reservations and both releases despite panic", gotReserveCalls, gotReleaseCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after Close panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); !errors.Is(err, ErrObjectResolverClosed) {
+		t.Fatalf("Resolve after panicking Close = %v, want ErrObjectResolverClosed", err)
+	}
+}
+
 func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
