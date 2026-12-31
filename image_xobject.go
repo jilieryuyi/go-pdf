@@ -355,7 +355,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 			}
 			if err := applyImageSoftMask(ctx, d, maskStream, dictionary, spec, samples, pixels, opts, maxMetadata, maxDepth, maxRefs, maxNodes); err != nil {
 				if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil { return nil, ctxErr }
-				if IsCode(err, ErrResourceLimit) { return nil, err }
+				if IsCode(err, ErrResourceLimit) || IsCode(err, ErrUnsupported) { return nil, err }
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
 			}
 		default:
@@ -384,7 +384,7 @@ func validateImageSoftMaskMatte(raw syntax.Object, imageSpec pdfimage.InlineSpec
 	case "DeviceGray", "DeviceRGB", "DeviceCMYK":
 		expected = imageSpec.Components
 	default:
-		return fmt.Errorf("/SMask /Matte is not supported for %s color space", imageSpec.ColorSpace)
+		return wrapError(ErrUnsupported, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask /Matte is not supported for %s color space", imageSpec.ColorSpace))
 	}
 	if expected <= 0 || len(values) != expected {
 		return fmt.Errorf("/SMask /Matte must contain %d color components", expected)
@@ -567,7 +567,7 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	for _, filter := range filters {
 		switch filter.Name {
 		case "FlateDecode", "Fl", "LZWDecode", "LZW", "RunLengthDecode", "RL", "ASCIIHexDecode", "AHx", "ASCII85Decode", "A85":
-		default: return fmt.Errorf("/SMask filter %q is unsupported", filter.Name)
+		default: return wrapError(ErrUnsupported, "image-filter", "DecodePageImageXObject", fmt.Errorf("/SMask filter %q is unsupported", filter.Name))
 		}
 	}
 	if err := validateImageDecodeParameters(filters, paramsValue); err != nil { return fmt.Errorf("/SMask DecodeParms: %w", err) }

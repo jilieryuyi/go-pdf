@@ -1147,6 +1147,21 @@ func TestDecodePageImageXObjectSoftMaskDecodeReversed(t *testing.T) {
 	if got, want := decoded.Pixels[3], byte(191); got != want { t.Fatalf("reversed /Decode alpha = %d, want %d", got, want) }
 }
 
+func TestDecodePageImageXObjectSoftMaskUnsupportedFilterClassification(t *testing.T) {
+	maskPayload := []byte{0x80}
+	maskStream := bytes.NewBuffer(nil)
+	fmt.Fprintf(maskStream, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n", len(maskPayload))
+	maskStream.Write(maskPayload)
+	maskStream.WriteString("\nendstream\nendobj\n")
+	data := imageXObjectPDFForTest("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 5 0 R", []byte{0x12, 0x80, 0xf0}, maskStream.Bytes())
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+	if _, err := doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{}); !IsCode(err, ErrUnsupported) {
+		t.Fatalf("unsupported /SMask filter error = %v, want ErrUnsupported", err)
+	}
+}
+
 func TestDecodePageImageXObjectSoftMaskFlateDecode(t *testing.T) {
 	var compressed bytes.Buffer
 	writer := zlib.NewWriter(&compressed)
@@ -1194,8 +1209,8 @@ func TestValidateImageSoftMaskMatte(t *testing.T) {
 func TestValidateImageSoftMaskMatteRejectsUnsupportedColorSpace(t *testing.T) {
 	spec := pdfimage.InlineSpec{ColorSpace: "Indexed", Components: 1}
 	err := validateImageSoftMaskMatte(syntax.Array{syntax.Number(0)}, spec)
-	if err == nil {
-		t.Fatal("expected unsupported color space error")
+	if !IsCode(err, ErrUnsupported) {
+		t.Fatalf("Matte error = %v, want ErrUnsupported", err)
 	}
 }
 

@@ -1,3 +1,8 @@
+### Soft-mask unsupported-feature error classification
+
+A valid but unimplemented `/SMask` filter and a `/SMask /Matte` color space without a supported restoration path are reported as `ErrUnsupported`. The parent image decoder preserves that classification through the soft-mask application boundary. Invalid soft-mask structure and malformed sample data remain `ErrMalformedPDF`, while decoded-byte budget exhaustion remains `ErrResourceLimit`.
+
+
 ### Indexed image palette error classification
 
 Indexed image lookup streams classify recognized-but-unimplemented base color spaces and lookup filters as `ErrUnsupported`. Invalid Indexed metadata and malformed lookup data remain `ErrMalformedPDF`, while decoded-byte budget exhaustion remains `ErrResourceLimit`. The image color-space wrapper preserves these specific classifications and context cancellation rather than flattening every lookup failure into malformed input.

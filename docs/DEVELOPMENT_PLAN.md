@@ -1,3 +1,12 @@
+### 884. Preserve unsupported-feature errors in SoftMask decoding
+
+- Audit the `/SMask` decoding and Matte restoration error boundaries after Indexed palette error classification.
+- Return `ErrUnsupported` for recognized but unimplemented soft-mask filters and Matte restoration color spaces.
+- Preserve `ErrUnsupported` through the parent image decoder; retain `ErrMalformedPDF` for malformed structure/sample data and `ErrResourceLimit` for budget exhaustion.
+- Add an end-to-end PDF regression for an unsupported `/SMask` filter and assert the Matte helper's unsupported classification.
+- Validation: remote source/test review and commit only. No local Bash checkout or Go test execution is available in this session; prior `debug.log` does not validate this revision.
+- Status: implementation and regression coverage committed; local runtime validation pending.
+
 ### 883. Preserve unsupported-feature errors in Indexed image palette decoding
 
 - Audit Indexed lookup stream normalization and the image color-space error wrapper after the preceding palette-classification fix.
