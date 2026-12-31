@@ -6,27 +6,19 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   258756fe..7394a577  main       -> origin/main
-Updating 258756fe..7394a577
+   7b1b6a2e..a18dadda  main       -> origin/main
+Updating 7b1b6a2e..a18dadda
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 22 +++++++++++++++
- path_test.go             | 73 ++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 95 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePathOperationsContextCancelsDuringPaintDashCloneReleasesLedger$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.425s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestTracePathOperationsContextCancelsDuringPaint(Snapshot|DashClone)ReleasesLedger' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.082s
+ docs/DEVELOPMENT_PLAN.md   | 10 +++++++++
+ form_image_display.go      | 54 ++++++++++++++++++++++++++++++++++++----------
+ form_image_display_test.go | 48 +++++++++++++++++++++++++++++++++++++++++
+ form_recursive_display.go  | 27 ++++++++++++++++++-----
+ 4 files changed, 123 insertions(+), 16 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.457s
+ok  	github.com/jilieryuyi/go-pdf	10.468s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -37,5 +29,15 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestDisplayClipRegionsFromPathClipsContextCancelsDuringFlatten|TestDisplayClipRegionsFromPathClipsContextCancelsDuringPointCopy|TestCloneFormImageClipRegionsContextCancelsDuringCommandCopy)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.061s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageFormImageDisplayList|TestFormImageDisplayCommandContext' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.178s
 
 ===== exit 0 =====
