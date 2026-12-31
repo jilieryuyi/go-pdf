@@ -180,6 +180,21 @@ func TestAppendFormXObjectTreeInvocationRespectsCapacityLimit(t *testing.T) {
 	}
 }
 
+func TestTracePageXObjectTreeHonorsPreCanceledContextBeforeParsingPageContents(t *testing.T) {
+	data := contentAPIPDFForTest([]byte("("))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := doc.TracePageXObjectTree(ctx, 0, ContentParseOptions{}, 8, 16); err != context.Canceled {
+		t.Fatalf("pre-canceled tree trace error = %v, want context.Canceled before malformed page content is parsed", err)
+	}
+}
+
 func TestTracePageXObjectTreeExpandsFormLocalResources(t *testing.T) {
 	data := formXObjectPDFForTest(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Inner 6 0 R >> >>",
