@@ -16728,6 +16728,12 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 		t.Fatal("canceled header waiter did not leave the in-flight build")
 	}
 
+	// Closing the resolver must not revoke the already-admitted decoded lease
+	// or prevent its surviving header waiter from recovering the shared build.
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("close resolver while admitted header waiters remain: %v", err)
+	}
+
 	unblockBuilder()
 	select {
 	case result := <-builderDone:

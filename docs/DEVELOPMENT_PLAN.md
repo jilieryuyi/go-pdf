@@ -45700,3 +45700,11 @@ and accepted values on LZW streams.
 - After the builder panics, require both live waiters to recover through the retry path and receive the exact same published immutable header.
 - Verify only one header reservation is retained, the waiter queue is drained, and final decoded-lease release returns both header and decoded budgets.
 - Status: regression committed; focused ordinary and Race validation pending.
+
+
+### 854. Preserve multiple admitted header waiters across resolver Close and builder panic
+
+- Extend the multiple-live-waiter panic-recovery regression to close the resolver after the canceled waiter exits but while two admitted consumers still hold the decoded-stream lease.
+- Require both surviving waiters to recover through the retry path and share the same immutable header despite resolver closure.
+- Verify the shared header reservation remains singular and final lease release returns header and decoded budgets.
+- Status: regression committed; focused ordinary and Race validation pending.
