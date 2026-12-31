@@ -5,12 +5,20 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-pdf
+   5ae44d48..e789f388  main       -> origin/main
+Updating 5ae44d48..e789f388
+Fast-forward
+ display_api.go             | 10 ++++++--
+ docs/DEVELOPMENT_PLAN.md   |  9 +++++++
+ form_image_display_test.go | 58 ++++++++++++++++++++++++++++++++++++++++++++++
+ image_xobject_test.go      |  6 ++++-
+ 4 files changed, 80 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	11.569s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -21,6 +29,6 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageImageDisplayListEnforcesAggregatePixelBudgetAfterOwnershipTransfer|TestBuildPageFormImageDisplayListAccountsForRepeatedImageInvocations|TestBuildPageCombinedDisplayListIncludesRecursiveFormImages' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.183s
+ok  	github.com/jilieryuyi/go-pdf	0.112s
 
 ===== exit 0 =====
