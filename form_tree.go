@@ -88,6 +88,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	visited := make(map[syntax.Reference]bool)
 	objectCount := 0
 	clipDescriptors := 0
+	activeInvocationCapacity := 0
 	out := make([]FormXObjectTreeInvocation, 0, min(len(roots), maxObjects))
 
 	var walk func(syntax.Dictionary, string, int, int, geometry.Matrix, int, geometry.Rect, geometry.Matrix, []FormXObjectClip) error
@@ -152,10 +153,14 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		}
 		visited[ref] = true
 		defer delete(visited, ref)
-		children, err := form.TraceInvocations(ctm, opts.MaxGraphicsStateDepth)
+		remainingInvocations := formInvocationRecordBudget - activeInvocationCapacity
+		children, err := form.traceInvocationsWithinBudget(ctm, opts.MaxGraphicsStateDepth, remainingInvocations)
 		if err != nil {
 			return err
 		}
+		childInvocationCapacity := cap(children)
+		activeInvocationCapacity += childInvocationCapacity
+		defer func() { activeInvocationCapacity -= childInvocationCapacity }()
 		childClipCount := len(clips) + 1
 		clipDescriptors, ok = reserveFormXObjectTreeClipDescriptors(clipDescriptors, childClipCount, formXObjectTreeClipDescriptorBudget)
 		if !ok {
