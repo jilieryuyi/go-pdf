@@ -45332,3 +45332,10 @@ and accepted values on LZW streams.
 - Release the replacement lease and assert both external release callbacks ran once, the decoded-call map is empty, and local budget accounting returns to zero.
 - Status: regression committed; focused and Race validation pending.
 
+
+### 811. Verify panic-safe decoded lease completion and exact external release accounting
+
+- Extend the same-key replacement regression to assert the old call reaches zero references and drops its payload after its external release callback panics.
+- Require the old call's final-release notification channel to close despite the propagated callback panic.
+- Count parent reservation acquisitions separately from external release callback invocations, and verify both replacement and old reservations are released exactly once.
+- Status: regression committed; focused and Race validation pending.
