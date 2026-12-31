@@ -6,14 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b1adbf65..ed7136bf  main       -> origin/main
-Updating b1adbf65..ed7136bf
+   6aa231c6..f35c2ab4  main       -> origin/main
+Updating 6aa231c6..f35c2ab4
 Fast-forward
- docs/ARCHITECTURE.md             |   9 ++
- docs/DEVELOPMENT_PLAN.md         |  22 ++++-
- internal/syntax/resolver.go      |   9 ++
- internal/syntax/resolver_test.go | 209 +++++++++++++++++++++++++++++++++++++++
- 4 files changed, 247 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 16 ++++++---
+ internal/syntax/resolver.go      |  4 +--
+ internal/syntax/resolver_test.go | 74 +++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 87 insertions(+), 7 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,13 +21,27 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.672s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.081s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.509s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.866s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.401s
 
 ===== exit 0 =====
 
@@ -36,7 +49,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.081s
 diff internal/syntax/resolver.go.orig internal/syntax/resolver.go
 --- internal/syntax/resolver.go.orig
 +++ internal/syntax/resolver.go
-@@ -72,15 +72,15 @@
+@@ -72,13 +72,13 @@
  }
  
  type decodedObjectStreamCall struct {
@@ -47,8 +60,6 @@ diff internal/syntax/resolver.go.orig internal/syntax/resolver.go
 -	refs             int
 -	reserved         bool
 -	producerCanceled bool
--	releaseExternal       func()
--	headerReservation     int64
 +	done              chan struct{}
 +	released          chan struct{}
 +	data              []byte
@@ -56,36 +67,18 @@ diff internal/syntax/resolver.go.orig internal/syntax/resolver.go
 +	refs              int
 +	reserved          bool
 +	producerCanceled  bool
-+	releaseExternal   func()
-+	headerReservation int64
+ 	releaseExternal   func()
+ 	headerReservation int64
  
- 	headerMu       sync.Mutex
- 	headerBuilding chan struct{}
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -17375,7 +17375,6 @@
- 	}
- }
- 
--
- // observedErrContext reports after taking an Err snapshot, allowing tests to
- // coordinate cancellation after a caller's initial check but before a lock.
- type observedErrContext struct {
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.240s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock|TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.155s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.972s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.723s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock|TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.868s
 
 ===== exit 0 =====
