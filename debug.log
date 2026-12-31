@@ -6,12 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   15426463..66594214  main       -> origin/main
-Updating 15426463..66594214
+   0a08c32d..15f4d543  main       -> origin/main
+Updating 0a08c32d..15f4d543
 Fast-forward
- docs/DEVELOPMENT_PLAN.md   |  8 ++++++++
- form_image_display_test.go | 28 +++++++++++++++++++---------
- 2 files changed, 27 insertions(+), 9 deletions(-)
+ docs/ARCHITECTURE.md           |  9 +++++++
+ docs/DEVELOPMENT_PLAN.md       |  8 ++++++
+ form_recursive_display_test.go | 55 ++++++++++++++++++++++++++++++++++++++++++
+ form_text_display.go           | 18 +++++++++++++-
+ 4 files changed, 89 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,7 +22,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.483s
+ok  	github.com/jilieryuyi/go-pdf	10.850s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -30,12 +32,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.076s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayListForDisplayContextHonorsPreCanceledContextBeforePageLookup$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.085s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormTextDisplayList(HonorsPreCanceledContextBeforeTracing|RechecksCancellationAfterTracing)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.111s
 
 ===== exit 0 =====
