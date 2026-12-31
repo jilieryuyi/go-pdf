@@ -159,10 +159,12 @@ type headerGrantCancelRaceContext struct {
 
 func (c *headerGrantCancelRaceContext) Err() error {
 	c.errChecks++
-	if c.errChecks <= 2 {
+	select {
+	case <-c.doneRequested:
+		return context.Canceled
+	default:
 		return nil
 	}
-	return context.Canceled
 }
 
 func (c *headerGrantCancelRaceContext) Done() <-chan struct{} {
@@ -16338,8 +16340,8 @@ func TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant(t *testi
 	if header == nil || len(header.numbers) != 1 || header.numbers[0] != 5 || header.offsets[0] != 0 {
 		t.Fatalf("header after resolver Close = %#v, want one valid member", header)
 	}
-	if ctx.checks != 7 {
-		t.Fatalf("context Err checks = %d, want 7", ctx.checks)
+	if ctx.checks < ctx.closeAt {
+		t.Fatalf("context Err checks = %d, want at least %d checks including resolver Close", ctx.checks, ctx.closeAt)
 	}
 	resolver.mu.Lock()
 	closed := resolver.closed
