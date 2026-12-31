@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b258f9cb..501b6e8e  main       -> origin/main
-Updating b258f9cb..501b6e8e
+   ea423372..e3b03970  main       -> origin/main
+Updating ea423372..e3b03970
 Fast-forward
- docs/ARCHITECTURE.md | 9 +++++++++
- 1 file changed, 9 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |   7 +++
+ internal/syntax/resolver_test.go | 122 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 129 insertions(+)
 
 ===== exit 0 =====
 
@@ -19,11 +20,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.068s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.027s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.091s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.556s
 
 ===== exit 0 =====
