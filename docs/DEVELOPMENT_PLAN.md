@@ -4,14 +4,14 @@
 - Populate three cache entries, then lower the byte ceiling so publishing a fourth entry evicts all three.
 - Make the oldest detached lease callback panic and verify the remaining evicted callbacks still execute exactly once.
 - Verify the replacement remains cached and its lease is released exactly once by Close.
-- Status: regression added; focused ordinary and Race validation pending.
+- Status: the user-provided root `debug.log` at log commit `07d1a6f2a1538db50e92ad131d11acc57bb68de7` records the focused ordinary test passing (0.086s) and focused Race test passing (2.635s). The same run's `gofmt -d internal/syntax/resolver_test.go` exposed one extra blank line immediately before this test; that formatting-only defect was removed in `3917e00c361e450b86f052d371e7a921b6a0fa4b`. A fresh gofmt execution remains pending.
 
 ### 872. Close the resolver while an evicted cache lease release is blocked
 
 - Resolve a replacement object so its publication completes and the evicted lease release callback blocks before panicking.
 - Call Close concurrently with that detached callback; require Close to release the replacement lease, clear cache accounting, and remain idempotent.
 - Verify an already joined in-flight waiter still receives the published result and the producer later observes the original eviction callback panic.
-- Status: included in the full `go test ./... -timeout=300s` run in the latest user-provided root `debug.log` after pulling `fccc85dcacc672db3240c7ba0d56c84c579d11d9`; the `internal/syntax` package passed (14.605s). Focused ordinary and Race runs remain pending.
+- Status: ordinary validation is covered by the user-provided root `debug.log` at log commit `07d1a6f2a1538db50e92ad131d11acc57bb68de7`: after pulling through `9d78300bd364448ba59e751a55d854bba42efde0`, `go test ./... -timeout=300s` passed with `internal/syntax` running uncached (14.578s). Focused ordinary and Race runs remain pending.
 
 ### 871. Keep in-flight cache waiters independent of eviction lease release panics
 
