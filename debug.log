@@ -6,8 +6,8 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   2e3e3b98..bda13adb  main       -> origin/main
-Updating 2e3e3b98..bda13adb
+   c0398a05..f22c7c84  main       -> origin/main
+Updating c0398a05..f22c7c84
 Fast-forward
  docs/DEVELOPMENT_PLAN.md | 4 ++--
  1 file changed, 2 insertions(+), 2 deletions(-)
@@ -34,7 +34,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.015s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.192s
 
 ===== exit 0 =====
 
@@ -43,11 +43,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.015s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock|TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.126s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.271s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock|TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.259s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.250s
 
 ===== exit 0 =====
