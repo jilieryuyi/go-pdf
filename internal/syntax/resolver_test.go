@@ -17852,7 +17852,7 @@ func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
 
 	ctx := &panicAtErrResolverContext{
 		Context: context.Background(),
-		panicAt: 4, // Builder admission, budget admission/check, then parser entry.
+		panicAt: 5, // Panic at the first lexer check, after header-index allocation.
 	}
 	var recovered any
 	func() {
@@ -17864,8 +17864,8 @@ func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
 	if recovered != "object-stream header parser panic" {
 		t.Fatalf("header builder panic = %v, want injected parser-entry panic", recovered)
 	}
-	if ctx.checks != 4 {
-		t.Fatalf("context Err checks = %d, want panic at parser entry after budget grant", ctx.checks)
+	if ctx.checks != 5 {
+		t.Fatalf("context Err checks = %d, want panic during header scanning after budget grant", ctx.checks)
 	}
 
 	call.headerMu.Lock()
