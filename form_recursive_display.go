@@ -253,11 +253,15 @@ func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float
 }
 
 func displayListFromPathsWithinGeometryBudgetWithTransform(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger) (*display.List, int, error) {
-	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageFormPathDisplayList"); err != nil {
+	return displayListFromPathsWithinGeometryBudgetWithTransformAndOperation(paths, tolerance, maxSegmentsPerPath, aggregateLimit, transform, ledger, "BuildPageFormPathDisplayList")
+}
+
+func displayListFromPathsWithinGeometryBudgetWithTransformAndOperation(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger, operation string) (*display.List, int, error) {
+	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, operation); err != nil {
 		return nil, 0, err
 	}
 	if aggregateLimit < 0 {
-		return nil, 0, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("aggregate geometry limit cannot be negative"))
+		return nil, 0, wrapError(ErrInvalidInput, "display", operation, fmt.Errorf("aggregate geometry limit cannot be negative"))
 	}
 	perPathLimit := maxSegmentsPerPath
 	if perPathLimit == 0 {
@@ -280,7 +284,7 @@ func displayListFromPathsWithinGeometryBudgetWithTransform(paths []PathPaint, to
 		}
 		remaining := aggregateLimit - used
 		if remaining <= 0 {
-			return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
+			return nil, 0, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
 		}
 		limit := perPathLimit
 		if remaining < limit {
@@ -291,7 +295,7 @@ func displayListFromPathsWithinGeometryBudgetWithTransform(paths []PathPaint, to
 		// returned traversal list, including while nested Forms are visited.
 		dashEntries := len(path.StrokeStyle.Dash)
 		if ledger != nil && !ledger.reserveDashEntries(dashEntries) {
-			return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("recursive DisplayList dash patterns exceed entry budget %d", pathClipTrackerDashEntryBudget))
+			return nil, 0, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("recursive DisplayList dash patterns exceed entry budget %d", pathClipTrackerDashEntryBudget))
 		}
 		converted, err := displayListFromPathsWithTransform([]PathPaint{path}, tolerance, limit, transform)
 		if err != nil {
