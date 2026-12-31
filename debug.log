@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   484927fe..ae40d77e  main       -> origin/main
-Updating 484927fe..ae40d77e
+   18fcc8be..4198c00f  main       -> origin/main
+Updating 18fcc8be..4198c00f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 4 ++--
- internal/syntax/resolver_test.go | 8 ++++----
- 2 files changed, 6 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
+ internal/syntax/resolver_test.go | 37 ++++++++++++++++++++++++++-----------
+ 2 files changed, 34 insertions(+), 11 deletions(-)
 
 ===== exit 0 =====
 
@@ -26,7 +26,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.716s
 
 ===== exit 0 =====
 
@@ -35,11 +35,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesActiveLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.123s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.124s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesActiveLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.145s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.596s
 
 ===== exit 0 =====
