@@ -24,7 +24,13 @@ type FormXObjectInvocation struct {
 // It is a bounded placement-tracing primitive: resource lookup, nested Form
 // expansion, painting, and clipping are intentionally performed by higher
 // layers. A zero stack limit selects the conservative default of 256.
+const formInvocationRecordBudget = 1 << 16
+
 func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsStateDepth int) ([]FormXObjectInvocation, error) {
+	return f.traceInvocationsWithinBudget(callerCTM, maxGraphicsStateDepth, formInvocationRecordBudget)
+}
+
+func (f *FormXObject) traceInvocationsWithinBudget(callerCTM geometry.Matrix, maxGraphicsStateDepth, maxInvocations int) ([]FormXObjectInvocation, error) {
 	if f == nil {
 		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("nil Form XObject"))
 	}
@@ -37,6 +43,9 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 	if maxGraphicsStateDepth < 0 {
 		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("graphics-state depth cannot be negative"))
 	}
+	if maxInvocations < 0 {
+		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("invocation limit cannot be negative"))
+	}
 	if maxGraphicsStateDepth == 0 {
 		maxGraphicsStateDepth = 256
 	}
@@ -46,7 +55,7 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 		return nil, wrapError(ErrMalformedPDF, "form", "TraceInvocations", fmt.Errorf("caller and Form matrix composition overflows"))
 	}
 	stack := make([]geometry.Matrix, 0)
-	invocations := make([]FormXObjectInvocation, 0)
+	invocations := make([]FormXObjectInvocation, 0, min(len(f.Operations), maxInvocations))
 	for _, operation := range f.Operations {
 		switch operation.Name {
 		case "q":
@@ -85,6 +94,9 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 		case "Do":
 			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentName || len(operation.Operands[0].Bytes) == 0 {
 				return nil, graphicsError(operation, "Do requires one non-empty XObject resource name")
+			}
+			if len(invocations) >= maxInvocations {
+				return nil, wrapError(ErrResourceLimit, "form", "TraceInvocations", fmt.Errorf("Form invocation count exceeds limit %d at byte %d", maxInvocations, operation.Offset))
 			}
 			invocations = append(invocations, FormXObjectInvocation{
 				ResourceName: string(operation.Operands[0].Bytes),
