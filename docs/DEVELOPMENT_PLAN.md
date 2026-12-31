@@ -45415,7 +45415,7 @@ and accepted values on LZW streams.
 - Verify follower cancellation releases exactly its own lease and leaves the producer's single reference intact.
 - Unblock the external callback and require the original producer to publish the expected payload on the original shared call.
 - Release the producer lease and assert the call map, decoded-byte budget, waiter queue, and external reservation callbacks all return to zero/balanced state.
-- Status: regression committed in `2c3fbf2e2293e2e0cc5f957c71c60a3343c497cd`, with test cleanup hardened in `95d0c4a477663444da19c0428390d98067483dcb`; focused and Race validation pending.
+- Status: regression committed in `2c3fbf2e2293e2e0cc5f957c71c60a3343c497cd`, with test cleanup hardened in `95d0c4a477663444da19c0428390d98067483dcb`. The user-provided root `debug.log` at log commit `064644466ffd4fd3c97bc76106b2dca4a9279d5f` records the focused test passing in 1.077s and its `-race` run passing in 9.070s; `go vet ./...` and `go test ./... -count=1 -timeout=300s` also exited 0.
 
 ### 821. Preserve a successful decoded-stream producer when all concurrent followers cancel
 
