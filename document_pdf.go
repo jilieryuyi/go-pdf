@@ -580,6 +580,7 @@ func (d *Document) DecodePageContentStream(pageIndex, streamIndex int, maxDecode
 // Context cancellation is honored while waiting for a document concurrency slot and
 // throughout stream filter decoding after admission.
 func (d *Document) DecodePageContentStreamContext(ctx context.Context, pageIndex, streamIndex int, maxDecodedBytes int64) ([]byte, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContentStream", fmt.Errorf("nil context")) }
 	if d == nil { return nil, nilDocumentError("content", "DecodePageContentStream") }
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
@@ -618,6 +619,7 @@ func (d *Document) DecodePageContents(pageIndex int, maxDecodedBytes int64) ([]b
 // Context cancellation is honored while waiting for a document concurrency slot and
 // immediately before document access; an admitted synchronous decode is not preempted.
 func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int, maxDecodedBytes int64) ([]byte, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "content", "DecodePageContents", fmt.Errorf("nil context")) }
 	if d == nil { return nil, nilDocumentError("content", "DecodePageContents") }
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
