@@ -46503,4 +46503,11 @@ and accepted values on LZW streams.
 - The existing depth and object-count ceilings did not bound the aggregate number of copied clip descriptors: a wide tree with deep nesting could retain or temporarily allocate millions of descriptors.
 - Add subtraction-checked accounting with a 65,536-descriptor ceiling. Charge each returned invocation snapshot permanently for the duration of the call, and charge each recursive child-clip slice while its frame is active; reject before allocating when the aggregate live/retained count would exceed the ceiling.
 - Add exact-boundary, one-over, and invalid-accounting helper regressions.
-- Validation: implementation and tests are committed to main; fresh local Go execution is pending. The tracked root debug.log predates the implementation and is not evidence for this change.
+- Validation: the latest root `debug.log` (pulled at `6babf4b2`) reports that focused Form-tree tests, `go test ./...`, `go test -race ./...`, and `go vet ./...` all fail to compile because `ok` was redeclared in `form_tree.go`. The log contains only this root file; `debug-1.log` through `debug-10.log` are absent. Removed the duplicate declaration in commit `a2da8211`; a fresh post-fix test log is still required. No post-fix Go test execution is claimed.
+
+
+### 939. Bound Form-tree result-slice preallocation by the traversal object limit
+
+- The root invocation list is parsed before recursive traversal enforces `maxObjects`. Initializing the returned invocation slice with `len(roots)` could therefore reserve capacity for up to the content parser's much larger operation ceiling even when the caller's Form-tree object limit is small.
+- Cap the result slice's initial capacity at `min(len(roots), maxObjects)`. The traversal still reports the normal object-limit error when roots exceed the allowance, but it no longer eagerly allocates result capacity for objects it is forbidden to visit.
+- Validation: source change committed to `main`; fresh focused tests and full-suite validation are pending a post-fix root `debug*.log`.
