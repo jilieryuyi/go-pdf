@@ -10,9 +10,6 @@ import (
 	"github.com/jilieryuyi/go-pdf/display"
 )
 
-type cancelOnSecondErrContext struct { context.Context; calls int }
-func (c *cancelOnSecondErrContext) Err() error { c.calls++; if c.calls >= 2 { return context.Canceled }; return nil }
-
 func TestNewPageImageRGBAContextRechecksCancellationAfterOwnershipTransfer(t *testing.T) {
 	decoded := &DecodedImage{Width: 1, Height: 1, Pixels: []byte{1, 2, 3, 255}}
 	ctx := &cancelOnThirdErrContext{Context: context.Background()}
