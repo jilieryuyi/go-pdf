@@ -46628,3 +46628,11 @@ and accepted values on LZW streams.
 - Extend the Lexer-level EI delimiter coverage through `Document.ParsePageContents`, including PDF NUL, tab, LF, CR, form feed, space, and CRLF separators immediately before `EI`.
 - Use a binary PDF page fixture and an exact two-byte inline-image budget. Keep a trailing space inside the image payload so the regression proves only the terminator separator is removed, while the following `Q` operator is still parsed.
 - Validation: regression committed to `main`; fresh local execution and a post-change root `debug*.log` are pending. The preceding supplied root `debug.log` reports passing content package tests (including race) and syntax-package EI tests at commit `282ee63`; it does not include this public-API regression.
+
+
+### 947. Make retained Form clip snapshot capacity match its budget charge
+
+- The recursive Form-tree clip budget charges each returned invocation by `len(clips)`, but the snapshot was copied with `append([]FormXObjectClip(nil), clips...)`. Go append allocation may round capacity above the requested length, so the retained backing arrays could consume more descriptors than the aggregate budget accounts for.
+- Copy snapshots with `make([]FormXObjectClip, len(clips))` and `copy`, guaranteeing `cap(snapshot) == len(snapshot)` and aligning actual retained capacity with the existing subtraction-checked descriptor accounting. Preserve nil for empty snapshots.
+- Add a tree regression asserting exact clip-snapshot capacity for every returned invocation.
+- Validation: the preceding root `debug.log` at `83061099857f07835c7dde1317dd51df919529e4` reports passing content, race, syntax, and public inline-image API tests. This change is newer; focused Form-tree tests have not yet been run against it.
