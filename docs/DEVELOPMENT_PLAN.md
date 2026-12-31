@@ -1,3 +1,11 @@
+### 894. Reject stale inline-image ID tokens before consuming image data
+
+- Audit the public Lexer API that accepts an already-scanned inline-image `ID` token.
+- Found that `ReadInlineImageDataAfterIDContext` verified the token's source prefix but did not verify that its end offset matched the token bytes or the lexer's current position. A stale token could therefore cause a later image's payload to be consumed as though it belonged to the earlier image.
+- Require the token end to equal `Offset + len(Raw)` and the current lexer offset before scanning. Reject mismatched tokens without advancing the lexer.
+- Add regressions for stale tokens across consecutive inline images, inconsistent token end offsets, offset preservation after rejection, and successful consumption of the current token.
+- Validation: implementation and regression test committed to `main`; local Go tests and fresh root `debug*.log` results are pending. No test pass is claimed.
+
 ### 893. Make inline-image scanning cancellation-aware
 
 - The ordinary Lexer token path already accepts a context, but the inline-image fast path skipped whitespace/comments and searched for the `EI` terminator without observing cancellation.
