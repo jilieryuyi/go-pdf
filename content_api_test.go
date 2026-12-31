@@ -39,7 +39,7 @@ func contentAPIPDFForTest(payload []byte) []byte {
 	objects := [][]byte{
 		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
 		[]byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"),
-		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n"),
+		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>\nendobj\n"),
 	}
 	var stream bytes.Buffer
 	fmt.Fprintf(&stream, "4 0 obj\n<< /Length %d >>\nstream\n", len(payload))
