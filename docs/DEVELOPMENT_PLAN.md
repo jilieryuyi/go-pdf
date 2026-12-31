@@ -45307,3 +45307,11 @@ and accepted values on LZW streams.
 - Invoke the first lease's release closure twice and verify the reference count decreases exactly once, the shared call and payload remain available to the second lease, and the decoded-byte reservation remains charged.
 - Release the second lease and verify the call is evicted and decoded budget accounting returns to zero.
 - Status: committed and included in the user-provided `debug.log` full `go test ./... -count=1 -timeout=300s` run after pulling through `ff08028c`; ordinary test passed. Dedicated focused and Race runs remain pending.
+
+### 808. Release independent decoded object-stream leases concurrently
+
+- Acquire 32 independent leases for one shared decoded object-stream payload.
+- Release all leases concurrently from separate goroutines after a shared start gate.
+- Verify the shared call is evicted, its payload is cleared, the reference count reaches zero, and decoded-byte budget/waiter accounting returns to zero.
+- Verify the parent decoded-byte reservation release callback runs exactly once and the final-release notification is closed.
+- Status: regression committed; focused and Race validation pending.

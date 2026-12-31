@@ -12822,3 +12822,98 @@ func TestDecodedObjectStreamLeaseReleaseIsIdempotent(t *testing.T) {
 		t.Fatalf("decoded budget after final release = (%d bytes, %d waiters), want (0, 0)", used, waiters)
 	}
 }
+
+// TestDecodedObjectStreamConcurrentLeaseReleasesAreSafe verifies that
+// independent consumers can return their shared decoded-stream leases
+// concurrently without leaking references or releasing the shared budget
+// more than once.
+func TestDecodedObjectStreamConcurrentLeaseReleasesAreSafe(t *testing.T) {
+	var releaseMu sync.Mutex
+	externalReleases := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			return func() {
+				releaseMu.Lock()
+				externalReleases++
+				releaseMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const consumers = 32
+	key := Reference{ObjectNumber: 44}
+	stream := Stream{Data: []byte("shared decoded payload")}
+	leases := make([]func(), 0, consumers)
+	var call *decodedObjectStreamCall
+	var decoded []byte
+	for i := 0; i < consumers; i++ {
+		data, currentCall, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if acquireErr != nil {
+			for _, held := range leases {
+				held()
+			}
+			t.Fatalf("acquire decoded lease %d: %v", i, acquireErr)
+		}
+		if i == 0 {
+			call = currentCall
+			decoded = data
+		} else if currentCall != call || string(data) != string(decoded) {
+			release()
+			for _, held := range leases {
+				held()
+			}
+			t.Fatalf("lease %d did not share the original decoded call and payload", i)
+		}
+		leases = append(leases, release)
+	}
+	for _, release := range leases {
+		t.Cleanup(release)
+	}
+
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(len(leases))
+	for _, release := range leases {
+		release := release
+		go func() {
+			defer wg.Done()
+			<-start
+			release()
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	resolver.mu.Lock()
+	retainedCall := resolver.decodedObjectStreams[key]
+	refs := call.refs
+	retainedData := call.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	waiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	releaseMu.Lock()
+	externalCount := externalReleases
+	releaseMu.Unlock()
+
+	if retainedCall != nil || refs != 0 || retainedData != nil {
+		t.Fatalf("shared call after concurrent releases = (map %p, refs %d, data %v), want evicted call with no payload", retainedCall, refs, retainedData)
+	}
+	if used != 0 || waiters != 0 {
+		t.Fatalf("decoded budget after concurrent releases = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	if externalCount != 1 {
+		t.Fatalf("external decoded-budget releases = %d, want exactly one", externalCount)
+	}
+	select {
+	case <-call.released:
+	default:
+		t.Fatal("final lease release did not signal completion")
+	}
+}
