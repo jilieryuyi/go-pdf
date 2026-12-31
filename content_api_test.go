@@ -103,18 +103,18 @@ func TestParsePageContentsInlineImageEIWhitespaceBoundaries(t *testing.T) {
 	}{
 		{name: "NUL", bytes: []byte{0x00}},
 		{name: "tab", bytes: []byte{'\t'}},
-		{name: "LF", bytes: []byte{'\t'}},
-		{name: "CR", bytes: []byte{'\t'}},
+		{name: "LF", bytes: []byte{'\n'}},
+		{name: "CR", bytes: []byte{'\r'}},
 		{name: "form feed", bytes: []byte{0x0c}},
 		{name: "space", bytes: []byte{' '}},
-		{name: "CRLF", bytes: []byte{'\t', '\t'}},
+		{name: "CRLF", bytes: []byte{'\r', '\n'}},
 	}
 
 	for _, separator := range separators {
 		t.Run(separator.name, func(t *testing.T) {
 			// The payload's final space is image data. Only the separator
 			// immediately before EI may be removed from the retained bytes.
-			payload := append([]byte("BI /W 2 ID\tx "), separator.bytes...)
+			payload := append([]byte("BI /W 2 ID\nx "), separator.bytes...)
 			payload = append(payload, []byte("EI Q")...)
 			data := contentAPIPDFForTest(payload)
 			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
