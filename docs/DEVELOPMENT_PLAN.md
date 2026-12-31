@@ -46195,3 +46195,14 @@ and accepted values on LZW streams.
 - Add exact-budget and one-over regression coverage for component DisplayList reservation, including failure atomicity.
 - Validation: the user's latest focused test log failed on the malformed fixture; the fixture has been corrected. No fresh test log for the correction and follow-up shared-ledger fix is available yet. The logged `gofmt -d` check also reported formatting differences in `display_api.go`, `form_text_display.go`, `form_recursive_display.go`, and `display_api_test.go`; formatting remains to be checked after the current edits.
 - Status: implementation committed to `main`; fresh focused validation pending.
+
+### 912. Pass remaining retained-geometry budget through combined page components
+
+- The latest root `debug.log` contains one successful focused Dash test command and a failing `gofmt -d` command. The successful run predates the current combined-geometry edits; the formatting differences remain unverified/fixed only after a formatter run.
+- Combined page builders previously gave page paths, page text, recursive Form paths, and recursive Form text the full `segmentBudget` independently, relying on a final merged-list check. This allowed several individually valid component allocations to coexist above the intended aggregate ceiling.
+- Add overflow-safe remaining-budget accounting based on each retained component DisplayList. Both user-space and display-space combined builders now pass only the remaining geometry allowance to page text, recursive Form paths, and recursive Form text after counting earlier retained path/text/image/Form outputs.
+- Preserve the public standalone API's zero-means-default behavior with a one-segment sentinel for internal zero-remaining calls; immediately re-count retained component output and reject any geometry that exceeds the exact combined allowance.
+- Add regression coverage for exact remaining capacity, over-budget retained components, negative limits, and empty components at zero budget.
+- Limitation: page and Form image builders still enforce their own internal clip-geometry ceilings during image construction; their retained output is included when determining the allowance for later components. A subsequent change should pass the shared geometry allowance into those image builders before their clip snapshots are allocated.
+- Validation: no fresh tester result is available for these edits. The latest `debug.log` only validates the earlier Dash changes; its `gofmt -d` command exits 1.
+- Status: implementation and focused unit test committed to `main`; fresh validation pending.
