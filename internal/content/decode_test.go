@@ -26,6 +26,68 @@ func (ctx *cancelAfterChecksContext) Err() error {
 	return nil
 }
 
+
+func TestASCIIHexOutputCapacityContextObservesCancellation(t *testing.T) {
+	input := bytes.Repeat([]byte{'1'}, 40*1024)
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 1}
+	if _, err := asciiHexOutputCapacityContext(ctx, input); !errors.Is(err, context.Canceled) {
+		t.Fatalf("asciiHexOutputCapacityContext error = %v, want context.Canceled", err)
+	}
+}
+
+func TestASCII85OutputCapacityContextObservesCancellation(t *testing.T) {
+	input := bytes.Repeat([]byte{'!'}, 40*1024)
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 1}
+	if _, err := ascii85OutputCapacityContext(ctx, input); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ascii85OutputCapacityContext error = %v, want context.Canceled", err)
+	}
+}
+
+func TestASCII85TerminatorContextObservesCancellationDuringPayloadSearch(t *testing.T) {
+	input := bytes.Repeat([]byte{'!'}, 40*1024)
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 1}
+	if _, _, err := ascii85TerminatorContext(ctx, input); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ascii85TerminatorContext payload search error = %v, want context.Canceled", err)
+	}
+}
+
+func TestASCII85TerminatorContextObservesCancellationDuringWhitespaceSearch(t *testing.T) {
+	input := append([]byte{'~'}, bytes.Repeat([]byte{' '}, 40*1024)...)
+	input = append(input, '>')
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 1}
+	if _, _, err := ascii85TerminatorContext(ctx, input); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ascii85TerminatorContext whitespace search error = %v, want context.Canceled", err)
+	}
+}
+
+func TestFilterOutputReservationContextObservesCancellationBeforeReservation(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		filter Filter
+		input []byte
+	}{
+		{name: "ASCIIHex", filter: Filter{Name: "ASCIIHexDecode"}, input: bytes.Repeat([]byte{'1'}, 40*1024)},
+		{name: "ASCII85", filter: Filter{Name: "ASCII85Decode"}, input: bytes.Repeat([]byte{'!'}, 40*1024)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 1}
+			reserved := false
+			_, err := filterOutputReservationContext(ctx, tt.filter, tt.input, 1<<20)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("filterOutputReservationContext error = %v, want context.Canceled", err)
+			}
+			reserve := func(int64) (func(), error) { reserved = true; return func(){}, nil }
+			_, _, decodeErr := DecodeWithBudgetLeaseContext(ctx, tt.input, []Filter{tt.filter}, 1<<20, reserve)
+			if !errors.Is(decodeErr, context.Canceled) {
+				t.Fatalf("DecodeWithBudgetLeaseContext error = %v, want context.Canceled", decodeErr)
+			}
+			if reserved {
+				t.Fatal("decoder reserved output bytes after preflight cancellation")
+			}
+		})
+	}
+}
+
 func TestDecodeWithBudgetLeaseContextReleasesRunLengthBufferOnCancellation(t *testing.T) {
 	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 4}
 	used := int64(0)
