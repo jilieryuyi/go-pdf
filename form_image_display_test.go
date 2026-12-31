@@ -915,3 +915,51 @@ func TestBuildPageFormImageDisplayListForDisplayContextHonorsPreCanceledContextB
 		t.Fatal("pre-canceled display-space Form image build returned a DisplayList")
 	}
 }
+
+
+type cancelAtFormImageHelperErrContext struct {
+	context.Context
+	calls int
+	cancelAt int
+}
+
+func (c *cancelAtFormImageHelperErrContext) Err() error {
+	c.calls++
+	if c.calls >= c.cancelAt { return context.Canceled }
+	return nil
+}
+
+func TestDisplayClipRegionsFromPathClipsContextCancelsDuringFlatten(t *testing.T) {
+	segments := make([]PathSegment, 128)
+	segments[0] = PathSegment{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}}
+	for i := 1; i < len(segments); i++ {
+		segments[i] = PathSegment{Kind: PathLine, Points: [3]geometry.Point{{X: float64(i), Y: 0}}}
+	}
+	ctx := &cancelAtFormImageHelperErrContext{Context: context.Background(), cancelAt: 5}
+	clips, err := displayClipRegionsFromPathClipsContext(ctx, []PathClipRegion{{Segments: segments}}, 0.1, 256)
+	if !errors.Is(err, context.Canceled) { t.Fatalf("clip conversion error = %v, want context.Canceled", err) }
+	if clips != nil { t.Fatalf("canceled clip conversion returned %d regions", len(clips)) }
+}
+
+func TestDisplayClipRegionsFromPathClipsContextCancelsDuringPointCopy(t *testing.T) {
+	segments := []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 1, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 2, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 3, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 4, Y: 0}}},
+	}
+	ctx := &cancelAtFormImageHelperErrContext{Context: context.Background(), cancelAt: 13}
+	clips, err := displayClipRegionsFromPathClipsContext(ctx, []PathClipRegion{{Segments: segments}}, 0.1, 16)
+	if !errors.Is(err, context.Canceled) { t.Fatalf("clip point copy error = %v, want context.Canceled after %d checks", err, ctx.calls) }
+	if clips != nil { t.Fatalf("canceled clip point copy returned %d regions", len(clips)) }
+}
+
+func TestCloneFormImageClipRegionsContextCancelsDuringCommandCopy(t *testing.T) {
+	points := make([]geometry.Point, 128)
+	for i := range points { points[i] = geometry.Point{X: float64(i), Y: 1} }
+	ctx := &cancelAtFormImageHelperErrContext{Context: context.Background(), cancelAt: 8}
+	clips, err := cloneFormImageClipRegionsContext(ctx, []display.ClipRegion{{Contours: []display.Contour{{Points: points, Closed: true}}}})
+	if !errors.Is(err, context.Canceled) { t.Fatalf("clip snapshot error = %v, want context.Canceled", err) }
+	if clips != nil { t.Fatalf("canceled clip snapshot returned %d regions", len(clips)) }
+}
