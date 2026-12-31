@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"context"
 	"fmt"
 	"math"
 
@@ -117,6 +118,19 @@ func popPathTraceSavedState(stack []pathTraceSavedState) ([]pathTraceSavedState,
 }
 
 func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDepth int, initialCTM geometry.Matrix, initialClips []PathClipRegion, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
+	return tracePathOperationsWithStateAndLedgerContext(context.Background(), operations, maxDepth, initialCTM, initialClips, ledger)
+}
+
+// tracePathOperationsWithStateAndLedgerContext is the cancellable path interpreter.
+// It checks cancellation between operations and operands while preserving the
+// shared geometry-ledger rollback behavior of the context-free API.
+func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operations []ContentOperation, maxDepth int, initialCTM geometry.Matrix, initialClips []PathClipRegion, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "path", "TracePagePaths", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	ledgerCharged, paintCharged := 0, 0
 	ledgerDescriptorCharged, paintDescriptorCharged := 0, 0
 	ledgerDashCharged, paintDashCharged := 0, 0
@@ -223,8 +237,10 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 	paints := make([]PathPaint, 0)
 	paintClipSegments := 0
 	for _, op := range operations {
+		if err := ctx.Err(); err != nil { return nil, err }
 		nums := make([]float64, len(op.Operands))
 		for i, operand := range op.Operands {
+			if err := ctx.Err(); err != nil { return nil, err }
 			if operand.Kind != ContentNumber || !finite(operand.Number) { nums[i] = math.NaN() } else { nums[i] = operand.Number }
 		}
 		switch op.Name {
@@ -500,6 +516,7 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			segments=segments[:0];hasCurrent,hasSubpath=false,false;pendingClip,pendingEvenOdd=false,false
 		}
 	}
+	if err := ctx.Err(); err != nil { return nil, err }
 	if len(stack)!=0{return nil,wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("content ends with %d unbalanced graphics-state saves",len(stack)))}
 	if len(segments)!=0||pendingClip{return nil,wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("content ends with an unpainted path"))}
 	completed = true
