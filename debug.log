@@ -6,26 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3780d3d8..046c90ee  main       -> origin/main
-Updating 3780d3d8..046c90ee
+   300d5b92..0e91cc7a  main       -> origin/main
+Updating 300d5b92..0e91cc7a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md   | 15 +++++++++++++++
- form_image_display.go      | 12 ++++++++++++
- form_image_display_test.go | 45 +++++++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 72 insertions(+)
+ docs/DEVELOPMENT_PLAN.md   | 8 ++++++++
+ form_image_display_test.go | 9 ++++++---
+ 2 files changed, 14 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayListForDisplayContextHonorsPreCanceledContextBeforePageLookup$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.822s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
 --- FAIL: TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning (0.00s)
-    form_image_display_test.go:828: request error = <nil>, want context.Canceled at final display-transform check
+    form_image_display_test.go:831: request error = <nil>, want context.Canceled at final display-transform check
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf	8.385s
+FAIL	github.com/jilieryuyi/go-pdf	9.935s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -36,6 +34,16 @@ FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning$' -count=1 -timeout=60s =====
+--- FAIL: TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning (0.00s)
+    form_image_display_test.go:831: request error = <nil>, want context.Canceled at final display-transform check
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	0.066s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayListForDisplayContextHonorsPreCanceledContextBeforePageLookup$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.064s
 
 ===== exit 0 =====
