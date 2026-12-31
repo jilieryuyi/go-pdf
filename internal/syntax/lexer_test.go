@@ -627,3 +627,28 @@ func TestLexerInlineImageTerminatorLeadingWhitespaceBoundaries(t *testing.T) {
 		}
 	})
 }
+
+
+func TestLexerNextContextCancelsDuringDecodedBufferGrowth(t *testing.T) {
+	tests := []struct {
+		name  string
+		input []byte
+	}{
+		{name: "literal string", input: []byte("(" + strings.Repeat("x", 80) + ")")},
+		{name: "hex string", input: []byte("<" + strings.Repeat("A", 160) + ">")},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			lexer := NewLexer(test.input, LexerOptions{})
+			// NextContext and whitespace skipping make the first two checks;
+			// the growth helper checks immediately before and after copying.
+			ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 4}
+			if token, err := lexer.NextContext(ctx); !errors.Is(err, context.Canceled) {
+				t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
+			}
+			if got := lexer.Offset(); got != 0 {
+				t.Fatalf("lexer offset after canceled buffer growth = %d, want 0", got)
+			}
+		})
+	}
+}
