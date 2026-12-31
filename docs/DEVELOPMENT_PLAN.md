@@ -46427,3 +46427,11 @@ and accepted values on LZW streams.
 - Clamp nonpositive and oversized MaxOperations values to the same 1,048,576 absolute ceiling while preserving smaller caller-selected limits. This makes the recursive event merge bounded by its parsed source operation count.
 - Add a parser regression that supplies MaxOperations above the ceiling and verifies the parser rejects the first operation beyond the hard limit.
 - Validation: implementation and regression committed to main; focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
+
+
+### 935. Apply hard ceilings to every content-parser resource dimension
+
+- The parser had a hard ceiling for MaxOperations, but caller overrides could raise MaxTokenBytes, MaxInlineImageBytes, MaxDepth, MaxOperands, and MaxObjects without bound. In particular, an arbitrarily high MaxDepth reached recursive Go calls, and larger token/object limits expanded retained allocation beyond the intended defaults.
+- Centralize option normalization and apply explicit ceilings: 16 MiB per token, 64 MiB per inline image, nesting depth 256, 4,096 operands per operation/container, and 1,048,576 operations and parsed objects. Smaller caller-supplied limits remain unchanged; omitted/nonpositive values retain existing defaults.
+- Add tests for all six dimension clamps, preservation of smaller caller limits, and actual rejection of caller-requested nesting beyond the absolute ceiling.
+- Validation: implementation and regressions committed to main; focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.

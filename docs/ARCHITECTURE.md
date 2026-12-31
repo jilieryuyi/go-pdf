@@ -3424,3 +3424,12 @@ caller requests a larger MaxOperations value. Recursive Form path traversal
 creates at most one command or XObject-invocation event for each parsed operator,
 so this also bounds each temporary merged event list. Smaller caller-supplied
 limits remain effective.
+
+
+### Content parser hard resource ceilings
+
+Content parser options preserve caller-selected limits below the defaults, but
+cannot raise the hard ceilings: 16 MiB per token, 64 MiB per inline image,
+nesting depth 256, 4,096 operands per operation/container, and 1,048,576
+operations and parsed objects. This keeps recursive parsing and retained object
+construction bounded even for callers that supply oversized option values.

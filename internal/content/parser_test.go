@@ -314,3 +314,49 @@ func TestParseEnforcesAbsoluteOperationBudgetWhenConfiguredHigher(t *testing.T) 
 		t.Fatalf("error = %v, want absolute operation budget error", err)
 	}
 }
+
+func TestNormalizeOptionsClampsEveryParserResourceDimension(t *testing.T) {
+	got := normalizeOptions(Options{
+		MaxTokenBytes:       maxTokenBytesBudget + 1,
+		MaxInlineImageBytes: maxInlineImageBytesBudget + 1,
+		MaxDepth:            maxDepthBudget + 1,
+		MaxOperands:         maxOperandsBudget + 1,
+		MaxOperations:       maxOperationsBudget + 1,
+		MaxObjects:          maxObjectsBudget + 1,
+	})
+	want := Options{
+		MaxTokenBytes:       maxTokenBytesBudget,
+		MaxInlineImageBytes: maxInlineImageBytesBudget,
+		MaxDepth:            maxDepthBudget,
+		MaxOperands:         maxOperandsBudget,
+		MaxOperations:       maxOperationsBudget,
+		MaxObjects:          maxObjectsBudget,
+	}
+	if got != want {
+		t.Fatalf("normalizeOptions() = %#v, want %#v", got, want)
+	}
+
+	custom := normalizeOptions(Options{
+		MaxTokenBytes:       1024,
+		MaxInlineImageBytes: 2048,
+		MaxDepth:            8,
+		MaxOperands:         16,
+		MaxOperations:       32,
+		MaxObjects:          64,
+	})
+	if custom != (Options{MaxTokenBytes: 1024, MaxInlineImageBytes: 2048, MaxDepth: 8, MaxOperands: 16, MaxOperations: 32, MaxObjects: 64}) {
+		t.Fatalf("normalizeOptions() changed smaller caller limits: %#v", custom)
+	}
+}
+
+func TestParseClampsCallerConfiguredContentNestingDepth(t *testing.T) {
+	depth := maxDepthBudget + 1
+	input := strings.Repeat("[", depth) + strings.Repeat("]", depth) + " Tj"
+	_, err := Parse([]byte(input), Options{MaxDepth: depth + 1})
+	if err == nil {
+		t.Fatal("Parse accepted nesting beyond the absolute depth budget")
+	}
+	if !strings.Contains(err.Error(), "content object nesting exceeds limit 256") {
+		t.Fatalf("error = %v, want absolute content nesting limit", err)
+	}
+}
