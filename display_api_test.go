@@ -265,3 +265,31 @@ func TestDisplayListPathDashCopyObservesCancellation(t *testing.T) {
 		t.Fatalf("context Err calls = %d, want cancellation during dash copy at 20", ctx.calls)
 	}
 }
+
+type displayListCancelOnErrContext struct {
+	context.Context
+	calls    int
+	cancelAt int
+}
+
+func (ctx *displayListCancelOnErrContext) Err() error {
+	ctx.calls++
+	if ctx.calls >= ctx.cancelAt {
+		return context.Canceled
+	}
+	return ctx.Context.Err()
+}
+
+func TestDisplayListPathConversionChecksCancellationBeforeReturn(t *testing.T) {
+	ctx := &displayListCancelOnErrContext{Context: context.Background(), cancelAt: 2}
+	list, err := displayListFromPathsWithTransformContext(ctx, nil, 0.1, 32, geometry.Identity())
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("empty DisplayList conversion error = %v, want context.Canceled", err)
+	}
+	if list != nil {
+		t.Fatalf("canceled empty conversion returned a non-nil list: %#v", list)
+	}
+	if ctx.calls != 2 {
+		t.Fatalf("context Err calls = %d, want 2 (entry and completion)", ctx.calls)
+	}
+}
