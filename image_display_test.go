@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"github.com/jilieryuyi/go-pdf/display"
 )
 
 type cancelOnSecondErrContext struct { context.Context; calls int }
