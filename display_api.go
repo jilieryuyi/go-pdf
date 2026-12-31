@@ -257,6 +257,9 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips,StrokeWidth:path.StrokeStyle.Width,LineCap:path.StrokeStyle.Cap,LineJoin:path.StrokeStyle.Join,MiterLimit:path.StrokeStyle.MiterLimit,DashPattern:dashPattern,DashPhase:path.StrokeStyle.DashPhase}
 		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:transform,Path:pathCopy,ContentOffset:path.Offset})
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	return list,nil
 }
 
