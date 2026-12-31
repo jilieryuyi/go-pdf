@@ -644,6 +644,9 @@ func TestLexerDecodedBuffersRespectTokenByteBudget(t *testing.T) {
 		{name: "odd-nibble hex", input: "<ABC>", maxTokenBytes: 5, want: []byte{0xAB, 0xC0}, maxDecodedBytes: 2},
 		{name: "empty name", input: "/", maxTokenBytes: 1, want: []byte{}, maxDecodedBytes: 0},
 		{name: "escaped name", input: "/A#20B", maxTokenBytes: 6, want: []byte("A B"), maxDecodedBytes: 5},
+		{name: "literal growth capped", input: "(" + strings.Repeat("x", 38) + ")", maxTokenBytes: 40, want: []byte(strings.Repeat("x", 38)), maxDecodedBytes: 38},
+		{name: "hex growth capped", input: "<" + strings.Repeat("A", 78) + ">", maxTokenBytes: 80, want: bytes.Repeat([]byte{0xAA}, 39), maxDecodedBytes: 39},
+		{name: "name growth capped", input: "/" + strings.Repeat("x", 39), maxTokenBytes: 40, want: []byte(strings.Repeat("x", 39)), maxDecodedBytes: 39},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
