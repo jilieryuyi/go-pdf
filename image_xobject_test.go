@@ -1338,12 +1338,12 @@ func TestClassifyImageColorSpaceErrorPreservesCancellationAndBudget(t *testing.T
 
 func TestNormalizeIndexedLookupStreamPreservesUnsupportedClassification(t *testing.T) {
 	tests := []struct {
-		name string
+		name       string
 		colorSpace syntax.Array
 	}{
 		{
 			name: "unsupported base color space",
-			colorSpace: syntax.Array{syntax.Name("Indexed"), syntax.Name("Separation"), syntax.Number(0), syntax.String{0}},
+			colorSpace: syntax.Array{syntax.Name("Indexed"), syntax.Name("Separation"), syntax.Number(0), syntax.Stream{Data: []byte{0}}},
 		},
 		{
 			name: "unsupported lookup filter",
