@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c56256b6..8ac4ba73  main       -> origin/main
-Updating c56256b6..8ac4ba73
+   484927fe..ae40d77e  main       -> origin/main
+Updating 484927fe..ae40d77e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 +++
- internal/syntax/resolver_test.go | 143 +++++++++++++++++++++++++++++++++++----
- 2 files changed, 139 insertions(+), 13 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 4 ++--
+ internal/syntax/resolver_test.go | 8 ++++----
+ 2 files changed, 6 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
@@ -26,45 +26,20 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.656s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -8907,8 +8907,8 @@
- 		ctx := &gatedErrContext{
- 			Context: context.Background(),
- 			blockAt: 2,
--			entered:  make(chan struct{}),
--			release:  make(chan struct{}),
-+			entered: make(chan struct{}),
-+			release: make(chan struct{}),
- 		}
- 		done := make(chan result, 1)
- 		panicked := make(chan any, 1)
-@@ -16645,8 +16645,8 @@
- 		Context:  context.Background(),
- 		resolver: resolver,
- 		panicAt:  4,
--		entered: make(chan struct{}),
--		release: make(chan struct{}),
-+		entered:  make(chan struct{}),
-+		release:  make(chan struct{}),
- 	}
- 	var releaseBuilder sync.Once
- 	unblockBuilder := func() { releaseBuilder.Do(func() { close(builderContext.release) }) }
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesActiveLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.112s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.123s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesActiveLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.737s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.145s
 
 ===== exit 0 =====
