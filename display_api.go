@@ -326,13 +326,21 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	}
 	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(pagePaths, tolerance, segmentBudget, segmentBudget, geometry.Identity(), dashLedger, "BuildPageCombinedDisplayList", false)
 	if err != nil { return nil, err }
-	text, err := d.buildPageTextDisplayListWithDashLedger(pageIndex, opts, expansion, segmentBudget, geometry.Identity(), dashLedger)
+	remaining, err := remainingCombinedDisplayListSegmentBudget(segmentBudget, paths)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err) }
+	text, err := d.buildPageTextDisplayListWithDashLedger(pageIndex, opts, expansion, combinedDisplayListBudgetArgument(remaining), geometry.Identity(), dashLedger)
 	if err != nil { return nil, err }
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err) }
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
-	forms, err := d.buildPageFormPathDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false, dashLedger.usedDashEntries)
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err) }
+	forms, err := d.buildPageFormPathDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, tolerance, combinedDisplayListBudgetArgument(remaining), 32, 10000, false, dashLedger.usedDashEntries)
 	if err != nil { return nil, err }
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err) }
 	if err := reserveDisplayListDashEntries(forms, dashLedger, "BuildPageCombinedDisplayList"); err != nil {
 		return nil, err
 	}
@@ -381,13 +389,21 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
 	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(pagePaths, tolerance, segmentBudget, segmentBudget, pageTransformForPaths, dashLedger, "BuildPageCombinedDisplayListForDisplay", false)
 	if err != nil { return nil, err }
-	text, err := d.buildPageTextDisplayListWithDashLedger(pageIndex, opts, expansion, segmentBudget, pageTransformForPaths, dashLedger)
+	remaining, err := remainingCombinedDisplayListSegmentBudget(segmentBudget, paths)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", err) }
+	text, err := d.buildPageTextDisplayListWithDashLedger(pageIndex, opts, expansion, combinedDisplayListBudgetArgument(remaining), pageTransformForPaths, dashLedger)
 	if err != nil { return nil, err }
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", err) }
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
-	forms, err := d.buildPageFormPathDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false, dashLedger.usedDashEntries)
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", err) }
+	forms, err := d.buildPageFormPathDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, tolerance, combinedDisplayListBudgetArgument(remaining), 32, 10000, false, dashLedger.usedDashEntries)
 	if err != nil { return nil, err }
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", err) }
 	if err := reserveDisplayListDashEntries(forms, dashLedger, "BuildPageCombinedDisplayListForDisplay"); err != nil {
 		return nil, err
 	}
@@ -435,6 +451,37 @@ func effectiveCombinedDisplayListSegmentBudget(requested int) int {
 		return 1 << 16
 	}
 	return requested
+}
+
+// remainingCombinedDisplayListSegmentBudget subtracts every retained geometry
+// segment in a component DisplayList from the combined-list allowance. This
+// lets later component builders receive only the budget that is still free.
+func remainingCombinedDisplayListSegmentBudget(limit int, lists ...*display.List) (int, error) {
+	if limit < 0 {
+		return 0, fmt.Errorf("combined geometry limit cannot be negative")
+	}
+	used := 0
+	for _, list := range lists {
+		count, err := displayListRetainedGeometrySegmentCount(list)
+		if err != nil {
+			return 0, err
+		}
+		if count > limit-used {
+			return 0, fmt.Errorf("retained component geometry exceeds combined segment limit %d", limit)
+		}
+		used += count
+	}
+	return limit - used, nil
+}
+
+// combinedDisplayListBudgetArgument preserves empty-list behavior when a
+// component API interprets zero as its standalone default. The caller must
+// verify the returned list against the exact remaining budget immediately.
+func combinedDisplayListBudgetArgument(remaining int) int {
+	if remaining == 0 {
+		return 1
+	}
+	return remaining
 }
 
 // formBBoxSnapshotBudgetFits checks whether all command-owned BBox copies
