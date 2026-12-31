@@ -685,7 +685,7 @@ func TestCloneFloat64ContextCancelsDuringChunkedCopy(t *testing.T) {
 }
 
 func TestTracePathOperationsWithStateAndLedgerContextCancelsDuringSavedDashSnapshot(t *testing.T) {
-	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 6}
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 2060}
 	ledger := &pathClipGeometryLedger{}
 	operations := []ContentOperation{
 		pathOp("d", ContentValue{Kind: ContentArray, Array: func() []ContentValue {
