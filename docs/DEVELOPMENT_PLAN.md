@@ -45387,4 +45387,13 @@ and accepted values on LZW streams.
 - Cancel the queued producer and require both surviving followers to wait for the old call's final lease release before retrying.
 - Release the capacity-filling call and verify both retries converge on exactly one replacement decoded call with two independent leases and one shared payload/reservation.
 - Release the first replacement lease and verify the second lease keeps the call and payload alive; release the second and assert the call map, decoded budget, waiters, and external reservation callbacks are fully balanced.
-- Status: regression committed in `78ff874524019fd242f14ac23b25109502ea5ea2`; focused and Race validation pending.
+- Status: regression committed in `78ff874524019fd242f14ac23b25109502ea5ea2`; the user-provided root `debug.log` at log commit `57647941b081561a2b46f844a4bf363be136a56f` records `gofmt` exiting 0, the focused test passing in 3.348s, and its `-race` run passing in 7.376s.
+
+
+### 818. Preserve same-key retry progress across successive producer cancellations
+
+- Fill the aggregate decoded object-stream budget and queue a producer for a second object-stream key.
+- Keep one follower alive while canceling the producer, then repeat the pattern across two replacement calls: each surviving follower becomes the next queued producer and a new follower joins it.
+- Cancel each successive producer only after its follower has acquired a lease on that call; verify the survivor waits for final old-call release and publishes the next replacement.
+- Release the capacity-filling call and verify the final survivor succeeds, all canceled calls drop their payloads and references, and local/external reservations and waiter state return to zero.
+- Status: regression committed; focused and Race validation pending.
