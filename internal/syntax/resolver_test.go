@@ -13,6 +13,21 @@ import (
 	"unsafe"
 )
 
+type closeResolverOnContextCheck struct {
+	context.Context
+	resolver *ObjectResolver
+	closeAt  int
+	checks   int
+}
+
+func (c *closeResolverOnContextCheck) Err() error {
+	c.checks++
+	if c.checks == c.closeAt {
+		_ = c.resolver.Close()
+	}
+	return nil
+}
+
 type cancelAfterErrContext struct {
 	context.Context
 	mu          sync.Mutex
@@ -16203,5 +16218,78 @@ func TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservatio
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if decodedUsed != 0 || decodedQueued != 0 {
 		t.Fatalf("decoded budget after final lease release = (%d bytes, %d waiters), want (0, 0)", decodedUsed, decodedQueued)
+	}
+}
+
+
+func TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decoded, call, releaseLease, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer releaseLease()
+
+	ctx := &closeResolverOnContextCheck{
+		Context:  context.Background(),
+		resolver: resolver,
+		closeAt:  4, // Builder admission, budget admission/check, then parser entry.
+	}
+	header, err := resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, resolver.objectStreamOptions())
+	if err != nil {
+		t.Fatalf("header builder after resolver Close: %v", err)
+	}
+	if header == nil || len(header.numbers) != 1 || header.numbers[0] != 5 || header.offsets[0] != 0 {
+		t.Fatalf("header after resolver Close = %#v, want one valid member", header)
+	}
+	if ctx.checks != 7 {
+		t.Fatalf("context Err checks = %d, want 7", ctx.checks)
+	}
+	resolver.mu.Lock()
+	closed := resolver.closed
+	resolver.mu.Unlock()
+	if !closed {
+		t.Fatal("resolver was not closed at parser entry")
+	}
+
+	call.headerMu.Lock()
+	cachedHeader := call.header
+	cachedErr := call.headerErr
+	building := call.headerBuilding
+	reservation := call.headerReservation
+	call.headerMu.Unlock()
+	if cachedHeader != header || cachedErr != nil || building != nil || reservation != 32 {
+		t.Fatalf("published header state = (same header %v, error %v, building %v, reservation %d), want (true, nil, nil, 32)", cachedHeader == header, cachedErr, building != nil, reservation)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed := resolver.objectStreamHeaderBudget.used
+	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if headerUsed != 32 || headerWaiters != 0 {
+		t.Fatalf("header budget while decoded lease remains = (%d bytes, %d waiters), want (32, 0)", headerUsed, headerWaiters)
+	}
+
+	releaseLease()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed = resolver.objectStreamHeaderBudget.used
+	headerWaiters = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if headerUsed != 0 || headerWaiters != 0 || decodedUsed != 0 || decodedWaiters != 0 {
+		t.Fatalf("budgets after final lease release = (header %d/%d, decoded %d/%d), want all zero", headerUsed, headerWaiters, decodedUsed, decodedWaiters)
 	}
 }
