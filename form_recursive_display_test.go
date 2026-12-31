@@ -714,7 +714,7 @@ func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.
 	for _, offset := range offsets[1:] {
 		fmt.Fprintf(&data, "%010d 00000 n \n", offset)
 	}
-	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), xrefOffset)
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%EOF\n", len(offsets), xrefOffset)
 
 	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
 	if err != nil { t.Fatal(err) }
