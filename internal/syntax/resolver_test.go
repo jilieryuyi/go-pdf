@@ -11200,3 +11200,57 @@ func TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO
 		t.Fatalf("final budget state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
 	}
 }
+
+
+func TestSourceReadBudgetCancellationRacingWithGrantReleasesReservation(t *testing.T) {
+	for iteration := 0; iteration < 128; iteration++ {
+		budget := newSourceReadBudget(2)
+		if err := budget.acquire(context.Background(), 2); err != nil {
+			t.Fatalf("iteration %d: reserve initial budget: %v", iteration, err)
+		}
+
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan error, 1)
+		go func() {
+			done <- budget.acquire(ctx, 1)
+		}()
+		waitForSourceReadBudgetWaiters(t, budget, 1)
+
+		// Make cancellation and grant visible before the waiter can acquire
+		// the mutex to inspect whether its reservation was already granted.
+		budget.mu.Lock()
+		cancel()
+		budget.used--
+		budget.grantWaitersLocked()
+		budget.mu.Unlock()
+
+		select {
+		case err := <-done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("iteration %d: acquire error = %v, want context.Canceled", iteration, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("iteration %d: canceled granted waiter did not return", iteration)
+		}
+
+		budget.mu.Lock()
+		used := budget.used
+		queued := len(budget.waiters)
+		queueNil := budget.waiters == nil
+		budget.mu.Unlock()
+		if used != 1 || queued != 0 || !queueNil {
+			t.Fatalf("iteration %d: state after canceled grant = (%d bytes, %d waiters, queue nil %t), want (1, 0, true)", iteration, used, queued, queueNil)
+		}
+
+		budget.release(1)
+		budget.mu.Lock()
+		used = budget.used
+		queued = len(budget.waiters)
+		queueNil = budget.waiters == nil
+		budget.mu.Unlock()
+		if used != 0 || queued != 0 || !queueNil {
+			t.Fatalf("iteration %d: final state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", iteration, used, queued, queueNil)
+		}
+		cancel()
+	}
+}
