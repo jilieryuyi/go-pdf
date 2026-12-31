@@ -45801,3 +45801,12 @@ and accepted values on LZW streams.
 - Exercise a parent cache reservation callback that returns both a non-nil release function and an error after partial acquisition.
 - Verify the rejected cache admission does not fail object resolution, the returned partial lease is released exactly once, active in-flight waiters receive the parsed object, and cache/in-flight state remains empty.
 - Added `TestObjectResolverCacheReservationErrorReleasesReturnedLease`. The latest root `debug.log` records the focused ordinary and Race tests passing (0.723s and 2.985s), the clean explicit gofmt check, and a successful full test suite and `go vet ./...`.
+
+
+
+### 866. Audit release panic after rejected partial cache reservation
+
+- Exercise a cache reservation callback that returns both a release function and an admission error, where releasing the partially acquired lease itself panics.
+- Verify the producer observes the release panic only after publishing the successful uncached parse result, the in-flight waiter still receives that successful result, and the lease is released exactly once.
+- Confirm cache and in-flight state remain empty after the panic.
+- Added `TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResult`; focused ordinary and Race validation pending.
