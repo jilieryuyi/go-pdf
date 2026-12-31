@@ -47148,3 +47148,10 @@ the cancellation is returned and the document task count is restored.
 - Clarify that the two-byte allowance beyond the configured payload budget covers the maximum CRLF separator immediately before the EI marker; the marker is checked at its starting offset rather than counted as payload-window distance.
 - Add a regression where a two-byte payload is followed by CRLF and one additional whitespace byte before an otherwise valid EI. The terminator must be rejected for lying one byte beyond the scan window, and the AfterID API must restore the post-ID offset on failure.
 - Validation: the preceding supplied root debug.log confirms #1010's focused context tests, full repository test suite, and go vet ./... passed. This boundary regression and comment clarification are committed to main; runtime validation is pending. Run go test ./internal/syntax -run '^TestLexerInlineImage(ExactBudgetWithIDLineEnding|RejectsTerminatorBeyondScanBudget|LeadingWhitespaceCountsAgainstScanBudget)$' -count=1, then go test ./internal/syntax -count=1.
+
+
+### 1012. Directly verify pre-allocation inline-image cancellation
+
+- The #1010 implementation added a context check immediately before allocating the accepted payload buffer, but the existing cancellation regressions primarily exercised periodic scanning and chunked copying. They did not isolate that exact check.
+- Add a short-input regression whose context is canceled on the second Err call: the first is the scanner entry check and the second is the pre-allocation check, with no periodic scan check in between. Assert nil partial data, offset rollback, and a successful uncanceled retry.
+- Validation: the supplied root debug.log confirms #1011's focused scan-budget regression, full syntax package, full repository tests, and go vet ./... passed. This new targeted cancellation regression is committed to main; runtime validation is pending. Run go test ./internal/syntax -run '^TestLexerReadInlineImageDataContextCancelsBeforePayloadAllocation$' -count=1, then go test ./internal/syntax -count=1.
