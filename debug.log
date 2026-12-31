@@ -6,14 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c0b24e61..f35e03a2  main       -> origin/main
-Updating c0b24e61..f35e03a2
+   f15f610a..2d64e59e  main       -> origin/main
+Updating f15f610a..2d64e59e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md  |  17 ++++++--
- form_recursive_display.go |  12 ++++--
- path.go                   |  66 ++++++++++++++++++++++++++++-
- path_test.go              | 105 ++++++++++++++++++++++++++++++++++++++++++++++
- 4 files changed, 191 insertions(+), 9 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  6 ++++--
+ path_test.go             | 18 +++++++++++-------
+ 2 files changed, 15 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,17 +20,12 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger (0.00s)
-    --- FAIL: TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger/exact_aggregate_limit (0.00s)
-        path_test.go:28: child path at exact aggregate limit: pdf resource_limit stage=path operation=TracePagePaths: recursive retained paint geometry exceeds shared budget 65536 at byte 0
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	10.676s
+ok  	github.com/jilieryuyi/go-pdf	10.161s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-FAIL
 
-===== exit 1 =====
+===== exit 0 =====
