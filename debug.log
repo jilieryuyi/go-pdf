@@ -6,24 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   251b182b..f3cd8a8c  main       -> origin/main
-Updating 251b182b..f3cd8a8c
+   8d01d03e..f0492cfa  main       -> origin/main
+Updating 8d01d03e..f0492cfa
 Fast-forward
- docs/DEVELOPMENT_PLAN.md  | 10 +++++-----
- form_recursive_display.go | 33 ++++++++++++++++++++++-----------
- form_text_display.go      | 24 ++++++------------------
- 3 files changed, 33 insertions(+), 34 deletions(-)
+ form_recursive_display.go      | 15 +++++++--------
+ form_recursive_display_test.go | 27 +++++++++++++++++++++++++++
+ form_text_display.go           | 20 ++++++++++++++++++--
+ 3 files changed, 52 insertions(+), 10 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.356s
-ok  	github.com/jilieryuyi/go-pdf/display	0.079s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.251s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.159s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.065s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.233s
+ok  	github.com/jilieryuyi/go-pdf	10.707s
+ok  	github.com/jilieryuyi/go-pdf/display	0.074s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.130s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.305s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.152s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.138s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.410s
 
 ===== exit 0 =====
 
@@ -35,12 +35,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.233s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestMergeFormPathDisplayEventsContext|TestBuildPageCombinedDisplayListIncludes(Nested)?FormTextInPaintOrder|TestBuildPageFormTextDisplayList' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.082s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestPrependClonedDisplayClipRegionsTransfersLocalOwnership|TestMergeFormPathDisplayEventsContext|TestBuildPageFormPathDisplayList|TestBuildPageCombinedDisplayListIncludes(Nested)?FormTextInPaintOrder|TestBuildPageFormTextDisplayList' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.313s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageForm(Path|Image|Text)DisplayList|TestBuildPageCombinedDisplayList' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.360s
+ok  	github.com/jilieryuyi/go-pdf	0.585s
 
 ===== exit 0 =====
