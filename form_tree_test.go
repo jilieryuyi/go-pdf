@@ -306,6 +306,11 @@ func TestTracePageXObjectTreePreservesAllAncestorFormClips(t *testing.T) {
 	if len(got) != 3 {
 		t.Fatalf("tree invocation count = %d, want 3: %+v", len(got), got)
 	}
+	for i, invocation := range got {
+		if cap(invocation.Clips) != len(invocation.Clips) {
+			t.Fatalf("invocation %d clip snapshot len/cap = %d/%d, want exact capacity", i, len(invocation.Clips), cap(invocation.Clips))
+		}
+	}
 	leafInvocation := got[2]
 	if leafInvocation.ResourceName != "Leaf" || len(leafInvocation.Clips) != 2 {
 		t.Fatalf("leaf invocation clips = %+v, want both ancestor clips", leafInvocation)
