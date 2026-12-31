@@ -47066,6 +47066,7 @@ the cancellation is returned and the document task count is restored.
 - Add a shared context-aware byte append helper that checks cancellation immediately before and after an explicit geometric-capacity copy. Route literal-string, hex-string, and name decoding output through it while preserving existing token limits and retry behavior.
 - Bound the initial decoded-name buffer as well, so large names grow through the same cancellation-aware helper instead of allocating capacity for the entire raw token up front. Add public Lexer regressions that cancel specifically at the post-copy check for literal strings, hexadecimal strings, and names; canceled token requests must restore the original lexer offset.
 - Validation: implementation and regression are committed to main; runtime validation pending. Run the focused decoded-buffer growth regression, the syntax package tests, then the full suite and go vet ./....
+
 ### 1000. Bound lexer decoded-buffer capacity by token budget
 
 - The decoded Literal String, Hex String, and Name buffers always reserved an initial 32 bytes, even when `MaxTokenBytes` allowed fewer decoded bytes. Their geometric growth could also exceed the maximum payload implied by the source-token budget.
