@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -1552,6 +1553,21 @@ func TestCombinedPathDisplayConversionSharesDashPeakAndRollsBack(t *testing.T) {
 		want := parentEntries + sourceEntries
 		if ledger.usedDashEntries != want {
 			t.Fatalf("failed conversion left dash charge %d, want parent and source %d", ledger.usedDashEntries, want)
+		}
+	})
+
+	t.Run("conversion error releases in-progress reservation", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		const parentEntries = 7
+		if !ledger.reserveDashEntries(parentEntries) {
+			t.Fatal("failed to reserve parent dash entries")
+		}
+		invalidTransform := geometry.Matrix{A: math.NaN(), D: 1}
+		if _, _, err := displayListFromPathsWithinGeometryBudgetWithTransform(paths[:1], 0.1, 16, 16, invalidTransform, ledger); !IsCode(err, ErrInvalidInput) {
+			t.Fatalf("invalid-transform conversion error = %v, want ErrInvalidInput", err)
+		}
+		if ledger.usedDashEntries != parentEntries {
+			t.Fatalf("failed conversion retained dash charge %d, want parent reservation %d", ledger.usedDashEntries, parentEntries)
 		}
 	})
 }
