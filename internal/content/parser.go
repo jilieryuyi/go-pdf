@@ -24,6 +24,7 @@ type Options struct {
 // Content parser limits have hard ceilings even when callers request larger values.
 // ErrOperationLimit reports that a content stream exceeded its configured operator-record limit.
 var ErrOperationLimit = errors.New("content operation limit exceeded")
+var ErrObjectLimit = errors.New("content object limit exceeded")
 
 const (
 	maxTokenBytesBudget       = 16 << 20
@@ -161,7 +162,7 @@ func (p *parser) next() (syntax.Token, error) { return p.lexer.NextContext(p.ctx
 
 func (p *parser) addObject(offset int) error {
 	p.objects++
-	if p.objects > p.opts.MaxObjects { return fmt.Errorf("content object limit exceeds %d at byte %d", p.opts.MaxObjects, offset) }
+	if p.objects > p.opts.MaxObjects { return fmt.Errorf("content object limit exceeds %d at byte %d: %w", p.opts.MaxObjects, offset, ErrObjectLimit) }
 	return nil
 }
 
