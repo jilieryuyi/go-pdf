@@ -46780,9 +46780,9 @@ the cancellation is returned and the document task count is restored.
 - Validation: the test is committed to `main`. Run `go test . -run '^TestTracePageXObjectTreeCancellationWhileWaitingForRecursiveTask$' -count=1 -timeout=30s`, then `go test ./... -count=1 -timeout=300s` and `go vet ./...`. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
 
 
-### 965. Make Form invocation resource-name detachment cancellable
+### 965. Make Form invocation resource-name detachment cancellation-aware
 
-- Form-local `Do` tracing checked cancellation between operations, but converted each resource-name byte slice to a string with one potentially large allocation and copy. A large name could therefore delay cancellation inside an otherwise context-aware traversal.
-- Detach resource names through a bounded-chunk `strings.Builder` copy, checking the caller context between chunks and before returning. Preserve the independent string ownership of invocation records and return no partial invocation list after cancellation.
-- Add deterministic cancellation during the second resource-name copy chunk and a source-buffer mutation regression proving the returned name remains detached.
-- Validation: implementation and focused regressions are committed to `main`; run `go test . -run '^TestFormXObjectTraceInvocations(CancelsDuringResourceNameCopy|DetachesResourceName)$' -count=1`, then the Form invocation tests, repository-wide tests, and `go vet ./...`. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
+- Form-local `Do` tracing checked cancellation between operations, but converted each resource-name byte slice to a string without checking cancellation immediately after the potentially large contiguous copy.
+- Check the caller context immediately before and after detaching the resource name. The Go byte-slice-to-string copy itself is not interruptible; the implementation does not claim cancellation can preempt that runtime operation. If cancellation arrives during the copy, it is observed before any invocation record is returned.
+- Preserve independent string ownership and add regressions for cancellation immediately after detachment and mutation of the source byte slice.
+- Validation: the corrected implementation and tests are committed to `main`; run `go test . -run '^TestFormXObjectTraceInvocations(ChecksCancellationAfterResourceNameCopy|DetachesResourceName)$' -count=1`, then the Form invocation tests, repository-wide tests, and `go vet ./...`. No post-correction test pass is claimed until the next supplied root `debug*.log` is checked.
