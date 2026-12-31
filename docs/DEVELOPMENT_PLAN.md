@@ -1,3 +1,10 @@
+### 991. Verify paint dash snapshot cancellation releases reserved dash entries
+
+- Paint conversion reserves a second owned copy of the active stroke dash pattern after its clip and path snapshots have been detached. The existing path-snapshot cancellation regression stops before this dash reservation and copy, so it does not prove rollback when cancellation occurs inside the paint-owned dash clone itself.
+- Add an integration regression with a 1,024-entry dash pattern and inherited clip. Cancel during the second bounded chunk of the paint dash copy, after the paint dash reservation has been charged, and assert no partial paints escape and geometry, descriptor, and dash ledger usage all return to zero.
+- Validation: run the focused paint dash and paint geometry snapshot cancellation tests, the path/Form cancellation groups, then the full suite and vet. The supplied debug.log validates b01fdc4 only and does not cover current main.
+- Status: regression committed; runtime validation pending.
+
 ### 990. Verify paint snapshot clone cancellation rolls back all shared ledger dimensions
 
 - The path tracer reserves paint-owned clip descriptors, clip/path geometry, and retained dash entries before publishing a completed PathPaint. Existing cancellation coverage exercises initial inherited-clip cloning and q-saved state cloning, but does not interrupt the paint snapshot's own large path-segment copy after those reservations have been made.
