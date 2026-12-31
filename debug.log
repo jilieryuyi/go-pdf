@@ -6,90 +6,60 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   63b84ba4..8bb00b04  main       -> origin/main
-Updating 63b84ba4..8bb00b04
+   dcbe029d..b43817b0  main       -> origin/main
+Updating dcbe029d..b43817b0
 Fast-forward
- docs/ARCHITECTURE.md            | 11 +++++++
- docs/DEVELOPMENT_PLAN.md        | 12 +++++--
- internal/content/parser.go      | 23 +++++++++++---
- internal/content/parser_test.go | 33 +++++++++++++++++++
- internal/syntax/lexer.go        | 70 +++++++++++++++++++++++++++++++++++++++--
- internal/syntax/lexer_test.go   | 41 ++++++++++++++++++++++++
- 6 files changed, 181 insertions(+), 9 deletions(-)
+ docs/ARCHITECTURE.md          |  6 ++++++
+ docs/DEVELOPMENT_PLAN.md      |  3 ++-
+ internal/syntax/lexer.go      | 17 ++++++++++++++++-
+ internal/syntax/lexer_test.go | 26 ++++++++++++++++++++++++--
+ 4 files changed, 48 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-internal\syntax\lexer_test.go:386:25: illegal rune literal
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\lexer_test.go:386:25: illegal rune literal
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-ok  	github.com/jilieryuyi/go-pdf	12.672s
+ok  	github.com/jilieryuyi/go-pdf	12.348s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	5.088s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	4.814s
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.109s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\lexer_test.go:386:25: illegal rune literal
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.364s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.164s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\lexer_test.go:386:25: illegal rune literal
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.133s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerInlineImageScansObserveCancellationAndCanBeRetried$' -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\lexer_test.go:386:25: illegal rune literal
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.407s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLexerInlineImageScansObserveCancellationAndCanBeRetried|TestLexerInlineImageDataCopyObservesCancellation)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.104s
+
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestParseContextCancelsDuringInlineImageDataAndCanBeRetried$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.068s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.110s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax ./internal/content -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\lexer_test.go:386:25: illegal rune literal
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.358s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.493s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.411s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax ./internal/content -count=1 -timeout=180s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\lexer_test.go:386:25: illegal rune literal
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [setup failed]
-ok  	github.com/jilieryuyi/go-pdf/internal/content	4.268s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	21.447s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	5.298s
 
-===== exit 1 =====
+===== exit 0 =====
