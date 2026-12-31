@@ -79,8 +79,8 @@ type decodedObjectStreamCall struct {
 	refs             int
 	reserved         bool
 	producerCanceled bool
-	releaseExternal       func()
-	headerReservation     int64
+	releaseExternal   func()
+	headerReservation int64
 
 	headerMu       sync.Mutex
 	headerBuilding chan struct{}
