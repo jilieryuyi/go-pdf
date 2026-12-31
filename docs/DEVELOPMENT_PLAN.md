@@ -45339,3 +45339,11 @@ and accepted values on LZW streams.
 - Require the old call's final-release notification channel to close despite the propagated callback panic.
 - Count parent reservation acquisitions separately from external release callback invocations, and verify both replacement and old reservations are released exactly once.
 - Status: regression committed; focused and Race validation pending.
+
+### 812. Release decoded object-stream header index when the parent release callback panics
+
+- Build and retain a valid shared object-stream header before triggering the old lease's blocked external release callback.
+- Publish a same-key replacement call, then panic the old callback while releasing the old final lease.
+- Verify the old call drops its payload and parsed header, clears its header reservation/build state, and returns all header-budget bytes and waiters despite the propagated panic.
+- Preserve the existing assertions that the replacement call and its decoded-byte reservation remain intact and that both parent release callbacks run exactly once.
+- Status: regression committed; focused and Race validation pending.
