@@ -58,6 +58,17 @@ func reserveFormXObjectTreeOperationRecords(used, additional, limit int) (int, b
 	return used + additional, true
 }
 
+// formXObjectTreeParseOperationLimit reserves room for both the parser's
+// temporary operation slice and the converted Form operation slice. During
+// conversion both slices are live, and each can have capacity up to the
+// parser's MaxOperations limit.
+func formXObjectTreeParseOperationLimit(remaining int) (int, bool) {
+	if remaining < 2 {
+		return 0, false
+	}
+	return remaining / 2, true
+}
+
 func appendFormXObjectTreeInvocation(out []FormXObjectTreeInvocation, invocation FormXObjectTreeInvocation, maxObjects int) []FormXObjectTreeInvocation {
 	if len(out) == cap(out) {
 		nextCapacity := cap(out) * 2
@@ -177,11 +188,12 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		childOpts.MaxDecodedBytes = remaining
 		if childOpts.MaxOperations >= 0 {
 			remainingOperationRecords := formXObjectTreeOperationRecordBudget - activeOperationCapacity
-			if remainingOperationRecords <= 0 {
-				return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree active operation records exceed limit %d", formXObjectTreeOperationRecordBudget))
+			parseOperationLimit, ok := formXObjectTreeParseOperationLimit(remainingOperationRecords)
+			if !ok {
+				return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree has insufficient operation-record budget for parser conversion within limit %d", formXObjectTreeOperationRecordBudget))
 			}
-			if childOpts.MaxOperations == 0 || childOpts.MaxOperations > remainingOperationRecords {
-				childOpts.MaxOperations = remainingOperationRecords
+			if childOpts.MaxOperations == 0 || childOpts.MaxOperations > parseOperationLimit {
+				childOpts.MaxOperations = parseOperationLimit
 			}
 		}
 		form, err := d.parseFormXObjectValue(ctx, indirect.Value, scope, name, childOpts, "TracePageXObjectTree")
