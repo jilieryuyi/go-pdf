@@ -47086,5 +47086,4 @@ the cancellation is returned and the document task count is restored.
 
 - Extend `ReadInlineImageDataAfterIDContext` coverage for `allowMissingSeparator=true`, where leading whitespace is consumed incrementally before scanning the encoded payload.
 - Cancel after the first 1 KiB of that whitespace has been consumed. Verify no partial data is returned, the lexer offset rolls back to the end of the already-consumed ID token, and a retry returns the payload and advances past `EI`.
-- Validation: regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run '^TestLexerReadInlineImageDataAfterIDContextCancelsWhileSkippingLeadingWhitespaceAndCanBeRetried
- -count=1`, then `go test ./internal/syntax -count=1`.
+- Validation: regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run '^TestLexerReadInlineImageDataAfterIDContextCancelsWhileSkippingLeadingWhitespaceAndCanBeRetried' -count=1`, then `go test ./internal/syntax -count=1`.
