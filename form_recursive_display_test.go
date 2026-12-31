@@ -692,7 +692,7 @@ func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 // that page-content W/W* state is inherited by root Form Do invocations and
 // that q/Q restoration keeps sibling invocations independent.
 func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.T) {
-	pageContent := "q 0 0 5 5 re W n /Fm Do Q /Fm Do"
+	pageContent := "q 2 0 0 2 10 20 cm 0 0 5 5 re W n /Fm Do Q /Fm Do"
 	formContent := "1 1 m 2 1 l 2 2 l f"
 	objects := []string{
 		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
@@ -731,7 +731,7 @@ func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.
 	}
 	firstClip := list.Commands[0].Path.ActiveClips[0]
 	if len(firstClip.Contours) != 1 || len(firstClip.Contours[0].Points) < 3 ||
-		firstClip.Contours[0].Points[0] != (geometry.Point{X: 0, Y: 0}) {
+		firstClip.Contours[0].Points[0] != (geometry.Point{X: 10, Y: 20}) {
 		t.Fatalf("first sibling did not retain the page path clip: %#v", firstClip)
 	}
 }
