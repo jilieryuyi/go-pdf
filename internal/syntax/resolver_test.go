@@ -14009,3 +14009,186 @@ func TestDecodedObjectStreamCanceledProducerRetryChainKeepsSurvivingFollower(t *
 		t.Fatalf("external reservations/releases = %d/%d, want 2/2", gotReservations, gotReleases)
 	}
 }
+
+// TestDecodedObjectStreamTimedOutFollowerDoesNotBlockSurvivingRetry verifies
+// that a follower deadline releases its old-call lease while another follower
+// remains able to retry after the queued producer is canceled.
+func TestDecodedObjectStreamTimedOutFollowerDoesNotBlockSurvivingRetry(t *testing.T) {
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	firstKey := Reference{ObjectNumber: 71}
+	_, _, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), firstKey, Stream{Data: bytes.Repeat([]byte("a"), 64)})
+	if err != nil {
+		t.Fatalf("acquire capacity-filling decoded stream: %v", err)
+	}
+	firstReleased := false
+	t.Cleanup(func() {
+		if !firstReleased {
+			releaseFirst()
+		}
+	})
+
+	key := Reference{ObjectNumber: 72}
+	stream := Stream{Data: []byte("surviving retry payload")}
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	defer cancelProducer()
+	type acquireResult struct {
+		data    []byte
+		call    *decodedObjectStreamCall
+		release func()
+		err     error
+	}
+	startAcquire := func(ctx context.Context) <-chan acquireResult {
+		done := make(chan acquireResult, 1)
+		go func() {
+			data, call, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			done <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+		}()
+		return done
+	}
+	waitForRefs := func(call *decodedObjectStreamCall, want int, label string) {
+		t.Helper()
+		deadline := time.Now().Add(time.Second)
+		for {
+			resolver.mu.Lock()
+			got := call.refs
+			resolver.mu.Unlock()
+			if got == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: call refs = %d, want %d", label, got, want)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	waitForWaiters := func(want int, label string) {
+		t.Helper()
+		deadline := time.Now().Add(time.Second)
+		for {
+			resolver.decodedObjectStreamBudget.mu.Lock()
+			got := len(resolver.decodedObjectStreamBudget.waiters)
+			resolver.decodedObjectStreamBudget.mu.Unlock()
+			if got == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: decoded budget waiters = %d, want %d", label, got, want)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+
+	producerDone := startAcquire(producerCtx)
+	waitForWaiters(1, "queued producer")
+	resolver.mu.Lock()
+	oldCall := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	if oldCall == nil {
+		t.Fatal("queued producer did not publish its in-progress call")
+	}
+
+	followerCtx, cancelFollower := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancelFollower()
+	timedOutFollowerDone := startAcquire(followerCtx)
+	waitForRefs(oldCall, 2, "producer and deadline-bound follower")
+
+	survivorDone := startAcquire(context.Background())
+	waitForRefs(oldCall, 3, "producer and both followers")
+
+	select {
+	case result := <-timedOutFollowerDone:
+		if !errors.Is(result.err, context.DeadlineExceeded) {
+			t.Fatalf("deadline-bound follower error = %v, want deadline exceeded", result.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("deadline-bound follower did not return")
+	}
+	waitForRefs(oldCall, 2, "producer and surviving follower")
+
+	cancelProducer()
+	select {
+	case result := <-producerDone:
+		if !errors.Is(result.err, context.Canceled) {
+			t.Fatalf("queued producer error = %v, want context cancellation", result.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled queued producer did not return")
+	}
+
+	deadline := time.Now().Add(time.Second)
+	var retryCall *decodedObjectStreamCall
+	for {
+		resolver.mu.Lock()
+		current := resolver.decodedObjectStreams[key]
+		resolver.mu.Unlock()
+		if current != nil && current != oldCall {
+			retryCall = current
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("surviving follower did not publish a replacement call")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	waitForWaiters(1, "surviving follower retry")
+	waitForRefs(retryCall, 1, "replacement producer lease")
+
+	releaseFirst()
+	firstReleased = true
+	var retried acquireResult
+	select {
+	case retried = <-survivorDone:
+	case <-time.After(time.Second):
+		t.Fatal("surviving follower did not complete after capacity was released")
+	}
+	if retried.err != nil {
+		t.Fatalf("surviving follower retry: %v", retried.err)
+	}
+	if retried.call != retryCall || string(retried.data) != string(stream.Data) {
+		retried.release()
+		t.Fatalf("surviving retry = (%p, %q), want call %p and payload %q", retried.call, retried.data, retryCall, stream.Data)
+	}
+	retried.release()
+
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	oldRefs := oldCall.refs
+	oldData := oldCall.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	waiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	gotReleases := releaseCalls
+	callbackMu.Unlock()
+	if remainingCalls != 0 || oldRefs != 0 || oldData != nil || used != 0 || waiters != 0 {
+		t.Fatalf("final resolver state = (%d calls, old refs %d, old data %v, %d budget bytes, %d waiters), want all zero/nil",
+			remainingCalls, oldRefs, oldData, used, waiters)
+	}
+	if gotReservations != 2 || gotReleases != 2 {
+		t.Fatalf("external reservations/releases = %d/%d, want 2/2", gotReservations, gotReleases)
+	}
+}
+
