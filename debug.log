@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b04de21b..2373fd07  main       -> origin/main
-Updating b04de21b..2373fd07
+   08c424b4..03eec38c  main       -> origin/main
+Updating 08c424b4..03eec38c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  13 ++++-
- internal/syntax/resolver_test.go | 107 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 118 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 18 +++++++++++++-----
+ internal/syntax/resolver_test.go | 25 ++++++++++++++++++++-----
+ 2 files changed, 33 insertions(+), 10 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,11 +22,15 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.800s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.115s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
@@ -35,11 +39,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.800s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.424s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.356s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.083s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.910s
 
 ===== exit 0 =====
