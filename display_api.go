@@ -354,7 +354,9 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	}
 	formImages, err := d.buildPageFormImageDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries)
 	if err != nil { return nil, err }
-	formText, err := d.buildPageFormTextDisplayListContextWithDashLedger(context.Background(), pageIndex, opts, expansion, segmentBudget, geometry.Identity(), 32, 10000, dashLedger)
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms, formImages)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err) }
+	formText, err := d.buildPageFormTextDisplayListContextWithDashLedger(context.Background(), pageIndex, opts, expansion, combinedDisplayListBudgetArgument(remaining), geometry.Identity(), 32, 10000, dashLedger)
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
@@ -417,7 +419,9 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	}
 	formImages, err := d.buildPageFormImageDisplayListForDisplayContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries)
 	if err != nil { return nil, err }
-	formText, err := d.buildPageFormTextDisplayListContextWithDashLedger(context.Background(), pageIndex, opts, expansion, segmentBudget, pageTransformForPaths, 32, 10000, dashLedger)
+	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms, formImages)
+	if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", err) }
+	formText, err := d.buildPageFormTextDisplayListContextWithDashLedger(context.Background(), pageIndex, opts, expansion, combinedDisplayListBudgetArgument(remaining), pageTransformForPaths, 32, 10000, dashLedger)
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
