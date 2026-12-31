@@ -291,7 +291,7 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	}
 	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(pagePaths, tolerance, segmentBudget, segmentBudget, geometry.Identity(), dashLedger, "BuildPageCombinedDisplayList", false)
 	if err != nil { return nil, err }
-	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, segmentBudget)
+	text, err := d.buildPageTextDisplayListWithDashLedger(pageIndex, opts, expansion, segmentBudget, geometry.Identity(), dashLedger)
 	if err != nil { return nil, err }
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
@@ -313,7 +313,7 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	}
 	formImages, err := d.buildPageFormImageDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries)
 	if err != nil { return nil, err }
-	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, segmentBudget, geometry.Identity())
+	formText, err := d.buildPageFormTextDisplayListContextWithDashLedger(context.Background(), pageIndex, opts, expansion, segmentBudget, geometry.Identity(), 32, 10000, dashLedger)
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
@@ -348,7 +348,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
 	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(pagePaths, tolerance, segmentBudget, segmentBudget, pageTransformForPaths, dashLedger, "BuildPageCombinedDisplayListForDisplay", false)
 	if err != nil { return nil, err }
-	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, segmentBudget)
+	text, err := d.buildPageTextDisplayListWithDashLedger(pageIndex, opts, expansion, segmentBudget, pageTransformForPaths, dashLedger)
 	if err != nil { return nil, err }
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
@@ -370,7 +370,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	}
 	formImages, err := d.buildPageFormImageDisplayListForDisplayContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, combinedPathDashEntries)
 	if err != nil { return nil, err }
-	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, segmentBudget, pageTransformForPaths)
+	formText, err := d.buildPageFormTextDisplayListContextWithDashLedger(context.Background(), pageIndex, opts, expansion, segmentBudget, pageTransformForPaths, 32, 10000, dashLedger)
 	if err != nil { return nil, err }
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
