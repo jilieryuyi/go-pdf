@@ -444,7 +444,7 @@ func TestLexerInlineImageDataCopyObservesCancellation(t *testing.T) {
 
 
 func TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens(t *testing.T) {
-	lexer := NewLexer([]byte("ID\\nx EI ID\\ny EI"), LexerOptions{})
+	lexer := NewLexer([]byte("ID\nx EI ID\ny EI"), LexerOptions{})
 	first, ok, err := lexer.NextInlineImageID(false)
 	if err != nil || !ok {
 		t.Fatalf("first NextInlineImageID() = (%#v, %v, %v)", first, ok, err)
