@@ -14901,24 +14901,25 @@ func TestDecodedObjectStreamConcurrentFollowerAcquisitionsAndReleasesPreservePro
 	acquisitions.Wait()
 
 	followerReleases := make([]func(), 0, followerCount)
-	for i := 0; i < followerCount; i++ {
-		result := <-results
+	acquireResults := make([]acquireResult, followerCount)
+	for i := range acquireResults {
+		acquireResults[i] = <-results
+		if acquireResults[i].release != nil {
+			followerReleases = append(followerReleases, acquireResults[i].release)
+		}
+	}
+	t.Cleanup(func() {
+		for _, release := range followerReleases {
+			release()
+		}
+	})
+	for i, result := range acquireResults {
 		if result.err != nil {
-			for _, release := range followerReleases {
-				release()
-			}
 			t.Fatalf("acquire concurrent follower %d: %v", i, result.err)
 		}
 		if result.call != producerCall || string(result.data) != string(producerData) || result.release == nil {
-			if result.release != nil {
-				result.release()
-			}
-			for _, release := range followerReleases {
-				release()
-			}
 			t.Fatalf("follower %d did not receive the shared call, payload, and lease", i)
 		}
-		followerReleases = append(followerReleases, result.release)
 	}
 
 	resolver.mu.Lock()
