@@ -45561,10 +45561,10 @@ and accepted values on LZW streams.
 - Status: regression test committed in `b9347dce5b45ece34c9dc4b8ffdfead6a46b23ca`; focused ordinary and Race validation pending because this execution environment could not clone the repository for local Go testing.
 
 
-### 838. Verify header waiters retry after a shared builder panics
+### 838. Verify concurrent header waiters retry after a shared builder panics
 
-- Pause the first builder after it acquires aggregate header capacity and deterministically join a second consumer to its in-flight notification.
-- Inject a panic at parser entry; require the builder to release its reservation and wake the waiter without caching a partial header or poisoning the shared call.
-- Require the waiter to become the next builder, publish a valid immutable header, and retain exactly one reservation until the final decoded-stream lease is released.
+- Pause the first builder after it acquires aggregate header capacity and deterministically join two consumers to its in-flight notification.
+- Inject a panic at parser entry; require the builder to release its reservation and wake both waiters without caching a partial header or poisoning the shared call.
+- Require one waiter to become the replacement builder while the other joins it; both must receive the same published immutable header instance and exactly one retained reservation.
 - Verify both header and decoded budgets and waiter queues return to zero after final lease release.
-- Status: regression test committed in `64d0dfb1372b17b135443d3eb6148e21fb4fbcac`; local ordinary and Race validation pending.
+- Status: expanded regression test committed in `de66e02f5ef0394d0926db37a7b8650c758cbfd5`; local ordinary and Race validation pending.
