@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
 	"strings"
@@ -541,7 +542,7 @@ func TestLexerInlineImageTerminatorDelimiterBoundaries(t *testing.T) {
 				t.Fatalf("lexer offset = %d, want %d (immediately after EI)", got, len("ID\npayload EI"))
 			}
 			if lexer.Offset() >= len(input) || input[lexer.Offset()] != delimiter {
-				t.Fatalf("byte after EI = %v, want delimiter 0x%02x", input[lexer.Offset():], delimiter)
+				t.Fatalf("byte after EI is missing or offset is invalid; offset=%d, want delimiter 0x%02x", lexer.Offset(), delimiter)
 			}
 		})
 	}
