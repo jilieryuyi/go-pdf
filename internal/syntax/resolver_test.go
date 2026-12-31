@@ -16824,11 +16824,11 @@ func TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry(t 
 	defer releaseB()
 
 	panicContext := &gatedPanicAtErrResolverContext{
-		Context: context.Background(),
+		Context:  context.Background(),
 		resolver: resolver,
-		panicAt: 4,
-		entered: make(chan struct{}),
-		release: make(chan struct{}),
+		panicAt:  4,
+		entered:  make(chan struct{}),
+		release:  make(chan struct{}),
 	}
 	var unblock sync.Once
 	unblockBuilder := func() { unblock.Do(func() { close(panicContext.release) }) }
@@ -16851,7 +16851,7 @@ func TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry(t 
 	activeContext := &observedDoneContext{Context: context.Background(), observed: make(chan struct{})}
 	type headerResult struct {
 		header *objectStreamHeader
-		err error
+		err    error
 	}
 	activeDone := make(chan headerResult, 1)
 	go func() {
