@@ -34,7 +34,10 @@ const formXObjectTreeClipDescriptorBudget = 1 << 16
 // reserveFormXObjectTreeClipDescriptors performs subtraction-based accounting
 // before allocating invocation-time copies of inherited Form clips.
 func reserveFormXObjectTreeClipDescriptors(used, additional, limit int) (int, bool) {
-	if used < 0 || additional < 0 || limit < 0 || used > limit || additional > limit-used {
+	if used < 0 {
+		return 0, false
+	}
+	if additional < 0 || limit < 0 || used > limit || additional > limit-used {
 		return used, false
 	}
 	return used + additional, true
