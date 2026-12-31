@@ -287,6 +287,55 @@ func TestBuildPageFormImageDisplayListHonorsCancellation(t *testing.T) {
 	}
 }
 
+type cancelDuringDecodedPageContentContext struct {
+	context.Context
+	budget *Budget
+	threshold int64
+	observed bool
+}
+
+func (ctx *cancelDuringDecodedPageContentContext) Err() error {
+	if ctx.budget.Used("decoded_bytes") >= ctx.threshold {
+		ctx.observed = true
+		return context.Canceled
+	}
+	return ctx.Context.Err()
+}
+
+func TestBuildPageFormImageDisplayListContextCancelsDuringPageRootDecode(t *testing.T) {
+	pagePayload := strings.Repeat("q Q ", 1<<17)
+	data := formXObjectPDFForTestWithPageContent(
+		pagePayload,
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>",
+		[]byte("q Q"),
+		nil,
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx := &cancelDuringDecodedPageContentContext{
+		Context: context.Background(),
+		budget: doc.budget,
+		threshold: 1 << 16,
+	}
+	_, err = doc.BuildPageFormImageDisplayListContext(
+		ctx, 0, ContentParseOptions{MaxDecodedBytes: 2 << 20},
+		ImageXObjectOptions{}, 8, 16,
+	)
+	if err != context.Canceled {
+		t.Fatalf("Form image display build error = %v, want context.Canceled during page-root decode", err)
+	}
+	if !ctx.observed {
+		t.Fatal("context was not checked while the page decoded-byte lease was held")
+	}
+	if active := doc.budget.ActiveTasks(); active != 0 {
+		t.Fatalf("active document tasks after canceled page-root trace = %d, want 0", active)
+	}
+}
+
 type cancelOnErrCallContext struct {
 	context.Context
 	cancelAt int

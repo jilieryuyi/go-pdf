@@ -46738,3 +46738,11 @@ and accepted values on LZW streams.
 - Acquire a separate document task slot after root tracing and hold it across the complete recursive Form traversal. Keep acquisition outside the document read lock, preserve cancellation while queued, and release the slot on every return path.
 - Add an integration regression with a large decoded Form stream and a context observer that verifies the document task slot is held during Form decoding, then verifies the slot is released after traversal.
 - Validation: implementation and regression committed to main; focused Form-tree tests, root tests, full tests, and go vet require fresh execution. The supplied debug.log validates #959 only.
+
+
+### 961. Propagate cancellation through Form-image page-root tracing
+
+- BuildPageFormImageDisplayListContext accepted a caller context but collected page-root XObject invocations through the context-free TracePageImageXObjectInvocations wrapper. Cancellation during page content stream decoding and tokenization was therefore ignored until root tracing returned.
+- Call TracePageImageXObjectInvocationsContext with the caller context so page stream resolution, budget admission, filter decoding, parsing, and root invocation traversal can stop promptly. Keep the existing post-trace cancellation check and task-slot handling.
+- Add a large page-content regression whose context observes the decoded-byte lease and cancels while the root stream is actively decoded; assert cancellation and task-slot release.
+- Validation: implementation and regression committed to main; focused cancellation, Form-image, full repository tests, and vet require fresh execution. The supplied debug.log validates #960 only.

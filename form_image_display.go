@@ -77,7 +77,7 @@ func (d *Document) buildPageFormImageDisplayListContextWithBudgets(ctx context.C
 	if maxDecoded == 0 {
 		maxDecoded = 64 << 20
 	}
-	roots, err := d.TracePageImageXObjectInvocations(pageIndex, contentOpts)
+	roots, err := d.TracePageImageXObjectInvocationsContext(ctx, pageIndex, contentOpts)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, ctxErr
 	}
