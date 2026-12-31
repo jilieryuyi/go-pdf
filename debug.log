@@ -5,12 +5,7 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   29a91bc6..1f08db7b  main       -> origin/main
-Updating 29a91bc6..1f08db7b
-Fast-forward
- docs/DEVELOPMENT_PLAN.md | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+Already up to date.
 
 ===== exit 0 =====
 
@@ -19,32 +14,32 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.191s
-ok  	github.com/jilieryuyi/go-pdf/display	0.090s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.068s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.095s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.081s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.067s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.153s
+ok  	github.com/jilieryuyi/go-pdf	7.439s
+ok  	github.com/jilieryuyi/go-pdf/display	0.104s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.078s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.100s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.098s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.083s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.408s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamSuccessfulProducerSurvivesConcurrentFollowerCancellation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.065s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.094s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamSuccessfulProducerSurvivesConcurrentFollowerCancellation$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.102s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.099s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.073s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.109s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.103s
 
 ===== exit 0 =====
