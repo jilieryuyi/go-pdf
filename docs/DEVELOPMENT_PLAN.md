@@ -45953,6 +45953,14 @@ and accepted values on LZW streams.
 - Status: the user-provided root `debug.log` at log commit `d982398cc80acf9a70c4b768b9032eecf0641ab5` records the exact targeted tests and the shared-ledger regression passing, including their `-race` run; `go test ./... -timeout=300s` and `go vet ./...` also exited 0 after pulling implementation commit `6429daa5`. The full-file `gofmt -d form_recursive_display_test.go` check exited 1 because the file still contains pre-existing formatting differences outside the new tests; formatting cleanup remains outstanding.
 
 
+### 888. Verify releasing a closed owner's snapshot unblocks a sibling tracker
+
+- Fill the shared geometry ledger with a parent tracker's active geometry and caller-owned snapshot, then close the parent and verify only the snapshot charge remains.
+- Construct a sibling tracker at the exact remaining aggregate budget; its snapshot must fail while the closed parent's snapshot remains retained.
+- Release the parent-owned snapshot after Close, retry the sibling snapshot at the same state, and verify exact-budget accounting plus complete cleanup.
+- Added `TestPathClipStateTrackerSharedLedgerSnapshotReleaseUnblocksSiblingTracker`.
+- Status: regression committed; runtime, Race, and formatting validation pending the next user-provided test log.
+
 ### 887. Verify a rejected later snapshot can retry after releasing an earlier snapshot charge
 
 - Keep a one-segment snapshot outstanding, then replay a large clip that brings active geometry to half the tracker budget; the next snapshot must fail because the prior snapshot still consumes the remaining peak budget.
