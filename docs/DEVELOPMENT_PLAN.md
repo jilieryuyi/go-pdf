@@ -45953,6 +45953,14 @@ and accepted values on LZW streams.
 - Status: the user-provided root `debug.log` at log commit `d982398cc80acf9a70c4b768b9032eecf0641ab5` records the exact targeted tests and the shared-ledger regression passing, including their `-race` run; `go test ./... -timeout=300s` and `go vet ./...` also exited 0 after pulling implementation commit `6429daa5`. The full-file `gofmt -d form_recursive_display_test.go` check exited 1 because the file still contains pre-existing formatting differences outside the new tests; formatting cleanup remains outstanding.
 
 
+### 884. Verify snapshot release ownership across trackers sharing one geometry ledger
+
+- Construct two independent path clip trackers that charge one shared geometry ledger and each return a separately owned snapshot.
+- Verify that cross-calling `ReleaseSnapshot` with the other tracker's snapshot is a no-op, does not reduce either tracker's outstanding snapshot count, and does not change the shared ledger.
+- Release snapshots through their actual owners in reverse order, then close both trackers and verify the shared ledger returns to zero.
+- Added `TestPathClipStateTrackerSnapshotReleaseIsolatesSharedLedgerOwners`.
+- Status: regression added; runtime, Race, and formatting validation are pending the next user-provided test log.
+
 ### 883. Verify clip tracker Close with caller-owned snapshots still outstanding
 
 - Audit the shared geometry ledger lifecycle when a path clip tracker closes before its caller releases a snapshot returned by `SnapshotAt`.
