@@ -4,7 +4,7 @@
 - Release capacity once; deterministically cancel each waiter during its post-grant context check in turn.
 - Require each canceled reservation to be reclaimed and immediately granted to the next FIFO waiter without another external release.
 - Assert the exact reservation and queue count after each handoff, then verify zero usage and nil queue storage.
-- Status: regression added; focused and Race validation pending.
+- Status: first test run exposed a harness synchronization flaw: granted waiters could cascade through cancellation before intermediate assertions. The test now gates each post-grant cancellation; corrected focused and Race validation pending.
 
 ### 791. Preserve full-queue handoff when a granted head waiter cancels
 
