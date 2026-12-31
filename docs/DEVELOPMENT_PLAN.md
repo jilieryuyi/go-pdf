@@ -46099,3 +46099,12 @@ and accepted values on LZW streams.
 - Re-read the exact gofmt diff and the committed test-file context after task 900.
 - Remove the second redundant blank line before `cancelOnErrCallContext`; the earlier formatting pass had removed the sibling-test separator but had not removed this independent difference.
 - Status: source correction committed; fresh gofmt confirmation remains pending the next user-provided root debug log.
+
+
+### 902. Release discarded active clip geometry when Q restores saved state
+
+- Fix the path interpreter's shared-ledger and local peak-geometry accounting when `Q` discards clips appended after the matching `q`.
+- Preserve geometry shared by the saved descriptor snapshot and release only the segment buffers no longer reachable from the restored active clip set.
+- Reject inconsistent accounting before mutating the ledger.
+- Add a regression with a 5,000-segment clip inside `q`, `Q`, and a subsequent 18,000-segment clip. The second clip must fit because the first clip's discarded active-state copy is no longer live, while both returned PathPaint snapshots remain retained.
+- Status: implementation and regression committed; focused runtime, Race, formatting, and full-suite validation pending the next user-provided root `debug*.log`.

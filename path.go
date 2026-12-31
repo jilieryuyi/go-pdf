@@ -210,19 +210,41 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			}
 			stack=append(stack,savedState{ctm:ctm, clips:clonePathClipRegionDescriptors(activeClips), clipDescriptors:activeClipDescriptors, stroke:cloneStrokeStyle(strokeStyle)})
 		case "Q":
-			if len(nums)!=0 { return nil,pathError(op,"Q must not have operands") }
-			if len(stack)==0 { return nil,pathError(op,"graphics-state stack underflow") }
-			saved:=stack[len(stack)-1]
-			ctm=saved.ctm
+			if len(nums) != 0 {
+				return nil, pathError(op, "Q must not have operands")
+			}
+			if len(stack) == 0 {
+				return nil, pathError(op, "graphics-state stack underflow")
+			}
+			saved := stack[len(stack)-1]
+			currentClipSegments, currentFits := pathClipRegionSegmentCount(activeClips)
+			savedClipSegments, savedFits := pathClipRegionSegmentCount(saved.clips)
+			if !currentFits || !savedFits || savedClipSegments > currentClipSegments {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("clip geometry accounting is inconsistent at byte %d", op.Offset))
+			}
+			// q saves clip descriptors but shares their immutable Segment buffers.
+			// Q discards only clips appended after that save, so return those
+			// buffers to both the local peak counter and the traversal ledger.
+			releasedClipSegments := currentClipSegments - savedClipSegments
+			if releasedClipSegments > retainedGeometrySegments ||
+				(ledger != nil && releasedClipSegments > ledgerCharged) {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("released clip geometry exceeds retained accounting at byte %d", op.Offset))
+			}
+			if ledger != nil && releasedClipSegments > 0 {
+				ledger.release(releasedClipSegments)
+				ledgerCharged -= releasedClipSegments
+			}
+			retainedGeometrySegments -= releasedClipSegments
+			ctm = saved.ctm
 			retainedClipDescriptors -= activeClipDescriptors
 			releaseDescriptors(activeClipDescriptors)
-			activeClips=saved.clips
-			activeClipDescriptors=saved.clipDescriptors
+			activeClips = saved.clips
+			activeClipDescriptors = saved.clipDescriptors
 			// Transfer the saved dash slice into the active state instead of
 			// cloning it; release the previous active state's accounting.
 			retainedDashEntries -= len(strokeStyle.Dash)
-			strokeStyle=saved.stroke
-			stack=stack[:len(stack)-1]
+			strokeStyle = saved.stroke
+			stack = stack[:len(stack)-1]
 		case "w":
 			if err:=requireNumbers(op,nums,1);err!=nil{return nil,err}
 			if nums[0]<0{return nil,pathError(op,"line width cannot be negative")}

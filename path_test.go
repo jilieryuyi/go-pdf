@@ -298,3 +298,43 @@ func TestTracePathOperationsScalesStrokeWidthByCTM(t *testing.T) {
 	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
 	if got[0].StrokeStyle.Width!=6{t.Fatalf("page-space line width=%g, want 6",got[0].StrokeStyle.Width)}
 }
+
+
+func TestTracePathOperationsReleasesDiscardedClipGeometryOnQ(t *testing.T) {
+	makeClipPath := func(segmentCount int) []ContentOperation {
+		operations := make([]ContentOperation, 0, segmentCount+2)
+		operations = append(operations, pathOp("m", pathNum(0), pathNum(0)))
+		for i := 1; i < segmentCount; i++ {
+			operations = append(operations, pathOp("l", pathNum(float64(i)), pathNum(1)))
+		}
+		return append(operations, pathOp("W"), pathOp("n"))
+	}
+
+	// The first clip's active-state copy is discarded by Q. The returned
+	// PathPaint remains live, but the discarded active copy must be reusable
+	// while tracing the larger second clip. Peak live geometry is 64,000.
+	operations := []ContentOperation{pathOp("q")}
+	operations = append(operations, makeClipPath(5000)...)
+	operations = append(operations, pathOp("Q"))
+	operations = append(operations, makeClipPath(18000)...)
+
+	ledger := &pathClipGeometryLedger{}
+	paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger)
+	if err != nil {
+		t.Fatalf("trace after Q releases discarded clip geometry: %v", err)
+	}
+	if len(paints) != 2 {
+		t.Fatalf("paint count = %d, want 2", len(paints))
+	}
+	want := pathPaintGeometrySegmentCount(paints)
+	if want != 46000 {
+		t.Fatalf("returned PathPaint geometry = %d, want 46000", want)
+	}
+	if ledger.used != want {
+		t.Fatalf("retained shared geometry charge = %d, want returned PathPaint geometry %d", ledger.used, want)
+	}
+	ledger.release(want)
+	if ledger.used != 0 {
+		t.Fatalf("shared geometry charge after releasing returned paints = %d, want 0", ledger.used)
+	}
+}
