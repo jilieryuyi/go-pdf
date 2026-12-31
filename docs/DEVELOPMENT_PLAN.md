@@ -45460,3 +45460,12 @@ and accepted values on LZW streams.
 - Verify the old call is never resurrected after its payload is cleared, the active call retains exactly one lease, and the decoded budget has no stranded waiters.
 - Release the acquired lease and require the call map, payload, references, local budget, waiter queue, and external reservation callbacks to balance on every iteration.
 - Status: regression committed; focused and Race validation pending.
+
+
+### 826. Preserve admitted decoded-stream followers when Close races shared publication
+
+- Hold an admitted decoded-stream producer inside its external reservation callback after publishing the shared in-flight call.
+- Close the resolver while the producer remains active, then attach an already-admitted same-key follower to that existing call.
+- Require producer and follower to receive the original call and payload, with independent leases; releasing the producer must not clear the follower's payload or reservation.
+- Release the final follower and verify the call map, payload, references, local budget, waiter queue, and external reservation callbacks are balanced exactly once.
+- Status: regression committed; focused and Race validation pending.
