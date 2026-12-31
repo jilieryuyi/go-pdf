@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/internal/font"
 )
@@ -63,5 +64,48 @@ func TestPageDisplayBuildersValidateOptionsBeforeNilDocument(t *testing.T) {
 	}
 	if _, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0, 64); !IsCode(err, ErrInvalidInput) {
 		t.Fatalf("invalid combined options error = %v, want ErrInvalidInput", err)
+	}
+}
+
+
+func TestDisplayListDashEntryCountIncludesPathAndGlyphPatterns(t *testing.T) {
+	list := &display.List{Commands: []display.Command{
+		{Kind: display.KindPath, Path: &display.Path{DashPattern: []float64{1, 2}}},
+		{Kind: display.KindText, Glyph: &display.Glyph{DashPattern: []float64{3, 4, 5}}},
+		{Kind: display.KindText, Glyph: &display.Glyph{}},
+	}}
+	if got := displayListDashEntryCount(list); got != 5 {
+		t.Fatalf("combined retained dash entries = %d, want 5", got)
+	}
+	if got := displayListGlyphDashEntryCount(list); got != 3 {
+		t.Fatalf("retained glyph dash entries = %d, want 3", got)
+	}
+}
+
+func TestReserveTextGlyphEventDashEntriesUsesSharedBudget(t *testing.T) {
+	events := []TextGlyphEvent{
+		{DashPattern: []float64{1, 2}},
+		{DashPattern: []float64{3}},
+	}
+	ledger := &pathClipGeometryLedger{usedDashEntries: pathClipTrackerDashEntryBudget - 3}
+	entries, err := reserveTextGlyphEventDashEntries(events, ledger, "TestTextDashBudget")
+	if err != nil {
+		t.Fatalf("reserve exact remaining text event dash budget: %v", err)
+	}
+	if entries != 3 || ledger.usedDashEntries != pathClipTrackerDashEntryBudget {
+		t.Fatalf("reserved entries=%d, ledger=%d; want 3 and exact budget %d", entries, ledger.usedDashEntries, pathClipTrackerDashEntryBudget)
+	}
+	ledger.releaseDashEntries(entries)
+	if ledger.usedDashEntries != pathClipTrackerDashEntryBudget-3 {
+		t.Fatalf("released event dash ledger = %d, want %d", ledger.usedDashEntries, pathClipTrackerDashEntryBudget-3)
+	}
+
+	ledger.usedDashEntries = pathClipTrackerDashEntryBudget - 2
+	before := ledger.usedDashEntries
+	if _, err := reserveTextGlyphEventDashEntries(events, ledger, "TestTextDashBudget"); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-over text event dash reservation error = %v, want ErrResourceLimit", err)
+	}
+	if ledger.usedDashEntries != before {
+		t.Fatalf("failed text event reservation changed ledger to %d, want %d", ledger.usedDashEntries, before)
 	}
 }
