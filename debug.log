@@ -10,11 +10,11 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestPathClipStateTrackerSnapshotRetryAfterReleasingEarlierSnapshot|TestPathClipStateTrackerSharedLedgerSnapshotReleaseUnblocksSiblingTracker)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	3.736s
+ok  	github.com/jilieryuyi/go-pdf	3.613s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestPathClipStateTrackerSnapshotRetryAfterReleasingEarlierSnapshot|TestPathClipStateTrackerSharedLedgerSnapshotReleaseUnblocksSiblingTracker)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	1.126s
+ok  	github.com/jilieryuyi/go-pdf	1.141s
 
 ===== exit 0 =====
