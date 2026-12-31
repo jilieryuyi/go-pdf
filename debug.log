@@ -6,12 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3b0bde60..6429daa5  main       -> origin/main
-Updating 3b0bde60..6429daa5
+   d982398c..fbe494c3  main       -> origin/main
+Updating d982398c..fbe494c3
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       | 14 +++---
- form_recursive_display_test.go | 98 ++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 105 insertions(+), 7 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,7 +19,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.908s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -370,12 +369,11 @@ diff form_recursive_display_test.go.orig form_recursive_display_test.go
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary|TestBuildPageFormPathDisplayListReleasesSiblingSourceGeometry|TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.267s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w form_recursive_display_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary|TestBuildPageFormPathDisplayListReleasesSiblingSourceGeometry|TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	4.793s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary|TestBuildPageFormPathDisplayListReleasesSiblingSourceGeometry|TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.954s
 
 ===== exit 0 =====

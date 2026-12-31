@@ -124,27 +124,39 @@ func TestBuildPageFormPathDisplayListRecursivelyPreservesPaintOrderAndClips(t *t
 		child.Bytes(),
 	)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 
 	list, err := doc.BuildPageFormPathDisplayListContext(context.Background(), 0, ContentParseOptions{}, 0.1, 256, 8, 16)
-	if err != nil { t.Fatal(err) }
-	if list.Len() != 3 { t.Fatalf("command count = %d, want parent/child/parent paths", list.Len()) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 3 {
+		t.Fatalf("command count = %d, want parent/child/parent paths", list.Len())
+	}
 	for i, command := range list.Commands {
 		if command.Kind != display.KindPath || command.Path == nil {
 			t.Fatalf("command %d = %+v, want path", i, command)
 		}
 	}
 	first := list.Commands[0].Path.Contours[0].Points[0]
-	if first != (geometry.Point{X: 3, Y: 4}) { t.Fatalf("first parent path point = %#v", first) }
+	if first != (geometry.Point{X: 3, Y: 4}) {
+		t.Fatalf("first parent path point = %#v", first)
+	}
 	childCommand := list.Commands[1]
 	childFirst := childCommand.Path.Contours[0].Points[0]
-	if childFirst != (geometry.Point{X: 8, Y: 10}) { t.Fatalf("child path point = %#v, want (8,10)", childFirst) }
+	if childFirst != (geometry.Point{X: 8, Y: 10}) {
+		t.Fatalf("child path point = %#v, want (8,10)", childFirst)
+	}
 	if len(childCommand.Path.ActiveClips) != 2 {
 		t.Fatalf("child active clip count = %d, want ancestor and own BBoxes", len(childCommand.Path.ActiveClips))
 	}
 	last := list.Commands[2].Path.Contours[0].Points[0]
-	if last != (geometry.Point{X: 5, Y: 6}) { t.Fatalf("last parent path point = %#v, want (5,6)", last) }
+	if last != (geometry.Point{X: 5, Y: 6}) {
+		t.Fatalf("last parent path point = %#v, want (5,6)", last)
+	}
 }
 
 func TestBuildPageFormPathDisplayListPropagatesParentPathClipIntoNestedForm(t *testing.T) {
@@ -160,12 +172,18 @@ func TestBuildPageFormPathDisplayListPropagatesParentPathClipIntoNestedForm(t *t
 		child.Bytes(),
 	)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 
 	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
-	if err != nil { t.Fatal(err) }
-	if list.Len() != 1 { t.Fatalf("nested path count = %d, want 1", list.Len()) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 1 {
+		t.Fatalf("nested path count = %d, want 1", list.Len())
+	}
 	clips := list.Commands[0].Path.ActiveClips
 	if len(clips) != 3 {
 		t.Fatalf("nested path active clip count = %d, want parent BBox + parent path clip + child BBox", len(clips))
@@ -189,12 +207,18 @@ func TestBuildPageFormPathDisplayListRestoresParentClipAtNestedDo(t *testing.T) 
 		child.Bytes(),
 	)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 
 	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
-	if err != nil { t.Fatal(err) }
-	if list.Len() != 2 { t.Fatalf("commands = %d, want two nested painted paths (clip-only parent path is state, not a paint)", list.Len()) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 2 {
+		t.Fatalf("commands = %d, want two nested painted paths (clip-only parent path is state, not a paint)", list.Len())
+	}
 	firstChild, secondChild := list.Commands[0], list.Commands[1]
 	if len(firstChild.Path.ActiveClips) != 3 {
 		t.Fatalf("first child clip count = %d, want parent BBox + q-scoped path clip + child BBox", len(firstChild.Path.ActiveClips))
@@ -217,7 +241,9 @@ func TestBuildPageFormPathDisplayListHonorsRecursionLimits(t *testing.T) {
 		child.Bytes(),
 	)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 	if _, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 128, 1, 16); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("depth-limit error = %v, want resource limit", err)
@@ -226,7 +252,6 @@ func TestBuildPageFormPathDisplayListHonorsRecursionLimits(t *testing.T) {
 		t.Fatalf("object-limit error = %v, want resource limit", err)
 	}
 }
-
 
 func TestBuildPageCombinedDisplayListIncludesNestedFormTextInPaintOrder(t *testing.T) {
 	childPayload := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
@@ -239,10 +264,14 @@ func TestBuildPageCombinedDisplayListIncludesNestedFormTextInPaintOrder(t *testi
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 30 30] /Resources << /XObject << /Child 6 0 R >> >>",
 		[]byte("/Child Do"), child.Bytes(), fontObject)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if list.Len() != 1 || list.Commands[0].Kind != display.KindText || list.Commands[0].Glyph == nil {
 		t.Fatalf("nested Form text commands = %#v, want one glyph", list.Commands)
 	}
@@ -262,12 +291,18 @@ func TestBuildPageCombinedDisplayListIncludesFormTextInPaintOrder(t *testing.T) 
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >>",
 		payload, fontObject)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 
 	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
-	if err != nil { t.Fatal(err) }
-	if list.Len() != 1 { t.Fatalf("combined command count = %d, want one Form glyph", list.Len()) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 1 {
+		t.Fatalf("combined command count = %d, want one Form glyph", list.Len())
+	}
 	command := list.Commands[0]
 	if command.Kind != display.KindText || command.Glyph == nil || command.Glyph.RenderingMode != 3 {
 		t.Fatalf("unexpected combined Form text command: %+v", command)
@@ -293,12 +328,18 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
 		child.Bytes(),
 	)
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 
 	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
-	if err != nil { t.Fatal(err) }
-	if list.Len() != 3 { t.Fatalf("combined command count = %d, want 3 Form path commands", list.Len()) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 3 {
+		t.Fatalf("combined command count = %d, want 3 Form path commands", list.Len())
+	}
 	if list.Commands[0].Kind != display.KindPath || list.Commands[1].Kind != display.KindPath || list.Commands[2].Kind != display.KindPath {
 		t.Fatalf("combined command kinds = %v, %v, %v", list.Commands[0].Kind, list.Commands[1].Kind, list.Commands[2].Kind)
 	}
@@ -321,7 +362,6 @@ func TestBuildPageCombinedDisplayListIncludesRecursiveFormPaths(t *testing.T) {
 		t.Fatalf("Form paint-order keys do not follow parent/child/parent execution: %#v", list.Commands)
 	}
 }
-
 
 func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *testing.T) {
 	payload := []byte("1 1 m 2 1 l 2 2 l f")
@@ -370,7 +410,6 @@ func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *test
 	}
 }
 
-
 func TestConsumeFormDecodedByteBudgetChecksOverflowAndOperation(t *testing.T) {
 	maxInt64 := int64(^uint64(0) >> 1)
 	if got, err := consumeFormDecodedByteBudget(60, 4, 64, "BuildPageFormTextDisplayList"); err != nil || got != 64 {
@@ -418,7 +457,7 @@ func TestDisplayListFromPathsWithinGeometryBudgetBoundsAggregate(t *testing.T) {
 func TestFormDisplayCommandSegmentCount(t *testing.T) {
 	closed := []geometry.Point{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}}
 	command := &display.Command{Kind: display.KindPath, Path: &display.Path{
-		Contours: []display.Contour{{Points: closed, Closed: true}},
+		Contours:    []display.Contour{{Points: closed, Closed: true}},
 		ActiveClips: []display.ClipRegion{{Contours: []display.Contour{{Points: closed, Closed: true}}}},
 	}}
 	if got, want := formDisplayCommandSegmentCount(command), 6; got != want {
@@ -435,9 +474,9 @@ func TestFormDisplayCommandSegmentCount(t *testing.T) {
 func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
 	maxInt := int(^uint(0) >> 1)
 	tests := []struct {
-		name string
+		name               string
 		used, added, limit int
-		want bool
+		want               bool
 	}{
 		{name: "empty", used: 0, added: 0, limit: 8, want: true},
 		{name: "exact limit", used: 5, added: 3, limit: 8, want: true},
@@ -456,7 +495,6 @@ func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
 		})
 	}
 }
-
 
 func TestTracePathOperationsBoundsDashSnapshots(t *testing.T) {
 	tooMany := make([]ContentValue, pathClipTrackerGeometryBudget+1)
@@ -547,12 +585,18 @@ func TestPathClipStateTrackerMatchesOneShotReplay(t *testing.T) {
 	}
 	paints := []PathPaint{clipA, clipB}
 	tracker, err := newPathClipStateTracker(operations, paints, 8, initial)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, offset := range []int{0, 15, 25, 35, 45, 60} {
 		got, err := tracker.SnapshotAt(offset)
-		if err != nil { t.Fatalf("incremental snapshot at %d: %v", offset, err) }
+		if err != nil {
+			t.Fatalf("incremental snapshot at %d: %v", offset, err)
+		}
 		want, err := pathClipStateAtOffset(operations, paints, offset, 8, initial)
-		if err != nil { t.Fatalf("one-shot snapshot at %d: %v", offset, err) }
+		if err != nil {
+			t.Fatalf("one-shot snapshot at %d: %v", offset, err)
+		}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("incremental snapshot at %d differs from one-shot replay: got %#v, want %#v", offset, got, want)
 		}
@@ -601,13 +645,16 @@ func TestPathClipStateTrackerAppliesEarlierClipBeforeSavingGraphicsState(t *test
 
 func TestPathClipStateTrackerRejectsDecreasingOffsets(t *testing.T) {
 	tracker, err := newPathClipStateTracker(nil, nil, 8, nil)
-	if err != nil { t.Fatal(err) }
-	if _, err := tracker.SnapshotAt(20); err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tracker.SnapshotAt(20); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := tracker.SnapshotAt(10); !IsCode(err, ErrInvalidInput) {
 		t.Fatalf("decreasing offset error = %v, want ErrInvalidInput", err)
 	}
 }
-
 
 func TestPathClipRegionReferencesWithDoesNotCloneSegmentBuffers(t *testing.T) {
 	inherited := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 3, Y: 4}}}}}}
@@ -683,7 +730,6 @@ func TestPathClipStateTrackerReleasesSavedGeometryOnQ(t *testing.T) {
 		t.Fatalf("retained segments = %d, want %d", tracker.retainedSegments, wantRetained)
 	}
 }
-
 
 func TestPathClipStateTrackerQReleasesSavedGeometryNotDiscardedActiveGeometry(t *testing.T) {
 	initial := []PathClipRegion{{Segments: make([]PathSegment, 2)}}
@@ -853,7 +899,6 @@ func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 	}
 }
 
-
 // TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms verifies
 // that page-content W/W* state is inherited by root Form Do invocations and
 // that q/Q restoration keeps sibling invocations independent.
@@ -884,12 +929,18 @@ func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.
 	data.WriteString("%%EOF\n")
 
 	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer doc.Close()
 
 	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
-	if err != nil { t.Fatal(err) }
-	if list.Len() != 2 { t.Fatalf("Form command count = %d, want 2 sibling invocations", list.Len()) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 2 {
+		t.Fatalf("Form command count = %d, want 2 sibling invocations", list.Len())
+	}
 	if got := len(list.Commands[0].Path.ActiveClips); got != 2 {
 		t.Fatalf("first sibling clip count = %d, want page path clip + Form BBox", got)
 	}
@@ -903,7 +954,9 @@ func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.
 	}
 
 	combined, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if combined.Len() != 2 {
 		t.Fatalf("combined Form command count = %d, want 2", combined.Len())
 	}
@@ -914,7 +967,6 @@ func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.
 		t.Fatalf("combined second sibling clip count = %d, want only Form BBox after Q", got)
 	}
 }
-
 
 // TestBuildPageFormPathDisplayListPreservesPageClipStateAcrossContentsStreams
 // verifies that q/CTM state and path clips flow across /Contents array members,
