@@ -6,24 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   37379093..f4da6892  main       -> origin/main
-Updating 37379093..f4da6892
+   b6ba0c9a..fa045f53  main       -> origin/main
+Updating b6ba0c9a..fa045f53
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       |  8 ++++
- form_recursive_display.go      | 87 ++++++++++++++++++++++++++++++++++++++----
- form_recursive_display_test.go | 24 ++++++++++++
- 3 files changed, 112 insertions(+), 7 deletions(-)
+ display_api.go                 | 16 ++++++++++++++--
+ docs/DEVELOPMENT_PLAN.md       |  8 ++++++++
+ form_recursive_display.go      | 30 +++++++++++++++++++++++++-----
+ form_recursive_display_test.go | 14 ++++++++++++++
+ geometry/bezier.go             | 10 ++++++++++
+ geometry/bezier_test.go        | 19 +++++++++++++++++++
+ path_flatten.go                | 17 +++++++++++++++--
+ path_flatten_test.go           | 16 ++++++++++++++++
+ 8 files changed, 121 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.607s
-ok  	github.com/jilieryuyi/go-pdf/display	0.081s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.220s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.069s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.060s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.474s
+ok  	github.com/jilieryuyi/go-pdf	16.472s
+ok  	github.com/jilieryuyi/go-pdf/display	11.255s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.967s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.221s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.068s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.058s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.533s
 
 ===== exit 0 =====
 
@@ -31,12 +36,17 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.474s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestPathClipStateTrackerSnapshotAtObservesCancellationDuringReplay$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.077s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./geometry -run '^TestFlattenCubicContextCancelsDuringSubdivision$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.046s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestPathClipStateTracker|TestBuildPageFormPathDisplayList|TestMergeFormPathDisplayEventsContext' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.260s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestPathPaintFlattenContextCancelsDuringSegmentTraversal|TestDisplayListFromPathsWithinGeometryBudgetContextCancelsDuringFlatten' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.075s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageFormPathDisplayList|TestPathClipStateTracker|TestDisplayListFromPathsWithinGeometryBudgetContext' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.338s
 
 ===== exit 0 =====
