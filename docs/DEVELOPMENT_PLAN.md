@@ -46246,4 +46246,11 @@ and accepted values on LZW streams.
 - Extend the shared-ledger path trace regressions with a child trace that successfully retains a dashed paint and active clipping state, then encounters a malformed trailing path operator.
 - Seed caller-owned geometry, clip-descriptor, and Dash reservations before tracing. On failure, assert all three ledger dimensions return exactly to the caller's pre-existing charges.
 - This complements the existing geometry-only partial-trace rollback test and verifies that a malformed descendant cannot consume or release parent-owned resource leases.
+- Validation: the subsequent root `debug.log` at tester commit `06ac6a5e00786467f767fe9c725b45e8d78042a5` records `go test ./... -timeout=300s` and `go vet ./...` both exiting 0 after this regression was added. The full suite therefore exercised the malformed-operator parent-lease rollback test.
+
+### 918. Verify Form image pixel ownership is cleared on post-transfer transform errors
+
+- Exercise `formImageDisplayCommand` with a valid decoded RGBA buffer and a non-finite CTM.
+- The RGBA constructor takes ownership before transform validation; assert the decoder alias is cleared even though the command returns `ErrMalformedPDF`.
+- This locks the ownership-transfer contract for error exits, complementing the existing drawable and singular/non-drawable cases.
 - Validation: regression and documentation committed to `main`; focused tester validation pending.
