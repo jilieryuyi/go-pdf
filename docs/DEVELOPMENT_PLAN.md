@@ -47135,3 +47135,9 @@ the cancellation is returned and the document task count is restored.
 - The supplied root `debug.log` shows the focused inline-image rollback tests, the complete syntax package, and the full repository test command all failed at compile time because `internal/syntax/lexer.go` imported the standard-library `errors` package without referencing it. No test body ran.
 - Remove only that unused import. A source check confirms there are no remaining `errors.` references in `lexer.go`; test code that uses `errors.Is` is in `lexer_test.go` and retains its own import.
 - Validation: the compile failure is confirmed from the supplied log (exit 1 for all three commands). The import-only fix is committed to `main`; rerunning the focused rollback tests, the syntax package, and the full repository tests is still required. No runtime pass is claimed.
+
+### 1010. Observe cancellation immediately before inline-image payload allocation
+
+- The inline-image scanner periodically checks cancellation while searching for `EI`, then allocates a buffer sized to the complete accepted payload before entering its chunked copy loop. If cancellation becomes observable after the last periodic scan check but before the terminator is accepted, the old path could perform a large payload allocation before the next context check in the copy loop.
+- Add an explicit `ctx.Err()` check after the terminator and payload budget have been validated, immediately before `make([]byte, end-start)`. This closes the avoidable allocation window while retaining the existing chunk-level checks and transactional offset rollback.
+- Validation: the supplied root `debug.log` confirms the prior lexer suite, full repository tests, and `go vet ./...` passed after #1009. This new pre-allocation cancellation check is committed to `main`; its runtime behavior remains pending the next user test run.
