@@ -10580,7 +10580,6 @@ func TestObjectResolverCacheReservationCallbackCanCloseResolverBeforePublication
 	}
 }
 
-
 func TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	reservationEntered := make(chan struct{})
@@ -10669,6 +10668,107 @@ func TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters(t
 	}
 }
 
+
+func TestObjectResolverConcurrentCloseDuringCacheReservationPanic(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reservationEntered := make(chan struct{})
+	allowPanic := make(chan struct{})
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-allowPanic
+			panic("cache reservation panic during concurrent Close")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	producerDone := make(chan any, 1)
+	go func() {
+		defer func() { producerDone <- recover() }()
+		_, _ = resolver.Resolve(Reference{ObjectNumber: 1})
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter cache reservation callback")
+	}
+
+	waiterCtx := &resolverWaiterContext{
+		Context: context.Background(), secondErr: make(chan struct{}),
+	}
+	waiterDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 1})
+		waiterDone <- resolveErr
+	}()
+	select {
+	case <-waiterCtx.secondErr:
+	case <-time.After(time.Second):
+		t.Fatal("waiter did not join the in-flight resolution")
+	}
+
+	// Start repeated Close calls together while the external reservation
+	// callback is still blocked. Every call must observe the closed state and
+	// return without waiting for the callback or its eventual panic.
+	const closeCallers = 3
+	startClose := make(chan struct{})
+	closeDone := make(chan error, closeCallers)
+	for i := 0; i < closeCallers; i++ {
+		go func() {
+			<-startClose
+			closeDone <- resolver.Close()
+		}()
+	}
+	close(startClose)
+	for i := 0; i < closeCallers; i++ {
+		select {
+		case closeErr := <-closeDone:
+			if closeErr != nil {
+				t.Fatalf("concurrent Close %d: %v", i+1, closeErr)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("concurrent Close %d waited for the external cache reservation callback", i+1)
+		}
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache while reservation callback is blocked = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+
+	close(allowPanic)
+	select {
+	case recovered := <-producerDone:
+		if recovered != "cache reservation panic during concurrent Close" {
+			t.Fatalf("producer panic = %v, want original reservation panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not propagate reservation callback panic")
+	}
+	select {
+	case waiterErr := <-waiterDone:
+		if waiterErr == nil || !strings.Contains(waiterErr.Error(), "resolution panicked: cache reservation panic during concurrent Close") {
+			t.Fatalf("waiter error = %v, want published original panic", waiterErr)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("in-flight waiter remained blocked after reservation panic")
+	}
+
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after concurrent Close and reservation panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	resolver.mu.Lock()
+	remainingInflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if remainingInflight != 0 {
+		t.Fatalf("in-flight calls after concurrent Close and reservation panic = %d, want 0", remainingInflight)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); !errors.Is(err, ErrObjectResolverClosed) {
+		t.Fatalf("Resolve after concurrent Close and reservation panic error = %v, want ErrObjectResolverClosed", err)
+	}
+}
 
 func TestObjectResolverCacheReservationPanicPreservesSurvivingWaiterAfterCancellation(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
@@ -17947,7 +18047,7 @@ func TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLo
 
 func TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationLock(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          64,
+		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
 	})
 	if err != nil {
