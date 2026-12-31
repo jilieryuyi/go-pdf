@@ -1,3 +1,9 @@
+### 888. Preserve page-image aggregate pixel accounting after ownership transfer
+
+- The page-image builder cleared `decoded.Pixels` during RGBA ownership transfer, then measured the cleared slice when updating its aggregate pixel budget.
+- Capture the decoded RGBA byte count before ownership transfer and account that retained size after the image command is accepted.
+- Add a repeated-image regression proving a 7-byte aggregate limit rejects two 4-byte images while the exact 8-byte boundary succeeds.
+- Validation status: implementation and regression test committed; await fresh root `debug*.log` results.
 ### 887. Check cancellation around Form-image RGBA ownership transfer
 
 - The recursive Form-image builder checked cancellation after decoding, but the command conversion itself had no pre/post cancellation guard.

@@ -109,6 +109,7 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 		if imageOpts.MaxPixelBytes > 0 && imageOpts.MaxPixelBytes < int64(imageMaxBytes) {
 			imageMaxBytes = int(imageOpts.MaxPixelBytes)
 		}
+		decodedPixelBytes := int64(len(decoded.Pixels))
 		rgba, err := newPageImageRGBAContext(ctx, decoded, display.RGBAImageOptions{MaxBytes: imageMaxBytes})
 		if err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil { return nil, ctxErr }
@@ -152,7 +153,7 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 			bounds.Max.X = math.Max(bounds.Max.X, point.X)
 			bounds.Max.Y = math.Max(bounds.Max.Y, point.Y)
 		}
-		usedPixelBytes += int64(len(decoded.Pixels))
+		usedPixelBytes += decodedPixelBytes
 		list.Append(display.Command{
 			Kind: display.KindImage,
 			Bounds: bounds,

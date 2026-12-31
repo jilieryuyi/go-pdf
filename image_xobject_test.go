@@ -492,6 +492,20 @@ func TestDecodePageImageXObjectRejectsLimitsAndWrongSubtype(t *testing.T) {
 }
 
 
+func TestBuildPageImageDisplayListEnforcesAggregatePixelBudgetAfterOwnershipTransfer(t *testing.T) {
+	data := imageInvocationPDFForTest("/Im1 Do /Im1 Do")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	if _, err := doc.BuildPageImageDisplayList(0, ContentParseOptions{}, ImageXObjectOptions{MaxTotalPixelBytes: 7}); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("7-byte aggregate image budget error = %v, want ErrResourceLimit", err)
+	}
+	list, err := doc.BuildPageImageDisplayList(0, ContentParseOptions{}, ImageXObjectOptions{MaxTotalPixelBytes: 8})
+	if err != nil { t.Fatalf("8-byte aggregate image budget: %v", err) }
+	if list.Len() != 2 { t.Fatalf("image command count = %d, want 2", list.Len()) }
+	if got := displayListImagePixelBytes(list); got != 8 { t.Fatalf("retained image bytes = %d, want 8", got) }
+}
 func TestBuildPageImageDisplayListMapsImageAndContentOrder(t *testing.T) {
 	data := imageInvocationPDFForTest("/Im1 Do q 2 0 0 3 4 5 cm /Im1 Do Q /Im1 Do")
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
