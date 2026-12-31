@@ -3250,6 +3250,13 @@ for the mutex therefore wins over returning a cached header or cached parse
 error. The shared immutable header and its budget lease remain owned by other
 admitted consumers; a canceled lookup does not invalidate shared state.
 
+The path trace itself treats its ledger reservations transactionally. If a
+later malformed operator or resource-limit check aborts a trace after earlier
+paints and clip snapshots were retained, its deferred rollback releases all
+geometry, clip-descriptor, and Dash charges created by that trace while
+preserving reservations already owned by the parent traversal. Successful
+traces transfer only returned PathPaint-owned buffers to the caller.
+
 ### Shared Dash Pattern budget for combined page DisplayLists
 
 The user-space and display-space combined page builders count Dash Pattern
