@@ -46495,3 +46495,12 @@ and accepted values on LZW streams.
 - Share the Form traversal limit normalizer across both APIs. Preserve defaults (32 depth, 10,000 objects) and lower caller limits, while clamping depth to 256 and objects to 65,536; reject negative values before tracing.
 - Add a generated nested-Form PDF regression whose depth exceeds the hard ceiling even though the caller requests a much larger limit.
 - Validation: implementation and regression committed to `main`; focused and full test results are pending a fresh root `debug*.log`. No local Go test execution is claimed.
+
+
+### 938. Bound aggregate Form-tree clip descriptor retention
+
+- Audit of the recursive Form XObject tree API found that each invocation copied its full inherited Form-clip chain into the returned result, while each recursive frame also retained another child clip slice.
+- The existing depth and object-count ceilings did not bound the aggregate number of copied clip descriptors: a wide tree with deep nesting could retain or temporarily allocate millions of descriptors.
+- Add subtraction-checked accounting with a 65,536-descriptor ceiling. Charge each returned invocation snapshot permanently for the duration of the call, and charge each recursive child-clip slice while its frame is active; reject before allocating when the aggregate live/retained count would exceed the ceiling.
+- Add exact-boundary, one-over, and invalid-accounting helper regressions.
+- Validation: implementation and tests are committed to main; fresh local Go execution is pending. The tracked root debug.log predates the implementation and is not evidence for this change.
