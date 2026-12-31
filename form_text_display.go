@@ -145,7 +145,10 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 			command *display.Command
 			invocation *FormXObjectInvocation
 		}
-		events := make([]event, 0, local.Len()+len(invocations))
+		// Image invocations are filtered during replay below, so do not reserve
+		// one event slot for every traced invocation before knowing which ones
+		// will be retained. Append still grows for the actual event stream.
+		events := make([]event, 0, initialDisplayStorageCapacity(local.Len()+len(invocations)))
 		for i := range local.Commands {
 			events = append(events, event{offset: local.Commands[i].ContentOffset, command: &local.Commands[i]})
 		}
