@@ -1672,3 +1672,76 @@ func TestBuildPageFormTextDisplayListRechecksCancellationAfterTracing(t *testing
 		t.Fatalf("context Err calls = %d, want preflight and post-trace checks", ctx.calls)
 	}
 }
+
+
+type cancelOnSecondFormPathErrContext struct {
+	context.Context
+	calls int
+}
+
+func (c *cancelOnSecondFormPathErrContext) Err() error {
+	c.calls++
+	if c.calls >= 2 {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestBuildPageFormPathDisplayListHonorsPreCanceledContextBeforeTracing(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	list, err := doc.BuildPageFormPathDisplayListContext(ctx, -1, ContentParseOptions{}, 0.1, 128, 8, 16)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("pre-canceled request error = %v, want context.Canceled before page tracing", err)
+	}
+	if list != nil {
+		t.Fatal("pre-canceled Form path build returned a DisplayList")
+	}
+}
+
+func TestBuildPageFormPathDisplayListRechecksCancellationAfterTracing(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx := &cancelOnSecondFormPathErrContext{Context: context.Background()}
+	list, err := doc.BuildPageFormPathDisplayListContext(ctx, 0, ContentParseOptions{}, 0.1, 128, 8, 16)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("request error = %v, want context.Canceled immediately after page tracing", err)
+	}
+	if list != nil {
+		t.Fatal("canceled Form path build returned a DisplayList")
+	}
+	if ctx.calls != 2 {
+		t.Fatalf("context Err calls = %d, want preflight and post-trace checks", ctx.calls)
+	}
+}
+
+func TestBuildPageFormPathDisplayListForDisplayHonorsPreCanceledContextBeforePageLookup(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	list, err := doc.BuildPageFormPathDisplayListForDisplayContext(ctx, -1, ContentParseOptions{}, 0.1, 128, 8, 16)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("pre-canceled display-space request error = %v, want context.Canceled before page lookup", err)
+	}
+	if list != nil {
+		t.Fatal("pre-canceled display-space Form path build returned a DisplayList")
+	}
+}

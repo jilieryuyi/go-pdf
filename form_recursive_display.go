@@ -620,8 +620,18 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 	}
 	if maxDepth == 0 { maxDepth = 32 }
 	if maxObjects == 0 { maxObjects = 10000 }
+	// Page invocation tracing is not context-aware. Reject pre-canceled
+	// requests before parsing and recheck immediately after the trace.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts)
-	if err != nil { return nil, err }
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
+	if err != nil {
+		return nil, err
+	}
 	// Parse page caller state before taking the document read lock and before
 	// acquiring this traversal's task slot; ParsePageContents owns both.
 	clipLedger := &pathClipGeometryLedger{usedDashEntries: initialDashEntries}
@@ -789,6 +799,9 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		if inheritPageClips { pageClipTracker.ReleaseSnapshot(pageInherited) }
 		if walkErr != nil { return nil, walkErr }
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -804,13 +817,18 @@ func (d *Document) BuildPageFormPathDisplayListContext(ctx context.Context, page
 func (d *Document) buildPageFormPathDisplayListForDisplayContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int, inheritPageClips bool) (*display.List, error) {
 	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayListForDisplay", fmt.Errorf("nil context")) }
 	if d == nil { return nil, nilDocumentError("display", "BuildPageFormPathDisplayListForDisplay") }
+	if err := ctx.Err(); err != nil { return nil, err }
 	page, err := d.Page(pageIndex)
 	if err != nil { return nil, err }
 	transform, err := page.UserToDisplayMatrixChecked()
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormPathDisplayListForDisplay", err) }
 	list, err := d.buildPageFormPathDisplayListContext(ctx, pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects, inheritPageClips)
 	if err != nil { return nil, err }
-	for i := range list.Commands { list.Commands[i].Transform = transform }
+	for i := range list.Commands {
+		if err := ctx.Err(); err != nil { return nil, err }
+		list.Commands[i].Transform = transform
+	}
+	if err := ctx.Err(); err != nil { return nil, err }
 	return list, nil
 }
 

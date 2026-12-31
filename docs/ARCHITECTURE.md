@@ -3365,3 +3365,12 @@ invocation tracing, immediately after that non-context-aware trace, throughout
 root and nested Form traversal, and once more before returning. This preserves
 cancellation precedence over trace errors and prevents a canceled empty or
 completed traversal from returning a successful partial result.
+
+
+### Recursive Form path display cancellation boundaries
+
+Recursive Form path DisplayList construction checks cancellation before and after
+page XObject invocation tracing, throughout recursive traversal, and before
+returning the completed list. The display-space wrapper checks cancellation
+before page lookup, while transforming commands, and before returning, so
+cancellation cannot be hidden by page lookup or a completed transform.

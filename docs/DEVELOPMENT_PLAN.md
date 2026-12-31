@@ -46371,3 +46371,11 @@ and accepted values on LZW streams.
 - Add a preflight check before page tracing, a post-trace check before propagating trace errors or acquiring traversal resources, and a final check before returning the completed list so cancellation racing with the last root (or an empty result) cannot be reported as success.
 - Add regressions for pre-cancellation before page tracing and cancellation observed immediately after tracing; both require a nil DisplayList on failure.
 - Validation: implementation and regressions are committed; focused and full test results are pending the next root `debug*.log` delivery. No local Go test execution is claimed for this commit.
+
+
+### 928. Enforce cancellation boundaries in recursive Form path display construction
+
+- The recursive Form path builder performed page XObject invocation tracing before checking its context, did not recheck after the non-context-aware trace, and could return a completed list without a final cancellation check. Its display-space wrapper also looked up the page before checking a pre-canceled context and transformed commands without cancellation checks.
+- Add preflight and post-trace checks, a final user-space traversal check, and cancellation checks before display-space page lookup, during command transform, and before returning.
+- Add regressions for pre-cancellation before tracing, cancellation immediately after tracing, and pre-cancellation before display-space page lookup. All failure paths require a nil DisplayList.
+- Validation: implementation and regressions are committed; focused and full test results are pending the next root `debug*.log` delivery. No local Go test execution is claimed for this commit.
