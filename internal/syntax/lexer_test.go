@@ -422,7 +422,7 @@ func TestLexerInlineImageScansObserveCancellationAndCanBeRetried(t *testing.T) {
 
 
 func TestLexerInlineImageDataCopyObservesCancellation(t *testing.T) {
-	input := append([]byte("ID\\n"), bytes.Repeat([]byte{'x'}, 4096)...)
+	input := append([]byte("ID\n"), bytes.Repeat([]byte{'x'}, 4096)...)
 	input = append(input, ' ', 'E', 'I')
 	lexer := NewLexer(input, LexerOptions{})
 	token, ok, err := lexer.NextInlineImageID(false)
