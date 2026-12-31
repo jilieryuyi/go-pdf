@@ -10,7 +10,7 @@
 - Found that the required separator immediately after `ID` was counted against the payload-plus-terminator scan allowance even though scanning starts after that separator. A CRLF separator consumed two bytes of allowance, causing an otherwise valid payload exactly at `MaxInlineImageBytes` to be rejected; LF happened to consume only one byte.
 - Exclude the already-consumed mandatory `ID` separator from the `EI` search allowance. Continue counting optional leading whitespace skipped for ASCIIHex/ASCII85 payloads against the bounded scan allowance.
 - Add LF and CRLF regressions proving a payload exactly at its configured byte limit is accepted.
-- Validation: implementation and regression are committed to `main`; fresh test results are pending.
+- Validation: the root `debug.log` pulled `1919498` and records exit 0 for `go test ./internal/syntax -count=1 -timeout=60s` (13.693s), `go test . -count=1 -timeout=60s` (10.647s), and `go test ./internal/syntax -race -count=1 -timeout=60s` (18.024s). These results validate #897 at `1919498`; they do not cover the later #898 line-ending matrix.
 
 ### 896. Validate inline-image token ranges without signed overflow
 
