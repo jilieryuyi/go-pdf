@@ -46186,3 +46186,12 @@ and accepted values on LZW streams.
 - Exercise exact, one-over, and negative retained-glyph reservation inputs through the same helper used immediately before transformed glyph Dash allocation.
 - Validation status: implementation and focused unit tests are committed to `main`; no fresh local test run or debug log is available for these commits.
 - Status: implementation committed; fresh validation pending.
+
+### 911. Keep retained Form path output charged while building recursive Form text
+
+- The latest focused tester log exposed a malformed test fixture in the previous Form image Dash regression: PDF Dash syntax requires an array and phase (`[2 2] 0 d`), not bare numeric operands. Corrected the fixture so the intended resource-limit assertion reaches Dash budget accounting rather than failing PDF parsing.
+- A second lifecycle audit found that combined builders counted Form path DisplayList Dash copies in a temporary `combinedPathDashEntries` value for Form image traversal, but did not reserve those retained copies in the shared ledger before recursive Form text was built.
+- Reserve the completed Form path DisplayList's Path/Glyph Dash copies into the shared ledger before starting Form text in both user-space and display-space combined builders. Form image tracing receives the same combined retained charge as its initial Dash seed.
+- Add exact-budget and one-over regression coverage for component DisplayList reservation, including failure atomicity.
+- Validation: the user's latest focused test log failed on the malformed fixture; the fixture has been corrected. No fresh test log for the correction and follow-up shared-ledger fix is available yet. The logged `gofmt -d` check also reported formatting differences in `display_api.go`, `form_text_display.go`, `form_recursive_display.go`, and `display_api_test.go`; formatting remains to be checked after the current edits.
+- Status: implementation committed to `main`; fresh focused validation pending.
