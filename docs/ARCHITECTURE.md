@@ -3288,8 +3288,9 @@ output reservations before returning an error.
 Recursive Form path conversion reserves each output Dash copy before flattening
 the path. The in-progress reservation participates in deferred rollback, so a
 conversion error releases the current path's reservation together with earlier
-output copies from the failed list. Successful no-op conversions release their
-temporary reservation immediately.
+output copies from the failed list. A later aggregate-geometry failure likewise
+releases output reservations from commands already converted by the failed list.
+Successful no-op conversions release their temporary reservation immediately.
 
 ### Retained Form path Dash charges across combined components
 
