@@ -13418,7 +13418,6 @@ func TestDecodedObjectStreamReleasePanicWakesBudgetWaiter(t *testing.T) {
 					panic("decoded release panic while budget waiter is pending")
 				}
 			}, nil
-			}, nil
 		},
 	})
 	if err != nil {
