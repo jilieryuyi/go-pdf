@@ -4,14 +4,14 @@
 - Populate three cache entries, then lower the byte ceiling so publishing a fourth entry evicts all three.
 - Make the oldest detached lease callback panic and verify the remaining evicted callbacks still execute exactly once.
 - Verify the replacement remains cached and its lease is released exactly once by Close.
-- Status: the user-provided root `debug.log` at log commit `07d1a6f2a1538db50e92ad131d11acc57bb68de7` records the focused ordinary test passing (0.086s) and focused Race test passing (2.635s). The same run's `gofmt -d internal/syntax/resolver_test.go` exposed one extra blank line immediately before this test; that formatting-only defect was removed in `3917e00c361e450b86f052d371e7a921b6a0fa4b`. A fresh gofmt execution remains pending.
+- Status: verified by the user-provided root `debug.log` at log commit `40da73c6dbf3961e6d4a91cdbea679133bd9ca98`, which pulled the formatting fix through `ea7e60417f6aa50c13ec59470dd36fc98ee0f4b1`: focused ordinary test passed (0.086s), focused Race test passed (2.635s), `gofmt -d internal/syntax/resolver_test.go` exited 0, and the full `go test ./... -timeout=300s` suite passed.
 
 ### 872. Close the resolver while an evicted cache lease release is blocked
 
 - Resolve a replacement object so its publication completes and the evicted lease release callback blocks before panicking.
 - Call Close concurrently with that detached callback; require Close to release the replacement lease, clear cache accounting, and remain idempotent.
 - Verify an already joined in-flight waiter still receives the published result and the producer later observes the original eviction callback panic.
-- Status: ordinary validation is covered by the user-provided root `debug.log` at log commit `07d1a6f2a1538db50e92ad131d11acc57bb68de7`: after pulling through `9d78300bd364448ba59e751a55d854bba42efde0`, `go test ./... -timeout=300s` passed with `internal/syntax` running uncached (14.578s). Focused ordinary and Race runs remain pending.
+- Status: verified by the user-provided root `debug.log` at log commit `40da73c6dbf3961e6d4a91cdbea679133bd9ca98`, which pulled the implementation and formatting follow-up through `ea7e60417f6aa50c13ec59470dd36fc98ee0f4b1`: focused ordinary test passed (0.087s), focused Race test passed (3.046s), the full `go test ./... -timeout=300s` suite passed with `internal/syntax` uncached (13.812s), `go vet ./...` exited 0, and the focused gofmt check exited 0.
 
 ### 871. Keep in-flight cache waiters independent of eviction lease release panics
 
