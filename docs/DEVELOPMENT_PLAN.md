@@ -47115,4 +47115,11 @@ the cancellation is returned and the document task count is restored.
 
 - `NextContext` previously restored its entry offset only for cancellation and deadline errors. Other tokenization failures, including `MaxTokenBytes` violations, left the lexer partway through the rejected token. A subsequent call could then tokenize the remaining suffix as a new token, bypassing the configured per-token byte limit.
 - Make `NextContext` transactional for all errors: restore the offset at which the token request began, while preserving successful token consumption. Add a regression that repeatedly requests an oversized keyword and verifies each attempt fails at the same original offset rather than accepting a suffix.
-- Validation: implementation and regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run '^TestLexerTokenBudgetErrorDoesNotAdvanceOrAllowSuffixRetry$' -count=1`, then `go test ./internal/syntax -count=1`.
+- Validation: runtime-verified by the supplied root `debug.log`: after pulling `700225a`, uncached `go test ./internal/syntax -count=1`, uncached `go test ./... -count=1 -timeout=300s` across all seven packages, and `go vet ./...` all passed. The syntax run includes `TestLexerTokenBudgetErrorDoesNotAdvanceOrAllowSuffixRetry`; the later `648afc7` commit only updated `debug.log`.
+
+
+### 1007. Restore inline-image lexer offsets after all read failures
+
+- `ReadInlineImageDataContext` consumed the required separator before returning ordinary scan errors, such as a missing valid `EI` terminator or an exceeded scan budget. It rolled back only cancellation. `ReadInlineImageDataAfterIDContext` had the same partial-consumption behavior for a normal two-byte `ID` token; only the special absorbed-payload path restored its offset on every error.
+- Make both public read operations transactional on every error. A failed direct read restores its entry offset; a failed AfterID read restores the caller's post-ID-token offset. Add regressions for invalid payloads with no valid `EI` terminator through both APIs.
+- Validation: implementation and regressions committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run '^TestLexerReadInlineImageData(RestoresOffsetOnInvalidPayload|AfterIDRestoresOffsetOnInvalidPayload)$' -count=1`, then `go test ./internal/syntax -count=1`.
