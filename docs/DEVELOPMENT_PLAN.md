@@ -45233,4 +45233,4 @@ and accepted values on LZW streams.
 - Verify the waiting consumer takes over as the replacement builder and queues for the header budget.
 - Release the held budget and require the replacement builder to publish the immutable header successfully.
 - Assert the final header reservation is retained exactly once and the header-budget waiter queue is empty.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: the first user-provided `debug.log` exposed a test-harness scheduling race: the test inspected `headerBuilding` immediately after the canceled builder returned, before the awakened waiter was scheduled. The regression now waits until the replacement caller is queued for header-budget admission before checking ownership. Focused and Race reruns are pending.
