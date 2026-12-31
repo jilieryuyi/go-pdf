@@ -6,54 +6,81 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   296246be..12a28d3d  main       -> origin/main
-Updating 296246be..12a28d3d
+   5615a6b3..9b387542  main       -> origin/main
+Updating 5615a6b3..9b387542
 Fast-forward
- internal/syntax/resolver_test.go | 11 ++++++++---
- 1 file changed, 8 insertions(+), 3 deletions(-)
+ internal/syntax/resolver_test.go | 25 +++++++++++++++++++------
+ 1 file changed, 19 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\resolver_test.go:14304:2: undefined: refs
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.671s
-ok  	github.com/jilieryuyi/go-pdf/display	0.099s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.076s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.087s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.091s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.076s
---- FAIL: TestDecodedObjectStreamCanceledFollowerDoesNotAbortSuccessfulProducer (0.00s)
-    resolver_test.go:14278: shared call = 0xc9f6d866200 with 1 refs, want published call with 2 refs
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.638s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:14304:2: undefined: refs
+internal\syntax\resolver_test.go:14306:5: undefined: refs
+internal\syntax\resolver_test.go:14307:73: undefined: refs
+internal\syntax\resolver_test.go:14328:2: undefined: refs
+internal\syntax\resolver_test.go:14330:24: undefined: refs
+internal\syntax\resolver_test.go:14333:91: undefined: refs
+ok  	github.com/jilieryuyi/go-pdf	8.035s
+ok  	github.com/jilieryuyi/go-pdf/display	0.209s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.142s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.160s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.159s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.148s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.646s
-ok  	github.com/jilieryuyi/go-pdf/display	0.097s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.067s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.100s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.087s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.068s
---- FAIL: TestDecodedObjectStreamCanceledFollowerDoesNotAbortSuccessfulProducer (0.00s)
-    resolver_test.go:14278: shared call = 0x1857f884a300 with 1 refs, want published call with 2 refs
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	10.659s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:14304:2: undefined: refs
+internal\syntax\resolver_test.go:14306:5: undefined: refs
+internal\syntax\resolver_test.go:14307:73: undefined: refs
+internal\syntax\resolver_test.go:14328:2: undefined: refs
+internal\syntax\resolver_test.go:14330:24: undefined: refs
+internal\syntax\resolver_test.go:14333:91: undefined: refs
+ok  	github.com/jilieryuyi/go-pdf	8.186s
+ok  	github.com/jilieryuyi/go-pdf/display	0.106s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.077s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.093s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.098s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.078s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.069s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:14304:2: undefined: refs
+internal\syntax\resolver_test.go:14306:5: undefined: refs
+internal\syntax\resolver_test.go:14307:73: undefined: refs
+internal\syntax\resolver_test.go:14328:2: undefined: refs
+internal\syntax\resolver_test.go:14330:24: undefined: refs
+internal\syntax\resolver_test.go:14333:91: undefined: refs
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.434s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:14304:2: undefined: refs
+internal\syntax\resolver_test.go:14306:5: undefined: refs
+internal\syntax\resolver_test.go:14307:73: undefined: refs
+internal\syntax\resolver_test.go:14328:2: undefined: refs
+internal\syntax\resolver_test.go:14330:24: undefined: refs
+internal\syntax\resolver_test.go:14333:91: undefined: refs
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
