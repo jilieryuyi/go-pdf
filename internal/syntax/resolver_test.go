@@ -15591,7 +15591,7 @@ func TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease(t *testing.T) 
 		retainedCall := resolver.decodedObjectStreams[key]
 		oldRefs := oldCall.refs
 		oldPayload := oldCall.data
-		var activeRefs int64
+		var activeRefs int
 		var activePayload []byte
 		if retainedCall != nil {
 			activeRefs = retainedCall.refs
