@@ -46140,3 +46140,14 @@ and accepted values on LZW streams.
 - Continue releasing the in-progress path reservation from the shared ledger only; validate ledgerCharged before releasing it.
 - Correct task 904's nested q/Q fixture using the observed ownership model: its first three clip paints retain 18,000 returned segments, and the final clip contributes 4 × 11,500 segments to the peak (46,000), yielding a 64,000 peak. The returned PathPaint total is 41,000. If either nested Q fails to release its active clip geometry, the peak exceeds 65,536.
 - Status: accounting and fixture correction committed; targeted ordinary/Race, formatting, and full-suite validation pending fresh user-provided logs.
+
+### 907. Share dash-pattern peak accounting across recursive Forms
+
+- Extend the traversal ledger with an independent 65,536-entry dash-pattern dimension; keep geometry Segment and clip Descriptor ceilings independent.
+- Reserve saved `q` dash copies and returned `PathPaint.StrokeStyle.Dash` copies before cloning, and release the active dash charge when `Q` restores the saved state.
+- Reserve a replacement `d` pattern while the previous active pattern is still live, so the budget covers the true replacement allocation peak rather than only the post-assignment size.
+- Keep only returned paint dash copies charged after a successful path trace; roll back every dash reservation on malformed input or resource-limit failure.
+- Release retained paint dash charges with the corresponding page/Form PathPaint lifetime in both recursive path DisplayList and Form image DisplayList builders.
+- Add shared-ledger exact-peak, one-over rollback, q/Q save/restore, and replacement-peak regressions.
+- Validation status: implementation and tests committed to `main`; the only root `debug*.log` currently available records tests against `07bd8746`, before the latest code. Local Go tests, Race, Vet, and gofmt have not yet been run against this implementation. The current shell can execute Bash and Go, but outbound GitHub cloning is unavailable; do not treat the older log as validation for this task.
+- Status: implementation committed; fresh local runtime and formatting validation pending.
