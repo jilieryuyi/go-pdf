@@ -5,12 +5,11 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   b6bed631..8e6813ab  main       -> origin/main
-Updating b6bed631..8e6813ab
-Fast-forward
- docs/DEVELOPMENT_PLAN.md | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+Already up to date.
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
@@ -25,16 +24,22 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestEstimateStreamSizeIncludesTokenMetadata|TestCloneStreamTokenMetadataDetachesSourceBuffers|TestEstimateStreamTokenMetadataAccountsForMapBucketOverhead)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.053s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestEstimateStreamSizeIncludesTokenMetadata|TestCloneStreamTokenMetadataDetachesSourceBuffers|TestEstimateStreamTokenMetadataAccountsForMapBucketOverhead)$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.081s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestDocumentClose.|TestDocumentConcurrentClose.)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.057s [no tests to run]
+ok  	github.com/jilieryuyi/go-pdf	0.095s [no tests to run]
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestDocumentClose.|TestDocumentConcurrentClose.)$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	1.085s [no tests to run]
+ok  	github.com/jilieryuyi/go-pdf	1.086s [no tests to run]
 
 ===== exit 0 =====
