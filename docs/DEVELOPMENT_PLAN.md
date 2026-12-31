@@ -1,3 +1,11 @@
+### 992. Correct the paint dash clone cancellation regression target
+
+- Audited the #991 integration regression against the actual Context.Err call sequence in the path interpreter.
+- The previous cancellation threshold (1,048) was reached during the first `d` operator's dash-pattern replacement copy, before the path was painted and before the separate Paint-owned dash snapshot was reserved or cloned. The test therefore passed without exercising the rollback path it claimed to cover.
+- Move the deterministic cancellation point to the second bounded chunk of the Paint-owned dash clone, after the paint geometry and descriptor snapshots have been detached and the retained dash entries have been charged. Keep assertions that no partial paints escape and all shared geometry, descriptor, and dash ledger usage returns to zero.
+- Validation: source-level call-count audit only; local Go execution remains pending. Do not treat the regression as runtime-verified until the focused test and relevant path/Form groups pass.
+- Status: test target corrected and committed; runtime validation pending.
+
 ### 991. Verify paint dash snapshot cancellation releases reserved dash entries
 
 - Paint conversion reserves a second owned copy of the active stroke dash pattern after its clip and path snapshots have been detached. The existing path-snapshot cancellation regression stops before this dash reservation and copy, so it does not prove rollback when cancellation occurs inside the paint-owned dash clone itself.
