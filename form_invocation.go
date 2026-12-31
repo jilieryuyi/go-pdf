@@ -38,9 +38,9 @@ func cloneFormInvocationResourceNameContext(ctx context.Context, value []byte) (
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
-		end := offset + formInvocationResourceNameCopyChunk
-		if end > len(value) {
-			end = len(value)
+		end := len(value)
+		if remaining := len(value) - offset; remaining > formInvocationResourceNameCopyChunk {
+			end = offset + formInvocationResourceNameCopyChunk
 		}
 		_, _ = builder.Write(value[offset:end])
 		offset = end
