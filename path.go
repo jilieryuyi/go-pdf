@@ -99,6 +99,7 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDepth int, initialCTM geometry.Matrix, initialClips []PathClipRegion, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
 	ledgerCharged, paintCharged := 0, 0
 	ledgerDescriptorCharged, paintDescriptorCharged := 0, 0
+	ledgerDashCharged, paintDashCharged := 0, 0
 	completed := false
 	defer func() {
 		if ledger == nil {
@@ -106,8 +107,10 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 		}
 		if completed {
 			ledger.releaseResources(ledgerCharged-paintCharged, ledgerDescriptorCharged-paintDescriptorCharged)
+			ledger.releaseDashEntries(ledgerDashCharged - paintDashCharged)
 		} else {
 			ledger.releaseResources(ledgerCharged, ledgerDescriptorCharged)
+			ledger.releaseDashEntries(ledgerDashCharged)
 		}
 	}()
 	reserve := func(segments int) bool {
@@ -136,6 +139,23 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 		}
 		ledger.releaseResources(0, descriptors)
 		ledgerDescriptorCharged -= descriptors
+	}
+	reserveDashEntries := func(entries int) bool {
+		if ledger == nil {
+			return true
+		}
+		if !ledger.reserveDashEntries(entries) {
+			return false
+		}
+		ledgerDashCharged += entries
+		return true
+	}
+	releaseDashEntries := func(entries int) {
+		if ledger == nil || entries == 0 {
+			return
+		}
+		ledger.releaseDashEntries(entries)
+		ledgerDashCharged -= entries
 	}
 	if !finiteMatrix(initialCTM) {
 		return nil, wrapError(ErrInvalidInput, "path", "TracePagePaths", fmt.Errorf("initial CTM must be finite"))
@@ -200,6 +220,9 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			if len(strokeStyle.Dash) > pathClipTrackerGeometryBudget-retainedDashEntries {
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("saved dash state exceeds entry budget %d", pathClipTrackerGeometryBudget))
 			}
+			if !reserveDashEntries(len(strokeStyle.Dash)) {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive saved dash state exceeds shared entry budget %d", pathClipTrackerDashEntryBudget))
+			}
 			retainedDashEntries += len(strokeStyle.Dash)
 			if activeClipDescriptors > pathClipTrackerDescriptorBudget-retainedClipDescriptors {
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("saved clip descriptors exceed budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
@@ -243,6 +266,7 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			// Transfer the saved dash slice into the active state instead of
 			// cloning it; release the previous active state's accounting.
 			retainedDashEntries -= len(strokeStyle.Dash)
+			releaseDashEntries(len(strokeStyle.Dash))
 			strokeStyle = saved.stroke
 			stack = stack[:len(stack)-1]
 		case "w":
@@ -263,27 +287,47 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			if nums[0]<1{return nil,pathError(op,"miter limit must be at least 1")}
 			strokeStyle.MiterLimit=nums[0]
 		case "d":
-			if len(op.Operands)!=2||op.Operands[0].Kind!=ContentArray||op.Operands[1].Kind!=ContentNumber{return nil,pathError(op,"dash operator requires an array and phase")}
-			if len(op.Operands[0].Array) > pathClipTrackerGeometryBudget-(retainedDashEntries-len(strokeStyle.Dash)) {
-				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("dash pattern exceeds entry budget %d", pathClipTrackerGeometryBudget))
+			if len(op.Operands) != 2 || op.Operands[0].Kind != ContentArray || op.Operands[1].Kind != ContentNumber {
+				return nil, pathError(op, "dash operator requires an array and phase")
 			}
-			retainedDashEntries -= len(strokeStyle.Dash)
-			retainedDashEntries += len(op.Operands[0].Array)
-			pattern:=make([]float64,0,len(op.Operands[0].Array))
-			for _,value:=range op.Operands[0].Array {
-				if value.Kind!=ContentNumber||!finite(value.Number)||value.Number<0{return nil,pathError(op,"dash entries must be finite non-negative numbers")}
-				pattern=append(pattern,value.Number)
+			values := op.Operands[0].Array
+			phase := op.Operands[1].Number
+			if !finite(phase) || phase < 0 {
+				return nil, pathError(op, "dash phase must be finite and non-negative")
 			}
-			phase:=op.Operands[1].Number
-			if !finite(phase)||phase<0{return nil,pathError(op,"dash phase must be finite and non-negative")}
-			if len(pattern)%2!=0{return nil,pathError(op,"dash pattern must contain an even number of entries")}
-			if len(pattern)>0 {
-				allZero:=true
-				for _,value:=range pattern{if value!=0{allZero=false}}
-				if allZero{return nil,pathError(op,"dash pattern cannot contain only zeros")}
+			if len(values)%2 != 0 {
+				return nil, pathError(op, "dash pattern must contain an even number of entries")
 			}
-			strokeStyle.Dash=pattern
-			strokeStyle.DashPhase=phase
+			allZero := len(values) > 0
+			for _, value := range values {
+				if value.Kind != ContentNumber || !finite(value.Number) || value.Number < 0 {
+					return nil, pathError(op, "dash entries must be finite non-negative numbers")
+				}
+				if value.Number != 0 {
+					allZero = false
+				}
+			}
+			if allZero {
+				return nil, pathError(op, "dash pattern cannot contain only zeros")
+			}
+			// The old active pattern remains live while the replacement is
+			// allocated. Reserve the full new slice before allocating it.
+			if len(values) > pathClipTrackerDashEntryBudget-retainedDashEntries {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("dash replacement peak exceeds entry budget %d", pathClipTrackerDashEntryBudget))
+			}
+			if !reserveDashEntries(len(values)) {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive dash replacement exceeds shared entry budget %d", pathClipTrackerDashEntryBudget))
+			}
+			pattern := make([]float64, len(values))
+			for i, value := range values {
+				pattern[i] = value.Number
+			}
+			oldEntries := len(strokeStyle.Dash)
+			strokeStyle.Dash = pattern
+			strokeStyle.DashPhase = phase
+			retainedDashEntries += len(values)
+			retainedDashEntries -= oldEntries
+			releaseDashEntries(oldEntries)
 		case "cm":
 			if err:=requireNumbers(op,nums,6);err!=nil{return nil,err}
 			next:=ctm.Mul(geometry.Matrix{A:nums[0],B:nums[1],C:nums[2],D:nums[3],E:nums[4],F:nums[5]})
@@ -384,7 +428,11 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 				if len(strokeStyle.Dash) > pathClipTrackerGeometryBudget-retainedDashEntries {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained paint dash state exceeds entry budget %d", pathClipTrackerGeometryBudget))
 				}
+				if !reserveDashEntries(len(strokeStyle.Dash)) {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive retained paint dash state exceeds shared entry budget %d", pathClipTrackerDashEntryBudget))
+				}
 				retainedDashEntries += len(strokeStyle.Dash)
+				paintDashCharged += len(strokeStyle.Dash)
 				paintStrokeStyle:=cloneStrokeStyle(strokeStyle)
 				scale:=matrixMaxScale(ctm)
 				paintStrokeStyle.Width*=scale
