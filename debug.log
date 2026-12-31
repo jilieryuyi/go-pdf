@@ -6,12 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   af85722b..39152f98  main       -> origin/main
-Updating af85722b..39152f98
+   2cb25a84..81d3cdb8  main       -> origin/main
+Updating 2cb25a84..81d3cdb8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md    |  2 +-
- internal/syntax/resolver.go | 14 +++++++-------
- 2 files changed, 8 insertions(+), 8 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |   8 +++
+ internal/syntax/resolver.go      |   6 +++
+ internal/syntax/resolver_test.go | 112 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 126 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,35 +21,43 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	10.971s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+--- FAIL: TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock (0.00s)
+    resolver_test.go:17629: canceled header builder returned &syntax.objectStreamHeader{first:0x4, dataLength:0x2, numbers:[]uint32{0x5}, offsets:[]uint32{0x0}}, want nil
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	17.859s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.032s
+--- FAIL: TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock (0.00s)
+    resolver_test.go:17629: canceled header builder returned &syntax.objectStreamHeader{first:0x4, dataLength:0x2, numbers:[]uint32{0x5}, offsets:[]uint32{0x0}}, want nil
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.599s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock|TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.215s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.172s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock|TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.180s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.854s
 
 ===== exit 0 =====
