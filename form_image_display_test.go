@@ -642,3 +642,31 @@ func TestBuildPageFormImageDisplayListReleasesSiblingPathGeometry(t *testing.T) 
 		t.Fatalf("image command count = %d, want two sibling images", list.Len())
 	}
 }
+
+
+func TestBuildPageFormImageDisplayListRespectsInitialCombinedDashCharge(t *testing.T) {
+	parentPayload := append([]byte("2 2 d "), formBudgetPathPayload(4, "/Leaf Do")...)
+	imageBytes := []byte{0x12, 0x80, 0xf0}
+	leaf := bytes.NewBuffer(nil)
+	fmt.Fprintf(leaf, "7 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\nstream\n", len(imageBytes))
+	leaf.Write(imageBytes)
+	leaf.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObjects(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /XObject << /Leaf 7 0 R >> >>",
+		parentPayload,
+		nil,
+		leaf.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	_, err = doc.buildPageFormImageDisplayListContextWithInitialDashEntries(
+		context.Background(), 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16, pathClipTrackerDashEntryBudget-1,
+	)
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("Form image trace with one entry of remaining shared dash budget = %v, want ErrResourceLimit", err)
+	}
+}
