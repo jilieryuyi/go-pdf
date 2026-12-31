@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"context"
 	"fmt"
 	"math"
 
@@ -33,6 +34,12 @@ func (f *FormXObject) TraceInvocations(callerCTM geometry.Matrix, maxGraphicsSta
 }
 
 func (f *FormXObject) traceInvocationsWithinBudget(callerCTM geometry.Matrix, maxGraphicsStateDepth, maxInvocations int) ([]FormXObjectInvocation, error) {
+	return f.traceInvocationsWithinBudgetContext(context.Background(), callerCTM, maxGraphicsStateDepth, maxInvocations)
+}
+
+func (f *FormXObject) traceInvocationsWithinBudgetContext(ctx context.Context, callerCTM geometry.Matrix, maxGraphicsStateDepth, maxInvocations int) ([]FormXObjectInvocation, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return nil, err }
 	if f == nil {
 		return nil, wrapError(ErrInvalidInput, "form", "TraceInvocations", fmt.Errorf("nil Form XObject"))
 	}
@@ -59,6 +66,7 @@ func (f *FormXObject) traceInvocationsWithinBudget(callerCTM geometry.Matrix, ma
 	stack := make([]geometry.Matrix, 0)
 	invocations := make([]FormXObjectInvocation, 0)
 	for _, operation := range f.Operations {
+		if err := ctx.Err(); err != nil { return nil, err }
 		switch operation.Name {
 		case "q":
 			if len(operation.Operands) != 0 {
