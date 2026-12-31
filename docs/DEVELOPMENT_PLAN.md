@@ -10,7 +10,7 @@
 - Fill a one-object cache, then resolve a second object so insertion evicts the first entry.
 - Make the evicted entry's external lease release callback panic after the replacement has been published.
 - Verify the producer observes the panic while the replacement remains cached and resolvable, the evicted lease is not released twice, and Close releases the replacement lease.
-- Status: focused ordinary test passed (0.115s) and focused Race test passed (3.039s) in the user-provided root `debug.log` after pulling `252ff14c304c9a2c4850099c6141c0f85ce674a8`; the full `go test ./... -timeout=300s` passed all seven packages and `go vet ./...` exited 0. The log's focused gofmt check failed due to one extra blank line before task 871; corrected in `5ca342aa1d44eec377ffe1a03d3171fa22f62503` and rechecking.
+- Status: focused ordinary test passed (0.115s) and focused Race test passed (3.039s) in the user-provided root `debug.log` after pulling `252ff14c304c9a2c4850099c6141c0f85ce674a8`; the full `go test ./... -timeout=300s` passed all seven packages and `go vet ./...` exited 0. The log's focused gofmt check failed due to one extra blank line before task 871; corrected by the formatting-only follow-up commit `0bb88e515efd9c3abccf2d1777c45e5373900483`; a fresh gofmt check is still required.
 
 ### 869. Finish all cache lease releases when Close callbacks re-enter and panic
 
