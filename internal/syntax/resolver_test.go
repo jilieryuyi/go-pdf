@@ -13546,7 +13546,7 @@ func TestDecodedObjectStreamReleasePanicWakesBudgetWaiter(t *testing.T) {
 // that canceling a producer blocked on aggregate decoded capacity wakes its
 // same-key consumers, lets one retry after the old call is fully released,
 // and does not leak either call's reservation.
-func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.T) {
+func TestDecodedObjectStreamCanceledQueuedProducerSharesConcurrentSameKeyRetries(t *testing.T) {
 	var callbackMu sync.Mutex
 	reservationCalls := 0
 	releaseCalls := 0
@@ -13686,6 +13686,24 @@ func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.
 		time.Sleep(time.Millisecond)
 	}
 
+	secondFollowerDone := make(chan acquireResult, 1)
+	go func() {
+		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), secondKey, secondStream)
+		secondFollowerDone <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+	}()
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := oldCall.refs
+		resolver.mu.Unlock()
+		if refs == 3 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("second surviving same-key follower did not join the queued producer call")
+		}
+		time.Sleep(time.Millisecond)
+	}
 	cancelProducer()
 	select {
 	case result := <-producerDone:
@@ -13716,6 +13734,19 @@ func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.
 		time.Sleep(time.Millisecond)
 	}
 	waitForWaiters(1, "same-key retry queued")
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := retryCall.refs
+		resolver.mu.Unlock()
+		if refs == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("replacement call references = %d, want both surviving followers (2)", refs)
+		}
+		time.Sleep(time.Millisecond)
+	}
 
 	releaseFirst()
 	firstReleased = true
@@ -13723,14 +13754,29 @@ func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.
 	select {
 	case retried = <-followerDone:
 	case <-time.After(time.Second):
-		t.Fatal("same-key follower did not complete after capacity became available")
+		t.Fatal("first same-key follower did not complete after capacity became available")
 	}
 	if retried.err != nil {
-		t.Fatalf("same-key retry acquire: %v", retried.err)
+		t.Fatalf("first same-key retry acquire: %v", retried.err)
 	}
-	if retried.call != retryCall || string(retried.data) != string(secondStream.Data) {
+	var retriedSecond acquireResult
+	select {
+	case retriedSecond = <-secondFollowerDone:
+	case <-time.After(time.Second):
 		retried.release()
-		t.Fatalf("same-key retry result = (call %p, data %q), want replacement call %p and payload %q", retried.call, retried.data, retryCall, secondStream.Data)
+		t.Fatal("second same-key follower did not complete after capacity became available")
+	}
+	if retriedSecond.err != nil {
+		retried.release()
+		t.Fatalf("second same-key retry acquire: %v", retriedSecond.err)
+	}
+	if retried.call != retryCall || retriedSecond.call != retryCall ||
+		string(retried.data) != string(secondStream.Data) ||
+		string(retriedSecond.data) != string(secondStream.Data) {
+		retried.release()
+		retriedSecond.release()
+		t.Fatalf("same-key retry results = (%p, %q) and (%p, %q), want shared replacement call %p and payload %q",
+			retried.call, retried.data, retriedSecond.call, retriedSecond.data, retryCall, secondStream.Data)
 	}
 
 	resolver.mu.Lock()
@@ -13748,10 +13794,30 @@ func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.
 	}
 	if used != 64 || waiters != 0 {
 		retried.release()
-		t.Fatalf("decoded budget while retry lease is held = (%d bytes, %d waiters), want (64, 0)", used, waiters)
+		retriedSecond.release()
+		t.Fatalf("decoded budget while retry leases are held = (%d bytes, %d waiters), want (64, 0)", used, waiters)
+	}
+	resolver.mu.Lock()
+	replacementRefs := retryCall.refs
+	resolver.mu.Unlock()
+	if replacementRefs != 2 {
+		retried.release()
+		retriedSecond.release()
+		t.Fatalf("replacement references while both leases are held = %d, want 2", replacementRefs)
 	}
 
 	retried.release()
+	resolver.mu.Lock()
+	replacementRefs = retryCall.refs
+	currentCall = resolver.decodedObjectStreams[secondKey]
+	remainingData := retryCall.data
+	resolver.mu.Unlock()
+	if replacementRefs != 1 || currentCall != retryCall || string(remainingData) != string(secondStream.Data) {
+		retriedSecond.release()
+		t.Fatalf("replacement after first follower release = (refs %d, current %p, data %q), want (1, %p, %q)",
+			replacementRefs, currentCall, remainingData, retryCall, secondStream.Data)
+	}
+	retriedSecond.release()
 	resolver.mu.Lock()
 	remainingCalls := len(resolver.decodedObjectStreams)
 	resolver.mu.Unlock()
@@ -13770,3 +13836,5 @@ func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.
 		t.Fatalf("external reservations/releases = %d/%d, want 2/2 (canceled producer must not reserve externally)", gotReservations, gotReleases)
 	}
 }
+
+
