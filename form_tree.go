@@ -92,6 +92,15 @@ func formXObjectTreeParseObjectLimit(remaining int) (int, bool) {
 	return remaining / 2, true
 }
 
+func cloneFormXObjectClips(clips []FormXObjectClip) []FormXObjectClip {
+	if len(clips) == 0 {
+		return nil
+	}
+	out := make([]FormXObjectClip, len(clips))
+	copy(out, clips)
+	return out
+}
+
 func appendFormXObjectTreeInvocation(out []FormXObjectTreeInvocation, invocation FormXObjectTreeInvocation, maxObjects int) []FormXObjectTreeInvocation {
 	if len(out) == cap(out) {
 		nextCapacity := cap(out) * 2
@@ -193,7 +202,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		out = appendFormXObjectTreeInvocation(out, FormXObjectTreeInvocation{
 			ResourceName: name, Subtype: string(subtype), Offset: offset, Depth: depth,
 			CTM: ctm, ClipBBox: clipBBox, ClipTransform: clipTransform,
-			Clips: append([]FormXObjectClip(nil), clips...),
+			Clips: cloneFormXObjectClips(clips),
 		}, maxObjects)
 		if string(subtype) != "Form" {
 			return nil
