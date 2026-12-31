@@ -46379,3 +46379,11 @@ and accepted values on LZW streams.
 - Add preflight and post-trace checks, a final user-space traversal check, and cancellation checks before display-space page lookup, during command transform, and before returning.
 - Add regressions for pre-cancellation before tracing, cancellation immediately after tracing, and pre-cancellation before display-space page lookup. All failure paths require a nil DisplayList.
 - Validation: implementation and regressions are committed; focused and full test results are pending the next root `debug*.log` delivery. No local Go test execution is claimed for this commit.
+
+
+### 929. Propagate cancellation through recursive Form path page-clip preparation
+
+- The path builder checked cancellation around page invocation tracing and recursive traversal, but the optional inherited page-clip path performed several non-context-aware stages before acquiring the traversal task: parsing page contents, tracing page paths, and constructing the page clip-state tracker.
+- Add cancellation checks before and after page parsing, after page path tracing, and after clip tracker construction. Resource-release defers are installed before post-stage cancellation returns, preserving geometry, descriptor, and dash-ledger cleanup.
+- Add deterministic cancellation regressions at the pre-page-parse and post-page-parse boundaries; both assert a canceled error and nil DisplayList.
+- Validation: implementation and regressions are committed; focused and full test results are pending the next root `debug*.log` delivery. No local Go test execution is claimed for this commit.

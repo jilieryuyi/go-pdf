@@ -1745,3 +1745,43 @@ func TestBuildPageFormPathDisplayListForDisplayHonorsPreCanceledContextBeforePag
 		t.Fatal("pre-canceled display-space Form path build returned a DisplayList")
 	}
 }
+
+
+type cancelAtFormPathErrContext struct {
+	context.Context
+	calls    int
+	cancelAt int
+}
+
+func (c *cancelAtFormPathErrContext) Err() error {
+	c.calls++
+	if c.calls >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparation(t *testing.T) {
+	for _, cancelAt := range []int{3, 4} {
+		t.Run(fmt.Sprintf("Err call %d", cancelAt), func(t *testing.T) {
+			data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer doc.Close()
+
+			ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: cancelAt}
+			list, err := doc.BuildPageFormPathDisplayListContext(ctx, 0, ContentParseOptions{}, 0.1, 128, 8, 16)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("request error = %v, want context.Canceled during page clip preparation", err)
+			}
+			if list != nil {
+				t.Fatal("canceled page clip preparation returned a DisplayList")
+			}
+			if ctx.calls != cancelAt {
+				t.Fatalf("context Err calls = %d, want cancellation at call %d", ctx.calls, cancelAt)
+			}
+		})
+	}
+}

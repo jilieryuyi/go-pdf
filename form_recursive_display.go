@@ -637,17 +637,38 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 	clipLedger := &pathClipGeometryLedger{usedDashEntries: initialDashEntries}
 	var pageClipTracker *pathClipStateTracker
 	if inheritPageClips {
+		// Page parsing and clip-state preparation are not context-aware. Check
+		// on both sides of each stage so cancellation does not wait for the
+		// complete page clip replay before the recursive Form traversal starts.
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		pageOperations, err := d.ParsePageContents(pageIndex, opts)
-		if err != nil { return nil, err }
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
+		}
+		if err != nil {
+			return nil, err
+		}
 		pagePaths, err := tracePathOperationsWithStateAndLedger(pageOperations, opts.MaxGraphicsStateDepth, geometry.Identity(), nil, clipLedger)
-		if err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
 		defer func() {
 			clipLedger.releaseResources(pathPaintGeometrySegmentCount(pagePaths), pathPaintGeometryDescriptorCount(pagePaths))
 			clipLedger.releaseDashEntries(pathPaintDashEntryCount(pagePaths))
 		}()
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		pageClipTracker, err = newPathClipStateTrackerWithLedger(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil, clipLedger)
-		if err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
 		defer pageClipTracker.Close()
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }

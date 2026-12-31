@@ -3374,3 +3374,11 @@ page XObject invocation tracing, throughout recursive traversal, and before
 returning the completed list. The display-space wrapper checks cancellation
 before page lookup, while transforming commands, and before returning, so
 cancellation cannot be hidden by page lookup or a completed transform.
+
+
+### Cancellation during recursive Form page-clip preparation
+
+The recursive Form path builder checks cancellation before and after parsing
+page contents, after tracing page paths, and after constructing the inherited
+page clip-state tracker. Geometry, descriptor, and dash-ledger release handlers
+are installed before cancellation can return after path tracing.
