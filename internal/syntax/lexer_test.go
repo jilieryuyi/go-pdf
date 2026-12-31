@@ -650,9 +650,46 @@ func TestLexerReadInlineImageDataContextCancelsDuringCopyAndCanBeRetried(t *test
 		t.Fatalf("lexer offset after canceled inline-image copy = %d, want 0", got)
 	}
 
-	data, err := lexer.ReadInlineImageData(len(payload))
+	data, err = lexer.ReadInlineImageData(len(payload))
 	if err != nil {
 		t.Fatalf("retry ReadInlineImageData() failed: %v", err)
+	}
+	if !bytes.Equal(data, payload) {
+		t.Fatalf("retry inline-image data length = %d, want %d", len(data), len(payload))
+	}
+	if got := lexer.Offset(); got != len(input) {
+		t.Fatalf("lexer offset after successful retry = %d, want %d", got, len(input))
+	}
+}
+
+func TestLexerReadInlineImageDataAfterIDContextCancelsDuringCopyAndCanBeRetried(t *testing.T) {
+	payload := bytes.Repeat([]byte{'x'}, 64<<10)
+	input := append([]byte("ID\n"), payload...)
+	input = append(input, []byte(" EI")...)
+	lexer := NewLexer(input, LexerOptions{})
+
+	token, ok, err := lexer.NextInlineImageID(false)
+	if err != nil || !ok {
+		t.Fatalf("NextInlineImageID() = (%#v, %v, %v)", token, ok, err)
+	}
+
+	// Two entry checks and 64 periodic scan checks precede the copy. Cancel
+	// before the second 32 KiB chunk to exercise AfterID offset rollback.
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 68}
+	data, err := lexer.ReadInlineImageDataAfterIDContext(ctx, token, len(payload), false)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ReadInlineImageDataAfterIDContext() = (%d bytes, %v), want context.Canceled", len(data), err)
+	}
+	if data != nil {
+		t.Fatalf("canceled ReadInlineImageDataAfterIDContext() returned %d partial bytes", len(data))
+	}
+	if got := lexer.Offset(); got != token.End {
+		t.Fatalf("lexer offset after canceled inline-image copy = %d, want ID end %d", got, token.End)
+	}
+
+	data, err = lexer.ReadInlineImageDataAfterID(token, len(payload), false)
+	if err != nil {
+		t.Fatalf("retry ReadInlineImageDataAfterID() failed: %v", err)
 	}
 	if !bytes.Equal(data, payload) {
 		t.Fatalf("retry inline-image data length = %d, want %d", len(data), len(payload))
