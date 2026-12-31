@@ -46548,3 +46548,10 @@ and accepted values on LZW streams.
 - Keep the object graph budget separate from the operation-slice capacity budget, and preserve caller-specified stricter `MaxObjects` values.
 - Add reservation boundary tests, parser-conversion limit tests, and a nested-value counting regression.
 - Validation: implementation and focused regressions are committed to `main`; fresh targeted and full test results are pending a new root `debug*.log`. No local Go test execution is claimed.
+
+### 945. Preserve resource-limit classification for Form content-object exhaustion
+
+- The recursive Form-tree object budget is passed down as the content parser's `MaxObjects` limit, but parser object exhaustion returned an untyped error. `parseFormXObjectValue` therefore classified this budget failure as malformed PDF, unlike operation-record exhaustion.
+- Add a stable `content.ErrObjectLimit` sentinel and wrap parser object-budget failures with it. Map both parser operation and object budget sentinels to the public `ErrResourceLimit` code at the Form parsing boundary.
+- Add parser-level `errors.Is` coverage and a Form PDF regression proving a deliberately exhausted `MaxObjects` allowance returns `ErrResourceLimit`.
+- Validation: implementation and regressions are committed to `main`; fresh targeted and full test results are pending the next root `debug*.log`. No local Go test execution is claimed.
