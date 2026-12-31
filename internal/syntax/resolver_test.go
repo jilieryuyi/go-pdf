@@ -12381,3 +12381,73 @@ func TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers(t *testing.
 		t.Fatalf("header budget after surviving consumers = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
 	}
 }
+
+
+// TestObjectStreamHeaderParseFailureIsCachedWithoutRetainingBudget verifies
+// that malformed immutable header data is reported consistently to later
+// consumers and its temporary header-index reservation is returned.
+func TestObjectStreamHeaderParseFailureIsCachedWithoutRetainingBudget(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes: 32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 x 42"),
+	}
+	decoded, call, releaseLease, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer releaseLease()
+
+	firstErrHeader, firstErr := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+	if firstErr == nil {
+		t.Fatal("malformed object-stream header unexpectedly parsed")
+	}
+	if firstErrHeader != nil {
+		t.Fatalf("header after parse failure = %#v, want nil", firstErrHeader)
+	}
+	if !strings.Contains(firstErr.Error(), "invalid object stream member offset") {
+		t.Fatalf("header parse error = %v, want invalid member offset", firstErr)
+	}
+
+	call.headerMu.Lock()
+	cachedErr := call.headerErr
+	publishedHeader := call.header
+	building := call.headerBuilding
+	call.headerMu.Unlock()
+	if cachedErr == nil || cachedErr != firstErr {
+		t.Fatalf("cached header error = %v, want original error %v", cachedErr, firstErr)
+	}
+	if publishedHeader != nil || building != nil {
+		t.Fatalf("header state after parse failure = (header %p, building %v), want (nil, nil)", publishedHeader, building)
+	}
+
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	queued := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 || queued != 0 {
+		t.Fatalf("header budget after parse failure = (%d bytes, %d waiters), want (0, 0)", used, queued)
+	}
+
+	secondHeader, secondErr := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+	if secondErr != firstErr {
+		t.Fatalf("second header error = %v, want cached original error %v", secondErr, firstErr)
+	}
+	if secondHeader != nil {
+		t.Fatalf("second header after cached failure = %#v, want nil", secondHeader)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	queued = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 || queued != 0 {
+		t.Fatalf("header budget after cached failure = (%d bytes, %d waiters), want (0, 0)", used, queued)
+	}
+}
