@@ -1,3 +1,10 @@
+### 975. Propagate cancellation through page clip-state path replay
+
+- Recursive Form DisplayList construction already accepted the caller context and used the context-aware page content parser, but then replayed page-level q/Q and clipping operations through the context-free path interpreter. Large page content streams could therefore continue path geometry and clip-state construction after cancellation.
+- Route page clip-state replay through tracePathOperationsWithStateAndLedgerContext so cancellation aborts the traversal and the existing shared geometry/descriptor/dash ledger rollback runs.
+- Add direct deterministic coverage that the q clip-descriptor snapshot copier observes cancellation between bounded copy chunks.
+- Validation: run the focused path descriptor-copy and recursive Form cancellation tests, then the repository-wide suite and vet. The latest debug.log validates HEAD d9492b88 only and does not validate this change.
+
 ### 974. Make saved graphics-state dash snapshots cancellation-aware
 
 - The context-aware path tracer already checked cancellation while validating, scaling, and validating transformed dash patterns, but q snapshots and retained PathPaint stroke snapshots still used a single append-based Dash copy. Large retained patterns could therefore delay cancellation during state preservation and paint ownership transfer.

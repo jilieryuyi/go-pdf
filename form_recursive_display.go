@@ -711,7 +711,7 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		if err != nil {
 			return nil, err
 		}
-		pagePaths, err := tracePathOperationsWithStateAndLedger(pageOperations, opts.MaxGraphicsStateDepth, geometry.Identity(), nil, clipLedger)
+		pagePaths, err := tracePathOperationsWithStateAndLedgerContext(ctx, pageOperations, opts.MaxGraphicsStateDepth, geometry.Identity(), nil, clipLedger)
 		if err != nil {
 			return nil, err
 		}

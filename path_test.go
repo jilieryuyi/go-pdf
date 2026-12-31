@@ -709,6 +709,24 @@ func TestTracePathOperationsWithStateAndLedgerContextCancelsDuringSavedDashSnaps
 	}
 }
 
+func TestClonePathClipRegionDescriptorsContextCancelsDuringChunkedCopy(t *testing.T) {
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 4}
+	regions := make([]PathClipRegion, 1024)
+	for i := range regions {
+		regions[i].EvenOdd = i%2 == 0
+	}
+	cloned, err := clonePathClipRegionDescriptorsContext(ctx, regions)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("clone error = %v, want context.Canceled", err)
+	}
+	if cloned != nil {
+		t.Fatalf("canceled descriptor clone returned %d regions", len(cloned))
+	}
+	if ctx.calls != 4 {
+		t.Fatalf("context Err calls = %d, want cancellation during chunked copy at 4", ctx.calls)
+	}
+}
+
 func TestClonePathSegmentsContextCancelsDuringChunkedCopy(t *testing.T) {
 	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 3}
 	segments := make([]PathSegment, 1024)
