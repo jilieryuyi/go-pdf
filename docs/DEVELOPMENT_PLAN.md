@@ -45330,7 +45330,7 @@ and accepted values on LZW streams.
 - Publish a new decoded call for the same key while the old callback remains blocked.
 - Make the old callback panic and verify the panic is observable by its releasing caller without damaging the replacement call, payload, reference count, or reservation.
 - Release the replacement lease and assert both external release callbacks ran once, the decoded-call map is empty, and local budget accounting returns to zero.
-- Status: regression committed; ordinary execution verified by the user's root `debug.log` at main commit `ed435d01f2b8d4d3172baabdf6380bf1d21773a3` through the uncached repository-wide test run; dedicated focused and Race runs remain pending.
+- Status: ordinary execution passed as part of the uncached repository-wide test run in the user's root `debug.log` at main commit `ed435d01f2b8d4d3172baabdf6380bf1d21773a3`; dedicated focused and Race runs remain pending.
 
 
 ### 811. Verify panic-safe decoded lease completion and exact external release accounting
@@ -45338,7 +45338,7 @@ and accepted values on LZW streams.
 - Extend the same-key replacement regression to assert the old call reaches zero references and drops its payload after its external release callback panics.
 - Require the old call's final-release notification channel to close despite the propagated callback panic.
 - Count parent reservation acquisitions separately from external release callback invocations, and verify both replacement and old reservations are released exactly once.
-- Status: regression committed; ordinary execution verified by the user's root `debug.log` at main commit `ed435d01f2b8d4d3172baabdf6380bf1d21773a3` through the uncached repository-wide test run; dedicated focused and Race runs remain pending.
+- Status: ordinary execution passed as part of the uncached repository-wide test run in the user's root `debug.log` at main commit `ed435d01f2b8d4d3172baabdf6380bf1d21773a3`; dedicated focused and Race runs remain pending.
 
 ### 812. Release decoded object-stream header index when the parent release callback panics
 
@@ -45346,4 +45346,11 @@ and accepted values on LZW streams.
 - Publish a same-key replacement call, then panic the old callback while releasing the old final lease.
 - Verify the old call drops its payload and parsed header, clears its header reservation/build state, and returns all header-budget bytes and waiters despite the propagated panic.
 - Preserve the existing assertions that the replacement call and its decoded-byte reservation remain intact and that both parent release callbacks run exactly once.
-- Status: focused ordinary and Race tests passed, and the uncached repository-wide `go test ./... -count=1 -timeout=300s` plus `go vet ./...` passed in the user's root `debug.log` at main commit `ed435d01f2b8d4d3172baabdf6380bf1d21773a3`.
+- Status: focused ordinary and Race tests passed; uncached repository-wide tests (all seven packages) and `go vet ./...` also passed in the user's root `debug.log` at main commit `ed435d01f2b8d4d3172baabdf6380bf1d21773a3`.
+
+### 813. Make concurrent decoded lease release idempotent when the external callback panics
+
+- Invoke one shared decoded-stream lease release closure concurrently from 32 goroutines while its external parent-budget callback is blocked.
+- Make the single external callback panic, and verify exactly one caller observes the panic while all concurrent callers return.
+- Verify the callback executes exactly once, the final-release notification closes, the call reaches zero references and is removed, the payload is cleared, and the local decoded budget returns to zero.
+- Status: regression committed; focused and Race validation pending.
