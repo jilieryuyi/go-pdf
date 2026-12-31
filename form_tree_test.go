@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
@@ -629,5 +631,105 @@ func TestTracePageXObjectTreeEnforcesHardDepthCeiling(t *testing.T) {
 	_, err = doc.TracePageXObjectTree(context.Background(), 0, ContentParseOptions{}, maxFormTraversalDepth+100, maxFormTraversalObjects+100)
 	if !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("oversized caller depth should be clamped to %d and reject the deeper tree; error = %v", maxFormTraversalDepth, err)
+	}
+}
+
+
+// recursiveFormTaskGateContext takes the recursive traversal slot after the
+// page-root trace releases its own slot. This lets the test deterministically
+// hold the only slot while TracePageXObjectTree queues its recursive phase.
+type recursiveFormTaskGateContext struct {
+	context.Context
+	budget *Budget
+	observedRootTask bool
+	release func()
+	acquired chan struct{}
+}
+
+func (ctx *recursiveFormTaskGateContext) Err() error {
+	if ctx.budget.ActiveTasks() > 0 {
+		ctx.observedRootTask = true
+	} else if ctx.observedRootTask && ctx.release == nil {
+		release, err := ctx.budget.AcquireTask(context.Background())
+		if err == nil {
+			ctx.release = release
+			close(ctx.acquired)
+		}
+	}
+	return ctx.Context.Err()
+}
+
+func TestTracePageXObjectTreeCancellationWhileWaitingForRecursiveTask(t *testing.T) {
+	data := formXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>",
+		[]byte("q Q"),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{
+		Limits: Limits{MaxConcurrentTasks: 1},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	base, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ctx := &recursiveFormTaskGateContext{
+		Context: base,
+		budget: doc.budget,
+		acquired: make(chan struct{}),
+	}
+	result := make(chan error, 1)
+	go func() {
+		_, err := doc.TracePageXObjectTree(ctx, 0, ContentParseOptions{}, 8, 16)
+		result <- err
+	}()
+
+	select {
+	case <-ctx.acquired:
+	case <-time.After(5 * time.Second):
+		cancel()
+		t.Fatal("test did not acquire the recursive task gate after page-root tracing")
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		doc.budget.taskMu.Lock()
+		waiters := doc.budget.taskWaiters
+		doc.budget.taskMu.Unlock()
+		if waiters == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			cancel()
+			<-result
+			t.Fatalf("recursive task waiters = %d, want 1", waiters)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancel()
+	select {
+	case err := <-result:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("TracePageXObjectTree error = %v, want context.Canceled", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("TracePageXObjectTree did not stop after cancellation while queued")
+	}
+	if active := doc.budget.ActiveTasks(); active != 1 {
+		t.Fatalf("active tasks while test gate remains held = %d, want 1", active)
+	}
+	doc.budget.taskMu.Lock()
+	waiters := doc.budget.taskWaiters
+	doc.budget.taskMu.Unlock()
+	if waiters != 0 {
+		t.Fatalf("queued task waiters after cancellation = %d, want 0", waiters)
+	}
+
+	ctx.release()
+	ctx.release = nil
+	if active := doc.budget.ActiveTasks(); active != 0 {
+		t.Fatalf("active tasks after releasing test gate = %d, want 0", active)
 	}
 }
