@@ -3217,6 +3217,15 @@ resolver-owned budgets. Regressions cover duplicate release, multiple consumers,
 and final-lease cleanup.
 
 
+A same-key acquisition racing the final release of an older decoded-stream
+lease is serialized by the resolver mutex. It either increments the old call's
+reference count before eviction or observes the old call removed and creates a
+replacement; it must never revive an evicted call. If the racing acquisition is
+canceled, its temporary reference (or any replacement producer reservation)
+must be returned without retaining a call or payload. The regression repeats
+this cancellation/final-release race and checks both the old call's cleared
+state and aggregate budget/reservation balance.
+
 Closing an ObjectResolver prevents new resolver work but does not revoke leases
 already admitted on a shared decoded object-stream call. A same-key consumer
 that joined the in-flight call before closure retains its own reference until
