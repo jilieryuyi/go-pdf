@@ -808,3 +808,29 @@ func TestBuildPageCombinedDisplayListEnforcesAggregatePageAndFormImagePixelBudge
 		})
 	}
 }
+
+
+func TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	baseline := &cancelOnErrCallContext{Context: context.Background(), cancelAt: 1 << 30}
+	if _, err := doc.BuildPageFormImageDisplayListForDisplayContext(baseline, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16); err != nil {
+		t.Fatalf("baseline build error = %v", err)
+	}
+	ctx := &cancelOnErrCallContext{Context: context.Background(), cancelAt: baseline.calls + 1}
+	list, err := doc.BuildPageFormImageDisplayListForDisplayContext(ctx, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
+	if err != context.Canceled {
+		t.Fatalf("request error = %v, want context.Canceled at final display-transform check", err)
+	}
+	if list != nil {
+		t.Fatal("canceled display-space Form image build returned a partial DisplayList")
+	}
+	if ctx.calls != baseline.calls+1 {
+		t.Fatalf("context Err calls = %d, want %d", ctx.calls, baseline.calls+1)
+	}
+}

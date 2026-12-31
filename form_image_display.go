@@ -372,11 +372,17 @@ func (d *Document) buildPageFormImageDisplayListForDisplayContextWithBudgets(ctx
 		return nil, err
 	}
 	for i := range list.Commands {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		list.Commands[i].Transform = transform.Mul(list.Commands[i].Transform)
 		list.Commands[i].ClipTransform = transform
 		if !finiteMatrix(list.Commands[i].Transform) {
 			return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayListForDisplay", fmt.Errorf("image display transform is non-finite"))
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return list, nil
 }

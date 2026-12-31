@@ -46332,3 +46332,11 @@ and accepted values on LZW streams.
 - Add a final Context check immediately before returning the completed page image list. Cancellation returns a nil list, keeping the builder's failure result atomic.
 - Add a deterministic regression using a Context that reports cancellation on the final check for an empty page-image invocation list.
 - Validation: implementation and regression committed to `main`; focused and full test results pending in the next root `debug*.log` delivery.
+
+
+### 923. Recheck cancellation during and after Form image display transforms
+
+- The display-space Form image wrapper delegated to a context-aware user-space builder, then transformed every retained image command without checking cancellation. Cancellation arriving after the inner builder's final check could be missed, including when the command list was empty.
+- Check the context during command transformation and once more before returning. A canceled build returns a nil list rather than a partially transformed result.
+- Add a deterministic regression that calibrates the inner builder's Context checks and cancels exactly at the wrapper's final return check for an empty image list.
+- Validation: implementation and regression committed to `main`; focused and full test results pending in the next root `debug*.log` delivery.
