@@ -117,12 +117,12 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 				}
 				dictionary, imageData, err := p.inlineImage(token.Offset)
 				if err != nil { return nil, err }
-				operations = append(operations, Operation{Name: "BI", Offset: token.Offset, InlineImageDictionary: dictionary, InlineImageData: imageData})
+				operations = appendContentOperation(operations, Operation{Name: "BI", Offset: token.Offset, InlineImageDictionary: dictionary, InlineImageData: imageData}, opts.MaxOperations)
 			default:
 				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d: %w", opts.MaxOperations, ErrOperationLimit) }
 				// Transfer the operand slice to the completed operation. Reusing
 				// its backing array would mutate operands already stored above.
-				operations = append(operations, Operation{Name: word, Operands: operands, Offset: token.Offset})
+				operations = appendContentOperation(operations, Operation{Name: word, Operands: operands, Offset: token.Offset}, opts.MaxOperations)
 				operands = nil
 			}
 		default:
@@ -132,6 +132,22 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 			operands = append(operands, value)
 		}
 	}
+}
+
+func appendContentOperation(operations []Operation, operation Operation, maxOperations int) []Operation {
+	if len(operations) == cap(operations) {
+		nextCapacity := cap(operations) * 2
+		if nextCapacity == 0 {
+			nextCapacity = 1
+		}
+		if nextCapacity > maxOperations {
+			nextCapacity = maxOperations
+		}
+		grown := make([]Operation, len(operations), nextCapacity)
+		copy(grown, operations)
+		operations = grown
+	}
+	return append(operations, operation)
 }
 
 type parser struct {
