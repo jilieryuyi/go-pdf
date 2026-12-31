@@ -2319,7 +2319,7 @@ func TestReadObjectStreamBoundedCancellationPrecedesInvalidReadCount(t *testing.
 
 func TestObjectStreamHeaderContextCancelsDuringLongComment(t *testing.T) {
 	header := append([]byte("%"), bytes.Repeat([]byte{'x'}, 1<<20)...)
-	header = append(header, '\\n', '5', ' ', '0')
+	header = append(header, '\n', '5', ' ', '0')
 	decoded := append(append([]byte(nil), header...), []byte("null")...)
 	stream := Stream{Dictionary: Dictionary{
 		"Type":  Name("ObjStm"),
