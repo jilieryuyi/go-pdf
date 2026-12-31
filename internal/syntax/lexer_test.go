@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"context"
 	"math"
 	"reflect"
 	"strings"
@@ -126,5 +127,30 @@ func TestLexerRejectsPDFNumbersOutsideFloat64Range(t *testing.T) {
 	token, err = lexer.Next()
 	if err != nil || token.Kind != TokenNumber || token.Number != 0 {
 		t.Fatalf("zero token = %#v, err = %v", token, err)
+	}
+}
+
+
+type cancelAfterChecksContext struct {
+	context.Context
+	checks      int
+	cancelAfter int
+}
+
+func (c *cancelAfterChecksContext) Err() error {
+	c.checks++
+	if c.checks >= c.cancelAfter {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestLexerNextContextCancelsDuringLongComment(t *testing.T) {
+	input := append([]byte("%"), bytes.Repeat([]byte{'x'}, 1<<20)...)
+	input = append(input, '\n', '1')
+	lexer := NewLexer(input, LexerOptions{})
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	if token, err := lexer.NextContext(ctx); err != context.Canceled {
+		t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
 	}
 }
