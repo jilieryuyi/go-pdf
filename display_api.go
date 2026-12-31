@@ -105,6 +105,19 @@ func finiteRect(rect geometry.Rect) bool {
 		rect.Min.X <= rect.Max.X && rect.Min.Y <= rect.Max.Y
 }
 
+// initialDisplayCommandCapacity bounds speculative command storage when an
+// input collection can contain entries that do not emit retained commands.
+// Lists still grow normally when their actual output exceeds this hint.
+func initialDisplayCommandCapacity(inputCount int) int {
+	if inputCount <= 0 {
+		return 0
+	}
+	if inputCount > 256 {
+		return 256
+	}
+	return inputCount
+}
+
 func displayListFromPaths(paths []PathPaint, tolerance float64, maxSegmentsPerPath int) (*display.List, error) {
 	return displayListFromPathsWithTransform(paths, tolerance, maxSegmentsPerPath, geometry.Identity())
 }
@@ -141,11 +154,7 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 	// Avoid eagerly duplicating an attacker-controlled path count in the
 	// command backing array. Normal append growth still accommodates larger
 	// legitimate display lists as commands are actually emitted.
-	initialCommandCapacity := len(paths)
-	if initialCommandCapacity > 256 {
-		initialCommandCapacity = 256
-	}
-	list := &display.List{Commands: make([]display.Command, 0, initialCommandCapacity)}
+	list := &display.List{Commands: make([]display.Command, 0, initialDisplayCommandCapacity(len(paths)))}
 	segmentLimit := maxSegmentsPerPath
 	if segmentLimit == 0 {
 		segmentLimit = 1 << 16
