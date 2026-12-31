@@ -46684,3 +46684,11 @@ and accepted values on LZW streams.
 - Add context-aware preflight variants, preserve existing internal helper signatures as background-context wrappers, and propagate cancellation out of `filterOutputReservationContext` before any output lease is reserved. Reuse the context-aware capacity helpers in the ASCIIHex/ASCII85 decoders to avoid a second non-cancellable capacity pass.
 - Add deterministic large-input cancellation tests for both capacity scans, ASCII85 payload and EOD whitespace scans, and the complete filter-reservation path. Assert that decoder cancellation during preflight occurs before the reservation callback is invoked.
 - Validation: implementation and regression tests are committed to `main`; execution is pending the next root `debug*.log`. The current user-provided log validates #952 through `f9b78d0` and does not include #953.
+
+
+### 954. Propagate context through page-root XObject parsing and tracing
+
+- `TracePageXObjectTree` checks cancellation before work but obtains page-root `Do` invocations through `TracePageImageXObjectInvocations`, which calls context-free `ParsePageContents`. Consequently the page-root content decode, filter stages, parser, public operand conversion, and invocation scan are not interruptible after admission.
+- Add context-aware `ParsePageContentsContext` and `TracePageImageXObjectInvocationsContext` entry points while preserving existing APIs as background-context wrappers. Thread the supplied context into `DecodePageContentsContext`, `DecodeWithBudgetLeaseContext`, `content.ParseContext`, recursive public-value conversion, and operation traversal; make cancellation/deadline errors bypass malformed-PDF classification.
+- Update `TracePageXObjectTree` to use the context-aware root trace. Add deterministic tests for cancellation during page-root decoding/parsing and cancellation during the root operation walk, without relying on timing sleeps.
+- Validation: current ASCII filter preflight changes are committed to `main`; fresh test execution is pending the next root `debug*.log`. The current supplied log validates #952 only, through `f9b78d0`.
