@@ -11428,3 +11428,60 @@ func TestSourceReadBudgetFullQueueCanceledGrantedHeadHandsOffToFollower(t *testi
 		t.Fatalf("final budget state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
 	}
 }
+
+
+func TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO(t *testing.T) {
+	budget := newSourceReadBudget(2)
+	if err := budget.acquire(context.Background(), 2); err != nil {
+		t.Fatal(err)
+	}
+
+	const waiterCount = 3
+	waiters := make([]*cancelAfterErrContext, waiterCount)
+	done := make([]chan error, waiterCount)
+	for i := range waiters {
+		waiters[i] = &cancelAfterErrContext{
+			Context:  context.Background(),
+			cancelAt: 3,
+			done:     make(chan struct{}),
+		}
+		done[i] = make(chan error, 1)
+		go func(ctx *cancelAfterErrContext, result chan error) {
+			result <- budget.acquire(ctx, 2)
+		}(waiters[i], done[i])
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
+	}
+	t.Cleanup(func() {
+		for _, waiter := range waiters {
+			waiter.Err()
+		}
+	})
+
+	// A single external release grants only the head. Each post-grant
+	// cancellation must return its reservation and hand it to the next waiter.
+	budget.release(2)
+	for i := range waiters {
+		select {
+		case err := <-done[i]:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiter %d acquire error = %v, want context.Canceled", i, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("granted waiter %d did not return after cancellation", i)
+		}
+
+		budget.mu.Lock()
+		used := budget.used
+		queued := len(budget.waiters)
+		queueNil := budget.waiters == nil
+		budget.mu.Unlock()
+		wantQueued := waiterCount - i - 1
+		if i < waiterCount-1 {
+			if used != 2 || queued != wantQueued || queueNil {
+				t.Fatalf("state after canceled waiter %d: used=%d queued=%d queueNil=%t, want 2/%d/false", i, used, queued, queueNil, wantQueued)
+			}
+		} else if used != 0 || queued != 0 || !queueNil {
+			t.Fatalf("final state after canceled waiter %d: used=%d queued=%d queueNil=%t, want 0/0/true", i, used, queued, queueNil)
+		}
+	}
+}
