@@ -6,23 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6b11a830..ff08028c  main       -> origin/main
-Updating 6b11a830..ff08028c
+   99124284..2dd82150  main       -> origin/main
+Updating 99124284..2dd82150
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 +++
- internal/syntax/resolver_test.go | 119 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 128 insertions(+)
+ docs/ARCHITECTURE.md             |  12 +++
+ docs/DEVELOPMENT_PLAN.md         |  16 ++++
+ internal/syntax/resolver_test.go | 163 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 191 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.308s
-ok  	github.com/jilieryuyi/go-pdf/display	0.116s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.146s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.167s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.120s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.688s
+ok  	github.com/jilieryuyi/go-pdf	7.018s
+ok  	github.com/jilieryuyi/go-pdf/display	0.099s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.075s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.086s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.088s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.078s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.234s
 
 ===== exit 0 =====
 
@@ -30,17 +31,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.688s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderParseFailureIsScopedToDecodedLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamConcurrentLeaseReleasesAreSafe$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.268s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderParseFailureIsScopedToDecodedLease$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.548s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderParseFailureBroadcastsCachedError$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.624s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamConcurrentLeaseReleasesAreSafe$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.369s
 
 ===== exit 0 =====
