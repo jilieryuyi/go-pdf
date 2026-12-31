@@ -1,6 +1,7 @@
 package display
 
 import (
+	"context"
 	"fmt"
 	"math"
 
@@ -42,10 +43,28 @@ func NewRGBAImageWithOptions(width, height int, pixels []byte, options RGBAImage
 // On error, ownership remains with the caller. This is intended for builders
 // that have just decoded a private pixel buffer and can relinquish it.
 func NewRGBAImageFromOwnedPixels(width, height int, pixels []byte, options RGBAImageOptions) (*RGBAImage, error) {
-	return newRGBAImage(width, height, pixels, options, false)
+	return NewRGBAImageFromOwnedPixelsContext(context.Background(), width, height, pixels, options)
+}
+
+// NewRGBAImageFromOwnedPixelsContext transfers a dedicated pixel allocation
+// into an immutable image, observing cancellation if the input must be
+// compacted because its capacity exceeds its visible length. On error,
+// ownership remains with the caller.
+func NewRGBAImageFromOwnedPixelsContext(ctx context.Context, width, height int, pixels []byte, options RGBAImageOptions) (*RGBAImage, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	return newRGBAImageContext(ctx, width, height, pixels, options, false)
 }
 
 func newRGBAImage(width, height int, pixels []byte, options RGBAImageOptions, copyPixels bool) (*RGBAImage, error) {
+	return newRGBAImageContext(context.Background(), width, height, pixels, options, copyPixels)
+}
+
+func newRGBAImageContext(ctx context.Context, width, height int, pixels []byte, options RGBAImageOptions, copyPixels bool) (*RGBAImage, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if width <= 0 || height <= 0 {
 		return nil, fmt.Errorf("image dimensions must be positive")
 	}
@@ -69,7 +88,20 @@ func newRGBAImage(width, height int, pixels []byte, options RGBAImageOptions, co
 	// pixel storage rather than only the visible slice length.
 	if copyPixels || cap(pixels) != len(pixels) {
 		compacted := make([]byte, len(pixels))
-		copy(compacted, pixels)
+		const chunkSize = 32 << 10
+		for start := 0; start < len(pixels); start += chunkSize {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			end := start + chunkSize
+			if end > len(pixels) {
+				end = len(pixels)
+			}
+			copy(compacted[start:end], pixels[start:end])
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		pixels = compacted
 	}
 	return &RGBAImage{width: width, height: height, pixels: pixels}, nil
