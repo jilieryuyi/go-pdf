@@ -45658,7 +45658,7 @@ and accepted values on LZW streams.
 - Extend deadline-expiration retry coverage from name decoding to leading whitespace, comments, generic tokens, names, literal strings, and hexadecimal strings.
 - Trigger deadline expiration deterministically at the first periodic scan checkpoint for each bounded 1 MiB input.
 - Require the lexer offset to return to the start of the request, then retry with a live context and compare the complete token (or the token following skipped whitespace/comments).
-- Status: regression added; focused ordinary and Race validation pending.
+- Status: the user's root `debug.log` blob `a80f0500aad58a0d5f292336036d6cd1ca139130` pulled `main` through `81a6bf76c9c2e219240b0444ad1c6644969d82d8`; the uncached `go test ./internal/syntax -count=1 -timeout=60s` and full `go test ./... -timeout=300s` both passed, covering all six deadline-expiration retry scan categories in ordinary mode. Focused `-race` validation remains pending.
 
 
 ### 849. Return source-read budget reservations when deadline expiration wins after grant
