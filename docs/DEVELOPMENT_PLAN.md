@@ -4,13 +4,13 @@
 - Found inlineImageAllowsMissingIDSeparator inspected the last array element, even though /Filter arrays are specified in decoding order and the first filter consumes the encoded bytes immediately after ID.
 - This rejected valid inline images whose first decoding filter is ASCIIHexDecode or ASCII85Decode, and could incorrectly accept a missing separator when one of those filters appears only later in the chain.
 - Add regression coverage for abbreviated and full filter names, both first-filter acceptance and later-filter rejection; correct the parser to inspect array element zero.
-- Validation: implementation and regressions committed to main; fresh focused and package test evidence is pending.
+- Validation: implementation and regressions committed to main. Root `debug.log` from commit `104a27a` shows `git pull` was already up to date at parent `7a48ba8`, then `go test ./internal/content -count=1 -timeout=60s` passed (0.228s) and `go test -race ./internal/content -count=1 -timeout=120s` passed (3.653s). These package and race results cover #899 and #900 at `7a48ba8`.
 
 ### 899. Verify inline-image line-ending boundaries through the content parser
 
 - Extend the nine LF/CR/CRLF separator combinations beyond the syntax lexer and exercise them through the public content-stream parser.
 - Require exact-budget payload preservation and correct resumption at the following `Q` operator for every combination.
-- Validation: end-to-end regression committed to `main`; focused and package tests are pending fresh root debug-log evidence.
+- Validation: root `debug.log` from commit `104a27a` shows `git pull` was already up to date at parent `7a48ba8`, then `go test ./internal/content -count=1 -timeout=60s` passed (0.228s) and `go test -race ./internal/content -count=1 -timeout=120s` passed (3.653s). These results cover the end-to-end line-ending regression at `7a48ba8`.
 
 ### 898. Cover all PDF line-ending pairs around inline-image payloads
 
