@@ -3,6 +3,7 @@ package syntax
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"math"
 	"strconv"
@@ -50,7 +51,21 @@ func NewLexer(data []byte, opts LexerOptions) *Lexer {
 func (l *Lexer) Offset() int { return l.pos }
 
 func (l *Lexer) Next() (Token, error) {
-	l.skipSpaceAndComments()
+	return l.NextContext(context.Background())
+}
+
+// NextContext returns the next token while periodically observing cancellation
+// during whitespace, comment, and token scans.
+func (l *Lexer) NextContext(ctx context.Context) (Token, error) {
+	if ctx == nil {
+		return Token{}, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return Token{}, err
+	}
+	if err := l.skipSpaceAndCommentsContext(ctx); err != nil {
+		return Token{}, err
+	}
 	start := l.pos
 	if start >= len(l.data) { return Token{Kind:TokenEOF, Offset:start, End:start}, nil }
 	if err := l.checkTokenStart(start); err != nil { return Token{}, err }
@@ -59,19 +74,19 @@ func (l *Lexer) Next() (Token, error) {
 	case '[': l.pos++; return l.token(TokenArrayStart,start,nil,0),nil
 	case ']': l.pos++; return l.token(TokenArrayEnd,start,nil,0),nil
 	case '(':
-		b, err := l.literalString()
+		b, err := l.literalStringContext(ctx)
 		if err != nil { return Token{},err }
 		return l.token(TokenLiteralString,start,b,0),nil
 	case '/':
 		l.pos++
-		for l.pos<len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) { l.pos++; if err:=l.checkLength(start); err!=nil{return Token{},err} }
+		for l.pos<len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) { l.pos++; if err:=l.checkLength(start); err!=nil{return Token{},err}; if err:=checkLexerContext(ctx,l.pos); err!=nil{return Token{},err} }
 		raw:=l.data[start:l.pos]
-		decoded,err:=decodeName(raw[1:])
+		decoded,err:=decodeNameContext(ctx,raw[1:])
 		if err!=nil{return Token{},fmt.Errorf("PDF name at byte %d: %w",start,err)}
 		return l.token(TokenName,start,decoded,0),nil
 	case '<':
 		if l.pos+1<len(l.data) && l.data[l.pos+1]=='<' { l.pos+=2; return l.token(TokenDictStart,start,nil,0),nil }
-		b,err:=l.hexString()
+		b,err:=l.hexStringContext(ctx)
 		if err!=nil{return Token{},err}
 		return l.token(TokenHexString,start,b,0),nil
 	case '>':
@@ -82,7 +97,7 @@ func (l *Lexer) Next() (Token, error) {
 	default:
 		for l.pos<len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) {
 			l.pos++
-			if err:=l.checkLength(start); err!=nil{return Token{},err}
+			if err:=l.checkLength(start); err!=nil{return Token{},err}; if err:=checkLexerContext(ctx,l.pos); err!=nil{return Token{},err}
 		}
 		if l.pos==start { return Token{},fmt.Errorf("cannot tokenize byte 0x%02x at %d",c,start) }
 		raw:=l.data[start:l.pos]
@@ -106,24 +121,32 @@ func (l *Lexer) token(k TokenKind,start int,b []byte,n float64) Token {
 }
 
 func (l *Lexer) skipSpaceAndComments() {
+	_ = l.skipSpaceAndCommentsContext(context.Background())
+}
+
+func (l *Lexer) skipSpaceAndCommentsContext(ctx context.Context) error {
 	for l.pos<len(l.data) {
 		c:=l.data[l.pos]
-		if isWhiteSpace(c) { l.pos++; continue }
+		if isWhiteSpace(c) { l.pos++; if err:=checkLexerContext(ctx,l.pos); err!=nil{return err}; continue }
 		if c=='%' {
 			for l.pos<len(l.data) && l.data[l.pos]!='\r' && l.data[l.pos]!='\n' { l.pos++ }
 			continue
 		}
 		break
 	}
+	return ctx.Err()
 }
 
-func (l *Lexer) literalString() ([]byte,error) {
+func (l *Lexer) literalString() ([]byte,error) { return l.literalStringContext(context.Background()) }
+
+func (l *Lexer) literalStringContext(ctx context.Context) ([]byte,error) ([]byte,error) {
 	start:=l.pos
 	l.pos++
 	out:=make([]byte,0,32)
 	depth:=1
 	for l.pos<len(l.data) {
 		c:=l.data[l.pos]; l.pos++
+		if err:=checkLexerContext(ctx,l.pos); err!=nil{return nil,err}
 		switch c {
 		case '(':
 			depth++; out=append(out,c)
@@ -173,7 +196,9 @@ func (l *Lexer) literalString() ([]byte,error) {
 	return nil,fmt.Errorf("unterminated literal string at byte %d",start)
 }
 
-func (l *Lexer) hexString() ([]byte,error) {
+func (l *Lexer) hexString() ([]byte,error) { return l.hexStringContext(context.Background()) }
+
+func (l *Lexer) hexStringContext(ctx context.Context) ([]byte,error) {
 	start:=l.pos
 	l.pos++
 	out:=make([]byte,0,32)
@@ -182,6 +207,7 @@ func (l *Lexer) hexString() ([]byte,error) {
 	for l.pos<len(l.data) {
 		c:=l.data[l.pos]
 		l.pos++
+		if err:=checkLexerContext(ctx,l.pos); err!=nil{return nil,err}
 		// Count every source byte, including ignored whitespace. Otherwise an
 		// attacker can make a hex token scan arbitrarily far without adding digits.
 		if l.pos-start>l.opts.MaxTokenBytes {
@@ -205,9 +231,12 @@ func (l *Lexer) hexString() ([]byte,error) {
 	return nil,fmt.Errorf("unterminated hex string at byte %d",start)
 }
 
-func decodeName(src []byte) ([]byte,error) {
+func decodeName(src []byte) ([]byte,error) { return decodeNameContext(context.Background(),src) }
+
+func decodeNameContext(ctx context.Context,src []byte) ([]byte,error) {
 	out:=make([]byte,0,len(src))
 	for i:=0;i<len(src);i++ {
+		if err:=checkLexerContext(ctx,i); err!=nil{return nil,err}
 		if src[i]!='#' { out=append(out,src[i]); continue }
 		if i+2>=len(src) { return nil,fmt.Errorf("incomplete #xx escape") }
 		a,ok1:=hexValue(src[i+1]); b,ok2:=hexValue(src[i+2])
@@ -247,6 +276,13 @@ func isDelimiterOrSpace(c byte) bool {
 func hexValue(c byte) (byte,bool) {
 	switch { case c>='0'&&c<='9': return c-'0',true; case c>='a'&&c<='f': return c-'a'+10,true; case c>='A'&&c<='F': return c-'A'+10,true }; return 0,false
 }
+func checkLexerContext(ctx context.Context, offset int) error {
+	if offset&1023 == 0 {
+		return ctx.Err()
+	}
+	return nil
+}
+
 func (l *Lexer) checkLength(start int) error { if l.pos-start>l.opts.MaxTokenBytes { return fmt.Errorf("token exceeds limit at byte %d",start) }; return nil }
 func (l *Lexer) checkTokenStart(start int) error {
 	if l.opts.MaxTokenBytes<=0 { return nil }
