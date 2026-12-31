@@ -45290,3 +45290,12 @@ and accepted values on LZW streams.
 - Decode a corrected stream using the same object-stream key and require a fresh call to parse and publish a valid header.
 - Verify the header budget and waiter queue remain empty after the failed call is evicted.
 - Status: regression committed; focused and Race validation pending.
+
+
+### 806. Retain cached object-stream header parse failures until the final decoded lease
+
+- Acquire two leases for one decoded object stream and trigger a malformed shared-header parse.
+- Release the first lease and verify the decoded call, payload, cached error, and single remaining reference are retained.
+- Re-read the header through the remaining lease and require the exact same cached error without starting another build.
+- Release the final lease and verify the call is evicted, decoded data and header state are cleared, and both decoded/header budgets and waiter queues return to zero.
+- Status: regression committed; focused and Race validation pending.
