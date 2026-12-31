@@ -195,7 +195,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 	if releaseDecoded != nil {
 		defer releaseDecoded()
 	}
-	operations, err := content.Parse(decoded, content.Options{
+	operations, err := content.ParseContext(ctx, decoded, content.Options{
 		MaxTokenBytes: opts.MaxTokenBytes,
 		MaxInlineImageBytes: opts.MaxInlineImageBytes,
 		MaxDepth: opts.MaxDepth,
@@ -219,9 +219,11 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		Operations: make([]ContentOperation, 0, len(operations)),
 	}
 	for _, operation := range operations {
+		if err := ctx.Err(); err != nil { return nil, err }
 		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, InlineImageData: append([]byte(nil), operation.InlineImageData...)}
 		for key, item := range operation.InlineImageDictionary {
-			value, err := publicContentValue(item)
+			if err := ctx.Err(); err != nil { return nil, err }
+			value, err := publicContentValueContext(ctx, item)
 			if err != nil {
 				return nil, wrapError(ErrMalformedPDF, "form-content", op, fmt.Errorf("inline image dictionary key %q: %w", key, err))
 			}
@@ -231,7 +233,8 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 			converted.InlineImageDictionary[key] = value
 		}
 		for _, operand := range operation.Operands {
-			value, err := publicContentValue(operand)
+			if err := ctx.Err(); err != nil { return nil, err }
+			value, err := publicContentValueContext(ctx, operand)
 			if err != nil {
 				return nil, wrapError(ErrMalformedPDF, "form-content", op, err)
 			}
