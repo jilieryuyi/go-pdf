@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   843c3643..e580fe8f  main       -> origin/main
-Updating 843c3643..e580fe8f
+   a49dcb46..c9524c9d  main       -> origin/main
+Updating a49dcb46..c9524c9d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 +++++-
- internal/syntax/resolver_test.go | 66 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 75 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  10 +++-
+ internal/syntax/resolver_test.go | 108 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 117 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -23,12 +23,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCanceledGrantedHeadImmediatelyGrantsFollower$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.104s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetFullQueueCanceledGrantedHeadHandsOffToFollower$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.782s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCanceledGrantedHeadImmediatelyGrantsFollower$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.333s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetFullQueueCanceledGrantedHeadHandsOffToFollower$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.955s
 
 ===== exit 0 =====
