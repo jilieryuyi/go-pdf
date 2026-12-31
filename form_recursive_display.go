@@ -584,7 +584,10 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 		if err != nil { return nil, err }
 		pagePaths, err := tracePathOperationsWithStateAndLedger(pageOperations, opts.MaxGraphicsStateDepth, geometry.Identity(), nil, clipLedger)
 		if err != nil { return nil, err }
-		defer func() { clipLedger.releaseResources(pathPaintGeometrySegmentCount(pagePaths), pathPaintGeometryDescriptorCount(pagePaths)) }()
+		defer func() {
+			clipLedger.releaseResources(pathPaintGeometrySegmentCount(pagePaths), pathPaintGeometryDescriptorCount(pagePaths))
+			clipLedger.releaseDashEntries(pathPaintDashEntryCount(pagePaths))
+		}()
 		pageClipTracker, err = newPathClipStateTrackerWithLedger(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil, clipLedger)
 		if err != nil { return nil, err }
 		defer pageClipTracker.Close()
@@ -634,7 +637,10 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 		releaseInitialClips := func() { clipLedger.releaseResources(len(formBBox.Segments), len(formInitialClips)) }
 		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, opts.MaxGraphicsStateDepth, clipLedger)
 		if err != nil { releaseInitialClips(); return err }
-		defer func() { clipLedger.releaseResources(pathPaintGeometrySegmentCount(paths), pathPaintGeometryDescriptorCount(paths)) }()
+		defer func() {
+			clipLedger.releaseResources(pathPaintGeometrySegmentCount(paths), pathPaintGeometryDescriptorCount(paths))
+			clipLedger.releaseDashEntries(pathPaintDashEntryCount(paths))
+		}()
 		clipTracker, err := newPathClipStateTrackerWithLedger(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips, clipLedger)
 		if err != nil { releaseInitialClips(); return err }
 		releaseInitialClips()
