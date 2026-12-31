@@ -45222,4 +45222,4 @@ and accepted values on LZW streams.
 - Start a second caller against the same decoded call, cancel its context while it waits for the shared header build, and require it to return context.Canceled.
 - Verify the builder notification remains active, then release the held budget and require the original builder to publish the header successfully.
 - Assert the builder's header reservation remains accounted and the header-budget waiter queue is empty after completion.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: the user-provided root `debug.log` at log commit `4cadc80083930c8175ab437b8a11ab527f3350c5` pulled source through `e8a0b3cd`; the focused `^(TestDecodedObjectStream|TestObjectStreamHeader)` suite (which includes this regression), full `go test ./... -count=1 -timeout=300s`, and `go vet ./...` passed. The dedicated test `-race` run remains pending.
