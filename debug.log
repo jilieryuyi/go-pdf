@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   882aefd8..4b5b8751  main       -> origin/main
-Updating 882aefd8..4b5b8751
+   b04de21b..2373fd07  main       -> origin/main
+Updating b04de21b..2373fd07
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 10 ++++-
- internal/syntax/resolver_test.go | 83 +++++++++++++++++++++++++++++++++++++++-
- 2 files changed, 91 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  13 ++++-
+ internal/syntax/resolver_test.go | 107 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 118 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.636s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.800s
 
 ===== exit 0 =====
 
@@ -34,12 +34,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.636s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic|TestObjectResolverCacheReservationErrorReleasesReturnedLease)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.723s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.424s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic|TestObjectResolverCacheReservationErrorReleasesReturnedLease)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.985s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.083s
 
 ===== exit 0 =====
