@@ -2087,3 +2087,17 @@ func TestBuildPageFormTextDisplayListContextCancelsDuringPageRootDecode(t *testi
 		t.Fatalf("active document tasks after canceled page-root trace = %d, want 0", active)
 	}
 }
+
+func TestDisplayListFromPathsWithinGeometryBudgetContextCancelsDuringFlatten(t *testing.T) {
+	segments := make([]PathSegment, 512)
+	for i := range segments {
+		if i == 0 { segments[i] = PathSegment{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}} } else {
+			segments[i] = PathSegment{Kind: PathLine, Points: [3]geometry.Point{{X: float64(i), Y: 0}}}
+		}
+	}
+	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 18}
+	list, used, err := displayListFromPathsWithinGeometryBudgetContext(ctx, []PathPaint{{Segments: segments, Fill: true}}, 0.1, 1024, 1024, nil)
+	if !errors.Is(err, context.Canceled) { t.Fatalf("conversion error = %v, want context.Canceled", err) }
+	if list != nil || used != 0 { t.Fatalf("canceled conversion returned list=%v used=%d", list, used) }
+	if ctx.calls != 18 { t.Fatalf("context Err calls = %d, want 18", ctx.calls) }
+}

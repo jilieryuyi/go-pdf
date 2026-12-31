@@ -110,6 +110,12 @@ func displayListFromPaths(paths []PathPaint, tolerance float64, maxSegmentsPerPa
 }
 
 func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, maxSegmentsPerPath int, transform geometry.Matrix) (*display.List, error) {
+	return displayListFromPathsWithTransformContext(context.Background(), paths, tolerance, maxSegmentsPerPath, transform)
+}
+
+func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathPaint, tolerance float64, maxSegmentsPerPath int, transform geometry.Matrix) (*display.List, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return nil, err }
 	// Keep this lower-level guard because callers inside the package can
 	// bypass the public page builders and supply synthetic path collections.
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageDisplayList"); err != nil {
@@ -127,13 +133,14 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
 	}
 	for i,path:=range paths {
+		if err := ctx.Err(); err != nil { return nil, err }
 		// A path terminated by W n / W* n only establishes a clipping
 		// region. It participates in subsequent clip snapshots, but has no
 		// visible paint and therefore must not become a DisplayList command.
 		// Do not infer clipping from absent paint flags alone: synthetic paths
 		// and callers that leave both flags false still retain their geometry.
 		if !path.Fill && !path.Stroke && path.Clip { continue }
-		flattened,err:=path.Flatten(tolerance,segmentLimit)
+		flattened,err:=path.FlattenContext(ctx,tolerance,segmentLimit)
 		if err!=nil {
 			kind := ErrInvalidInput
 			if IsCode(err, ErrResourceLimit) { kind = ErrResourceLimit }
@@ -147,6 +154,7 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 		bounds:=geometry.Rect{Min:geometry.Point{X:math.Inf(1),Y:math.Inf(1)},Max:geometry.Point{X:math.Inf(-1),Y:math.Inf(-1)}}
 		hasPoint:=false
 		for _,contour:=range flattened.Contours {
+			if err := ctx.Err(); err != nil { return nil, err }
 			points:=append([]geometry.Point(nil),contour.Points...)
 			if len(points)==0{continue}
 			contours=append(contours,display.Contour{Points:points,Closed:contour.Closed})
@@ -158,6 +166,7 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 			}
 		}
 		for _,segment:=range path.Segments {
+			if err := ctx.Err(); err != nil { return nil, err }
 			var points []geometry.Point
 			switch segment.Kind {
 			case PathMove,PathLine: points=[]geometry.Point{segment.Points[0]}
@@ -173,6 +182,7 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 		if !hasPoint {continue}
 		activeClips:=make([]display.ClipRegion,0,len(path.ActiveClips))
 		for clipIndex,region:=range path.ActiveClips {
+			if err := ctx.Err(); err != nil { return nil, err }
 			remainingSegments := segmentLimit - usedSegments
 			clipLimit := remainingSegments
 			if clipLimit == 0 {
@@ -180,7 +190,7 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 				// any generated edge is rejected by the aggregate check below.
 				clipLimit = 1
 			}
-			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).Flatten(tolerance,clipLimit)
+			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).FlattenContext(ctx,tolerance,clipLimit)
 			if clipErr!=nil {
 				kind := ErrInvalidInput
 				if IsCode(clipErr, ErrResourceLimit) { kind = ErrResourceLimit }
@@ -193,6 +203,7 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 			usedSegments += clipSegments
 			clipContours:=make([]display.Contour,0,len(flatClip.Contours))
 			for _,contour:=range flatClip.Contours {
+				if err := ctx.Err(); err != nil { return nil, err }
 				points:=append([]geometry.Point(nil),contour.Points...)
 				for _,point:=range points{if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d contains a non-finite point",i,clipIndex))}}
 				clipContours=append(clipContours,display.Contour{Points:points,Closed:true})
@@ -219,6 +230,7 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d stroke bounds overflow", i))
 			}
 		}
+		if err := ctx.Err(); err != nil { return nil, err }
 		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips,StrokeWidth:path.StrokeStyle.Width,LineCap:path.StrokeStyle.Cap,LineJoin:path.StrokeStyle.Join,MiterLimit:path.StrokeStyle.MiterLimit,DashPattern:append([]float64(nil),path.StrokeStyle.Dash...),DashPhase:path.StrokeStyle.DashPhase}
 		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:transform,Path:pathCopy,ContentOffset:path.Offset})
 	}

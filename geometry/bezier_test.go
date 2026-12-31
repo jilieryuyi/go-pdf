@@ -1,7 +1,9 @@
 package geometry
 
 import (
+	"context"
 	"math"
+	"time"
 	"testing"
 )
 
@@ -39,4 +41,21 @@ func TestFlattenCubicCollinearOvershootIsNotCollapsed(t *testing.T) {
 	p,err:=FlattenCubic(Point{0,0},Point{10,0},Point{-10,0},Point{1,0},0.01,4096)
 	if err!=nil { t.Fatal(err) }
 	if len(p)<2 { t.Fatalf("collinear curve with backtracking collapsed to %d segment",len(p)) }
+}
+
+func TestFlattenCubicContextCancelsDuringSubdivision(t *testing.T) {
+	ctx := &cancelAtBezierErrContext{cancelAt: 3}
+	_, err := FlattenCubicContext(ctx, Point{0, 0}, Point{0, 100}, Point{100, 100}, Point{100, 0}, 0.000001, 4096)
+	if err != context.Canceled { t.Fatalf("FlattenCubicContext error = %v, want context.Canceled", err) }
+	if ctx.calls != 3 { t.Fatalf("context Err calls = %d, want 3", ctx.calls) }
+}
+
+type cancelAtBezierErrContext struct { calls, cancelAt int }
+func (c *cancelAtBezierErrContext) Deadline() (time.Time, bool) { return time.Time{}, false }
+func (c *cancelAtBezierErrContext) Done() <-chan struct{} { return nil }
+func (c *cancelAtBezierErrContext) Value(any) any { return nil }
+func (c *cancelAtBezierErrContext) Err() error {
+	c.calls++
+	if c.calls >= c.cancelAt { return context.Canceled }
+	return nil
 }

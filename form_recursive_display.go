@@ -336,20 +336,38 @@ func pathClipTrackerGeometryFits(active, retained, snapshots, additional int) bo
 // a Form with many individually-small paths cannot allocate an unbounded
 // temporary DisplayList before the recursive aggregate budget is checked.
 func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, ledger *pathClipGeometryLedger) (*display.List, int, error) {
-	return displayListFromPathsWithinGeometryBudgetWithTransform(paths, tolerance, maxSegmentsPerPath, aggregateLimit, geometry.Identity(), ledger)
+	return displayListFromPathsWithinGeometryBudgetContext(context.Background(), paths, tolerance, maxSegmentsPerPath, aggregateLimit, ledger)
+}
+
+func displayListFromPathsWithinGeometryBudgetContext(ctx context.Context, paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, ledger *pathClipGeometryLedger) (*display.List, int, error) {
+	return displayListFromPathsWithinGeometryBudgetWithTransformContext(ctx, paths, tolerance, maxSegmentsPerPath, aggregateLimit, geometry.Identity(), ledger)
 }
 
 func displayListFromPathsWithinGeometryBudgetWithTransform(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger) (*display.List, int, error) {
-	return displayListFromPathsWithinGeometryBudgetWithTransformAndOperation(paths, tolerance, maxSegmentsPerPath, aggregateLimit, transform, ledger, "BuildPageFormPathDisplayList")
+	return displayListFromPathsWithinGeometryBudgetWithTransformContext(context.Background(), paths, tolerance, maxSegmentsPerPath, aggregateLimit, transform, ledger)
+}
+
+func displayListFromPathsWithinGeometryBudgetWithTransformContext(ctx context.Context, paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger) (*display.List, int, error) {
+	return displayListFromPathsWithinGeometryBudgetWithTransformAndOperationContext(ctx, paths, tolerance, maxSegmentsPerPath, aggregateLimit, transform, ledger, "BuildPageFormPathDisplayList")
 }
 
 func displayListFromPathsWithinGeometryBudgetWithTransformAndOperation(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger, operation string) (*display.List, int, error) {
-	return displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(paths, tolerance, maxSegmentsPerPath, aggregateLimit, transform, ledger, operation, true)
+	return displayListFromPathsWithinGeometryBudgetWithTransformAndOperationContext(context.Background(), paths, tolerance, maxSegmentsPerPath, aggregateLimit, transform, ledger, operation)
+}
+
+func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationContext(ctx context.Context, paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger, operation string) (*display.List, int, error) {
+	return displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilterContext(ctx, paths, tolerance, maxSegmentsPerPath, aggregateLimit, transform, ledger, operation, true)
 }
 
 // skipUnpainted is true for recursive Form emission, which keeps clip-only and
 // no-op paths in its tracker rather than in the returned DisplayList.
 func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger, operation string, skipUnpainted bool) (*display.List, int, error) {
+	return displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilterContext(context.Background(), paths, tolerance, maxSegmentsPerPath, aggregateLimit, transform, ledger, operation, skipUnpainted)
+}
+
+func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilterContext(ctx context.Context, paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger, operation string, skipUnpainted bool) (*display.List, int, error) {
+	if ctx == nil { return nil, 0, wrapError(ErrInvalidInput, "display", operation, fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return nil, 0, err }
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, operation); err != nil {
 		return nil, 0, err
 	}
@@ -370,6 +388,7 @@ func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFi
 		}
 	}()
 	for index, path := range paths {
+		if err := ctx.Err(); err != nil { return nil, 0, err }
 		// Recursive Form emission retains only painted commands. The
 		// combined page builder can opt into the lower-level page converter's
 		// historical no-op-path behavior instead.
@@ -397,7 +416,7 @@ func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFi
 			// charged to the shared traversal ledger.
 			retainedDashEntries += dashEntries
 		}
-		converted, err := displayListFromPathsWithTransform([]PathPaint{path}, tolerance, limit, transform)
+		converted, err := displayListFromPathsWithTransformContext(ctx, []PathPaint{path}, tolerance, limit, transform)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -406,6 +425,7 @@ func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFi
 			retainedDashEntries -= dashEntries
 		}
 		for _, command := range converted.Commands {
+			if err := ctx.Err(); err != nil { return nil, 0, err }
 			segments := formDisplayCommandSegmentCount(&command)
 			if !formDisplayGeometryBudgetFits(used, segments, aggregateLimit) {
 				return nil, 0, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
@@ -893,7 +913,7 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		if err != nil { releaseInitialClips(); return err }
 		releaseInitialClips()
 		defer clipTracker.Close()
-		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudget(paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments, clipLedger)
+		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudgetContext(ctx, paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments, clipLedger)
 		if err != nil { return err }
 		// Reserve this Form's complete local output before descending into child
 		// Forms; those child commands coexist with these retained parent paths.

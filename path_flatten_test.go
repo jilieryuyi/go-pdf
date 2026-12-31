@@ -1,6 +1,8 @@
 package pdf
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -33,4 +35,18 @@ func TestPathPaintFlattenEnforcesTotalSegmentBudget(t *testing.T) {
 func TestPathPaintFlattenRejectsInvalidSegmentSequence(t *testing.T) {
 	path:=PathPaint{Segments:[]PathSegment{{Kind:PathLine,Points:[3]geometry.Point{geometry.Point{X: 1, Y: 1}}}}}
 	if _,err:=path.Flatten(0.1,10);err==nil { t.Fatal("expected missing move error") }
+}
+
+func TestPathPaintFlattenContextCancelsDuringSegmentTraversal(t *testing.T) {
+	segments := make([]PathSegment, 512)
+	for i := range segments {
+		if i == 0 { segments[i] = PathSegment{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}} } else {
+			segments[i] = PathSegment{Kind: PathLine, Points: [3]geometry.Point{{X: float64(i), Y: 0}}}
+		}
+	}
+	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 12}
+	if _, err := (PathPaint{Segments: segments}).FlattenContext(ctx, 0.1, 1024); !errors.Is(err, context.Canceled) {
+		t.Fatalf("FlattenContext error = %v, want context.Canceled", err)
+	}
+	if ctx.calls != 12 { t.Fatalf("context Err calls = %d, want 12", ctx.calls) }
 }

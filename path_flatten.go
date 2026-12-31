@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"context"
 	"fmt"
 	"math"
 
@@ -23,6 +24,14 @@ type FlattenedPath struct {
 // transformed page-space units. maxSegments bounds the total number of
 // generated line segments; zero selects a conservative default.
 func (p PathPaint) Flatten(tolerance float64, maxSegments int) (FlattenedPath, error) {
+	return p.FlattenContext(context.Background(), tolerance, maxSegments)
+}
+
+// FlattenContext converts a semantic path to polylines and checks cancellation
+// between source segments and while subdividing cubic curves.
+func (p PathPaint) FlattenContext(ctx context.Context, tolerance float64, maxSegments int) (FlattenedPath, error) {
+	if ctx == nil { return FlattenedPath{}, wrapError(ErrInvalidInput, "path", "Flatten", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return FlattenedPath{}, err }
 	if math.IsNaN(tolerance) || math.IsInf(tolerance,0) || tolerance<=0 {
 		return FlattenedPath{},wrapError(ErrInvalidInput,"path","Flatten",fmt.Errorf("flattening tolerance must be finite and positive"))
 	}
@@ -36,6 +45,7 @@ func (p PathPaint) Flatten(tolerance float64, maxSegments int) (FlattenedPath, e
 	hasCurrent:=false
 	used:=0
 	for i,segment:=range p.Segments {
+		if err := ctx.Err(); err != nil { return FlattenedPath{}, err }
 		switch segment.Kind {
 		case PathMove:
 			point:=segment.Points[0]
@@ -54,7 +64,7 @@ func (p PathPaint) Flatten(tolerance float64, maxSegments int) (FlattenedPath, e
 			if !hasCurrent { return FlattenedPath{},pathFlattenError(i,"curve segment has no current point") }
 			remaining:=maxSegments-used
 			if remaining<=0 { return FlattenedPath{},wrapError(ErrResourceLimit,"path","Flatten",fmt.Errorf("flattened path exceeds segment limit %d",maxSegments)) }
-			points,err:=geometry.FlattenCubic(current,segment.Points[0],segment.Points[1],segment.Points[2],tolerance,remaining)
+			points,err:=geometry.FlattenCubicContext(ctx,current,segment.Points[0],segment.Points[1],segment.Points[2],tolerance,remaining)
 			if err!=nil{return FlattenedPath{},wrapError(ErrInvalidInput,"path","Flatten",fmt.Errorf("segment %d: %w",i,err))}
 			if err:=reserveFlattenedSegments(&used,len(points),maxSegments);err!=nil{return FlattenedPath{},err}
 			last:=len(out.Contours)-1
@@ -70,7 +80,10 @@ func (p PathPaint) Flatten(tolerance float64, maxSegments int) (FlattenedPath, e
 	}
 	// PDF fill and clipping implicitly close every open subpath.
 	if p.Fill || p.Clip {
-		for i:=range out.Contours { out.Contours[i].Closed=true }
+		for i:=range out.Contours {
+			if err := ctx.Err(); err != nil { return FlattenedPath{}, err }
+			out.Contours[i].Closed=true
+		}
 	}
 	return out,nil
 }

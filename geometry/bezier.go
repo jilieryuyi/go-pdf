@@ -1,6 +1,7 @@
 package geometry
 
 import (
+	"context"
 	"fmt"
 	"math"
 )
@@ -9,6 +10,14 @@ import (
 // adaptive De Casteljau subdivision. The returned points exclude p0 and
 // include p3. maxSegments bounds output growth; zero selects 65536.
 func FlattenCubic(p0, p1, p2, p3 Point, tolerance float64, maxSegments int) ([]Point, error) {
+	return FlattenCubicContext(context.Background(), p0, p1, p2, p3, tolerance, maxSegments)
+}
+
+// FlattenCubicContext adaptively subdivides a cubic while observing cancellation
+// between subdivision steps. A single flatness calculation is not interruptible.
+func FlattenCubicContext(ctx context.Context, p0, p1, p2, p3 Point, tolerance float64, maxSegments int) ([]Point, error) {
+	if ctx == nil { return nil, fmt.Errorf("nil context") }
+	if err := ctx.Err(); err != nil { return nil, err }
 	if !finitePoint(p0) || !finitePoint(p1) || !finitePoint(p2) || !finitePoint(p3) {
 		return nil, fmt.Errorf("cubic control points must be finite")
 	}
@@ -28,6 +37,7 @@ func FlattenCubic(p0, p1, p2, p3 Point, tolerance float64, maxSegments int) ([]P
 	stack := []curve{{p0:p0,p1:p1,p2:p2,p3:p3}}
 	points := make([]Point,0,16)
 	for len(stack)>0 {
+		if err := ctx.Err(); err != nil { return nil, err }
 		c:=stack[len(stack)-1]
 		stack=stack[:len(stack)-1]
 		if cubicFlatEnough(c.p0,c.p1,c.p2,c.p3,tolerance) {
