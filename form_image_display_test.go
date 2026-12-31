@@ -963,3 +963,27 @@ func TestCloneFormImageClipRegionsContextCancelsDuringCommandCopy(t *testing.T) 
 	if !errors.Is(err, context.Canceled) { t.Fatalf("clip snapshot error = %v, want context.Canceled", err) }
 	if clips != nil { t.Fatalf("canceled clip snapshot returned %d regions", len(clips)) }
 }
+
+
+func TestFormImageDisplayCommandContextPreservesCancellationDuringPixelCompaction(t *testing.T) {
+	backing := make([]byte, (96<<10)+64)
+	for i := range backing {
+		backing[i] = byte(i)
+	}
+	pixels := backing[:96<<10]
+	decoded := &DecodedImage{Width: (96 << 10) / 4, Height: 1, Pixels: pixels}
+	ctx := &cancelAtFormImageHelperErrContext{Context: context.Background(), cancelAt: 5}
+	command, drawable, err := formImageDisplayCommandContext(ctx, decoded, geometry.Identity(), nil, 0, nil)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("command error = %v after %d checks, want context.Canceled", err, ctx.calls)
+	}
+	if IsCode(err, ErrResourceLimit) {
+		t.Fatalf("cancellation was misclassified as a resource limit: %v", err)
+	}
+	if drawable || command.Image != nil {
+		t.Fatal("canceled pixel compaction returned a drawable command")
+	}
+	if len(decoded.Pixels) != 96<<10 || decoded.Pixels[0] != 0 {
+		t.Fatal("canceled pixel compaction did not retain caller ownership")
+	}
+}
