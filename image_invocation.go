@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"context"
 	"fmt"
 	"math"
 
@@ -20,7 +21,15 @@ type ImageXObjectInvocation struct {
 // active at its operator. It does not resolve resources, decode images, or
 // interpret Form XObject contents.
 func (d *Document) TracePageImageXObjectInvocations(pageIndex int, opts ContentParseOptions) ([]ImageXObjectInvocation, error) {
-	operations, err := d.ParsePageContents(pageIndex, opts)
+	return d.TracePageImageXObjectInvocationsContext(context.Background(), pageIndex, opts)
+}
+
+// TracePageImageXObjectInvocationsContext is the cancellable variant of
+// TracePageImageXObjectInvocations.
+func (d *Document) TracePageImageXObjectInvocationsContext(ctx context.Context, pageIndex int, opts ContentParseOptions) ([]ImageXObjectInvocation, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "image", "TracePageImageXObjectInvocations", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return nil, err }
+	operations, err := d.ParsePageContentsContext(ctx, pageIndex, opts)
 	if err != nil { return nil, err }
 	maxDepth := opts.MaxGraphicsStateDepth
 	if maxDepth == 0 { maxDepth = 256 }
@@ -31,6 +40,7 @@ func (d *Document) TracePageImageXObjectInvocations(pageIndex int, opts ContentP
 	stack := make([]geometry.Matrix, 0)
 	invocations := make([]ImageXObjectInvocation, 0)
 	for _, operation := range operations {
+		if err := ctx.Err(); err != nil { return nil, err }
 		switch operation.Name {
 		case "q":
 			if len(operation.Operands) != 0 {
