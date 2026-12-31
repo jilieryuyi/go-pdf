@@ -3262,3 +3262,9 @@ all output dash reservations made by that conversion call are rolled back;
 successful conversion retains the charge for the lifetime of the returned
 command list. The display-space combined builder uses the same accounting and
 preserves its checked page transform.
+
+Recursive Form image traversal also starts with the combined path Dash charge.
+Although that builder emits image commands only, it traces Form path state to
+capture W/W* clips; its parent and child PathPaint stroke snapshots therefore
+coexist with already-retained page and Form path commands and share the same
+Dash Entry ceiling until each Form traversal frame releases its PathPaints.
