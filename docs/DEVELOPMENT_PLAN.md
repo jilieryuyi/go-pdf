@@ -46676,3 +46676,11 @@ and accepted values on LZW streams.
 - Add a deterministic decoder regression that cancels after RunLength validation but before output materialization and asserts that no decoded-byte lease remains.
 - Remaining gap: filter-output reservation preflight (`filterOutputReservation`, ASCIIHex/ASCII85 capacity scans, and ASCII85 terminator search) still performs non-context-aware linear scans before the cancellable decode loops. Add context-aware preflight helpers and cancellation regressions before claiming end-to-end prompt cancellation for every filter path.
 - Validation: implementation and focused regression committed to `main`; execution is pending the next root `debug*.log`. The caller-supplied `debug.log` from this turn validates the preceding Form parser/invocation changes through `2bc5e97`, not this decoder work.
+
+
+### 953. Observe cancellation during ASCII filter reservation preflight
+
+- The context-aware decoder still called non-context-aware linear preflight helpers before reserving ASCIIHex/ASCII85 output capacity. ASCIIHex capacity counting, ASCII85 capacity counting, ASCII85 EOD-marker scanning, and the whitespace scan following a candidate `~` could therefore delay cancellation before the actual decode loops began.
+- Add context-aware preflight variants, preserve existing internal helper signatures as background-context wrappers, and propagate cancellation out of `filterOutputReservationContext` before any output lease is reserved. Reuse the context-aware capacity helpers in the ASCIIHex/ASCII85 decoders to avoid a second non-cancellable capacity pass.
+- Add deterministic large-input cancellation tests for both capacity scans, ASCII85 payload and EOD whitespace scans, and the complete filter-reservation path. Assert that decoder cancellation during preflight occurs before the reservation callback is invoked.
+- Validation: implementation and regression tests are committed to `main`; execution is pending the next root `debug*.log`. The current user-provided log validates #952 through `f9b78d0` and does not include #953.
