@@ -1,3 +1,11 @@
+### 989. Verify initial clip geometry clone cancellation rolls back shared resources
+
+- The context-aware path tracer reserves the initial inherited clip geometry and descriptor count before deep-copying the clip regions. Its deferred rollback must restore all three shared ledger dimensions if cancellation interrupts a segment-buffer copy.
+- Add an integration regression that cancels at the final check of the first bounded segment-copy chunk and asserts that no partial paints escape and geometry, descriptor, and dash reservations all return to their pre-call values.
+- This complements the helper-level clone cancellation tests and the q-snapshot rollback test by exercising the initial inherited-clip ownership path.
+- Validation: run the new focused regression and the path/Form clip cancellation test groups, then the full suite and vet. The latest supplied debug.log validates through 855a9ab and does not cover current main.
+- Status: regression committed; runtime validation pending.
+
 ### 975. Propagate cancellation through page clip-state path replay
 
 - Recursive Form DisplayList construction already accepted the caller context and used the context-aware page content parser, but then replayed page-level q/Q and clipping operations through the context-free path interpreter. Large page content streams could therefore continue path geometry and clip-state construction after cancellation.
