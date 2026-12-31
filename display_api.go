@@ -259,7 +259,7 @@ func displayListGlyphDashEntryCount(list *display.List) int {
 	return total
 }
 
-// displayListDashEntryCount counts dash values retained by path commands.
+// displayListDashEntryCount counts dash values retained by path and glyph commands.
 // Saturation keeps the result safe for resource-budget comparisons.
 func displayListDashEntryCount(list *display.List) int {
 	if list == nil {
