@@ -46763,3 +46763,10 @@ the cancellation is returned and the document task count is restored.
 - The page display builders now pass the caller context into root XObject tracing. The trace checks cancellation internally while resolving and traversing page operations, so older tests that counted only the builder's preflight/postflight checks must account for the additional trace check.
 - Update deterministic call-count expectations without weakening the required cancellation result or nil-display assertions. For clip-preparation cases, count the explicit post-cancel observation separately from the call that first reaches the cancellation threshold.
 - Validation: the supplied debug.log shows the four new page-root decode cancellation regressions and `go vet ./...` pass; focused aggregate and full-suite runs fail only on these stale Err-call count expectations. Re-run both suites after this test-only correction.
+
+
+### 963. Align the Form-path cancellation assertion with context-aware root tracing
+
+- The #962 cancellation-count correction updated the Form-text and page-image builders, plus the Form-path clip-preparation cases, but missed the Form-path post-trace regression. Since the builder now passes the caller context into root XObject tracing, that path observes three checks: builder preflight, context-aware trace, and builder post-trace.
+- Update only the stale deterministic call-count expectation and its diagnostic. Preserve the required `context.Canceled` result and nil DisplayList assertion.
+- Validation: the supplied root `debug.log` at `6f4857c` reproduces the remaining failure with three actual Err calls. The assertion correction is committed to `main`; focused and full Go tests have not yet been rerun, so no post-fix pass is claimed.
