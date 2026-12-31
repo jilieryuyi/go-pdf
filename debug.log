@@ -6,26 +6,32 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   515808a5..8b31471b  main       -> origin/main
-Updating 515808a5..8b31471b
+   d41fe716..ec85a92c  main       -> origin/main
+Updating d41fe716..ec85a92c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 17 ++++++++++++++++
- path.go                  | 41 +++++++++++++++++++++++++++++---------
- path_test.go             | 51 ++++++++++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 100 insertions(+), 9 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  8 +++++++
+ path_test.go             | 54 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 62 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.911s
+--- FAIL: TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ (0.01s)
+    --- FAIL: TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ/standalone_peak_budget (0.00s)
+        path_test.go:342: returned PathPaint geometry = 38000, want 44000
+    --- FAIL: TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ/shared_traversal_ledger (0.00s)
+        path_test.go:342: returned PathPaint geometry = 38000, want 44000
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	10.935s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
@@ -40,11 +46,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormImageDisplayListSharesNestedPathGeometryLedger|TestBuildPageFormImageDisplayListReleasesSiblingPathGeometry)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	0.154s
+ok  	github.com/jilieryuyi/go-pdf	0.173s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBuildPageFormImageDisplayList' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf	3.142s
+ok  	github.com/jilieryuyi/go-pdf	7.489s
 
 ===== exit 0 =====
