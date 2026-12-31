@@ -14,32 +14,32 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.484s
-ok  	github.com/jilieryuyi/go-pdf/display	0.110s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.081s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.093s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.133s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.071s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.246s
+ok  	github.com/jilieryuyi/go-pdf	11.791s
+ok  	github.com/jilieryuyi/go-pdf/display	4.605s
+ok  	github.com/jilieryuyi/go-pdf/geometry	4.580s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	4.563s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	4.682s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	4.554s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.956s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamSuccessfulProducerSurvivesConcurrentFollowerCancellation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.093s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.181s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamSuccessfulProducerSurvivesConcurrentFollowerCancellation$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.178s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.101s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.114s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.083s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.122s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.552s
 
 ===== exit 0 =====
