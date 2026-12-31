@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/zlib"
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"testing"
@@ -908,6 +909,17 @@ func TestNormalizeIndexedLookupStreamHonorsCancellation(t *testing.T) {
 	}
 }
 
+
+func TestApplyImageColorKeyMaskContextPreservesCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	mask := syntax.Array{syntax.Number(0), syntax.Number(255), syntax.Number(0), syntax.Number(255), syntax.Number(0), syntax.Number(255)}
+	spec := pdfimage.InlineSpec{Width: 1, Height: 1, Components: 3, BitsPerComponent: 8, RowBytes: 3}
+	err := applyImageColorKeyMaskContext(ctx, mask, spec, []byte{1, 2, 3}, []byte{1, 2, 3, 255})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("color-key mask error = %v, want context.Canceled", err)
+	}
+}
 
 func TestApplyImageColorKeyMask(t *testing.T) {
 	spec := pdfimage.InlineSpec{Width: 3, Height: 1, BitsPerComponent: 8, Components: 3, ColorSpace: "DeviceRGB", RowBytes: 9, SampleBytes: 9}
