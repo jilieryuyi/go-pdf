@@ -2129,3 +2129,45 @@ func TestDisplayListFromPathsWithinGeometryBudgetContextCancelsDuringFlatten(t *
 	if list != nil || used != 0 { t.Fatalf("canceled conversion returned list=%v used=%d", list, used) }
 	if ctx.calls != 18 { t.Fatalf("context Err calls = %d, want 18", ctx.calls) }
 }
+
+func TestBuildPageFormImageDisplayListCancelsDuringClipPreparation(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q q Q q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx := &cancelOnErrCallContext{Context: context.Background(), cancelAt: 8}
+	list, err := doc.BuildPageFormImageDisplayListContext(ctx, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("request error = %v after %d context checks, want context.Canceled", err, ctx.calls)
+	}
+	if list != nil {
+		t.Fatal("canceled Form image clip preparation returned a partial DisplayList")
+	}
+	if active := doc.budget.ActiveTasks(); active != 0 {
+		t.Fatalf("active document tasks after cancellation = %d, want 0", active)
+	}
+}
+
+func TestBuildPageFormTextDisplayListCancelsDuringClipPreparation(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q q Q q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx := &cancelOnErrCallContext{Context: context.Background(), cancelAt: 8}
+	list, err := doc.buildPageFormTextDisplayListContext(ctx, 0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 128, geometry.Identity(), 8, 16)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("request error = %v after %d context checks, want context.Canceled", err, ctx.calls)
+	}
+	if list != nil {
+		t.Fatal("canceled Form text clip preparation returned a partial DisplayList")
+	}
+	if active := doc.budget.ActiveTasks(); active != 0 {
+		t.Fatalf("active document tasks after cancellation = %d, want 0", active)
+	}
+}
