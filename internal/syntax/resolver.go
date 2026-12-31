@@ -1199,8 +1199,13 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 			call.header = header
 			call.headerReservation = reservation
 			reservation = 0
-		} else if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
-			call.headerErr = err
+		} else {
+			// A parsed header is not a successful result when publication is
+			// canceled. Do not return the unpublished local index to the caller.
+			header = nil
+			if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+				call.headerErr = err
+			}
 		}
 		call.headerBuilding = nil
 		close(building)
