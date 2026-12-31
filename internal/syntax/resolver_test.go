@@ -11320,3 +11320,111 @@ func TestSourceReadBudgetCanceledGrantedHeadImmediatelyGrantsFollower(t *testing
 		t.Fatalf("final budget state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
 	}
 }
+
+
+func TestSourceReadBudgetFullQueueCanceledGrantedHeadHandsOffToFollower(t *testing.T) {
+	const waiterCount = maxSourceReadBudgetWaiters
+	budget := newSourceReadBudget(1)
+	if err := budget.acquire(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+
+	type queuedWaiter struct {
+		cancel context.CancelFunc
+		done   chan error
+	}
+	waiters := make([]queuedWaiter, waiterCount)
+	firstCtx := &cancelAfterErrContext{
+		Context:  context.Background(),
+		cancelAt: 3,
+		done:     make(chan struct{}),
+	}
+	waiters[0].done = make(chan error, 1)
+	go func() {
+		waiters[0].done <- budget.acquire(firstCtx, 1)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	followerAcquired := make(chan struct{})
+	followerRelease := make(chan struct{})
+	var followerReleaseOnce sync.Once
+	waiters[1].done = make(chan error, 1)
+	go func() {
+		err := budget.acquire(context.Background(), 1)
+		if err == nil {
+			close(followerAcquired)
+			<-followerRelease
+			budget.release(1)
+		}
+		waiters[1].done <- err
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+
+	for i := 2; i < waiterCount; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		waiters[i] = queuedWaiter{cancel: cancel, done: make(chan error, 1)}
+		go func(ctx context.Context, done chan error) {
+			done <- budget.acquire(ctx, 1)
+		}(ctx, waiters[i].done)
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
+	}
+	t.Cleanup(func() {
+		for i := 2; i < waiterCount; i++ {
+			waiters[i].cancel()
+		}
+		followerReleaseOnce.Do(func() { close(followerRelease) })
+	})
+
+	// Grant the head. Its post-grant context check cancels it, and returning
+	// that reservation must immediately grant the first follower.
+	budget.release(1)
+	select {
+	case err := <-waiters[0].done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("head acquire error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled granted head did not return")
+	}
+	select {
+	case <-followerAcquired:
+	case <-time.After(time.Second):
+		t.Fatal("first follower was not granted reclaimed capacity")
+	}
+
+	for i := 2; i < waiterCount; i++ {
+		waiters[i].cancel()
+	}
+	for i := 2; i < waiterCount; i++ {
+		select {
+		case err := <-waiters[i].done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("waiter %d error = %v, want context.Canceled", i, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not return after cancellation", i)
+		}
+	}
+
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 1 || queued != 0 || !queueNil {
+		t.Fatalf("state while first follower holds reservation = (%d bytes, %d waiters, queue nil %t), want (1, 0, true)", used, queued, queueNil)
+	}
+
+	followerReleaseOnce.Do(func() { close(followerRelease) })
+	if err := <-waiters[1].done; err != nil {
+		t.Fatalf("first follower result = %v, want nil", err)
+	}
+	budget.mu.Lock()
+	used = budget.used
+	queued = len(budget.waiters)
+	queueNil = budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("final budget state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
+	}
+}
