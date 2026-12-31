@@ -45576,4 +45576,4 @@ and accepted values on LZW streams.
 - Hold the queued builder at its cancellation-channel wait, release the first call to grant its reservation, and make cancellation observable before the queued builder resumes.
 - Repeat the simultaneous-ready race and require the builder to return `context.Canceled` regardless of select choice, without publishing or caching a header.
 - Verify the granted header reservation is returned exactly once, the header waiter queue is empty, and final decoded leases return all decoded budget capacity.
-- Status: deterministic 32-iteration integration regression test committed in `0ca1d0e7625e221e6741a1d8516e5e1351aa0708`; local ordinary and Race validation pending.
+- Status: deterministic 32-iteration integration regression test, including guaranteed goroutine-unblock cleanup, committed in `23b80eb7b7609d4ca381c93549507d0aea4c74be`; local ordinary and Race validation pending.
