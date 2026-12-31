@@ -1,6 +1,8 @@
 package pdf
 
 import (
+	"bytes"
+	"fmt"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
@@ -29,5 +31,50 @@ func TestPublicContentValueTransfersOwnedNameAndStringBytes(t *testing.T) {
 	}
 	if len(text) > 0 && &convertedText.Bytes[0] != &text[0] {
 		t.Fatal("string bytes were copied instead of transferring parser-owned storage")
+	}
+}
+
+
+func contentAPIPDFForTest(payload []byte) []byte {
+	objects := [][]byte{
+		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+		[]byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"),
+		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n"),
+	}
+	var stream bytes.Buffer
+	fmt.Fprintf(&stream, "4 0 obj\n<< /Length %d >>\nstream\n", len(payload))
+	stream.Write(payload)
+	stream.WriteString("\nendstream\nendobj\n")
+	objects = append(objects, stream.Bytes())
+
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.Write(object)
+	}
+	xrefOffset := data.Len()
+	fmt.Fprintf(&data, "xref\n0 %d\n", len(offsets))
+	data.WriteString("0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		fmt.Fprintf(&data, "%010d 00000 n \n", offsets[i])
+	}
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), xrefOffset)
+	return data.Bytes()
+}
+
+func TestParsePageContentsClassifiesObjectBudgetExhaustion(t *testing.T) {
+	payload := []byte("[1 2] Tj")
+	data := contentAPIPDFForTest(payload)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	_, err = doc.ParsePageContents(0, ContentParseOptions{MaxObjects: 2})
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("page content object budget error = %v, want ErrResourceLimit", err)
 	}
 }
