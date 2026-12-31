@@ -612,13 +612,33 @@ func TestDisplayListFromPathsWithinGeometryBudgetChargesDashCopies(t *testing.T)
 
 func TestPopPathTraceSavedStateClearsBackingArrayReferences(t *testing.T) {
 	dash := []float64{2, 3, 4, 5}
-	segments := []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 2}}}}
+	segments := []PathSegment{{
+		Kind:   PathMove,
+		Points: [3]geometry.Point{{X: 1, Y: 2}},
+	}}
 	stack := make([]pathTraceSavedState, 1, 4)
-	stack[0] = pathTraceSavedState{ctm: geometry.Identity(), clips: []PathClipRegion{{Segments: segments}}, clipDescriptors: 1, stroke: StrokeStyle{Width: 1, Dash: dash}}
+	stack[0] = pathTraceSavedState{
+		ctm:             geometry.Identity(),
+		clips:           []PathClipRegion{{Segments: segments}},
+		clipDescriptors: 1,
+		stroke:          StrokeStyle{Width: 1, Dash: dash},
+	}
 	backing := stack[:cap(stack)]
+
 	remaining, restored := popPathTraceSavedState(stack)
-	if len(remaining) != 0 { t.Fatalf("remaining stack length = %d, want 0", len(remaining)) }
-	if len(restored.stroke.Dash) != len(dash) || len(restored.clips) != 1 || len(restored.clips[0].Segments) != 1 { t.Fatalf("restored snapshot lost owned state: %#v", restored) }
-	if backing[0].clips != nil || backing[0].stroke.Dash != nil || backing[0].clipDescriptors != 0 || backing[0].ctm != (geometry.Matrix{}) || backing[0].stroke.Width != 0 { t.Fatalf("popped backing-array slot still retains state: %#v", backing[0]) }
-	if len(restored.stroke.Dash) != 4 || restored.stroke.Dash[0] != 2 || restored.clips[0].Segments[0].Points[0].X != 1 { t.Fatalf("restored state changed after clearing stack slot: %#v", restored) }
+	if len(remaining) != 0 {
+		t.Fatalf("remaining stack length = %d, want 0", len(remaining))
+	}
+	if len(restored.stroke.Dash) != len(dash) || len(restored.clips) != 1 || len(restored.clips[0].Segments) != 1 {
+		t.Fatalf("restored snapshot lost owned state: %#v", restored)
+	}
+	if backing[0].clips != nil || backing[0].stroke.Dash != nil ||
+		backing[0].clipDescriptors != 0 || backing[0].ctm != (geometry.Matrix{}) ||
+		backing[0].stroke.Width != 0 {
+		t.Fatalf("popped backing-array slot still retains state: %#v", backing[0])
+	}
+	if len(restored.stroke.Dash) != 4 || restored.stroke.Dash[0] != 2 ||
+		restored.clips[0].Segments[0].Points[0].X != 1 {
+		t.Fatalf("restored state changed after clearing stack slot: %#v", restored)
+	}
 }
