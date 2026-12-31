@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e4f73f83..93e7208e  main       -> origin/main
-Updating e4f73f83..93e7208e
+   0e3399c4..f66c70d8  main       -> origin/main
+Updating 0e3399c4..f66c70d8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      | 8 ++++++++
- internal/syntax/lexer_test.go | 3 +++
- 2 files changed, 11 insertions(+)
+ docs/DEVELOPMENT_PLAN.md      |  7 +++++++
+ internal/syntax/lexer_test.go | 28 ++++++++++++++++++++++++++++
+ 2 files changed, 35 insertions(+)
 
 ===== exit 0 =====
 
@@ -22,20 +22,24 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.050s
+--- FAIL: TestLexerNextContextCancelsDuringNameDecodingAndCanBeRetried (0.01s)
+    lexer_test.go:193: NextContext() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, PDF name at byte 0: context canceled), want context.Canceled
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.356s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerNextContextCancellationCanBeRetried$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.101s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.342s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestLexerNextContextCancellationCanBeRetried$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.199s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.009s
 
 ===== exit 0 =====
