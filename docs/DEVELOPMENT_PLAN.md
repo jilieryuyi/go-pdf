@@ -46863,3 +46863,11 @@ the cancellation is returned and the document task count is restored.
 - Add cancellation checks inside both paint-time loops. A canceled trace returns no partial paints and retains the existing geometry/dash ledger rollback behavior.
 - Add deterministic regressions that cancel separately during dash scaling and during the post-scaling finite-value validation pass.
 - Validation: implementation and regression tests are committed to `main`; run the two new focused tests and the path/Form image regression groups, then the repository-wide suite and vet. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
+
+
+### 973. Propagate cancellation through recursive Form path and invocation tracing
+
+- The page/Form path display builder accepted a caller context and checked it around recursive traversal, but each Form still used the context-free path-tracing wrapper and context-free invocation tracer. A large Form could therefore continue replaying path operators, cloning clip/dash state, and collecting nested `Do` invocations after the caller canceled.
+- Pass the caller context into `tracePathsWithInitialClipsAndLedgerContext` and the bounded `traceInvocationsWithinBudgetContext` helper. Keep the existing 65,536 invocation-record ceiling and shared geometry/dash ledger ownership unchanged; cancellation returns no completed DisplayList.
+- The context-aware path interpreter and invocation tracer already check cancellation during their bounded inner loops. This change closes the missing propagation at the recursive Form path builder call sites.
+- Validation: the supplied root `debug.log` contains passing `go vet ./...`, `go test ./... -count=1 -timeout=300s`, and focused page-clip cancellation tests for commit `1a58fd3a`; it predates this fix. Run `go test . -run 'Test(BuildPageFormPathDisplayList|TracePathOperationsWithStateAndLedgerContext|FormXObjectTraceInvocations)' -count=1`, then `go test ./... -count=1 -timeout=300s` and `go vet ./...` against the new commit.

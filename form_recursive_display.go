@@ -774,7 +774,7 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		formInitialClips, err := pathClipRegionReferencesWithLedger(inherited, formBBox, clipLedger)
 		if err != nil { return err }
 		releaseInitialClips := func() { clipLedger.releaseResources(len(formBBox.Segments), len(formInitialClips)) }
-		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, opts.MaxGraphicsStateDepth, clipLedger)
+		paths, err := form.tracePathsWithInitialClipsAndLedgerContext(ctx, caller, formInitialClips, opts.MaxGraphicsStateDepth, clipLedger)
 		if err != nil { releaseInitialClips(); return err }
 		defer func() {
 			clipLedger.releaseResources(pathPaintGeometrySegmentCount(paths), pathPaintGeometryDescriptorCount(paths))
@@ -789,7 +789,7 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		// Reserve this Form's complete local output before descending into child
 		// Forms; those child commands coexist with these retained parent paths.
 		usedGeometrySegments += localGeometrySegments
-		invocations, err := form.TraceInvocations(caller, opts.MaxGraphicsStateDepth)
+		invocations, err := form.traceInvocationsWithinBudgetContext(ctx, caller, opts.MaxGraphicsStateDepth, formInvocationRecordBudget)
 		if err != nil { return err }
 
 		type event struct { offset int; command *display.Command; invocation *FormXObjectInvocation }
