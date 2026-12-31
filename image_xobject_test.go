@@ -1312,6 +1312,25 @@ func TestDecodePageImageXObjectSoftMaskMatteUsesParentDecodeAndPixelOffsets(t *t
 }
 
 
+func TestClassifyImageColorSpaceErrorPreservesCancellationAndBudget(t *testing.T) {
+	parseErr := fmt.Errorf("invalid indexed lookup")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if got := classifyImageColorSpaceError(ctx, parseErr); !errors.Is(got, context.Canceled) {
+		t.Fatalf("canceled color-space error = %v, want context.Canceled", got)
+	}
+
+	budgetErr := &Error{Code: ErrResourceLimit, Stage: "budget", Op: "reserve"}
+	if got := classifyImageColorSpaceError(context.Background(), budgetErr); got != budgetErr {
+		t.Fatalf("budget error = %v, want original resource-limit error", got)
+	}
+
+	got := classifyImageColorSpaceError(context.Background(), parseErr)
+	if !IsCode(got, ErrMalformedPDF) {
+		t.Fatalf("malformed color-space error = %v, want ErrMalformedPDF", got)
+	}
+}
+
 func TestNormalizeIndexedLookupStreamUsesDecodedBudgetLease(t *testing.T) {
 	dictionary := syntax.Dictionary{
 		"ColorSpace": syntax.Array{
