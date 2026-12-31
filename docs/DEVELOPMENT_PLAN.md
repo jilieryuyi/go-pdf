@@ -45378,4 +45378,4 @@ and accepted values on LZW streams.
 - Join that in-progress call with a same-key consumer, then cancel the queued producer.
 - Verify the producer returns cancellation, the follower waits for the old call's final lease release, and then publishes a fresh same-key call that queues for capacity.
 - Release the original capacity-filling call and verify the retry succeeds with the expected payload, the canceled call drops its payload, and all local and external reservations are eventually returned.
-- Status: regression test added in `82df7caab084c6ff0bd0050e20b455ea57424142` and its failure-path cleanup hardened in `f5b0672ff9eef5f7b4a5ca93b87763b09ee1fad4`. Focused, Race, and repository-wide validation pending.
+- Status: regression test added in `82df7caab084c6ff0bd0050e20b455ea57424142`, failure-path cleanup hardened in `f5b0672ff9eef5f7b4a5ca93b87763b09ee1fad4`, and extended to verify that canceling one same-key follower returns its lease without preventing another follower from retrying. The new extension is committed in `14806b73165a779bdd10eba4533a87318f54c358`; focused, Race, and repository-wide validation remain pending.
