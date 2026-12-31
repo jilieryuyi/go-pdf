@@ -174,7 +174,10 @@ func imageDecodeContextError(ctx context.Context, err error) error {
 }
 
 func classifyImageColorSpaceError(ctx context.Context, err error) error {
-	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
+	if ctx == nil {
+		return wrapError(ErrInvalidInput, "image-color-space", "DecodePageImageXObject", fmt.Errorf("nil context"))
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
 	}
 	if IsCode(err, ErrResourceLimit) || IsCode(err, ErrUnsupported) {
