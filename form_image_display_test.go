@@ -207,7 +207,6 @@ func TestBuildPageFormImageDisplayListHonorsCancellation(t *testing.T) {
 	}
 }
 
-
 type cancelOnErrCallContext struct {
 	context.Context
 	cancelAt int

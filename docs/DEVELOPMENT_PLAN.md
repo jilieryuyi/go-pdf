@@ -46092,3 +46092,10 @@ and accepted values on LZW streams.
 - The same log shows `gofmt -d form_image_display.go form_image_display_test.go` reported only two redundant blank-line differences in `form_image_display_test.go`.
 - Remove those redundant blank lines without changing test logic.
 - Status: formatting correction committed; the next user-provided root debug log should confirm gofmt and retain runtime/Race validation evidence.
+
+
+### 901. Remove the remaining redundant Form image test separator
+
+- Re-read the exact gofmt diff and the committed test-file context after task 900.
+- Remove the second redundant blank line before `cancelOnErrCallContext`; the earlier formatting pass had removed the sibling-test separator but had not removed this independent difference.
+- Status: source correction committed; fresh gofmt confirmation remains pending the next user-provided root debug log.
