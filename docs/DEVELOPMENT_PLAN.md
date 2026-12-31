@@ -1,10 +1,17 @@
 
+### 873. Release every evicted cache lease when one callback panics
+
+- Populate three cache entries, then lower the byte ceiling so publishing a fourth entry evicts all three.
+- Make the oldest detached lease callback panic and verify the remaining evicted callbacks still execute exactly once.
+- Verify the replacement remains cached and its lease is released exactly once by Close.
+- Status: regression added; focused ordinary and Race validation pending.
+
 ### 872. Close the resolver while an evicted cache lease release is blocked
 
 - Resolve a replacement object so its publication completes and the evicted lease release callback blocks before panicking.
 - Call Close concurrently with that detached callback; require Close to release the replacement lease, clear cache accounting, and remain idempotent.
 - Verify an already joined in-flight waiter still receives the published result and the producer later observes the original eviction callback panic.
-- Status: regression added; focused ordinary and Race validation pending.
+- Status: regression added; focused ordinary and Race validation pending; the latest user log contains no task 872 execution.
 
 ### 871. Keep in-flight cache waiters independent of eviction lease release panics
 
@@ -18,7 +25,7 @@
 - Fill a one-object cache, then resolve a second object so insertion evicts the first entry.
 - Make the evicted entry's external lease release callback panic after the replacement has been published.
 - Verify the producer observes the panic while the replacement remains cached and resolvable, the evicted lease is not released twice, and Close releases the replacement lease.
-- Status: focused ordinary test passed (0.115s) and focused Race test passed (3.039s) in the user-provided root `debug.log` after pulling `252ff14c304c9a2c4850099c6141c0f85ce674a8`; the full `go test ./... -timeout=300s` passed all seven packages and `go vet ./...` exited 0. The log's focused gofmt check failed due to one extra blank line before task 871; corrected by the formatting-only follow-up commit `0bb88e515efd9c3abccf2d1777c45e5373900483`; a fresh gofmt check is still required.
+- Status: focused ordinary test passed (0.088s) and focused Race test passed (7.994s) in the latest user-provided root `debug.log`, which pulled code through `fccc85dcacc672db3240c7ba0d56c84c579d11d9`; the full `go test ./... -timeout=300s` passed all seven packages and `go vet ./...` exited 0. The same log's focused gofmt check still failed on an extra blank line before task 872; this commit removes that blank line, but a fresh gofmt check remains pending.
 
 ### 869. Finish all cache lease releases when Close callbacks re-enter and panic
 

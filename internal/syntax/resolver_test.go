@@ -5243,6 +5243,89 @@ func TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter(t *testin
 }
 
 
+func TestObjectResolverEvictionReleasePanicReleasesAllEvictedLeases(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj\n3 0 obj null endobj\n4 0 obj null endobj")
+	xrefEntries := make(map[uint32]XRefEntry, 4)
+	for number, object := range []string{"1 0 obj", "2 0 obj", "3 0 obj", "4 0 obj"} {
+		xrefEntries[uint32(number+1)] = XRefEntry{
+			Kind:   XRefInUse,
+			Offset: uint64(strings.Index(string(data), object)),
+		}
+	}
+	var mu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := [4]int{}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: xrefEntries}, ResolverOptions{
+		MaxCachedObjects: 4,
+		MaxCachedBytes:   1 << 20,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reserveCalls++
+			lease := reserveCalls
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				releaseCalls[lease-1]++
+				mu.Unlock()
+				if lease == 1 {
+					panic("first evicted cache lease release panic")
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := resolver.Resolve(Reference{ObjectNumber: 1})
+	if err != nil {
+		t.Fatalf("Resolve first object: %v", err)
+	}
+	for number := uint32(2); number <= 3; number++ {
+		if _, err := resolver.Resolve(Reference{ObjectNumber: number}); err != nil {
+			t.Fatalf("Resolve object %d: %v", number, err)
+		}
+	}
+
+	// Make the fourth insertion require evicting all three existing entries.
+	// The first detached callback panics, but later callbacks must still run.
+	resolver.opts.MaxCachedBytes = estimateIndirectObjectSize(first)
+	func() {
+		defer func() {
+			if got := recover(); got != "first evicted cache lease release panic" {
+				t.Fatalf("Resolve fourth object panic = %v, want first eviction release panic", got)
+			}
+		}()
+		if _, err := resolver.Resolve(Reference{ObjectNumber: 4}); err != nil {
+			t.Fatalf("Resolve fourth object: %v", err)
+		}
+	}()
+
+	if resolver.CachedObjects() != 1 {
+		t.Fatalf("cached objects after multi-entry eviction = %d, want 1", resolver.CachedObjects())
+	}
+	if resolver.CachedBytes() != estimateIndirectObjectSize(first) {
+		t.Fatalf("cached bytes after multi-entry eviction = %d, want %d", resolver.CachedBytes(), estimateIndirectObjectSize(first))
+	}
+	mu.Lock()
+	gotReserveCalls, gotReleases := reserveCalls, releaseCalls
+	mu.Unlock()
+	if gotReserveCalls != 4 || gotReleases != [4]int{1, 1, 1, 0} {
+		t.Fatalf("leases after multi-entry eviction = reserves %d, releases %v; want 4 and [1 1 1 0]", gotReserveCalls, gotReleases)
+	}
+	if got, err := resolver.Resolve(Reference{ObjectNumber: 4}); err != nil || got.ObjectNumber != 4 {
+		t.Fatalf("replacement cache lookup = (object %d, %v), want object 4", got.ObjectNumber, err)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close after multi-entry eviction: %v", err)
+	}
+	mu.Lock()
+	gotReleases = releaseCalls
+	mu.Unlock()
+	if gotReleases != [4]int{1, 1, 1, 1} {
+		t.Fatalf("lease releases after Close = %v, want [1 1 1 1]", gotReleases)
+	}
+}
+
 func TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
 	reader := &blockingReaderAt{
