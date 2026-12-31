@@ -117,13 +117,14 @@ func TestFormXObjectTraceInvocationsEnforcesRecordBudget(t *testing.T) {
 		Operations: []ContentOperation{
 			{Name: "Do", Offset: 1, Operands: []ContentValue{formName("First")}},
 			{Name: "Do", Offset: 2, Operands: []ContentValue{formName("Second")}},
+			{Name: "Do", Offset: 3, Operands: []ContentValue{formName("Third")}},
 		},
 	}
-	got, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, 2)
-	if err != nil || len(got) != 2 || cap(got) != 2 {
-		t.Fatalf("exact invocation budget = len %d cap %d err %v, want len/cap 2", len(got), cap(got), err)
+	got, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, 3)
+	if err != nil || len(got) != 3 || cap(got) != 3 {
+		t.Fatalf("exact invocation budget = len %d cap %d err %v, want len/cap 3", len(got), cap(got), err)
 	}
-	if _, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, 1); !IsCode(err, ErrResourceLimit) {
+	if _, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, 2); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("one-over invocation budget error = %v, want ErrResourceLimit", err)
 	}
 	if _, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, 0); !IsCode(err, ErrResourceLimit) {
