@@ -5,27 +5,21 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   cda38b22..0d3a67cf  main       -> origin/main
-Updating cda38b22..0d3a67cf
-Fast-forward
- docs/DEVELOPMENT_PLAN.md        |  8 +++++++-
- internal/content/parser_test.go | 28 ++++++++++++++++++++++++++++
- 2 files changed, 35 insertions(+), 1 deletion(-)
+Already up to date.
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.537s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.246s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.512s
+ok  	github.com/jilieryuyi/go-pdf	7.934s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.618s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.381s
 
 ===== exit 0 =====
