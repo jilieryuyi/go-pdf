@@ -45434,3 +45434,11 @@ and accepted values on LZW streams.
 - Accept only context cancellation or successful delivery of the original shared call/payload; successful followers must release their returned lease.
 - Verify producer success and assert the final call map, references, payload, local budget, waiter queue, and external reservation callbacks are balanced.
 - Status: regression committed in `a192777887056f307656c6d7024636ff0c09ed25`; focused and Race validation pending.
+
+### 823. Preserve the producer lease while all successful followers release concurrently
+
+- Acquire one producer lease and 32 successful same-key follower leases on the same decoded object-stream call.
+- Release all follower leases concurrently while deliberately retaining the producer lease.
+- Verify the shared call, payload, sole producer reference, and decoded-byte reservation remain live, with no external release callback invoked prematurely.
+- Release the producer lease and assert the call map, payload, references, local budget, waiter queue, and external reservation/release counts are fully balanced.
+- Status: regression committed in `f5d96840d40d2b3511719ac16a467b6e48b17760`; focused and Race validation pending.
