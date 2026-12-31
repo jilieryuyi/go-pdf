@@ -902,6 +902,55 @@ func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 // TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms verifies
 // that page-content W/W* state is inherited by root Form Do invocations and
 // that q/Q restoration keeps sibling invocations independent.
+func TestPathClipStateTrackerClosePreservesOutstandingSnapshotCharge(t *testing.T) {
+	ledger := &pathClipGeometryLedger{}
+	initial := []PathClipRegion{{Segments: make([]PathSegment, 2)}}
+	tracker, err := newPathClipStateTrackerWithLedger(
+		[]ContentOperation{{Name: "q", Offset: 1}},
+		nil,
+		8,
+		initial,
+		ledger,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := tracker.SnapshotAt(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ledger.used != 6 {
+		t.Fatalf("shared charge before Close = %d, want active + saved + returned snapshot (6)", ledger.used)
+	}
+
+	tracker.Close()
+	if ledger.used != 2 {
+		t.Fatalf("shared charge after Close = %d, want only outstanding snapshot (2)", ledger.used)
+	}
+	if tracker.snapshotSegments != 2 {
+		t.Fatalf("outstanding snapshot charge after Close = %d, want 2", tracker.snapshotSegments)
+	}
+	if len(snapshot) != 1 || len(snapshot[0].Segments) != 2 {
+		t.Fatalf("Close invalidated caller-owned snapshot: %#v", snapshot)
+	}
+
+	tracker.Close()
+	if ledger.used != 2 {
+		t.Fatalf("repeated Close changed outstanding snapshot charge to %d, want 2", ledger.used)
+	}
+	tracker.ReleaseSnapshot(snapshot)
+	if ledger.used != 0 {
+		t.Fatalf("shared charge after releasing post-Close snapshot = %d, want 0", ledger.used)
+	}
+	if len(snapshot) != 1 || len(snapshot[0].Segments) != 2 {
+		t.Fatalf("ReleaseSnapshot mutated caller-owned snapshot: %#v", snapshot)
+	}
+	tracker.ReleaseSnapshot(snapshot)
+	if ledger.used != 0 {
+		t.Fatalf("duplicate post-Close release changed shared charge to %d, want 0", ledger.used)
+	}
+}
+
 func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.T) {
 	pageContent := "q 2 0 0 2 10 20 cm 0 0 5 5 re W n /Fm Do Q /Fm Do"
 	formContent := "1 1 m 2 1 l 2 2 l f"
