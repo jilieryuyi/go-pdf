@@ -45478,4 +45478,4 @@ and accepted values on LZW streams.
 - Accept only cancellation or successful delivery of the original shared call for each follower; successful followers must return their own leases.
 - Verify follower cancellation never consumes the producer's lease, and that the original payload/reservation remains live until the producer releases it.
 - Assert the final call map, payload, reference count, local budget, waiter queue, and external reservation callbacks are balanced.
-- Status: regression committed; focused and Race validation pending.
+- Status: the first focused and Race runs failed because the test incorrectly required the API's inert no-op release closure to be nil on canceled acquisitions. The implementation returns that no-op closure by contract; the assertion now checks that canceled followers retain no call or payload and drains/releases every successful follower before reporting failures. Corrected focused and Race validation pending.
