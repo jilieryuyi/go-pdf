@@ -154,3 +154,27 @@ func TestLexerNextContextCancelsDuringLongComment(t *testing.T) {
 		t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
 	}
 }
+
+
+func TestLexerNextContextCancelsDuringLongScans(t *testing.T) {
+	tests := []struct {
+		name  string
+		input []byte
+	}{
+		{name: "whitespace", input: append(bytes.Repeat([]byte{' '}, 1<<20), '1')},
+		{name: "comment", input: append(append([]byte{'%'}, bytes.Repeat([]byte{'x'}, 1<<20)...), '\n', '1')},
+		{name: "generic token", input: bytes.Repeat([]byte{'x'}, 1<<20)},
+		{name: "name", input: append([]byte{'/'}, bytes.Repeat([]byte{'x'}, 1<<20)...)},
+		{name: "literal string", input: append(append([]byte{'('}, bytes.Repeat([]byte{'x'}, 1<<20)...), ')')},
+		{name: "hex string", input: append(append([]byte{'<'}, bytes.Repeat([]byte{'A'}, 1<<20)...), '>')},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			lexer := NewLexer(test.input, LexerOptions{})
+			ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+			if token, err := lexer.NextContext(ctx); err != context.Canceled {
+				t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
+			}
+		})
+	}
+}
