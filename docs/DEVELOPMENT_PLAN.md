@@ -1,10 +1,19 @@
+### 876. Keep same-key replacement object-stream state isolated from old header cleanup
+
+- Cache an object-stream header on an old decoded call, then hold its header mutex while the final decoded lease is released.
+- Wait until the old call has been detached from the resolver key map and its decoded payload cleared, while its header reservation remains pending cleanup.
+- Acquire and fully index a replacement call for the same key using independent remaining decoded/header capacity.
+- Resume old cleanup and assert it clears only the old header/reservation, preserving the replacement map entry, payload, cached header, and reservations.
+- Release the replacement and require both budgets, waiter queues, and decoded-call map to return to zero.
+- Status: regression added; focused ordinary and Race validation pending in the next user-provided root `debug*.log`.
+
 ### 875. Preserve a cached object-stream header while another admitted consumer releases its lease
 
 - Build and cache a shared object-stream header under two independent decoded leases.
 - Hold the header mutex after a second consumer's initial context check, then release the first consumer's lease while the cached lookup is waiting.
 - Verify the second lease keeps the decoded payload, cached header, header reservation, and decoded/header budgets alive; let the lookup complete and return the same immutable header.
 - Release the final lease and assert the cached header, reservations, waiter queues, and decoded-call map are all cleared.
-- Status: regression added; focused ordinary and Race validation pending in the next user-provided root `debug*.log`.
+- Status: verified by the user-provided root `debug.log` in repository snapshot `17f2ab48aa5eee0bb13a8d50302566bec9bfab1e`; the log pulled code through `51b68af15b3c42fdd564e1071c777a3c756ad7e2` before testing. The focused ordinary test passed (0.062s), focused Race test passed (2.522s), full `go test ./... -timeout=300s` passed with `internal/syntax` uncached (15.232s), `go vet ./...` exited 0, and the focused gofmt check exited 0.
 
 ### 874. Keep shared decoded and header budgets leased while a concurrent header builder remains active
 
