@@ -366,6 +366,24 @@ func TestParsePageFormXObjectReleasesDecodedBufferLeaseAfterParsing(t *testing.T
 	}
 }
 
+func TestParsePageFormXObjectClassifiesObjectBudgetExhaustion(t *testing.T) {
+	payload := []byte("[1 2] Tj")
+	data := formXObjectPDFForTest(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1]",
+		payload,
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	_, err = doc.ParsePageFormXObject(0, "Fm1", ContentParseOptions{MaxObjects: 2})
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("Form object budget error = %v, want ErrResourceLimit", err)
+	}
+}
+
 
 func TestTracePageXObjectTreeEnforcesHardDepthCeiling(t *testing.T) {
 	const formCount = maxFormTraversalDepth + 1
