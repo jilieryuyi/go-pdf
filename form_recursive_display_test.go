@@ -902,6 +902,52 @@ func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 // TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms verifies
 // that page-content W/W* state is inherited by root Form Do invocations and
 // that q/Q restoration keeps sibling invocations independent.
+func TestPathClipStateTrackerCloseReleasesDifferentSizedSnapshotsIndependently(t *testing.T) {
+	ledger := &pathClipGeometryLedger{}
+	tracker, err := newPathClipStateTrackerWithLedger(nil,
+		[]PathPaint{{Clip: true, Segments: make([]PathSegment, 3), Offset: 1}},
+		8,
+		[]PathClipRegion{{Segments: make([]PathSegment, 2)}},
+		ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := tracker.SnapshotAt(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first) != 1 || len(first[0].Segments) != 2 {
+		t.Fatalf("first snapshot geometry = %#v, want one 2-segment region", first)
+	}
+	if len(second) != 2 || len(second[0].Segments) != 2 || len(second[1].Segments) != 3 {
+		t.Fatalf("second snapshot geometry = %#v, want 2- and 3-segment regions", second)
+	}
+	if ledger.used != 12 || tracker.snapshotSegments != 7 {
+		t.Fatalf("charge before Close = ledger:%d snapshots:%d, want 12/7", ledger.used, tracker.snapshotSegments)
+	}
+
+	tracker.Close()
+	if ledger.used != 7 || tracker.snapshotSegments != 7 {
+		t.Fatalf("charge after Close = ledger:%d snapshots:%d, want 7/7", ledger.used, tracker.snapshotSegments)
+	}
+	tracker.ReleaseSnapshot(second)
+	if ledger.used != 2 || tracker.snapshotSegments != 2 {
+		t.Fatalf("charge after releasing 5-segment snapshot = ledger:%d snapshots:%d, want 2/2", ledger.used, tracker.snapshotSegments)
+	}
+	tracker.ReleaseSnapshot(second)
+	if ledger.used != 2 || tracker.snapshotSegments != 2 {
+		t.Fatalf("duplicate 5-segment release changed charge = ledger:%d snapshots:%d, want 2/2", ledger.used, tracker.snapshotSegments)
+	}
+	tracker.ReleaseSnapshot(first)
+	if ledger.used != 0 || tracker.snapshotSegments != 0 {
+		t.Fatalf("charge after releasing 2-segment snapshot = ledger:%d snapshots:%d, want 0/0", ledger.used, tracker.snapshotSegments)
+	}
+}
+
 func TestPathClipStateTrackerCloseReleasesMultipleSnapshotsIndependently(t *testing.T) {
 	ledger := &pathClipGeometryLedger{}
 	tracker, err := newPathClipStateTrackerWithLedger(nil, nil, 8,
