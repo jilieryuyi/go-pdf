@@ -133,6 +133,13 @@ func TestParseEnforcesOperationAndNestingBudgets(t *testing.T) {
 	if _, err := Parse([]byte("BI /W 0 ID\nEI Q"), Options{MaxOperations: 1}); err == nil {
 		t.Fatal("expected inline image and following operator to share operation budget")
 	}
+	operations, err := Parse([]byte("q Q q"), Options{MaxOperations: 3})
+	if err != nil {
+		t.Fatalf("parse exactly three operations: %v", err)
+	}
+	if len(operations) != 3 || cap(operations) > 3 {
+		t.Fatalf("operation slice len/cap = %d/%d, want len 3 and cap <= 3", len(operations), cap(operations))
+	}
 	if _, err := Parse([]byte("[[[1]]] Tj"), Options{MaxDepth: 1}); err == nil { t.Fatal("expected nesting budget error") }
 }
 
