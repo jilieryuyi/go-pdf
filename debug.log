@@ -6,16 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6caa6d6f..89c82c7c  main       -> origin/main
-Updating 6caa6d6f..89c82c7c
+   1f1a4ddc..5fb8738a  main       -> origin/main
+Updating 1f1a4ddc..5fb8738a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  7 +++++++
- form_tree_test.go        | 18 +++++++++++++++---
- 2 files changed, 22 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 9 ++++++++-
+ form_tree_test.go        | 9 +++++++++
+ 2 files changed, 17 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTreePreservesAllAncestorFormClips$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.211s
+ok  	github.com/jilieryuyi/go-pdf	7.218s
 
 ===== exit 0 =====
