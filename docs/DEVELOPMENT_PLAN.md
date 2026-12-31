@@ -47141,3 +47141,10 @@ the cancellation is returned and the document task count is restored.
 - The inline-image scanner periodically checks cancellation while searching for `EI`, then allocates a buffer sized to the complete accepted payload before entering its chunked copy loop. If cancellation becomes observable after the last periodic scan check but before the terminator is accepted, the old path could perform a large payload allocation before the next context check in the copy loop.
 - Add an explicit `ctx.Err()` check after the terminator and payload budget have been validated, immediately before `make([]byte, end-start)`. This closes the avoidable allocation window while retaining the existing chunk-level checks and transactional offset rollback.
 - Validation: the supplied root `debug.log` confirms the prior lexer suite, full repository tests, and `go vet ./...` passed after #1009. This new pre-allocation cancellation check is committed to `main`; its runtime behavior remains pending the next user test run.
+
+
+### 1011. Pin down the inline-image EI scan-window boundary
+
+- Clarify that the two-byte allowance beyond the configured payload budget covers the maximum CRLF separator immediately before the EI marker; the marker is checked at its starting offset rather than counted as payload-window distance.
+- Add a regression where a two-byte payload is followed by CRLF and one additional whitespace byte before an otherwise valid EI. The terminator must be rejected for lying one byte beyond the scan window, and the AfterID API must restore the post-ID offset on failure.
+- Validation: the preceding supplied root debug.log confirms #1010's focused context tests, full repository test suite, and go vet ./... passed. This boundary regression and comment clarification are committed to main; runtime validation is pending. Run go test ./internal/syntax -run '^TestLexerInlineImage(ExactBudgetWithIDLineEnding|RejectsTerminatorBeyondScanBudget|LeadingWhitespaceCountsAgainstScanBudget)$' -count=1, then go test ./internal/syntax -count=1.
