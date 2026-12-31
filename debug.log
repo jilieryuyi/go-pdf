@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0f776904..f75fd89c  main       -> origin/main
-Updating 0f776904..f75fd89c
+   40dc18cf..b7e583b0  main       -> origin/main
+Updating 40dc18cf..b7e583b0
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- internal/syntax/resolver_test.go | 55 ++++++++++++++++++++++++++++++----------
- 2 files changed, 42 insertions(+), 15 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 5 +++--
+ 2 files changed, 4 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -24,19 +24,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO$' -count=1 -timeout=120s =====
---- FAIL: TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO (0.00s)
-    resolver_test.go:11508: state after canceled waiter 1: used=2 queued=0 queueNil=true, want 2/0/false
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	3.140s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.250s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO$' -race -count=1 -timeout=120s =====
---- FAIL: TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO (0.01s)
-    resolver_test.go:11508: state after canceled waiter 1: used=2 queued=0 queueNil=true, want 2/0/false
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.356s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.349s
 
-===== exit 1 =====
+===== exit 0 =====
