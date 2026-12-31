@@ -578,6 +578,13 @@ func displayClipRegionsFromPathClips(regions []PathClipRegion, tolerance float64
 // It deliberately omits Image XObjects and text. ContentOffset values remain
 // local to their source stream; list order is the authoritative paint order.
 func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int, inheritPageClips bool) (*display.List, error) {
+	return d.buildPageFormPathDisplayListContextWithInitialDashEntries(ctx, pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects, inheritPageClips, 0)
+}
+
+func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int, inheritPageClips bool, initialDashEntries int) (*display.List, error) {
+	if initialDashEntries < 0 || initialDashEntries > pathClipTrackerDashEntryBudget {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("initial recursive dash entries exceed budget %d", pathClipTrackerDashEntryBudget))
+	}
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("nil context"))
 	}
@@ -593,7 +600,7 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 	if err != nil { return nil, err }
 	// Parse page caller state before taking the document read lock and before
 	// acquiring this traversal's task slot; ParsePageContents owns both.
-	clipLedger := &pathClipGeometryLedger{}
+	clipLedger := &pathClipGeometryLedger{usedDashEntries: initialDashEntries}
 	var pageClipTracker *pathClipStateTracker
 	if inheritPageClips {
 		pageOperations, err := d.ParsePageContents(pageIndex, opts)
