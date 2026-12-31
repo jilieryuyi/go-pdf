@@ -1189,6 +1189,12 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 		}
 
 		call.headerMu.Lock()
+		// Cancellation may occur after parsing but while this builder waits
+		// to publish under headerMu. Recheck while holding the publication lock
+		// so a canceled builder cannot populate the shared header cache.
+		if err == nil {
+			err = ctx.Err()
+		}
 		if err == nil {
 			call.header = header
 			call.headerReservation = reservation
