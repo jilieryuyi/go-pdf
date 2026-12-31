@@ -72,13 +72,13 @@ type resolveCall struct {
 }
 
 type decodedObjectStreamCall struct {
-	done             chan struct{}
-	released         chan struct{}
-	data             []byte
-	err              error
-	refs             int
-	reserved         bool
-	producerCanceled bool
+	done              chan struct{}
+	released          chan struct{}
+	data              []byte
+	err               error
+	refs              int
+	reserved          bool
+	producerCanceled  bool
 	releaseExternal   func()
 	headerReservation int64
 
