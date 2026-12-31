@@ -6,17 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f882c5f0..e9514bd1  main       -> origin/main
-Updating f882c5f0..e9514bd1
+   fec7c3c4..02e5f7cf  main       -> origin/main
+Updating fec7c3c4..02e5f7cf
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       | 2 +-
- form_recursive_display_test.go | 4 ++--
- 2 files changed, 3 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md       |  8 ++++++
+ form_recursive_display_test.go | 63 ++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 71 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	10.776s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -34,12 +34,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestPathClipStateTrackerCloseReleasesDifferentSizedSnapshotsIndependently|TestPathClipStateTrackerCloseReleasesMultipleSnapshotsIndependently|TestPathClipStateTrackerSnapshotReleaseIsolatesSharedLedgerOwners)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.065s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestPathClipStateTrackerSnapshotRetryAfterReleasingEarlierSnapshot|TestPathClipStateTrackerSharedLedgerSnapshotReleaseUnblocksSiblingTracker)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.073s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestPathClipStateTrackerCloseReleasesDifferentSizedSnapshotsIndependently|TestPathClipStateTrackerCloseReleasesMultipleSnapshotsIndependently|TestPathClipStateTrackerSnapshotReleaseIsolatesSharedLedgerOwners)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	1.091s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^(TestPathClipStateTrackerSnapshotRetryAfterReleasingEarlierSnapshot|TestPathClipStateTrackerSharedLedgerSnapshotReleaseUnblocksSiblingTracker)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	3.078s
 
 ===== exit 0 =====
