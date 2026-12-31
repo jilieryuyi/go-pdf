@@ -6,41 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   780a9b6d..19655185  main       -> origin/main
-Updating 780a9b6d..19655185
+   e3013fcc..a2ced84b  main       -> origin/main
+Updating e3013fcc..a2ced84b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  11 ++++-
- internal/syntax/resolver_test.go | 104 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 114 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |   88 +++-
+ internal/syntax/resolver_test.go | 1024 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 1111 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.893s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClose$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.032s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.715s
-ok  	github.com/jilieryuyi/go-pdf/display	0.093s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.064s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.077s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.070s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.719s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBuilderCancellationAfterResolverCloseReleasesWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.069s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBuilderCancellationAfterResolverCloseReleasesWaiter$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.343s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClose$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.345s
 
 ===== exit 0 =====
