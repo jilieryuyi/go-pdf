@@ -46657,7 +46657,7 @@ and accepted values on LZW streams.
 - `TracePageXObjectTree` previously parsed and decoded page content to collect root XObject invocations before checking `ctx.Err()`. A caller that canceled before invoking the API could therefore incur unnecessary parsing work and receive a malformed-content error instead of the cancellation result.
 - Check the context immediately after nil-context validation, while retaining the later check after root collection to catch cancellation during that work.
 - Add a regression with malformed page content and a pre-canceled context; the API must return `context.Canceled` without entering page-content parsing.
-- Validation: implementation and regression committed to `main`; targeted execution is pending the next root `debug*.log`. No local Go test execution is claimed.
+- Validation: root `debug.log` synced through `d3d53ed` and records exit 0 for the pre-canceled-context regression and the complete `TestTracePageXObjectTree` focused suite. These results validate #950; they do not cover later #951 changes.
 
 
 ### 951. Propagate cancellation through Form content parsing and invocation traversal
