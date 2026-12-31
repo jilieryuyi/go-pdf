@@ -3356,3 +3356,12 @@ Indexed lookup normalization may fail because its context was canceled or
 because decoded-byte budget reservation was denied. The image decoder preserves
 those classifications; only malformed palette data is reported as
 `ErrMalformedPDF`.
+
+
+### Recursive Form text display cancellation boundaries
+
+Recursive Form text DisplayList construction checks cancellation before page XObject
+invocation tracing, immediately after that non-context-aware trace, throughout
+root and nested Form traversal, and once more before returning. This preserves
+cancellation precedence over trace errors and prevents a canceled empty or
+completed traversal from returning a successful partial result.

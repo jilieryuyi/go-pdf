@@ -46363,3 +46363,11 @@ and accepted values on LZW streams.
 - Run the successful calibration and cancellation attempt against two separately opened, identical PDF documents. This keeps page and resolver cache state equivalent and makes the call-count threshold deterministic. Include the observed and expected Err-call counts in the failure message for actionable diagnostics.
 - Preserve the production preflight, in-loop, and final cancellation checks unchanged.
 - Validation: the latest root debug.log records both the focused #925 regression and full package suite failing because the test did not reach its cancellation threshold; the independent-document calibration is committed pending fresh focused/full test results.
+
+
+### 927. Enforce cancellation boundaries in recursive Form text display construction
+
+- The recursive Form text DisplayList builder traced page XObject invocations before checking its context and had no cancellation recheck after tracing. A pre-canceled request could therefore perform page parsing first, and cancellation during the non-context-aware trace could be masked by its result.
+- Add a preflight check before page tracing, a post-trace check before propagating trace errors or acquiring traversal resources, and a final check before returning the completed list so cancellation racing with the last root (or an empty result) cannot be reported as success.
+- Add regressions for pre-cancellation before page tracing and cancellation observed immediately after tracing; both require a nil DisplayList on failure.
+- Validation: implementation and regressions are committed; focused and full test results are pending the next root `debug*.log` delivery. No local Go test execution is claimed for this commit.

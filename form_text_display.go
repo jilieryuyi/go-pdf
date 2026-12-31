@@ -34,8 +34,19 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 	}
 	if maxDepth == 0 { maxDepth = 32 }
 	if maxObjects == 0 { maxObjects = 10000 }
+	// Reject pre-canceled requests before tracing page content. The page
+	// invocation tracer is not context-aware, so check again immediately
+	// afterward to preserve cancellation precedence over trace errors.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts.Content)
-	if err != nil { return nil, err }
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
+	if err != nil {
+		return nil, err
+	}
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
 	defer releaseTask()
@@ -250,6 +261,11 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 		form, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, formOpts, "BuildPageFormTextDisplayList")
 		if err != nil { return nil, err }
 		if err := walk(form, ref, root.CTM, nil, 1, root.Offset, []int{root.Offset}); err != nil { return nil, err }
+	}
+	// A cancellation racing with the final root traversal must not return a
+	// successful (possibly empty) DisplayList after all per-root checks finish.
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

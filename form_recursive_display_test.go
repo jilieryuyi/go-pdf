@@ -4,6 +4,7 @@ package pdf
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -1615,5 +1616,59 @@ func TestCombinedPathConversionPreservesNoOpPathSemantics(t *testing.T) {
 	}
 	if list.Len() != 0 {
 		t.Fatalf("page clip-only path command count = %d, want 0", list.Len())
+	}
+}
+
+
+type cancelOnSecondFormTextErrContext struct {
+	context.Context
+	calls int
+}
+
+func (c *cancelOnSecondFormTextErrContext) Err() error {
+	c.calls++
+	if c.calls >= 2 {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestBuildPageFormTextDisplayListHonorsPreCanceledContextBeforeTracing(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	list, err := doc.buildPageFormTextDisplayListContext(ctx, -1, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 128, geometry.Identity(), 8, 16)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("pre-canceled request error = %v, want context.Canceled before page tracing", err)
+	}
+	if list != nil {
+		t.Fatal("pre-canceled Form text build returned a DisplayList")
+	}
+}
+
+func TestBuildPageFormTextDisplayListRechecksCancellationAfterTracing(t *testing.T) {
+	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	ctx := &cancelOnSecondFormTextErrContext{Context: context.Background()}
+	list, err := doc.buildPageFormTextDisplayListContext(ctx, 0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 128, geometry.Identity(), 8, 16)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("request error = %v, want context.Canceled immediately after page tracing", err)
+	}
+	if list != nil {
+		t.Fatal("canceled Form text build returned a DisplayList")
+	}
+	if ctx.calls != 2 {
+		t.Fatalf("context Err calls = %d, want preflight and post-trace checks", ctx.calls)
 	}
 }
