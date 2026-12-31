@@ -11694,6 +11694,7 @@ func TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease(t *testing.T) {
 	}
 	stream := Stream{
 		Dictionary: Dictionary{
+			"Type":  Name("ObjStm"),
 			"N":     Number(1),
 			"First": Number(4),
 		},
