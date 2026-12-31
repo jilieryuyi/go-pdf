@@ -45699,7 +45699,7 @@ and accepted values on LZW streams.
 - Extend the deterministic header-builder panic recovery scenario to queue two live consumers alongside a canceled waiter.
 - After the builder panics, require both live waiters to recover through the retry path and receive the exact same published immutable header.
 - Verify only one header reservation is retained, the waiter queue is drained, and final decoded-lease release returns both header and decoded budgets.
-- Status: ordinary validation covered by the passing `go test ./... -timeout=300s` recorded in root `debug.log` at log commit `b1adbf653502ce008cf2d6666162b47dec9232f8`; focused Race validation pending.
+- Status: ordinary validation is covered by the passing `go test ./... -timeout=300s`, and focused ordinary plus Race validation passed in root `debug.log` at log commit `6aa231c6b894114200879003c9e005c3bc224ffb`.
 
 
 ### 854. Preserve multiple admitted header waiters across resolver Close and builder panic
@@ -45707,7 +45707,7 @@ and accepted values on LZW streams.
 - Extend the multiple-live-waiter panic-recovery regression to close the resolver after the canceled waiter exits but while two admitted consumers still hold the decoded-stream lease.
 - Require both surviving waiters to recover through the retry path and share the same immutable header despite resolver closure.
 - Verify the shared header reservation remains singular and final lease release returns header and decoded budgets.
-- Status: ordinary validation covered by the passing `go test ./... -timeout=300s` recorded in root `debug.log` at log commit `b1adbf653502ce008cf2d6666162b47dec9232f8`; focused Race validation pending.
+- Status: ordinary validation is covered by the passing `go test ./... -timeout=300s`, and focused ordinary plus Race validation passed in root `debug.log` at log commit `6aa231c6b894114200879003c9e005c3bc224ffb`.
 
 
 ### 855. Hand a panicking header builder's reservation to a queued different key
@@ -45716,7 +45716,7 @@ and accepted values on LZW streams.
 - Inject a panic in the first builder and require its cleanup to release the reservation so the already-queued different key is admitted before the same-key retry.
 - Keep the different key's cached header reservation active, verify the original waiter remains queued, then release the different decoded lease and require the original waiter to retry successfully.
 - Verify final header and decoded budgets and waiter queues return to zero.
-- Status: deterministic regression committed; focused ordinary and Race validation pending.
+- Status: focused ordinary and Race validation both passed in root `debug.log` at log commit `6aa231c6b894114200879003c9e005c3bc224ffb`; the full `go test ./... -timeout=300s` suite also passed.
 
 
 
@@ -45725,4 +45725,4 @@ and accepted values on LZW streams.
 - Recheck the consumer context after acquiring the header mutex before returning a cached header or cached parse error.
 - Add a deterministic regression that holds the header mutex, allows the initial context check to complete, cancels the consumer, and then releases the mutex.
 - Require the lookup to return context cancellation without exposing the cached header, while preserving the shared cached header and its single budget reservation for admitted consumers.
-- Status: implementation and regression committed; local ordinary and Race validation pending.
+- Status: focused ordinary and Race validation both passed in root `debug.log` at log commit `6aa231c6b894114200879003c9e005c3bc224ffb`; the full `go test ./... -timeout=300s` suite also passed.
