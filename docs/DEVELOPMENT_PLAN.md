@@ -45205,7 +45205,7 @@ and accepted values on LZW streams.
 - Use a ReaderAt implementation that panics after the local read slot, byte budget, and external read reservation have been acquired.
 - Make the external release callback panic too, and verify cleanup preserves the original ReaderAt panic rather than masking it.
 - Assert ReaderAt and the external release callback each run exactly once, and local reserved bytes, waiter storage, and read slots all return to zero.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: the first user-provided `debug.log` exposed a test-harness scheduling race: the test inspected `headerBuilding` immediately after the canceled builder returned, before the awakened waiter was scheduled. The regression now waits until the replacement caller is queued for header-budget admission before checking ownership. Focused and Race reruns are pending.
 
 
 ### 797. Retain object-stream header budget until the final decoded lease

@@ -11771,6 +11771,10 @@ func TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry(t *testing.T) {
 		t.Fatal("canceled header builder did not return")
 	}
 
+	// The waiter can be notified before the canceled builder's caller is
+	// scheduled to return. Wait for its replacement build to reach budget
+	// admission before inspecting the shared builder state.
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
 	call.headerMu.Lock()
 	building := call.headerBuilding
 	call.headerMu.Unlock()
@@ -11778,7 +11782,6 @@ func TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry(t *testing.T) {
 		cancelWaiter()
 		t.Fatal("waiting consumer did not become the replacement header builder")
 	}
-	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
 
 	resolver.objectStreamHeaderBudget.release(headerReservation)
 	held = false
