@@ -45265,3 +45265,12 @@ and accepted values on LZW streams.
 - Release the budget and require the builder and surviving consumer to receive the same immutable header.
 - Assert the shared reservation is charged exactly once and the header-budget waiter queue drains to zero.
 - Status: verified by user-provided root `debug.log` at log commit `49b23b7ea6bcccc95e043a9d35ec88f4362aa58c`, which pulled `main` through `99e672c5`: the full `go test ./... -count=1 -timeout=300s` passed all seven packages, including this regression. Dedicated focused and Race runs remain pending.
+
+
+### 803. Cache malformed object-stream header errors without retaining temporary budget
+
+- Build a shared object-stream header from metadata-valid but malformed header bytes.
+- Require parsing to fail with the precise invalid-member-offset diagnostic and publish no partial header.
+- Verify the permanent parse error is cached for subsequent consumers and the builder notification is cleared.
+- Assert the temporary header-index reservation and waiter queue are both empty immediately after failure and remain empty on cached reads.
+- Status: regression committed; focused and Race validation pending.
