@@ -906,9 +906,9 @@ func TestPathClipStateTrackerSnapshotRetryAfterReleasingEarlierSnapshot(t *testi
 	ledger := &pathClipGeometryLedger{}
 	initial := []PathClipRegion{{Segments: make([]PathSegment, 1)}}
 	paints := []PathPaint{{
-		Clip: true,
+		Clip:     true,
 		Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2-1),
-		Offset: 1,
+		Offset:   1,
 	}}
 	tracker, err := newPathClipStateTrackerWithLedger(nil, paints, 8, initial, ledger)
 	if err != nil {
