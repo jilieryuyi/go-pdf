@@ -1,3 +1,9 @@
+### 899. Verify inline-image line-ending boundaries through the content parser
+
+- Extend the nine LF/CR/CRLF separator combinations beyond the syntax lexer and exercise them through the public content-stream parser.
+- Require exact-budget payload preservation and correct resumption at the following `Q` operator for every combination.
+- Validation: end-to-end regression committed to `main`; focused and package tests are pending fresh root debug-log evidence.
+
 ### 898. Cover all PDF line-ending pairs around inline-image payloads
 
 - Extend the exact inline-image payload-budget regression across all PDF end-of-line forms: LF, CR, and CRLF after the ID operator, and independently LF, CR, and CRLF before the EI terminator.
