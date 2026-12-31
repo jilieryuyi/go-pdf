@@ -86,17 +86,18 @@ func TestTracePathsWithPreparedInitialClipsMatchesBBoxWrapper(t *testing.T) {
 
 func TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary(t *testing.T) {
 	// For this fixture the shared-ledger peak is parentSegments +
-	// 2*childSegments + 35: the parent PathPaint and tracker remain live,
-	// SnapshotAt retains the parent BBox, and the child simultaneously owns its
-	// inherited clips, source path, and deep-copied returned PathPaint.
+	// 2*childSegments + 40. The fixed overhead includes the parent's retained
+	// PathPaint BBox snapshot and tracker copy, the child invocation snapshot,
+	// the child's temporary BBox source, its baseline clip copy, and the
+	// returned PathPaint's independent inherited-clip/BBox snapshot.
 	for _, tc := range []struct {
 		name           string
 		parentSegments int
 		childSegments  int
 		wantErr        bool
 	}{
-		{name: "exact aggregate limit", parentSegments: 25001, childSegments: 20250},
-		{name: "one segment over aggregate limit", parentSegments: 25002, childSegments: 20250, wantErr: true},
+		{name: "exact aggregate limit", parentSegments: 24996, childSegments: 20250},
+		{name: "one segment over aggregate limit", parentSegments: 24997, childSegments: 20250, wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := formPathBudgetPDFForTest(tc.parentSegments, tc.childSegments, "/Inner Do")

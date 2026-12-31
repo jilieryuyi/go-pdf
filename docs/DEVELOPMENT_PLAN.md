@@ -46051,3 +46051,11 @@ and accepted values on LZW streams.
 - Route the recursive Form path builder through the ledger-aware combined clip helper, rather than the compatibility wrapper.
 - Retain the temporary BBox geometry and combined descriptor charge only until the Path interpreter and Tracker have made their independent copies; release on every setup error path.
 - Status: follow-up accounting correction committed; runtime and Race validation pending.
+
+### 896. Correct the nested Form peak-geometry boundary fixture
+
+- Reconcile the end-to-end nested Form exact-limit fixture with every independently retained geometry allocation charged by the shared ledger.
+- Include the parent PathPaint's retained BBox clip snapshot in the fixed peak overhead; the prior formula omitted five Segments and caused the purported exact-limit case to exceed the 65,536-Segment budget.
+- Move the accepted parent fixture from 25,001 to 24,996 Segments and the one-over fixture from 25,002 to 24,997, preserving the child size and the rejection assertion.
+- Latest user-provided root `debug.log` records the old exact-limit test failing with `ErrResourceLimit`; this change corrects the test's accounting model, not the production budget or assertion.
+- Status: test and plan correction prepared from remote `main`; focused runtime, Race, gofmt, and full-suite validation remain pending a fresh local run.
