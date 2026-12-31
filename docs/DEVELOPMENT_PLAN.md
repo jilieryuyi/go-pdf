@@ -45595,4 +45595,13 @@ and accepted values on LZW streams.
 - Both consumers share one decoded-stream call, so the decoded-byte reservation remains 64 bytes (not 128) until the final lease is released.
 - Release one lease and verify the cached header and reservation remain available to the other lease.
 - Release the final lease and verify the cached header, both byte reservations, waiter queues, and in-flight call entry are all cleared.
-- Status: corrected the decoded-budget assertion in `resolver_test.go` at commit `bfd9528492e6d7a231a943214da0ff43bc1854b0`; focused ordinary and Race validation pending.
+- Status: corrected the decoded-budget assertion in `resolver_test.go` at commit `bfd9528492e6d7a231a943214da0ff43bc1854b0`; the root `debug.log` committed at `8bd0489dcb42eec48ab060463fb135afb274d7fe` records the focused ordinary test passing (3.032s) and its `-race` run passing (7.345s).
+
+
+### 842. Make object-stream header token scanning promptly cancellable
+
+- Audit the object-stream header lexer path for long whitespace, comments, names, and numeric tokens that can consume a large bounded decoded payload between the header parser's existing context checks.
+- Add a context-aware lexer entry point that checks cancellation during long scans while preserving the existing non-contextual API behavior.
+- Route object-stream header indexing through the context-aware lexer and add deterministic regressions proving cancellation interrupts a long comment or token without publishing a partial index or retaining its header reservation.
+- Verify existing lexer tokenization behavior remains unchanged and the object-stream header builder still clears its build notification and budget lease on cancellation.
+- Status: audit identified that `parseObjectStreamHeaderContext` currently calls `Lexer.Next`, whose whitespace/comment and token loops do not observe context; implementation and focused ordinary/Race validation pending.
