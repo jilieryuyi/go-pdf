@@ -67,6 +67,32 @@ func TestReserveFormXObjectTreeOperationRecords(t *testing.T) {
 	}
 }
 
+func TestFormXObjectTreeParseOperationLimitReservesConversionCapacity(t *testing.T) {
+	tests := []struct {
+		name      string
+		remaining int
+		want      int
+		wantOK    bool
+	}{
+		{name: "negative", remaining: -1},
+		{name: "zero", remaining: 0},
+		{name: "one record cannot hold both slices", remaining: 1},
+		{name: "two records", remaining: 2, want: 1, wantOK: true},
+		{name: "odd remainder rounds down", remaining: 3, want: 1, wantOK: true},
+		{name: "even remainder", remaining: 4, want: 2, wantOK: true},
+		{name: "full budget", remaining: formXObjectTreeOperationRecordBudget, want: formXObjectTreeOperationRecordBudget / 2, wantOK: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, ok := formXObjectTreeParseOperationLimit(test.remaining)
+			if got != test.want || ok != test.wantOK {
+				t.Fatalf("formXObjectTreeParseOperationLimit(%d) = (%d, %t), want (%d, %t)",
+					test.remaining, got, ok, test.want, test.wantOK)
+			}
+		})
+	}
+}
+
 func TestAppendFormXObjectTreeInvocationRespectsCapacityLimit(t *testing.T) {
 	out := make([]FormXObjectTreeInvocation, 0, 1)
 	for i := 0; i < 3; i++ {
