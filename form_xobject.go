@@ -204,6 +204,9 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		MaxObjects: opts.MaxObjects,
 	})
 	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return nil, err
+		}
 		if errors.Is(err, content.ErrOperationLimit) || errors.Is(err, content.ErrObjectLimit) {
 			return nil, wrapError(ErrResourceLimit, "form-content", op, err)
 		}
@@ -225,6 +228,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 			if err := ctx.Err(); err != nil { return nil, err }
 			value, err := publicContentValueContext(ctx, item)
 			if err != nil {
+				if ctxErr := ctx.Err(); ctxErr != nil { return nil, ctxErr }
 				return nil, wrapError(ErrMalformedPDF, "form-content", op, fmt.Errorf("inline image dictionary key %q: %w", key, err))
 			}
 			if converted.InlineImageDictionary == nil {
@@ -236,6 +240,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 			if err := ctx.Err(); err != nil { return nil, err }
 			value, err := publicContentValueContext(ctx, operand)
 			if err != nil {
+				if ctxErr := ctx.Err(); ctxErr != nil { return nil, ctxErr }
 				return nil, wrapError(ErrMalformedPDF, "form-content", op, err)
 			}
 			converted.Operands = append(converted.Operands, value)
