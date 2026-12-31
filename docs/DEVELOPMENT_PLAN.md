@@ -45561,10 +45561,11 @@ and accepted values on LZW streams.
 - Status: regression test committed in `b9347dce5b45ece34c9dc4b8ffdfead6a46b23ca`; focused ordinary and Race validation pending because this execution environment could not clone the repository for local Go testing.
 
 
-### 838. Verify waiter cancellation does not block header recovery after a builder panic
+### 838. Verify waiter cancellation and resolver closure do not block header recovery after a builder panic
 
 - Pause the first builder after it acquires aggregate header capacity and deterministically join two consumers to its in-flight notification.
 - Cancel one waiter while the builder is still blocked; require that waiter to return `context.Canceled` without affecting the other consumer.
-- Inject a panic at parser entry; require the remaining waiter to take over and publish a valid header without caching a partial result or poisoning the shared call.
+- Close the resolver at parser entry, after the header reservation has been granted, then inject a builder panic.
+- Require the remaining waiter to take over and publish a valid header despite resolver closure, without caching a partial result or poisoning the shared call.
 - Verify exactly one header reservation remains while the decoded-stream lease is active, then verify both budgets and waiter queues return to zero after final lease release.
-- Status: cancellation-versus-panic regression test committed in `ddf1072fbf810c0e1b9fab82e1f496f689a2af2b`; local ordinary and Race validation pending.
+- Status: combined cancellation, close, and panic recovery regression test committed in `349f62574f4d9140391dc10cb568087021c2ab84`; local ordinary and Race validation pending.
