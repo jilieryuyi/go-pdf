@@ -46533,3 +46533,10 @@ and accepted values on LZW streams.
 - The result slice starts with capacity capped by `maxObjects`, but nested invocations can outnumber page roots. Ordinary append growth can then round capacity above the caller's object ceiling even though the traversal correctly rejects the next object.
 - Grow the result slice explicitly and cap every capacity increase at `maxObjects`; add a regression that grows from a smaller root-like capacity to the exact object ceiling.
 - Validation: implementation and focused capacity regression are committed to `main`; fresh targeted and full test results are pending a new root `debug*.log`.
+
+### 943. Account for transient Form operation conversion slices
+
+- The Form parser first builds an internal `[]content.Operation`, then converts it into the retained public `[]ContentOperation`. During conversion both slices are live, so limiting and charging only the retained public slice undercounted peak operation-record capacity by up to a factor of two for the currently parsed Form.
+- Reserve the remaining aggregate operation-record allowance for both slices before parsing. Cap the parser's per-Form `MaxOperations` at half the remaining allowance (rounding down), while continuing to charge the retained public slice capacity in active recursive frames. Preserve negative caller-limit validation and nonzero caller limits that are already stricter.
+- Add boundary tests for the conversion reservation, including the one-record remainder that cannot safely accommodate both slices.
+- Validation: code and focused regression are committed to `main`; fresh targeted and full test results are pending a new root `debug*.log`. No local Go test execution is claimed.
