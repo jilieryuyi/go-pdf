@@ -633,11 +633,12 @@ func TestLexerNextContextCancelsDuringDecodedBufferGrowth(t *testing.T) {
 	tests := []struct {
 		name        string
 		input       []byte
+		wantBytes   []byte
 		cancelAfter int
 	}{
-		{name: "literal string", input: []byte("(" + strings.Repeat("x", 80) + ")"), cancelAfter: 4},
-		{name: "hex string", input: []byte("<" + strings.Repeat("A", 160) + ">"), cancelAfter: 4},
-		{name: "name", input: []byte("/" + strings.Repeat("x", 80)), cancelAfter: 5},
+		{name: "literal string", input: []byte("(" + strings.Repeat("x", 80) + ")"), wantBytes: []byte(strings.Repeat("x", 80)), cancelAfter: 4},
+		{name: "hex string", input: []byte("<" + strings.Repeat("A", 160) + ">"), wantBytes: bytes.Repeat([]byte{0xaa}, 80), cancelAfter: 4},
+		{name: "name", input: []byte("/" + strings.Repeat("x", 80)), wantBytes: []byte(strings.Repeat("x", 80)), cancelAfter: 5},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -650,6 +651,16 @@ func TestLexerNextContextCancelsDuringDecodedBufferGrowth(t *testing.T) {
 			}
 			if got := lexer.Offset(); got != 0 {
 				t.Fatalf("lexer offset after canceled buffer growth = %d, want 0", got)
+			}
+
+			// A canceled growth must leave the lexer retryable, not merely restore
+			// its byte offset. Verify that decoding the same token succeeds intact.
+			token, err := lexer.Next()
+			if err != nil {
+				t.Fatalf("retry Next() after canceled growth failed: %v", err)
+			}
+			if !bytes.Equal(token.Bytes, test.wantBytes) {
+				t.Fatalf("retry decoded bytes = %x, want %x", token.Bytes, test.wantBytes)
 			}
 		})
 	}
