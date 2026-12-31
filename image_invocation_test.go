@@ -95,3 +95,22 @@ func TestTracePageImageXObjectInvocationsEnforcesRecordBudget(t *testing.T) {
 		t.Fatalf("one-over invocation budget returned partial records: len %d", len(over))
 	}
 }
+
+
+func TestTracePageImageXObjectInvocationsChecksCancellationAfterRecordGrowthCopy(t *testing.T) {
+	operations := []ContentOperation{
+		{Name: "Do", Offset: 1, Operands: []ContentValue{{Kind: ContentName, Bytes: []byte("First")}}},
+		{Name: "Do", Offset: 2, Operands: []ContentValue{{Kind: ContentName, Bytes: []byte("Second")}}},
+	}
+	ctx := &cancelAfterImageErrCalls{Context: context.Background(), cancelAt: 11}
+	got, err := tracePageImageXObjectInvocationsContext(ctx, operations, ContentParseOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("trace error = %v, want context.Canceled after invocation-record growth copy", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled trace returned partial invocations: %+v", got)
+	}
+	if ctx.calls != 11 {
+		t.Fatalf("context Err calls = %d, want 11 (immediately after invocation-record growth copy)", ctx.calls)
+	}
+}
