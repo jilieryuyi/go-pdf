@@ -45369,4 +45369,4 @@ and accepted values on LZW streams.
 - Trigger final release of the first call and block its external parent-budget callback after the resolver returns its local decoded capacity.
 - Verify the queued acquisition resumes and succeeds before the external callback returns and panics.
 - Verify the panic is propagated to the releasing caller while the second call remains valid, then release it and assert all calls, budget bytes, waiters, and external reservations are cleaned up.
-- Status: first validation attempt failed to compile because of an unused local variable; corrected in `bfc2864ef1f2024142a385a98b2efd08f8f15f72`. Focused and Race validation pending.
+- Status: the first validation attempt exposed and fixed an unused local variable (`bfc2864ef1f2024142a385a98b2efd08f8f15f72`). The next user log then exposed an incorrect test expectation: decoded admission reserves the configured per-stream ceiling (64 bytes), not the current five-byte payload. The assertion now reflects that contract in `f9026ef1ef47810f8f7c6c2232a1c37aab425f6d`. Focused, Race, and repository-wide validation are pending.
