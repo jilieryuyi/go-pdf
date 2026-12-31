@@ -773,17 +773,27 @@ func pathClipStateAtOffset(operations []ContentOperation, paints []PathPaint, of
 	return tracker.SnapshotAt(offset)
 }
 
-// displayClipRegionsFromPathClips flattens inherited PDF clip paths for image
-// commands under one aggregate segment budget.
+// displayClipRegionsFromPathClips is the non-cancellable compatibility wrapper.
 func displayClipRegionsFromPathClips(regions []PathClipRegion, tolerance float64, maxSegments int) ([]display.ClipRegion, error) {
+	return displayClipRegionsFromPathClipsContext(context.Background(), regions, tolerance, maxSegments)
+}
+
+// displayClipRegionsFromPathClipsContext flattens and detaches inherited PDF
+// clips while observing cancellation throughout both geometry generation and
+// the retained point-buffer copy.
+func displayClipRegionsFromPathClipsContext(ctx context.Context, regions []PathClipRegion, tolerance float64, maxSegments int) ([]display.ClipRegion, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return nil, err }
 	if maxSegments <= 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("clip segment limit must be positive")) }
 	out := make([]display.ClipRegion, 0, len(regions))
 	used := 0
 	for i, region := range regions {
+		if err := ctx.Err(); err != nil { return nil, err }
 		remaining := maxSegments - used
 		if remaining <= 0 { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clips exceed segment limit %d", maxSegments)) }
-		flat, err := (PathPaint{Segments: region.Segments, Fill: true}).Flatten(tolerance, remaining)
+		flat, err := (PathPaint{Segments: region.Segments, Fill: true}).FlattenContext(ctx, tolerance, remaining)
 		if err != nil {
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
 			kind := ErrInvalidInput
 			if IsCode(err, ErrResourceLimit) { kind = ErrResourceLimit }
 			return nil, wrapError(kind, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d: %w", i, err))
@@ -793,12 +803,18 @@ func displayClipRegionsFromPathClips(regions []PathClipRegion, tolerance float64
 		used += count
 		contours := make([]display.Contour, 0, len(flat.Contours))
 		for _, contour := range flat.Contours {
-			points := append([]geometry.Point(nil), contour.Points...)
-			for _, point := range points { if !finitePoint(point) { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d contains a non-finite point", i)) } }
+			if err := ctx.Err(); err != nil { return nil, err }
+			points, err := copyGeometryPointsContext(ctx, contour.Points)
+			if err != nil { return nil, err }
+			for _, point := range points {
+				if err := ctx.Err(); err != nil { return nil, err }
+				if !finitePoint(point) { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d contains a non-finite point", i)) }
+			}
 			contours = append(contours, display.Contour{Points: points, Closed: true})
 		}
 		out = append(out, display.ClipRegion{Contours: contours, EvenOdd: region.EvenOdd})
 	}
+	if err := ctx.Err(); err != nil { return nil, err }
 	return out, nil
 }
 
