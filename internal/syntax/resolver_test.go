@@ -15414,7 +15414,6 @@ func TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPubl
 	})
 	followers.Wait()
 
-	successfulFollowers := 0
 	for i := 0; i < followerCount; i++ {
 		result := <-followerResults
 		if result.err != nil {
@@ -15432,7 +15431,6 @@ func TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPubl
 			}
 			t.Fatalf("successful follower %d did not receive the original call and payload", i)
 		}
-		successfulFollowers++
 		result.release()
 	}
 	for _, cancel := range cancelFollowers {
@@ -15488,5 +15486,4 @@ func TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPubl
 	if finalReservations != 1 || finalReleases != 1 {
 		t.Fatalf("final external reservations/releases = %d/%d, want 1/1", finalReservations, finalReleases)
 	}
-	_ = successfulFollowers
 }
