@@ -5,23 +5,16 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-From https://github.com/jilieryuyi/go-pdf
-   018cb4e3..2cdc4d1d  main       -> origin/main
-Merge made by the 'ort' strategy.
- docs/ARCHITECTURE.md            | 10 ++++++++++
- docs/DEVELOPMENT_PLAN.md        |  8 ++++++++
- internal/content/parser.go      |  6 ++++--
- internal/content/parser_test.go |  8 +++++---
- 4 files changed, 27 insertions(+), 5 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^(TestParseInlineImageAcceptsAllLineEndingPairsAtExactBudget|TestParseInlineImageIDSeparatorFilterExceptions)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	3.023s
+Already up to date.
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.226s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.228s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	3.653s
 
 ===== exit 0 =====
