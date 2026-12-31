@@ -6,23 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   49b23b7e..a5280097  main       -> origin/main
-Updating 49b23b7e..a5280097
+   891bd616..f9853f05  main       -> origin/main
+Updating 891bd616..f9853f05
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 13 ++++++--
- internal/syntax/resolver_test.go | 70 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 81 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |   8 +++
+ internal/syntax/resolver_test.go | 110 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 118 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.909s
-ok  	github.com/jilieryuyi/go-pdf/display	0.070s
+ok  	github.com/jilieryuyi/go-pdf	7.984s
+ok  	github.com/jilieryuyi/go-pdf/display	0.072s
 ok  	github.com/jilieryuyi/go-pdf/geometry	0.046s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.081s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.749s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.072s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.047s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.292s
 
 ===== exit 0 =====
 
@@ -31,16 +31,16 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.749s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.373s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.392s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStream|TestObjectStreamHeader)' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.307s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.302s
 
 ===== exit 0 =====
