@@ -46217,3 +46217,11 @@ and accepted values on LZW streams.
 - Page image commands do not independently allocate clip snapshots; their page-level clips are attached by the combined replay stage and are now covered by its remaining-budget allowance.
 - Validation: code and regressions prepared against remote main; no local Bash test, Race, Vet, or gofmt execution is available in this editing pass. Runtime validation remains pending and is not claimed.
 - Status: implementation, boundary regressions, architecture note, and this plan entry committed; local validation pending.
+
+### 914. Correct combined geometry boundary regression and oversized Dash error classification
+
+- The latest root `debug.log` reports two root-package failures after the #913 changes. The combined-list helper regression used a limit of 4 even though its fixture retains exactly 4 segments (2 path edges plus 2 glyph segments); the test was asserting an over-budget failure at the exact-fit boundary. Correct the test limit to 3 so it genuinely exercises one-over behavior.
+- The oversized Dash regression supplies an odd-length array larger than the shared Dash-entry ceiling. The parser previously checked even-length syntax before enforcing the resource ceiling, causing an attacker-controlled oversized array to be reported as malformed input instead of `ErrResourceLimit`. Move the O(1) size guard ahead of parity validation and per-entry traversal, while retaining phase/type checks and the existing pre-allocation ledger reservation.
+- The supplied log reports `go vet ./...` exit 0, but `go test ./... -timeout=300s` exits 1 with the two failures above. No fresh test run is available after these corrections; do not treat either fix as verified until a new root `debug*.log` is reviewed.
+- Log inventory: the latest tester commit contains root `debug.log`; repository code search did not find `debug-1.log`, `debug-2.log`, or `debug-3.log`. Re-enumerate all matching root log shards on the next tester delivery.
+- Status: fixes committed to `main`; focused and full validation pending.
