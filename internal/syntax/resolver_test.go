@@ -12635,3 +12635,122 @@ func TestObjectStreamHeaderParseFailureIsScopedToDecodedLease(t *testing.T) {
 		t.Fatalf("replacement header = %#v, want one valid object entry (5, 0)", header)
 	}
 }
+
+
+// TestObjectStreamHeaderParseFailureRetainedUntilFinalDecodedLease verifies
+// that a cached header parse failure remains attached to a shared decoded
+// call until every consumer has released its lease.
+func TestObjectStreamHeaderParseFailureRetainedUntilFinalDecodedLease(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := Reference{ObjectNumber: 42}
+	malformed := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 x 42"),
+	}
+	decoded, call, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, malformed)
+	if err != nil {
+		t.Fatalf("acquire first decoded lease: %v", err)
+	}
+	_, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, malformed)
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("acquire second decoded lease: %v", err)
+	}
+	if secondCall != call {
+		releaseFirst()
+		releaseSecond()
+		t.Fatalf("second decoded call = %p, want shared call %p", secondCall, call)
+	}
+	if string(decoded) != "5 x 42" {
+		releaseFirst()
+		releaseSecond()
+		t.Fatalf("decoded payload = %q, want %q", decoded, "5 x 42")
+	}
+
+	header, parseErr := resolver.acquireObjectStreamHeader(context.Background(), call, malformed, decoded, resolver.objectStreamOptions())
+	if parseErr == nil {
+		releaseFirst()
+		releaseSecond()
+		t.Fatal("malformed object-stream header unexpectedly parsed")
+	}
+	if header != nil {
+		releaseFirst()
+		releaseSecond()
+		t.Fatalf("header after malformed parse = %#v, want nil", header)
+	}
+	call.headerMu.Lock()
+	cachedErr := call.headerErr
+	building := call.headerBuilding
+	call.headerMu.Unlock()
+	if cachedErr != parseErr || building != nil {
+		releaseFirst()
+		releaseSecond()
+		t.Fatalf("cached header state = (error %v, building %v), want original error and no builder", cachedErr, building)
+	}
+
+	releaseFirst()
+	resolver.mu.Lock()
+	retainedCall := resolver.decodedObjectStreams[key]
+	refs := call.refs
+	retainedData := call.data
+	resolver.mu.Unlock()
+	call.headerMu.Lock()
+	retainedErr := call.headerErr
+	retainedHeader := call.header
+	retainedBuilding := call.headerBuilding
+	retainedReservation := call.headerReservation
+	call.headerMu.Unlock()
+	if retainedCall != call || refs != 1 || len(retainedData) == 0 {
+		releaseSecond()
+		t.Fatalf("shared call after first lease release = (map %p, refs %d, data %d bytes), want same call, one lease, and retained data", retainedCall, refs, len(retainedData))
+	}
+	if retainedErr != parseErr || retainedHeader != nil || retainedBuilding != nil || retainedReservation != 0 {
+		releaseSecond()
+		t.Fatalf("cached header state after first lease release = (error %v, header %p, building %v, reservation %d), want cached error only", retainedErr, retainedHeader, retainedBuilding, retainedReservation)
+	}
+
+	// The remaining lease must still observe the same cached error without
+	// starting another build or changing the shared call's accounting.
+	header, secondErr := resolver.acquireObjectStreamHeader(context.Background(), call, malformed, retainedData, resolver.objectStreamOptions())
+	if header != nil || secondErr != parseErr {
+		releaseSecond()
+		t.Fatalf("header result through remaining lease = (%#v, %v), want (nil, original error %v)", header, secondErr, parseErr)
+	}
+
+	releaseSecond()
+	resolver.mu.Lock()
+	retainedCall = resolver.decodedObjectStreams[key]
+	refs = call.refs
+	retainedData = call.data
+	resolver.mu.Unlock()
+	call.headerMu.Lock()
+	retainedErr = call.headerErr
+	retainedHeader = call.header
+	retainedBuilding = call.headerBuilding
+	retainedReservation = call.headerReservation
+	call.headerMu.Unlock()
+	if retainedCall != nil || refs != 0 || retainedData != nil {
+		t.Fatalf("shared call after final lease release = (map %p, refs %d, data %v), want evicted call with no data", retainedCall, refs, retainedData)
+	}
+	if retainedErr != nil || retainedHeader != nil || retainedBuilding != nil || retainedReservation != 0 {
+		t.Fatalf("cached header state after final lease release = (error %v, header %p, building %v, reservation %d), want all cleared", retainedErr, retainedHeader, retainedBuilding, retainedReservation)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed := resolver.objectStreamHeaderBudget.used
+	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if headerUsed != 0 || headerWaiters != 0 || decodedUsed != 0 || decodedWaiters != 0 {
+		t.Fatalf("budgets after final lease release = (header %d bytes/%d waiters, decoded %d bytes/%d waiters), want all zero", headerUsed, headerWaiters, decodedUsed, decodedWaiters)
+	}
+}
