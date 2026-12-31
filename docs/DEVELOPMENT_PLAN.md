@@ -45953,6 +45953,13 @@ and accepted values on LZW streams.
 - Status: the user-provided root `debug.log` at log commit `d982398cc80acf9a70c4b768b9032eecf0641ab5` records the exact targeted tests and the shared-ledger regression passing, including their `-race` run; `go test ./... -timeout=300s` and `go vet ./...` also exited 0 after pulling implementation commit `6429daa5`. The full-file `gofmt -d form_recursive_display_test.go` check exited 1 because the file still contains pre-existing formatting differences outside the new tests; formatting cleanup remains outstanding.
 
 
+### 886. Verify distinct snapshot geometry charges survive Close and reverse-order release
+
+- Capture a two-segment snapshot, then advance the tracker to a three-segment additional clip and capture a five-segment snapshot.
+- Close the tracker while both snapshots remain outstanding, release the five-segment snapshot first, and verify that only its recorded charge is debited; duplicate release must not affect the two-segment snapshot.
+- Added `TestPathClipStateTrackerCloseReleasesDifferentSizedSnapshotsIndependently`.
+- Status: regression added; runtime, Race, and formatting validation are pending the next user-provided test log.
+
 ### 885. Verify multiple caller-owned snapshots can be released independently after tracker Close
 
 - Return two snapshots from one tracker, close the tracker while both snapshots remain outstanding, and verify that only active geometry is released.
