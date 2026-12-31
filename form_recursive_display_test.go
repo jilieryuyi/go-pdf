@@ -6,12 +6,87 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/internal/font"
 )
+
+// formBudgetPathPayload builds a valid, deliberately large painted path.
+// The repeated rectangle vertices keep coordinates bounded while exercising
+// the path interpreter's segment and retained-geometry accounting.
+func formBudgetPathPayload(segments int, invocations string) []byte {
+	var payload strings.Builder
+	payload.Grow(segments * 12)
+	payload.WriteString("0 0 m ")
+	for i := 1; i < segments; i++ {
+		switch i % 4 {
+		case 1:
+			payload.WriteString("20 0 l ")
+		case 2:
+			payload.WriteString("20 20 l ")
+		case 3:
+			payload.WriteString("0 20 l ")
+		case 0:
+			payload.WriteString("0 0 l ")
+		}
+	}
+	payload.WriteString("f ")
+	payload.WriteString(invocations)
+	return []byte(payload.String())
+}
+
+func formPathBudgetPDFForTest(parentSegments, childSegments int, invocations string) []byte {
+	childPayload := formBudgetPathPayload(childSegments, "")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	parentPayload := formBudgetPathPayload(parentSegments, invocations)
+	return formXObjectPDFForTestWithChildObject(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /XObject << /Inner 6 0 R >> >>",
+		parentPayload,
+		child.Bytes(),
+	)
+}
+
+func TestBuildPageFormPathDisplayListRejectsNestedFormPeakGeometryOverBudget(t *testing.T) {
+	// Each Form trace fits the local 65,536-segment ceiling on its own.
+	// While the child is being painted, however, its source path and returned
+	// PathPaint copy coexist with the retained parent path and inherited clips.
+	data := formPathBudgetPDFForTest(24000, 22000, "/Inner Do")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	if _, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 65536, 8, 16); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("nested parent/child peak geometry error = %v, want ErrResourceLimit", err)
+	}
+}
+
+func TestBuildPageFormPathDisplayListReleasesSiblingSourceGeometry(t *testing.T) {
+	// The parent and either child fit together. The two child Forms are invoked
+	// sequentially, so the first child's temporary source geometry must be
+	// released before the second child is traced.
+	data := formPathBudgetPDFForTest(10000, 18000, "/Inner Do /Inner Do")
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 65536, 8, 16)
+	if err != nil {
+		t.Fatalf("sequential sibling Forms should reuse released source geometry: %v", err)
+	}
+	if list.Len() != 3 {
+		t.Fatalf("path command count = %d, want parent plus two sibling paths", list.Len())
+	}
+}
 
 func TestBuildPageFormPathDisplayListRecursivelyPreservesPaintOrderAndClips(t *testing.T) {
 	rootPayload := []byte("1 1 m 2 1 l 2 2 l f /Inner Do 3 3 m 4 3 l 4 4 l f")
