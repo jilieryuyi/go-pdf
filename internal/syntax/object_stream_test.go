@@ -2315,3 +2315,19 @@ func TestReadObjectStreamBoundedCancellationPrecedesInvalidReadCount(t *testing.
 		})
 	}
 }
+
+
+func TestObjectStreamHeaderContextCancelsDuringLongComment(t *testing.T) {
+	header := append([]byte("%"), bytes.Repeat([]byte{'x'}, 1<<20)...)
+	header = append(header, '\\n', '5', ' ', '0')
+	decoded := append(append([]byte(nil), header...), []byte("null")...)
+	stream := Stream{Dictionary: Dictionary{
+		"Type":  Name("ObjStm"),
+		"N":     Number(1),
+		"First": Number(len(header)),
+	}}
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	if index, err := parseObjectStreamHeaderContext(ctx, stream, decoded, ObjectStreamOptions{}); err != context.Canceled {
+		t.Fatalf("parseObjectStreamHeaderContext() = (%#v, %v), want context.Canceled", index, err)
+	}
+}
