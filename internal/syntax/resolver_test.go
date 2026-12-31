@@ -13621,10 +13621,12 @@ func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.
 		t.Fatal("queued producer did not publish its in-progress call")
 	}
 
-	followerDone := make(chan acquireResult, 1)
+	canceledFollowerCtx, cancelCanceledFollower := context.WithCancel(context.Background())
+	defer cancelCanceledFollower()
+	canceledFollowerDone := make(chan acquireResult, 1)
 	go func() {
-		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), secondKey, secondStream)
-		followerDone <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(canceledFollowerCtx, secondKey, secondStream)
+		canceledFollowerDone <- acquireResult{data: data, call: call, release: release, err: acquireErr}
 	}()
 	deadline := time.Now().Add(time.Second)
 	for {
@@ -13635,7 +13637,51 @@ func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("same-key follower did not join the queued producer call")
+			t.Fatal("cancelable same-key follower did not join the queued producer call")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	followerDone := make(chan acquireResult, 1)
+	go func() {
+		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), secondKey, secondStream)
+		followerDone <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+	}()
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := oldCall.refs
+		resolver.mu.Unlock()
+		if refs == 3 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("second same-key follower did not join the queued producer call")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	// A follower canceled before producer completion must return its lease;
+	// it must not prevent the remaining follower from retrying the same key.
+	cancelCanceledFollower()
+	select {
+	case result := <-canceledFollowerDone:
+		if !errors.Is(result.err, context.Canceled) {
+			t.Fatalf("canceled same-key follower error = %v, want context cancellation", result.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled same-key follower did not return")
+	}
+	deadline = time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := oldCall.refs
+		resolver.mu.Unlock()
+		if refs == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("old call references after follower cancellation = %d, want 2", refs)
 		}
 		time.Sleep(time.Millisecond)
 	}
