@@ -406,6 +406,7 @@ func (l *Lexer) NextInlineImageIDContext(ctx context.Context, allowMissingSepara
 	}
 	l.pos += 2
 	if err := l.checkLength(start); err != nil {
+		l.pos = startPos
 		return Token{}, false, err
 	}
 	if err := ctx.Err(); err != nil {
