@@ -45500,4 +45500,4 @@ and accepted values on LZW streams.
 - Close the resolver while the builder is queued for header capacity; require the admitted builder notification and its budget waiter to remain intact.
 - Release header capacity and require the builder to publish the valid shared header despite resolver closure.
 - Release the final decoded lease and verify both header and decoded budgets and waiter queues return to zero.
-- Status: regression test committed in `75a6fc747f6b1d1c0903002eb3e7461a789616d1`; focused ordinary and Race validation pending.
+- Status: regression test committed in `75a6fc747f6b1d1c0903002eb3e7461a789616d1`; the user-provided root `debug.log` at log commit `780a9b6dfcbf271a78fe02fbdbaf408a7133003a` records the focused ordinary test passing in 0.127s and its `-race` run passing in 7.434s. The uncached repository-wide test suite passed all seven packages, and `go vet ./...` exited 0.
