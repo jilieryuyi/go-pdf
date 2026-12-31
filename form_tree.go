@@ -29,11 +29,26 @@ type FormXObjectTreeInvocation struct {
 	Clips         []FormXObjectClip
 }
 
-const formXObjectTreeClipDescriptorBudget = 1 << 16
+const (
+	formXObjectTreeClipDescriptorBudget = 1 << 16
+	formXObjectTreeOperationRecordBudget = 1 << 16
+)
 
 // reserveFormXObjectTreeClipDescriptors performs subtraction-based accounting
 // before allocating invocation-time copies of inherited Form clips.
 func reserveFormXObjectTreeClipDescriptors(used, additional, limit int) (int, bool) {
+	if used < 0 {
+		return 0, false
+	}
+	if additional < 0 || limit < 0 || used > limit || additional > limit-used {
+		return used, false
+	}
+	return used + additional, true
+}
+
+// reserveFormXObjectTreeOperationRecords accounts for the capacities of Form
+// operation slices retained by active recursive frames.
+func reserveFormXObjectTreeOperationRecords(used, additional, limit int) (int, bool) {
 	if used < 0 {
 		return 0, false
 	}
@@ -89,6 +104,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	objectCount := 0
 	clipDescriptors := 0
 	activeInvocationCapacity := 0
+	activeOperationCapacity := 0
 	out := make([]FormXObjectTreeInvocation, 0, min(len(roots), maxObjects))
 
 	var walk func(syntax.Dictionary, string, int, int, geometry.Matrix, int, geometry.Rect, geometry.Matrix, []FormXObjectClip) error
@@ -147,6 +163,13 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		if err != nil {
 			return err
 		}
+		nextOperationCapacity, fits := reserveFormXObjectTreeOperationRecords(activeOperationCapacity, cap(form.Operations), formXObjectTreeOperationRecordBudget)
+		if !fits {
+			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree active operation records exceed limit %d", formXObjectTreeOperationRecordBudget))
+		}
+		operationCapacity := cap(form.Operations)
+		activeOperationCapacity = nextOperationCapacity
+		defer func() { activeOperationCapacity -= operationCapacity }()
 		usedDecoded += int64(form.DecodedBytes)
 		if usedDecoded > maxDecoded {
 			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded))
