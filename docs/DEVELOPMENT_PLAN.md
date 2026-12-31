@@ -46355,3 +46355,11 @@ and accepted values on LZW streams.
 - Calibrate the cancellation threshold to the baseline's final `Err` call itself. Because the baseline now includes the preflight check, the same call index in the second build is the final wrapper check; assert the exact call count to ensure cancellation was not observed earlier.
 - This changes only the regression's call-count calibration; it does not weaken or remove the production cancellation checks.
 - Validation: the tester's current `debug.log` confirms the focused #924 regression and `go vet ./...` pass, while `go test ./...` fails only at this stale call-count expectation. The corrected focused test and full suite require a fresh tester run.
+
+
+### 926. Make the final Form image cancellation regression cache-independent
+
+- The #925 retest still failed at the same assertion. The baseline and cancellation attempts reused one Document, so the successful baseline build populated lazy page/object resolver caches. The second build therefore traversed a different execution path and observed fewer Context.Err calls; using the baseline count was not a valid final-check calibration.
+- Run the successful calibration and cancellation attempt against two separately opened, identical PDF documents. This keeps page and resolver cache state equivalent and makes the call-count threshold deterministic. Include the observed and expected Err-call counts in the failure message for actionable diagnostics.
+- Preserve the production preflight, in-loop, and final cancellation checks unchanged.
+- Validation: the latest root debug.log records both the focused #925 regression and full package suite failing because the test did not reach its cancellation threshold; the independent-document calibration is committed pending fresh focused/full test results.

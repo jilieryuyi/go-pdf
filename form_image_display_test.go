@@ -812,23 +812,33 @@ func TestBuildPageCombinedDisplayListEnforcesAggregatePageAndFormImagePixelBudge
 
 func TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning(t *testing.T) {
 	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
-	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil {
-		t.Fatal(err)
+	openDoc := func() *Document {
+		doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return doc
 	}
-	defer doc.Close()
 
+	// Use separate, identically initialized documents: the first successful
+	// build populates resolver/page caches, which can change the number of
+	// Context.Err calls in a second build on the same Document.
+	baselineDoc := openDoc()
 	baseline := &cancelOnErrCallContext{Context: context.Background(), cancelAt: 1 << 30}
-	if _, err := doc.BuildPageFormImageDisplayListForDisplayContext(baseline, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16); err != nil {
+	if _, err := baselineDoc.BuildPageFormImageDisplayListForDisplayContext(baseline, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16); err != nil {
+		baselineDoc.Close()
 		t.Fatalf("baseline build error = %v", err)
 	}
-	// The baseline includes the wrapper's preflight cancellation check. Cancel
-	// on the same final Err call in the second build so the test remains stable
-	// when the wrapper adds earlier cancellation checkpoints.
+	if err := baselineDoc.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	doc := openDoc()
+	defer doc.Close()
 	ctx := &cancelOnErrCallContext{Context: context.Background(), cancelAt: baseline.calls}
 	list, err := doc.BuildPageFormImageDisplayListForDisplayContext(ctx, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
 	if err != context.Canceled {
-		t.Fatalf("request error = %v, want context.Canceled at final display-transform check", err)
+		t.Fatalf("request error = %v after %d Context.Err calls (baseline %d), want context.Canceled at final display-transform check", err, ctx.calls, baseline.calls)
 	}
 	if list != nil {
 		t.Fatal("canceled display-space Form image build returned a partial DisplayList")
