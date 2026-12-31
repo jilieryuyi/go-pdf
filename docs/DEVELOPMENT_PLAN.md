@@ -46949,3 +46949,10 @@ the cancellation is returned and the document task count is restored.
 - Share the capped initial command-capacity policy with the path converter and apply it to image invocation conversion. The cap affects only initial capacity; append growth still supports any permitted actual output.
 - Add boundary coverage for negative, empty, below-cap, exact-cap, and over-capacity input counts.
 - Validation: run `go test . -run 'TestInitialDisplayCommandCapacity|TestDisplayListInitialCommandCapacityIsBounded' -count=1`, then image DisplayList tests and the full suite. The supplied `debug.log` validates `879ea61a` only and predates this follow-up.
+
+### 985. Bound speculative Form text event allocation
+
+- Recursive Form text DisplayList construction merged local glyph/path commands with traced XObject invocations by first allocating an event slice sized for every command and invocation. Image invocations are deliberately skipped during replay, so a Form containing many images could force a large temporary allocation unrelated to the retained text events.
+- Generalize the shared 256-entry initial-capacity hint from command-specific wording to display storage, then apply it to the Form text event merge. Ordinary append growth remains unchanged for larger actual event streams.
+- Keep the shared capacity boundary regression and rename it to describe the generic storage policy.
+- Validation: the supplied root `debug.log` validates commit `926a2fd5` (all seven packages, `go vet ./...`, and focused path/image display tests), but predates this change. Run `go test . -run 'TestInitialDisplayStorageCapacity|TestDisplayListInitialCommandCapacityIsBounded' -count=1`, then the Form text and image DisplayList test groups; follow with the full suite and vet.
