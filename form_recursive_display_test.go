@@ -734,4 +734,16 @@ func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.
 		firstClip.Contours[0].Points[0] != (geometry.Point{X: 10, Y: 20}) {
 		t.Fatalf("first sibling did not retain the page path clip: %#v", firstClip)
 	}
+
+	combined, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+	if err != nil { t.Fatal(err) }
+	if combined.Len() != 2 {
+		t.Fatalf("combined Form command count = %d, want 2", combined.Len())
+	}
+	if got := len(combined.Commands[0].Path.ActiveClips); got != 2 {
+		t.Fatalf("combined first sibling clip count = %d, want page path clip + Form BBox without duplication", got)
+	}
+	if got := len(combined.Commands[1].Path.ActiveClips); got != 1 {
+		t.Fatalf("combined second sibling clip count = %d, want only Form BBox after Q", got)
+	}
 }
