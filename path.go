@@ -96,6 +96,26 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 // tracePathOperationsWithStateAndLedger charges independently owned path,
 // clip, and dash buffers to the traversal-wide ledger before allocating them.
 // On success, only returned PathPaint-owned buffers remain charged to caller.
+type pathTraceSavedState struct {
+	ctm geometry.Matrix
+	clips []PathClipRegion
+	clipDescriptors int
+	stroke StrokeStyle
+}
+
+// popPathTraceSavedState transfers the top snapshot to the active state and
+// clears its backing-array slot so truncated stack capacity cannot pin stale
+// clip descriptors or Dash Pattern buffers after Q restores the state.
+func popPathTraceSavedState(stack []pathTraceSavedState) ([]pathTraceSavedState, pathTraceSavedState) {
+	if len(stack) == 0 {
+		return stack, pathTraceSavedState{}
+	}
+	index := len(stack) - 1
+	saved := stack[index]
+	stack[index] = pathTraceSavedState{}
+	return stack[:index], saved
+}
+
 func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDepth int, initialCTM geometry.Matrix, initialClips []PathClipRegion, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
 	ledgerCharged, paintCharged := 0, 0
 	ledgerDescriptorCharged, paintDescriptorCharged := 0, 0
@@ -163,13 +183,7 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 	if maxDepth == 0 { maxDepth = 256 }
 	if maxDepth < 0 { return nil, wrapError(ErrInvalidInput, "path", "TracePagePaths", fmt.Errorf("graphics-state depth cannot be negative")) }
 	ctm := initialCTM
-	type savedState struct {
-		ctm geometry.Matrix
-		clips []PathClipRegion
-		clipDescriptors int
-		stroke StrokeStyle
-	}
-	stack := make([]savedState, 0)
+	stack := make([]pathTraceSavedState, 0)
 	initialClipSegments, initialFits := pathClipRegionSegmentCount(initialClips)
 	if !initialFits {
 		return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("initial clip geometry exceeds budget %d", pathClipTrackerGeometryBudget))
@@ -231,7 +245,7 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			if !reserveDescriptors(activeClipDescriptors) {
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive saved clip descriptors exceed shared budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
 			}
-			stack=append(stack,savedState{ctm:ctm, clips:clonePathClipRegionDescriptors(activeClips), clipDescriptors:activeClipDescriptors, stroke:cloneStrokeStyle(strokeStyle)})
+			stack=append(stack,pathTraceSavedState{ctm:ctm, clips:clonePathClipRegionDescriptors(activeClips), clipDescriptors:activeClipDescriptors, stroke:cloneStrokeStyle(strokeStyle)})
 		case "Q":
 			if len(nums) != 0 {
 				return nil, pathError(op, "Q must not have operands")
@@ -239,7 +253,8 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			if len(stack) == 0 {
 				return nil, pathError(op, "graphics-state stack underflow")
 			}
-			saved := stack[len(stack)-1]
+			var saved pathTraceSavedState
+			stack, saved = popPathTraceSavedState(stack)
 			currentClipSegments, currentFits := pathClipRegionSegmentCount(activeClips)
 			savedClipSegments, savedFits := pathClipRegionSegmentCount(saved.clips)
 			if !currentFits || !savedFits || savedClipSegments > currentClipSegments {
@@ -268,7 +283,6 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			retainedDashEntries -= len(strokeStyle.Dash)
 			releaseDashEntries(len(strokeStyle.Dash))
 			strokeStyle = saved.stroke
-			stack = stack[:len(stack)-1]
 		case "w":
 			if err:=requireNumbers(op,nums,1);err!=nil{return nil,err}
 			if nums[0]<0{return nil,pathError(op,"line width cannot be negative")}

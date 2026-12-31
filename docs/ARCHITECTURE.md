@@ -3390,3 +3390,12 @@ Closing a path clip-state tracker drops references to its parsed operation strea
 and traced paint geometry after releasing active and saved state. Caller-owned
 snapshots remain valid and charged until their explicit ReleaseSnapshot call;
 the tracker retains only the minimal release records needed for that ownership.
+
+
+### Path graphics-state stack reference cleanup
+
+When the path interpreter processes Q, it transfers the saved graphics-state snapshot
+back into the active state and clears the corresponding stack backing-array slot
+before shortening the stack. This prevents stale saved Dash Pattern and clip
+descriptor references from remaining live after their budget charges are released;
+the transferred active state retains the original buffers unchanged.

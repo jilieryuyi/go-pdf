@@ -46395,3 +46395,11 @@ and accepted values on LZW streams.
 - Clear the tracker's operation and paint references during Close. Preserve snapshot release records only while caller-owned snapshots remain outstanding; drop the empty map immediately.
 - Add a regression proving source slices are detached on Close, outstanding snapshot geometry remains valid and charged, and the final ReleaseSnapshot returns the shared ledger to zero.
 - Validation: implementation and regression committed to `main`; focused and full test results are pending the next root `debug*.log` delivery. No local Go test execution is claimed.
+
+
+### 931. Clear restored path graphics-state snapshots from stack backing storage
+
+- The path interpreter transferred the top q snapshot back into the active graphics state on Q, then shortened the stack slice without clearing its backing-array slot. That stale slot continued retaining the saved Dash Pattern and clip-descriptor slice even after later operators replaced the active state, while the traversal ledger had already released the corresponding charge.
+- Add a typed pop helper that transfers the snapshot and zeroes its backing slot before truncating the stack. This releases stale references to dash buffers and clip descriptors without mutating the restored active state.
+- Add a regression that inspects the backing array after pop and verifies both that the slot is cleared and that the transferred snapshot remains intact.
+- Validation: implementation and focused regression committed to main; fresh focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
