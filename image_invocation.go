@@ -85,8 +85,12 @@ func tracePageImageXObjectInvocationsContext(ctx context.Context, operations []C
 			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentName || len(operation.Operands[0].Bytes) == 0 {
 				return nil, graphicsError(operation, "Do requires one non-empty XObject resource name")
 			}
+			resourceName, err := cloneFormInvocationResourceNameContext(ctx, operation.Operands[0].Bytes)
+			if err != nil {
+				return nil, err
+			}
 			invocations = append(invocations, ImageXObjectInvocation{
-				ResourceName: string(operation.Operands[0].Bytes),
+				ResourceName: resourceName,
 				Offset: operation.Offset,
 				CTM: ctm,
 			})
