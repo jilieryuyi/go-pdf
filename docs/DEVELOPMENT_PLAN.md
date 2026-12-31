@@ -45627,4 +45627,4 @@ and accepted values on LZW streams.
 
 - The first test log after item 844 exposed a Go compile error in the comment retry fixture: the trailing bytes used a multi-character rune literal instead of two byte values.
 - Correct the fixture to append the two ASCII bytes separately; no production implementation change is needed for this compile failure.
-- Status: fixture correction committed in ae7a3b512e1117d9a6563ab4a2e8676f53c001a6; focused ordinary and Race validation pending.
+- Status: fixture correction committed in a6ff43da6ce92e0bc17223bd5a9e18b20f2933e9; focused ordinary and Race validation pending.
