@@ -1,3 +1,11 @@
+### 867. Preserve surviving cache-resolution waiters when another waiter cancels before a rejected lease release panic
+
+- Join three independent waiters to one in-flight object resolution whose parent cache reservation returns a release callback together with an error.
+- Cancel one waiter before the producer publishes; require that waiter to return `context.Canceled` and relinquish only its own in-flight reference.
+- Make the rejected lease release callback panic, then verify the two surviving waiters both receive the successfully parsed object while the producer observes the panic.
+- Assert the callback runs exactly once and both cache accounting and the in-flight map are empty.
+- Status: regression added; focused ordinary and Race validation pending.
+
 ### 847. Cover cancellation during the PDF name decoding pass
 
 - Exercise cancellation after a long PDF Name has completed its source scan and while `decodeNameContext` is traversing the raw bytes.
@@ -45804,9 +45812,9 @@ and accepted values on LZW streams.
 
 
 
-### 866. Audit release panic after rejected partial cache reservation
+### 866. Preserve multiple in-flight waiters when rejected cache lease release panics
 
-- Exercise a cache reservation callback that returns both a release function and an admission error, where releasing the partially acquired lease itself panics.
-- Verify the producer observes the release panic only after publishing the successful uncached parse result, multiple independently admitted in-flight waiters all receive that successful result, and the lease is released exactly once.
-- Confirm cache and in-flight state remain empty after the panic.
-- Added `TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults`; focused ordinary and Race validation pending.
+- Exercise two independent waiters joined to one object-resolution call while the parent cache reservation returns both a release callback and an error.
+- Make the release callback panic after the resolver publishes the successful parse result.
+- Verify both waiters receive the shared object, the producer observes the release panic, the returned lease is released exactly once, and cache/in-flight accounting is empty.
+- Status: verified by the user-provided root `debug.log` at log commit `08c424b401e5636375ed61fa15af1f341d41533c`: focused test passed (0.424s), its Race run passed (4.083s), `go test ./... -timeout=300s` passed all seven packages, `go vet ./...` exited 0, and the focused gofmt check exited 0.

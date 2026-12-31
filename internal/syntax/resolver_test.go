@@ -4806,7 +4806,10 @@ func TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults(t
 		t.Fatal("producer did not enter cache reservation callback")
 	}
 
+	canceledWaiterContext, cancelWaiter := context.WithCancel(context.Background())
+	defer cancelWaiter()
 	waiterContexts := []*resolverWaiterContext{
+		{Context: canceledWaiterContext, secondErr: make(chan struct{})},
 		{Context: context.Background(), secondErr: make(chan struct{})},
 		{Context: context.Background(), secondErr: make(chan struct{})},
 	}
@@ -4826,6 +4829,18 @@ func TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults(t
 		}
 	}
 
+	// Cancel one joined waiter while keeping two independent consumers on
+	// the shared call. Its lease must be removed without disturbing survivors.
+	cancelWaiter()
+	select {
+	case got := <-waiterResults[0]:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("canceled waiter error = %v, want context.Canceled", got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled waiter did not leave the in-flight resolution")
+	}
+
 	close(allowReservation)
 	select {
 	case got := <-producerDone:
@@ -4838,17 +4853,17 @@ func TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults(t
 	case <-time.After(time.Second):
 		t.Fatal("producer did not propagate the partial lease release panic")
 	}
-	for i, waiterDone := range waiterResults {
+	for i := 1; i < len(waiterResults); i++ {
 		select {
-		case got := <-waiterDone:
+		case got := <-waiterResults[i]:
 			if got.err != nil {
-				t.Fatalf("in-flight waiter %d error = %v, want successful resolution", i, got.err)
+				t.Fatalf("surviving in-flight waiter %d error = %v, want successful resolution", i, got.err)
 			}
 			if got.object.ObjectNumber != 1 || got.object.Value != (Null{}) {
-				t.Fatalf("in-flight waiter %d object = (%d, %#v), want object 1 null", i, got.object.ObjectNumber, got.object.Value)
+				t.Fatalf("surviving in-flight waiter %d object = (%d, %#v), want object 1 null", i, got.object.ObjectNumber, got.object.Value)
 			}
 		case <-time.After(time.Second):
-			t.Fatalf("in-flight waiter %d did not receive the published successful result", i)
+			t.Fatalf("surviving in-flight waiter %d did not receive the published successful result", i)
 		}
 	}
 
