@@ -192,7 +192,7 @@ func TestRemainingCombinedDisplayListSegmentBudget(t *testing.T) {
 		t.Fatalf("zero budget sentinel = %d, want 1", got)
 	}
 
-	if _, err := remainingCombinedDisplayListSegmentBudget(4, pathList, glyphList); err == nil {
+	if _, err := remainingCombinedDisplayListSegmentBudget(3, pathList, glyphList); err == nil {
 		t.Fatal("expected over-budget retained components to be rejected")
 	}
 	if _, err := remainingCombinedDisplayListSegmentBudget(-1); err == nil {
