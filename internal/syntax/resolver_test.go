@@ -10668,7 +10668,6 @@ func TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters(t
 	}
 }
 
-
 func TestObjectResolverConcurrentCloseDuringCacheReservationPanic(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	reservationEntered := make(chan struct{})
@@ -10767,6 +10766,128 @@ func TestObjectResolverConcurrentCloseDuringCacheReservationPanic(t *testing.T) 
 	}
 	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); !errors.Is(err, ErrObjectResolverClosed) {
 		t.Fatalf("Resolve after concurrent Close and reservation panic error = %v, want ErrObjectResolverClosed", err)
+	}
+}
+
+
+func TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reservationEntered := make(chan struct{})
+	allowReservation := make(chan struct{})
+	var releaseMu sync.Mutex
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-allowReservation
+			return func() {
+				releaseMu.Lock()
+				releaseCalls++
+				releaseMu.Unlock()
+				panic("late cache lease release panic")
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	producerDone := make(chan any, 1)
+	go func() {
+		defer func() { producerDone <- recover() }()
+		_, _ = resolver.Resolve(Reference{ObjectNumber: 1})
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter cache reservation callback")
+	}
+
+	waiterCtx := &resolverWaiterContext{
+		Context: context.Background(), secondErr: make(chan struct{}),
+	}
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	waiterDone := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 1})
+		waiterDone <- resolveResult{object: object, err: resolveErr}
+	}()
+	select {
+	case <-waiterCtx.secondErr:
+	case <-time.After(time.Second):
+		t.Fatal("waiter did not join the in-flight resolution")
+	}
+
+	const closeCallers = 3
+	startClose := make(chan struct{})
+	closeDone := make(chan error, closeCallers)
+	for i := 0; i < closeCallers; i++ {
+		go func() {
+			<-startClose
+			closeDone <- resolver.Close()
+		}()
+	}
+	close(startClose)
+	for i := 0; i < closeCallers; i++ {
+		select {
+		case closeErr := <-closeDone:
+			if closeErr != nil {
+				t.Fatalf("concurrent Close %d: %v", i+1, closeErr)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("concurrent Close %d waited for the external cache reservation callback", i+1)
+		}
+	}
+
+	close(allowReservation)
+	select {
+	case recovered := <-producerDone:
+		if recovered != "late cache lease release panic" {
+			t.Fatalf("producer panic = %v, want late cache lease release panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not propagate late cache lease release panic")
+	}
+	select {
+	case got := <-waiterDone:
+		if got.err != nil {
+			t.Fatalf("in-flight waiter error = %v, want published successful resolution", got.err)
+		}
+		if got.object.ObjectNumber != 1 || got.object.Value != (Null{}) {
+			t.Fatalf("in-flight waiter object = (%d, %#v), want object 1 null", got.object.ObjectNumber, got.object.Value)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("in-flight waiter remained blocked after late lease release panic")
+	}
+
+	releaseMu.Lock()
+	gotReleaseCalls := releaseCalls
+	releaseMu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("late cache lease release calls = %d, want exactly 1", gotReleaseCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after concurrent Close and late release panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	resolver.mu.Lock()
+	remainingInflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if remainingInflight != 0 {
+		t.Fatalf("in-flight calls after concurrent Close and late release panic = %d, want 0", remainingInflight)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close after late lease release panic: %v", err)
+	}
+	releaseMu.Lock()
+	gotReleaseCalls = releaseCalls
+	releaseMu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("late cache lease release calls after repeated Close = %d, want exactly 1", gotReleaseCalls)
 	}
 }
 
@@ -18136,4 +18257,3 @@ func TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationL
 		t.Fatalf("resources after retry release = (call %p, budget %d, waiters %d), want (nil, 0, 0)", remainingCall, used, waiters)
 	}
 }
-
