@@ -1,3 +1,11 @@
+
+### 872. Close the resolver while an evicted cache lease release is blocked
+
+- Resolve a replacement object so its publication completes and the evicted lease release callback blocks before panicking.
+- Call Close concurrently with that detached callback; require Close to release the replacement lease, clear cache accounting, and remain idempotent.
+- Verify an already joined in-flight waiter still receives the published result and the producer later observes the original eviction callback panic.
+- Status: regression added; focused ordinary and Race validation pending.
+
 ### 871. Keep in-flight cache waiters independent of eviction lease release panics
 
 - Hold the second object's source read while a waiter joins its in-flight resolution.

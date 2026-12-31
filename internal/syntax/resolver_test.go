@@ -5242,6 +5242,128 @@ func TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter(t *testin
 	}
 }
 
+
+func TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement(t *testing.T) {
+	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
+	reader := &blockingReaderAt{
+		started: make(chan struct{}, 1),
+		release: make(chan struct{}),
+		data:    data,
+	}
+	releaseEntered := make(chan struct{})
+	allowReleasePanic := make(chan struct{})
+	var mu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := [2]int{}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: uint64(strings.Index(string(data), "1 0 obj"))},
+		2: {Kind: XRefInUse, Offset: uint64(strings.Index(string(data), "2 0 obj"))},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveCachedBytes: func(int64) (func(), error) {
+			mu.Lock()
+			reserveCalls++
+			lease := reserveCalls
+			mu.Unlock()
+			return func() {
+				mu.Lock()
+				releaseCalls[lease-1]++
+				mu.Unlock()
+				if lease == 1 {
+					close(releaseEntered)
+					<-allowReleasePanic
+					panic("evicted cache lease release panic")
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("Resolve first object: %v", err)
+	}
+
+	resolver.source = reader
+	leaderDone := make(chan any, 1)
+	go func() {
+		defer func() { leaderDone <- recover() }()
+		if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil {
+			panic(err)
+		}
+	}()
+	select {
+	case <-reader.started:
+	case <-time.After(time.Second):
+		t.Fatal("leader did not enter the second object's source read")
+	}
+
+	waiterCtx := &resolverWaiterContext{
+		Context:   context.Background(),
+		secondErr: make(chan struct{}),
+	}
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	waiterDone := make(chan resolveResult, 1)
+	go func() {
+		object, err := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 2})
+		waiterDone <- resolveResult{object: object, err: err}
+	}()
+	select {
+	case <-waiterCtx.secondErr:
+	case <-time.After(time.Second):
+		t.Fatal("waiter did not reach the in-flight lookup")
+	}
+	resolver.mu.Lock()
+	resolver.mu.Unlock()
+	close(reader.release)
+
+	select {
+	case <-releaseEntered:
+	case <-time.After(time.Second):
+		t.Fatal("evicted lease release callback was not entered")
+	}
+
+	// Close must detach and release the replacement lease even while the
+	// producer is still executing the old entry's blocked release callback.
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close during eviction release callback: %v", err)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after concurrent Close = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	select {
+	case got := <-waiterDone:
+		if got.err != nil || got.object.ObjectNumber != 2 {
+			t.Fatalf("in-flight waiter result after Close = (object %d, %v), want object 2 without error", got.object.ObjectNumber, got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("in-flight waiter was blocked by Close or the eviction release callback")
+	}
+
+	close(allowReleasePanic)
+	select {
+	case got := <-leaderDone:
+		if got != "evicted cache lease release panic" {
+			t.Fatalf("leader panic = %v, want eviction release panic", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("leader did not propagate the eviction release panic")
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("repeated Close after eviction release panic: %v", err)
+	}
+
+	mu.Lock()
+	gotReserveCalls, gotReleases := reserveCalls, releaseCalls
+	mu.Unlock()
+	if gotReserveCalls != 2 || gotReleases != [2]int{1, 1} {
+		t.Fatalf("lease callbacks after concurrent Close = reserves %d, releases %v; want 2 and [1 1]", gotReserveCalls, gotReleases)
+	}
+}
+
 func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
