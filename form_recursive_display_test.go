@@ -1722,8 +1722,8 @@ func TestBuildPageFormPathDisplayListRechecksCancellationAfterTracing(t *testing
 	if list != nil {
 		t.Fatal("canceled Form path build returned a DisplayList")
 	}
-	if ctx.calls != 2 {
-		t.Fatalf("context Err calls = %d, want preflight and post-trace checks", ctx.calls)
+	if ctx.calls != 3 {
+		t.Fatalf("context Err calls = %d, want preflight, context-aware trace, and post-trace checks", ctx.calls)
 	}
 }
 
