@@ -45370,3 +45370,12 @@ and accepted values on LZW streams.
 - Verify the queued acquisition resumes and succeeds before the external callback returns and panics.
 - Verify the panic is propagated to the releasing caller while the second call remains valid, then release it and assert all calls, budget bytes, waiters, and external reservations are cleaned up.
 - Status: the first validation attempt exposed and fixed an unused local variable (`bfc2864ef1f2024142a385a98b2efd08f8f15f72`). The next user log then exposed an incorrect test expectation: decoded admission reserves the configured per-stream ceiling (64 bytes), not the current five-byte payload. The assertion now reflects that contract in `f9026ef1ef47810f8f7c6c2232a1c37aab425f6d`. Focused, Race, and repository-wide validation are pending.
+
+
+### 816. Retry same-key decoded consumers after a queued producer is canceled
+
+- Fill the aggregate decoded object-stream budget and queue a producer for a second object-stream key.
+- Join that in-progress call with a same-key consumer, then cancel the queued producer.
+- Verify the producer returns cancellation, the follower waits for the old call's final lease release, and then publishes a fresh same-key call that queues for capacity.
+- Release the original capacity-filling call and verify the retry succeeds with the expected payload, the canceled call drops its payload, and all local and external reservations are eventually returned.
+- Status: added regression coverage; focused, Race, and repository-wide validation pending.
