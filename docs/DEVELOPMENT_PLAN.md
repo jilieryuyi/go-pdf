@@ -46203,7 +46203,7 @@ and accepted values on LZW streams.
 - Add overflow-safe remaining-budget accounting based on each retained component DisplayList. Both user-space and display-space combined builders now pass only the remaining geometry allowance to page text, recursive Form paths, and recursive Form text after counting earlier retained path/text/image/Form outputs.
 - Preserve the public standalone API's zero-means-default behavior with a one-segment sentinel for internal zero-remaining calls; immediately re-count retained component output and reject any geometry that exceeds the exact combined allowance.
 - Add regression coverage for exact remaining capacity, over-budget retained components, negative limits, and empty components at zero budget.
-- Limitation: page and Form image builders still enforce their own internal clip-geometry ceilings during image construction; their retained output is included when determining the allowance for later components. A subsequent change should pass the shared geometry allowance into those image builders before their clip snapshots are allocated.
+- Follow-up completed in item 913: recursive Form image clip snapshots and final page clip-state replay now receive the remaining shared geometry allowance before allocating flattened and retained clip copies.
 - Validation: no fresh tester result is available for these edits. The latest `debug.log` only validates the earlier Dash changes; its `gofmt -d` command exits 1.
 - Status: implementation and focused unit test committed to `main`; fresh validation pending.
 
@@ -46215,14 +46215,13 @@ and accepted values on LZW streams.
 - After Form text construction, pass the remaining capacity after every retained component into page clip replay. The replay helper now charges active clips, retained q/Q snapshots, and command snapshots together before cloning or appending geometry.
 - Add exact-limit and one-segment-under regressions for recursive Form BBox image clips in both combined output spaces, plus a replay regression proving active clip geometry and the command snapshot share one peak-live budget.
 - Page image commands do not independently allocate clip snapshots; their page-level clips are attached by the combined replay stage and are now covered by its remaining-budget allowance.
-- Validation: code and regressions prepared against remote main; no local Bash test, Race, Vet, or gofmt execution is available in this editing pass. Runtime validation remains pending and is not claimed.
-- Status: implementation, boundary regressions, architecture note, and this plan entry committed; local validation pending.
+- Validation: the subsequent root `debug.log` records `go test ./... -timeout=300s` and `go vet ./...` both exiting 0 after this implementation; the full suite includes the exact-limit and one-under Form image clip regressions in both output spaces.
 
 ### 914. Correct combined geometry boundary regression and oversized Dash error classification
 
 - The latest root `debug.log` reports two root-package failures after the #913 changes. The combined-list helper regression used a limit of 4 even though its fixture retains exactly 4 segments (2 path edges plus 2 glyph segments); the test was asserting an over-budget failure at the exact-fit boundary. Correct the test limit to 3 so it genuinely exercises one-over behavior.
 - The oversized Dash regression supplies an odd-length array larger than the shared Dash-entry ceiling. The parser previously checked even-length syntax before enforcing the resource ceiling, causing an attacker-controlled oversized array to be reported as malformed input instead of `ErrResourceLimit`. Move the O(1) size guard ahead of parity validation and per-entry traversal, while retaining phase/type checks and the existing pre-allocation ledger reservation.
-- The supplied log reports `go vet ./...` exit 0, but `go test ./... -timeout=300s` exits 1 with the two failures above. No fresh test run is available after these corrections; do not treat either fix as verified until a new root `debug*.log` is reviewed.
+- Validation: the subsequent root `debug.log` records `go test ./... -timeout=300s`, `go vet ./...`, and both focused regressions exiting 0 after the #914 fixes and later #915 change.
 - Log inventory: the latest tester commit contains root `debug.log`; repository code search did not find `debug-1.log`, `debug-2.log`, or `debug-3.log`. Re-enumerate all matching root log shards on the next tester delivery.
 - Status: fixes committed to `main`; focused and full validation pending.
 
@@ -46232,5 +46231,5 @@ and accepted values on LZW streams.
 - If flattening or validation failed, the current path's reservation remained charged in the shared Dash ledger even though no DisplayList retained the copy. This could cause later sibling/parent work to fail spuriously with `ErrResourceLimit`.
 - Count the in-progress reservation immediately after successful reservation. On successful no-op conversion, release and subtract it immediately; on any conversion error, the existing deferred rollback now releases it with prior converted output reservations.
 - Add a regression that injects an invalid display transform after reservation and verifies failure leaves the caller's pre-existing ledger charge unchanged.
-- Validation: latest root `debug.log` reports `go test ./... -timeout=300s`, `go vet ./...`, and both focused regressions successful for the preceding #914 fixes. The new #915 regression and implementation have not yet been run by the tester; fresh validation is pending.
-- Status: implementation, failure-atomicity regression, architecture note, and this plan entry committed to `main`; not yet runtime-verified.
+- Validation: the latest root `debug.log` (tester commit `e55cdc3998332ddcc900a9241d3b3a0d89103dc9`) records `go test ./... -timeout=300s`, `go vet ./...`, and both focused regressions exiting 0 after this implementation. The full suite therefore covers the new conversion-error rollback regression.
+- Status: implementation, failure-atomicity regression, architecture note, and this plan entry are committed to `main` and covered by the reported successful test run.
