@@ -3,7 +3,7 @@
 - Exercise cancellation after a long PDF Name has completed its source scan and while `decodeNameContext` is traversing the raw bytes.
 - Verify the canceled request rolls the lexer back to offset zero, then retry and compare both the complete raw token and decoded name bytes.
 - This complements the existing name-scan cancellation test, which previously canceled before the decoding pass began.
-- Status: initial run exposed a test assertion that compared the wrapped error directly; the log confirmed cancellation occurred inside name decoding. Updated the assertion to use errors.Is in 16ad012b9cf0b6d004ca1d26923d40b36cdc5fea. Re-run of the focused test and Race validation pending.
+- Status: initial run exposed a test assertion that compared the wrapped error directly; the log confirmed cancellation occurred inside name decoding. The first assertion edit matched an earlier cancellation test; corrected the intended name-decoding test specifically and restored the unrelated assertion in 67fcb087c511d3e3c893587058c2c4c3a9fab091. Re-run of the focused test and Race validation pending.
 
 ### 795. Reject nil contexts before source read-slot admission
 
