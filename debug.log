@@ -6,42 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   87883615..a35e5892  main       -> origin/main
-Updating 87883615..a35e5892
+   6caa6d6f..89c82c7c  main       -> origin/main
+Updating 6caa6d6f..89c82c7c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- form_tree.go             | 11 ++++++++++-
- form_tree_test.go        |  5 +++++
- 3 files changed, 23 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.311s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.874s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.853s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestParsePageContentsInlineImageEIWhitespaceBoundaries$' -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	9.261s
+ docs/DEVELOPMENT_PLAN.md |  7 +++++++
+ form_tree_test.go        | 18 +++++++++++++++---
+ 2 files changed, 22 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTreePreservesAllAncestorFormClips$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.074s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestReserveFormXObjectTreeClipDescriptors|TestTracePageXObjectTree)' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.082s
+ok  	github.com/jilieryuyi/go-pdf	7.211s
 
 ===== exit 0 =====
