@@ -512,6 +512,9 @@ func (b *sourceReadBudget) grantWaitersLocked() {
 }
 
 func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
+	if ctx == nil {
+		return fmt.Errorf("%s context is nil", b.label)
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -531,6 +534,9 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 }
 
 func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
+	if ctx == nil {
+		return fmt.Errorf("%s context is nil", b.label)
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}

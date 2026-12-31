@@ -1,3 +1,9 @@
+### 794. Reject nil contexts in source-read budget admission
+
+- Guard both nonblocking and queued source-read budget admission against a nil context before dereferencing it.
+- Add focused regressions proving both paths return an error without reserving bytes or mutating waiter-queue state.
+- Status: implementation and regression tests committed to main; local execution is pending the next user-provided root `debug*.log`. The latest supplied log predates this change and cannot verify it.
+
 ### 793. Preserve successful reservations when a batch grant has canceled peers
 
 - Queue three equal-sized waiters behind a fully occupied budget.
