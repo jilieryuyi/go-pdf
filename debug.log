@@ -6,15 +6,37 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d7beb18e..3ca783e7  main       -> origin/main
-Updating d7beb18e..3ca783e7
+   87683dd4..9b0211eb  main       -> origin/main
+Updating 87683dd4..9b0211eb
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  19 ++-
- internal/syntax/resolver_test.go | 274 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 292 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |   9 +++
+ internal/syntax/resolver_test.go | 125 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 134 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	7.794s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	10.890s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamConcurrentFollowerAcquisitionsAndReleasesPreserveProducerLease|TestDecodedObjectStreamFinalLeaseReleaseRacesWithSameKeyAcquire)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.961s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamConcurrentFollowerAcquisitionsAndReleasesPreserveProducerLease|TestDecodedObjectStreamFinalLeaseReleaseRacesWithSameKeyAcquire)$' -race -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.410s
 
 ===== exit 0 =====
