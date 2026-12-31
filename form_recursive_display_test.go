@@ -52,19 +52,42 @@ func formPathBudgetPDFForTest(parentSegments, childSegments int, invocations str
 	)
 }
 
-func TestBuildPageFormPathDisplayListRejectsNestedFormPeakGeometryOverBudget(t *testing.T) {
-	// Each Form trace fits the local 65,536-segment ceiling on its own.
-	// While the child is being painted, however, its source path and returned
-	// PathPaint copy coexist with the retained parent path and inherited clips.
-	data := formPathBudgetPDFForTest(24000, 22000, "/Inner Do")
-	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer doc.Close()
+func TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary(t *testing.T) {
+	// For this fixture the shared-ledger peak is parentSegments +
+	// 2*childSegments + 35: the parent PathPaint and tracker remain live,
+	// SnapshotAt retains the parent BBox, and the child simultaneously owns its
+	// inherited clips, source path, and deep-copied returned PathPaint.
+	for _, tc := range []struct {
+		name           string
+		parentSegments int
+		childSegments  int
+		wantErr        bool
+	}{
+		{name: "exact aggregate limit", parentSegments: 25001, childSegments: 20250},
+		{name: "one segment over aggregate limit", parentSegments: 25002, childSegments: 20250, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := formPathBudgetPDFForTest(tc.parentSegments, tc.childSegments, "/Inner Do")
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer doc.Close()
 
-	if _, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 65536, 8, 16); !IsCode(err, ErrResourceLimit) {
-		t.Fatalf("nested parent/child peak geometry error = %v, want ErrResourceLimit", err)
+			list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 65536, 8, 16)
+			if tc.wantErr {
+				if !IsCode(err, ErrResourceLimit) {
+					t.Fatalf("nested parent/child peak geometry error = %v, want ErrResourceLimit", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("nested Forms at exact aggregate peak limit: %v", err)
+			}
+			if list.Len() != 2 {
+				t.Fatalf("path command count = %d, want parent and child paths", list.Len())
+			}
+		})
 	}
 }
 
