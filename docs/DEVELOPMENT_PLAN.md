@@ -6,15 +6,25 @@
 - Keep page-clip ownership singular in combined DisplayLists: the standalone Form-path builder captures page clips, while combined assembly delegates page-level clip replay to its existing shared clip-state pass to avoid duplicate snapshots.
 - Added an integration regression with two sibling root Form invocations: the first inherits a q-scoped page path clip transformed by the page CTM, while the second sees the restored unclipped page state after Q; the combined builder is also checked for duplicate clip suppression.
 - Existing nested-Form regressions already cover parent path clips, nested BBoxes, and q/Q restoration within Form streams.
-- Validation: remote source/test review only in this turn. No local Go test, Race, Vet, or gofmt command was run; the regression remains unexecuted pending the user's next root debug log.
-- Status: implementation and regression committed; local validation pending.
+- The first user-supplied debug.log exposed a malformed test fixture: fmt formatting reduced the required PDF %%EOF marker to %EOF. The fixture now writes the marker literally; the regression is retained and expanded below.
+- Validation: the user-supplied debug.log confirms the earlier test failed before OpenPDF completed. The corrected fixture has been committed but is not yet executed; no new Go test, Race, Vet, or gofmt result is claimed.
+- Status: implementation and corrected regression committed; local validation pending.
 ### 879. Verify page clip state across Contents-array stream boundaries
 
-- Build a page whose /Contents is an array: establish a path clip and graphics-state save in one stream, then invoke Forms and restore state in a later stream.
-- Verify concatenated operator offsets remain aligned between TracePageImageXObjectInvocations, ParsePageContents, and the page clip tracker.
-- Cover a clip that must survive the stream boundary, a q/Q restoration that must affect only the appropriate sibling invocation, and a later clip that must not leak backward.
-- Keep the combined DisplayList's shared page-clip replay as the single owner of page clips; enforce aggregate clip/geometry budgets.
-- Status: queued after #878; implementation and validation pending.
+- Source review confirmed that DecodePageContents decodes each Contents member and inserts a newline before parsing; both root Form invocation tracing and the page clip tracker consume ParsePageContents, so they share the same concatenated operator offsets.
+- Added an integration regression with /Contents [4 0 R 6 0 R]: q and the caller CTM begin in the first stream, the first clip and Form invocation occur in the second, a later clip affects only the second Form invocation, and Q restores the third sibling invocation to the Form /BBox only.
+- The regression checks the three clip counts and the inherited clip coordinates after the cross-stream CTM. No production change was justified because the existing concatenation and common parser path already preserve offset continuity.
+- The corrected test PDF fixture writes the %%EOF marker literally rather than passing percent signs through fmt formatting.
+- Validation: the user's latest debug.log predates this test and records the prior fixture failure. The new corrected tests have not yet been executed; no Go test, Race, Vet, or gofmt pass is claimed.
+- Status: implementation review and integration regression committed; local validation pending.
+
+### 880. Audit shared page/Form clip geometry accounting across recursive snapshots
+
+- Trace how page-level inherited clips, Form /BBox clips, and Form-local path clips are charged while snapshots are retained and released during recursive traversal.
+- Verify that combined DisplayList assembly counts each shared clip exactly once, standalone Form path assembly counts all retained copies, and nested sibling invocations cannot exceed the aggregate geometry budget through snapshot cloning or reference sharing.
+- Add exact-limit, one-over-limit, nested, and sibling-release regressions only where current tests leave a concrete accounting gap.
+- Preserve subtraction-based overflow-safe accounting and avoid unrelated formatting churn.
+- Status: queued; implementation and validation pending.
 
 ### 877. Audit decoded object-stream lease lifecycle after same-key replacement races
 
