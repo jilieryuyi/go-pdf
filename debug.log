@@ -6,21 +6,35 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   196a9b8a..2accf8e1  main       -> origin/main
-Updating 196a9b8a..2accf8e1
+   962cb209..0980f56f  main       -> origin/main
+Updating 962cb209..0980f56f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 ++
- internal/syntax/resolver_test.go | 230 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 239 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         | 11 +++++-
+ internal/syntax/resolver_test.go | 80 +++++++++++++++++++++++++++++++++++++---
+ 2 files changed, 84 insertions(+), 7 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.527s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.461s [no tests to run]
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.379s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.412s [no tests to run]
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledQueuedProducerSharesConcurrentSameKeyRetries$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.348s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledQueuedProducerSharesConcurrentSameKeyRetries$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.376s
 
 ===== exit 0 =====
