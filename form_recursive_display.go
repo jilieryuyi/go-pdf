@@ -11,6 +11,10 @@ import (
 )
 
 func (f *FormXObject) tracePathsWithClips(callerCTM geometry.Matrix, inherited []PathClipRegion, maxGraphicsStateDepth int) ([]PathPaint, error) {
+	return f.tracePathsWithClipsAndLedger(callerCTM, inherited, maxGraphicsStateDepth, nil)
+}
+
+func (f *FormXObject) tracePathsWithClipsAndLedger(callerCTM geometry.Matrix, inherited []PathClipRegion, maxGraphicsStateDepth int, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
 	if f == nil {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil Form XObject"))
 	}
@@ -39,7 +43,7 @@ func (f *FormXObject) tracePathsWithClips(callerCTM geometry.Matrix, inherited [
 	if !fits || initialSegments > pathClipTrackerGeometryBudget {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("initial clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget))
 	}
-	return tracePathOperationsWithState(f.Operations, maxGraphicsStateDepth, initialCTM, clips)
+	return tracePathOperationsWithStateAndLedger(f.Operations, maxGraphicsStateDepth, initialCTM, clips, ledger)
 }
 
 // formBBoxPathClip returns the invocation-time Form /BBox as a page-user-space
@@ -472,8 +476,9 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 	if inheritPageClips {
 		pageOperations, err := d.ParsePageContents(pageIndex, opts)
 		if err != nil { return nil, err }
-		pagePaths, err := tracePathOperations(pageOperations, opts.MaxGraphicsStateDepth)
+		pagePaths, err := tracePathOperationsWithStateAndLedger(pageOperations, opts.MaxGraphicsStateDepth, geometry.Identity(), nil, clipLedger)
 		if err != nil { return nil, err }
+		defer func() { clipLedger.release(pathPaintGeometrySegmentCount(pagePaths)) }()
 		pageClipTracker, err = newPathClipStateTrackerWithLedger(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil, clipLedger)
 		if err != nil { return nil, err }
 		defer pageClipTracker.Close()
@@ -516,8 +521,9 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 		usedDecoded, err = consumeFormDecodedByteBudget(usedDecoded, int64(form.DecodedBytes), maxDecoded, "BuildPageFormPathDisplayList")
 		if err != nil { return err }
 
-		paths, err := form.tracePathsWithClips(caller, inherited, opts.MaxGraphicsStateDepth)
+		paths, err := form.tracePathsWithClipsAndLedger(caller, inherited, opts.MaxGraphicsStateDepth, clipLedger)
 		if err != nil { return err }
+		defer func() { clipLedger.release(pathPaintGeometrySegmentCount(paths)) }()
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
 		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
