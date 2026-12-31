@@ -18942,6 +18942,152 @@ func TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease(t *testing
 	}
 }
 
+func TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 128,
+		MaxConcurrentObjectStreamHeaderBytes:  64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := Reference{ObjectNumber: 42}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	oldDecoded, oldCall, releaseOld, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("acquire old decoded lease: %v", err)
+	}
+	oldHeader, err := resolver.acquireObjectStreamHeader(context.Background(), oldCall, stream, oldDecoded, resolver.objectStreamOptions())
+	if err != nil {
+		releaseOld()
+		t.Fatalf("build old cached header: %v", err)
+	}
+	if oldHeader == nil {
+		releaseOld()
+		t.Fatal("old header builder returned nil")
+	}
+
+	// Pause final-lease cleanup after it removes the old call from the key map
+	// but before it clears that call's cached header and returns its budgets.
+	oldCall.headerMu.Lock()
+	releaseDone := make(chan struct{})
+	go func() {
+		releaseOld()
+		close(releaseDone)
+	}()
+	oldHeaderLocked := true
+	defer func() {
+		if oldHeaderLocked {
+			oldCall.headerMu.Unlock()
+		}
+		<-releaseDone
+	}()
+
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		oldRefs := oldCall.refs
+		oldPayload := oldCall.data
+		currentCall := resolver.decodedObjectStreams[key]
+		resolver.mu.Unlock()
+		if oldRefs == 0 && oldPayload == nil && currentCall == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("old call did not detach before header cleanup: refs %d, payload retained %v, mapped call %p", oldRefs, oldPayload != nil, currentCall)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	newDecoded, newCall, releaseNew, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("acquire replacement for same key during old header cleanup: %v", err)
+	}
+	defer releaseNew()
+	if newCall == oldCall || !bytes.Equal(newDecoded, stream.Data) {
+		t.Fatalf("replacement call/payload = (%p, %q), want a distinct call and %q", newCall, newDecoded, stream.Data)
+	}
+	newHeader, err := resolver.acquireObjectStreamHeader(context.Background(), newCall, stream, newDecoded, resolver.objectStreamOptions())
+	if err != nil {
+		t.Fatalf("build replacement header while old cleanup is paused: %v", err)
+	}
+	if newHeader == nil || newHeader == oldHeader || len(newHeader.numbers) != 1 || newHeader.numbers[0] != 5 {
+		t.Fatalf("replacement header = %#v, want a distinct one-entry header for object 5", newHeader)
+	}
+
+	resolver.mu.Lock()
+	mappedCall := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed := resolver.objectStreamHeaderBudget.used
+	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if mappedCall != newCall || headerUsed != 64 || headerWaiters != 0 || decodedUsed != 128 || decodedWaiters != 0 {
+		t.Fatalf("state before old cleanup resumes = (map %p, header %d/%d, decoded %d/%d), want (%p, 64/0, 128/0)",
+			mappedCall, headerUsed, headerWaiters, decodedUsed, decodedWaiters, newCall)
+	}
+
+	oldCall.headerMu.Unlock()
+	oldHeaderLocked = false
+	select {
+	case <-releaseDone:
+	case <-time.After(time.Second):
+		t.Fatal("old final-lease cleanup did not finish after header lock release")
+	}
+
+	oldCall.headerMu.Lock()
+	oldCached := oldCall.header
+	oldReservation := oldCall.headerReservation
+	oldCall.headerMu.Unlock()
+	newCall.headerMu.Lock()
+	newCached := newCall.header
+	newReservation := newCall.headerReservation
+	newCall.headerMu.Unlock()
+	resolver.mu.Lock()
+	mappedCall = resolver.decodedObjectStreams[key]
+	newRefs := newCall.refs
+	newPayload := newCall.data
+	resolver.mu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed = resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed = resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if oldCached != nil || oldReservation != 0 || newCached != newHeader || newReservation != 32 || mappedCall != newCall || newRefs != 1 || !bytes.Equal(newPayload, newDecoded) || headerUsed != 32 || decodedUsed != 64 {
+		t.Fatalf("state after old cleanup = (old %p/%d, new %p/%d, map %p, refs %d, payload %v, budgets %d/%d), want old cleared and replacement intact",
+			oldCached, oldReservation, newCached, newReservation, mappedCall, newRefs, bytes.Equal(newPayload, newDecoded), headerUsed, decodedUsed)
+	}
+
+	releaseNew()
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed = resolver.objectStreamHeaderBudget.used
+	headerWaiters = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed = resolver.decodedObjectStreamBudget.used
+	decodedWaiters = len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	newCall.headerMu.Lock()
+	newCached = newCall.header
+	newReservation = newCall.headerReservation
+	newCall.headerMu.Unlock()
+	if remainingCalls != 0 || headerUsed != 0 || headerWaiters != 0 || decodedUsed != 0 || decodedWaiters != 0 || newCached != nil || newReservation != 0 {
+		t.Fatalf("resources after replacement release = (calls %d, header %d/%d, decoded %d/%d, cache %p/%d), want all zero",
+			remainingCalls, headerUsed, headerWaiters, decodedUsed, decodedWaiters, newCached, newReservation)
+	}
+}
+
 func TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
