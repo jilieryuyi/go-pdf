@@ -447,6 +447,36 @@ func TestTracePathOperationsChargesDashSnapshotsToSharedLedger(t *testing.T) {
 		}
 	})
 
+	t.Run("malformed later operator rolls back geometry descriptors and dash", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		const parentSegments, parentDescriptors, parentDashEntries = 3, 2, 5
+		if !ledger.reserveResources(parentSegments, parentDescriptors) {
+			t.Fatal("failed to reserve parent geometry and descriptors")
+		}
+		if !ledger.reserveDashEntries(parentDashEntries) {
+			t.Fatal("failed to reserve parent dash entries")
+		}
+		malformed := []ContentOperation{
+			pathDashOp(2, 3),
+			pathOp("re", pathNum(0), pathNum(0), pathNum(10), pathNum(10)),
+			pathOp("W"),
+			pathOp("n"),
+			pathOp("m", pathNum(1), pathNum(1)),
+			pathOp("l", pathNum(2), pathNum(2)),
+			pathOp("S"),
+			pathOp("l", pathNum(3), pathNum(3)),
+		}
+		if _, err := tracePathOperationsWithStateAndLedger(malformed, 8, geometry.Identity(), nil, ledger); err == nil {
+			t.Fatal("expected malformed trailing operator error")
+		}
+		if ledger.used != parentSegments || ledger.usedDescriptors != parentDescriptors || ledger.usedDashEntries != parentDashEntries {
+			t.Fatalf("failed child changed parent resource charges: geometry=%d descriptors=%d dash=%d, want %d/%d/%d",
+				ledger.used, ledger.usedDescriptors, ledger.usedDashEntries, parentSegments, parentDescriptors, parentDashEntries)
+		}
+		ledger.releaseResources(parentSegments, parentDescriptors)
+		ledger.releaseDashEntries(parentDashEntries)
+	})
+
 	t.Run("one over rolls back child but preserves parent", func(t *testing.T) {
 		ledger := &pathClipGeometryLedger{}
 		parentEntries := pathClipTrackerDashEntryBudget - 3
