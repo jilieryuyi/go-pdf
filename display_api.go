@@ -142,6 +142,7 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 		if !path.Fill && !path.Stroke && path.Clip { continue }
 		flattened,err:=path.FlattenContext(ctx,tolerance,segmentLimit)
 		if err!=nil {
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
 			kind := ErrInvalidInput
 			if IsCode(err, ErrResourceLimit) { kind = ErrResourceLimit }
 			return nil,wrapError(kind,"display","BuildPageDisplayList",fmt.Errorf("path %d: %w",i,err))
@@ -192,6 +193,7 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 			}
 			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).FlattenContext(ctx,tolerance,clipLimit)
 			if clipErr!=nil {
+				if errors.Is(clipErr, context.Canceled) || errors.Is(clipErr, context.DeadlineExceeded) { return nil, clipErr }
 				kind := ErrInvalidInput
 				if IsCode(clipErr, ErrResourceLimit) { kind = ErrResourceLimit }
 				return nil,wrapError(kind,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d: %w",i,clipIndex,clipErr))

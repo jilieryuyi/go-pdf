@@ -47,6 +47,8 @@ func TestPathPaintFlattenContextCancelsDuringSegmentTraversal(t *testing.T) {
 	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 12}
 	if _, err := (PathPaint{Segments: segments}).FlattenContext(ctx, 0.1, 1024); !errors.Is(err, context.Canceled) {
 		t.Fatalf("FlattenContext error = %v, want context.Canceled", err)
+	} else if IsCode(err, ErrInvalidInput) {
+		t.Fatalf("cancellation was misclassified as invalid input: %v", err)
 	}
 	if ctx.calls != 12 { t.Fatalf("context Err calls = %d, want 12", ctx.calls) }
 }

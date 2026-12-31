@@ -2098,6 +2098,7 @@ func TestDisplayListFromPathsWithinGeometryBudgetContextCancelsDuringFlatten(t *
 	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 18}
 	list, used, err := displayListFromPathsWithinGeometryBudgetContext(ctx, []PathPaint{{Segments: segments, Fill: true}}, 0.1, 1024, 1024, nil)
 	if !errors.Is(err, context.Canceled) { t.Fatalf("conversion error = %v, want context.Canceled", err) }
+	if IsCode(err, ErrInvalidInput) { t.Fatalf("cancellation was misclassified as invalid input: %v", err) }
 	if list != nil || used != 0 { t.Fatalf("canceled conversion returned list=%v used=%d", list, used) }
 	if ctx.calls != 18 { t.Fatalf("context Err calls = %d, want 18", ctx.calls) }
 }

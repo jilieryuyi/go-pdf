@@ -46903,3 +46903,11 @@ the cancellation is returned and the document task count is restored.
 - Add context-aware cubic and semantic-path flattening APIs while retaining the existing context-free methods as background-context wrappers. Thread the request context through the DisplayList path converter, including active clip flattening, and use the context-aware converter in recursive Form geometry-budget emission. Check cancellation between source segments, subdivision work items, output contours, clip regions, and command conversion loops.
 - Add deterministic cancellation tests at both the cubic subdivision and semantic-path traversal layers, plus a recursive Form geometry-budget converter regression asserting that cancellation returns no partial list.
 - Validation: implementation and regressions are committed to `main`; run `go test ./geometry -run '^TestFlattenCubicContextCancelsDuringSubdivision$' -count=1`, `go test . -run 'TestPathPaintFlattenContextCancelsDuringSegmentTraversal|TestDisplayListFromPathsWithinGeometryBudgetContextCancelsDuringFlatten' -count=1`, then recursive Form path tests, the full suite, and `go vet ./...`. The supplied `debug.log` validates `f4da6892` only and does not validate this change or current HEAD.
+
+
+### 979. Preserve cancellation error classification through path flattening
+
+- Context-aware cubic subdivision returned `context.Canceled` or `context.DeadlineExceeded`, but `PathPaint.FlattenContext` wrapped those errors as `ErrInvalidInput`. The DisplayList path and active-clip converters repeated that classification, making cancellation look like malformed caller input even though `errors.Is` still matched the context error.
+- Preserve context cancellation and deadline errors unchanged while retaining existing invalid-input and resource-limit classification for genuine flattening failures. Apply the same rule to visible paths and active clipping paths.
+- Strengthen deterministic path-flatten and recursive geometry-budget cancellation regressions to assert cancellation is not classified as `ErrInvalidInput`.
+- Validation: run the focused path flatten and recursive Form geometry-budget cancellation tests, then the relevant path/Form tests, full suite, and vet. The supplied `debug.log` validates `fa045f53` and does not validate this follow-up.
