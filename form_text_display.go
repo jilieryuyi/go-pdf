@@ -34,9 +34,8 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 	}
 	if maxDepth == 0 { maxDepth = 32 }
 	if maxObjects == 0 { maxObjects = 10000 }
-	// Reject pre-canceled requests before tracing page content. The page
-	// invocation tracer is not context-aware, so check again immediately
-	// afterward to preserve cancellation precedence over trace errors.
+	// Reject pre-canceled requests before tracing page content, then check
+	// again afterward to preserve cancellation precedence over trace errors.
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

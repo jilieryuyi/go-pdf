@@ -662,8 +662,8 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 	}
 	maxDepth, maxObjects, err := normalizeFormTraversalLimits(maxDepth, maxObjects)
 	if err != nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", err) }
-	// Page invocation tracing is not context-aware. Reject pre-canceled
-	// requests before parsing and recheck immediately after the trace.
+	// Reject pre-canceled requests before parsing and recheck immediately
+	// after the context-aware page invocation trace.
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -679,9 +679,8 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 	clipLedger := &pathClipGeometryLedger{usedDashEntries: initialDashEntries}
 	var pageClipTracker *pathClipStateTracker
 	if inheritPageClips {
-		// Page parsing and clip-state preparation are not context-aware. Check
-		// on both sides of each stage so cancellation does not wait for the
-		// complete page clip replay before the recursive Form traversal starts.
+		// Check cancellation on both sides of page parsing and clip-state
+		// preparation so interruption is not delayed by clip replay.
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
