@@ -6,53 +6,56 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ff772681..c1b5753a  main       -> origin/main
-Updating ff772681..c1b5753a
+   0e2c5701..870a88d5  main       -> origin/main
+Updating 0e2c5701..870a88d5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 +++++
- form_tree.go             | 41 ++++++++++++++++++++++++++
- form_tree_test.go        | 77 ++++++++++++++++++++++++++++++++++++++++++++++++
- form_xobject.go          | 68 ++++++++++++++++++++++++++++++++++++++++++
- 4 files changed, 194 insertions(+)
+ content_api.go                  |  8 +++++-
+ content_api_test.go             | 63 +++++++++++++++++++++++++++++++++++++++++
+ docs/DEVELOPMENT_PLAN.md        | 15 ++++++++++
+ form_tree_test.go               | 18 ++++++++++++
+ form_xobject.go                 |  2 +-
+ internal/content/parser.go      |  5 +++-
+ internal/content/parser_test.go |  4 +--
+ internal/syntax/lexer.go        |  6 ++++
+ internal/syntax/lexer_test.go   | 40 ++++++++++++++++++++++++++
+ 9 files changed, 156 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.360s
-ok  	github.com/jilieryuyi/go-pdf/display	0.170s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.308s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.064s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.060s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.159s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens -count=1 -timeout=60s =====
+--- FAIL: TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens (0.00s)
+    lexer_test.go:450: first NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.409s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.385s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+--- FAIL: TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens (0.00s)
+    lexer_test.go:450: first NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.719s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
+--- FAIL: TestParsePageContentsClassifiesObjectBudgetExhaustion (0.00s)
+    content_api_test.go:72: pdf malformed_pdf stage=pages operation=OpenPDF: Pages /Kids[0]: page 0 MediaBox: required /MediaBox is missing
+--- FAIL: TestParsePageContentsClassifiesOperationBudgetExhaustion (0.00s)
+    content_api_test.go:88: pdf malformed_pdf stage=pages operation=OpenPDF: Pages /Kids[0]: page 0 MediaBox: required /MediaBox is missing
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	12.213s
+ok  	github.com/jilieryuyi/go-pdf/display	0.075s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.638s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	4.038s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	4.055s
+--- FAIL: TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens (0.00s)
+    lexer_test.go:450: first NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.611s
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestReserveFormXObjectTreeObjects|TestFormXObjectTreeParseObjectLimitReservesConversionCapacity|TestCountFormXObjectContentObjects)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.078s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestReserveFormXObjectTreeOperationRecords|TestFormXObjectTreeParseOperationLimitReservesConversionCapacity|TestTracePageXObjectTree.*)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.079s
-
-===== exit 0 =====
+===== exit 1 =====
