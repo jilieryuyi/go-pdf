@@ -3285,6 +3285,12 @@ ledger so parent and child glyph commands cannot multiply the Dash Entry cap.
 Failed text conversion or Form BBox snapshot construction rolls back the glyph
 output reservations before returning an error.
 
+Recursive Form path conversion reserves each output Dash copy before flattening
+the path. The in-progress reservation participates in deferred rollback, so a
+conversion error releases the current path's reservation together with earlier
+output copies from the failed list. Successful no-op conversions release their
+temporary reservation immediately.
+
 ### Retained Form path Dash charges across combined components
 
 After the recursive Form path builder returns, its source `PathPaint` snapshots are
