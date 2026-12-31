@@ -263,7 +263,7 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	if !dashLedger.reserveDashEntries(pagePaintDashEntries) {
 		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page path dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
 	}
-	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperation(pagePaths, tolerance, segmentBudget, segmentBudget, geometry.Identity(), dashLedger, "BuildPageCombinedDisplayList")
+	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(pagePaths, tolerance, segmentBudget, segmentBudget, geometry.Identity(), dashLedger, "BuildPageCombinedDisplayList", false)
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, segmentBudget)
 	if err != nil { return nil, err }
@@ -314,7 +314,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, err }
 	pageTransformForPaths, err := page.UserToDisplayMatrixChecked()
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
-	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperation(pagePaths, tolerance, segmentBudget, segmentBudget, pageTransformForPaths, dashLedger, "BuildPageCombinedDisplayListForDisplay")
+	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(pagePaths, tolerance, segmentBudget, segmentBudget, pageTransformForPaths, dashLedger, "BuildPageCombinedDisplayListForDisplay", false)
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, segmentBudget)
 	if err != nil { return nil, err }
