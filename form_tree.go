@@ -137,7 +137,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	if opts.MaxDecodedBytes < 0 {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("decoded-byte budget cannot be negative"))
 	}
-	roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts)
+	roots, err := d.TracePageImageXObjectInvocationsContext(ctx, pageIndex, opts)
 	if err != nil {
 		return nil, err
 	}
