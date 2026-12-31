@@ -14842,7 +14842,6 @@ func TestDecodedObjectStreamConcurrentFollowerReleasesPreserveProducerLease(t *t
 	}
 }
 
-
 func TestDecodedObjectStreamConcurrentFollowerAcquisitionsAndReleasesPreserveProducerLease(t *testing.T) {
 	const followerCount = 32
 	var callbackMu sync.Mutex
@@ -14996,7 +14995,6 @@ func TestDecodedObjectStreamConcurrentFollowerAcquisitionsAndReleasesPreservePro
 	}
 }
 
-
 func TestDecodedObjectStreamFinalLeaseReleaseRacesWithSameKeyAcquire(t *testing.T) {
 	const iterations = 64
 	key := Reference{ObjectNumber: 78}
@@ -15120,7 +15118,6 @@ func TestDecodedObjectStreamFinalLeaseReleaseRacesWithSameKeyAcquire(t *testing.
 		}
 	}
 }
-
 
 func TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease(t *testing.T) {
 	reserveEntered := make(chan struct{})
@@ -15272,7 +15269,6 @@ func TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease(t *testin
 		t.Fatalf("external reservation/release callbacks = %d/%d, want 1/1", finalReserveCalls, finalReleaseCalls)
 	}
 }
-
 
 func TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace(t *testing.T) {
 	const followerCount = 32

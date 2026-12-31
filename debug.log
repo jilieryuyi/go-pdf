@@ -6,12 +6,25 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4db51159..607333b4  main       -> origin/main
-Updating 4db51159..607333b4
+   97878923..4c933666  main       -> origin/main
+Updating 97878923..4c933666
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 +++
- internal/syntax/resolver_test.go | 152 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 161 insertions(+)
+ docs/ARCHITECTURE.md             |  12 +++
+ docs/DEVELOPMENT_PLAN.md         |  10 ++
+ internal/syntax/resolver_test.go | 215 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 237 insertions(+)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	7.499s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	9.126s
 
 ===== exit 0 =====
 
@@ -19,24 +32,24 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	7.924s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	9.268s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace$' -count=1 -timeout=120s =====
+--- FAIL: TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace (0.00s)
+    resolver_test.go:15420: canceled follower 0 retained a lease or payload
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.983s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.016s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace$' -race -count=1 -timeout=180s =====
+--- FAIL: TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPublicationRace (0.00s)
+    resolver_test.go:15420: canceled follower 0 retained a lease or payload
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.415s
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.502s
-
-===== exit 0 =====
+===== exit 1 =====
