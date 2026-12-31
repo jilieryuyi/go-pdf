@@ -235,6 +235,16 @@ func textGlyphEventDashEntryCount(events []TextGlyphEvent) int {
 	return total
 }
 
+// reserveTextGlyphEventDashEntries charges traced event snapshots before
+// buildTextDisplayList creates the independently owned Glyph.DashPattern copies.
+func reserveTextGlyphEventDashEntries(events []TextGlyphEvent, ledger *pathClipGeometryLedger, operation string) (int, error) {
+	entries := textGlyphEventDashEntryCount(events)
+	if ledger != nil && !ledger.reserveDashEntries(entries) {
+		return 0, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("text event dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
+	}
+	return entries, nil
+}
+
 // displayListGlyphDashEntryCount counts dash values retained by emitted glyphs.
 func displayListGlyphDashEntryCount(list *display.List) int {
 	if list == nil {
@@ -802,9 +812,9 @@ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions,
 func (d *Document) buildPageTextDisplayListWithDashLedger(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix, ledger *pathClipGeometryLedger) (*display.List, error) {
 	events, err := d.TracePageText(pageIndex, opts)
 	if err != nil { return nil, err }
-	sourceDashEntries := textGlyphEventDashEntryCount(events)
-	if ledger != nil && !ledger.reserveDashEntries(sourceDashEntries) {
-		return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("page text dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
+	sourceDashEntries, err := reserveTextGlyphEventDashEntries(events, ledger, "BuildPageTextDisplayList")
+	if err != nil {
+		return nil, err
 	}
 	if ledger != nil {
 		defer ledger.releaseDashEntries(sourceDashEntries)
@@ -993,9 +1003,9 @@ func (d *Document) buildFormTextDisplayListWithDashLedger(form *FormXObject, cal
 	}
 	events, err := d.TraceFormText(form, callerCTM, opts)
 	if err != nil { return nil, err }
-	sourceDashEntries := textGlyphEventDashEntryCount(events)
-	if ledger != nil && !ledger.reserveDashEntries(sourceDashEntries) {
-		return nil, wrapError(ErrResourceLimit, "display", "BuildFormTextDisplayList", fmt.Errorf("Form text source dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
+	sourceDashEntries, err := reserveTextGlyphEventDashEntries(events, ledger, "BuildFormTextDisplayList")
+	if err != nil {
+		return nil, err
 	}
 	if ledger != nil {
 		defer ledger.releaseDashEntries(sourceDashEntries)
