@@ -1,3 +1,9 @@
+### 874. Keep shared decoded and header budgets leased while a concurrent header builder remains active
+
+- Acquire two independent leases for one shared decoded object stream and pause the header builder at parser entry after its header reservation has been granted.
+- Release the non-builder consumer while the builder's own lease remains active; assert the decoded payload, decoded budget, header reservation, and builder state remain intact.
+- Resume and verify header publication, then release the final consumer and require both budgets, the cached header, and waiter queues to return to zero.
+- Status: regression added; focused ordinary and Race validation pending in the next user-provided root `debug*.log`.
 
 ### 873. Release every evicted cache lease when one callback panics
 
