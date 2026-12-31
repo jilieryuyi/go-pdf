@@ -46510,4 +46510,12 @@ and accepted values on LZW streams.
 
 - The root invocation list is parsed before recursive traversal enforces `maxObjects`. Initializing the returned invocation slice with `len(roots)` could therefore reserve capacity for up to the content parser's much larger operation ceiling even when the caller's Form-tree object limit is small.
 - Cap the result slice's initial capacity at `min(len(roots), maxObjects)`. The traversal still reports the normal object-limit error when roots exceed the allowance, but it no longer eagerly allocates result capacity for objects it is forbidden to visit.
-- Validation: source change committed to `main`; fresh focused tests and full-suite validation are pending a post-fix root `debug*.log`.
+- Validation: the latest root `debug.log` (pulled at `040f1deb`) confirms `go test . -run '^TestTracePageXObjectTree'` and `go vet ./...` pass. The focused clip-budget helper test and `go test ./...` fail only because the negative-used case returns `(-1, false)` instead of the asserted `(0, false)`. Fixed the invalid-negative-used result in commit `f401b86f`; fresh post-fix test results are pending. The root directory listing contains only `debug.log`; no split `debug-*.log` files are present.
+
+
+### 940. Bound Form-tree active child invocation slices
+
+- `TracePageXObjectTree` calls `FormXObject.TraceInvocations` for each Form and retains the returned child invocation slice while recursively walking its children. The parser operation ceiling limits each source stream, but does not bound the aggregate number of child invocation records simultaneously retained across active recursion frames.
+- Add an explicit invocation-record budget to the internal tracing path, account for each active child slice across the recursive tree, and reject before growing a slice beyond the remaining allowance. Preserve the public tracing API's existing behavior within a documented hard ceiling.
+- Add regressions for exact-limit, one-over, and aggregate nested-frame exhaustion, including cancellation/error unwinding of the temporary budget.
+- Validation: audit identified the unbounded aggregate active-slice exposure; implementation and tests are pending.
