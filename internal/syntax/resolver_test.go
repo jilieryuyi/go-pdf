@@ -14660,9 +14660,8 @@ func TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLea
 			switch {
 			case errors.Is(result.err, context.Canceled):
 				canceled++
-				if result.release != nil {
-					t.Fatalf("canceled follower %d unexpectedly returned a lease", i)
-				}
+				// Error results carry a no-op release callback; the reference
+				// count below verifies that cancellation returned the follower lease.
 			case result.err == nil:
 				succeeded++
 				if result.call != sharedCall || string(result.data) != string(stream.Data) {
@@ -14681,6 +14680,12 @@ func TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLea
 	}
 	if canceled+succeeded != followerCount {
 		t.Fatalf("follower outcomes = %d canceled + %d successful, want %d total", canceled, succeeded, followerCount)
+	}
+	resolver.mu.Lock()
+	refsAfterFollowers := sharedCall.refs
+	resolver.mu.Unlock()
+	if refsAfterFollowers != 1 {
+		t.Fatalf("shared call refs after follower completion = %d, want producer's single lease", refsAfterFollowers)
 	}
 
 	var producer acquireResult
