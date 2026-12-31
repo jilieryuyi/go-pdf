@@ -47086,4 +47086,11 @@ the cancellation is returned and the document task count is restored.
 
 - Extend `ReadInlineImageDataAfterIDContext` coverage for `allowMissingSeparator=true`, where leading whitespace is consumed incrementally before scanning the encoded payload.
 - Cancel after the first 1 KiB of that whitespace has been consumed. Verify no partial data is returned, the lexer offset rolls back to the end of the already-consumed ID token, and a retry returns the payload and advances past `EI`.
-- Validation: regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run TestLexerReadInlineImageDataAfterIDContextCancelsWhileSkippingLeadingWhitespaceAndCanBeRetried -count=1`, then `go test ./internal/syntax -count=1`.
+- Validation: runtime-verified by the supplied root `debug.log`: after pulling `13f2136`, `go test ./internal/syntax -count=1` passed uncached, as did `go test ./... -count=1 -timeout=300s` across all seven packages and `go vet ./...`. The later `59d2047` commit only updated `debug.log`; it does not change the tested implementation.
+
+
+### 1003. Verify cancellation rollback when ordinary lexing absorbs inline-image payload into the ID token
+
+- With an unseparated ASCII-filter payload, ordinary keyword tokenization can consume `ID` and the payload as one token. `ReadInlineImageDataAfterIDContext` deliberately rewinds to the two-byte operator before scanning, but cancellation must restore the caller's original post-token offset rather than the rewound scan position.
+- Add a regression using ordinary `Next()` to obtain the combined token. Cancel during the payload scan, assert nil partial data and rollback to `token.End`, then retry and verify the complete payload and final offset after `EI`.
+- Validation: regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run TestLexerReadInlineImageDataAfterIDContextCancelsWhenIDTokenContainsPayloadAndCanBeRetried -count=1`, then `go test ./internal/syntax -count=1`.
