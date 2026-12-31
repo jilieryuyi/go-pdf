@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   99ae3acc..a7733983  main       -> origin/main
-Updating 99ae3acc..a7733983
+   ffe811e4..89ecf2bc  main       -> origin/main
+Updating ffe811e4..89ecf2bc
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- internal/syntax/resolver_test.go | 39 +++++++++++++++++++++++++++++++--------
- 2 files changed, 32 insertions(+), 9 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 10 +++++++-
+ internal/syntax/resolver_test.go | 54 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 63 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -19,16 +19,16 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.962s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.100s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCancellationRacingWithGrantReleasesReservation$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.867s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCancellationRacingWithGrantReleasesReservation$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.007s
 
 ===== exit 0 =====
