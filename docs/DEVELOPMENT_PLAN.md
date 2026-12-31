@@ -45518,3 +45518,11 @@ and accepted values on LZW streams.
 - Require the builder to return context cancellation without publishing a header or caching the cancellation error.
 - Verify the granted header reservation and waiter queue are returned to zero while the decoded lease remains live, then release that lease and verify decoded budget accounting returns to zero.
 - Status: regression test committed in `acd789a0715ca923a6193ad996331472f9886d28`; focused ordinary and Race validation pending.
+
+
+### 833. Release a parsed object-stream header reservation when cancellation wins before publication
+
+- Allow the header parser to complete successfully under its context, then deterministically cancel at the resolver's final pre-publication context check.
+- Require the completed-but-unpublished header and cancellation error to remain uncached, with the shared build notification cleared.
+- Verify the granted header reservation and waiter queue return to zero while the decoded lease remains live, then verify decoded budget cleanup after its final release.
+- Status: regression test committed in `f9f2a83122f6467f06e018ec31d32ace72d890ff`; focused ordinary and Race validation pending.
