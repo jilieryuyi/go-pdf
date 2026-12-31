@@ -15497,3 +15497,156 @@ func TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPubl
 		t.Fatalf("final external reservations/releases = %d/%d, want 1/1", finalReservations, finalReleases)
 	}
 }
+
+
+// TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease verifies that
+// cancellation cannot strand a lease when a same-key acquisition races the
+// eviction of the previous call's final lease.
+func TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease(t *testing.T) {
+	const iterations = 64
+	key := Reference{ObjectNumber: 91}
+	stream := Stream{Data: []byte("canceled acquire race payload")}
+
+	for iteration := 0; iteration < iterations; iteration++ {
+		var callbackMu sync.Mutex
+		reservations := 0
+		externalReleases := 0
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+			MaxDecodedObjectStreamBytes:           64,
+			MaxConcurrentDecodedObjectStreamBytes: 64,
+			ReserveDecodedBytes: func(int64) (func(), error) {
+				callbackMu.Lock()
+				reservations++
+				callbackMu.Unlock()
+				return func() {
+					callbackMu.Lock()
+					externalReleases++
+					callbackMu.Unlock()
+				}, nil
+			},
+		})
+		if err != nil {
+			t.Fatalf("iteration %d: create resolver: %v", iteration, err)
+		}
+
+		_, oldCall, releaseOld, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if err != nil {
+			t.Fatalf("iteration %d: acquire initial lease: %v", iteration, err)
+		}
+
+		ctx, cancel := context.WithCancel(context.Background())
+		start := make(chan struct{})
+		releaseDone := make(chan struct{})
+		cancelDone := make(chan struct{})
+		type acquireResult struct {
+			data    []byte
+			call    *decodedObjectStreamCall
+			release func()
+			err     error
+		}
+		acquired := make(chan acquireResult, 1)
+		go func() {
+			<-start
+			releaseOld()
+			close(releaseDone)
+		}()
+		go func() {
+			<-start
+			data, call, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			acquired <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+		}()
+		go func() {
+			<-start
+			cancel()
+			close(cancelDone)
+		}()
+		close(start)
+
+		result := <-acquired
+		<-releaseDone
+		<-cancelDone
+		if result.err != nil && !errors.Is(result.err, context.Canceled) {
+			t.Fatalf("iteration %d: canceled racing acquisition error = %v, want context.Canceled or success", iteration, result.err)
+		}
+		if result.err == nil && (result.call == nil || result.release == nil || string(result.data) != string(stream.Data)) {
+			if result.release != nil {
+				result.release()
+			}
+			t.Fatalf("iteration %d: successful racing acquisition returned call %p, release %v, payload %q",
+				iteration, result.call, result.release != nil, result.data)
+		}
+		if result.err != nil {
+			if result.call != nil || result.data != nil {
+				if result.release != nil {
+					result.release()
+				}
+				t.Fatalf("iteration %d: canceled acquisition retained call %p or payload %q", iteration, result.call, result.data)
+			}
+			if result.release != nil {
+				result.release()
+			}
+		}
+
+		resolver.mu.Lock()
+		retainedCall := resolver.decodedObjectStreams[key]
+		oldRefs := oldCall.refs
+		oldPayload := oldCall.data
+		var activeRefs int64
+		var activePayload []byte
+		if retainedCall != nil {
+			activeRefs = retainedCall.refs
+			activePayload = retainedCall.data
+		}
+		resolver.mu.Unlock()
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		used := resolver.decodedObjectStreamBudget.used
+		waiters := len(resolver.decodedObjectStreamBudget.waiters)
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+
+		if result.err != nil {
+			if retainedCall != nil || oldRefs != 0 || oldPayload != nil || used != 0 || waiters != 0 {
+				t.Fatalf("iteration %d: canceled final-release state = (map %p, old refs %d/payload %v, budget %d, waiters %d), want empty state",
+					iteration, retainedCall, oldRefs, oldPayload, used, waiters)
+			}
+		} else {
+			if retainedCall != result.call || activeRefs != 1 || string(activePayload) != string(stream.Data) || used != 64 || waiters != 0 {
+				t.Fatalf("iteration %d: successful final-release state = (map %p, refs %d, payload %q, budget %d, waiters %d), want one live lease",
+					iteration, retainedCall, activeRefs, activePayload, used, waiters)
+			}
+			if result.call == oldCall {
+				if oldRefs != 1 || string(oldPayload) != string(stream.Data) {
+					result.release()
+					t.Fatalf("iteration %d: joined old call = (%d refs, payload %q), want one retained lease", iteration, oldRefs, oldPayload)
+				}
+			} else if oldRefs != 0 || oldPayload != nil {
+				result.release()
+				t.Fatalf("iteration %d: replaced old call = (%d refs, payload %v), want fully released", iteration, oldRefs, oldPayload)
+			}
+			result.release()
+		}
+
+		resolver.mu.Lock()
+		remainingCalls := len(resolver.decodedObjectStreams)
+		oldFinalRefs := oldCall.refs
+		oldFinalPayload := oldCall.data
+		resolver.mu.Unlock()
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		finalBudget := resolver.decodedObjectStreamBudget.used
+		finalWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		callbackMu.Lock()
+		finalReservations := reservations
+		finalReleases := externalReleases
+		callbackMu.Unlock()
+		if remainingCalls != 0 || finalBudget != 0 || finalWaiters != 0 {
+			t.Fatalf("iteration %d: final state = (%d calls, %d budget bytes, %d waiters), want all zero", iteration, remainingCalls, finalBudget, finalWaiters)
+		}
+		if oldFinalRefs != 0 || oldFinalPayload != nil {
+			t.Fatalf("iteration %d: old call final state = (%d refs, payload %v), want fully released", iteration, oldFinalRefs, oldFinalPayload)
+		}
+		if finalReservations == 0 || finalReservations != finalReleases {
+			t.Fatalf("iteration %d: external reservations/releases = %d/%d, want equal nonzero counts",
+				iteration, finalReservations, finalReleases)
+		}
+	}
+}
