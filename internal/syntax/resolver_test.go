@@ -16683,12 +16683,17 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 		Context:  context.Background(),
 		observed: make(chan struct{}),
 	}
+	activeWaiterContext2 := &observedDoneContext{
+		Context:  context.Background(),
+		observed: make(chan struct{}),
+	}
 	type waiterResult struct {
 		header *objectStreamHeader
 		err    error
 	}
 	canceledWaiterDone := make(chan waiterResult, 1)
 	activeWaiterDone := make(chan waiterResult, 1)
+	activeWaiterDone2 := make(chan waiterResult, 1)
 	go func() {
 		header, err := resolver.acquireObjectStreamHeader(canceledWaiterContext, call, stream, decoded, resolver.objectStreamOptions())
 		canceledWaiterDone <- waiterResult{header: header, err: err}
@@ -16697,8 +16702,12 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 		header, err := resolver.acquireObjectStreamHeader(activeWaiterContext, call, stream, decoded, resolver.objectStreamOptions())
 		activeWaiterDone <- waiterResult{header: header, err: err}
 	}()
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(activeWaiterContext2, call, stream, decoded, resolver.objectStreamOptions())
+		activeWaiterDone2 <- waiterResult{header: header, err: err}
+	}()
 
-	for i, ctx := range []*observedDoneContext{canceledWaiterContext, activeWaiterContext} {
+	for i, ctx := range []*observedDoneContext{canceledWaiterContext, activeWaiterContext, activeWaiterContext2} {
 		select {
 		case <-ctx.observed:
 		case <-time.After(time.Second):
@@ -16730,17 +16739,23 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 	}
 
 	var published *objectStreamHeader
-	select {
-	case result := <-activeWaiterDone:
-		if result.err != nil {
-			t.Fatalf("active header waiter retry error = %v", result.err)
+	for i, done := range []<-chan waiterResult{activeWaiterDone, activeWaiterDone2} {
+		select {
+		case result := <-done:
+			if result.err != nil {
+				t.Fatalf("active header waiter %d retry error = %v", i, result.err)
+			}
+			if result.header == nil {
+				t.Fatalf("active header waiter %d retry returned nil header", i)
+			}
+			if published == nil {
+				published = result.header
+			} else if result.header != published {
+				t.Fatalf("active header waiter %d received a different header instance", i)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("active header waiter %d did not recover after the panicking builder exited", i)
 		}
-		if result.header == nil {
-			t.Fatal("active header waiter retry returned nil header")
-		}
-		published = result.header
-	case <-time.After(time.Second):
-		t.Fatal("active header waiter did not recover after the panicking builder exited")
 	}
 
 	call.headerMu.Lock()

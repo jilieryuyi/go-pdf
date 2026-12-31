@@ -45692,3 +45692,11 @@ and accepted values on LZW streams.
 - Confirm Close retains the independent decoded-stream lease still owned by another admitted consumer, then final lease release returns all decoded capacity.
 - Repeat the interleaving across 32 iterations.
 - Status: verified by the root `debug.log` at log commit `484927fecdf92f906daf8081d8c9b87a523e5e6b`: focused ordinary and `-race` tests both passed.
+
+
+### 853. Recover multiple header waiters after a builder panic
+
+- Extend the deterministic header-builder panic recovery scenario to queue two live consumers alongside a canceled waiter.
+- After the builder panics, require both live waiters to recover through the retry path and receive the exact same published immutable header.
+- Verify only one header reservation is retained, the waiter queue is drained, and final decoded-lease release returns both header and decoded budgets.
+- Status: regression committed; focused ordinary and Race validation pending.
