@@ -464,14 +464,16 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 	if err != nil { return nil, err }
 	// Parse page caller state before taking the document read lock and before
 	// acquiring this traversal's task slot; ParsePageContents owns both.
+	clipLedger := &pathClipGeometryLedger{}
 	var pageClipTracker *pathClipStateTracker
 	if inheritPageClips {
 		pageOperations, err := d.ParsePageContents(pageIndex, opts)
 		if err != nil { return nil, err }
 		pagePaths, err := tracePathOperations(pageOperations, opts.MaxGraphicsStateDepth)
 		if err != nil { return nil, err }
-		pageClipTracker, err = newPathClipStateTracker(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil)
+		pageClipTracker, err = newPathClipStateTrackerWithLedger(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil, clipLedger)
 		if err != nil { return nil, err }
+		defer pageClipTracker.Close()
 	}
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
@@ -516,8 +518,9 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
 		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
-		clipTracker, err := newPathClipStateTracker(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips)
+		clipTracker, err := newPathClipStateTrackerWithLedger(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips, clipLedger)
 		if err != nil { return err }
+		defer clipTracker.Close()
 		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudget(paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments)
 		if err != nil { return err }
 		// Reserve this Form's complete local output before descending into child
