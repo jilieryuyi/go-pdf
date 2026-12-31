@@ -6,12 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a6039579..8db7acf1  main       -> origin/main
-Updating a6039579..8db7acf1
+   ae2325da..a23a47d1  main       -> origin/main
+Updating ae2325da..a23a47d1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      | 7 +++++++
- internal/syntax/lexer_test.go | 2 +-
- 2 files changed, 8 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,7 +21,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.144s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
@@ -31,11 +30,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.144s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLexerNextContextCancelsDuringLongComment|TestLexerNextContextCancelsDuringLongScans)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.071s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.086s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestLexerNextContextCancelsDuringLongComment|TestLexerNextContextCancelsDuringLongScans)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.723s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.136s
 
 ===== exit 0 =====
