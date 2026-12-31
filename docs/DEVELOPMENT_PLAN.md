@@ -45289,7 +45289,7 @@ and accepted values on LZW streams.
 - Release the final decoded lease and require the cached header error, build notification, header index, and reservation state to be cleared.
 - Decode a corrected stream using the same object-stream key and require a fresh call to parse and publish a valid header.
 - Verify the header budget and waiter queue remain empty after the failed call is evicted.
-- Status: regression committed; focused and Race validation pending.
+- Status: regression committed; the user-provided root `debug.log` at log commit `9787892358d31b59048ee116600fc9838391dd78` records the focused test passing in 3.016s and its `-race` run passing in 7.502s.
 
 
 ### 806. Retain cached object-stream header parse failures until the final decoded lease
@@ -45468,4 +45468,14 @@ and accepted values on LZW streams.
 - Close the resolver while the producer remains active, then attach an already-admitted same-key follower to that existing call.
 - Require producer and follower to receive the original call and payload, with independent leases; releasing the producer must not clear the follower's payload or reservation.
 - Release the final follower and verify the call map, payload, references, local budget, waiter queue, and external reservation callbacks are balanced exactly once.
+- Status: regression committed; focused and Race validation pending.
+
+
+### 827. Preserve the decoded-stream producer across Close and follower-cancellation publication races
+
+- Hold an admitted same-key producer inside the external decoded-byte reservation callback, then close the resolver while that producer remains in flight.
+- Admit 32 independently cancellable same-key followers to the existing call and synchronize cancellation with successful producer publication.
+- Accept only cancellation or successful delivery of the original shared call for each follower; successful followers must return their own leases.
+- Verify follower cancellation never consumes the producer's lease, and that the original payload/reservation remains live until the producer releases it.
+- Assert the final call map, payload, reference count, local budget, waiter queue, and external reservation callbacks are balanced.
 - Status: regression committed; focused and Race validation pending.
