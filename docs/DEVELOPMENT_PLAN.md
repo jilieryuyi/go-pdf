@@ -4,7 +4,7 @@
 - Release capacity once so all waiters are granted in the same grantWaitersLocked pass.
 - Gate two post-grant cancellations while the middle waiter successfully acquires and holds its reservation.
 - Verify canceled peers return only their own reservations, the successful peer's bytes remain accounted, and the drained queue storage is nil.
-- Status: implementation and focused/Race validation pending.
+- Status: verified by the root `debug.log` at main commit `af2fa3c2e949702c09eac5d8c2c6f88e251d303c`: the focused `TestSourceReadBudgetBatchGrantCancellationKeepsSurvivorReservation` test passed (3.162s), its `-race` run passed (7.417s), `go vet` exited 0, and `go vet ./...` exited 0.
 
 ### 792. Repeatedly hand off capacity across consecutively canceled granted waiters
 
