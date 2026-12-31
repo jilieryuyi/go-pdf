@@ -3,7 +3,7 @@
 - Fill all 1,024 source-read waiter slots with a two-byte head followed by one-byte followers.
 - Release one byte, cancel a middle waiter, and assert exact surviving waiter identities, unchanged FIFO order, and unchanged reservation accounting while the head remains blocked.
 - Cancel the head and verify the first follower receives the already-free byte; cancel and drain the rest, then assert zero usage and nil queue storage.
-- Status: regression added to `internal/syntax/resolver_test.go`; focused and Race validation pending the user's next root `debug*.log`.
+- Status: regression added to `internal/syntax/resolver_test.go`. The first user run exposed a test-harness bug: the first follower was granted successfully but the test incorrectly waited for it to return context cancellation. The test now holds that granted reservation behind a release gate; focused and Race validation are pending.
 
 ### 787. Preserve full-queue FIFO after partial-capacity head cancellation
 
