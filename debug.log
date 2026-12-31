@@ -6,17 +6,18 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e2e9b8a4..7886f693  main       -> origin/main
-Updating e2e9b8a4..7886f693
+   515808a5..8b31471b  main       -> origin/main
+Updating 515808a5..8b31471b
 Fast-forward
- docs/DEVELOPMENT_PLAN.md   | 15 +++++++++++++++
- form_image_display_test.go |  2 --
- 2 files changed, 15 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 17 ++++++++++++++++
+ path.go                  | 41 +++++++++++++++++++++++++++++---------
+ path_test.go             | 51 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 100 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.541s
+ok  	github.com/jilieryuyi/go-pdf	10.911s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -39,11 +40,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormImageDisplayListSharesNestedPathGeometryLedger|TestBuildPageFormImageDisplayListReleasesSiblingPathGeometry)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	0.178s
+ok  	github.com/jilieryuyi/go-pdf	0.154s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBuildPageFormImageDisplayList' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf	3.318s
+ok  	github.com/jilieryuyi/go-pdf	3.142s
 
 ===== exit 0 =====
