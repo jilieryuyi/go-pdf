@@ -843,3 +843,30 @@ func TestTracePathOperationsWithStateAndLedgerContextCancelsInsideDashValidation
 		t.Fatalf("context Err calls = %d, want cancellation inside dash validation at 5", ctx.calls)
 	}
 }
+
+
+func TestTracePathOperationsContextCancelsDuringInitialClipCloneReleasesLedger(t *testing.T) {
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 5}
+	ledger := &pathClipGeometryLedger{}
+	initialClips := []PathClipRegion{{
+		Segments: make([]PathSegment, 1024),
+		EvenOdd:  true,
+	}}
+
+	paints, err := tracePathOperationsWithStateAndLedgerContext(
+		ctx, nil, 8, geometry.Identity(), initialClips, ledger,
+	)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("trace error = %v, want context.Canceled", err)
+	}
+	if paints != nil {
+		t.Fatalf("canceled initial clip clone returned partial paints: %#v", paints)
+	}
+	if ledger.used != 0 || ledger.usedDescriptors != 0 || ledger.usedDashEntries != 0 {
+		t.Fatalf("canceled initial clip clone leaked ledger usage: geometry=%d descriptors=%d dash=%d",
+			ledger.used, ledger.usedDescriptors, ledger.usedDashEntries)
+	}
+	if ctx.calls != 5 {
+		t.Fatalf("context Err calls = %d, want cancellation at the final segment-copy check", ctx.calls)
+	}
+}
