@@ -3203,3 +3203,15 @@ payload reservations. The header-index reservation is returned when the final
 decoded-stream lease is released. An index that cannot fit the aggregate
 budget is rejected before header-index allocation. The default aggregate header-index
 budget is 64 MiB and its hard ceiling is 1 GiB.
+
+
+### Decoded object-stream lease ownership and idempotent release
+
+Each successful acquisition of a shared decoded object-stream call returns its own
+idempotent release closure. Repeating one consumer's release must decrement the
+shared reference count only once; it must not invalidate the decoded payload or
+release the aggregate decoded-byte reservation while another consumer still
+holds a lease. The final distinct lease release evicts the shared call, clears
+its retained payload and header-index state, and returns the corresponding
+resolver-owned budgets. Regressions cover duplicate release, multiple consumers,
+and final-lease cleanup.
