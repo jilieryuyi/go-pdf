@@ -412,7 +412,7 @@
 - Fill a one-entry cache, then resolve a second object to trigger the first object's external cache lease release callback.
 - Re-enter Resolver.Close from that callback while the outer Resolve is finishing publication.
 - Verify the outer Resolve still returns its parsed object, Close empties the newly populated cache and releases its lease, subsequent Resolve calls return ErrObjectResolverClosed, and repeated Close does not release either lease twice.
-- Status: verified by the user-provided root `debug.log` at main commit `2b3544e`: the focused regression passed uncached (0.055s), and its dedicated Race run passed uncached (1.084s). The complete syntax package, `go vet ./...`, and formatting checks are not included in this log and remain pending.
+- Status: focused regression passed uncached (0.055s) and dedicated Race run passed uncached (1.084s) in root `debug.log` at main commit `2b3544e`. A later root `debug.log` at main commit `b6bed63` records `go vet ./...` exiting 0. The full syntax package and formatting checks remain unverified.
 
 ### 679. Re-resolve an evicted object from its own cache release callback
 
@@ -493,7 +493,7 @@
 - Acquire two independent leases for one shared decoded Object Stream, then race resolver Close against release of both leases.
 - Verify Close completes without invalidating active decoded leases and the final consumer still returns the shared external reservation exactly once.
 - Require the resolver to remain closed and the decoded budget and in-flight map to be empty after all three operations complete.
-- Status: verified by the user-provided root `debug.log` at main commit `2b3544e`: the focused Close/release race regression passed uncached (0.054s), and its dedicated Race run passed uncached (1.076s). The complete syntax package, `go vet ./...`, and formatting checks are not included in this log and remain pending.
+- Status: focused Close/release race regression passed uncached (0.054s) and dedicated Race run passed uncached (1.076s) in root `debug.log` at main commit `2b3544e`. A later root `debug.log` at main commit `b6bed63` records `go vet ./...` exiting 0. The full syntax package and formatting checks remain unverified.
 
 ### 668. Release distinct shared Object Stream leases concurrently
 
