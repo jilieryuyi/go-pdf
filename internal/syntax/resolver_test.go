@@ -15649,3 +15649,125 @@ func TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease(t *testing.T) 
 		}
 	}
 }
+
+
+// TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak verifies that
+// a header builder blocked behind another decoded call's retained header
+// reservation releases its queue entry when canceled and can retry after the
+// other call's final lease returns the shared budget.
+func TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 128,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	firstDecoded, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire first decoded stream: %v", err)
+	}
+	firstHeader, err := resolver.acquireObjectStreamHeader(context.Background(), firstCall, stream, firstDecoded, resolver.objectStreamOptions())
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("build first object-stream header: %v", err)
+	}
+	if firstHeader == nil || len(firstHeader.numbers) != 1 {
+		releaseFirst()
+		t.Fatalf("first header = %#v, want one indexed object", firstHeader)
+	}
+
+	secondDecoded, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 43}, stream)
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("acquire second decoded stream: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	secondDone := make(chan error, 1)
+	go func() {
+		_, err := resolver.acquireObjectStreamHeader(ctx, secondCall, stream, secondDecoded, resolver.objectStreamOptions())
+		secondDone <- err
+	}()
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+	cancel()
+	select {
+	case err := <-secondDone:
+		if !errors.Is(err, context.Canceled) {
+			releaseSecond()
+			releaseFirst()
+			t.Fatalf("second header build error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		releaseSecond()
+		releaseFirst()
+		t.Fatal("second header builder did not return after cancellation")
+	}
+
+	secondCall.headerMu.Lock()
+	secondHeader := secondCall.header
+	secondErr := secondCall.headerErr
+	secondBuilding := secondCall.headerBuilding
+	secondReservation := secondCall.headerReservation
+	secondCall.headerMu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	queued := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if secondHeader != nil || secondErr != nil || secondBuilding != nil || secondReservation != 0 {
+		releaseSecond()
+		releaseFirst()
+		t.Fatalf("canceled second call header state = (header %p, error %v, building %v, reservation %d), want empty state", secondHeader, secondErr, secondBuilding, secondReservation)
+	}
+	if used != 32 || queued != 0 {
+		releaseSecond()
+		releaseFirst()
+		t.Fatalf("header budget after cancellation = (%d bytes, %d waiters), want (32, 0)", used, queued)
+	}
+
+	releaseFirst()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	queued = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 || queued != 0 {
+		releaseSecond()
+		t.Fatalf("header budget after first call's final lease = (%d bytes, %d waiters), want (0, 0)", used, queued)
+	}
+
+	secondHeader, err = resolver.acquireObjectStreamHeader(context.Background(), secondCall, stream, secondDecoded, resolver.objectStreamOptions())
+	if err != nil {
+		releaseSecond()
+		t.Fatalf("retry second header build after budget becomes available: %v", err)
+	}
+	if secondHeader == nil || len(secondHeader.numbers) != 1 || secondHeader.numbers[0] != 5 || secondHeader.offsets[0] != 0 {
+		releaseSecond()
+		t.Fatalf("retried second header = %#v, want one valid entry (5, 0)", secondHeader)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	queued = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 32 || queued != 0 {
+		releaseSecond()
+		t.Fatalf("header budget after retry = (%d bytes, %d waiters), want (32, 0)", used, queued)
+	}
+
+	releaseSecond()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	queued = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	decodedQueued := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 || queued != 0 || decodedUsed != 0 || decodedQueued != 0 {
+		t.Fatalf("final budgets = (header %d/%d, decoded %d/%d), want all zero", used, queued, decodedUsed, decodedQueued)
+	}
+}
