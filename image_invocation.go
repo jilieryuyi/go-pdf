@@ -18,6 +18,27 @@ type ImageXObjectInvocation struct {
 
 const pageImageInvocationRecordBudget = 1 << 16
 
+// clonePageImageXObjectInvocationsContext grows the retained page invocation
+// slice while observing cancellation around the bounded contiguous copy. The
+// copy itself is not interruptible; the record ceiling bounds its maximum size.
+func clonePageImageXObjectInvocationsContext(ctx context.Context, records []ImageXObjectInvocation, capacity int) ([]ImageXObjectInvocation, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "image", "TracePageImageXObjectInvocations", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if capacity < len(records) {
+		return nil, wrapError(ErrInvalidInput, "image", "TracePageImageXObjectInvocations", fmt.Errorf("invocation capacity %d is smaller than record count %d", capacity, len(records)))
+	}
+	out := make([]ImageXObjectInvocation, len(records), capacity)
+	copy(out, records)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TracePageImageXObjectInvocations traces image-placement candidates in page
 // content order. It interprets q, Q, and cm so each Do receives the exact CTM
 // active at its operator. It does not resolve resources, decode images, or
@@ -102,8 +123,10 @@ func tracePageImageXObjectInvocationsContext(ctx context.Context, operations []C
 				if nextCapacity > pageImageInvocationRecordBudget {
 					nextCapacity = pageImageInvocationRecordBudget
 				}
-				next := make([]ImageXObjectInvocation, len(invocations), nextCapacity)
-				copy(next, invocations)
+				next, err := clonePageImageXObjectInvocationsContext(ctx, invocations, nextCapacity)
+				if err != nil {
+					return nil, err
+				}
 				invocations = next
 			}
 			invocations = append(invocations, ImageXObjectInvocation{
