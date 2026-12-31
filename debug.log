@@ -6,41 +6,1656 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b55ffb34..91fb64ab  main       -> origin/main
-Updating b55ffb34..91fb64ab
+   e5c991f8..a4444145  main       -> origin/main
+Updating e5c991f8..a4444145
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 20 +++++++++++++++++++-
- 1 file changed, 19 insertions(+), 1 deletion(-)
+ display_api.go                 |  5 ++--
+ docs/DEVELOPMENT_PLAN.md       | 20 ++++++++++----
+ form_recursive_display.go      | 42 ++++++++++++++++++++++++++---
+ form_recursive_display_test.go | 61 ++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 117 insertions(+), 11 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	7.418s
+--- FAIL: TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms (0.00s)
+    form_recursive_display_test.go:720: pdf malformed_pdf stage=xref operation=OpenPDF: startxref is not followed by %EOF
+FAIL
+exit status 1
+FAIL	github.com/jilieryuyi/go-pdf	10.240s
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	11.045s
+--- FAIL: TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms (0.00s)
+    form_recursive_display_test.go:720: pdf malformed_pdf stage=xref operation=OpenPDF: startxref is not followed by %EOF
+FAIL
+exit status 1
+FAIL	github.com/jilieryuyi/go-pdf	9.781s
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+--- FAIL: TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms (0.00s)
+    form_recursive_display_test.go:720: pdf malformed_pdf stage=xref operation=OpenPDF: startxref is not followed by %EOF
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	7.651s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms$' -count=1 -timeout=120s =====
+--- FAIL: TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms (0.00s)
+    form_recursive_display_test.go:720: pdf malformed_pdf stage=xref operation=OpenPDF: startxref is not followed by %EOF
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	0.070s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d form_recursive_display.go display_api.go form_recursive_display_test.go =====
+diff form_recursive_display.go.orig form_recursive_display.go
+--- form_recursive_display.go.orig
++++ form_recursive_display.go
+@@ -77,18 +77,18 @@
+ const pathClipTrackerGeometryBudget = 1 << 16
+ 
+ type pathClipStateTracker struct {
+-	operations []ContentOperation
+-	paints []PathPaint
+-	operationIndex int
+-	paintIndex int
+-	maxDepth int
+-	active []PathClipRegion
+-	stack [][]PathClipRegion
++	operations       []ContentOperation
++	paints           []PathPaint
++	operationIndex   int
++	paintIndex       int
++	maxDepth         int
++	active           []PathClipRegion
++	stack            [][]PathClipRegion
+ 	retainedSegments int
+ 	snapshotSegments int
+-	snapshotCharges map[*PathClipRegion]int
+-	lastOffset int
+-	hasOffset bool
++	snapshotCharges  map[*PathClipRegion]int
++	lastOffset       int
++	hasOffset        bool
+ }
+ 
+ // pathClipRegionReferencesWith combines clip-region descriptors without
+@@ -189,10 +189,10 @@
+ 	}
+ 	return &pathClipStateTracker{
+ 		operations: operations,
+-		paints: paints,
+-		maxDepth: maxDepth,
+-		active: cloneClipRegions(initial),
+-		stack: make([][]PathClipRegion, 0),
++		paints:     paints,
++		maxDepth:   maxDepth,
++		active:     cloneClipRegions(initial),
++		stack:      make([][]PathClipRegion, 0),
+ 	}, nil
+ }
+ 
+@@ -223,7 +223,7 @@
+ 				}
+ 				tracker.active = append(tracker.active, PathClipRegion{
+ 					Segments: append([]PathSegment(nil), paint.Segments...),
+-					EvenOdd: paint.ClipEvenOdd,
++					EvenOdd:  paint.ClipEvenOdd,
+ 				})
+ 			}
+ 			tracker.paintIndex++
+@@ -267,7 +267,7 @@
+ 				}
+ 				tracker.active = append(tracker.active, PathClipRegion{
+ 					Segments: append([]PathSegment(nil), paint.Segments...),
+-					EvenOdd: paint.ClipEvenOdd,
++					EvenOdd:  paint.ClipEvenOdd,
+ 				})
+ 			}
+ 			tracker.paintIndex++
+@@ -286,7 +286,7 @@
+ 			}
+ 			tracker.active = append(tracker.active, PathClipRegion{
+ 				Segments: append([]PathSegment(nil), paint.Segments...),
+-				EvenOdd: paint.ClipEvenOdd,
++				EvenOdd:  paint.ClipEvenOdd,
+ 			})
+ 		}
+ 		tracker.paintIndex++
+@@ -341,25 +341,37 @@
+ // displayClipRegionsFromPathClips flattens inherited PDF clip paths for image
+ // commands under one aggregate segment budget.
+ func displayClipRegionsFromPathClips(regions []PathClipRegion, tolerance float64, maxSegments int) ([]display.ClipRegion, error) {
+-	if maxSegments <= 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("clip segment limit must be positive")) }
++	if maxSegments <= 0 {
++		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("clip segment limit must be positive"))
++	}
+ 	out := make([]display.ClipRegion, 0, len(regions))
+ 	used := 0
+ 	for i, region := range regions {
+ 		remaining := maxSegments - used
+-		if remaining <= 0 { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clips exceed segment limit %d", maxSegments)) }
++		if remaining <= 0 {
++			return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clips exceed segment limit %d", maxSegments))
++		}
+ 		flat, err := (PathPaint{Segments: region.Segments, Fill: true}).Flatten(tolerance, remaining)
+ 		if err != nil {
+ 			kind := ErrInvalidInput
+-			if IsCode(err, ErrResourceLimit) { kind = ErrResourceLimit }
++			if IsCode(err, ErrResourceLimit) {
++				kind = ErrResourceLimit
++			}
+ 			return nil, wrapError(kind, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d: %w", i, err))
+ 		}
+ 		count := flattenedSegmentCount(flat)
+-		if count > remaining { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d exceeds remaining segment limit %d", i, remaining)) }
++		if count > remaining {
++			return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d exceeds remaining segment limit %d", i, remaining))
++		}
+ 		used += count
+ 		contours := make([]display.Contour, 0, len(flat.Contours))
+ 		for _, contour := range flat.Contours {
+ 			points := append([]geometry.Point(nil), contour.Points...)
+-			for _, point := range points { if !finitePoint(point) { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d contains a non-finite point", i)) } }
++			for _, point := range points {
++				if !finitePoint(point) {
++					return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("inherited clip %d contains a non-finite point", i))
++				}
++			}
+ 			contours = append(contours, display.Contour{Points: points, Closed: true})
+ 		}
+ 		out = append(out, display.ClipRegion{Contours: contours, EvenOdd: region.EvenOdd})
+@@ -381,23 +393,37 @@
+ 	if maxDepth < 0 || maxObjects < 0 {
+ 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree limits cannot be negative"))
+ 	}
+-	if maxDepth == 0 { maxDepth = 32 }
+-	if maxObjects == 0 { maxObjects = 10000 }
++	if maxDepth == 0 {
++		maxDepth = 32
++	}
++	if maxObjects == 0 {
++		maxObjects = 10000
++	}
+ 	roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	// Parse page caller state before taking the document read lock and before
+ 	// acquiring this traversal's task slot; ParsePageContents owns both.
+ 	var pageClipTracker *pathClipStateTracker
+ 	if inheritPageClips {
+ 		pageOperations, err := d.ParsePageContents(pageIndex, opts)
+-		if err != nil { return nil, err }
++		if err != nil {
++			return nil, err
++		}
+ 		pagePaths, err := tracePathOperations(pageOperations, opts.MaxGraphicsStateDepth)
+-		if err != nil { return nil, err }
++		if err != nil {
++			return nil, err
++		}
+ 		pageClipTracker, err = newPathClipStateTracker(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil)
+-		if err != nil { return nil, err }
++		if err != nil {
++			return nil, err
++		}
+ 	}
+ 	releaseTask, err := d.budget.AcquireTask(ctx)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	defer releaseTask()
+ 
+ 	d.mu.RLock()
+@@ -412,8 +438,12 @@
+ 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("page index %d out of range", pageIndex))
+ 	}
+ 	maxDecoded := opts.MaxDecodedBytes
+-	if maxDecoded < 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("decoded-byte budget cannot be negative")) }
+-	if maxDecoded == 0 { maxDecoded = 64 << 20 }
++	if maxDecoded < 0 {
++		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("decoded-byte budget cannot be negative"))
++	}
++	if maxDecoded == 0 {
++		maxDecoded = 64 << 20
++	}
+ 	usedDecoded, objectCount := int64(0), 0
+ 	visited := make(map[syntax.Reference]bool)
+ 	out := &display.List{}
+@@ -424,38 +454,68 @@
+ 
+ 	var walk func(*FormXObject, syntax.Reference, geometry.Matrix, []PathClipRegion, int, int, []int) error
+ 	walk = func(form *FormXObject, ref syntax.Reference, caller geometry.Matrix, inherited []PathClipRegion, depth, rootOffset int, orderPrefix []int) error {
+-		if err := ctx.Err(); err != nil { return err }
+-		if depth > maxDepth { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form depth exceeds limit %d", maxDepth)) }
+-		if visited[ref] { return wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", ref.ObjectNumber, ref.Generation)) }
++		if err := ctx.Err(); err != nil {
++			return err
++		}
++		if depth > maxDepth {
++			return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form depth exceeds limit %d", maxDepth))
++		}
++		if visited[ref] {
++			return wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", ref.ObjectNumber, ref.Generation))
++		}
+ 		visited[ref] = true
+ 		defer delete(visited, ref)
+ 		objectCount++
+-		if objectCount > maxObjects { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects)) }
++		if objectCount > maxObjects {
++			return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects))
++		}
+ 		usedDecoded, err = consumeFormDecodedByteBudget(usedDecoded, int64(form.DecodedBytes), maxDecoded, "BuildPageFormPathDisplayList")
+-		if err != nil { return err }
++		if err != nil {
++			return err
++		}
+ 
+ 		paths, err := form.tracePathsWithClips(caller, inherited, opts.MaxGraphicsStateDepth)
+-		if err != nil { return err }
++		if err != nil {
++			return err
++		}
+ 		formBBox, err := formBBoxPathClip(form, caller)
+-		if err != nil { return err }
++		if err != nil {
++			return err
++		}
+ 		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
+ 		clipTracker, err := newPathClipStateTracker(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips)
+-		if err != nil { return err }
++		if err != nil {
++			return err
++		}
+ 		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudget(paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments)
+-		if err != nil { return err }
++		if err != nil {
++			return err
++		}
+ 		// Reserve this Form's complete local output before descending into child
+ 		// Forms; those child commands coexist with these retained parent paths.
+ 		usedGeometrySegments += localGeometrySegments
+ 		invocations, err := form.TraceInvocations(caller, opts.MaxGraphicsStateDepth)
+-		if err != nil { return err }
+-
+-		type event struct { offset int; command *display.Command; invocation *FormXObjectInvocation }
++		if err != nil {
++			return err
++		}
++
++		type event struct {
++			offset     int
++			command    *display.Command
++			invocation *FormXObjectInvocation
++		}
+ 		events := make([]event, 0, local.Len()+len(invocations))
+-		for i := range local.Commands { events = append(events, event{offset: local.Commands[i].ContentOffset, command: &local.Commands[i]}) }
+-		for i := range invocations { events = append(events, event{offset: invocations[i].Offset, invocation: &invocations[i]}) }
+-		sort.SliceStable(events, func(i,j int) bool { return events[i].offset < events[j].offset })
++		for i := range local.Commands {
++			events = append(events, event{offset: local.Commands[i].ContentOffset, command: &local.Commands[i]})
++		}
++		for i := range invocations {
++			events = append(events, event{offset: invocations[i].Offset, invocation: &invocations[i]})
++		}
++		sort.SliceStable(events, func(i, j int) bool { return events[i].offset < events[j].offset })
+ 		for _, item := range events {
+-			if err := ctx.Err(); err != nil { return err }
++			if err := ctx.Err(); err != nil {
++				return err
++			}
+ 			if item.command != nil {
+ 				// Keep the recursive emitter defensive: clipping-only paths
+ 				// establish state for later Do operators but are never paints.
+@@ -479,52 +539,96 @@
+ 				continue
+ 			}
+ 			childRef, err := resolveFormXObjectReference(d.pdfState.objects, form.resources, item.invocation.ResourceName)
+-			if err != nil { return err }
++			if err != nil {
++				return err
++			}
+ 			indirect, err := d.pdfState.objects.ResolveContext(ctx, childRef)
+-			if err != nil { return classifyOpenPDFParseError("form-object", "BuildPageFormPathDisplayList", err) }
++			if err != nil {
++				return classifyOpenPDFParseError("form-object", "BuildPageFormPathDisplayList", err)
++			}
+ 			stream, ok := indirect.Value.(syntax.Stream)
+-			if !ok { return wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s is not a stream", item.invocation.ResourceName)) }
++			if !ok {
++				return wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s is not a stream", item.invocation.ResourceName))
++			}
+ 			subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
+-			if !ok { return wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s has no valid subtype", item.invocation.ResourceName)) }
+-			if string(subtype) != "Form" { continue }
+-			if depth >= maxDepth { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form nesting exceeds limit %d", maxDepth)) }
+-			if visited[childRef] { return wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", childRef.ObjectNumber, childRef.Generation)) }
+-			if objectCount >= maxObjects { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects)) }
+-			remaining := maxDecoded-usedDecoded
+-			if remaining <= 0 { return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded)) }
++			if !ok {
++				return wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s has no valid subtype", item.invocation.ResourceName))
++			}
++			if string(subtype) != "Form" {
++				continue
++			}
++			if depth >= maxDepth {
++				return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form nesting exceeds limit %d", maxDepth))
++			}
++			if visited[childRef] {
++				return wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", childRef.ObjectNumber, childRef.Generation))
++			}
++			if objectCount >= maxObjects {
++				return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects))
++			}
++			remaining := maxDecoded - usedDecoded
++			if remaining <= 0 {
++				return wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded))
++			}
+ 			childOpts := opts
+ 			childOpts.MaxDecodedBytes = remaining
+ 			child, err := d.parseFormXObjectValue(ctx, indirect.Value, form.resources, item.invocation.ResourceName, childOpts, "BuildPageFormPathDisplayList")
+-			if err != nil { return err }
++			if err != nil {
++				return err
++			}
+ 			childInherited, err := clipTracker.SnapshotAt(item.invocation.Offset)
+-			if err != nil { return err }
++			if err != nil {
++				return err
++			}
+ 			childErr := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset, appendPaintOrder(orderPrefix, item.invocation.Offset))
+ 			clipTracker.ReleaseSnapshot(childInherited)
+-			if childErr != nil { return childErr }
++			if childErr != nil {
++				return childErr
++			}
+ 		}
+ 		return nil
+ 	}
+ 
+ 	for _, root := range roots {
+-		if err := ctx.Err(); err != nil { return nil, err }
++		if err := ctx.Err(); err != nil {
++			return nil, err
++		}
+ 		ref, err := resolveFormXObjectReference(d.pdfState.objects, d.pdfState.pageResources[pageIndex], root.ResourceName)
+-		if err != nil { return nil, err }
++		if err != nil {
++			return nil, err
++		}
+ 		indirect, err := d.pdfState.objects.ResolveContext(ctx, ref)
+-		if err != nil { return nil, classifyOpenPDFParseError("form-object", "BuildPageFormPathDisplayList", err) }
++		if err != nil {
++			return nil, classifyOpenPDFParseError("form-object", "BuildPageFormPathDisplayList", err)
++		}
+ 		stream, ok := indirect.Value.(syntax.Stream)
+-		if !ok { return nil, wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s is not a stream", root.ResourceName)) }
++		if !ok {
++			return nil, wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s is not a stream", root.ResourceName))
++		}
+ 		subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
+-		if !ok { return nil, wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s has no valid subtype", root.ResourceName)) }
+-		if string(subtype) != "Form" { continue }
+-		if objectCount >= maxObjects { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects)) }
+-		if visited[ref] { return nil, wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", ref.ObjectNumber, ref.Generation)) }
++		if !ok {
++			return nil, wrapError(ErrMalformedPDF, "form-object", "BuildPageFormPathDisplayList", fmt.Errorf("XObject /%s has no valid subtype", root.ResourceName))
++		}
++		if string(subtype) != "Form" {
++			continue
++		}
++		if objectCount >= maxObjects {
++			return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form object count exceeds limit %d", maxObjects))
++		}
++		if visited[ref] {
++			return nil, wrapError(ErrMalformedPDF, "form", "BuildPageFormPathDisplayList", fmt.Errorf("cyclic Form reference %d %d R", ref.ObjectNumber, ref.Generation))
++		}
+ 		rootOpts := opts
+-		if remaining := maxDecoded-usedDecoded; rootOpts.MaxDecodedBytes == 0 || int64(rootOpts.MaxDecodedBytes) > remaining {
+-			if remaining <= 0 { return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded)) }
++		if remaining := maxDecoded - usedDecoded; rootOpts.MaxDecodedBytes == 0 || int64(rootOpts.MaxDecodedBytes) > remaining {
++			if remaining <= 0 {
++				return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree exhausted decoded-byte budget %d", maxDecoded))
++			}
+ 			rootOpts.MaxDecodedBytes = remaining
+ 		}
+ 		child, err := d.parseFormXObjectValue(ctx, indirect.Value, d.pdfState.pageResources[pageIndex], root.ResourceName, rootOpts, "BuildPageFormPathDisplayList")
+-		if err != nil { return nil, err }
++		if err != nil {
++			return nil, err
++		}
+ 		// Page-level clipping is the caller graphics state for every root
+ 		// Form invocation. Snapshot it at the Do operator so clips established
+ 		// later in the page stream cannot leak backward, and q/Q restoration is
+@@ -532,11 +636,17 @@
+ 		var pageInherited []PathClipRegion
+ 		if inheritPageClips {
+ 			pageInherited, err = pageClipTracker.SnapshotAt(root.Offset)
+-			if err != nil { return nil, err }
++			if err != nil {
++				return nil, err
++			}
+ 		}
+ 		walkErr := walk(child, ref, root.CTM, pageInherited, 1, root.Offset, []int{root.Offset})
+-		if inheritPageClips { pageClipTracker.ReleaseSnapshot(pageInherited) }
+-		if walkErr != nil { return nil, walkErr }
++		if inheritPageClips {
++			pageClipTracker.ReleaseSnapshot(pageInherited)
++		}
++		if walkErr != nil {
++			return nil, walkErr
++		}
+ 	}
+ 	return out, nil
+ }
+@@ -551,15 +661,27 @@
+ // with the checked page user-to-display transform attached to each command.
+ // Path geometry and active clips remain in page user space.
+ func (d *Document) buildPageFormPathDisplayListForDisplayContext(ctx context.Context, pageIndex int, opts ContentParseOptions, tolerance float64, maxSegmentsPerPath, maxDepth, maxObjects int, inheritPageClips bool) (*display.List, error) {
+-	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayListForDisplay", fmt.Errorf("nil context")) }
+-	if d == nil { return nil, nilDocumentError("display", "BuildPageFormPathDisplayListForDisplay") }
++	if ctx == nil {
++		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayListForDisplay", fmt.Errorf("nil context"))
++	}
++	if d == nil {
++		return nil, nilDocumentError("display", "BuildPageFormPathDisplayListForDisplay")
++	}
+ 	page, err := d.Page(pageIndex)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	transform, err := page.UserToDisplayMatrixChecked()
+-	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormPathDisplayListForDisplay", err) }
++	if err != nil {
++		return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormPathDisplayListForDisplay", err)
++	}
+ 	list, err := d.buildPageFormPathDisplayListContext(ctx, pageIndex, opts, tolerance, maxSegmentsPerPath, maxDepth, maxObjects, inheritPageClips)
+-	if err != nil { return nil, err }
+-	for i := range list.Commands { list.Commands[i].Transform = transform }
++	if err != nil {
++		return nil, err
++	}
++	for i := range list.Commands {
++		list.Commands[i].Transform = transform
++	}
+ 	return list, nil
+ }
+ 
+@@ -584,14 +706,20 @@
+ 		return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "formBBoxClip", fmt.Errorf("invalid Form clip geometry"))
+ 	}
+ 	transform := caller.Mul(form.Matrix)
+-	if !finiteFormMatrix(transform) { return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "formBBoxClip", fmt.Errorf("Form clip transform overflows")) }
+-	points := []geometry.Point{
+-		transform.Transform(form.BBox.Min),
+-		transform.Transform(geometry.Point{X: form.BBox.Max.X, Y: form.BBox.Min.Y}),
+-		transform.Transform(form.BBox.Max),
+-		transform.Transform(geometry.Point{X: form.BBox.Min.X, Y: form.BBox.Max.Y}),
+-	}
+-	for _, point := range points { if !finitePoint(point) { return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "formBBoxClip", fmt.Errorf("Form clip point is non-finite")) } }
++	if !finiteFormMatrix(transform) {
++		return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "formBBoxClip", fmt.Errorf("Form clip transform overflows"))
++	}
++	points := []geometry.Point{
++		transform.Transform(form.BBox.Min),
++		transform.Transform(geometry.Point{X: form.BBox.Max.X, Y: form.BBox.Min.Y}),
++		transform.Transform(form.BBox.Max),
++		transform.Transform(geometry.Point{X: form.BBox.Min.X, Y: form.BBox.Max.Y}),
++	}
++	for _, point := range points {
++		if !finitePoint(point) {
++			return PathClipRegion{}, wrapError(ErrMalformedPDF, "form", "formBBoxClip", fmt.Errorf("Form clip point is non-finite"))
++		}
++	}
+ 	return PathClipRegion{Segments: []PathSegment{
+ 		{Kind: PathMove, Points: [3]geometry.Point{points[0]}},
+ 		{Kind: PathLine, Points: [3]geometry.Point{points[1]}},
+@@ -601,7 +729,6 @@
+ 	}}, nil
+ }
+ 
+-
+ // formDisplayCommandSegmentCount counts path geometry and all clip geometry
+ // retained by one recursively emitted Form command, saturating on overflow.
+ func formDisplayCommandSegmentCount(command *display.Command) int {
+@@ -616,7 +743,6 @@
+ 	return count
+ }
+ 
+-
+ func formDisplayGeometryBudgetFits(used, added, limit int) bool {
+ 	if used < 0 || added < 0 || limit < 0 || used > limit {
+ 		return false
+@@ -624,6 +750,5 @@
+ 	return added <= limit-used
+ }
+ 
+-
+ // formDisplayGeometryBudgetFits checks a cumulative retained-geometry budget
+ // without adding potentially overflowing integer values.
+diff display_api.go.orig display_api.go
+--- display_api.go.orig
++++ display_api.go
+@@ -126,53 +126,87 @@
+ 	if segmentLimit < 0 {
+ 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageDisplayList", fmt.Errorf("maximum segment count cannot be negative"))
+ 	}
+-	for i,path:=range paths {
++	for i, path := range paths {
+ 		// A path terminated by W n / W* n only establishes a clipping
+ 		// region. It participates in subsequent clip snapshots, but has no
+ 		// visible paint and therefore must not become a DisplayList command.
+ 		// Do not infer clipping from absent paint flags alone: synthetic paths
+ 		// and callers that leave both flags false still retain their geometry.
+-		if !path.Fill && !path.Stroke && path.Clip { continue }
+-		flattened,err:=path.Flatten(tolerance,segmentLimit)
+-		if err!=nil {
++		if !path.Fill && !path.Stroke && path.Clip {
++			continue
++		}
++		flattened, err := path.Flatten(tolerance, segmentLimit)
++		if err != nil {
+ 			kind := ErrInvalidInput
+-			if IsCode(err, ErrResourceLimit) { kind = ErrResourceLimit }
+-			return nil,wrapError(kind,"display","BuildPageDisplayList",fmt.Errorf("path %d: %w",i,err))
++			if IsCode(err, ErrResourceLimit) {
++				kind = ErrResourceLimit
++			}
++			return nil, wrapError(kind, "display", "BuildPageDisplayList", fmt.Errorf("path %d: %w", i, err))
+ 		}
+ 		usedSegments := flattenedSegmentCount(flattened)
+ 		if usedSegments > segmentLimit {
+ 			return nil, wrapError(ErrResourceLimit, "display", "BuildPageDisplayList", fmt.Errorf("path %d including active clips exceeds segment limit %d", i, segmentLimit))
+ 		}
+-		contours:=make([]display.Contour,0,len(flattened.Contours))
+-		bounds:=geometry.Rect{Min:geometry.Point{X:math.Inf(1),Y:math.Inf(1)},Max:geometry.Point{X:math.Inf(-1),Y:math.Inf(-1)}}
+-		hasPoint:=false
+-		for _,contour:=range flattened.Contours {
+-			points:=append([]geometry.Point(nil),contour.Points...)
+-			if len(points)==0{continue}
+-			contours=append(contours,display.Contour{Points:points,Closed:contour.Closed})
+-			for _,point:=range points {
+-				if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d contains a non-finite point",i))}
+-				if point.X<bounds.Min.X{bounds.Min.X=point.X};if point.Y<bounds.Min.Y{bounds.Min.Y=point.Y}
+-				if point.X>bounds.Max.X{bounds.Max.X=point.X};if point.Y>bounds.Max.Y{bounds.Max.Y=point.Y}
+-				hasPoint=true
+-			}
+-		}
+-		for _,segment:=range path.Segments {
++		contours := make([]display.Contour, 0, len(flattened.Contours))
++		bounds := geometry.Rect{Min: geometry.Point{X: math.Inf(1), Y: math.Inf(1)}, Max: geometry.Point{X: math.Inf(-1), Y: math.Inf(-1)}}
++		hasPoint := false
++		for _, contour := range flattened.Contours {
++			points := append([]geometry.Point(nil), contour.Points...)
++			if len(points) == 0 {
++				continue
++			}
++			contours = append(contours, display.Contour{Points: points, Closed: contour.Closed})
++			for _, point := range points {
++				if !finitePoint(point) {
++					return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d contains a non-finite point", i))
++				}
++				if point.X < bounds.Min.X {
++					bounds.Min.X = point.X
++				}
++				if point.Y < bounds.Min.Y {
++					bounds.Min.Y = point.Y
++				}
++				if point.X > bounds.Max.X {
++					bounds.Max.X = point.X
++				}
++				if point.Y > bounds.Max.Y {
++					bounds.Max.Y = point.Y
++				}
++				hasPoint = true
++			}
++		}
++		for _, segment := range path.Segments {
+ 			var points []geometry.Point
+ 			switch segment.Kind {
+-			case PathMove,PathLine: points=[]geometry.Point{segment.Points[0]}
+-			case PathCurve: points=segment.Points[:]
+-			}
+-			for _,point:=range points {
+-				if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d contains a non-finite control point",i))}
+-				if point.X<bounds.Min.X{bounds.Min.X=point.X};if point.Y<bounds.Min.Y{bounds.Min.Y=point.Y}
+-				if point.X>bounds.Max.X{bounds.Max.X=point.X};if point.Y>bounds.Max.Y{bounds.Max.Y=point.Y}
+-				hasPoint=true
+-			}
+-		}
+-		if !hasPoint {continue}
+-		activeClips:=make([]display.ClipRegion,0,len(path.ActiveClips))
+-		for clipIndex,region:=range path.ActiveClips {
++			case PathMove, PathLine:
++				points = []geometry.Point{segment.Points[0]}
++			case PathCurve:
++				points = segment.Points[:]
++			}
++			for _, point := range points {
++				if !finitePoint(point) {
++					return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d contains a non-finite control point", i))
++				}
++				if point.X < bounds.Min.X {
++					bounds.Min.X = point.X
++				}
++				if point.Y < bounds.Min.Y {
++					bounds.Min.Y = point.Y
++				}
++				if point.X > bounds.Max.X {
++					bounds.Max.X = point.X
++				}
++				if point.Y > bounds.Max.Y {
++					bounds.Max.Y = point.Y
++				}
++				hasPoint = true
++			}
++		}
++		if !hasPoint {
++			continue
++		}
++		activeClips := make([]display.ClipRegion, 0, len(path.ActiveClips))
++		for clipIndex, region := range path.ActiveClips {
+ 			remainingSegments := segmentLimit - usedSegments
+ 			clipLimit := remainingSegments
+ 			if clipLimit == 0 {
+@@ -180,11 +214,13 @@
+ 				// any generated edge is rejected by the aggregate check below.
+ 				clipLimit = 1
+ 			}
+-			flatClip,clipErr:=(PathPaint{Segments:region.Segments,Fill:true}).Flatten(tolerance,clipLimit)
+-			if clipErr!=nil {
++			flatClip, clipErr := (PathPaint{Segments: region.Segments, Fill: true}).Flatten(tolerance, clipLimit)
++			if clipErr != nil {
+ 				kind := ErrInvalidInput
+-				if IsCode(clipErr, ErrResourceLimit) { kind = ErrResourceLimit }
+-				return nil,wrapError(kind,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d: %w",i,clipIndex,clipErr))
++				if IsCode(clipErr, ErrResourceLimit) {
++					kind = ErrResourceLimit
++				}
++				return nil, wrapError(kind, "display", "BuildPageDisplayList", fmt.Errorf("path %d active clip %d: %w", i, clipIndex, clipErr))
+ 			}
+ 			clipSegments := flattenedSegmentCount(flatClip)
+ 			if clipSegments > remainingSegments {
+@@ -191,13 +227,17 @@
+ 				return nil, wrapError(ErrResourceLimit, "display", "BuildPageDisplayList", fmt.Errorf("path %d active clip %d exceeds remaining segment budget %d", i, clipIndex, remainingSegments))
+ 			}
+ 			usedSegments += clipSegments
+-			clipContours:=make([]display.Contour,0,len(flatClip.Contours))
+-			for _,contour:=range flatClip.Contours {
+-				points:=append([]geometry.Point(nil),contour.Points...)
+-				for _,point:=range points{if !finitePoint(point){return nil,wrapError(ErrMalformedPDF,"display","BuildPageDisplayList",fmt.Errorf("path %d active clip %d contains a non-finite point",i,clipIndex))}}
+-				clipContours=append(clipContours,display.Contour{Points:points,Closed:true})
+-			}
+-			activeClips=append(activeClips,display.ClipRegion{Contours:clipContours,EvenOdd:region.EvenOdd})
++			clipContours := make([]display.Contour, 0, len(flatClip.Contours))
++			for _, contour := range flatClip.Contours {
++				points := append([]geometry.Point(nil), contour.Points...)
++				for _, point := range points {
++					if !finitePoint(point) {
++						return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d active clip %d contains a non-finite point", i, clipIndex))
++					}
++				}
++				clipContours = append(clipContours, display.Contour{Points: points, Closed: true})
++			}
++			activeClips = append(activeClips, display.ClipRegion{Contours: clipContours, EvenOdd: region.EvenOdd})
+ 		}
+ 		expansion := 0.0
+ 		if path.Stroke {
+@@ -219,12 +259,11 @@
+ 				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d stroke bounds overflow", i))
+ 			}
+ 		}
+-		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips,StrokeWidth:path.StrokeStyle.Width,LineCap:path.StrokeStyle.Cap,LineJoin:path.StrokeStyle.Join,MiterLimit:path.StrokeStyle.MiterLimit,DashPattern:append([]float64(nil),path.StrokeStyle.Dash...),DashPhase:path.StrokeStyle.DashPhase}
+-		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:transform,Path:pathCopy,ContentOffset:path.Offset})
+-	}
+-	return list,nil
+-}
+-
++		pathCopy := &display.Path{Contours: contours, Stroke: path.Stroke, Fill: path.Fill, EvenOdd: path.EvenOdd, Clip: path.Clip, ClipEvenOdd: path.ClipEvenOdd, ActiveClips: activeClips, StrokeWidth: path.StrokeStyle.Width, LineCap: path.StrokeStyle.Cap, LineJoin: path.StrokeStyle.Join, MiterLimit: path.StrokeStyle.MiterLimit, DashPattern: append([]float64(nil), path.StrokeStyle.Dash...), DashPhase: path.StrokeStyle.DashPhase}
++		list.Append(display.Command{Kind: display.KindPath, Bounds: bounds, Transform: transform, Path: pathCopy, ContentOffset: path.Offset})
++	}
++	return list, nil
++}
+ 
+ // BuildPageCombinedDisplayList combines page-level vector paths, Type 0 text,
+ // Image XObjects, and recursively expanded Form paths and images. Form commands
+@@ -239,16 +278,26 @@
+ 	}
+ 	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
+ 	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	paths, err := displayListFromPaths(pagePaths, tolerance, segmentBudget)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, segmentBudget)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	imageBudget := DefaultMaxTotalImagePixelBytes
+ 	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	forms, err := d.buildPageFormPathDisplayListContext(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
+ 	if remainingImageBudget <= 0 {
+ 		// Every supported RGBA image needs at least four bytes. One byte keeps
+@@ -257,14 +306,24 @@
+ 		remainingImageBudget = 1
+ 	}
+ 	formImages, err := d.BuildPageFormImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, segmentBudget, geometry.Identity())
+-	if err != nil { return nil, err }
+-	operations, err := d.ParsePageContents(pageIndex, opts.Content)
+-	if err != nil { return nil, err }
+-	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
+-	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, segmentBudget); err != nil { return nil, err }
+-	if err := validateCombinedDisplayListSegmentBudget(merged, segmentBudget); err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
++	operations, err := d.ParsePageContents(pageIndex, opts.Content)
++	if err != nil {
++		return nil, err
++	}
++	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
++	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, segmentBudget); err != nil {
++		return nil, err
++	}
++	if err := validateCombinedDisplayListSegmentBudget(merged, segmentBudget); err != nil {
++		return nil, err
++	}
+ 	return merged, nil
+ }
+ 
+@@ -279,33 +338,57 @@
+ 	}
+ 	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
+ 	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
+-	if err != nil { return nil, err }
+-	page, err := d.Page(pageIndex)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
++	page, err := d.Page(pageIndex)
++	if err != nil {
++		return nil, err
++	}
+ 	pageTransformForPaths, err := page.UserToDisplayMatrixChecked()
+-	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
++	if err != nil {
++		return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err)
++	}
+ 	paths, err := displayListFromPathsWithTransform(pagePaths, tolerance, segmentBudget, pageTransformForPaths)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, segmentBudget)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	imageBudget := DefaultMaxTotalImagePixelBytes
+ 	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	forms, err := d.buildPageFormPathDisplayListForDisplayContext(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
+ 	if remainingImageBudget <= 0 {
+ 		remainingImageBudget = 1
+ 	}
+ 	formImages, err := d.BuildPageFormImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, segmentBudget, pageTransformForPaths)
+-	if err != nil { return nil, err }
+-	operations, err := d.ParsePageContents(pageIndex, opts.Content)
+-	if err != nil { return nil, err }
+-	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
+-	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, segmentBudget); err != nil { return nil, err }
+-	if err := validateCombinedDisplayListSegmentBudget(merged, segmentBudget); err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
++	operations, err := d.ParsePageContents(pageIndex, opts.Content)
++	if err != nil {
++		return nil, err
++	}
++	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
++	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, segmentBudget); err != nil {
++		return nil, err
++	}
++	if err := validateCombinedDisplayListSegmentBudget(merged, segmentBudget); err != nil {
++		return nil, err
++	}
+ 	return merged, nil
+ }
+ 
+@@ -312,15 +395,23 @@
+ // displayListImagePixelBytes returns the retained RGBA payload size in a list.
+ // Saturation makes the result safe even if a future backend changes dimensions.
+ func displayListImagePixelBytes(list *display.List) int64 {
+-	if list == nil { return 0 }
++	if list == nil {
++		return 0
++	}
+ 	const maxInt64 = int64(^uint64(0) >> 1)
+ 	var total int64
+ 	for _, command := range list.Commands {
+-		if command.Kind != display.KindImage || command.Image == nil { continue }
++		if command.Kind != display.KindImage || command.Image == nil {
++			continue
++		}
+ 		width, height := int64(command.Image.Width()), int64(command.Image.Height())
+-		if width <= 0 || height <= 0 || width > maxInt64/4/height { return maxInt64 }
++		if width <= 0 || height <= 0 || width > maxInt64/4/height {
++			return maxInt64
++		}
+ 		bytes := width * height * 4
+-		if total > maxInt64-bytes { return maxInt64 }
++		if total > maxInt64-bytes {
++			return maxInt64
++		}
+ 		total += bytes
+ 	}
+ 	return total
+@@ -374,16 +465,26 @@
+ 		switch command.Kind {
+ 		case display.KindPath:
+ 			if command.Path != nil {
+-				if err := add(displayContourSegmentCount(command.Path.Contours)); err != nil { return 0, fmt.Errorf("command %d path: %w", i, err) }
+-				if err := addClips(command.Path.ActiveClips); err != nil { return 0, fmt.Errorf("command %d clips: %w", i, err) }
+-			}
+-		case display.KindText:
+-			if command.Glyph != nil {
+-				if err := add(len(command.Glyph.Segments)); err != nil { return 0, fmt.Errorf("command %d glyph: %w", i, err) }
+-				if err := addClips(command.Glyph.ActiveClips); err != nil { return 0, fmt.Errorf("command %d clips: %w", i, err) }
+-			}
+-		case display.KindImage:
+-			if err := addClips(command.ActiveClips); err != nil { return 0, fmt.Errorf("command %d clips: %w", i, err) }
++				if err := add(displayContourSegmentCount(command.Path.Contours)); err != nil {
++					return 0, fmt.Errorf("command %d path: %w", i, err)
++				}
++				if err := addClips(command.Path.ActiveClips); err != nil {
++					return 0, fmt.Errorf("command %d clips: %w", i, err)
++				}
++			}
++		case display.KindText:
++			if command.Glyph != nil {
++				if err := add(len(command.Glyph.Segments)); err != nil {
++					return 0, fmt.Errorf("command %d glyph: %w", i, err)
++				}
++				if err := addClips(command.Glyph.ActiveClips); err != nil {
++					return 0, fmt.Errorf("command %d clips: %w", i, err)
++				}
++			}
++		case display.KindImage:
++			if err := addClips(command.ActiveClips); err != nil {
++				return 0, fmt.Errorf("command %d clips: %w", i, err)
++			}
+ 		}
+ 	}
+ 	return used, nil
+@@ -464,7 +565,9 @@
+ // merged operator stream. This gives text glyphs the same active path clips
+ // as ordinary paths and preserves text-clip lifetime across graphics restores.
+ func applyCombinedClipState(commands []display.Command, operations []ContentOperation, pagePaths []PathPaint, maxDepth, maxSegments int) error {
+-	if maxDepth == 0 { maxDepth = 256 }
++	if maxDepth == 0 {
++		maxDepth = 256
++	}
+ 	if maxDepth < 0 {
+ 		return wrapError(ErrInvalidInput, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state depth cannot be negative"))
+ 	}
+@@ -515,8 +618,12 @@
+ 				path := pagePaths[pathIndex]
+ 				if path.Clip {
+ 					contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
+-					if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
+-					if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil { return err }
++					if err != nil {
++						return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err))
++					}
++					if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil {
++						return err
++					}
+ 				}
+ 				pathIndex++
+ 			}
+@@ -525,7 +632,9 @@
+ 				if len(stack) >= maxDepth {
+ 					return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("graphics-state stack exceeds limit %d", maxDepth))
+ 				}
+-				if err := reserveSnapshot(active); err != nil { return err }
++				if err := reserveSnapshot(active); err != nil {
++					return err
++				}
+ 				stack = append(stack, cloneDisplayClipRegions(active))
+ 				stackClipSegments = append(stackClipSegments, activeClipSegments)
+ 			case "Q":
+@@ -553,14 +662,21 @@
+ 			path := pagePaths[pathIndex]
+ 			if path.Clip {
+ 				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
+-				if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
+-				if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil { return err }
++				if err != nil {
++					return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err))
++				}
++				if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil {
++					return err
++				}
+ 			}
+ 			pathIndex++
+ 		}
+ 		pageClipTraceAtCommand := false
+ 		for i := pathIndex; i < len(pagePaths) && pagePaths[i].Offset == command.ContentOffset; i++ {
+-			if pagePaths[i].Clip { pageClipTraceAtCommand = true; break }
++			if pagePaths[i].Clip {
++				pageClipTraceAtCommand = true
++				break
++			}
+ 		}
+ 		switch command.Kind {
+ 		case display.KindText:
+@@ -569,8 +685,12 @@
+ 				if command.PreserveActiveClips {
+ 					inheritedClips = command.Glyph.ActiveClips
+ 				}
+-				if err := reserveSnapshot(active); err != nil { return err }
+-				if err := reserveSnapshot(inheritedClips); err != nil { return err }
++				if err := reserveSnapshot(active); err != nil {
++					return err
++				}
++				if err := reserveSnapshot(inheritedClips); err != nil {
++					return err
++				}
+ 				command.Glyph.ActiveClips = append(cloneDisplayClipRegions(active), cloneDisplayClipRegions(inheritedClips)...)
+ 			}
+ 		case display.KindPath:
+@@ -582,8 +702,12 @@
+ 				if command.PreserveActiveClips {
+ 					inheritedClips = command.Path.ActiveClips
+ 				}
+-				if err := reserveSnapshot(active); err != nil { return err }
+-				if err := reserveSnapshot(inheritedClips); err != nil { return err }
++				if err := reserveSnapshot(active); err != nil {
++					return err
++				}
++				if err := reserveSnapshot(inheritedClips); err != nil {
++					return err
++				}
+ 				command.Path.ActiveClips = append(cloneDisplayClipRegions(active), cloneDisplayClipRegions(inheritedClips)...)
+ 				// A path's clipping operator takes effect after the path has
+ 				// been painted. Page traces normally carry the same clip-only
+@@ -592,8 +716,10 @@
+ 				if command.Path.Clip && !pageClipTraceAtCommand {
+ 					if err := appendActiveClip(display.ClipRegion{
+ 						Contours: command.Path.Contours,
+-						EvenOdd: command.Path.ClipEvenOdd,
+-					}); err != nil { return err }
++						EvenOdd:  command.Path.ClipEvenOdd,
++					}); err != nil {
++						return err
++					}
+ 				}
+ 			}
+ 		case display.KindImage:
+@@ -604,8 +730,12 @@
+ 			if command.PreserveActiveClips {
+ 				inheritedClips = command.ActiveClips
+ 			}
+-			if err := reserveSnapshot(active); err != nil { return err }
+-			if err := reserveSnapshot(inheritedClips); err != nil { return err }
++			if err := reserveSnapshot(active); err != nil {
++				return err
++			}
++			if err := reserveSnapshot(inheritedClips); err != nil {
++				return err
++			}
+ 			command.ActiveClips = append(cloneDisplayClipRegions(active), cloneDisplayClipRegions(inheritedClips)...)
+ 		}
+ 		// A trace event at this command's offset is committed only after the
+@@ -614,15 +744,18 @@
+ 			path := pagePaths[pathIndex]
+ 			if path.Clip {
+ 				contours, err := pathSegmentsToDisplayContours(path.Segments, clipSegmentLimit)
+-				if err != nil { return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err)) }
+-				if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil { return err }
+-			}
+-			pathIndex++
+-		}
+-	}
+-	return nil
+-}
+-
++				if err != nil {
++					return wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page clip at byte %d: %w", path.Offset, err))
++				}
++				if err := appendActiveClip(display.ClipRegion{Contours: contours, EvenOdd: path.ClipEvenOdd}); err != nil {
++					return err
++				}
++			}
++			pathIndex++
++		}
++	}
++	return nil
++}
+ 
+ func pathSegmentsToDisplayContours(segments []PathSegment, maxSegments int) ([]display.Contour, error) {
+ 	flattened, err := (PathPaint{Segments: segments, Fill: true}).Flatten(0.1, maxSegments)
+@@ -671,7 +804,9 @@
+ func mergePageDisplayLists(lists ...*display.List) *display.List {
+ 	merged := &display.List{}
+ 	for _, list := range lists {
+-		if list != nil { merged.Commands = append(merged.Commands, list.Commands...) }
++		if list != nil {
++			merged.Commands = append(merged.Commands, list.Commands...)
++		}
+ 	}
+ 	sort.SliceStable(merged.Commands, func(i, j int) bool {
+ 		return lessPaintOrder(merged.Commands[i], merged.Commands[j])
+@@ -690,10 +825,16 @@
+ 
+ func lessPaintOrder(a, b display.Command) bool {
+ 	left, right := a.PaintOrder, b.PaintOrder
+-	if len(left) == 0 { left = []int{a.ContentOffset} }
+-	if len(right) == 0 { right = []int{b.ContentOffset} }
++	if len(left) == 0 {
++		left = []int{a.ContentOffset}
++	}
++	if len(right) == 0 {
++		right = []int{b.ContentOffset}
++	}
+ 	for i := 0; i < len(left) && i < len(right); i++ {
+-		if left[i] != right[i] { return left[i] < right[i] }
++		if left[i] != right[i] {
++			return left[i] < right[i]
++		}
+ 	}
+ 	return len(left) < len(right)
+ }
+@@ -718,27 +859,43 @@
+ 		return nil, nilDocumentError("display", "BuildPageTextDisplayListForDisplay")
+ 	}
+ 	page, err := d.Page(pageIndex)
+-	if err != nil { return nil, err }
+-	transform, err := page.UserToDisplayMatrixChecked()
+-	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayListForDisplay", err) }
++	if err != nil {
++		return nil, err
++	}
++	transform, err := page.UserToDisplayMatrixChecked()
++	if err != nil {
++		return nil, wrapError(ErrMalformedPDF, "display", "BuildPageTextDisplayListForDisplay", err)
++	}
+ 	return d.buildPageTextDisplayList(pageIndex, opts, expansion, maxSegments, transform)
+ }
+ 
+ func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix) (*display.List, error) {
+ 	events, err := d.TracePageText(pageIndex, opts)
+-	if err != nil { return nil, err }
+-	operations, err := d.ParsePageContents(pageIndex, opts.Content)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
++	operations, err := d.ParsePageContents(pageIndex, opts.Content)
++	if err != nil {
++		return nil, err
++	}
+ 	return d.buildTextDisplayList(events, opts, expansion, maxSegments, pageTransform, operations,
+ 		func(name string) (*font.Type0FontResource, error) { return d.PageType0Font(pageIndex, name, opts.Font) },
+-		func(name string) (*font.SimpleFontResource, error) { return d.PageSimpleFont(pageIndex, name, opts.SimpleFont) })
++		func(name string) (*font.SimpleFontResource, error) {
++			return d.PageSimpleFont(pageIndex, name, opts.SimpleFont)
++		})
+ }
+ 
+ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix, operations []ContentOperation,
+ 	type0Font func(string) (*font.Type0FontResource, error), simpleFont func(string) (*font.SimpleFontResource, error)) (*display.List, error) {
+-	if maxSegments < 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildTextDisplayList", fmt.Errorf("maximum glyph segment count cannot be negative")) }
+-	if maxSegments == 0 { maxSegments = 1 << 20 }
+-	if !finiteMatrix(pageTransform) { return nil, wrapError(ErrInvalidInput, "display", "BuildTextDisplayList", fmt.Errorf("page transform must be finite")) }
++	if maxSegments < 0 {
++		return nil, wrapError(ErrInvalidInput, "display", "BuildTextDisplayList", fmt.Errorf("maximum glyph segment count cannot be negative"))
++	}
++	if maxSegments == 0 {
++		maxSegments = 1 << 20
++	}
++	if !finiteMatrix(pageTransform) {
++		return nil, wrapError(ErrInvalidInput, "display", "BuildTextDisplayList", fmt.Errorf("page transform must be finite"))
++	}
+ 	list := &display.List{Commands: make([]display.Command, 0, len(events))}
+ 	resources := make(map[string]*font.Type0FontResource)
+ 	simpleResources := make(map[string]*font.SimpleFontResource)
+@@ -772,7 +929,9 @@
+ 			simple := simpleResources[event.FontResource]
+ 			if simple == nil {
+ 				simple, err = simpleFont(event.FontResource)
+-				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d simple font /%s: %w", eventIndex, event.FontResource, err)) }
++				if err != nil {
++					return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d simple font /%s: %w", eventIndex, event.FontResource, err))
++				}
+ 				simpleResources[event.FontResource] = simple
+ 			}
+ 			if simple.TrueTypeProgram == nil {
+@@ -793,25 +952,41 @@
+ 			resource := resources[event.FontResource]
+ 			if resource == nil {
+ 				resource, err = type0Font(event.FontResource)
+-				if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d font /%s: %w", eventIndex, event.FontResource, err)) }
++				if err != nil {
++					return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d font /%s: %w", eventIndex, event.FontResource, err))
++				}
+ 				resources[event.FontResource] = resource
+ 			}
+ 			resolved, _, resolveErr := resource.ResolveTrueTypeGlyph(event.Glyph.Code, event.FontSize, font.TrueTypePathPoint{}, expansion)
+-			if resolveErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d CID %d: %w", eventIndex, event.Glyph.CID, resolveErr)) }
+-			if resolved.Outline == nil || resolved.Outline.Path == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
++			if resolveErr != nil {
++				return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d CID %d: %w", eventIndex, event.Glyph.CID, resolveErr))
++			}
++			if resolved.Outline == nil || resolved.Outline.Path == nil {
++				return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex))
++			}
+ 			outline = resolved.Outline.Path
+ 		}
+-		if outline == nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex)) }
++		if outline == nil {
++			return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d has no outline path", eventIndex))
++		}
+ 		segments := outline.Segments
+ 		_, err = consumeTextDisplayGeometryBudget(usedSegments, usedClipSegments, len(segments), maxSegments)
+-		if err != nil { return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d: %w", maxSegments, err)) }
++		if err != nil {
++			return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("glyph outlines exceed aggregate segment limit %d: %w", maxSegments, err))
++		}
+ 		usedSegments += len(segments)
+ 		matrix := pageGlyphOutlineTransform(event)
+ 		transformed, transformErr := outline.Transform(matrix)
+-		if transformErr != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d transform: %w", eventIndex, transformErr)) }
++		if transformErr != nil {
++			return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d transform: %w", eventIndex, transformErr))
++		}
+ 		bounds, ok := transformed.Bounds()
+-		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
+-		if !ok { bounds = font.TrueTypePathBounds{MinX:event.DeviceGlyphOrigin.X, MinY:event.DeviceGlyphOrigin.Y, MaxX:event.DeviceGlyphOrigin.X, MaxY:event.DeviceGlyphOrigin.Y} }
++		if !ok && len(transformed.Segments) != 0 {
++			return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex))
++		}
++		if !ok {
++			bounds = font.TrueTypePathBounds{MinX: event.DeviceGlyphOrigin.X, MinY: event.DeviceGlyphOrigin.Y, MaxX: event.DeviceGlyphOrigin.X, MaxY: event.DeviceGlyphOrigin.Y}
++		}
+ 		strokeWidth, dashPattern, dashPhase, strokeStateErr := pageGlyphStrokeStyle(event)
+ 		if strokeStateErr != nil {
+ 			return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d stroke state: %w", eventIndex, strokeStateErr))
+@@ -852,10 +1027,18 @@
+ 						textClipBounds = geometry.Rect{Min: geometry.Point{X: bounds.MinX, Y: bounds.MinY}, Max: geometry.Point{X: bounds.MaxX, Y: bounds.MaxY}}
+ 						hasTextClipBounds = true
+ 					} else {
+-						if bounds.MinX < textClipBounds.Min.X { textClipBounds.Min.X = bounds.MinX }
+-						if bounds.MinY < textClipBounds.Min.Y { textClipBounds.Min.Y = bounds.MinY }
+-						if bounds.MaxX > textClipBounds.Max.X { textClipBounds.Max.X = bounds.MaxX }
+-						if bounds.MaxY > textClipBounds.Max.Y { textClipBounds.Max.Y = bounds.MaxY }
++						if bounds.MinX < textClipBounds.Min.X {
++							textClipBounds.Min.X = bounds.MinX
++						}
++						if bounds.MinY < textClipBounds.Min.Y {
++							textClipBounds.Min.Y = bounds.MinY
++						}
++						if bounds.MaxX > textClipBounds.Max.X {
++							textClipBounds.Max.X = bounds.MaxX
++						}
++						if bounds.MaxY > textClipBounds.Max.Y {
++							textClipBounds.Max.Y = bounds.MaxY
++						}
+ 					}
+ 				}
+ 			}
+@@ -868,10 +1051,11 @@
+ 			hasTextClipBounds = false
+ 		}
+ 	}
+-	if err := applyCombinedClipState(list.Commands, operations, nil, opts.Content.MaxGraphicsStateDepth, maxSegments); err != nil { return nil, err }
+-	return list, nil
+-}
+-
++	if err := applyCombinedClipState(list.Commands, operations, nil, opts.Content.MaxGraphicsStateDepth, maxSegments); err != nil {
++		return nil, err
++	}
++	return list, nil
++}
+ 
+ // BuildFormTextDisplayList resolves embedded TrueType outlines for text in a
+ // Form XObject. Glyph geometry is emitted in the caller's user-space coordinate
+@@ -887,18 +1071,30 @@
+ 		return nil, nilDocumentError("display", "BuildFormTextDisplayList")
+ 	}
+ 	events, err := d.TraceFormText(form, callerCTM, opts)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	list, err := d.buildTextDisplayList(events, opts, expansion, maxSegments, geometry.Identity(), form.Operations,
+ 		func(name string) (*font.Type0FontResource, error) { return d.FormType0Font(form, name, opts.Font) },
+-		func(name string) (*font.SimpleFontResource, error) { return d.FormSimpleFont(form, name, opts.SimpleFont) })
+-	if err != nil { return nil, err }
++		func(name string) (*font.SimpleFontResource, error) {
++			return d.FormSimpleFont(form, name, opts.SimpleFont)
++		})
++	if err != nil {
++		return nil, err
++	}
+ 
+ 	bboxClip, err := formBBoxPathClip(form, callerCTM)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	clipLimit := maxSegments
+-	if clipLimit == 0 { clipLimit = 1 << 20 }
++	if clipLimit == 0 {
++		clipLimit = 1 << 20
++	}
+ 	bboxClips, err := displayClipRegionsFromPathClips([]PathClipRegion{bboxClip}, 0.1, clipLimit)
+-	if err != nil { return nil, err }
++	if err != nil {
++		return nil, err
++	}
+ 	budget := maxSegments
+ 	if budget == 0 {
+ 		budget = 1 << 20
+@@ -1041,7 +1237,6 @@
+ 	return usedClip + added, nil
+ }
+ 
+-
+ // glyphPaintForRenderingMode returns the paint component of PDF text
+ // rendering modes. Modes 4-7 additionally set Glyph.Clip and emit a deferred
+ // clipping-path command at the end of their BT/ET text object.
+@@ -1072,4 +1267,3 @@
+ 		E: event.DeviceGlyphOrigin.X, F: event.DeviceGlyphOrigin.Y,
+ 	}
+ }
+-
+diff form_recursive_display_test.go.orig form_recursive_display_test.go
+--- form_recursive_display_test.go.orig
++++ form_recursive_display_test.go
+@@ -26,12 +26,18 @@
+ 		child.Bytes(),
+ 	)
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	defer doc.Close()
+ 
+ 	list, err := doc.BuildPageFormPathDisplayListContext(context.Background(), 0, ContentParseOptions{}, 0.1, 256, 8, 16)
+-	if err != nil { t.Fatal(err) }
+-	if list.Len() != 3 { t.Fatalf("command count = %d, want parent/child/parent paths", list.Len()) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if list.Len() != 3 {
++		t.Fatalf("command count = %d, want parent/child/parent paths", list.Len())
++	}
+ 	for i, command := range list.Commands {
+ 		if command.Kind != display.KindPath || command.Path == nil {
+ 			t.Fatalf("command %d = %+v, want path", i, command)
+@@ -38,15 +44,21 @@
+ 		}
+ 	}
+ 	first := list.Commands[0].Path.Contours[0].Points[0]
+-	if first != (geometry.Point{X: 3, Y: 4}) { t.Fatalf("first parent path point = %#v", first) }
++	if first != (geometry.Point{X: 3, Y: 4}) {
++		t.Fatalf("first parent path point = %#v", first)
++	}
+ 	childCommand := list.Commands[1]
+ 	childFirst := childCommand.Path.Contours[0].Points[0]
+-	if childFirst != (geometry.Point{X: 8, Y: 10}) { t.Fatalf("child path point = %#v, want (8,10)", childFirst) }
++	if childFirst != (geometry.Point{X: 8, Y: 10}) {
++		t.Fatalf("child path point = %#v, want (8,10)", childFirst)
++	}
+ 	if len(childCommand.Path.ActiveClips) != 2 {
+ 		t.Fatalf("child active clip count = %d, want ancestor and own BBoxes", len(childCommand.Path.ActiveClips))
+ 	}
+ 	last := list.Commands[2].Path.Contours[0].Points[0]
+-	if last != (geometry.Point{X: 5, Y: 6}) { t.Fatalf("last parent path point = %#v, want (5,6)", last) }
++	if last != (geometry.Point{X: 5, Y: 6}) {
++		t.Fatalf("last parent path point = %#v, want (5,6)", last)
++	}
+ }
+ 
+ func TestBuildPageFormPathDisplayListPropagatesParentPathClipIntoNestedForm(t *testing.T) {
+@@ -62,12 +74,18 @@
+ 		child.Bytes(),
+ 	)
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
+-	defer doc.Close()
+-
+-	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+-	if err != nil { t.Fatal(err) }
+-	if list.Len() != 1 { t.Fatalf("nested path count = %d, want 1", list.Len()) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer doc.Close()
++
++	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if list.Len() != 1 {
++		t.Fatalf("nested path count = %d, want 1", list.Len())
++	}
+ 	clips := list.Commands[0].Path.ActiveClips
+ 	if len(clips) != 3 {
+ 		t.Fatalf("nested path active clip count = %d, want parent BBox + parent path clip + child BBox", len(clips))
+@@ -91,12 +109,18 @@
+ 		child.Bytes(),
+ 	)
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
+-	defer doc.Close()
+-
+-	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+-	if err != nil { t.Fatal(err) }
+-	if list.Len() != 2 { t.Fatalf("commands = %d, want two nested painted paths (clip-only parent path is state, not a paint)", list.Len()) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer doc.Close()
++
++	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if list.Len() != 2 {
++		t.Fatalf("commands = %d, want two nested painted paths (clip-only parent path is state, not a paint)", list.Len())
++	}
+ 	firstChild, secondChild := list.Commands[0], list.Commands[1]
+ 	if len(firstChild.Path.ActiveClips) != 3 {
+ 		t.Fatalf("first child clip count = %d, want parent BBox + q-scoped path clip + child BBox", len(firstChild.Path.ActiveClips))
+@@ -119,7 +143,9 @@
+ 		child.Bytes(),
+ 	)
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	defer doc.Close()
+ 	if _, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 128, 1, 16); !IsCode(err, ErrResourceLimit) {
+ 		t.Fatalf("depth-limit error = %v, want resource limit", err)
+@@ -129,7 +155,6 @@
+ 	}
+ }
+ 
+-
+ func TestBuildPageCombinedDisplayListIncludesNestedFormTextInPaintOrder(t *testing.T) {
+ 	childPayload := []byte("BT /FForm 10 Tf 3 Tr 1 0 0 1 3 4 Tm (A) Tj ET")
+ 	child := bytes.NewBuffer(nil)
+@@ -141,10 +166,14 @@
+ 		"<< /Type /XObject /Subtype /Form /BBox [0 0 30 30] /Resources << /XObject << /Child 6 0 R >> >>",
+ 		[]byte("/Child Do"), child.Bytes(), fontObject)
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
+-	defer doc.Close()
+-	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer doc.Close()
++	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	if list.Len() != 1 || list.Commands[0].Kind != display.KindText || list.Commands[0].Glyph == nil {
+ 		t.Fatalf("nested Form text commands = %#v, want one glyph", list.Commands)
+ 	}
+@@ -164,12 +193,18 @@
+ 		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /Font << /FForm 6 0 R >> >>",
+ 		payload, fontObject)
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
+-	defer doc.Close()
+-
+-	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+-	if err != nil { t.Fatal(err) }
+-	if list.Len() != 1 { t.Fatalf("combined command count = %d, want one Form glyph", list.Len()) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer doc.Close()
++
++	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if list.Len() != 1 {
++		t.Fatalf("combined command count = %d, want one Form glyph", list.Len())
++	}
+ 	command := list.Commands[0]
+ 	if command.Kind != display.KindText || command.Glyph == nil || command.Glyph.RenderingMode != 3 {
+ 		t.Fatalf("unexpected combined Form text command: %+v", command)
+@@ -195,12 +230,18 @@
+ 		child.Bytes(),
+ 	)
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
+-	defer doc.Close()
+-
+-	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+-	if err != nil { t.Fatal(err) }
+-	if list.Len() != 3 { t.Fatalf("combined command count = %d, want 3 Form path commands", list.Len()) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer doc.Close()
++
++	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if list.Len() != 3 {
++		t.Fatalf("combined command count = %d, want 3 Form path commands", list.Len())
++	}
+ 	if list.Commands[0].Kind != display.KindPath || list.Commands[1].Kind != display.KindPath || list.Commands[2].Kind != display.KindPath {
+ 		t.Fatalf("combined command kinds = %v, %v, %v", list.Commands[0].Kind, list.Commands[1].Kind, list.Commands[2].Kind)
+ 	}
+@@ -224,7 +265,6 @@
+ 	}
+ }
+ 
+-
+ func TestBuildPageFormPathDisplayListForDisplayAttachesPageTransformOnce(t *testing.T) {
+ 	payload := []byte("1 1 m 2 1 l 2 2 l f")
+ 	data := formXObjectPDFForTest(
+@@ -272,7 +312,6 @@
+ 	}
+ }
+ 
+-
+ func TestConsumeFormDecodedByteBudgetChecksOverflowAndOperation(t *testing.T) {
+ 	maxInt64 := int64(^uint64(0) >> 1)
+ 	if got, err := consumeFormDecodedByteBudget(60, 4, 64, "BuildPageFormTextDisplayList"); err != nil || got != 64 {
+@@ -320,7 +359,7 @@
+ func TestFormDisplayCommandSegmentCount(t *testing.T) {
+ 	closed := []geometry.Point{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 1}}
+ 	command := &display.Command{Kind: display.KindPath, Path: &display.Path{
+-		Contours: []display.Contour{{Points: closed, Closed: true}},
++		Contours:    []display.Contour{{Points: closed, Closed: true}},
+ 		ActiveClips: []display.ClipRegion{{Contours: []display.Contour{{Points: closed, Closed: true}}}},
+ 	}}
+ 	if got, want := formDisplayCommandSegmentCount(command), 6; got != want {
+@@ -337,9 +376,9 @@
+ func TestFormDisplayGeometryBudgetUsesSubtraction(t *testing.T) {
+ 	maxInt := int(^uint(0) >> 1)
+ 	tests := []struct {
+-		name string
++		name               string
+ 		used, added, limit int
+-		want bool
++		want               bool
+ 	}{
+ 		{name: "empty", used: 0, added: 0, limit: 8, want: true},
+ 		{name: "exact limit", used: 5, added: 3, limit: 8, want: true},
+@@ -359,7 +398,6 @@
+ 	}
+ }
+ 
+-
+ func TestTracePathOperationsBoundsDashSnapshots(t *testing.T) {
+ 	tooMany := make([]ContentValue, pathClipTrackerGeometryBudget+1)
+ 	for i := range tooMany {
+@@ -449,12 +487,18 @@
+ 	}
+ 	paints := []PathPaint{clipA, clipB}
+ 	tracker, err := newPathClipStateTracker(operations, paints, 8, initial)
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	for _, offset := range []int{0, 15, 25, 35, 45, 60} {
+ 		got, err := tracker.SnapshotAt(offset)
+-		if err != nil { t.Fatalf("incremental snapshot at %d: %v", offset, err) }
++		if err != nil {
++			t.Fatalf("incremental snapshot at %d: %v", offset, err)
++		}
+ 		want, err := pathClipStateAtOffset(operations, paints, offset, 8, initial)
+-		if err != nil { t.Fatalf("one-shot snapshot at %d: %v", offset, err) }
++		if err != nil {
++			t.Fatalf("one-shot snapshot at %d: %v", offset, err)
++		}
+ 		if !reflect.DeepEqual(got, want) {
+ 			t.Fatalf("incremental snapshot at %d differs from one-shot replay: got %#v, want %#v", offset, got, want)
+ 		}
+@@ -503,14 +547,17 @@
+ 
+ func TestPathClipStateTrackerRejectsDecreasingOffsets(t *testing.T) {
+ 	tracker, err := newPathClipStateTracker(nil, nil, 8, nil)
+-	if err != nil { t.Fatal(err) }
+-	if _, err := tracker.SnapshotAt(20); err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, err := tracker.SnapshotAt(20); err != nil {
++		t.Fatal(err)
++	}
+ 	if _, err := tracker.SnapshotAt(10); !IsCode(err, ErrInvalidInput) {
+ 		t.Fatalf("decreasing offset error = %v, want ErrInvalidInput", err)
+ 	}
+ }
+ 
+-
+ func TestPathClipRegionReferencesWithDoesNotCloneSegmentBuffers(t *testing.T) {
+ 	inherited := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 3, Y: 4}}}}}}
+ 	extra := PathClipRegion{Segments: []PathSegment{{Kind: PathClose}}}
+@@ -586,7 +633,6 @@
+ 	}
+ }
+ 
+-
+ func TestPathClipStateTrackerQReleasesSavedGeometryNotDiscardedActiveGeometry(t *testing.T) {
+ 	initial := []PathClipRegion{{Segments: make([]PathSegment, 2)}}
+ 	clip := PathPaint{Offset: 2, Clip: true, Segments: make([]PathSegment, 3)}
+@@ -687,7 +733,6 @@
+ 	}
+ }
+ 
+-
+ // TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms verifies
+ // that page-content W/W* state is inherited by root Form Do invocations and
+ // that q/Q restoration keeps sibling invocations independent.
+@@ -717,12 +762,18 @@
+ 	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%EOF\n", len(offsets), xrefOffset)
+ 
+ 	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
+-	defer doc.Close()
+-
+-	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+-	if err != nil { t.Fatal(err) }
+-	if list.Len() != 2 { t.Fatalf("Form command count = %d, want 2 sibling invocations", list.Len()) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer doc.Close()
++
++	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if list.Len() != 2 {
++		t.Fatalf("Form command count = %d, want 2 sibling invocations", list.Len())
++	}
+ 	if got := len(list.Commands[0].Path.ActiveClips); got != 2 {
+ 		t.Fatalf("first sibling clip count = %d, want page path clip + Form BBox", got)
+ 	}
+@@ -736,7 +787,9 @@
+ 	}
+ 
+ 	combined, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	if combined.Len() != 2 {
+ 		t.Fatalf("combined Form command count = %d, want 2", combined.Len())
+ 	}
+
+===== exit 1 =====
