@@ -45958,4 +45958,4 @@ and accepted values on LZW streams.
 - Audit the shared geometry ledger lifecycle when a path clip tracker closes before its caller releases a snapshot returned by `SnapshotAt`.
 - Assert that `Close` releases active and q/Q-saved geometry exactly once, but keeps the independently owned snapshot charged and usable until `ReleaseSnapshot`; verify repeated Close and duplicate post-Close release are idempotent.
 - Added `TestPathClipStateTrackerClosePreservesOutstandingSnapshotCharge`.
-- Status: regression added; runtime, Race, and formatting validation are pending the next user-provided test log.
+- Status: the user-provided root `debug.log` at test-log commit `a144106e6ac8c324f70ee60221bd415c3b92ed96` confirms `go test ./... -timeout=300s` passed (including this regression), `go vet ./...` exited 0, and `gofmt -d form_recursive_display_test.go` exited 0. The dedicated Race run was not recorded. Follow-up coverage now also asserts that `SnapshotAt` rejects requests after `Close` without changing the outstanding snapshot charge; that assertion is pending runtime validation.
