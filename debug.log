@@ -27,3 +27,23 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.234s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.119s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation|TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder|TestObjectStreamHeaderBudgetRemainsLeasedAcrossResolverClose|TestObjectStreamHeaderIndexParseFailureReturnsReservation)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.159s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation|TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder|TestObjectStreamHeaderBudgetRemainsLeasedAcrossResolverClose|TestObjectStreamHeaderIndexParseFailureReturnsReservation)$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.157s
+
+===== exit 0 =====
