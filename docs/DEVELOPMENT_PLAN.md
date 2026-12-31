@@ -45501,3 +45501,12 @@ and accepted values on LZW streams.
 - Release header capacity and require the builder to publish the valid shared header despite resolver closure.
 - Release the final decoded lease and verify both header and decoded budgets and waiter queues return to zero.
 - Status: regression test committed in `75a6fc747f6b1d1c0903002eb3e7461a789616d1`; the user-provided root `debug.log` at log commit `780a9b6dfcbf271a78fe02fbdbaf408a7133003a` records the focused ordinary test passing in 0.127s and its `-race` run passing in 7.434s. The uncached repository-wide test suite passed all seven packages, and `go vet ./...` exited 0.
+
+
+### 831. Remove a canceled object-stream header builder after resolver Close
+
+- Occupy the aggregate header budget and queue an admitted shared header builder for a decoded object-stream lease.
+- Close the resolver while the builder is waiting, then cancel its context.
+- Require cancellation to wake the builder, remove its waiter and build notification, and avoid caching a header or cancellation error.
+- Release the held header capacity and final decoded lease; verify header and decoded budgets and waiter queues return to zero.
+- Status: regression test committed in `d02edc37390437cc638e013d32a864b232960494`; focused ordinary and Race validation pending.
