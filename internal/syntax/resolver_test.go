@@ -11504,8 +11504,9 @@ func TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO(t *testing.
 		budget.mu.Unlock()
 		if i < waiterCount-1 {
 			wantQueued := waiterCount - i - 2
-			if used != 2 || queued != wantQueued || queueNil {
-				t.Fatalf("state after canceled waiter %d: used=%d queued=%d queueNil=%t, want 2/%d/false", i, used, queued, queueNil, wantQueued)
+			wantQueueNil := wantQueued == 0
+			if used != 2 || queued != wantQueued || queueNil != wantQueueNil {
+				t.Fatalf("state after canceled waiter %d: used=%d queued=%d queueNil=%t, want 2/%d/%t", i, used, queued, queueNil, wantQueued, wantQueueNil)
 			}
 		} else if used != 0 || queued != 0 || !queueNil {
 			t.Fatalf("final state after canceled waiter %d: used=%d queued=%d queueNil=%t, want 0/0/true", i, used, queued, queueNil)
