@@ -1,3 +1,12 @@
+### 883. Preserve unsupported-feature errors in Indexed image palette decoding
+
+- Audit Indexed lookup stream normalization and the image color-space error wrapper after the preceding palette-classification fix.
+- Classify recognized-but-unimplemented Indexed base color spaces and lookup filters as `ErrUnsupported`; preserve that code alongside `ErrResourceLimit` and context cancellation when the higher-level image decoder classifies failures.
+- Keep malformed Indexed metadata and corrupt lookup payloads classified as `ErrMalformedPDF`.
+- Add regression coverage for unsupported base color spaces, unsupported lookup filters, and preservation by the color-space classifier.
+- Validation: implementation and regression tests are committed from the remote source snapshot. The current execution environment has no checked-out repository and cannot resolve `github.com` for cloning, so no local Go test, Race, Vet, or gofmt execution is claimed; the repository `debug.log` belongs to an earlier commit and does not validate this change.
+- Status: implementation and regression coverage committed; local runtime validation pending.
+
 ### 878. Propagate ordinary path clipping through nested Form XObject invocations
 
 - Trace the existing page/Form path DisplayList assembly and identify where ordinary path clips are scoped to their content-stream caller.

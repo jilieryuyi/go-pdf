@@ -177,7 +177,7 @@ func classifyImageColorSpaceError(ctx context.Context, err error) error {
 	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
 		return ctxErr
 	}
-	if IsCode(err, ErrResourceLimit) {
+	if IsCode(err, ErrResourceLimit) || IsCode(err, ErrUnsupported) {
 		return err
 	}
 	return wrapError(ErrMalformedPDF, "image-color-space", "DecodePageImageXObject", err)
@@ -849,7 +849,7 @@ func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Diction
 	case "DeviceCMYK", "CMYK":
 		components = 4
 	default:
-		return fmt.Errorf("Indexed lookup base color space %q is unsupported", base)
+		return wrapError(ErrUnsupported, "image-color-space", "normalizeIndexedLookupStream", fmt.Errorf("Indexed lookup base color space %q is unsupported", base))
 	}
 	hival, ok := colorSpace[2].(syntax.Number)
 	if !ok || hival < 0 || hival > 255 || float64(hival) != math.Trunc(float64(hival)) {
@@ -870,7 +870,7 @@ func normalizeIndexedLookupStream(ctx context.Context, dictionary syntax.Diction
 		switch filter.Name {
 		case "FlateDecode", "Fl", "LZWDecode", "LZW", "RunLengthDecode", "RL", "ASCIIHexDecode", "AHx", "ASCII85Decode", "A85":
 		default:
-			return fmt.Errorf("Indexed lookup filter %q is not supported", filter.Name)
+			return wrapError(ErrUnsupported, "image-filter", "normalizeIndexedLookupStream", fmt.Errorf("Indexed lookup filter %q is not supported", filter.Name))
 		}
 	}
 	decoded, release, err := content.DecodeWithBudgetLease(lookup.Data, filters, expected, reserve)

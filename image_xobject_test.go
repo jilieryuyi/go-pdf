@@ -1325,9 +1325,39 @@ func TestClassifyImageColorSpaceErrorPreservesCancellationAndBudget(t *testing.T
 		t.Fatalf("budget error = %v, want original resource-limit error", got)
 	}
 
+	unsupportedErr := wrapError(ErrUnsupported, "image-filter", "normalizeIndexedLookupStream", fmt.Errorf("unsupported filter"))
+	if got := classifyImageColorSpaceError(context.Background(), unsupportedErr); got != unsupportedErr {
+		t.Fatalf("unsupported error = %v, want original unsupported error", got)
+	}
+
 	got := classifyImageColorSpaceError(context.Background(), parseErr)
 	if !IsCode(got, ErrMalformedPDF) {
 		t.Fatalf("malformed color-space error = %v, want ErrMalformedPDF", got)
+	}
+}
+
+func TestNormalizeIndexedLookupStreamPreservesUnsupportedClassification(t *testing.T) {
+	tests := []struct {
+		name string
+		colorSpace syntax.Array
+	}{
+		{
+			name: "unsupported base color space",
+			colorSpace: syntax.Array{syntax.Name("Indexed"), syntax.Name("Separation"), syntax.Number(0), syntax.String{0}},
+		},
+		{
+			name: "unsupported lookup filter",
+			colorSpace: syntax.Array{syntax.Name("Indexed"), syntax.Name("DeviceGray"), syntax.Number(0), syntax.Stream{Dictionary: syntax.Dictionary{"Filter": syntax.Name("DCTDecode")}, Data: []byte{0}}},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			dictionary := syntax.Dictionary{"ColorSpace": test.colorSpace}
+			err := normalizeIndexedLookupStream(context.Background(), dictionary, 8, nil, nil)
+			if !IsCode(err, ErrUnsupported) {
+				t.Fatalf("normalize error = %v, want ErrUnsupported", err)
+			}
+		})
 	}
 }
 

@@ -1,3 +1,8 @@
+### Indexed image palette error classification
+
+Indexed image lookup streams classify recognized-but-unimplemented base color spaces and lookup filters as `ErrUnsupported`. Invalid Indexed metadata and malformed lookup data remain `ErrMalformedPDF`, while decoded-byte budget exhaustion remains `ErrResourceLimit`. The image color-space wrapper preserves these specific classifications and context cancellation rather than flattening every lookup failure into malformed input.
+
+
 ### Render tile coordinate preflight
 
 The `RenderTiles` API validates every supplied tile's positive dimensions, nonnegative
