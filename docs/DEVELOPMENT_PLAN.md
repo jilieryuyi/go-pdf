@@ -46826,3 +46826,11 @@ the cancellation is returned and the document task count is restored.
 - Add a context-aware path interpreter that checks cancellation before traversal, between operations, between operands, and before successful completion. Preserve the existing context-free interpreter as a background-context wrapper and retain the shared geometry-ledger rollback behavior on cancellation.
 - Thread the caller context through the prepared Form path-tracing helper used by recursive Form-image display construction. Add deterministic regressions for cancellation during operation traversal and pre-canceled path tracing; canceled traces must return no partial paints.
 - Validation: implementation and tests are committed to `main`; focused path-tracing and Form-image cancellation tests, then the repository-wide suite and vet, must run against the resulting head. The supplied `debug.log` predates this change and does not validate #970.
+
+
+### 971. Check cancellation inside path dash-array processing
+
+- The #970 cancellable path interpreter checked each content operand, but a single dash-array operand contains its own attacker-controlled value slice. Validation, copying, and CTM scaling of that slice could continue after cancellation until the bounded dash-entry budget was exhausted.
+- Add cancellation checks inside dash validation and copy loops, plus both loops that scale and validate an existing dash pattern after a CTM change. Add a deterministic regression that cancels during dash-array validation and asserts no partial paints are returned.
+- Also correct the #970 Form-image cancellation test's expected Err-call count: cancellation is observed by path tracing and then checked once more by the outer traversal cleanup. The supplied run showed 7 calls, not 6; this was a test expectation error, not a production failure.
+- Validation: the current debug log showed the focused and full suites blocked only by that #970 expected-count mismatch; `go vet ./...` passed. Changes for #971 and the corrected expectation still require fresh test logs.
