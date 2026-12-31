@@ -6,14 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4056a42f..f9876c1e  main       -> origin/main
-Updating 4056a42f..f9876c1e
+   f54b0b72..0b9c7d88  main       -> origin/main
+Updating f54b0b72..0b9c7d88
 Fast-forward
- docs/ARCHITECTURE.md     |  9 +++++++++
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- path.go                  | 34 ++++++++++++++++++++++++----------
- path_test.go             | 33 +++++++++++++++++++++++++++++++++
- 4 files changed, 74 insertions(+), 10 deletions(-)
+ docs/ARCHITECTURE.md           |  8 ++++++++
+ docs/DEVELOPMENT_PLAN.md       |  8 ++++++++
+ form_recursive_display.go      |  1 +
+ form_recursive_display_test.go | 30 ++++++++++++++++++++++++++++++
+ 4 files changed, 47 insertions(+)
 
 ===== exit 0 =====
 
@@ -22,7 +22,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.914s
+ok  	github.com/jilieryuyi/go-pdf	10.613s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -32,12 +32,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestPopPathTraceSavedStateClearsBackingArrayReferences$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.069s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestPathClipStateAtOffsetReturnsIndependentSnapshot$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.067s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePathOperationsChargesDashSaveRestoreAndReplacementPeak$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.067s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestPathClipStateTracker' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.092s
 
 ===== exit 0 =====
