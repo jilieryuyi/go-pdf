@@ -12451,3 +12451,108 @@ func TestObjectStreamHeaderParseFailureIsCachedWithoutRetainingBudget(t *testing
 		t.Fatalf("header budget after cached failure = (%d bytes, %d waiters), want (0, 0)", used, queued)
 	}
 }
+
+// TestObjectStreamHeaderParseFailureBroadcastsCachedError verifies that
+// consumers already waiting on a shared header build all observe the same
+// permanent parse error when the builder publishes malformed header data.
+func TestObjectStreamHeaderParseFailureBroadcastsCachedError(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes: 32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 x 42"),
+	}
+	decoded, call, releaseLease, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer releaseLease()
+
+	const headerReservation = int64(32)
+	if err := resolver.objectStreamHeaderBudget.acquire(context.Background(), headerReservation); err != nil {
+		t.Fatalf("occupy header budget: %v", err)
+	}
+	held := true
+	defer func() {
+		if held {
+			resolver.objectStreamHeaderBudget.release(headerReservation)
+		}
+	}()
+
+	type headerResult struct {
+		header *objectStreamHeader
+		err    error
+	}
+	builderDone := make(chan headerResult, 1)
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+		builderDone <- headerResult{header: header, err: err}
+	}()
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+	const waiterCount = 3
+	contexts := make([]*notifyingDoneContext, waiterCount)
+	results := make([]chan headerResult, waiterCount)
+	for i := range contexts {
+		base, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		contexts[i] = &notifyingDoneContext{Context: base, doneCalled: make(chan struct{})}
+		results[i] = make(chan headerResult, 1)
+		ctx, result := contexts[i], results[i]
+		go func() {
+			header, err := resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, resolver.objectStreamOptions())
+			result <- headerResult{header: header, err: err}
+		}()
+	}
+	for i, ctx := range contexts {
+		select {
+		case <-ctx.doneCalled:
+		case <-time.After(time.Second):
+			t.Fatalf("header waiter %d did not reach the shared-build wait", i)
+		}
+	}
+
+	resolver.objectStreamHeaderBudget.release(headerReservation)
+	held = false
+	var cachedErr error
+	for label, result := range append([]<-chan headerResult{builderDone}, channelsAsHeaderResults(results)...) {
+		select {
+		case got := <-result:
+			if got.err == nil || !strings.Contains(got.err.Error(), "invalid object stream member offset") {
+				t.Fatalf("consumer %d error = %v, want invalid member offset", label, got.err)
+			}
+			if got.header != nil {
+				t.Fatalf("consumer %d returned partial header %p, want nil", label, got.header)
+			}
+			if cachedErr == nil {
+				cachedErr = got.err
+			} else if got.err != cachedErr {
+				t.Fatalf("consumer %d error = %p (%v), want cached error %p (%v)", label, got.err, got.err, cachedErr, cachedErr)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("consumer %d did not finish after malformed header publication", label)
+		}
+	}
+
+	call.headerMu.Lock()
+	publishedHeader := call.header
+	storedErr := call.headerErr
+	building := call.headerBuilding
+	call.headerMu.Unlock()
+	if publishedHeader != nil || storedErr != cachedErr || building != nil {
+		t.Fatalf("cached header state = (header %p, error %p, building %v), want (nil, %p, nil)", publishedHeader, storedErr, building, cachedErr)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	queued := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 || queued != 0 {
+		t.Fatalf("header budget after broadcast parse failure = (%d bytes, %d waiters), want (0, 0)", used, queued)
+	}
+}
