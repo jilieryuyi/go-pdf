@@ -699,6 +699,42 @@ func TestLexerReadInlineImageDataAfterIDContextCancelsDuringCopyAndCanBeRetried(
 	}
 }
 
+func TestLexerReadInlineImageDataAfterIDContextCancelsWhileSkippingLeadingWhitespaceAndCanBeRetried(t *testing.T) {
+	input := append([]byte("ID"), bytes.Repeat([]byte{' '}, 4096)...)
+	input = append(input, []byte("payload EI")...)
+	lexer := NewLexer(input, LexerOptions{})
+
+	token, ok, err := lexer.NextInlineImageID(true)
+	if err != nil || !ok {
+		t.Fatalf("NextInlineImageID(true) = (%#v, %v, %v)", token, ok, err)
+	}
+
+	// The wrapper and scanner entry checks run first. The third context check
+	// occurs after the first 1 KiB of optional leading whitespace is consumed.
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	data, err := lexer.ReadInlineImageDataAfterIDContext(ctx, token, 8192, true)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ReadInlineImageDataAfterIDContext() = (%d bytes, %v), want context.Canceled", len(data), err)
+	}
+	if data != nil {
+		t.Fatalf("canceled ReadInlineImageDataAfterIDContext() returned %d partial bytes", len(data))
+	}
+	if got := lexer.Offset(); got != token.End {
+		t.Fatalf("lexer offset after canceled leading-whitespace scan = %d, want ID end %d", got, token.End)
+	}
+
+	data, err = lexer.ReadInlineImageDataAfterID(token, 8192, true)
+	if err != nil {
+		t.Fatalf("retry ReadInlineImageDataAfterID() failed: %v", err)
+	}
+	if !bytes.Equal(data, []byte("payload")) {
+		t.Fatalf("retry inline-image data = %q, want payload", data)
+	}
+	if got := lexer.Offset(); got != len(input) {
+		t.Fatalf("lexer offset after successful retry = %d, want %d", got, len(input))
+	}
+}
+
 func TestLexerDecodedBuffersRespectTokenByteBudget(t *testing.T) {
 	tests := []struct {
 		name            string
