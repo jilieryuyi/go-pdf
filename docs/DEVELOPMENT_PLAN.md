@@ -47093,4 +47093,12 @@ the cancellation is returned and the document task count is restored.
 
 - With an unseparated ASCII-filter payload, ordinary keyword tokenization can consume `ID` and the payload as one token. `ReadInlineImageDataAfterIDContext` deliberately rewinds to the two-byte operator before scanning, but cancellation must restore the caller's original post-token offset rather than the rewound scan position.
 - Add a regression using ordinary `Next()` to obtain the combined token. Cancel during the payload scan, assert nil partial data and rollback to `token.End`, then retry and verify the complete payload and final offset after `EI`.
-- Validation: regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run TestLexerReadInlineImageDataAfterIDContextCancelsWhenIDTokenContainsPayloadAndCanBeRetried -count=1`, then `go test ./internal/syntax -count=1`.
+- Validation: runtime-verified by the supplied root `debug.log`: after pulling `53f40ae`, `go test ./internal/syntax -count=1` and `go test ./... -count=1 -timeout=300s` both passed uncached; `go vet ./...` also passed. The syntax-package run includes this regression. The current `190d8b0` commit only updated `debug.log`.
+
+
+### 1004. Preserve the consumed ID-token offset when an absorbed-payload scan fails
+
+- When ordinary tokenization absorbs an unseparated ASCII payload into the `ID` keyword token, `ReadInlineImageDataAfterIDContext` rewinds internally to the two-byte operator before scanning. On a non-cancellation scan error (for example, a missing valid `EI` terminator), the old code leaked that rewound offset to the caller, leaving the lexer behind the token it had already returned.
+- Restore the original post-token offset on every error in this special absorbed-payload path. Keep the existing cancellation rollback behavior for all token shapes.
+- Add a regression with an absorbed `IDpayload` token and no valid `EI` terminator; assert the scan fails and the lexer remains at `token.End`.
+- Validation: implementation and regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run 'TestLexerReadInlineImageDataAfterID(RestoresOffsetWhenAbsorbedPayloadIsInvalid|ContextCancelsWhenIDTokenContainsPayloadAndCanBeRetried)$' -count=1`, then `go test ./internal/syntax -count=1`.
