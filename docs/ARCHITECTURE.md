@@ -1,3 +1,8 @@
+### Nested image-mask decoded-buffer budget and cancellation leases
+
+Parent image samples remain leased while `/SMask` or explicit `/Mask` samples are decoded and composited. The mask sample reservation must fit in the remaining document-wide `decoded_bytes` budget; both leases are released on success, budget rejection, malformed metadata, and cancellation. A cancellation that races with successful mask decoding must release the newly acquired lease before returning.
+
+
 ### Soft-mask unsupported-feature error classification
 
 A valid but unimplemented `/SMask` filter and a `/SMask /Matte` color space without a supported restoration path are reported as `ErrUnsupported`. The parent image decoder preserves that classification through the soft-mask application boundary. Invalid soft-mask structure and malformed sample data remain `ErrMalformedPDF`, while decoded-byte budget exhaustion remains `ErrResourceLimit`.

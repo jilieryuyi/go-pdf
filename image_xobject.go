@@ -498,6 +498,27 @@ func clampImageUnit(value float64) float64 {
 	return value
 }
 
+// decodeImageSamplesWithBudgetLeaseContext releases a successfully acquired
+// decoded-buffer lease if cancellation wins the race with filter decoding.
+func decodeImageSamplesWithBudgetLeaseContext(ctx context.Context, data []byte, filters []content.Filter, maxOutputBytes int64, reserve func(int64) (func(), error)) ([]byte, func(), error) {
+	if ctx == nil {
+		return nil, nil, wrapError(ErrInvalidInput, "image-mask", "DecodePageImageXObject", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	samples, release, err := content.DecodeWithBudgetLease(data, filters, maxOutputBytes, reserve)
+	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
+		if release != nil { release() }
+		return nil, nil, ctxErr
+	}
+	if err != nil {
+		if release != nil { release() }
+		return nil, nil, err
+	}
+	return samples, release, nil
+}
+
 // applyImageSoftMask decodes a grayscale /SMask image and applies its samples
 // to the destination alpha channel. A supported /Matte is reversed from the
 // parent's decoded source components before device-color conversion.
@@ -577,10 +598,9 @@ func applyImageSoftMask(ctx context.Context, d *Document, mask syntax.Stream, im
 	if int64(len(mask.Data)) > opts.MaxEncodedBytes && opts.MaxEncodedBytes > 0 {
 		return &Error{Code: ErrResourceLimit, Stage: "image", Op: "DecodePageImageXObject", Err: fmt.Errorf("/SMask encoded bytes %d exceed limit %d", len(mask.Data), opts.MaxEncodedBytes)}
 	}
-	samples, release, err := content.DecodeWithBudgetLease(mask.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
+	samples, release, err := decodeImageSamplesWithBudgetLeaseContext(ctx, mask.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", size)
 	})
-	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil { return ctxErr }
 	if err != nil {
 		if IsCode(err, ErrResourceLimit) { return err }
 		return fmt.Errorf("decode /SMask samples: %w", err)
@@ -687,15 +707,10 @@ func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream
 		}
 	}
 	if err := validateImageDecodeParameters(filters, paramsValue); err != nil { return fmt.Errorf("explicit /Mask DecodeParms: %w", err) }
-	samples, release, err := content.DecodeWithBudgetLease(mask.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
+	samples, release, err := decodeImageSamplesWithBudgetLeaseContext(ctx, mask.Data, filters, spec.SampleBytes, func(size int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", size)
 	})
-	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
-		if release != nil { release() }
-		return ctxErr
-	}
 	if err != nil {
-		if release != nil { release() }
 		if IsCode(err, ErrResourceLimit) { return err }
 		return fmt.Errorf("decode explicit /Mask samples: %w", err)
 	}

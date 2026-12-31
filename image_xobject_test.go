@@ -189,6 +189,27 @@ func TestDecodePageImageXObjectFlateFilter(t *testing.T) {
 	}
 }
 
+func TestDecodeImageSamplesWithBudgetLeaseContextReleasesOnCancellation(t *testing.T) {
+	budget := NewBudget(Limits{MaxDecodedBytes: 1})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	samples, release, err := decodeImageSamplesWithBudgetLeaseContext(ctx, []byte{0x80}, nil, 1, func(size int64) (func(), error) {
+		if size != 1 { t.Fatalf("reservation size = %d, want 1", size) }
+		lease, reserveErr := budget.ReserveLease("decoded_bytes", size)
+		if reserveErr == nil { cancel() }
+		return lease, reserveErr
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("decode error = %v, want context.Canceled", err)
+	}
+	if samples != nil || release != nil {
+		t.Fatalf("canceled decode returned samples or a live lease: samples=%v release=%v", samples, release != nil)
+	}
+	if used := budget.Used("decoded_bytes"); used != 0 {
+		t.Fatalf("decoded_bytes after cancellation = %d, want 0", used)
+	}
+}
+
 func TestDecodePageImageXObjectExplicitMaskStreamAppliesBinaryCoverage(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -236,6 +257,44 @@ func TestDecodePageImageXObjectExplicitMaskStreamFlateDecode(t *testing.T) {
 	if got := decoded.Pixels[3]; got != 0 { t.Fatalf("Flate explicit mask alpha = %d, want 0", got) }
 	if used := doc.Budget().Used("decoded_bytes"); used != 0 {
 		t.Fatalf("decoded_bytes budget after successful explicit mask decode = %d, want 0", used)
+	}
+}
+
+func TestDecodePageImageXObjectMaskNestedDecodedByteBudget(t *testing.T) {
+	for _, maskKind := range []string{"soft", "explicit"} {
+		for _, tc := range []struct {
+			name string
+			limit int64
+			wantErr bool
+		}{
+			{name: "parent samples leave no room for mask", limit: 3, wantErr: true},
+			{name: "exact combined parent and mask sample budget", limit: 4},
+		} {
+			t.Run(maskKind+"/"+tc.name, func(t *testing.T) {
+				maskObject := bytes.NewBuffer(nil)
+				if maskKind == "soft" {
+					fmt.Fprint(maskObject, "5 0 obj\\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\\nstream\\n")
+				} else {
+					fmt.Fprint(maskObject, "5 0 obj\\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 1 /Height 1 /BitsPerComponent 1 /Length 1 >>\\nstream\\n")
+				}
+				maskObject.WriteByte(0x80)
+				maskObject.WriteString("\\nendstream\\nendobj\\n")
+				key := "/SMask"
+				if maskKind == "explicit" { key = "/Mask" }
+				dictionary := fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 %s 5 0 R", key)
+				data := imageXObjectPDFForTest(dictionary, []byte{0x12, 0x80, 0xf0}, maskObject.Bytes())
+				doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{Limits: Limits{MaxDecodedBytes: tc.limit}})
+				if err != nil { t.Fatal(err) }
+				defer doc.Close()
+				_, err = doc.DecodePageImageXObject(0, "Im1", ImageXObjectOptions{})
+				if tc.wantErr {
+					if !IsCode(err, ErrResourceLimit) { t.Fatalf("decode error = %v, want ErrResourceLimit", err) }
+				} else if err != nil { t.Fatalf("decode: %v", err) }
+				if used := doc.Budget().Used("decoded_bytes"); used != 0 {
+					t.Fatalf("decoded_bytes after %s mask decode = %d, want 0", maskKind, used)
+				}
+			})
+		}
 	}
 }
 

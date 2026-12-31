@@ -1,3 +1,12 @@
+### 885. Close nested image-mask decoded-buffer leases on cancellation
+
+- Audit parent image sample leases while `/SMask` and explicit `/Mask` samples are decoded; retain the parent lease through mask compositing so the peak is accounted cumulatively.
+- Fix the SoftMask cancellation-after-decode path so a successfully acquired mask sample lease is released before returning `context.Canceled` or `context.DeadlineExceeded`.
+- Share a context-aware mask sample decode helper between SoftMask and explicit Mask to keep the cleanup contract identical.
+- Add a deterministic cancellation-during-reservation regression and exact combined-budget boundary tests for both mask types (parent samples 3 bytes plus mask sample 1 byte).
+- Assert `decoded_bytes` returns to zero after success, cancellation, and resource-limit rejection.
+- Validation status: source and regression changes committed; Go execution must be confirmed from the next root `debug*.log`.
+
 ### 884. Preserve unsupported-feature errors in SoftMask decoding
 
 - Audit the `/SMask` decoding and Matte restoration error boundaries after Indexed palette error classification.
