@@ -45784,4 +45784,12 @@ and accepted values on LZW streams.
 - Verify repeated/concurrent Close calls remain non-blocking and idempotent while an in-flight reservation callback panics and recovery publishes its waiter result.
 - Inspect whether the existing concurrent-Close and panic-recovery tests cover this exact overlap before adding any test.
 - Preserve the original producer panic, notify active waiters once, and ensure the cache remains empty with no in-flight entry.
-- Added `TestObjectResolverConcurrentCloseDuringCacheReservationPanic`, which starts three repeated Close calls while the external reservation callback is blocked, then releases it to panic. The test checks all Close calls return before the panic, the producer retains the original panic, the active waiter is notified, and cache/in-flight state remains empty. The resolver's existing `Close` implementation already linearizes closure under `r.mu` and invokes external release callbacks after unlocking; no production-code change was needed. Focused ordinary and Race validation pending.
+- Added `TestObjectResolverConcurrentCloseDuringCacheReservationPanic`, which starts three repeated Close calls while the external reservation callback is blocked, then releases it to panic. The test checks all Close calls return before the panic, the producer retains the original panic, the active waiter is notified, and cache/in-flight state remains empty. The root `debug.log` at main commit `db20b47a1249ae409bbbda49d7dae2d5d676e521` records the focused ordinary and Race tests passing; the full suite also ran `internal/syntax` uncached and passed, and `go vet ./...` exited 0. The initial gofmt check found an extra blank line; formatting cleanup is included in the next test-file update. The resolver's existing `Close` implementation already linearizes closure under `r.mu` and invokes external release callbacks after unlocking; no production-code change was needed.
+
+
+### 864. Audit concurrent Close against late cache-lease release panic
+
+- Exercise the successful reservation-callback return path after multiple concurrent Close calls have already closed the resolver.
+- Verify the late lease is released exactly once even if its release callback panics, the producer retains that release panic, and the already-published in-flight waiter still receives the successful parsed object.
+- Confirm the cache and in-flight state remain empty and repeated Close does not retry the detached lease.
+- Added `TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic`; focused ordinary and Race validation pending.
