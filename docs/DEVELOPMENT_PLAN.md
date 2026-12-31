@@ -46540,3 +46540,11 @@ and accepted values on LZW streams.
 - Reserve the remaining aggregate operation-record allowance for both slices before parsing. Cap the parser's per-Form `MaxOperations` at half the remaining allowance (rounding down), while continuing to charge the retained public slice capacity in active recursive frames. Preserve negative caller-limit validation and nonzero caller limits that are already stricter.
 - Add boundary tests for the conversion reservation, including the one-record remainder that cannot safely accommodate both slices.
 - Validation: code and focused regression are committed to `main`; fresh targeted and full test results are pending a new root `debug*.log`. No local Go test execution is claimed.
+
+### 944. Bound aggregate Form operand-object retention
+
+- Form-tree operation-slice accounting did not cover the nested arrays, dictionaries, and scalar operand values retained by each active Form. Each individual content parser allowed up to its own object ceiling, so nested Forms could multiply the live public operand graph even while operation records and decoded bytes remained within their separate budgets.
+- Count retained public content objects (including nested array/dictionary values, dictionary keys, and inline-image dictionary roots) during Form conversion. During recursive tree tracing, pass at most half the remaining aggregate object allowance to the parser so its temporary syntax graph and the converted public graph fit together; charge each retained Form's actual object count for the lifetime of its recursive frame.
+- Keep the object graph budget separate from the operation-slice capacity budget, and preserve caller-specified stricter `MaxObjects` values.
+- Add reservation boundary tests, parser-conversion limit tests, and a nested-value counting regression.
+- Validation: implementation and focused regressions are committed to `main`; fresh targeted and full test results are pending a new root `debug*.log`. No local Go test execution is claimed.
