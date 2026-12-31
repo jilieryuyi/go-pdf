@@ -11624,3 +11624,60 @@ func TestSourceReadBudgetBatchGrantCancellationKeepsSurvivorReservation(t *testi
 		t.Fatalf("final budget state: used=%d queued=%d queueNil=%t, want 0/0/true", used, queued, queueNil)
 	}
 }
+
+
+func TestObjectResolverReadAtWindowPanicReleasesAllReservations(t *testing.T) {
+	data := []byte("data")
+	readPanic := "ReaderAt panic"
+	releasePanic := "parent read lease release panic"
+	var mu sync.Mutex
+	readCalls := 0
+	releaseCalls := 0
+	reader := callbackReaderAt(func([]byte, int64) (int, error) {
+		mu.Lock()
+		readCalls++
+		mu.Unlock()
+		panic(readPanic)
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       int64(len(data)),
+		MaxObjectBytes:         int64(len(data)),
+		MaxConcurrentReadBytes: int64(len(data)),
+		MaxConcurrentReads:     1,
+		ReserveReadBytes: func(int64) (func(), error) {
+			return func() {
+				mu.Lock()
+				releaseCalls++
+				mu.Unlock()
+				panic(releasePanic)
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	func() {
+		defer func() {
+			if got := recover(); got != readPanic {
+				t.Fatalf("panic = %v, want original ReaderAt panic %q", got, readPanic)
+			}
+		}()
+		_, _, _, _ = resolver.readAtWindowContext(context.Background(), int64(len(data)), 0, true)
+	}()
+
+	mu.Lock()
+	gotReadCalls, gotReleaseCalls := readCalls, releaseCalls
+	mu.Unlock()
+	if gotReadCalls != 1 || gotReleaseCalls != 1 {
+		t.Fatalf("ReaderAt/release callback calls = %d/%d, want 1/1", gotReadCalls, gotReleaseCalls)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	queued := len(resolver.readBudget.waiters)
+	queueNil := resolver.readBudget.waiters == nil
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil || len(resolver.readSlots) != 0 {
+		t.Fatalf("resources after ReaderAt panic = (%d bytes, %d waiters, queue nil %t, %d slots), want (0, 0, true, 0)", used, queued, queueNil, len(resolver.readSlots))
+	}
+}

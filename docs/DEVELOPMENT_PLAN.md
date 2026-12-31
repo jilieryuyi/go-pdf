@@ -3,7 +3,7 @@
 - Guard the read-window admission helper before it selects on `ctx.Done()`, so a nil context cannot panic before reaching the already-guarded byte-budget admission methods.
 - Cover both nonblocking and queued admission modes.
 - Assert rejection leaves the read-slot channel empty and the byte budget at zero with nil waiter storage.
-- Status: implementation and regression tests committed to main; local execution is pending the next user-provided root `debug*.log`.
+- Status: verified by the user-provided root `debug.log` at log commit `6ac505f0604f31565875ab958e689d65328fb472`. The log pulled code through `9c23b0f`; focused test and its `-race` run passed, the source-read cancellation/admission regression suite passed, `go test ./... -count=1 -timeout=60s` and `go test ./... -count=1 -timeout=300s` passed all seven packages, and `go vet ./...` exited 0.
 
 ### 794. Reject nil contexts in source-read budget admission
 
@@ -45198,3 +45198,11 @@ and accepted values on LZW streams.
 - Require all waiters to return context.Canceled, the original held reservation to remain exactly accounted, and the queue/backing storage to become empty.
 - Release the held reservation and verify final accounting is zero in every round.
 - Status: regression committed; successive user logs exposed two test-model errors. The test accepts either legal cancellation/grant outcome, returns successful leases, and now accounts for the half of the original reservation intentionally released to grant waiters. Awaiting focused and Race revalidation.
+
+
+### 796. Release source-read leases when ReaderAt panics
+
+- Use a ReaderAt implementation that panics after the local read slot, byte budget, and external read reservation have been acquired.
+- Make the external release callback panic too, and verify cleanup preserves the original ReaderAt panic rather than masking it.
+- Assert ReaderAt and the external release callback each run exactly once, and local reserved bytes, waiter storage, and read slots all return to zero.
+- Status: regression committed; awaiting focused and Race test logs.
