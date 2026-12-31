@@ -212,7 +212,7 @@ func (l *Lexer) literalStringContext(ctx context.Context) ([]byte,error) {
 				if l.pos < len(l.data) && l.data[l.pos] == '\n' { l.pos++ }
 				if err := appendLexerByteContext(ctx, &out, '\n'); err != nil { return nil, err }
 			} else if c == '\n' {
-				out = append(out, '\n')
+				if err := appendLexerByteContext(ctx, &out, '\n'); err != nil { return nil, err }
 			} else {
 				if err := appendLexerByteContext(ctx, &out, c); err != nil { return nil, err }
 			}
