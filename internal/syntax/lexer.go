@@ -175,7 +175,7 @@ func (l *Lexer) literalStringContext(ctx context.Context) ([]byte,error) {
 		if err:=checkLexerContext(ctx,l.pos); err!=nil{return nil,err}
 		switch c {
 		case '(':
-			depth++; out=append(out,c)
+			depth++; if err := appendLexerByteContext(ctx, &out, c); err != nil { return nil, err }
 		case ')':
 			depth--
 			if depth==0 {
@@ -187,34 +187,34 @@ func (l *Lexer) literalStringContext(ctx context.Context) ([]byte,error) {
 				}
 				return out,nil
 			}
-			out=append(out,c)
+			if err := appendLexerByteContext(ctx, &out, c); err != nil { return nil, err }
 		case '\\':
 			if l.pos>=len(l.data) { return nil,fmt.Errorf("unterminated escape in literal string at byte %d",start) }
 			e:=l.data[l.pos]; l.pos++
 			switch e {
-			case 'n': out=append(out,'\n')
-			case 'r': out=append(out,'\r')
-			case 't': out=append(out,'\t')
-			case 'b': out=append(out,'\b')
-			case 'f': out=append(out,'\f')
-			case '(',')','\\': out=append(out,e)
+			case 'n': if err := appendLexerByteContext(ctx, &out, '\n'); err != nil { return nil, err }
+			case 'r': if err := appendLexerByteContext(ctx, &out, '\r'); err != nil { return nil, err }
+			case 't': if err := appendLexerByteContext(ctx, &out, '\t'); err != nil { return nil, err }
+			case 'b': if err := appendLexerByteContext(ctx, &out, '\b'); err != nil { return nil, err }
+			case 'f': if err := appendLexerByteContext(ctx, &out, '\f'); err != nil { return nil, err }
+			case '(',')','\\': if err := appendLexerByteContext(ctx, &out, e); err != nil { return nil, err }
 			case '\n': // line continuation: consume no bytes
 			case '\r': if l.pos<len(l.data) && l.data[l.pos]=='\n' { l.pos++ }
 			default:
 				if e>='0' && e<='7' {
 					v:=int(e-'0')
 					for i:=0;i<2 && l.pos<len(l.data) && l.data[l.pos]>='0' && l.data[l.pos]<='7';i++ { v=v*8+int(l.data[l.pos]-'0'); l.pos++ }
-					out=append(out,byte(v))
-				} else { out=append(out,e) }
+					if err := appendLexerByteContext(ctx, &out, byte(v)); err != nil { return nil, err }
+				} else { if err := appendLexerByteContext(ctx, &out, e); err != nil { return nil, err } }
 			}
 		default:
 			if c == '\r' {
 				if l.pos < len(l.data) && l.data[l.pos] == '\n' { l.pos++ }
-				out = append(out, '\n')
+				if err := appendLexerByteContext(ctx, &out, '\n'); err != nil { return nil, err }
 			} else if c == '\n' {
 				out = append(out, '\n')
 			} else {
-				out = append(out, c)
+				if err := appendLexerByteContext(ctx, &out, c); err != nil { return nil, err }
 			}
 		}
 		if l.pos-start>l.opts.MaxTokenBytes { return nil,fmt.Errorf("literal string exceeds token limit at byte %d",start) }
@@ -240,7 +240,7 @@ func (l *Lexer) hexStringContext(ctx context.Context) ([]byte,error) {
 			return nil,fmt.Errorf("hex string exceeds token limit at byte %d",start)
 		}
 		if c=='>' {
-			if hasHigh { out=append(out,high<<4) }
+			if hasHigh { if err := appendLexerByteContext(ctx, &out, high<<4); err != nil { return nil, err } }
 			return out,nil
 		}
 		if isWhiteSpace(c) { continue }
@@ -250,7 +250,7 @@ func (l *Lexer) hexStringContext(ctx context.Context) ([]byte,error) {
 			high=v
 			hasHigh=true
 		} else {
-			out=append(out,high<<4|v)
+			if err := appendLexerByteContext(ctx, &out, high<<4|v); err != nil { return nil, err }
 			hasHigh=false
 		}
 	}
@@ -263,13 +263,41 @@ func decodeNameContext(ctx context.Context,src []byte) ([]byte,error) {
 	out:=make([]byte,0,len(src))
 	for i:=0;i<len(src);i++ {
 		if err:=checkLexerContext(ctx,i); err!=nil{return nil,err}
-		if src[i]!='#' { out=append(out,src[i]); continue }
+		if src[i]!='#' { if err := appendLexerByteContext(ctx, &out, src[i]); err != nil { return nil, err }; continue }
 		if i+2>=len(src) { return nil,fmt.Errorf("incomplete #xx escape") }
 		a,ok1:=hexValue(src[i+1]); b,ok2:=hexValue(src[i+2])
 		if !ok1 || !ok2 { return nil,fmt.Errorf("invalid #xx escape") }
-		out=append(out,a<<4|b); i+=2
+		if err := appendLexerByteContext(ctx, &out, a<<4|b); err != nil { return nil, err }; i+=2
 	}
 	return out,nil
+}
+
+// appendLexerByteContext grows decoded token buffers with cancellation checks
+// around the potentially large copy performed when capacity is exhausted.
+func appendLexerByteContext(ctx context.Context, dst *[]byte, value byte) error {
+	if ctx == nil {
+		return fmt.Errorf("nil context")
+	}
+	if len(*dst) == cap(*dst) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		nextCapacity := cap(*dst) * 2
+		if nextCapacity < 32 {
+			nextCapacity = 32
+		}
+		if nextCapacity <= len(*dst) {
+			nextCapacity = len(*dst) + 1
+		}
+		grown := make([]byte, len(*dst), nextCapacity)
+		copy(grown, *dst)
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		*dst = grown
+	}
+	*dst = append(*dst, value)
+	return nil
 }
 
 func hasNonZeroDigit(b []byte) bool {
