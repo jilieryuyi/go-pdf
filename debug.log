@@ -6,31 +6,42 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   461cb2c2..83061099  main       -> origin/main
-Updating 461cb2c2..83061099
+   87883615..a35e5892  main       -> origin/main
+Updating 87883615..a35e5892
 Fast-forward
- content_api_test.go      | 42 ++++++++++++++++++++++++++++++++++++++++++
- docs/DEVELOPMENT_PLAN.md |  7 +++++++
- 2 files changed, 49 insertions(+)
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++++
+ form_tree.go             | 11 ++++++++++-
+ form_tree_test.go        |  5 +++++
+ 3 files changed, 23 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.216s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.311s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.949s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.874s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.665s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.853s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestParsePageContentsInlineImageEIWhitespaceBoundaries$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.305s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestParsePageContentsInlineImageEIWhitespaceBoundaries$' -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	9.261s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTreePreservesAllAncestorFormClips$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.074s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestReserveFormXObjectTreeClipDescriptors|TestTracePageXObjectTree)' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.082s
 
 ===== exit 0 =====
