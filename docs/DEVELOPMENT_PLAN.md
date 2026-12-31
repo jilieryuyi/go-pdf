@@ -46692,3 +46692,12 @@ and accepted values on LZW streams.
 - Add context-aware `ParsePageContentsContext` and `TracePageImageXObjectInvocationsContext` entry points while preserving existing APIs as background-context wrappers. Thread the supplied context into `DecodePageContentsContext`, `DecodeWithBudgetLeaseContext`, `content.ParseContext`, recursive public-value conversion, and operation traversal; make cancellation/deadline errors bypass malformed-PDF classification.
 - Update `TracePageXObjectTree` to use the context-aware root trace. Add deterministic tests for cancellation during page-root decoding/parsing and cancellation during the root operation walk, without relying on timing sleeps.
 - Validation: current ASCII filter preflight changes are committed to `main`; fresh test execution is pending the next root `debug*.log`. The current supplied log validates #952 only, through `f9b78d0`.
+
+
+### 954. Propagate context through page-root XObject parsing and tracing
+
+- Add `ParsePageContentsContext` and `TracePageImageXObjectInvocationsContext`, retaining the legacy methods as background-context wrappers. The page-root XObject tree now calls the context-aware trace entry point.
+- Thread the caller context through page Contents stream resolution and `DecodeWithBudgetLeaseContext`, `content.ParseContext`, recursive public operand conversion, and the root `Do` operation traversal. Preserve cancellation/deadline errors rather than classifying them as malformed PDF. Individual `DecodePageContentStreamContext` now also uses the context-aware filter decoder.
+- Keep decoded-buffer lease ownership intact when cancellation occurs after a page stream has decoded but before aggregation: release the stream lease before returning. The per-stream API releases its temporary lease before returning caller-owned bytes, matching its existing ownership contract.
+- Add deterministic tests for cancellation between root invocation operations and pre-canceled parser/tracer APIs.
+- Validation: implementation and tests committed to `main`; awaiting the next root `debug*.log`. The current user-provided log validates #953 only, through `6099d983`.
