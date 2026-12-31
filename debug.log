@@ -6,19 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b447836d..8be34e9f  main       -> origin/main
-Updating b447836d..8be34e9f
+   1c16f752..855a9abd  main       -> origin/main
+Updating 1c16f752..855a9abd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       |  9 +++++++++
- form_image_display.go          |  2 +-
- form_recursive_display_test.go | 42 ++++++++++++++++++++++++++++++++++++++++++
- form_text_display.go           | 17 ++++++++++++-----
- 4 files changed, 64 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN.md       |  6 ++++++
+ form_recursive_display_test.go | 34 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 40 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.342s
+ok  	github.com/jilieryuyi/go-pdf	10.542s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -33,22 +31,22 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.725s
-ok  	github.com/jilieryuyi/go-pdf/display	0.120s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.094s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.277s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.109s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.094s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.667s
+ok  	github.com/jilieryuyi/go-pdf	7.672s
+ok  	github.com/jilieryuyi/go-pdf/display	0.085s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.049s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.234s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.440s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageForm(Image|Text)DisplayListCancelsDuringClipPreparation$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.126s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestPathClipStateTrackerQSnapshotCancellationReleasesReservation$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.067s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageForm(Text|Path|Image)DisplayList|TestPathClipStateTracker' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.404s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestPathClipStateTracker|TestBuildPageForm(Text|Path|Image)DisplayList' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.361s
 
 ===== exit 0 =====
