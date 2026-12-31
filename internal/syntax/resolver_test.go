@@ -13393,3 +13393,149 @@ func TestDecodedObjectStreamConcurrentDistinctLeaseReleasesSurviveCallbackPanic(
 		t.Fatalf("decoded budget after distinct lease release panic = (%d bytes, %d waiters), want (0, 0)", used, waiters)
 	}
 }
+
+func TestDecodedObjectStreamReleasePanicWakesBudgetWaiter(t *testing.T) {
+	callbackEntered := make(chan struct{})
+	allowCallbackPanic := make(chan struct{})
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			reservation := reservationCalls
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+				if reservation == 1 {
+					close(callbackEntered)
+					<-allowCallbackPanic
+					panic("decoded release panic while budget waiter is pending")
+				}
+			}, nil
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	firstKey := Reference{ObjectNumber: 49}
+	firstStream := Stream{Data: bytes.Repeat([]byte("a"), 64)}
+	_, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), firstKey, firstStream)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	secondKey := Reference{ObjectNumber: 50}
+	secondStream := Stream{Data: []byte("other")}
+	type acquireResult struct {
+		data    []byte
+		call    *decodedObjectStreamCall
+		release func()
+		err     error
+	}
+	waiterDone := make(chan acquireResult, 1)
+	go func() {
+		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), secondKey, secondStream)
+		waiterDone <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+	}()
+
+	deadline := time.Now().Add(time.Second)
+	for {
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		waiters := len(resolver.decodedObjectStreamBudget.waiters)
+		used := resolver.decodedObjectStreamBudget.used
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		if waiters == 1 {
+			if used != 64 {
+				t.Fatalf("decoded budget while waiter is queued = %d, want 64", used)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("decoded budget waiters = %d, want one queued waiter", waiters)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	firstReleaseDone := make(chan any, 1)
+	go func() {
+		var panicValue any
+		defer func() { firstReleaseDone <- recover() }()
+		releaseFirst()
+	}()
+	select {
+	case <-callbackEntered:
+	case <-time.After(time.Second):
+		close(allowCallbackPanic)
+		t.Fatal("final release did not enter the external callback")
+	}
+
+	var second acquireResult
+	select {
+	case second = <-waiterDone:
+	case <-time.After(time.Second):
+		close(allowCallbackPanic)
+		t.Fatal("decoded budget waiter did not resume while external release callback was blocked")
+	}
+	if second.err != nil {
+		close(allowCallbackPanic)
+		t.Fatalf("budget waiter acquire error after local release = %v", second.err)
+	}
+	if second.call == nil || second.call == firstCall || string(second.data) != string(secondStream.Data) {
+		close(allowCallbackPanic)
+		second.release()
+		t.Fatalf("budget waiter result = (call %p, data %q), want a distinct call with payload %q", second.call, second.data, secondStream.Data)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	waiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != int64(len(secondStream.Data)) || waiters != 0 {
+		close(allowCallbackPanic)
+		second.release()
+		t.Fatalf("decoded budget after waiter resumed = (%d bytes, %d waiters), want (%d, 0)", used, waiters, len(secondStream.Data))
+	}
+
+	close(allowCallbackPanic)
+	select {
+	case panicValue := <-firstReleaseDone:
+		if panicValue != "decoded release panic while budget waiter is pending" {
+			second.release()
+			t.Fatalf("first release panic = %v, want callback panic", panicValue)
+		}
+	case <-time.After(time.Second):
+		second.release()
+		t.Fatal("first release did not propagate external callback panic")
+	}
+	second.release()
+
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	firstRefs := firstCall.refs
+	firstData := firstCall.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	waiters = len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	gotReleases := releaseCalls
+	callbackMu.Unlock()
+	if remainingCalls != 0 || firstRefs != 0 || firstData != nil {
+		t.Fatalf("decoded calls after waiter release = (%d entries, first refs %d, first data %v), want (0, 0, nil)", remainingCalls, firstRefs, firstData)
+	}
+	if used != 0 || waiters != 0 {
+		t.Fatalf("decoded budget after waiter release = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	if gotReservations != 2 || gotReleases != 2 {
+		t.Fatalf("external reservations/releases = %d/%d, want 2/2", gotReservations, gotReleases)
+	}
+}
