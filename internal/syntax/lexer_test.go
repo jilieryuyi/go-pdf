@@ -631,18 +631,20 @@ func TestLexerInlineImageTerminatorLeadingWhitespaceBoundaries(t *testing.T) {
 
 func TestLexerNextContextCancelsDuringDecodedBufferGrowth(t *testing.T) {
 	tests := []struct {
-		name  string
-		input []byte
+		name        string
+		input       []byte
+		cancelAfter int
 	}{
-		{name: "literal string", input: []byte("(" + strings.Repeat("x", 80) + ")")},
-		{name: "hex string", input: []byte("<" + strings.Repeat("A", 160) + ">")},
+		{name: "literal string", input: []byte("(" + strings.Repeat("x", 80) + ")"), cancelAfter: 4},
+		{name: "hex string", input: []byte("<" + strings.Repeat("A", 160) + ">"), cancelAfter: 4},
+		{name: "name", input: []byte("/" + strings.Repeat("x", 80)), cancelAfter: 5},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			lexer := NewLexer(test.input, LexerOptions{})
-			// NextContext and whitespace skipping make the first two checks; the
-			// growth helper's pre/post-copy checks make the third and fourth.
-			ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 4}
+			// Cancel specifically at the post-copy check. Name decoding also has
+			// its initial periodic scan check before the growth helper.
+			ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: test.cancelAfter}
 			if token, err := lexer.NextContext(ctx); !errors.Is(err, context.Canceled) {
 				t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
 			}
