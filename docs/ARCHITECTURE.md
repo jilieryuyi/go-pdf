@@ -3461,3 +3461,12 @@ Inline-image payload ownership copies are also cancellation-aware: after the
 terminator is identified, the lexer copies the bounded payload in fixed-size
 chunks and checks the context between chunks. The lexer offset advances past
 `EI` only after the copy completes successfully.
+
+
+### Recursive Form path traversal ceilings
+
+Recursive Form path DisplayList construction preserves its defaults and smaller
+caller-selected limits, but clamps recursive depth to 256 and visited Form
+objects to 65,536. These independent ceilings prevent caller overrides from
+turning recursive expansion into unbounded call-stack depth or visited-reference
+tracking. Negative limits are rejected before page parsing or traversal begins.

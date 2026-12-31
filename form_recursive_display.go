@@ -121,6 +121,22 @@ const pathClipTrackerDescriptorBudget = 1 << 16
 // contain no clipping geometry or dash entries.
 const pathClipTrackerStateStackBudget = 1 << 16
 
+const (
+	defaultFormPathTraversalDepth = 32
+	defaultFormPathTraversalObjects = 10000
+	maxFormPathTraversalDepth = 256
+	maxFormPathTraversalObjects = 1 << 16
+)
+
+// normalizeFormPathTraversalLimits keeps recursive Form expansion bounded even
+// when callers request limits above the engine's absolute traversal ceilings.
+func normalizeFormPathTraversalLimits(maxDepth, maxObjects int) (int, int, error) {
+	if maxDepth < 0 || maxObjects < 0 { return 0, 0, fmt.Errorf("Form tree limits cannot be negative") }
+	if maxDepth == 0 { maxDepth = defaultFormPathTraversalDepth } else if maxDepth > maxFormPathTraversalDepth { maxDepth = maxFormPathTraversalDepth }
+	if maxObjects == 0 { maxObjects = defaultFormPathTraversalObjects } else if maxObjects > maxFormPathTraversalObjects { maxObjects = maxFormPathTraversalObjects }
+	return maxDepth, maxObjects, nil
+}
+
 // pathClipGeometryLedger applies independent peak-live ceilings for path
 // geometry, clip descriptors, and dash entries across a recursive traversal.
 type pathClipGeometryLedger struct {
@@ -634,11 +650,8 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 	if d == nil {
 		return nil, nilDocumentError("display", "BuildPageFormPathDisplayList")
 	}
-	if maxDepth < 0 || maxObjects < 0 {
-		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form tree limits cannot be negative"))
-	}
-	if maxDepth == 0 { maxDepth = 32 }
-	if maxObjects == 0 { maxObjects = 10000 }
+	maxDepth, maxObjects, err := normalizeFormPathTraversalLimits(maxDepth, maxObjects)
+	if err != nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", err) }
 	// Page invocation tracing is not context-aware. Reject pre-canceled
 	// requests before parsing and recheck immediately after the trace.
 	if err := ctx.Err(); err != nil {

@@ -1872,3 +1872,20 @@ func TestPathClipStateTrackerEnforcesIndependentStateStackBudget(t *testing.T) {
 		t.Fatalf("retained q stack depth = %d, want capped at %d", got, pathClipTrackerStateStackBudget)
 	}
 }
+
+
+func TestNormalizeFormPathTraversalLimitsEnforcesHardCeilings(t *testing.T) {
+	tests := []struct { name string; maxDepth, maxObjects, wantDepth, wantObjects int; wantErr bool }{
+		{name:"defaults", wantDepth:defaultFormPathTraversalDepth, wantObjects:defaultFormPathTraversalObjects},
+		{name:"caller limits below ceilings", maxDepth:12, maxObjects:345, wantDepth:12, wantObjects:345},
+		{name:"oversized caller limits are clamped", maxDepth:maxFormPathTraversalDepth+1, maxObjects:maxFormPathTraversalObjects+1, wantDepth:maxFormPathTraversalDepth, wantObjects:maxFormPathTraversalObjects},
+		{name:"negative depth rejected", maxDepth:-1, wantErr:true},
+		{name:"negative object count rejected", maxObjects:-1, wantErr:true},
+	}
+	for _, test := range tests { t.Run(test.name, func(t *testing.T) {
+		depth, objects, err := normalizeFormPathTraversalLimits(test.maxDepth, test.maxObjects)
+		if test.wantErr { if err == nil { t.Fatal("normalizeFormPathTraversalLimits() error = nil, want error") }; return }
+		if err != nil { t.Fatalf("normalizeFormPathTraversalLimits() error = %v", err) }
+		if depth != test.wantDepth || objects != test.wantObjects { t.Fatalf("normalized limits = (%d, %d), want (%d, %d)", depth, objects, test.wantDepth, test.wantObjects) }
+	}) }
+}

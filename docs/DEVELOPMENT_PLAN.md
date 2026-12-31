@@ -46438,7 +46438,7 @@ and accepted values on LZW streams.
 - A closed path clip-state tracker released active and saved clip geometry but continued retaining its parsed operation and traced paint slices. Callers that keep a closed tracker alive could therefore pin the full page/Form content and path geometry unnecessarily.
 - Clear the tracker's operation and paint references during Close. Preserve snapshot release records only while caller-owned snapshots remain outstanding; drop the empty map immediately.
 - Add a regression proving source slices are detached on Close, outstanding snapshot geometry remains valid and charged, and the final ReleaseSnapshot returns the shared ledger to zero.
-- Validation: implementation and regression committed to `main`; focused and full test results are pending the next root `debug*.log` delivery. No local Go test execution is claimed.
+- Validation: the root `debug.log` run pulled `b43817b0` and passed `go vet ./...` plus `go test ./... -timeout=300s`; the tracker Close regression is included in the passing root package suite. The current `main` differs from that tested code only by the subsequent `debug.log` update commit `41e81ae8`.
 
 
 ### 931. Clear restored path graphics-state snapshots from stack backing storage
@@ -46446,7 +46446,7 @@ and accepted values on LZW streams.
 - The path interpreter transferred the top q snapshot back into the active graphics state on Q, then shortened the stack slice without clearing its backing-array slot. That stale slot continued retaining the saved Dash Pattern and clip-descriptor slice even after later operators replaced the active state, while the traversal ledger had already released the corresponding charge.
 - Add a typed pop helper that transfers the snapshot and zeroes its backing slot before truncating the stack. This releases stale references to dash buffers and clip descriptors without mutating the restored active state.
 - Add a regression that inspects the backing array after pop and verifies both that the slot is cleared and that the transferred snapshot remains intact.
-- Validation: implementation and focused regression committed to main; fresh focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
+- Validation: the root `debug.log` run pulled `b43817b0` and passed `go vet ./...` plus `go test ./... -timeout=300s`; the graphics-state stack regression is included in the passing root package suite. The current `main` differs from that tested code only by the subsequent `debug.log` update commit `41e81ae8`.
 
 
 ### 932. Close one-shot path clip trackers after snapshot creation
@@ -46454,7 +46454,7 @@ and accepted values on LZW streams.
 - The one-shot pathClipStateAtOffset helper created a tracker, returned its independently cloned snapshot, and abandoned the private tracker without calling Close. This left its active state and any q/Q stack buffers for garbage collection rather than releasing them at the helper boundary.
 - Defer Close immediately after successful tracker construction so both successful snapshots and SnapshotAt errors release private tracker-owned state deterministically. The returned snapshot remains caller-owned because SnapshotAt clones it.
 - Add a regression checking that the returned snapshot contains the expected inherited and painted clips and does not alias the caller's initial geometry.
-- Validation: implementation and regression committed to main; fresh focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
+- Validation: the root `debug.log` run pulled `b43817b0` and passed `go vet ./...` plus `go test ./... -timeout=300s`; the one-shot tracker ownership regression is included in the passing root package suite. The current `main` differs from that tested code only by the subsequent `debug.log` update commit `41e81ae8`.
 
 
 ### 933. Bound graphics-state stack frames independently of saved geometry
@@ -46462,7 +46462,7 @@ and accepted values on LZW streams.
 - Both the path interpreter and incremental clip-state tracker limited q/Q depth only through the caller-configurable maxDepth. A stream containing many q operators with an empty clipping state consumed almost no geometry, descriptor, or dash budget, so a very large caller-supplied depth could still grow the saved-state slice substantially.
 - Add a shared hard ceiling of 65,536 saved graphics-state frames and enforce it in both q handlers before cloning or appending state. Preserve the caller's lower maxDepth behavior and return ErrResourceLimit when the independent resource ceiling is reached.
 - Add boundary regressions for both the path interpreter and clip-state tracker using empty saved states, proving geometry-free q nesting cannot bypass the memory bound.
-- Validation: implementation and regressions committed to main; fresh focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
+- Validation: the root `debug.log` run pulled `b43817b0` and passed `go vet ./...` plus `go test ./... -timeout=300s`; both graphics-state stack ceiling regressions are included in the passing root package suite. The current `main` differs from that tested code only by the subsequent `debug.log` update commit `41e81ae8`.
 
 
 ### 934. Enforce an absolute content-operation ceiling
@@ -46470,7 +46470,7 @@ and accepted values on LZW streams.
 - Content parsing defaulted MaxOperations to 1,048,576 but accepted arbitrarily larger caller overrides. Recursive Form path traversal then materialized one merged event per path-paint or XObject invocation, allowing the temporary event slice and retained operation records to grow beyond the intended default bound.
 - Clamp nonpositive and oversized MaxOperations values to the same 1,048,576 absolute ceiling while preserving smaller caller-selected limits. This makes the recursive event merge bounded by its parsed source operation count.
 - Add a parser regression that supplies MaxOperations above the ceiling and verifies the parser rejects the first operation beyond the hard limit.
-- Validation: implementation and regression committed to main; focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
+- Validation: the root `debug.log` run pulled `b43817b0` and passed `go vet ./...` plus `go test ./... -timeout=300s`; the operation ceiling regression is included in the passing `internal/content` package suite. The current `main` differs from that tested code only by the subsequent `debug.log` update commit `41e81ae8`.
 
 
 ### 935. Apply hard ceilings to every content-parser resource dimension
@@ -46478,4 +46478,12 @@ and accepted values on LZW streams.
 - The parser had a hard ceiling for MaxOperations, but caller overrides could raise MaxTokenBytes, MaxInlineImageBytes, MaxDepth, MaxOperands, and MaxObjects without bound. In particular, an arbitrarily high MaxDepth reached recursive Go calls, and larger token/object limits expanded retained allocation beyond the intended defaults.
 - Centralize option normalization and apply explicit ceilings: 16 MiB per token, 64 MiB per inline image, nesting depth 256, 4,096 operands per operation/container, and 1,048,576 operations and parsed objects. Smaller caller-supplied limits remain unchanged; omitted/nonpositive values retain existing defaults.
 - Add tests for all six dimension clamps, preservation of smaller caller limits, and actual rejection of caller-requested nesting beyond the absolute ceiling.
-- Validation: implementation and regressions committed to main; focused/full test results are pending the next root debug*.log delivery. No local Go test execution is claimed.
+- Validation: the root `debug.log` run pulled `b43817b0` and passed `go vet ./...` plus `go test ./... -timeout=300s`; the parser hard-ceiling regressions are included in the passing `internal/content` package suite. The current `main` differs from that tested code only by the subsequent `debug.log` update commit `41e81ae8`.
+
+
+### 936. Clamp recursive Form path traversal limits
+
+- Recursive Form path display construction accepted caller-supplied `maxDepth` and `maxObjects` values without an absolute ceiling. An oversized depth can drive deeply recursive Go calls, while an oversized object allowance can grow the visited-reference map and traversal work far beyond the documented defaults.
+- Preserve the existing defaults and smaller caller limits, but clamp depth to 256 and visited Form objects to 65,536. Reject negative values before page tracing or resource acquisition.
+- Add table-driven coverage for defaults, caller-selected lower limits, oversized-value clamping, and negative-value rejection.
+- Validation: implementation and regression committed to `main`; focused and full test results are pending a fresh root `debug*.log`. No local Go test execution is claimed.
