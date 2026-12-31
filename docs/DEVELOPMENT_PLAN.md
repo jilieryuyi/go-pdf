@@ -45768,7 +45768,7 @@ and accepted values on LZW streams.
 - Check deterministic interleavings where Close races a panicking reservation callback and where one or more waiters cancel while the producer is unwinding.
 - Add regression coverage only for a concrete uncovered state transition; verify no stranded in-flight call, duplicate lease release, or waiter blocked after recovery.
 - Keep the producer panic visible to its caller while preserving a deterministic error for active waiters.
-- Added `TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters`, which holds the external reservation callback, closes the resolver independently, then releases the callback to panic. The test checks Close does not wait on the callback, the producer still observes the original panic, the admitted waiter is notified, and cache/in-flight state remains empty. Test is committed to `main`; uncached and Race validation are pending. No production-code defect was established.
+- Added `TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters`, which holds the external reservation callback, closes the resolver independently, then releases the callback to panic. The test checks Close does not wait on the callback, the producer still observes the original panic, the admitted waiter is notified, and cache/in-flight state remains empty. Test is committed to `main`; uncached and Race validation remain pending. No production-code defect was established.
 
 
 ### 862. Audit resolver panic recovery with canceled and surviving waiters
@@ -45776,4 +45776,12 @@ and accepted values on LZW streams.
 - Review whether waiter cancellation while a cache-reservation producer is unwinding can strand the remaining active waiters or interfere with in-flight cleanup.
 - Add deterministic coverage only if the existing canceled-producer, panic-wakeup, and Close tests do not already establish the state transition.
 - Verify the producer panic remains visible, canceled waiters return their own context error, surviving waiters receive the published panic error, and no cache lease or in-flight entry leaks.
+- Added `TestObjectResolverCacheReservationPanicPreservesSurvivingWaiterAfterCancellation`: one waiter cancels while a second remains admitted, then the producer's reservation callback panics. The regression checks each waiter receives its own correct outcome, the producer panic is preserved, and cache/in-flight state is cleaned. Both panic interleaving regressions are committed to `main`; uncached and Race validation are pending. No production-code defect was established.
+
+
+### 863. Audit resolver panic recovery and concurrent repeated Close
+
+- Verify repeated/concurrent Close calls remain non-blocking and idempotent while an in-flight reservation callback panics and recovery publishes its waiter result.
+- Inspect whether the existing concurrent-Close and panic-recovery tests cover this exact overlap before adding any test.
+- Preserve the original producer panic, notify active waiters once, and ensure the cache remains empty with no in-flight entry.
 - Status: audit pending.
