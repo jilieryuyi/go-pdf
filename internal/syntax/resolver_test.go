@@ -17862,7 +17862,7 @@ func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
 		_, _ = resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, resolver.objectStreamOptions())
 	}()
 	if recovered != "object-stream header parser panic" {
-		t.Fatalf("header builder panic = %v, want injected parser-entry panic", recovered)
+		t.Fatalf("header builder panic = %v, want injected header-scan panic", recovered)
 	}
 	if ctx.checks != 5 {
 		t.Fatalf("context Err checks = %d, want panic during header scanning after budget grant", ctx.checks)
