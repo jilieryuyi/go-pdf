@@ -420,10 +420,7 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 // the transferred image is left unreachable rather than publishing a partial command.
 func formImageDisplayCommandWithContext(ctx context.Context, decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int, paintOrder []int) (display.Command, bool, error) {
 	if ctx == nil { return display.Command{}, false, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context")) }
-	// The owned-pixel constructor performs the first cancellation check.
-	// Avoid checking twice before transfer: a cancellation observed by that
-	// constructor must leave decoded.Pixels with the caller, while cancellation
-	// after a successful transfer must not retain the decoder's alias.
+	if err := ctx.Err(); err != nil { return display.Command{}, false, err }
 	if decoded == nil || decoded.Width <= 0 || decoded.Height <= 0 {
 		return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("decoded image dimensions are invalid"))
 	}
