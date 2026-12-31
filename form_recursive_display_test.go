@@ -770,6 +770,26 @@ func TestPathClipRegionReferencesWithDoesNotCloneSegmentBuffers(t *testing.T) {
 	}
 }
 
+func TestPathClipRegionReferencesWithLedgerChargesBeforeCombinedAllocation(t *testing.T) {
+	inherited := []PathClipRegion{{}}
+	extra := PathClipRegion{Segments: []PathSegment{{Kind: PathClose}}}
+	ledger := &pathClipGeometryLedger{}
+	combined, err := pathClipRegionReferencesWithLedger(inherited, extra, ledger)
+	if err != nil { t.Fatal(err) }
+	if len(combined) != 2 { t.Fatalf("combined clip count = %d, want 2", len(combined)) }
+	if ledger.used != 1 || ledger.usedDescriptors != 2 { t.Fatalf("temporary charges = (%d, %d), want (1, 2)", ledger.used, ledger.usedDescriptors) }
+	if &combined[1].Segments[0] != &extra.Segments[0] { t.Fatal("BBox Segment buffer was copied") }
+	ledger.releaseResources(len(extra.Segments), len(combined))
+	if ledger.used != 0 || ledger.usedDescriptors != 0 { t.Fatalf("charges after release = (%d, %d), want (0, 0)", ledger.used, ledger.usedDescriptors) }
+}
+
+func TestPathClipRegionReferencesWithLedgerRejectsOverBudget(t *testing.T) {
+	ledger := &pathClipGeometryLedger{}
+	if !ledger.reserveResources(0, pathClipTrackerDescriptorBudget) { t.Fatal("failed to saturate descriptor budget") }
+	if _, err := pathClipRegionReferencesWithLedger([]PathClipRegion{{}}, PathClipRegion{}, ledger); !IsCode(err, ErrResourceLimit) { t.Fatalf("error = %v, want ErrResourceLimit", err) }
+	if ledger.usedDescriptors != pathClipTrackerDescriptorBudget { t.Fatalf("descriptor charge changed to %d", ledger.usedDescriptors) }
+}
+
 func TestFormTraceRejectsOversizedInheritedClipGeometryBeforeReplay(t *testing.T) {
 	form := &FormXObject{
 		BBox: geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 10}},

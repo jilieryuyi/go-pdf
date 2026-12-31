@@ -46036,3 +46036,12 @@ and accepted values on LZW streams.
 - Explicitly close the image display walk's per-Form clip tracker on every exit path.
 - Add shared-ledger regressions for PathPaint descriptor retention and q-snapshot failure rollback.
 - Status: implementation and regression committed; focused runtime, Race, formatting, and full integration validation pending.
+
+### 894. Reserve prepared Form clip descriptors before combining
+
+- Add a ledger-aware inherited-plus-BBox clip combiner that checks the descriptor ceiling and reserves the temporary descriptor array before allocating it.
+- Include the newly constructed BBox Segment buffer in the temporary source charge; inherited Segment buffers remain shared and are not double-counted.
+- Release temporary source charges after Path interpreter and Tracker have made their owned copies.
+- Route recursive path and image display Form setup through the bounded combiner.
+- Add success/release and aggregate descriptor-limit failure regressions.
+- Status: implementation committed; focused runtime, Race, formatting, and integration validation pending.

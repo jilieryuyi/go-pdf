@@ -109,7 +109,8 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		if err != nil {
 			return err
 		}
-		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
+		formInitialClips, err := pathClipRegionReferencesWithLedger(inherited, formBBox, nil)
+		if err != nil { return err }
 		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, contentOpts.MaxGraphicsStateDepth, nil)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr

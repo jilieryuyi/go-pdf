@@ -23,7 +23,9 @@ func (f *FormXObject) tracePathsWithClipsAndLedger(callerCTM geometry.Matrix, in
 	if err != nil {
 		return nil, err
 	}
-	clips := pathClipRegionReferencesWith(inherited, bboxClip)
+	clips, err := pathClipRegionReferencesWithLedger(inherited, bboxClip, ledger)
+	if err != nil { return nil, err }
+	defer ledger.releaseResources(len(bboxClip.Segments), len(clips))
 	return f.tracePathsWithPreparedInitialClips(initialCTM, clips, maxGraphicsStateDepth, ledger)
 }
 
@@ -175,9 +177,20 @@ type pathClipSnapshotCharge struct { segments, descriptors int }
 // cloning their segment buffers. The tracker validates the aggregate geometry
 // budget before it makes its one owned deep copy.
 func pathClipRegionReferencesWith(regions []PathClipRegion, extra PathClipRegion) []PathClipRegion {
-	combined := make([]PathClipRegion, 0, len(regions)+1)
-	combined = append(combined, regions...)
-	return append(combined, extra)
+	combined, err := pathClipRegionReferencesWithLedger(regions, extra, nil)
+	if err != nil { return nil }
+	return combined
+}
+
+func pathClipRegionReferencesWithLedger(regions []PathClipRegion, extra PathClipRegion, ledger *pathClipGeometryLedger) ([]PathClipRegion, error) {
+	if len(regions) >= pathClipTrackerDescriptorBudget { return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("combined clipping descriptors exceed budget %d", pathClipTrackerDescriptorBudget)) }
+	descriptorCount := len(regions) + 1
+	if len(extra.Segments) > pathClipTrackerGeometryBudget { return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("Form BBox clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget)) }
+	if ledger != nil && !ledger.reserveResources(len(extra.Segments), descriptorCount) { return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive combined clipping resources exceed budget")) }
+	combined := make([]PathClipRegion, descriptorCount)
+	copy(combined, regions)
+	combined[len(regions)] = extra
+	return combined, nil
 }
 
 func pathClipRegionSegmentCount(regions []PathClipRegion) (int, bool) {
