@@ -45741,4 +45741,5 @@ and accepted values on LZW streams.
 - Complete header parsing, then deterministically pause the builder at its final context check while holding the publication mutex.
 - Cancel the builder after that check but before it acquires the mutex; require cancellation to win instead of publishing a cached header.
 - Verify the partial header and reservation are discarded, no cached error or waiter state remains, and a later live consumer can rebuild the header successfully.
-- Status: implementation and regression committed; focused ordinary, Race, and full-suite validation pending.
+- Initial validation exposed a return-value defect: cancellation prevented cache publication but the builder still returned its locally parsed non-nil header alongside the cancellation error. The implementation now clears that local result whenever publication fails.
+- Status: correction committed; focused ordinary, Race, and full-suite validation pending.
