@@ -3334,3 +3334,10 @@ Color-key mask application is row-wise and context-aware. The image decoder
 must preserve a cancellation returned by that scan rather than wrapping it as
 a malformed image mask; context cancellation takes precedence over input
 classification when decoding is interrupted.
+
+### Indexed image color-space error classification
+
+Indexed lookup normalization may fail because its context was canceled or
+because decoded-byte budget reservation was denied. The image decoder preserves
+those classifications; only malformed palette data is reported as
+`ErrMalformedPDF`.
