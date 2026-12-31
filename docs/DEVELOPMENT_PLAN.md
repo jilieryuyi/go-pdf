@@ -47042,3 +47042,11 @@ the cancellation is returned and the document task count is restored.
 - Add a regression that cancels after the q-snapshot reservation, verifies no partial stack state or retained charge remains, and confirms Close releases the original active clip charge.
 - Validation: focused tracker cancellation test plus recursive Form display tests, full `go test ./... -count=1 -timeout=300s`, and `go vet ./...`. No new test log is available for this commit yet.
 - Validation: implementation committed to main; run focused Form image/text and clip tracker cancellation tests, then the full Go test suite and vet. The supplied root debug.log validates only commit 56dbe12 and does not cover the current HEAD or this change.
+
+
+### 997. Observe cancellation after page image invocation-record growth
+
+- The page-level Image XObject tracer checked cancellation between content operations and around resource-name detachment, but geometric growth copied all retained invocation records with an unchecked `copy`. A page with many `Do` operators could therefore delay cancellation during a growth step despite the 65,536-record ceiling.
+- Add a context-aware growth helper that checks cancellation immediately before and after the bounded contiguous copy. The runtime copy remains non-interruptible; cancellation during it is observed before the grown slice is retained or any result is returned.
+- Add a deterministic regression that reaches the second record growth and cancels at the post-copy check. Canceled tracing must return no partial invocation records.
+- Validation: implementation and regression are committed to `main`; run `go test . -run '^TestTracePageImageXObjectInvocationsChecksCancellationAfterRecordGrowthCopy$' -count=1 -timeout=60s`, then the page image invocation and page image display test groups. Follow with `go test ./... -count=1 -timeout=300s` and `go vet ./...`. The supplied `debug.log` validates the preceding page-image RGBA compaction fix, not this follow-up.
