@@ -1,3 +1,11 @@
+### 895. Repair regression fixtures exposed by the latest debug log
+
+- Enumerated every root-level `debug*.log` file on `main`; only `debug.log` is present.
+- The log shows the new stale Inline Image ID regression starts its Lexer at a literal backslash-`n` sequence instead of an actual PDF whitespace separator. Correct the fixture to use newline bytes so `NextInlineImageID` begins at the intended operator.
+- The same log shows two public content API budget-classification tests fail during `OpenPDF`, before reaching their assertions, because the shared page fixture omits the required `/MediaBox`. Add a valid page box so those tests exercise object/operation budget classification.
+- No production behavior is changed by this repair; both failures are test-fixture defects identified from the supplied log.
+- Validation: changes are committed to `main`; the supplied log records these failures before the repairs. A fresh Go test run is still required; no post-fix test pass is claimed.
+
 ### 894. Reject stale inline-image ID tokens before consuming image data
 
 - Audit the public Lexer API that accepts an already-scanned inline-image `ID` token.
