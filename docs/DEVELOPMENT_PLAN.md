@@ -45708,3 +45708,12 @@ and accepted values on LZW streams.
 - Require both surviving waiters to recover through the retry path and share the same immutable header despite resolver closure.
 - Verify the shared header reservation remains singular and final lease release returns header and decoded budgets.
 - Status: regression committed; focused ordinary and Race validation pending.
+
+
+### 855. Hand a panicking header builder's reservation to a queued different key
+
+- Hold the sole aggregate header reservation in a gated builder and queue both a same-key consumer and a different-key builder.
+- Inject a panic in the first builder and require its cleanup to release the reservation so the already-queued different key is admitted before the same-key retry.
+- Keep the different key's cached header reservation active, verify the original waiter remains queued, then release the different decoded lease and require the original waiter to retry successfully.
+- Verify final header and decoded budgets and waiter queues return to zero.
+- Status: deterministic regression committed; focused ordinary and Race validation pending.

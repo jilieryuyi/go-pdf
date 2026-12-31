@@ -16798,6 +16798,123 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 // TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce
 // verifies that cancellation and a newly granted header reservation can
 // become observable together without leaking or double-releasing capacity.
+
+func TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 128,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decodedA, callA, releaseA, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire first decoded lease: %v", err)
+	}
+	defer releaseA()
+	decodedB, callB, releaseB, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 43}, stream)
+	if err != nil {
+		t.Fatalf("acquire second decoded lease: %v", err)
+	}
+	defer releaseB()
+
+	panicContext := &gatedPanicAtErrResolverContext{
+		Context: context.Background(),
+		resolver: resolver,
+		panicAt: 4,
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	var unblock sync.Once
+	unblockBuilder := func() { unblock.Do(func() { close(panicContext.release) }) }
+	defer unblockBuilder()
+	panicDone := make(chan any, 1)
+	go func() {
+		var recovered any
+		func() {
+			defer func() { recovered = recover() }()
+			_, _ = resolver.acquireObjectStreamHeader(panicContext, callA, stream, decodedA, resolver.objectStreamOptions())
+		}()
+		panicDone <- recovered
+	}()
+	select {
+	case <-panicContext.entered:
+	case <-time.After(time.Second):
+		t.Fatal("first header builder did not reach parser entry")
+	}
+
+	activeContext := &observedDoneContext{Context: context.Background(), observed: make(chan struct{})}
+	type headerResult struct {
+		header *objectStreamHeader
+		err error
+	}
+	activeDone := make(chan headerResult, 1)
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(activeContext, callA, stream, decodedA, resolver.objectStreamOptions())
+		activeDone <- headerResult{header: header, err: err}
+	}()
+	select {
+	case <-activeContext.observed:
+	case <-time.After(time.Second):
+		t.Fatal("same-key waiter did not join the panicking builder")
+	}
+
+	otherDone := make(chan headerResult, 1)
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(context.Background(), callB, stream, decodedB, resolver.objectStreamOptions())
+		otherDone <- headerResult{header: header, err: err}
+	}()
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+	unblockBuilder()
+	select {
+	case recovered := <-panicDone:
+		if recovered != "object-stream header parser panic" {
+			t.Fatalf("first builder panic = %v, want injected parser-entry panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("panicking first builder did not exit")
+	}
+
+	select {
+	case result := <-otherDone:
+		if result.err != nil || result.header == nil {
+			t.Fatalf("queued different-key builder result = (%v, %v), want a valid header", result.header, result.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("different-key builder did not receive the released header reservation")
+	}
+
+	// The different key now owns the sole cached header reservation. The
+	// original same-key waiter must remain queued until that lease is released.
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+	releaseB()
+	select {
+	case result := <-activeDone:
+		if result.err != nil || result.header == nil {
+			t.Fatalf("same-key retry result = (%v, %v), want a valid header", result.header, result.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("same-key waiter did not retry after the other key released capacity")
+	}
+	releaseA()
+
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed, headerWaiters := resolver.objectStreamHeaderBudget.used, len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed, decodedWaiters := resolver.decodedObjectStreamBudget.used, len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if headerUsed != 0 || headerWaiters != 0 || decodedUsed != 0 || decodedWaiters != 0 {
+		t.Fatalf("budgets after panic handoff and final releases = (header %d/%d, decoded %d/%d), want all zero", headerUsed, headerWaiters, decodedUsed, decodedWaiters)
+	}
+}
+
 func TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce(t *testing.T) {
 	const iterations = 32
 	stream := Stream{
