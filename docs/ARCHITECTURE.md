@@ -3074,10 +3074,13 @@ separator after the `ID` operator only when the final or only filter (the
 filter applied first during decoding) is `ASCIIHexDecode` or `ASCII85Decode`.
 The abbreviated `/F` key takes precedence over `/Filter`; for a filter array,
 the final array element is applied first during decoding. These ASCII filters
-also permit leading whitespace to be skipped before encoded data. Because an
-unseparated ASCII payload can be lexed as part of the `ID` keyword, the lexer
-checks for `ID` directly before ordinary tokenization. The existing
-inline-image byte budget and `EI` boundary checks remain active.
+also permit leading whitespace before encoded data. That skipped prefix
+counts against a bounded scan budget (the configured image-byte budget plus
+space for the two-byte `EI` marker), preventing arbitrarily long whitespace
+runs from bypassing the scan bound. Because an unseparated ASCII payload can
+be lexed as part of the `ID` keyword, the lexer checks for `ID` directly
+before ordinary tokenization. The retained image data must still independently
+fit the configured image-byte budget, and `EI` boundary checks remain active.
 
 
 The lexer checks for the `ID` operator directly while the parser is inside an

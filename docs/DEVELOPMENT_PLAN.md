@@ -1,3 +1,11 @@
+### 892. Bound leading-whitespace scanning before inline-image payloads
+
+- Audit found that the ASCII-filter exception skipped leading whitespace in an unbounded loop before entering the inline-image data scan. The payload byte limit therefore did not bound this preliminary scan.
+- Count skipped leading whitespace against the same bounded scan allowance used to locate the `EI` marker (configured image-byte budget plus two marker bytes), while continuing to enforce the retained image-data limit independently.
+- Add a regression proving a whitespace-only prefix cannot exceed that scan allowance.
+- Correct #891's regression fixture: `NextInlineImageID` is called after the parser has consumed `BI` and the dictionary, so the lexer must begin at `ID`, not at the beginning of the content stream.
+- Validation status: implementation and regression tests committed; await fresh root `debug*.log` results.
+
 ### 891. Enforce token-byte limits in the inline-image ID fast path
 
 - Continue auditing Lexer entry points that construct tokens without using the ordinary `NextContext` scanner.

@@ -348,7 +348,9 @@ func TestLexerNextInlineImageIDRespectsTokenByteLimit(t *testing.T) {
 		{name: "exact token length", maxTokenBytes: 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			lexer := NewLexer([]byte("BI /W 1 ID\nEI"), LexerOptions{MaxTokenBytes: tc.maxTokenBytes})
+			// The parser calls this fast path after consuming BI and all dictionary
+			// entries, so the lexer is positioned directly at the ID operator.
+			lexer := NewLexer([]byte("ID\nEI"), LexerOptions{MaxTokenBytes: tc.maxTokenBytes})
 			token, ok, err := lexer.NextInlineImageID(false)
 			if tc.wantErr {
 				if err == nil {
@@ -366,5 +368,13 @@ func TestLexerNextInlineImageIDRespectsTokenByteLimit(t *testing.T) {
 				t.Fatalf("ID token = %#v, want exact two-byte keyword", token)
 			}
 		})
+	}
+}
+
+
+func TestLexerInlineImageLeadingWhitespaceCountsAgainstScanBudget(t *testing.T) {
+	lexer := NewLexer([]byte("     x EI"), LexerOptions{})
+	if _, err := lexer.readInlineImageData(2, true); err == nil {
+		t.Fatal("readInlineImageData() accepted leading whitespace beyond its bounded scan budget")
 	}
 }

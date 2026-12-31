@@ -371,11 +371,19 @@ func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([
 	if maxBytes > int(^uint(0)>>1)-2 {
 		return nil, fmt.Errorf("inline image byte budget exceeds platform scan limits")
 	}
+	scanBudget := maxBytes + 2 // Reserve two bytes for the EI marker.
+	scanned := 0
 	if allowMissingSeparator {
 		// ASCIIHexDecode and ASCII85Decode permit omitted separators and
-		// arbitrary leading whitespace before their encoded payload.
+		// leading whitespace before their encoded payload. Count that skipped
+		// input against the scan budget so whitespace cannot cause an
+		// unbounded walk before the image-data scan begins.
 		for l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
+			if scanned == scanBudget {
+				return nil, fmt.Errorf("inline image scan exceeds byte budget %d", maxBytes)
+			}
 			l.pos++
+			scanned++
 		}
 	} else if l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
 		if l.data[l.pos] == '\r' && l.pos+1 < len(l.data) && l.data[l.pos+1] == '\n' {
