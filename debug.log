@@ -6,15 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   54a731b6..04c02ee2  main       -> origin/main
-Updating 54a731b6..04c02ee2
+   5c69dcfa..f3ec9cd9  main       -> origin/main
+Updating 5c69dcfa..f3ec9cd9
 Fast-forward
- docs/DEVELOPMENT_PLAN.md  |  9 +++++++++
- form_image_display.go     |  1 +
- form_recursive_display.go |  4 ++--
- path.go                   | 47 +++++++++++++++++++++++++++++++++++++++++++++--
- path_test.go              | 45 +++++++++++++++++++++++++++++++++++++++++++++
- 5 files changed, 102 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md       | 15 +++++++++++++++
+ form_image_display.go          |  3 ++-
+ form_recursive_display.go      | 30 +++++++++++++++++++++++-------
+ form_recursive_display_test.go | 20 ++++++++++++++++++++
+ 4 files changed, 60 insertions(+), 8 deletions(-)
 
 ===== exit 0 =====
 
@@ -23,12 +22,17 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.132s
+--- FAIL: TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary (0.11s)
+    --- FAIL: TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary/exact_aggregate_limit (0.05s)
+        form_recursive_display_test.go:117: nested Forms at exact aggregate peak limit: pdf resource_limit stage=path operation=TracePagePaths: recursive retained paint geometry exceeds shared budget 65536 at byte 141749
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	11.043s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
