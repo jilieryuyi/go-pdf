@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"strings"
 
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
@@ -24,31 +23,18 @@ type FormXObjectInvocation struct {
 
 const formInvocationRecordBudget = 1 << 16
 
-const formInvocationResourceNameCopyChunk = 32 << 10
-
-// cloneFormInvocationResourceNameContext detaches a resource name in bounded
-// chunks so cancellation can interrupt a large name copy.
+// cloneFormInvocationResourceNameContext detaches a resource name and checks
+// cancellation immediately before and after the contiguous byte-to-string copy.
+// The runtime copy itself is not interruptible.
 func cloneFormInvocationResourceNameContext(ctx context.Context, value []byte) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	var builder strings.Builder
-	builder.Grow(len(value))
-	for offset := 0; offset < len(value); {
-		if err := ctx.Err(); err != nil {
-			return "", err
-		}
-		end := len(value)
-		if remaining := len(value) - offset; remaining > formInvocationResourceNameCopyChunk {
-			end = offset + formInvocationResourceNameCopyChunk
-		}
-		_, _ = builder.Write(value[offset:end])
-		offset = end
-	}
+	name := string(value)
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	return builder.String(), nil
+	return name, nil
 }
 
 // TraceInvocations interprets the Form-local q, Q, cm, and Do operators.
