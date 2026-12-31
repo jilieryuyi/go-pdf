@@ -136,11 +136,15 @@ type cancelAfterChecksContext struct {
 	context.Context
 	checks      int
 	cancelAfter int
+	cancelErr   error
 }
 
 func (c *cancelAfterChecksContext) Err() error {
 	c.checks++
 	if c.checks >= c.cancelAfter {
+		if c.cancelErr != nil {
+			return c.cancelErr
+		}
 		return context.Canceled
 	}
 	return nil
@@ -195,6 +199,32 @@ func TestLexerNextContextCancelsDuringNameDecodingAndCanBeRetried(t *testing.T) 
 	}
 	if got := lexer.Offset(); got != 0 {
 		t.Fatalf("lexer offset after decode cancellation = %d, want 0", got)
+	}
+
+	token, err := lexer.Next()
+	if err != nil {
+		t.Fatalf("retry Next() failed: %v", err)
+	}
+	if !bytes.Equal(token.Raw, input) {
+		t.Fatalf("retry token raw length = %d, want %d", len(token.Raw), len(input))
+	}
+	if !bytes.Equal(token.Bytes, input[1:]) {
+		t.Fatalf("retry decoded name length = %d, want %d", len(token.Bytes), len(input)-1)
+	}
+}
+
+func TestLexerNextContextDeadlineExceededCanBeRetried(t *testing.T) {
+	input := append([]byte{'/'}, bytes.Repeat([]byte{'x'}, 1<<20)...)
+	lexer := NewLexer(input, LexerOptions{})
+	ctx := &cancelAfterChecksContext{
+		Context: context.Background(), cancelAfter: 3, cancelErr: context.DeadlineExceeded,
+	}
+
+	if token, err := lexer.NextContext(ctx); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("NextContext() = (%#v, %v), want an error wrapping context.DeadlineExceeded", token, err)
+	}
+	if got := lexer.Offset(); got != 0 {
+		t.Fatalf("lexer offset after deadline cancellation = %d, want 0", got)
 	}
 
 	token, err := lexer.Next()

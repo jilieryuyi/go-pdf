@@ -45642,4 +45642,12 @@ and accepted values on LZW streams.
 - Extend retry-after-cancellation coverage to long leading whitespace, generic tokens, and PDF names, in addition to comments, literal strings, and hexadecimal strings.
 - For each category, cancel deterministically during the scan, require the lexer offset to roll back to the start of the request, then retry with a background context and compare the complete original token.
 - This closes the coverage gap between the existing cancellation-polling matrix and the narrower retry matrix.
-- Status: regression tests committed in e0d8028fc323b5c74ceab433a2249f1afea909c2; ordinary and Race validation pending.
+- Status: regression tests committed in e0d8028fc323b5c74ceab433a2249f1afea909c2; the root debug.log records go test ./... -timeout=300s passing at d7cd446671714f44a96407d4550a695663a31505, which includes this commit. Focused -race validation remains pending.
+
+
+### 847. Preserve lexer retry behavior after deadline expiration
+
+- Exercise the context.DeadlineExceeded branch of NextContext cancellation recovery, not only explicit context.Canceled.
+- Cancel deterministically during the PDF name decoding pass after the source token has been scanned; require NextContext to return a deadline error and restore the original lexer offset.
+- Retry with a live context and verify the complete raw name and decoded bytes are returned without truncation or duplication.
+- Status: regression added; focused ordinary and Race validation pending.
