@@ -195,6 +195,29 @@ func TestTracePageXObjectTreeHonorsPreCanceledContextBeforeParsingPageContents(t
 	}
 }
 
+type cancelAfterErrContext struct {
+	context.Context
+	remaining int
+}
+
+func (ctx *cancelAfterErrContext) Err() error {
+	if ctx.remaining <= 0 { return context.Canceled }
+	ctx.remaining--
+	return nil
+}
+
+func TestTraceFormInvocationsHonorsCancellationBetweenOperations(t *testing.T) {
+	form := &FormXObject{
+		BBox: geometry.Rect{Min: geometry.Point{}, Max: geometry.Point{X: 1, Y: 1}},
+		Matrix: geometry.Identity(),
+		Operations: []ContentOperation{{Name: "q"}},
+	}
+	ctx := &cancelAfterErrContext{Context: context.Background(), remaining: 1}
+	if _, err := form.traceInvocationsWithinBudgetContext(ctx, geometry.Identity(), 8, 8); err != context.Canceled {
+		t.Fatalf("Form invocation trace error = %v, want context.Canceled during operation traversal", err)
+	}
+}
+
 func TestTracePageXObjectTreeExpandsFormLocalResources(t *testing.T) {
 	data := formXObjectPDFForTest(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Inner 6 0 R >> >>",
