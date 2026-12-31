@@ -280,7 +280,7 @@ func countContentValueObjects(value ContentValue) (int, bool) {
 }
 
 func countFormXObjectContentObjects(operations []ContentOperation) (int, bool) {
-	count := len(operations)
+	count := 0
 	add := func(additional int) bool {
 		maxInt := int(^uint(0) >> 1)
 		if additional < 0 || count > maxInt-additional {
@@ -290,6 +290,9 @@ func countFormXObjectContentObjects(operations []ContentOperation) (int, bool) {
 		return true
 	}
 	for _, operation := range operations {
+		if operation.Name == "BI" && !add(1) { // Inline-image object record.
+			return 0, false
+		}
 		for _, value := range operation.InlineImageDictionary {
 			if !add(1) { // Inline-image dictionary key.
 				return 0, false
