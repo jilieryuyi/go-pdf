@@ -476,6 +476,15 @@ func TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens(t *testi
 		t.Fatalf("offset after mismatched-token rejection = %d, want %d", got, before)
 	}
 
+	negativeEnd := second
+	negativeEnd.End = negativeEnd.Offset - 1
+	if _, err := lexer.ReadInlineImageDataAfterID(negativeEnd, 16, false); err == nil {
+		t.Fatal("ReadInlineImageDataAfterID() accepted a token whose end precedes its offset")
+	}
+	if got := lexer.Offset(); got != before {
+		t.Fatalf("offset after negative-end rejection = %d, want %d", got, before)
+	}
+
 	secondData, err := lexer.ReadInlineImageDataAfterID(second, 16, false)
 	if err != nil || string(secondData) != "y" {
 		t.Fatalf("second image data = %q, err = %v", secondData, err)
