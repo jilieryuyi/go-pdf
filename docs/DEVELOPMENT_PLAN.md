@@ -46116,3 +46116,11 @@ and accepted values on LZW streams.
 - Keep the shared-ledger reservation as a second independent guard; both paths must enforce the same peak-live ceiling.
 - Refine task 902's q/Q regression to a 3,000-segment discarded clip followed by a 14,500-segment clip. This produces a 64,000-segment true peak and verifies both standalone and shared-ledger accounting.
 - Status: preflight correction and expanded regression committed; focused runtime, Race, formatting, and full-suite validation pending.
+
+
+### 904. Verify nested q/Q releases only the discarded clip geometry at each restore
+
+- Add a nested graphics-state regression with clip A, nested clip B, an inner Q, clip C, an outer Q, and a final 10,000-segment clip.
+- Keep the returned PathPaint snapshots alive while verifying that the inner restore releases B and the outer restore releases A and C from the active clip state.
+- Exercise both standalone peak accounting and the shared recursive traversal ledger; assert that successful tracing leaves only returned paint geometry charged.
+- Status: regression committed; focused runtime, Race, formatting, and full-suite validation pending the next user-provided root debug log.

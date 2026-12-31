@@ -300,6 +300,62 @@ func TestTracePathOperationsScalesStrokeWidthByCTM(t *testing.T) {
 }
 
 
+
+func TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ(t *testing.T) {
+	makeClipPath := func(segmentCount int) []ContentOperation {
+		operations := make([]ContentOperation, 0, segmentCount+2)
+		operations = append(operations, pathOp("m", pathNum(0), pathNum(0)))
+		for i := 1; i < segmentCount; i++ {
+			operations = append(operations, pathOp("l", pathNum(float64(i)), pathNum(1)))
+		}
+		return append(operations, pathOp("W"), pathOp("n"))
+	}
+
+	// The inner Q discards B before C is added; the outer Q then discards A
+	// and C. Returned paint snapshots remain live. The final 10,000-segment
+	// clip reaches a 64,000-segment peak only when both restores release the
+	// active-state geometry at their respective nesting levels.
+	operations := []ContentOperation{pathOp("q")}
+	operations = append(operations, makeClipPath(3000)...)
+	operations = append(operations, pathOp("q"))
+	operations = append(operations, makeClipPath(3000)...)
+	operations = append(operations, pathOp("Q"))
+	operations = append(operations, makeClipPath(3000)...)
+	operations = append(operations, pathOp("Q"))
+	operations = append(operations, makeClipPath(10000)...)
+
+	for _, tc := range []struct {
+		name   string
+		ledger *pathClipGeometryLedger
+	}{
+		{name: "standalone peak budget"},
+		{name: "shared traversal ledger", ledger: &pathClipGeometryLedger{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, tc.ledger)
+			if err != nil {
+				t.Fatalf("trace after nested Q releases discarded clip geometry: %v", err)
+			}
+			if len(paints) != 4 {
+				t.Fatalf("paint count = %d, want 4", len(paints))
+			}
+			want := pathPaintGeometrySegmentCount(paints)
+			if want != 44000 {
+				t.Fatalf("returned PathPaint geometry = %d, want 44000", want)
+			}
+			if tc.ledger != nil {
+				if tc.ledger.used != want {
+					t.Fatalf("retained shared geometry charge = %d, want returned PathPaint geometry %d", tc.ledger.used, want)
+				}
+				tc.ledger.release(want)
+				if tc.ledger.used != 0 {
+					t.Fatalf("shared geometry charge after releasing returned paints = %d, want 0", tc.ledger.used)
+				}
+			}
+		})
+	}
+}
+
 func TestTracePathOperationsReleasesDiscardedClipGeometryOnQ(t *testing.T) {
 	makeClipPath := func(segmentCount int) []ContentOperation {
 		operations := make([]ContentOperation, 0, segmentCount+2)
