@@ -45534,3 +45534,11 @@ and accepted values on LZW streams.
 - Require the partially built index to remain unpublished and uncached, with the builder notification and header reservation released.
 - Verify the decoded lease remains accounted for until its final release, after which decoded budget usage returns to zero.
 - Status: regression test committed in `d350139407766e4b0b620b573b1856fb82b6a2e9`; focused ordinary and Race validation pending.
+
+
+### 835. Preserve an admitted header builder when resolver Close occurs after budget grant
+
+- Trigger resolver closure deterministically at object-stream header parser entry, after the builder has acquired aggregate header capacity.
+- Require the admitted builder to finish parsing and publish its valid header despite resolver closure.
+- Verify the header reservation remains held while the decoded lease is live and both header and decoded budgets return to zero after final lease release.
+- Status: regression test committed in `f265554ecca628d3bf489e5d59ea2ecb7126ed3b`; focused ordinary and Race validation pending.
