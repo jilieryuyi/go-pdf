@@ -23,6 +23,13 @@ func formImageContextError(ctx context.Context, err error) error {
 // outermost to innermost and attached to each image at its invocation offset.
 // Page-level clipping is replayed separately by the combined DisplayList API.
 func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
+	return d.buildPageFormImageDisplayListContextWithInitialDashEntries(ctx, pageIndex, contentOpts, imageOpts, maxDepth, maxObjects, 0)
+}
+
+func (d *Document) buildPageFormImageDisplayListContextWithInitialDashEntries(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects, initialDashEntries int) (*display.List, error) {
+	if initialDashEntries < 0 || initialDashEntries > pathClipTrackerDashEntryBudget {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("initial recursive dash entries exceed budget %d", pathClipTrackerDashEntryBudget))
+	}
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context"))
 	}
@@ -48,7 +55,7 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 	usedPixelBytes := int64(0)
 	// Parent and child Form path paints and clip trackers coexist during recursion.
 	// Share one peak-live ledger so independently valid per-Form traces cannot multiply.
-	clipLedger := &pathClipGeometryLedger{}
+	clipLedger := &pathClipGeometryLedger{usedDashEntries: initialDashEntries}
 	// Bound retained Form-image clip snapshots across the whole traversal. During
 	// command construction both the flattened working clips and the command's
 	// deep copy are live, so preflight two copies before allocating either.
@@ -323,6 +330,10 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 // BuildPageFormImageDisplayListForDisplayContext emits recursive Form images
 // with the page's checked user-to-display transform attached exactly once.
 func (d *Document) BuildPageFormImageDisplayListForDisplayContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
+	return d.buildPageFormImageDisplayListForDisplayContextWithInitialDashEntries(ctx, pageIndex, contentOpts, imageOpts, maxDepth, maxObjects, 0)
+}
+
+func (d *Document) buildPageFormImageDisplayListForDisplayContextWithInitialDashEntries(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects, initialDashEntries int) (*display.List, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayListForDisplay", fmt.Errorf("nil context"))
 	}
@@ -337,7 +348,7 @@ func (d *Document) BuildPageFormImageDisplayListForDisplayContext(ctx context.Co
 	if err != nil {
 		return nil, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayListForDisplay", err)
 	}
-	list, err := d.BuildPageFormImageDisplayListContext(ctx, pageIndex, contentOpts, imageOpts, maxDepth, maxObjects)
+	list, err := d.buildPageFormImageDisplayListContextWithInitialDashEntries(ctx, pageIndex, contentOpts, imageOpts, maxDepth, maxObjects, initialDashEntries)
 	if err != nil {
 		return nil, err
 	}
