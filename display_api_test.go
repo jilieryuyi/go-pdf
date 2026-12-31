@@ -109,3 +109,30 @@ func TestReserveTextGlyphEventDashEntriesUsesSharedBudget(t *testing.T) {
 		t.Fatalf("failed text event reservation changed ledger to %d, want %d", ledger.usedDashEntries, before)
 	}
 }
+
+
+func TestReserveTextGlyphDashEntriesUsesSharedBudget(t *testing.T) {
+	ledger := &pathClipGeometryLedger{usedDashEntries: pathClipTrackerDashEntryBudget - 4}
+	if err := reserveTextGlyphDashEntries(ledger, 4, "TestGlyphDashBudget"); err != nil {
+		t.Fatalf("reserve exact remaining glyph dash budget: %v", err)
+	}
+	if ledger.usedDashEntries != pathClipTrackerDashEntryBudget {
+		t.Fatalf("glyph dash ledger = %d, want %d", ledger.usedDashEntries, pathClipTrackerDashEntryBudget)
+	}
+	ledger.releaseDashEntries(4)
+	if ledger.usedDashEntries != pathClipTrackerDashEntryBudget-4 {
+		t.Fatalf("released glyph dash ledger = %d, want %d", ledger.usedDashEntries, pathClipTrackerDashEntryBudget-4)
+	}
+
+	ledger.usedDashEntries = pathClipTrackerDashEntryBudget - 3
+	before := ledger.usedDashEntries
+	if err := reserveTextGlyphDashEntries(ledger, 4, "TestGlyphDashBudget"); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-over glyph dash reservation error = %v, want ErrResourceLimit", err)
+	}
+	if ledger.usedDashEntries != before {
+		t.Fatalf("failed glyph dash reservation changed ledger to %d, want %d", ledger.usedDashEntries, before)
+	}
+	if err := reserveTextGlyphDashEntries(ledger, -1, "TestGlyphDashBudget"); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative glyph dash reservation error = %v, want ErrInvalidInput", err)
+	}
+}
