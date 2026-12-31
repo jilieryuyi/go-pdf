@@ -6,14 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   dcbe029d..b43817b0  main       -> origin/main
-Updating dcbe029d..b43817b0
+   41e81ae8..902f8cc3  main       -> origin/main
+Updating 41e81ae8..902f8cc3
 Fast-forward
- docs/ARCHITECTURE.md          |  6 ++++++
- docs/DEVELOPMENT_PLAN.md      |  3 ++-
- internal/syntax/lexer.go      | 17 ++++++++++++++++-
- internal/syntax/lexer_test.go | 26 ++++++++++++++++++++++++--
- 4 files changed, 48 insertions(+), 4 deletions(-)
+ docs/ARCHITECTURE.md           |  9 +++++++
+ docs/DEVELOPMENT_PLAN.md       | 20 +++++++++-----
+ form_recursive_display.go      | 33 +++++++++++++++++++----
+ form_recursive_display_test.go | 59 ++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 110 insertions(+), 11 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,44 +22,27 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	12.348s
+ok  	github.com/jilieryuyi/go-pdf	10.211s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	4.814s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.164s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.133s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestNormalizeFormPathTraversalLimitsEnforcesHardCeilings$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.091s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.407s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormPathDisplayList' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf	0.227s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLexerInlineImageScansObserveCancellationAndCanBeRetried|TestLexerInlineImageDataCopyObservesCancellation)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.104s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestParseContextCancelsDuringInlineImageDataAndCanBeRetried$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.110s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.493s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.411s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax ./internal/content -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	21.447s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	5.298s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf	8.193s
 
 ===== exit 0 =====
