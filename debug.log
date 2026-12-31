@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   56642cdd..9d78300b  main       -> origin/main
-Updating 56642cdd..9d78300b
+   07d1a6f2..ea7e6041  main       -> origin/main
+Updating 07d1a6f2..ea7e6041
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 13 +++++--
- internal/syntax/resolver_test.go | 83 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 93 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 4 ++--
+ internal/syntax/resolver_test.go | 1 -
+ 2 files changed, 2 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.578s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.812s
 
 ===== exit 0 =====
 
@@ -30,27 +30,16 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.578s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicReleasesAllEvictedLeases$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.086s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicReleasesAllEvictedLeases$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.635s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
-diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
---- internal/syntax/resolver_test.go.orig
-+++ internal/syntax/resolver_test.go
-@@ -5242,7 +5242,6 @@
- 	}
- }
- 
--
- func TestObjectResolverEvictionReleasePanicReleasesAllEvictedLeases(t *testing.T) {
- 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj\n3 0 obj null endobj\n4 0 obj null endobj")
- 	xrefEntries := make(map[uint32]XRefEntry, 4)
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.087s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.046s
+
+===== exit 0 =====
