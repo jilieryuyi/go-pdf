@@ -425,8 +425,8 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive active clip geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
 				}
 				clipsForPaint = cloneClipRegions(clipsForPaint)
-				if len(strokeStyle.Dash) > pathClipTrackerGeometryBudget-retainedDashEntries {
-					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained paint dash state exceeds entry budget %d", pathClipTrackerGeometryBudget))
+				if len(strokeStyle.Dash) > pathClipTrackerDashEntryBudget-retainedDashEntries {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained paint dash state exceeds entry budget %d", pathClipTrackerDashEntryBudget))
 				}
 				if !reserveDashEntries(len(strokeStyle.Dash)) {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive retained paint dash state exceeds shared entry budget %d", pathClipTrackerDashEntryBudget))
