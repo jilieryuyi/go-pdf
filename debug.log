@@ -6,17 +6,18 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   358a7903..72ec112a  main       -> origin/main
-Updating 358a7903..72ec112a
+   04367aa0..2209f299  main       -> origin/main
+Updating 04367aa0..2209f299
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       |  8 ++++++++
- form_recursive_display_test.go | 11 ++++++-----
- 2 files changed, 14 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md   |  9 +++++++++
+ form_image_display.go      | 27 +++++++++++++++++++++------
+ form_image_display_test.go | 33 +++++++++++++++++++++++++++++++++
+ 3 files changed, 63 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	11.692s
+ok  	github.com/jilieryuyi/go-pdf	9.876s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -29,3 +30,186 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayList' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf	0.119s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBuildPageFormImageDisplayList' -count=1 -timeout=240s =====
+ok  	github.com/jilieryuyi/go-pdf	2.897s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d form_image_display.go form_image_display_test.go =====
+diff form_image_display.go.orig form_image_display.go
+--- form_image_display.go.orig
++++ form_image_display.go
+@@ -192,7 +192,9 @@
+ 				// transfers ownership and clears decoded.Pixels.
+ 				decodedPixelBytes := int64(len(decoded.Pixels))
+ 				invocationPathClips, err := clipTracker.SnapshotAt(invocation.Offset)
+-				if err != nil { return err }
++				if err != nil {
++					return err
++				}
+ 				var activeClips []display.ClipRegion
+ 				clipSegments := 0
+ 				if len(invocationPathClips) != 0 {
+@@ -245,7 +247,9 @@
+ 					return err
+ 				}
+ 				invocationPathClips, err := clipTracker.SnapshotAt(invocation.Offset)
+-				if err != nil { return err }
++				if err != nil {
++					return err
++				}
+ 				childErr := walk(child, childRef, invocation.CTM, invocationPathClips, depth+1, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset))
+ 				clipTracker.ReleaseSnapshot(invocationPathClips)
+ 				if childErr != nil {
+@@ -315,8 +319,6 @@
+ 	return out, nil
+ }
+ 
+-
+- 
+ // BuildPageFormImageDisplayListForDisplayContext emits recursive Form images
+ // with the page's checked user-to-display transform attached exactly once.
+ func (d *Document) BuildPageFormImageDisplayListForDisplayContext(ctx context.Context, pageIndex int, contentOpts ContentParseOptions, imageOpts ImageXObjectOptions, maxDepth, maxObjects int) (*display.List, error) {
+@@ -402,7 +404,6 @@
+ 	}, true, nil
+ }
+ 
+-
+ // consumeFormDecodedByteBudget adds one Form stream's decoded size to the
+ // traversal-wide budget without allowing signed overflow to bypass the limit.
+ func consumeFormDecodedByteBudget(used, added, limit int64, operation string) (int64, error) {
+@@ -415,7 +416,6 @@
+ 	return used + added, nil
+ }
+ 
+-
+ // formImageClipSnapshotBudgetFits accounts for the temporary flattened clips
+ // and the independent command-owned deep copy that coexist during emission.
+ func formImageClipSnapshotBudgetFits(used, added, limit int) bool {
+diff form_image_display_test.go.orig form_image_display_test.go
+--- form_image_display_test.go.orig
++++ form_image_display_test.go
+@@ -13,7 +13,6 @@
+ 	"github.com/jilieryuyi/go-pdf/internal/font"
+ )
+ 
+-
+ func TestFormImageContextErrorPrefersCancellation(t *testing.T) {
+ 	ctx, cancel := context.WithCancel(context.Background())
+ 	cancel()
+@@ -131,12 +130,18 @@
+ 		imageObject.Bytes(),
+ 	)
+ 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+-	if err != nil { t.Fatal(err) }
++	if err != nil {
++		t.Fatal(err)
++	}
+ 	defer doc.Close()
+ 
+ 	list, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+-	if err != nil { t.Fatal(err) }
+-	if list.Len() != 3 { t.Fatalf("combined command count = %d, want path/image/path", list.Len()) }
++	if err != nil {
++		t.Fatal(err)
++	}
++	if list.Len() != 3 {
++		t.Fatalf("combined command count = %d, want path/image/path", list.Len())
++	}
+ 	want := []display.Kind{display.KindPath, display.KindImage, display.KindPath}
+ 	for i, kind := range want {
+ 		if list.Commands[i].Kind != kind {
+@@ -202,7 +207,6 @@
+ 	}
+ }
+ 
+-
+ type cancelOnErrCallContext struct {
+ 	context.Context
+ 	cancelAt int
+@@ -220,8 +224,8 @@
+ func TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing(t *testing.T) {
+ 	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
+ 	for _, tc := range []struct {
+-		name     string
+-		cancelAt int
++		name      string
++		cancelAt  int
+ 		wantCalls int
+ 	}{
+ 		{name: "after path tracing", cancelAt: 6, wantCalls: 7},
+@@ -386,7 +390,6 @@
+ 	}
+ }
+ 
+-
+ func TestBuildPageFormImageDisplayListEnforcesAggregatePixelBudget(t *testing.T) {
+ 	image := []byte{0x12, 0x80, 0xf0}
+ 	imageObject := bytes.NewBuffer(nil)
+@@ -416,7 +419,6 @@
+ 	}
+ }
+ 
+-
+ // TestBuildPageFormImageDisplayListAccountsForRepeatedImageInvocations verifies
+ // that each emitted invocation consumes the aggregate retained-pixel budget,
+ // even when multiple Do operators reference the same image object.
+@@ -462,10 +464,16 @@
+ 
+ func TestConsumeFormDecodedByteBudgetAggregatesSiblingAndNestedForms(t *testing.T) {
+ 	used, err := consumeFormDecodedByteBudget(0, 4, 10, "BuildPageFormImageDisplayList")
+-	if err != nil { t.Fatalf("first Form: %v", err) }
++	if err != nil {
++		t.Fatalf("first Form: %v", err)
++	}
+ 	used, err = consumeFormDecodedByteBudget(used, 6, 10, "BuildPageFormImageDisplayList")
+-	if err != nil { t.Fatalf("nested/sibling Form exact budget: %v", err) }
+-	if used != 10 { t.Fatalf("used bytes = %d, want 10", used) }
++	if err != nil {
++		t.Fatalf("nested/sibling Form exact budget: %v", err)
++	}
++	if used != 10 {
++		t.Fatalf("used bytes = %d, want 10", used)
++	}
+ 	if _, err := consumeFormDecodedByteBudget(used, 1, 10, "BuildPageFormImageDisplayList"); !IsCode(err, ErrResourceLimit) {
+ 		t.Fatalf("one-byte-over budget error = %v, want ErrResourceLimit", err)
+ 	}
+@@ -497,12 +505,11 @@
+ 	}
+ }
+ 
+-
+ func TestFormImageClipSnapshotBudgetFits(t *testing.T) {
+ 	tests := []struct {
+-		name string
++		name               string
+ 		used, added, limit int
+-		want bool
++		want               bool
+ 	}{
+ 		{name: "empty", used: 0, added: 0, limit: 8, want: true},
+ 		{name: "two copies fit exactly", used: 2, added: 3, limit: 8, want: true},
+@@ -524,7 +531,6 @@
+ 	}
+ }
+ 
+-
+ func TestBuildPageFormImageDisplayListRestoresClipStateAfterQ(t *testing.T) {
+ 	image := []byte{0x12, 0x80, 0xf0}
+ 	imageObject := bytes.NewBuffer(nil)
+@@ -558,7 +564,6 @@
+ 	}
+ }
+ 
+-
+ // Nested Form image traversal must share the same retained path/clip geometry
+ // ceiling across parent and child Forms, even though only the leaf emits an image.
+ func TestBuildPageFormImageDisplayListSharesNestedPathGeometryLedger(t *testing.T) {
+
+===== exit 1 =====
