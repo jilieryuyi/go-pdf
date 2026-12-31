@@ -45559,3 +45559,12 @@ and accepted values on LZW streams.
 - Require panic recovery cleanup to clear the in-flight builder notification and avoid publishing a header, caching an error, or retaining a reservation; preserve the original panic for the caller.
 - Verify the decoded-stream lease remains accounted for until its final release, then confirm decoded and header budgets and waiter queues return to zero.
 - Status: regression test committed in `b9347dce5b45ece34c9dc4b8ffdfead6a46b23ca`; focused ordinary and Race validation pending because this execution environment could not clone the repository for local Go testing.
+
+
+### 838. Verify header waiters retry after a shared builder panics
+
+- Pause the first builder after it acquires aggregate header capacity and deterministically join a second consumer to its in-flight notification.
+- Inject a panic at parser entry; require the builder to release its reservation and wake the waiter without caching a partial header or poisoning the shared call.
+- Require the waiter to become the next builder, publish a valid immutable header, and retain exactly one reservation until the final decoded-stream lease is released.
+- Verify both header and decoded budgets and waiter queues return to zero after final lease release.
+- Status: regression test committed in `64d0dfb1372b17b135443d3eb6148e21fb4fbcac`; local ordinary and Race validation pending.
