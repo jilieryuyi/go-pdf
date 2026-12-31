@@ -6,24 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d2c36a34..ae576773  main       -> origin/main
-Updating d2c36a34..ae576773
+   37379093..f4da6892  main       -> origin/main
+Updating 37379093..f4da6892
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- form_invocation.go       | 27 +++++++++++++++++++++++++--
- form_invocation_test.go  | 24 ++++++++++++++++++++++++
- 3 files changed, 57 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md       |  8 ++++
+ form_recursive_display.go      | 87 ++++++++++++++++++++++++++++++++++++++----
+ form_recursive_display_test.go | 24 ++++++++++++
+ 3 files changed, 112 insertions(+), 7 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.245s
-ok  	github.com/jilieryuyi/go-pdf/display	0.082s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.054s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.236s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.072s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.059s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.891s
+ok  	github.com/jilieryuyi/go-pdf	15.607s
+ok  	github.com/jilieryuyi/go-pdf/display	0.081s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.220s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.069s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.060s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.474s
 
 ===== exit 0 =====
 
@@ -31,12 +31,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.891s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormXObjectTraceInvocations(ChecksCancellationAfterRecordGrowthCopy|ChecksCancellationAfterResourceNameCopy|ChecksCancellationAfterFinalOperation)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.067s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestPathClipStateTrackerSnapshotAtObservesCancellationDuringReplay$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.077s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormXObjectTraceInvocations' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.068s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestPathClipStateTracker|TestBuildPageFormPathDisplayList|TestMergeFormPathDisplayEventsContext' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.260s
 
 ===== exit 0 =====
