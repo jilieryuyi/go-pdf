@@ -6,37 +6,37 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f5f0b4eb..688b0d23  main       -> origin/main
-Updating f5f0b4eb..688b0d23
+   acf2d5ce..cf12ea60  main       -> origin/main
+Updating acf2d5ce..cf12ea60
 Fast-forward
- display_api.go           | 24 +++++++++++++++++++++---
- display_api_test.go      | 11 +++++++++++
- docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- 3 files changed, 40 insertions(+), 3 deletions(-)
+ display_api.go           | 10 ++++++++--
+ display_api_test.go      | 51 +++++++++++++++++++++++++++++++++++++++++++++++-
+ docs/DEVELOPMENT_PLAN.md | 16 ++++++++++++++-
+ 3 files changed, 73 insertions(+), 4 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDisplayListPathConversionChecksCancellationBeforeReturn$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.448s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestDisplayListPath|TestCopyGeometryPointsContext' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.078s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.715s
-ok  	github.com/jilieryuyi/go-pdf/display	0.088s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.049s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.240s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.078s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.675s
+ok  	github.com/jilieryuyi/go-pdf	8.377s
+ok  	github.com/jilieryuyi/go-pdf/display	0.086s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.060s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.234s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.086s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.070s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.597s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestCopyGeometryPointsContextCancelsWithoutReturningPartialCopy$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.061s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestPathPaintFlattenContextCancelsDuringSegmentTraversal|TestDisplayListFromPathsWithinGeometryBudgetContextCancelsDuringFlatten|TestCopyGeometryPointsContextCancelsWithoutReturningPartialCopy' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.083s
 
 ===== exit 0 =====
