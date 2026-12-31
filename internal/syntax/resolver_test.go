@@ -75,6 +75,23 @@ func (c *gatedPanicAtErrResolverContext) Err() error {
 	return nil
 }
 
+type blockingErrResolverContext struct {
+	context.Context
+	blockAt int
+	checks  int
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (c *blockingErrResolverContext) Err() error {
+	c.checks++
+	if c.checks == c.blockAt {
+		close(c.entered)
+		<-c.release
+	}
+	return c.Context.Err()
+}
+
 type closeResolverOnContextCheck struct {
 	context.Context
 	resolver *ObjectResolver
@@ -13464,6 +13481,111 @@ func TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease(t *testing.T) {
 // TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters verifies that a
 // canceled shared-header builder wakes every consumer, while exactly one
 // consumer takes over construction and the others share its published result.
+func TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerReleases(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	key := Reference{ObjectNumber: 42}
+	firstDecoded, call, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("acquire first decoded lease: %v", err)
+	}
+	defer releaseFirst()
+
+	secondDecoded, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("acquire second decoded lease: %v", err)
+	}
+	defer releaseSecond()
+	if secondCall != call || !bytes.Equal(secondDecoded, firstDecoded) {
+		t.Fatal("two consumers did not share the decoded payload and call")
+	}
+
+	builderContext := &blockingErrResolverContext{
+		Context: context.Background(),
+		blockAt: 4, // Builder admission, budget admission/check, then parser entry.
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	var unblockOnce sync.Once
+	unblock := func() { unblockOnce.Do(func() { close(builderContext.release) }) }
+	defer unblock()
+
+	type builderResult struct {
+		header *objectStreamHeader
+		err    error
+	}
+	builderDone := make(chan builderResult, 1)
+	go func() {
+		header, buildErr := resolver.acquireObjectStreamHeader(builderContext, call, stream, secondDecoded, resolver.objectStreamOptions())
+		builderDone <- builderResult{header: header, err: buildErr}
+	}()
+	select {
+	case <-builderContext.entered:
+	case <-time.After(time.Second):
+		t.Fatal("header builder did not reach parser entry")
+	}
+
+	// Releasing a different consumer must not return either budget while the
+	// builder's own decoded lease is still active.
+	releaseFirst()
+	resolver.mu.Lock()
+	refs := call.refs
+	retainedData := call.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed := resolver.objectStreamHeaderBudget.used
+	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	call.headerMu.Lock()
+	building := call.headerBuilding
+	reservation := call.headerReservation
+	call.headerMu.Unlock()
+	if refs != 1 || retainedData == nil || decodedUsed != 64 || headerUsed != 32 || headerWaiters != 0 || building == nil || reservation != 0 {
+		t.Fatalf("resources while builder is paused after another lease release = (refs %d, data %v, decoded %d, header %d/%d, building %v, published reservation %d), want (1, retained, 64, 32/0, building, 0)",
+			refs, retainedData != nil, decodedUsed, headerUsed, headerWaiters, building != nil, reservation)
+	}
+
+	unblock()
+	result := <-builderDone
+	if result.err != nil {
+		t.Fatalf("header builder after other consumer release: %v", result.err)
+	}
+	if result.header == nil || len(result.header.numbers) != 1 || result.header.numbers[0] != 5 {
+		t.Fatalf("header built after other consumer release = %#v, want one entry for object 5", result.header)
+	}
+
+	releaseSecond()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed = resolver.decodedObjectStreamBudget.used
+	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed = resolver.objectStreamHeaderBudget.used
+	headerWaiters = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	call.headerMu.Lock()
+	cachedHeader := call.header
+	reservation = call.headerReservation
+	call.headerMu.Unlock()
+	if decodedUsed != 0 || decodedWaiters != 0 || headerUsed != 0 || headerWaiters != 0 || cachedHeader != nil || reservation != 0 {
+		t.Fatalf("resources after final lease release = (decoded %d/%d, header %d/%d, cached %p, reservation %d), want all zero",
+			decodedUsed, decodedWaiters, headerUsed, headerWaiters, cachedHeader, reservation)
+	}
+}
+
 func TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
