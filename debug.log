@@ -6,25 +6,15 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   72c77fb8..b4ba7643  main       -> origin/main
-Updating 72c77fb8..b4ba7643
+   d7beb18e..3ca783e7  main       -> origin/main
+Updating d7beb18e..3ca783e7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  11 ++-
- internal/syntax/resolver_test.go | 196 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 206 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  19 ++-
+ internal/syntax/resolver_test.go | 274 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 292 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/resolver_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamTimedOutFollowerDoesNotBlockSurvivingRetry$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.516s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamTimedOutFollowerDoesNotBlockSurvivingRetry$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.581s
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
 
 ===== exit 0 =====
