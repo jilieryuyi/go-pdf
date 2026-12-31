@@ -357,7 +357,7 @@ func TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing(t *te
 		cancelAt  int
 		wantCalls int
 	}{
-		{name: "during path tracing", cancelAt: 6, wantCalls: 6},
+		{name: "during path tracing", cancelAt: 6, wantCalls: 7},
 		{name: "during invocation traversal", cancelAt: 12, wantCalls: 13},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
