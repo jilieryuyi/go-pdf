@@ -45406,7 +45406,7 @@ and accepted values on LZW streams.
 - Let the deadline-bound follower expire while the producer is still queued; verify it returns DeadlineExceeded and releases exactly its old-call lease.
 - Cancel the producer and verify the surviving follower alone publishes a replacement call, waits for capacity, then succeeds after the original reservation is released.
 - Assert canceled-call payload and references are cleared, and local budget, waiter queue, and external reservation callbacks are balanced.
-- Status: regression committed in `5b50693b124133d326e11cdd9939dd3e27cd3997`; the user-provided root `debug.log` at log commit `29b2f9870d535d9abebe0db242f88e092c3ffb3a` records `gofmt` exiting 0, the focused test passing in 3.578s, and its `-race` run passing in 7.559s.
+- Status: regression committed in `5b50693b124133d326e11cdd9939dd3e27cd3997`; the user-provided root `debug.log` at log commit `72c77fb8d430f078cbd33194cc3c7fb09f607de2` most recently records `gofmt` exiting 0, the focused test passing in 3.633s, and its `-race` run passing in 7.539s (an earlier log at `29b2f9870d535d9abebe0db242f88e092c3ffb3a` also passed).
 
 ### 820. Preserve successful decoded-stream publication when a shared follower cancels
 
