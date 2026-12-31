@@ -45809,4 +45809,4 @@ and accepted values on LZW streams.
 - Exercise a cache reservation callback that returns both a release function and an admission error, where releasing the partially acquired lease itself panics.
 - Verify the producer observes the release panic only after publishing the successful uncached parse result, multiple independently admitted in-flight waiters all receive that successful result, and the lease is released exactly once.
 - Confirm cache and in-flight state remain empty after the panic.
-- Added `TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResult`; focused ordinary and Race validation pending.
+- Added `TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults`; focused ordinary and Race validation pending.
