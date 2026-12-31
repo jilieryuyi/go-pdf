@@ -138,7 +138,7 @@ func (d *Document) buildPageFormImageDisplayListContextWithBudgets(ctx context.C
 		releaseInitialClips := func() {
 			clipLedger.releaseResources(len(formBBox.Segments), len(formInitialClips))
 		}
-		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, contentOpts.MaxGraphicsStateDepth, clipLedger)
+		paths, err := form.tracePathsWithInitialClipsAndLedgerContext(ctx, caller, formInitialClips, contentOpts.MaxGraphicsStateDepth, clipLedger)
 		if err != nil {
 			releaseInitialClips()
 			return err
