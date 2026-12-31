@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7da58dbc..d646b6d6  main       -> origin/main
-Updating 7da58dbc..d646b6d6
+   db20b47a..4277b3c6  main       -> origin/main
+Updating db20b47a..4277b3c6
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   6 +--
- internal/syntax/resolver_test.go | 104 ++++++++++++++++++++++++++++++++++++++-
- 2 files changed, 105 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  10 +++-
+ internal/syntax/resolver_test.go | 124 ++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 131 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.263s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.455s
 
 ===== exit 0 =====
 
@@ -34,19 +34,14 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.263s
 diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
 --- internal/syntax/resolver_test.go.orig
 +++ internal/syntax/resolver_test.go
-@@ -10668,7 +10668,6 @@
+@@ -10769,7 +10769,6 @@
  	}
  }
  
 -
- func TestObjectResolverConcurrentCloseDuringCacheReservationPanic(t *testing.T) {
+ func TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic(t *testing.T) {
  	data := []byte("1 0 obj null endobj")
  	reservationEntered := make(chan struct{})
-@@ -18136,4 +18135,3 @@
- 		t.Fatalf("resources after retry release = (call %p, budget %d, waiters %d), want (nil, 0, 0)", remainingCall, used, waiters)
- 	}
- }
--
 
 ===== exit 1 =====
 
@@ -55,11 +50,11 @@ diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverConcurrentCloseDuringCacheReservationPanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.125s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.146s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverConcurrentCloseDuringCacheReservationPanic$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.786s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.832s
 
 ===== exit 0 =====
