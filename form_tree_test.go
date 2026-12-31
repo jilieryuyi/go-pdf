@@ -9,6 +9,35 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
+func TestReserveFormXObjectTreeClipDescriptors(t *testing.T) {
+	const limit = formXObjectTreeClipDescriptorBudget
+	tests := []struct {
+		name       string
+		used       int
+		additional int
+		limit      int
+		want       int
+		wantOK     bool
+	}{
+		{name: "zero", limit: limit, want: 0, wantOK: true},
+		{name: "exact limit", used: limit - 3, additional: 3, limit: limit, want: limit, wantOK: true},
+		{name: "one over", used: limit - 3, additional: 4, limit: limit, want: limit - 3},
+		{name: "already over", used: limit + 1, limit: limit, want: limit + 1},
+		{name: "negative used", used: -1, limit: limit},
+		{name: "negative additional", additional: -1, limit: limit},
+		{name: "negative limit", limit: -1},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, ok := reserveFormXObjectTreeClipDescriptors(test.used, test.additional, test.limit)
+			if got != test.want || ok != test.wantOK {
+				t.Fatalf("reserveFormXObjectTreeClipDescriptors(%d, %d, %d) = (%d, %t), want (%d, %t)",
+					test.used, test.additional, test.limit, got, ok, test.want, test.wantOK)
+			}
+		})
+	}
+}
+
 func TestTracePageXObjectTreeExpandsFormLocalResources(t *testing.T) {
 	data := formXObjectPDFForTest(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Inner 6 0 R >> >>",
