@@ -122,6 +122,9 @@ func copyGeometryPointsContext(ctx context.Context, points []geometry.Point) ([]
 		if err := ctx.Err(); err != nil { return nil, err }
 		copied[i] = point
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	return copied, nil
 }
 func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathPaint, tolerance float64, maxSegmentsPerPath int, transform geometry.Matrix) (*display.List, error) {
