@@ -13179,3 +13179,100 @@ func TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement(
 		t.Fatalf("final state = (%d calls, %d budget bytes, %d reservations, %d external releases), want (0, 0, 2, 2)", remainingCalls, used, gotReservationCalls, gotExternalReleaseCalls)
 	}
 }
+
+func TestDecodedObjectStreamConcurrentLeaseReleaseCallbackPanicRunsOnce(t *testing.T) {
+	const releasers = 32
+	callbackEntered := make(chan struct{})
+	allowCallbackPanic := make(chan struct{})
+	var callbackMu sync.Mutex
+	callbackCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			return func() {
+				callbackMu.Lock()
+				callbackCalls++
+				callbackMu.Unlock()
+				close(callbackEntered)
+				<-allowCallbackPanic
+				panic("concurrent decoded release panic")
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := Reference{ObjectNumber: 47}
+	_, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), key, Stream{Data: []byte("payload")})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	start := make(chan struct{})
+	type releaseResult struct { panicValue any }
+	results := make(chan releaseResult, releasers)
+	for i := 0; i < releasers; i++ {
+		go func() {
+			<-start
+			var panicValue any
+			func() {
+				defer func() { panicValue = recover() }()
+				release()
+			}()
+			results <- releaseResult{panicValue: panicValue}
+		}()
+	}
+	close(start)
+	select {
+	case <-callbackEntered:
+	case <-time.After(time.Second):
+		close(allowCallbackPanic)
+		t.Fatal("concurrent release did not enter external callback")
+	}
+	close(allowCallbackPanic)
+
+	panicCount := 0
+	for i := 0; i < releasers; i++ {
+		select {
+		case result := <-results:
+			if result.panicValue != nil {
+				if result.panicValue != "concurrent decoded release panic" {
+					t.Fatalf("release %d panic = %v, want callback panic", i, result.panicValue)
+				}
+				panicCount++
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("only %d of %d concurrent release calls returned", i, releasers)
+		}
+	}
+	if panicCount != 1 {
+		t.Fatalf("concurrent release panic count = %d, want exactly 1", panicCount)
+	}
+	callbackMu.Lock()
+	gotCallbackCalls := callbackCalls
+	callbackMu.Unlock()
+	if gotCallbackCalls != 1 {
+		t.Fatalf("external release callback calls = %d, want exactly 1", gotCallbackCalls)
+	}
+
+	select {
+	case <-call.released:
+	default:
+		t.Fatal("final release did not signal completion after callback panic")
+	}
+	resolver.mu.Lock()
+	refs := call.refs
+	remaining := len(resolver.decodedObjectStreams)
+	payload := call.data
+	resolver.mu.Unlock()
+	if refs != 0 || remaining != 0 || payload != nil {
+		t.Fatalf("final call state = (%d refs, %d entries, payload %v), want (0, 0, nil)", refs, remaining, payload)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("decoded budget after concurrent release panic = %d, want 0", used)
+	}
+}
