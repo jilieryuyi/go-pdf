@@ -1,3 +1,10 @@
+### 996. Propagate cancellable RGBA ownership compaction to page images
+
+- The Form image path now uses the context-aware owned-pixel constructor, but the parallel page-level Image XObject path still called the legacy Background wrapper. Its surrounding pre/post cancellation checks did not interrupt the potentially large compaction copy when decoded pixels had excess capacity.
+- Route page-image ownership transfer through `NewRGBAImageFromOwnedPixelsContext` using the request context. Preserve the existing post-transfer cancellation check and its ownership-release behavior.
+- Add regressions for cancellation during a multi-chunk compaction (caller retains the original decoded buffer and no RGBA image escapes) and for cancellation immediately after a successful no-copy ownership transfer.
+- Validation: implementation and tests committed to `main`; run the focused page-image ownership tests, the page-image display-list context tests, then the full suite and vet. Runtime validation pending.
+
 ### 995. Update Form image ownership cancellation regression for context-aware transfer
 
 - The supplied root `debug.log` showed that the new context-aware RGBA ownership constructor adds an intentional cancellation checkpoint before it accepts the pixel buffer. The existing `TestFormImageDisplayCommandContextReleasesCanceledOwnershipTransfer` canceled on its second `Err` call, which now occurs inside the constructor before ownership transfer; its assertion therefore tested the wrong phase.
