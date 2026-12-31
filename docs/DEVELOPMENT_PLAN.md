@@ -46778,3 +46778,11 @@ the cancellation is returned and the document task count is restored.
 - Add a deterministic context gate that observes the root task release, acquires the sole slot before recursive admission, and verifies the tree call queues, returns `context.Canceled`, removes its waiter, and does not release the independently held task.
 - This is regression coverage for the existing `Budget.AcquireTask` handoff and `TracePageXObjectTree` cleanup; production behavior is unchanged.
 - Validation: the test is committed to `main`. Run `go test . -run '^TestTracePageXObjectTreeCancellationWhileWaitingForRecursiveTask$' -count=1 -timeout=30s`, then `go test ./... -count=1 -timeout=300s` and `go vet ./...`. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
+
+
+### 965. Make Form invocation resource-name detachment cancellable
+
+- Form-local `Do` tracing checked cancellation between operations, but converted each resource-name byte slice to a string with one potentially large allocation and copy. A large name could therefore delay cancellation inside an otherwise context-aware traversal.
+- Detach resource names through a bounded-chunk `strings.Builder` copy, checking the caller context between chunks and before returning. Preserve the independent string ownership of invocation records and return no partial invocation list after cancellation.
+- Add deterministic cancellation during the second resource-name copy chunk and a source-buffer mutation regression proving the returned name remains detached.
+- Validation: implementation and focused regressions are committed to `main`; run `go test . -run '^TestFormXObjectTraceInvocations(CancelsDuringResourceNameCopy|DetachesResourceName)$' -count=1`, then the Form invocation tests, repository-wide tests, and `go vet ./...`. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
