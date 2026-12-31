@@ -796,7 +796,7 @@ func TestLexerReadInlineImageDataAfterIDContextCancelsWhenIDTokenContainsPayload
 
 
 func TestLexerReadInlineImageDataRestoresOffsetOnInvalidPayload(t *testing.T) {
-	input := []byte("\\npayload ")
+	input := []byte("\npayload ")
 	lexer := NewLexer(input, LexerOptions{})
 
 	if _, err := lexer.ReadInlineImageData(64); err == nil {
@@ -808,7 +808,7 @@ func TestLexerReadInlineImageDataRestoresOffsetOnInvalidPayload(t *testing.T) {
 }
 
 func TestLexerReadInlineImageDataAfterIDRestoresOffsetOnInvalidPayload(t *testing.T) {
-	lexer := NewLexer([]byte("ID\\npayload "), LexerOptions{})
+	lexer := NewLexer([]byte("ID\npayload "), LexerOptions{})
 	token, ok, err := lexer.NextInlineImageID(false)
 	if err != nil || !ok {
 		t.Fatalf("NextInlineImageID() = (%#v, %v, %v), want ID token", token, ok, err)
