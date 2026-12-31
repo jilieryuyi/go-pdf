@@ -45407,3 +45407,12 @@ and accepted values on LZW streams.
 - Cancel the producer and verify the surviving follower alone publishes a replacement call, waits for capacity, then succeeds after the original reservation is released.
 - Assert canceled-call payload and references are cleared, and local budget, waiter queue, and external reservation callbacks are balanced.
 - Status: regression committed in `5b50693b124133d326e11cdd9939dd3e27cd3997`; focused and Race validation pending.
+
+### 820. Preserve successful decoded-stream publication when a shared follower cancels
+
+- Block the producer inside the external decoded-byte reservation callback after its shared call is published.
+- Attach a second same-key consumer, cancel only that follower, and require it to return promptly while the producer remains blocked.
+- Verify follower cancellation releases exactly its own lease and leaves the producer's single reference intact.
+- Unblock the external callback and require the original producer to publish the expected payload on the original shared call.
+- Release the producer lease and assert the call map, decoded-byte budget, waiter queue, and external reservation callbacks all return to zero/balanced state.
+- Status: regression committed in `2c3fbf2e2293e2e0cc5f957c71c60a3343c497cd`; focused and Race validation pending.
