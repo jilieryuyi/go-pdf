@@ -89,10 +89,14 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 			closeErr := reader.Close()
 			if err == nil { err = closeErr }
 		case "ASCIIHexDecode", "AHx":
-			stageRelease, err = reserveDecodedBuffer(reserve, filterOutputReservation(filter, current, maxOutputBytes))
+			var reservation int64
+			reservation, err = filterOutputReservationContext(ctx, filter, current, maxOutputBytes)
+			if err == nil { stageRelease, err = reserveDecodedBuffer(reserve, reservation) }
 			if err == nil { decoded, err = decodeASCIIHexContext(ctx, current, maxOutputBytes) }
 		case "ASCII85Decode", "A85":
-			stageRelease, err = reserveDecodedBuffer(reserve, filterOutputReservation(filter, current, maxOutputBytes))
+			var reservation int64
+			reservation, err = filterOutputReservationContext(ctx, filter, current, maxOutputBytes)
+			if err == nil { stageRelease, err = reserveDecodedBuffer(reserve, reservation) }
 			if err == nil { decoded, err = decodeASCII85Context(ctx, current, maxOutputBytes) }
 		case "RunLengthDecode", "RL":
 			decoded, stageRelease, err = decodeRunLengthWithBudgetContext(ctx, current, maxOutputBytes, reserve)
@@ -234,24 +238,33 @@ func readBoundedWithBudgetContext(ctx context.Context, reader io.Reader, limit i
 }
 
 func filterOutputReservation(filter Filter, input []byte, limit int64) int64 {
-	if limit <= 0 { return 0 }
+	reservation, _ := filterOutputReservationContext(context.Background(), filter, input, limit)
+	return reservation
+}
+
+func filterOutputReservationContext(ctx context.Context, filter Filter, input []byte, limit int64) (int64, error) {
+	if ctx == nil { return 0, fmt.Errorf("nil context") }
+	if err := ctx.Err(); err != nil { return 0, err }
+	if limit <= 0 { return 0, nil }
 	switch filter.Name {
 	case "ASCIIHexDecode", "AHx":
-		capacity := asciiHexOutputCapacity(input)
-		if capacity > limit {
-			return limit + 1
-		}
-		return capacity
+		capacity, err := asciiHexOutputCapacityContext(ctx, input)
+		if err != nil { return 0, err }
+		if capacity > limit { return limit + 1, nil }
+		return capacity, nil
 	case "ASCII85Decode", "A85":
 		payload := input
-		if terminator, _, err := ascii85Terminator(input); err == nil {
+		if terminator, _, err := ascii85TerminatorContext(ctx, input); err == nil {
 			payload = input[:terminator]
+		} else if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return 0, err
 		}
-		capacity := ascii85OutputCapacity(payload)
+		capacity, err := ascii85OutputCapacityContext(ctx, payload)
+		if err != nil { return 0, err }
 		if capacity > limit { capacity = limit }
-		return capacity
+		return capacity, nil
 	default:
-		return 0
+		return 0, nil
 	}
 }
 
@@ -335,7 +348,8 @@ func decodeRunLengthWithBudgetContext(ctx context.Context, data []byte, limit in
 func decodeASCIIHex(data []byte, limit int64) ([]byte, error) { return decodeASCIIHexContext(context.Background(), data, limit) }
 
 func decodeASCIIHexContext(ctx context.Context, data []byte, limit int64) ([]byte, error) {
-	capacity := asciiHexOutputCapacity(data)
+	capacity, err := asciiHexOutputCapacityContext(ctx, data)
+	if err != nil { return nil, err }
 	if capacity > limit {
 		capacity = limit
 	}
@@ -369,11 +383,15 @@ func decodeASCIIHexContext(ctx context.Context, data []byte, limit int64) ([]byt
 // whitespace. Each pair produces one byte and an odd final nibble produces
 // one byte with a zero low nibble.
 func asciiHexOutputCapacity(input []byte) int64 {
+	capacity, _ := asciiHexOutputCapacityContext(context.Background(), input)
+	return capacity
+}
+
+func asciiHexOutputCapacityContext(ctx context.Context, input []byte) (int64, error) {
 	var nibbles int64
-	for _, b := range input {
-		if b == '>' {
-			break
-		}
+	for index, b := range input {
+		if index&0x3fff == 0 { if err := ctx.Err(); err != nil { return 0, err } }
+		if b == '>' { break }
 		switch b {
 		case 0, '\t', '\n', '\f', '\r', ' ':
 			continue
@@ -381,7 +399,7 @@ func asciiHexOutputCapacity(input []byte) int64 {
 			nibbles++
 		}
 	}
-	return nibbles/2 + nibbles%2
+	return nibbles/2 + nibbles%2, nil
 }
 
 func hexNibble(b byte) (byte, bool) {
@@ -397,6 +415,11 @@ func hexNibble(b byte) (byte, bool) {
 // four-byte "z" shorthand. A shorthand token terminates the current tuple,
 // so ordinary encoded runs are bounded independently on either side of it.
 func ascii85OutputCapacity(payload []byte) int64 {
+	capacity, _ := ascii85OutputCapacityContext(context.Background(), payload)
+	return capacity
+}
+
+func ascii85OutputCapacityContext(ctx context.Context, payload []byte) (int64, error) {
 	maxInt := int64(int(^uint(0) >> 1))
 	var capacity, run int64
 	add := func(n int64) {
@@ -408,7 +431,8 @@ func ascii85OutputCapacity(payload []byte) int64 {
 		if remainder > 1 { add(remainder - 1) }
 		run = 0
 	}
-	for _, b := range payload {
+	for index, b := range payload {
+		if index&0x3fff == 0 { if err := ctx.Err(); err != nil { return 0, err } }
 		switch b {
 		case 0, 9, 10, 12, 13, 32:
 			continue
@@ -420,7 +444,7 @@ func ascii85OutputCapacity(payload []byte) int64 {
 		}
 	}
 	flushRun()
-	return capacity
+	return capacity, nil
 }
 
 // isASCII85Whitespace matches the PDF white-space characters, including NUL.
@@ -436,17 +460,19 @@ func isASCII85Whitespace(b byte) bool {
 // ascii85Terminator finds the EOD marker after ignoring PDF whitespace.
 // The returned payload excludes the marker; trailing bytes must be whitespace.
 func ascii85Terminator(data []byte) (int, int, error) {
+	return ascii85TerminatorContext(context.Background(), data)
+}
+
+func ascii85TerminatorContext(ctx context.Context, data []byte) (int, int, error) {
 	for i := 0; i < len(data); i++ {
-		if data[i] != '~' {
-			continue
-		}
+		if i&0x3fff == 0 { if err := ctx.Err(); err != nil { return 0, 0, err } }
+		if data[i] != '~' { continue }
 		j := i + 1
 		for j < len(data) && isASCII85Whitespace(data[j]) {
+			if j&0x3fff == 0 { if err := ctx.Err(); err != nil { return 0, 0, err } }
 			j++
 		}
-		if j >= len(data) || data[j] != '>' {
-			return 0, 0, fmt.Errorf("invalid ASCII85 EOD marker")
-		}
+		if j >= len(data) || data[j] != '>' { return 0, 0, fmt.Errorf("invalid ASCII85 EOD marker") }
 		return i, j + 1, nil
 	}
 	return 0, 0, fmt.Errorf("ASCII85 stream is missing ~> terminator")
@@ -458,17 +484,19 @@ func ascii85Terminator(data []byte) (int, int, error) {
 func decodeASCII85(data []byte, limit int64) ([]byte, error) { return decodeASCII85Context(context.Background(), data, limit) }
 
 func decodeASCII85Context(ctx context.Context, data []byte, limit int64) ([]byte, error) {
-	terminator, trailingStart, err := ascii85Terminator(data)
+	terminator, trailingStart, err := ascii85TerminatorContext(ctx, data)
 	if err != nil {
 		return nil, err
 	}
-	for _, b := range data[trailingStart:] {
+	for i, b := range data[trailingStart:] {
+		if i&0x3fff == 0 { if err := ctx.Err(); err != nil { return nil, err } }
 		if !isASCII85Whitespace(b) {
 			return nil, fmt.Errorf("non-whitespace data after ASCII85 terminator")
 		}
 	}
 	payload := data[:terminator]
-	capacity := ascii85OutputCapacity(payload)
+	capacity, err := ascii85OutputCapacityContext(ctx, payload)
+	if err != nil { return nil, err }
 	if capacity > limit {
 		return nil, fmt.Errorf("%w: ASCII85 output exceeds decoded-byte budget %d", ErrDecodedByteLimit, limit)
 	}
