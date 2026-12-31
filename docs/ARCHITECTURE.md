@@ -3458,6 +3458,16 @@ operations and parsed objects. This keeps recursive parsing and retained object
 construction bounded even for callers that supply oversized option values.
 
 
+### Inline-image ID separator and filter-chain ordering
+
+For an inline image with a /Filter array, the array is interpreted in decoding
+order. The first filter therefore consumes the bytes immediately following the
+ID operator. The optional missing-whitespace exception applies only when that
+first filter is ASCIIHexDecode or ASCII85Decode; the presence of either decoder
+later in the chain does not waive the required separator. Abbreviated /F and
+full /Filter keys follow the same rule, with /F taking precedence when both
+are present.
+
 ### Context-aware inline-image parsing
 
 The content parser exposes `ParseContext` for callers that need cancellation
