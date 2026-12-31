@@ -373,31 +373,34 @@ func TestLexerNextInlineImageIDRespectsTokenByteLimit(t *testing.T) {
 
 
 func TestLexerInlineImageExactBudgetWithIDLineEnding(t *testing.T) {
-	for _, separator := range []struct {
-		name string
+	lineEndings := []struct {
+		name  string
 		bytes string
 	}{
 		{name: "LF", bytes: "\n"},
+		{name: "CR", bytes: "\r"},
 		{name: "CRLF", bytes: "\r\n"},
-	} {
-		t.Run(separator.name, func(t *testing.T) {
-			input := []byte("ID" + separator.bytes + "xy\nEI")
-			lexer := NewLexer(input, LexerOptions{})
-			token, ok, err := lexer.NextInlineImageID(false)
-			if err != nil || !ok {
-				t.Fatalf("NextInlineImageID() = (%#v, %v, %v)", token, ok, err)
-			}
-			data, err := lexer.ReadInlineImageDataAfterID(token, 2, false)
-			if err != nil {
-				t.Fatalf("ReadInlineImageDataAfterID() rejected exact payload budget: %v", err)
-			}
-			if !bytes.Equal(data, []byte("xy")) {
-				t.Fatalf("image data = %q, want xy", data)
-			}
-		})
+	}
+	for _, idSeparator := range lineEndings {
+		for _, eiSeparator := range lineEndings {
+			t.Run(idSeparator.name+"/"+eiSeparator.name, func(t *testing.T) {
+				input := []byte("ID" + idSeparator.bytes + "xy" + eiSeparator.bytes + "EI")
+				lexer := NewLexer(input, LexerOptions{})
+				token, ok, err := lexer.NextInlineImageID(false)
+				if err != nil || !ok {
+					t.Fatalf("NextInlineImageID() = (%#v, %v, %v)", token, ok, err)
+				}
+				data, err := lexer.ReadInlineImageDataAfterID(token, 2, false)
+				if err != nil {
+					t.Fatalf("ReadInlineImageDataAfterID() rejected exact payload budget: %v", err)
+				}
+				if !bytes.Equal(data, []byte("xy")) {
+					t.Fatalf("image data = %q, want xy", data)
+				}
+			})
+		}
 	}
 }
-
 func TestLexerInlineImageLeadingWhitespaceCountsAgainstScanBudget(t *testing.T) {
 	lexer := NewLexer([]byte("     x EI"), LexerOptions{})
 	if _, err := lexer.readInlineImageData(2, true); err == nil {
