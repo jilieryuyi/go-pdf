@@ -6,14 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e9db7f9c..5c932eda  main       -> origin/main
-Updating e9db7f9c..5c932eda
+   a68d1875..9c23b0f1  main       -> origin/main
+Updating a68d1875..9c23b0f1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |  6 ++++
- internal/syntax/resolver.go                        |  6 ++++
- internal/syntax/source_read_budget_context_test.go | 40 ++++++++++++++++++++++
- 3 files changed, 52 insertions(+)
- create mode 100644 internal/syntax/source_read_budget_context_test.go
+ docs/DEVELOPMENT_PLAN.md                           |  9 ++++-
+ internal/syntax/resolver.go                        |  3 ++
+ internal/syntax/source_read_budget_context_test.go | 41 +++++++++++++++++++++-
+ 3 files changed, 51 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,39 +20,39 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	9.984s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.717s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	9.878s
+ok  	github.com/jilieryuyi/go-pdf/display	0.071s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.044s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.059s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.059s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.299s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetRejectsNilContext$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowRejectsNilContext$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.052s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetRejectsNilContext$' -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.324s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowRejectsNilContext$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.351s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestDocumentClose|TestDocumentConcurrentClose)' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.244s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestSourceReadBudget|TestObjectResolverCanceledWhileWaitingForReadSlot|TestObjectResolverCanceledWhileWaitingForReadBudget|TestObjectResolverReadAtWindow)' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.196s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.047s
-ok  	github.com/jilieryuyi/go-pdf/display	0.104s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.078s
+ok  	github.com/jilieryuyi/go-pdf	7.067s
+ok  	github.com/jilieryuyi/go-pdf/display	0.069s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.041s
 ok  	github.com/jilieryuyi/go-pdf/internal/content	0.054s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.094s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.046s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.102s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.066s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.049s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.659s
 
 ===== exit 0 =====
