@@ -6,56 +6,72 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5a1b56c7..df6f5274  main       -> origin/main
-Updating 5a1b56c7..df6f5274
+   3f9a745a..7a7a5f61  main       -> origin/main
+Updating 3f9a745a..7a7a5f61
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  16 +++--
- internal/syntax/resolver_test.go | 145 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 157 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ internal/syntax/resolver_test.go | 1 -
+ 2 files changed, 1 insertion(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
-ok  	github.com/jilieryuyi/go-pdf	7.948s
-ok  	github.com/jilieryuyi/go-pdf/display	0.075s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.064s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.067s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	7.277s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+--- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
+    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.895s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasePanicWakesBudgetWaiter$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+--- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
+    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasePanicWakesBudgetWaiter$' -race -count=1 -timeout=120s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+--- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
+    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	6.270s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement|TestDecodedObjectStreamConcurrentLeaseReleaseCallbackPanicRunsOnce|TestDecodedObjectStreamConcurrentDistinctLeaseReleasesSurviveCallbackPanic|TestDecodedObjectStreamReleasePanicWakesBudgetWaiter)$' -race -count=1 -timeout=180s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+--- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
+    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.086s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	7.997s
+ok  	github.com/jilieryuyi/go-pdf/display	0.071s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.063s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.095s
+--- FAIL: TestDecodedObjectStreamReleasePanicWakesBudgetWaiter (0.00s)
+    resolver_test.go:13501: decoded budget after waiter resumed = (64 bytes, 0 waiters), want (5, 0)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.185s
 FAIL
 
 ===== exit 1 =====
