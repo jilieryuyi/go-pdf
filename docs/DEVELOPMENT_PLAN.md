@@ -45550,3 +45550,12 @@ and accepted values on LZW streams.
 - Require cancellation to prevent publication and error caching, clear the build notification, and return the granted header reservation.
 - Verify the decoded lease remains accounted for until its final release, after which decoded budget usage returns to zero.
 - Status: regression test committed in `0f46d2cbf68613d9cced0ecc9a7c7f1d7cae440f`; focused ordinary and Race validation pending.
+
+
+
+### 837. Release a granted object-stream header reservation when header parsing panics
+
+- Inject a panic at parser entry after the shared header builder has acquired aggregate header capacity.
+- Require panic recovery cleanup to clear the in-flight builder notification and avoid publishing a header, caching an error, or retaining a reservation; preserve the original panic for the caller.
+- Verify the decoded-stream lease remains accounted for until its final release, then confirm decoded and header budgets and waiter queues return to zero.
+- Status: regression test committed in `b9347dce5b45ece34c9dc4b8ffdfead6a46b23ca`; focused ordinary and Race validation pending because this execution environment could not clone the repository for local Go testing.
