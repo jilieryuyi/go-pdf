@@ -800,6 +800,11 @@ func TestBuildPageFormPathDisplayListPreservesPageClipStateAcrossContentsStreams
 	if len(doOffsets) != 3 {
 		t.Fatalf("page Do offsets = %v, want three invocations", doOffsets)
 	}
+	for i := 1; i < len(doOffsets); i++ {
+		if doOffsets[i] <= doOffsets[i-1] {
+			t.Fatalf("page Do offsets are not strictly increasing: %v", doOffsets)
+		}
+	}
 
 	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
 	if err != nil {
@@ -823,5 +828,18 @@ func TestBuildPageFormPathDisplayListPreservesPageClipStateAcrossContentsStreams
 	if len(secondClip.Contours) != 1 || len(secondClip.Contours[0].Points) < 3 ||
 		secondClip.Contours[0].Points[0] != (geometry.Point{X: 10, Y: 20}) {
 		t.Fatalf("second Form did not inherit the later clip from the second stream: %#v", secondClip)
+	}
+
+	combined, err := doc.BuildPageCombinedDisplayList(0, PageTextOptions{}, font.TrueTypeGlyphExpansionOptions{}, 0.1, 256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if combined.Len() != 3 {
+		t.Fatalf("combined Form command count = %d, want 3", combined.Len())
+	}
+	for i, want := range wantClipCounts {
+		if got := len(combined.Commands[i].Path.ActiveClips); got != want {
+			t.Fatalf("combined Form %d active clip count = %d, want %d", i, got, want)
+		}
 	}
 }
