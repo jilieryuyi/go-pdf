@@ -46887,3 +46887,11 @@ the cancellation is returned and the document task count is restored.
 - Move the growth copy into a context-aware helper that checks cancellation immediately before and after the contiguous copy. The runtime copy itself remains non-interruptible; the existing invocation-record ceiling bounds its maximum size, and cancellation during the copy is observed before the new slice is retained or any result is returned.
 - Add a deterministic regression that reaches the second capacity growth and cancels specifically at the post-copy check; canceled tracing must return no partial invocation records.
 - Validation: implementation and regression are committed to `main`; run `go test . -run '^TestFormXObjectTraceInvocations(ChecksCancellationAfterRecordGrowthCopy|ChecksCancellationAfterResourceNameCopy|ChecksCancellationAfterFinalOperation)$' -count=1`, then the Form invocation test group, repository-wide tests, and `go vet ./...`. The supplied `debug.log` validates `bf2829e9` only and does not validate this change or current HEAD.
+
+
+### 977. Propagate cancellation through incremental Form clip-state replay
+
+- Recursive Form path emission called `SnapshotAt` on a context-free clip-state tracker. Replaying a long run of `q/Q` operations and clipping paints could therefore continue scanning and cloning clip geometry after the outer DisplayList request had been canceled. The tracker also deep-copied active clip segments and q snapshots without cancellation checks.
+- Add context-aware tracker constructors while preserving the existing context-free wrappers for legacy one-shot callers. Recursive page and Form builders now pass their request context into the tracker. Check cancellation throughout operation/paint replay, around active clip copies, and while cloning saved and returned snapshots; roll back shared-ledger reservations if a canceled clone does not complete.
+- Add a deterministic 512-operation regression that cancels during `SnapshotAt` replay and asserts no partial snapshot is returned.
+- Validation: implementation and regression are committed to `main`; run `go test . -run '^TestPathClipStateTrackerSnapshotAtObservesCancellationDuringReplay$' -count=1`, then the path clip tracker and recursive Form path test groups. The supplied `debug.log` validates `ae576773` only and does not validate this change or current HEAD.

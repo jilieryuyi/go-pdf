@@ -261,6 +261,7 @@ func (ledger *pathClipGeometryLedger) releaseDashEntries(entries int) {
 }
 
 type pathClipStateTracker struct {
+	ctx context.Context
 	operations []ContentOperation
 	paints []PathPaint
 	operationIndex int
@@ -418,10 +419,24 @@ func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFi
 }
 
 func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion) (*pathClipStateTracker, error) {
-	return newPathClipStateTrackerWithLedger(operations, paints, maxDepth, initial, nil)
+	return newPathClipStateTrackerContext(context.Background(), operations, paints, maxDepth, initial)
+}
+
+func newPathClipStateTrackerContext(ctx context.Context, operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion) (*pathClipStateTracker, error) {
+	return newPathClipStateTrackerWithLedgerContext(ctx, operations, paints, maxDepth, initial, nil)
 }
 
 func newPathClipStateTrackerWithLedger(operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion, ledger *pathClipGeometryLedger) (*pathClipStateTracker, error) {
+	return newPathClipStateTrackerWithLedgerContext(context.Background(), operations, paints, maxDepth, initial, ledger)
+}
+
+func newPathClipStateTrackerWithLedgerContext(ctx context.Context, operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion, ledger *pathClipGeometryLedger) (*pathClipStateTracker, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if maxDepth == 0 {
 		maxDepth = 256
 	}
@@ -441,11 +456,21 @@ func newPathClipStateTrackerWithLedger(operations []ContentOperation, paints []P
 	if !ledger.reserveResources(initialSegments, len(initial)) {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive initial clipping resources exceed budget"))
 	}
+	active, cloneErr := cloneClipRegionsContext(ctx, initial)
+	if cloneErr != nil {
+		ledger.releaseResources(initialSegments, len(initial))
+		return nil, cloneErr
+	}
+	if err := ctx.Err(); err != nil {
+		ledger.releaseResources(initialSegments, len(initial))
+		return nil, err
+	}
 	return &pathClipStateTracker{
+		ctx: ctx,
 		operations: operations,
 		paints: paints,
 		maxDepth: maxDepth,
-		active: cloneClipRegions(initial),
+		active: active,
 		stack: make([][]PathClipRegion, 0),
 		ledger: ledger,
 	}, nil
@@ -489,14 +514,34 @@ func (tracker *pathClipStateTracker) appendActiveClip(region PathClipRegion, off
 	if oldCount+tracker.retainedDescriptors+tracker.snapshotDescriptors+newCount > pathClipTrackerDescriptorBudget {
 		return wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping descriptors exceed budget %d at byte %d", pathClipTrackerDescriptorBudget, offset))
 	}
+	if err := tracker.ctx.Err(); err != nil {
+		return err
+	}
 	if !tracker.ledger.reserveResources(len(region.Segments), newCount) {
 		return wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive active clipping resources exceed budget at byte %d", offset))
 	}
+	reserved := true
+	defer func() {
+		if reserved {
+			tracker.ledger.releaseResources(len(region.Segments), newCount)
+		}
+	}()
+	segments, err := clonePathSegmentsContext(tracker.ctx, region.Segments)
+	if err != nil {
+		return err
+	}
 	next := make([]PathClipRegion, newCount)
 	copy(next, tracker.active)
-	next[newCount-1] = PathClipRegion{Segments: append([]PathSegment(nil), region.Segments...), EvenOdd: region.EvenOdd}
+	if err := tracker.ctx.Err(); err != nil {
+		return err
+	}
+	next[newCount-1] = PathClipRegion{Segments: segments, EvenOdd: region.EvenOdd}
+	if err := tracker.ctx.Err(); err != nil {
+		return err
+	}
 	tracker.ledger.releaseResources(0, oldCount)
 	tracker.active = next
+	reserved = false
 	return nil
 }
 
@@ -512,7 +557,13 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 	if tracker.hasOffset && offset < tracker.lastOffset {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("clipping-state offsets must be nondecreasing"))
 	}
+	if err := tracker.ctx.Err(); err != nil {
+		return nil, err
+	}
 	for tracker.operationIndex < len(tracker.operations) {
+		if err := tracker.ctx.Err(); err != nil {
+			return nil, err
+		}
 		operation := tracker.operations[tracker.operationIndex]
 		if operation.Offset >= offset {
 			break
@@ -522,6 +573,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 		// current state (or Q restores it). Equal offsets are handled below,
 		// after the operator, preserving the existing operator-boundary rule.
 		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset < operation.Offset {
+			if err := tracker.ctx.Err(); err != nil {
+				return nil, err
+			}
 			paint := tracker.paints[tracker.paintIndex]
 			if paint.Clip {
 				if err := tracker.appendActiveClip(PathClipRegion{Segments: paint.Segments, EvenOdd: paint.ClipEvenOdd}, paint.Offset); err != nil {
@@ -549,7 +603,12 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 			if !tracker.ledger.reserveResources(activeSegments, activeDescriptors) {
 				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive saved clipping resources exceed budget at byte %d", operation.Offset))
 			}
-			tracker.stack = append(tracker.stack, cloneClipRegions(tracker.active))
+			saved, cloneErr := cloneClipRegionsContext(tracker.ctx, tracker.active)
+			if cloneErr != nil {
+				tracker.ledger.releaseResources(activeSegments, activeDescriptors)
+				return nil, cloneErr
+			}
+			tracker.stack = append(tracker.stack, saved)
 			tracker.retainedSegments += activeSegments
 			tracker.retainedDescriptors += activeDescriptors
 		case "Q":
@@ -583,6 +642,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 			tracker.ledger.releaseResources(currentSegments, currentDescriptors)
 		}
 		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset <= operation.Offset {
+			if err := tracker.ctx.Err(); err != nil {
+				return nil, err
+			}
 			paint := tracker.paints[tracker.paintIndex]
 			if paint.Offset == operation.Offset && paint.Clip {
 				if err := tracker.appendActiveClip(PathClipRegion{Segments: paint.Segments, EvenOdd: paint.ClipEvenOdd}, paint.Offset); err != nil {
@@ -597,6 +659,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 	// the requested snapshot offset. Consume those paints too; otherwise a
 	// snapshot between operators would omit already-completed clipping paths.
 	for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset < offset {
+		if err := tracker.ctx.Err(); err != nil {
+			return nil, err
+		}
 		paint := tracker.paints[tracker.paintIndex]
 		if paint.Clip {
 			if err := tracker.appendActiveClip(PathClipRegion{Segments: paint.Segments, EvenOdd: paint.ClipEvenOdd}, paint.Offset); err != nil {
@@ -616,7 +681,15 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 	if !tracker.ledger.reserveResources(activeSegments, activeDescriptors) {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive outstanding clipping resources exceed budget at byte %d", offset))
 	}
-	snapshot := cloneClipRegions(tracker.active)
+	snapshot, cloneErr := cloneClipRegionsContext(tracker.ctx, tracker.active)
+	if cloneErr != nil {
+		tracker.ledger.releaseResources(activeSegments, activeDescriptors)
+		return nil, cloneErr
+	}
+	if err := tracker.ctx.Err(); err != nil {
+		tracker.ledger.releaseResources(activeSegments, activeDescriptors)
+		return nil, err
+	}
 	if len(snapshot) > 0 {
 		if tracker.snapshotCharges == nil {
 			tracker.snapshotCharges = make(map[*PathClipRegion]pathClipSnapshotCharge)
@@ -758,7 +831,7 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		pageClipTracker, err = newPathClipStateTrackerWithLedger(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil, clipLedger)
+		pageClipTracker, err = newPathClipStateTrackerWithLedgerContext(ctx, pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil, clipLedger)
 		if err != nil {
 			return nil, err
 		}
@@ -816,7 +889,7 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 			clipLedger.releaseResources(pathPaintGeometrySegmentCount(paths), pathPaintGeometryDescriptorCount(paths))
 			clipLedger.releaseDashEntries(pathPaintDashEntryCount(paths))
 		}()
-		clipTracker, err := newPathClipStateTrackerWithLedger(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips, clipLedger)
+		clipTracker, err := newPathClipStateTrackerWithLedgerContext(ctx, form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips, clipLedger)
 		if err != nil { releaseInitialClips(); return err }
 		releaseInitialClips()
 		defer clipTracker.Close()

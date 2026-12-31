@@ -1849,6 +1849,30 @@ func TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparati
 }
 
 
+func TestPathClipStateTrackerSnapshotAtObservesCancellationDuringReplay(t *testing.T) {
+	operations := make([]ContentOperation, 512)
+	for i := range operations {
+		operations[i] = ContentOperation{Name: "n", Offset: i}
+	}
+	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 20}
+	tracker, err := newPathClipStateTrackerContext(ctx, operations, nil, 8, nil)
+	if err != nil {
+		t.Fatalf("create context-aware tracker: %v", err)
+	}
+	defer tracker.Close()
+	if snapshot, err := tracker.SnapshotAt(len(operations) + 1); !errors.Is(err, context.Canceled) {
+		t.Fatalf("SnapshotAt error = %v, want context.Canceled", err)
+	} else if snapshot != nil {
+		t.Fatalf("canceled SnapshotAt returned partial snapshot: %+v", snapshot)
+	}
+	if ctx.calls != 20 {
+		t.Fatalf("context Err calls = %d, want 20", ctx.calls)
+	}
+	if tracker.operationIndex >= len(operations) {
+		t.Fatalf("replay consumed all %d operations after cancellation at operation %d", len(operations), ctx.calls)
+	}
+}
+
 func TestPathClipStateTrackerCloseReleasesSourceSlicesButPreservesSnapshotRelease(t *testing.T) {
 	initial := []PathClipRegion{{Segments: []PathSegment{{Kind: PathClose}}}}
 	operations := []ContentOperation{{Name: "q", Offset: 1}, {Name: "Q", Offset: 2}}
