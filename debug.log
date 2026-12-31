@@ -6,25 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   2428eeee..2bc5e978  main       -> origin/main
-Updating 2428eeee..2bc5e978
+   124cbd54..f9b78d0a  main       -> origin/main
+Updating 124cbd54..f9b78d0a
 Fast-forward
- content_api.go           | 16 +++++++++++-----
- docs/DEVELOPMENT_PLAN.md | 11 ++++++++++-
- form_invocation.go       |  8 ++++++++
- form_tree.go             |  2 +-
- form_tree_test.go        | 23 +++++++++++++++++++++++
- form_xobject.go          | 14 +++++++++++---
- 6 files changed, 64 insertions(+), 10 deletions(-)
+ docs/ARCHITECTURE.md            |  5 +++
+ docs/DEVELOPMENT_PLAN.md        |  9 ++++++
+ form_xobject.go                 |  4 ++-
+ internal/content/decode.go      | 72 +++++++++++++++++++++++++++++++++--------
+ internal/content/decode_test.go | 31 ++++++++++++++++++
+ 5 files changed, 106 insertions(+), 15 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTraceFormInvocationsHonorsCancellationBetweenOperations$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.309s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeWithBudgetLeaseContextReleasesRunLengthBufferOnCancellation$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	2.866s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTree' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.078s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.836s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'Form|TracePageXObjectTree' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	7.528s
 
 ===== exit 0 =====
