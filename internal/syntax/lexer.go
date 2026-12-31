@@ -60,13 +60,14 @@ func (l *Lexer) Next() (Token, error) {
 func (l *Lexer) NextContext(ctx context.Context) (Token, error) {
 	start := l.pos
 	token, err := l.nextContext(ctx)
-	if err != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
-		// Cancellation is not a lexical error: leave the lexer at the beginning
-		// of this token request so a caller may safely retry with a live context.
+	if err != nil {
+		// A failed token request must not consume a prefix of the token. In
+		// particular, leaving the offset after a token-budget error would let a
+		// retry tokenize the remaining suffix and bypass MaxTokenBytes.
 		l.pos = start
 		return Token{}, err
 	}
-	return token, err
+	return token, nil
 }
 
 func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
