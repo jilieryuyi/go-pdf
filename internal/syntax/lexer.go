@@ -4,7 +4,6 @@ package syntax
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"math"
 	"strconv"
