@@ -6,12 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a77425a3..41f8ad9b  main       -> origin/main
-Updating a77425a3..41f8ad9b
+   b1adbf65..ed7136bf  main       -> origin/main
+Updating b1adbf65..ed7136bf
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 8 ++++++++
- internal/syntax/resolver_test.go | 6 ++++++
- 2 files changed, 14 insertions(+)
+ docs/ARCHITECTURE.md             |   9 ++
+ docs/DEVELOPMENT_PLAN.md         |  22 ++++-
+ internal/syntax/resolver.go      |   9 ++
+ internal/syntax/resolver_test.go | 209 +++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 247 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,26 +22,70 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	10.672s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.674s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.081s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver.go internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver.go.orig internal/syntax/resolver.go
+--- internal/syntax/resolver.go.orig
++++ internal/syntax/resolver.go
+@@ -72,15 +72,15 @@
+ }
+ 
+ type decodedObjectStreamCall struct {
+-	done             chan struct{}
+-	released         chan struct{}
+-	data             []byte
+-	err              error
+-	refs             int
+-	reserved         bool
+-	producerCanceled bool
+-	releaseExternal       func()
+-	headerReservation     int64
++	done              chan struct{}
++	released          chan struct{}
++	data              []byte
++	err               error
++	refs              int
++	reserved          bool
++	producerCanceled  bool
++	releaseExternal   func()
++	headerReservation int64
+ 
+ 	headerMu       sync.Mutex
+ 	headerBuilding chan struct{}
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -17375,7 +17375,6 @@
+ 	}
+ }
+ 
+-
+ // observedErrContext reports after taking an Err snapshot, allowing tests to
+ // coordinate cancellation after a caller's initial check but before a lock.
+ type observedErrContext struct {
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.240s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesActiveLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.176s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestObjectStreamHeaderBuilderPanicReleasesReservation|TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery|TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry|TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock)$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.972s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesActiveLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.020s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.723s
 
 ===== exit 0 =====
