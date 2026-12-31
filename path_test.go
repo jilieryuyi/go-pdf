@@ -10,6 +10,17 @@ import (
 func pathOp(name string, values ...ContentValue) ContentOperation { return ContentOperation{Name:name,Operands:values} }
 func pathNum(n float64) ContentValue { return ContentValue{Kind:ContentNumber,Number:n} }
 
+func pathDashOp(values ...float64) ContentOperation {
+	entries := make([]ContentValue, len(values))
+	for i, value := range values {
+		entries[i] = pathNum(value)
+	}
+	return ContentOperation{Name: "d", Operands: []ContentValue{
+		{Kind: ContentArray, Array: entries},
+		pathNum(0),
+	}}
+}
+
 func TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger(t *testing.T) {
 	operations := []ContentOperation{
 		pathOp("m", pathNum(0), pathNum(0)),
@@ -401,5 +412,120 @@ func TestTracePathOperationsReleasesDiscardedClipGeometryOnQ(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+
+func TestTracePathOperationsChargesDashSnapshotsToSharedLedger(t *testing.T) {
+	operations := []ContentOperation{
+		pathDashOp(2, 3),
+		pathOp("m", pathNum(0), pathNum(0)),
+		pathOp("l", pathNum(10), pathNum(0)),
+		pathOp("S"),
+	}
+
+	t.Run("exact aggregate peak and retained paint ownership", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		parentEntries := pathClipTrackerDashEntryBudget - 4
+		if !ledger.reserveDashEntries(parentEntries) {
+			t.Fatal("failed to reserve parent dash entries")
+		}
+		paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger)
+		if err != nil {
+			t.Fatalf("trace at exact shared dash peak: %v", err)
+		}
+		if got := pathPaintDashEntryCount(paints); got != 2 {
+			t.Fatalf("returned paint dash entries = %d, want 2", got)
+		}
+		if want := parentEntries + 2; ledger.usedDashEntries != want {
+			t.Fatalf("retained shared dash charge = %d, want parent + paint copy %d", ledger.usedDashEntries, want)
+		}
+		ledger.releaseDashEntries(pathPaintDashEntryCount(paints))
+		ledger.releaseDashEntries(parentEntries)
+		if ledger.usedDashEntries != 0 {
+			t.Fatalf("shared dash charge after release = %d, want 0", ledger.usedDashEntries)
+		}
+	})
+
+	t.Run("one over rolls back child but preserves parent", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		parentEntries := pathClipTrackerDashEntryBudget - 3
+		if !ledger.reserveDashEntries(parentEntries) {
+			t.Fatal("failed to reserve parent dash entries")
+		}
+		if _, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger); !IsCode(err, ErrResourceLimit) {
+			t.Fatalf("one-over shared dash peak error = %v, want ErrResourceLimit", err)
+		}
+		if ledger.usedDashEntries != parentEntries {
+			t.Fatalf("failed child changed parent dash charge to %d, want %d", ledger.usedDashEntries, parentEntries)
+		}
+		ledger.releaseDashEntries(parentEntries)
+		if ledger.usedDashEntries != 0 {
+			t.Fatalf("parent dash charge after cleanup = %d, want 0", ledger.usedDashEntries)
+		}
+	})
+}
+
+func TestTracePathOperationsChargesDashSaveRestoreAndReplacementPeak(t *testing.T) {
+	operations := []ContentOperation{
+		pathDashOp(1, 1),
+		pathOp("q"),
+		pathDashOp(2, 2),
+		pathOp("m", pathNum(0), pathNum(0)),
+		pathOp("l", pathNum(1), pathNum(0)),
+		pathOp("S"),
+		pathOp("Q"),
+		pathOp("m", pathNum(0), pathNum(1)),
+		pathOp("l", pathNum(1), pathNum(1)),
+		pathOp("S"),
+	}
+
+	ledger := &pathClipGeometryLedger{}
+	parentEntries := pathClipTrackerDashEntryBudget - 6
+	if !ledger.reserveDashEntries(parentEntries) {
+		t.Fatal("failed to reserve parent dash entries")
+	}
+	paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger)
+	if err != nil {
+		t.Fatalf("trace q/Q dash ownership at exact peak: %v", err)
+	}
+	if len(paints) != 2 {
+		t.Fatalf("paint count = %d, want 2", len(paints))
+	}
+	if got := pathPaintDashEntryCount(paints); got != 4 {
+		t.Fatalf("returned paint dash entries = %d, want 4", got)
+	}
+	if want := parentEntries + 4; ledger.usedDashEntries != want {
+		t.Fatalf("retained dash charge = %d, want parent + two paint copies %d", ledger.usedDashEntries, want)
+	}
+	ledger.releaseDashEntries(pathPaintDashEntryCount(paints))
+	ledger.releaseDashEntries(parentEntries)
+	if ledger.usedDashEntries != 0 {
+		t.Fatalf("dash charge after cleanup = %d, want 0", ledger.usedDashEntries)
+	}
+}
+
+func TestTracePathOperationsReservesDashReplacementBeforeRetiringOldState(t *testing.T) {
+	operations := []ContentOperation{
+		pathDashOp(1, 1),
+		pathDashOp(2, 2),
+		pathOp("m", pathNum(0), pathNum(0)),
+		pathOp("l", pathNum(1), pathNum(0)),
+		pathOp("S"),
+	}
+	ledger := &pathClipGeometryLedger{}
+	parentEntries := pathClipTrackerDashEntryBudget - 3
+	if !ledger.reserveDashEntries(parentEntries) {
+		t.Fatal("failed to reserve parent dash entries")
+	}
+	if _, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("replacement peak error = %v, want ErrResourceLimit", err)
+	}
+	if ledger.usedDashEntries != parentEntries {
+		t.Fatalf("failed replacement changed parent dash charge to %d, want %d", ledger.usedDashEntries, parentEntries)
+	}
+	ledger.releaseDashEntries(parentEntries)
+	if ledger.usedDashEntries != 0 {
+		t.Fatalf("dash charge after cleanup = %d, want 0", ledger.usedDashEntries)
 	}
 }
