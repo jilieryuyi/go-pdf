@@ -4762,7 +4762,7 @@ func TestObjectResolverCacheReservationErrorReleasesReturnedLease(t *testing.T) 
 	}
 }
 
-func TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResult(t *testing.T) {
+func TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	reservationEntered := make(chan struct{})
 	allowReservation := make(chan struct{})
@@ -4806,16 +4806,24 @@ func TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResult(t 
 		t.Fatal("producer did not enter cache reservation callback")
 	}
 
-	waiterCtx := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
-	waiterDone := make(chan resolveResult, 1)
-	go func() {
-		object, resolveErr := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 1})
-		waiterDone <- resolveResult{object: object, err: resolveErr}
-	}()
-	select {
-	case <-waiterCtx.secondErr:
-	case <-time.After(time.Second):
-		t.Fatal("waiter did not join the in-flight resolution")
+	waiterContexts := []*resolverWaiterContext{
+		{Context: context.Background(), secondErr: make(chan struct{})},
+		{Context: context.Background(), secondErr: make(chan struct{})},
+	}
+	waiterResults := make([]chan resolveResult, len(waiterContexts))
+	for i, waiterCtx := range waiterContexts {
+		waiterResults[i] = make(chan resolveResult, 1)
+		go func(resultCh chan<- resolveResult, ctx *resolverWaiterContext) {
+			object, resolveErr := resolver.ResolveContext(ctx, Reference{ObjectNumber: 1})
+			resultCh <- resolveResult{object: object, err: resolveErr}
+		}(waiterResults[i], waiterCtx)
+	}
+	for i, waiterCtx := range waiterContexts {
+		select {
+		case <-waiterCtx.secondErr:
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not join the in-flight resolution", i)
+		}
 	}
 
 	close(allowReservation)
@@ -4830,16 +4838,18 @@ func TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResult(t 
 	case <-time.After(time.Second):
 		t.Fatal("producer did not propagate the partial lease release panic")
 	}
-	select {
-	case got := <-waiterDone:
-		if got.err != nil {
-			t.Fatalf("in-flight waiter error = %v, want successful resolution", got.err)
+	for i, waiterDone := range waiterResults {
+		select {
+		case got := <-waiterDone:
+			if got.err != nil {
+				t.Fatalf("in-flight waiter %d error = %v, want successful resolution", i, got.err)
+			}
+			if got.object.ObjectNumber != 1 || got.object.Value != (Null{}) {
+				t.Fatalf("in-flight waiter %d object = (%d, %#v), want object 1 null", i, got.object.ObjectNumber, got.object.Value)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("in-flight waiter %d did not receive the published successful result", i)
 		}
-		if got.object.ObjectNumber != 1 || got.object.Value != (Null{}) {
-			t.Fatalf("in-flight waiter object = (%d, %#v), want object 1 null", got.object.ObjectNumber, got.object.Value)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("in-flight waiter did not receive the published successful result")
 	}
 
 	releaseMu.Lock()
