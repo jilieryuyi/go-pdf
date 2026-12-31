@@ -629,6 +629,39 @@ func TestLexerInlineImageTerminatorLeadingWhitespaceBoundaries(t *testing.T) {
 }
 
 
+func TestLexerDecodedBuffersRespectTokenByteBudget(t *testing.T) {
+	tests := []struct {
+		name            string
+		input           string
+		maxTokenBytes   int
+		want            []byte
+		maxDecodedBytes int
+	}{
+		{name: "empty literal", input: "()", maxTokenBytes: 2, want: []byte{}, maxDecodedBytes: 0},
+		{name: "small literal", input: "(a)", maxTokenBytes: 3, want: []byte("a"), maxDecodedBytes: 1},
+		{name: "escaped literal", input: "(\\n)", maxTokenBytes: 4, want: []byte("\n"), maxDecodedBytes: 2},
+		{name: "empty hex", input: "<>", maxTokenBytes: 2, want: []byte{}, maxDecodedBytes: 0},
+		{name: "odd-nibble hex", input: "<ABC>", maxTokenBytes: 5, want: []byte{0xAB, 0xC0}, maxDecodedBytes: 2},
+		{name: "empty name", input: "/", maxTokenBytes: 1, want: []byte{}, maxDecodedBytes: 0},
+		{name: "escaped name", input: "/A#20B", maxTokenBytes: 6, want: []byte("A B"), maxDecodedBytes: 5},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			lexer := NewLexer([]byte(test.input), LexerOptions{MaxTokenBytes: test.maxTokenBytes})
+			token, err := lexer.Next()
+			if err != nil {
+				t.Fatalf("Next() failed: %v", err)
+			}
+			if !bytes.Equal(token.Bytes, test.want) {
+				t.Fatalf("decoded bytes = %x, want %x", token.Bytes, test.want)
+			}
+			if cap(token.Bytes) > test.maxDecodedBytes {
+				t.Fatalf("decoded buffer capacity = %d, exceeds token-budget maximum %d", cap(token.Bytes), test.maxDecodedBytes)
+			}
+		})
+	}
+}
+
 func TestLexerNextContextCancelsDuringDecodedBufferGrowth(t *testing.T) {
 	tests := []struct {
 		name        string
