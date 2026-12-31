@@ -12737,6 +12737,104 @@ func TestObjectStreamHeaderParseFailureRetainedUntilFinalDecodedLease(t *testing
 // TestDecodedObjectStreamLeaseReleaseIsIdempotent verifies that invoking one
 // lease's release function more than once cannot consume another consumer's
 // reference or release the shared decoded payload prematurely.
+func TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decoded, call, releaseLease, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+
+	const headerReservation = int64(32)
+	if err := resolver.objectStreamHeaderBudget.acquire(context.Background(), headerReservation); err != nil {
+		releaseLease()
+		t.Fatalf("occupy header budget: %v", err)
+	}
+	held := true
+	defer func() {
+		if held {
+			resolver.objectStreamHeaderBudget.release(headerReservation)
+		}
+		releaseLease()
+	}()
+
+	type headerResult struct {
+		header *objectStreamHeader
+		err    error
+	}
+	builderDone := make(chan headerResult, 1)
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+		builderDone <- headerResult{header: header, err: err}
+	}()
+	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("close resolver while header builder waits: %v", err)
+	}
+	call.headerMu.Lock()
+	building := call.headerBuilding
+	call.headerMu.Unlock()
+	if building == nil {
+		t.Fatal("resolver close cleared the admitted header builder")
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	queued := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != headerReservation || queued != 1 {
+		t.Fatalf("header budget after close = (%d bytes, %d waiters), want (%d, 1)", used, queued, headerReservation)
+	}
+
+	resolver.objectStreamHeaderBudget.release(headerReservation)
+	held = false
+	select {
+	case result := <-builderDone:
+		if result.err != nil {
+			t.Fatalf("admitted header builder failed after resolver close: %v", result.err)
+		}
+		if result.header == nil || len(result.header.numbers) != 1 || result.header.numbers[0] != 5 || result.header.offsets[0] != 0 {
+			t.Fatalf("header after resolver close = %#v, want one entry (5, 0)", result.header)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("admitted header builder did not finish after header budget became available")
+	}
+
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	queued = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != headerReservation || queued != 0 {
+		t.Fatalf("header budget after header publication = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+	}
+
+	releaseLease()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	queued = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 || queued != 0 {
+		t.Fatalf("header budget after final decoded lease release = (%d bytes, %d waiters), want (0, 0)", used, queued)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	decodedQueued := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if decodedUsed != 0 || decodedQueued != 0 {
+		t.Fatalf("decoded budget after final lease release = (%d bytes, %d waiters), want (0, 0)", decodedUsed, decodedQueued)
+	}
+}
+
 func TestDecodedObjectStreamLeaseReleaseIsIdempotent(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
