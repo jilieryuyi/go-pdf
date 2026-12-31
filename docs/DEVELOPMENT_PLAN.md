@@ -1,3 +1,10 @@
+### 990. Verify paint snapshot clone cancellation rolls back all shared ledger dimensions
+
+- The path tracer reserves paint-owned clip descriptors, clip/path geometry, and retained dash entries before publishing a completed PathPaint. Existing cancellation coverage exercises initial inherited-clip cloning and q-saved state cloning, but does not interrupt the paint snapshot's own large path-segment copy after those reservations have been made.
+- Add an integration regression with an inherited clip, a retained dash pattern, and a path larger than one copy chunk. Cancel during the second chunk of the paint-owned path snapshot and assert that no partial paints escape and geometry, descriptor, and dash ledger usage all return to zero.
+- Validation: run the new focused test, the path tracing cancellation group, the recursive Form path/clip tests, then the full suite and vet. The latest supplied root debug.log validates b01fdc4 and does not cover current main.
+- Status: regression committed; runtime validation pending.
+
 ### 989. Verify initial clip geometry clone cancellation rolls back shared resources
 
 - The context-aware path tracer reserves the initial inherited clip geometry and descriptor count before deep-copying the clip regions. Its deferred rollback must restore all three shared ledger dimensions if cancellation interrupts a segment-buffer copy.
