@@ -185,16 +185,20 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 				switch command.Kind {
 				case display.KindText:
 					if command.Glyph != nil {
-						command.Glyph.ActiveClips = append(cloneDisplayClipRegions(inheritedDisplayClips), cloneDisplayClipRegions(command.Glyph.ActiveClips)...)
+						command.Glyph.ActiveClips = prependClonedDisplayClipRegions(inheritedDisplayClips, command.Glyph.ActiveClips)
 					}
 				case display.KindPath:
 					if command.Path != nil {
-						command.Path.ActiveClips = append(cloneDisplayClipRegions(inheritedDisplayClips), cloneDisplayClipRegions(command.Path.ActiveClips)...)
+						command.Path.ActiveClips = prependClonedDisplayClipRegions(inheritedDisplayClips, command.Path.ActiveClips)
 					}
 				}
 				usedGlyphSegments = nextGlyphSegments
 				usedClipSegments = nextClipSegments
 				out.Append(command)
+				// The command now owns the local geometry and clip buffers. Drop
+				// the temporary-list slot so it cannot retain a second reference
+				// while recursive Form traversal continues.
+				*item.command = display.Command{}
 				continue
 			}
 
@@ -300,6 +304,18 @@ func formTextCommandRetainedClipSegmentCount(command display.Command) int {
 	return count
 }
 
+
+// prependClonedDisplayClipRegions clones inherited clips into one destination
+// and transfers the already-owned local clips by descriptor. The caller must
+// clear the source command slot after transferring the command to its output.
+func prependClonedDisplayClipRegions(inherited, local []display.ClipRegion) []display.ClipRegion {
+	out := make([]display.ClipRegion, len(inherited)+len(local))
+	for i, region := range inherited {
+		out[i] = display.ClipRegion{Contours: cloneDisplayContours(region.Contours), EvenOdd: region.EvenOdd}
+	}
+	copy(out[len(inherited):], local)
+	return out
+}
 
 // remainingFormTextGeometryBudget returns the page-tree allowance available
 // to the next temporary Form text list after all currently live geometry.
