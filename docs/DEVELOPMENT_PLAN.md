@@ -45369,4 +45369,4 @@ and accepted values on LZW streams.
 - Trigger final release of the first call and block its external parent-budget callback after the resolver returns its local decoded capacity.
 - Verify the queued acquisition resumes and succeeds before the external callback returns and panics.
 - Verify the panic is propagated to the releasing caller while the second call remains valid, then release it and assert all calls, budget bytes, waiters, and external reservations are cleaned up.
-- Status: regression committed; focused and Race validation pending.
+- Status: first validation attempt failed to compile because of an unused local variable; corrected in `bfc2864ef1f2024142a385a98b2efd08f8f15f72`. Focused and Race validation pending.
