@@ -2072,13 +2072,17 @@ Nested Form text is expanded recursively using each Form's effective resource sc
 
 ### Aggregate geometry budget for combined page DisplayLists
 
-Both combined page DisplayList entry points validate one aggregate segment budget
-after merging page paths, recursive Form paths, glyph outlines, and retained
-active-clip contours. The existing component builders retain their own early
-limits; the final check prevents their independent limits from multiplying the
-geometry retained by the merged result. A zero limit selects 65,536 segments.
-This is a retained-output bound, not a guarantee that all intermediate
-allocations across component builders share one reservation pool.
+Both combined page DisplayList entry points propagate the remaining segment
+allowance through page text, recursive Form paths, Form image clip snapshots,
+and recursive Form text before those components allocate retained geometry.
+Form image traversal receives only the capacity left after earlier components;
+page-level clip replay receives the capacity left after all component lists
+have been built. During replay, active page clips, q/Q snapshots, and command
+snapshots share one peak-live allowance, while Form image clip flattening and
+its command-owned copy are preflighted together. The final merged-list check
+remains as a defensive retained-output validation. A zero public limit selects
+65,536 segments; internal zero-remaining calls use a one-segment sentinel so
+they cannot accidentally select the standalone default.
 
 
 ### Aggregate budget regression for replayed page clips
