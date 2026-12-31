@@ -6,32 +6,33 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   381535d9..e2728995  main       -> origin/main
-Updating 381535d9..e2728995
+   a2af1c9a..86aed690  main       -> origin/main
+Updating a2af1c9a..86aed690
 Fast-forward
- content_api_test.go           | 2 +-
- docs/DEVELOPMENT_PLAN.md      | 8 ++++++++
- internal/syntax/lexer_test.go | 2 +-
- 3 files changed, 10 insertions(+), 2 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.448s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestParsePageContentsClassifiesObjectBudgetExhaustion|TestParsePageContentsClassifiesOperationBudgetExhaustion)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.647s
+ docs/ARCHITECTURE.md          |  8 ++++++++
+ docs/DEVELOPMENT_PLAN.md      | 10 +++++++++-
+ internal/syntax/lexer.go      |  8 ++++++--
+ internal/syntax/lexer_test.go |  9 +++++++++
+ 4 files changed, 32 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.240s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.132s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.556s
+ok  	github.com/jilieryuyi/go-pdf	9.695s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestLexer(ReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens|InlineImageDataCopyObservesCancellation)' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.082s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -race -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.836s
 
 ===== exit 0 =====
