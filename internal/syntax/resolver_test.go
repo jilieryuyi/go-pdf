@@ -5120,7 +5120,6 @@ func TestObjectResolverEvictionReleasePanicPreservesNewCacheEntry(t *testing.T) 
 	}
 }
 
-
 func TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
 	reader := &blockingReaderAt{

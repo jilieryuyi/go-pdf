@@ -3,14 +3,14 @@
 - Hold the second object's source read while a waiter joins its in-flight resolution.
 - Publish the replacement cache entry, then block and panic the evicted entry's detached lease release callback.
 - Require the joined waiter to receive the resolved replacement before the producer's release callback is unblocked; verify the producer still observes the panic and Close releases the replacement lease exactly once.
-- Status: regression added; focused ordinary and Race validation pending.
+- Status: included in the full `go test ./... -timeout=300s` run in the user-provided root `debug.log` after pulling `252ff14c304c9a2c4850099c6141c0f85ce674a8`; the `internal/syntax` package passed (14.960s). Focused ordinary and Race runs remain pending.
 
 ### 870. Preserve replacement cache publication when an evicted lease release panics
 
 - Fill a one-object cache, then resolve a second object so insertion evicts the first entry.
 - Make the evicted entry's external lease release callback panic after the replacement has been published.
 - Verify the producer observes the panic while the replacement remains cached and resolvable, the evicted lease is not released twice, and Close releases the replacement lease.
-- Status: repaired the malformed reservation-callback closure in the regression test; focused ordinary and Race validation pending.
+- Status: focused ordinary test passed (0.115s) and focused Race test passed (3.039s) in the user-provided root `debug.log` after pulling `252ff14c304c9a2c4850099c6141c0f85ce674a8`; the full `go test ./... -timeout=300s` passed all seven packages and `go vet ./...` exited 0. The log's focused gofmt check failed due to one extra blank line before task 871; corrected in `5ca342aa1d44eec377ffe1a03d3171fa22f62503` and rechecking.
 
 ### 869. Finish all cache lease releases when Close callbacks re-enter and panic
 
