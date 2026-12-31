@@ -67,6 +67,16 @@ func TestReserveFormXObjectTreeOperationRecords(t *testing.T) {
 	}
 }
 
+func TestAppendFormXObjectTreeInvocationRespectsCapacityLimit(t *testing.T) {
+	out := make([]FormXObjectTreeInvocation, 0, 1)
+	for i := 0; i < 3; i++ {
+		out = appendFormXObjectTreeInvocation(out, FormXObjectTreeInvocation{Offset: i}, 3)
+	}
+	if len(out) != 3 || cap(out) > 3 {
+		t.Fatalf("invocation slice len/cap = %d/%d, want len 3 and cap <= 3", len(out), cap(out))
+	}
+}
+
 func TestTracePageXObjectTreeExpandsFormLocalResources(t *testing.T) {
 	data := formXObjectPDFForTest(
 		"<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Inner 6 0 R >> >>",
