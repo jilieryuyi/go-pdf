@@ -528,7 +528,7 @@ func (d *Document) PageContentStreamInfo(pageIndex, streamIndex int) (PageConten
 	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
 	if err != nil { return PageContentStreamInfo{}, err }
 	if streamIndex < 0 || streamIndex >= len(refs) { return PageContentStreamInfo{}, wrapError(ErrInvalidInput, "content", "PageContentStreamInfo", fmt.Errorf("content stream index out of range")) }
-	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
+	object, err := d.pdfState.objects.ResolveContext(ctx, refs[streamIndex])
 	if err != nil { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", err) }
 	stream, ok := object.Value.(syntax.Stream)
 	if !ok { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", fmt.Errorf("page Contents reference is not a stream")) }
@@ -578,7 +578,7 @@ func (d *Document) DecodePageContentStream(pageIndex, streamIndex int, maxDecode
 
 // DecodePageContentStreamContext is the cancellable variant of DecodePageContentStream.
 // Context cancellation is honored while waiting for a document concurrency slot and
-// immediately before document access; an admitted synchronous decode is not preempted.
+// throughout stream filter decoding after admission.
 func (d *Document) DecodePageContentStreamContext(ctx context.Context, pageIndex, streamIndex int, maxDecodedBytes int64) ([]byte, error) {
 	if d == nil { return nil, nilDocumentError("content", "DecodePageContentStream") }
 	releaseTask, err := d.budget.AcquireTask(ctx)
@@ -599,10 +599,11 @@ func (d *Document) DecodePageContentStreamContext(ctx context.Context, pageIndex
 	if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContentStream", fmt.Errorf("page Contents reference is not a stream")) }
 	filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 	if err != nil { return nil, classifyContentDecodeError("DecodePageContentStream", err) }
-	decoded, err := content.DecodeWithBudget(stream.Data, filters, maxDecodedBytes, func(n int64) (func(), error) {
+	decoded, releaseDecoded, err := content.DecodeWithBudgetLeaseContext(ctx, stream.Data, filters, maxDecodedBytes, func(n int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", n)
 	})
 	if err != nil { return nil, classifyContentDecodeError("DecodePageContentStream", err) }
+	if releaseDecoded != nil { releaseDecoded() }
 	return decoded, nil
 }
 
