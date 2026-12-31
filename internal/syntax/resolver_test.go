@@ -11685,6 +11685,17 @@ func TestObjectResolverReadAtWindowPanicReleasesAllReservations(t *testing.T) {
 
 
 
+type notifyingDoneContext struct {
+	context.Context
+	doneCalled chan struct{}
+	once       sync.Once
+}
+
+func (c *notifyingDoneContext) Done() <-chan struct{} {
+	c.once.Do(func() { close(c.doneCalled) })
+	return c.Context.Done()
+}
+
 func TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:          64,
@@ -11730,12 +11741,19 @@ func TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder(t *testing.
 	}()
 	waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
 
-	waiterCtx, cancelWaiter := context.WithCancel(context.Background())
+	waiterBase, cancelWaiter := context.WithCancel(context.Background())
+	waiterCtx := &notifyingDoneContext{Context: waiterBase, doneCalled: make(chan struct{})}
 	waiterDone := make(chan error, 1)
 	go func() {
 		_, err := resolver.acquireObjectStreamHeader(waiterCtx, call, stream, decoded, resolver.objectStreamOptions())
 		waiterDone <- err
 	}()
+	select {
+	case <-waiterCtx.doneCalled:
+	case <-time.After(time.Second):
+		cancelWaiter()
+		t.Fatal("header waiter did not reach the shared-build wait")
+	}
 	cancelWaiter()
 	select {
 	case err := <-waiterDone:
