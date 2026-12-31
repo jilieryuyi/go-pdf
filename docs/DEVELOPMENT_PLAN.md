@@ -46240,3 +46240,10 @@ and accepted values on LZW streams.
 - Assert the deferred rollback releases the earlier output Dash charge while preserving caller-owned parent and source PathPaint charges.
 - This locks the shared-ledger balance when conversion fails after partial output construction, not only when the current path's transform validation fails.
 - Validation: implementation and regression are committed; the next tester log must confirm the focused test and full package suite.
+
+### 917. Verify recursive path trace failure preserves parent geometry, descriptors, and Dash charges
+
+- Extend the shared-ledger path trace regressions with a child trace that successfully retains a dashed paint and active clipping state, then encounters a malformed trailing path operator.
+- Seed caller-owned geometry, clip-descriptor, and Dash reservations before tracing. On failure, assert all three ledger dimensions return exactly to the caller's pre-existing charges.
+- This complements the existing geometry-only partial-trace rollback test and verifies that a malformed descendant cannot consume or release parent-owned resource leases.
+- Validation: regression and documentation committed to `main`; focused tester validation pending.
