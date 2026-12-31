@@ -134,7 +134,7 @@ func (l *Lexer) skipSpaceAndCommentsContext(ctx context.Context) error {
 		c:=l.data[l.pos]
 		if isWhiteSpace(c) { l.pos++; if err:=checkLexerContext(ctx,l.pos); err!=nil{return err}; continue }
 		if c=='%' {
-			for l.pos<len(l.data) && l.data[l.pos]!='\r' && l.data[l.pos]!='\n' { l.pos++ }
+			for l.pos<len(l.data) && l.data[l.pos]!='\r' && l.data[l.pos]!='\n' { l.pos++; if err:=checkLexerContext(ctx,l.pos); err!=nil{return err} }
 			continue
 		}
 		break
