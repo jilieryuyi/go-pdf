@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   aebe49ab..fccc85dc  main       -> origin/main
-Updating aebe49ab..fccc85dc
+   56642cdd..9d78300b  main       -> origin/main
+Updating 56642cdd..9d78300b
 Fast-forward
- debug.log                        |  33 ++++-------
- docs/DEVELOPMENT_PLAN.md         |  12 +++-
- internal/syntax/resolver_test.go | 123 ++++++++++++++++++++++++++++++++++++++-
- 3 files changed, 143 insertions(+), 25 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 13 +++++--
+ internal/syntax/resolver_test.go | 83 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 93 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -23,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.605s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.578s
 
 ===== exit 0 =====
 
@@ -31,7 +30,13 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.605s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicReleasesAllEvictedLeases$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.086s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicReleasesAllEvictedLeases$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.635s
 
 ===== exit 0 =====
 
@@ -44,18 +49,8 @@ diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
  }
  
 -
- func TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement(t *testing.T) {
- 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
- 	reader := &blockingReaderAt{
+ func TestObjectResolverEvictionReleasePanicReleasesAllEvictedLeases(t *testing.T) {
+ 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj\n3 0 obj null endobj\n4 0 obj null endobj")
+ 	xrefEntries := make(map[uint32]XRefEntry, 4)
 
 ===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesNewCacheEntry$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.088s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesNewCacheEntry$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.994s
-
-===== exit 0 =====
