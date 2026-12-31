@@ -13025,3 +13025,110 @@ func TestDecodedObjectStreamFinalReleaseAllowsSameKeyAcquireDuringExternalCallba
 		t.Fatalf("final state = (%d calls, %d budget bytes, %d external releases), want (0, 0, 2)", remainingCalls, used, gotReleaseCalls)
 	}
 }
+ 
+
+func TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement(t *testing.T) {
+	callbackEntered := make(chan struct{})
+	allowCallbackPanic := make(chan struct{})
+	firstReleaseDone := make(chan any, 1)
+	var callbackMu sync.Mutex
+	releaseCalls := 0
+	key := Reference{ObjectNumber: 46}
+	stream := Stream{Data: []byte("replacement payload")}
+	var resolver *ObjectResolver
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			releaseCalls++
+			call := releaseCalls
+			callbackMu.Unlock()
+			return func() {
+				if call != 1 {
+					return
+				}
+				close(callbackEntered)
+				<-allowCallbackPanic
+				panic("old decoded lease release panic")
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		defer func() { firstReleaseDone <- recover() }()
+		releaseFirst()
+	}()
+	select {
+	case <-callbackEntered:
+	case <-time.After(time.Second):
+		t.Fatal("first final release did not enter the external callback")
+	}
+
+	secondData, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		close(allowCallbackPanic)
+		t.Fatalf("same-key acquisition while old release callback is blocked: %v", err)
+	}
+	if secondCall == firstCall {
+		close(allowCallbackPanic)
+		releaseSecond()
+		t.Fatal("replacement acquisition reused the released call")
+	}
+	if string(secondData) != string(stream.Data) {
+		close(allowCallbackPanic)
+		releaseSecond()
+		t.Fatalf("replacement payload = %q, want %q", secondData, stream.Data)
+	}
+
+	close(allowCallbackPanic)
+	select {
+	case recovered := <-firstReleaseDone:
+		if recovered != "old decoded lease release panic" {
+			releaseSecond()
+			t.Fatalf("old release panic = %v, want callback panic", recovered)
+		}
+	case <-time.After(time.Second):
+		releaseSecond()
+		t.Fatal("old final release did not finish after callback panic")
+	}
+
+	resolver.mu.Lock()
+	retainedCall := resolver.decodedObjectStreams[key]
+	refs := secondCall.refs
+	retainedPayload := secondCall.data
+	resolver.mu.Unlock()
+	if retainedCall != secondCall || refs != 1 || string(retainedPayload) != string(secondData) {
+		releaseSecond()
+		t.Fatalf("replacement after old callback panic = (map %p, refs %d, payload %q), want intact replacement", retainedCall, refs, retainedPayload)
+	}
+
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 64 {
+		releaseSecond()
+		t.Fatalf("decoded budget with replacement active = %d, want 64", used)
+	}
+
+	releaseSecond()
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	gotReleaseCalls := releaseCalls
+	callbackMu.Unlock()
+	if remainingCalls != 0 || used != 0 || gotReleaseCalls != 2 {
+		t.Fatalf("final state = (%d calls, %d budget bytes, %d release callbacks), want (0, 0, 2)", remainingCalls, used, gotReleaseCalls)
+	}
+}
