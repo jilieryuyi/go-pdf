@@ -9,42 +9,37 @@ Already up to date.
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledFollowerDoesNotAbortSuccessfulProducer$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.065s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledFollowerDoesNotAbortSuccessfulProducer$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.097s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.261s
-ok  	github.com/jilieryuyi/go-pdf/display	0.108s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.069s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.096s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.099s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.082s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.118s
+ok  	github.com/jilieryuyi/go-pdf	7.394s
+ok  	github.com/jilieryuyi/go-pdf/display	0.094s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.074s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.085s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.072s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.323s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamSuccessfulProducerSurvivesConcurrentFollowerCancellation$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.070s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamSuccessfulProducerSurvivesConcurrentFollowerCancellation$' -race -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.094s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.073s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases$' -race -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.110s
 
 ===== exit 0 =====
