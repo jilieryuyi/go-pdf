@@ -1,3 +1,10 @@
+### 902. Cover inline-image EI whitespace delimiter boundaries
+
+- Extend the EI-following delimiter matrix to include NUL, which PDF treats as whitespace.
+- Add exact-payload-budget regressions for every PDF whitespace byte accepted before EI: NUL, tab, LF, CR, form feed, and space, plus the CRLF line-ending pair.
+- Verify the lexer stops immediately after EI and that only the final terminator separator is removed; preceding payload whitespace must remain intact.
+- Validation: regression tests committed to main. No fresh local Go execution or root debug-log evidence is available in this execution environment; runtime validation remains pending.
+
 ### 901. Cover inline-image EI delimiter boundaries
 
 - Test implementation is on `main` in `e65bc8e`; a follow-up compile-safety correction adds the missing `fmt` import and avoids slicing with an unchecked lexer offset.
