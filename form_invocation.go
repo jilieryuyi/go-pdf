@@ -133,12 +133,12 @@ func (f *FormXObject) traceInvocationsWithinBudgetContext(ctx context.Context, c
 			if len(operation.Operands) != 1 || operation.Operands[0].Kind != ContentName || len(operation.Operands[0].Bytes) == 0 {
 				return nil, graphicsError(operation, "Do requires one non-empty XObject resource name")
 			}
+			if len(invocations) >= maxInvocations {
+				return nil, wrapError(ErrResourceLimit, "form", "TraceInvocations", fmt.Errorf("Form invocation count exceeds limit %d at byte %d", maxInvocations, operation.Offset))
+			}
 			resourceName, err := cloneFormInvocationResourceNameContext(ctx, operation.Operands[0].Bytes)
 			if err != nil {
 				return nil, err
-			}
-			if len(invocations) >= maxInvocations {
-				return nil, wrapError(ErrResourceLimit, "form", "TraceInvocations", fmt.Errorf("Form invocation count exceeds limit %d at byte %d", maxInvocations, operation.Offset))
 			}
 			if len(invocations) == cap(invocations) {
 				nextCapacity := cap(invocations) * 2
