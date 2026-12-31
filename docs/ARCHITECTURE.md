@@ -3268,3 +3268,15 @@ Although that builder emits image commands only, it traces Form path state to
 capture W/W* clips; its parent and child PathPaint stroke snapshots therefore
 coexist with already-retained page and Form path commands and share the same
 Dash Entry ceiling until each Form traversal frame releases its PathPaints.
+
+### Text glyph Dash Pattern ownership
+
+Combined page DisplayLists include stroke Dash Patterns retained by text glyph
+commands as well as path commands. Page and recursive Form text conversion
+charge the traced `TextGlyphEvent` Dash snapshots while they coexist with the
+newly transformed `Glyph.DashPattern` arrays. The output arrays remain charged
+for the lifetime of their DisplayList commands; source event charges are
+released after conversion. Recursive Form text traversal shares the page
+ledger so parent and child glyph commands cannot multiply the Dash Entry cap.
+Failed text conversion or Form BBox snapshot construction rolls back the glyph
+output reservations before returning an error.
