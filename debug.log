@@ -6,23 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9899c815..7d386974  main       -> origin/main
-Updating 9899c815..7d386974
+   2dd0c803..7ed30a37  main       -> origin/main
+Updating 2dd0c803..7ed30a37
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 ++++
- internal/syntax/resolver_test.go | 107 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 116 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |  7 +++++++
+ internal/syntax/resolver_test.go | 30 ++++++++++++++++++++++++------
+ 2 files changed, 31 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.637s
-ok  	github.com/jilieryuyi/go-pdf/display	0.124s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.095s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.114s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.119s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.104s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.892s
+ok  	github.com/jilieryuyi/go-pdf	7.418s
+ok  	github.com/jilieryuyi/go-pdf/display	0.087s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.051s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.073s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.075s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.066s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.248s
 
 ===== exit 0 =====
 
@@ -31,12 +31,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.892s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFinalReleaseAllowsSameKeyAcquireDuringExternalCallback$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamFinalReleaseAllowsSameKeyAcquireDuringExternalCallback$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.410s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.433s
 
 ===== exit 0 =====
 
