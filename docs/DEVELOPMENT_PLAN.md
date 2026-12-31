@@ -39,13 +39,13 @@
 
 ### 882. Add end-to-end nested Form source-geometry budget regressions
 
-- Build a real nested PDF fixture whose parent and child Form PathPaint buffers are individually within the local ceiling but collectively exercise the shared source-geometry boundary.
-- Verify exact-limit acceptance, one-segment-over rejection, and reservation cleanup when a child Form trace fails after the parent has retained its PathPaint output.
-- Confirm sibling Form traversal releases the previous sibling's PathPaint source geometry before tracing the next sibling, while parent geometry remains charged throughout nested traversal.
-- The user-provided root debug.log exposed an incorrect unit-test boundary assumption in TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger: the test reserved only the final child PathPaint size, but the interpreter must temporarily retain both the in-progress source path and its deep-copied returned PathPaint while painting. The exact peak for this fixture is therefore parent + 2*pathSegments, not parent + pathSegments.
-- Corrected the exact-limit and one-segment-over unit cases to account for that transient peak; the successful trace's post-return charge remains parent + pathSegments because the source path buffer is released after the deep copy is complete. Production accounting was not weakened or changed.
-- Validation: the supplied debug.log records go vet ./... passing and go test ./... -timeout=300s failing at the old exact-aggregate-limit expectation. The corrected regression is committed but has not yet been executed locally; end-to-end nested Form fixture, Race, and focused gofmt validation remain pending.
-- Status: boundary regression corrected; end-to-end nested Form coverage and fresh runtime validation pending.
+- Build real nested PDF fixtures whose parent and child Form PathPaint buffers are individually within the local ceiling but collectively exercise the shared source-geometry boundary.
+- Verify exact-limit acceptance and one-segment-over rejection in TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger; its peak calculation includes the simultaneously live source path and returned PathPaint copy. The user-provided debug.log exposed and the test correction resolved the old boundary assumption.
+- Added TestBuildPageFormPathDisplayListRejectsNestedFormPeakGeometryOverBudget with a 24,000-segment parent and 22,000-segment child, asserting ErrResourceLimit when their retained/temporary source geometry overlaps during a real nested Form traversal.
+- Added TestBuildPageFormPathDisplayListReleasesSiblingSourceGeometry with a 10,000-segment parent and two sequential 18,000-segment child invocations, asserting that the second sibling succeeds after the first sibling's source geometry is released while the parent remains retained.
+- These end-to-end fixtures keep the final flattened display-list geometry below its separate aggregate ceiling, so the nested rejection specifically exercises the shared source/clip geometry ledger rather than the final output budget.
+- Validation: the user-provided root debug.log confirms the preceding boundary-test correction passed go test ./... -timeout=300s and go vet ./.... The new end-to-end tests are committed but not yet executed; focused ordinary/Race runs and gofmt validation remain pending.
+- Status: nested and sibling Form regressions added; fresh runtime validation pending.
 
 ### 877. Audit decoded object-stream lease lifecycle after same-key replacement races
 
