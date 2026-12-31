@@ -1,3 +1,9 @@
+### 887. Check cancellation around Form-image RGBA ownership transfer
+
+- The recursive Form-image builder checked cancellation after decoding, but the command conversion itself had no pre/post cancellation guard.
+- Add a context-aware wrapper around Form-image command construction so cancellation before conversion leaves decoded pixel ownership untouched, and cancellation after successful transfer drops the unretained command.
+- Route the Form image traversal through the wrapper and add deterministic pre-cancel and post-transfer cancellation regressions.
+- Validation status: implementation and tests committed; await fresh root `debug*.log` results.
 ### 886. Honor cancellation across page-image RGBA ownership transfer
 
 - Align the page-image DisplayList builder with the Form-image builder by checking cancellation after image decoding.

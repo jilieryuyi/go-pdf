@@ -235,7 +235,7 @@ func (d *Document) buildPageFormImageDisplayListContextWithBudgets(ctx context.C
 						return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form image clip snapshots exceed segment budget %d", clipSegmentBudget))
 					}
 				}
-				command, drawable, err := formImageDisplayCommand(decoded, invocation.CTM, activeClips, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset))
+				command, drawable, err := formImageDisplayCommandContext(ctx, decoded, invocation.CTM, activeClips, rootOffset, appendPaintOrder(orderPrefix, invocation.Offset))
 				clipTracker.ReleaseSnapshot(invocationPathClips)
 				if err != nil {
 					return err
@@ -391,6 +391,16 @@ func (d *Document) BuildPageFormImageDisplayList(pageIndex int, contentOpts Cont
 	return d.BuildPageFormImageDisplayListContext(context.Background(), pageIndex, contentOpts, imageOpts, maxDepth, maxObjects)
 }
 
+// formImageDisplayCommandContext prevents a completed RGBA ownership transfer
+// from being retained when cancellation races with Form-image command creation.
+func formImageDisplayCommandContext(ctx context.Context, decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int, paintOrder []int) (display.Command, bool, error) {
+	if ctx == nil { return display.Command{}, false, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return display.Command{}, false, err }
+	command, drawable, err := formImageDisplayCommand(decoded, ctm, clips, rootOffset, paintOrder)
+	if err != nil { return display.Command{}, false, err }
+	if err := ctx.Err(); err != nil { return display.Command{}, false, err }
+	return command, drawable, nil
+}
 // formImageDisplayCommand converts a decoded Form image to a page-user-space
 // DisplayList command while preserving the enclosing Form clip stack.
 func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int, paintOrder []int) (display.Command, bool, error) {
