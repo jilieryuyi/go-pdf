@@ -46786,3 +46786,11 @@ the cancellation is returned and the document task count is restored.
 - Check the caller context immediately before and after detaching the resource name. The Go byte-slice-to-string copy itself is not interruptible; the implementation does not claim cancellation can preempt that runtime operation. If cancellation arrives during the copy, it is observed before any invocation record is returned.
 - Preserve independent string ownership and add regressions for cancellation immediately after detachment and mutation of the source byte slice.
 - Validation: the corrected implementation and tests are committed to `main`; run `go test . -run '^TestFormXObjectTraceInvocations(ChecksCancellationAfterResourceNameCopy|DetachesResourceName)$' -count=1`, then the Form invocation tests, repository-wide tests, and `go vet ./...`. No post-correction test pass is claimed until the next supplied root `debug*.log` is checked.
+
+
+### 966. Observe cancellation around page image invocation resource-name detachment
+
+- Page-root image invocation tracing checked cancellation between content operations but copied each `/Do` resource name with an unchecked byte-slice-to-string conversion. A large name could therefore delay cancellation until the copy completed.
+- Reuse the Form invocation detachment helper so the context is checked immediately before and after the contiguous copy. The runtime copy remains non-interruptible; cancellation during it is returned before any invocation slice is handed back.
+- Add deterministic post-copy cancellation coverage and verify the returned resource name does not alias the source operand bytes.
+- Validation: implementation and regressions are committed to `main`; run `go test . -run '^TestTracePageImageXObjectInvocations(ChecksCancellationAfterResourceNameCopy|DetachesResourceName)$' -count=1`, then the image invocation tests, repository-wide tests, and `go vet ./...`. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
