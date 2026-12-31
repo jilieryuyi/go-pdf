@@ -11513,3 +11513,114 @@ func TestSourceReadBudgetRepeatedGrantedHeadCancellationHandsOffFIFO(t *testing.
 		}
 	}
 }
+
+
+// TestSourceReadBudgetBatchGrantCancellationKeepsSurvivorReservation verifies
+// that canceling some waiters granted by one release returns only their
+// reservations and does not reclaim capacity still held by a successful peer.
+func TestSourceReadBudgetBatchGrantCancellationKeepsSurvivorReservation(t *testing.T) {
+	budget := newSourceReadBudget(6)
+	if err := budget.acquire(context.Background(), 6); err != nil {
+		t.Fatal(err)
+	}
+
+	canceled := make([]*cancelAfterErrContext, 2)
+	canceledDone := make([]chan error, len(canceled))
+	var cancelOnce [2]sync.Once
+	for i := range canceled {
+		canceled[i] = &cancelAfterErrContext{
+			Context:     context.Background(),
+			cancelAt:    3,
+			done:        make(chan struct{}),
+			cancelReady: make(chan struct{}),
+			allowCancel: make(chan struct{}),
+		}
+		canceledDone[i] = make(chan error, 1)
+		go func(ctx *cancelAfterErrContext, result chan error) {
+			result <- budget.acquire(ctx, 2)
+		}(canceled[i], canceledDone[i])
+		waitForSourceReadBudgetWaiters(t, budget, i+1)
+	}
+
+	survivorAcquired := make(chan struct{})
+	survivorRelease := make(chan struct{})
+	survivorDone := make(chan error, 1)
+	go func() {
+		err := budget.acquire(context.Background(), 2)
+		if err == nil {
+			close(survivorAcquired)
+			<-survivorRelease
+			budget.release(2)
+		}
+		survivorDone <- err
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 3)
+	t.Cleanup(func() {
+		for i := range canceled {
+			cancelOnce[i].Do(func() { close(canceled[i].allowCancel) })
+		}
+		select {
+		case <-survivorRelease:
+		default:
+			close(survivorRelease)
+		}
+	})
+
+	// One release has enough capacity for all three requests. The two
+	// cancellation gates pause their post-grant checks while the middle waiter
+	// completes acquisition and retains its independent reservation.
+	budget.release(6)
+	for i := range canceled {
+		select {
+		case <-canceled[i].cancelReady:
+		case <-time.After(time.Second):
+			t.Fatalf("canceled waiter %d did not reach its post-grant check", i)
+		}
+	}
+	select {
+	case <-survivorAcquired:
+	case err := <-survivorDone:
+		t.Fatalf("surviving waiter failed to acquire: %v", err)
+	case <-time.After(time.Second):
+		t.Fatal("middle waiter was not granted in the same batch")
+	}
+
+	for i := range canceled {
+		cancelOnce[i].Do(func() { close(canceled[i].allowCancel) })
+		select {
+		case err := <-canceledDone[i]:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("canceled waiter %d error = %v, want context.Canceled", i, err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("canceled waiter %d did not return", i)
+		}
+	}
+
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 2 || queued != 0 || !queueNil {
+		t.Fatalf("state while survivor holds reservation: used=%d queued=%d queueNil=%t, want 2/0/true", used, queued, queueNil)
+	}
+
+	close(survivorRelease)
+	select {
+	case err := <-survivorDone:
+		if err != nil {
+			t.Fatalf("surviving waiter completion: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("surviving waiter did not release its reservation")
+	}
+	budget.mu.Lock()
+	used = budget.used
+	queued = len(budget.waiters)
+	queueNil = budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("final budget state: used=%d queued=%d queueNil=%t, want 0/0/true", used, queued, queueNil)
+	}
+}
