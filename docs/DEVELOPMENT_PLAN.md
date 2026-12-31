@@ -45617,7 +45617,7 @@ and accepted values on LZW streams.
 - Inject a panic at parser entry after the shared header builder has acquired aggregate header capacity.
 - Require panic recovery cleanup to clear the in-flight builder notification and avoid publishing a header, caching an error, or retaining a reservation; preserve the original panic for the caller.
 - Verify the decoded-stream lease remains accounted for until its final release, then confirm decoded and header budgets and waiter queues return to zero.
-- Status: regression test committed in `b9347dce5b45ece34c9dc4b8ffdfead6a46b23ca`; focused ordinary and Race validation pending because this execution environment could not clone the repository for local Go testing.
+- Status: strengthened the panic injection to occur at the first lexer context check, after the header index has been allocated, so cleanup is exercised after parser work has begun. The latest user-provided root `debug.log` at `84a7d2dfca123651f7ae9909762daeb453849aad` contains only cached full-suite results and no focused run; ordinary and Race validation remain pending.
 
 
 ### 838. Verify waiter cancellation and resolver closure do not block header recovery after a builder panic
