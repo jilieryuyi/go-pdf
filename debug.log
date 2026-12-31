@@ -6,16 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1f1a4ddc..5fb8738a  main       -> origin/main
-Updating 1f1a4ddc..5fb8738a
+   05ccc673..d3d53ed0  main       -> origin/main
+Updating 05ccc673..d3d53ed0
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 9 ++++++++-
- form_tree_test.go        | 9 +++++++++
- 2 files changed, 17 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 10 +++++++++-
+ form_tree.go             |  3 +++
+ form_tree_test.go        | 15 +++++++++++++++
+ 3 files changed, 27 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTreePreservesAllAncestorFormClips$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.218s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTreeHonorsPreCanceledContextBeforeParsingPageContents$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.317s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTree' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.079s
 
 ===== exit 0 =====
