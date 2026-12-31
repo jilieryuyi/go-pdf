@@ -6,13 +6,15 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7e3b6c2d..ced0d643  main       -> origin/main
-Updating 7e3b6c2d..ced0d643
+   02377e88..96243c5e  main       -> origin/main
+Updating 02377e88..96243c5e
 Fast-forward
  docs/DEVELOPMENT_PLAN.md |  8 ++++++++
- image_invocation.go      | 17 +++++++++++++++++
- image_invocation_test.go | 23 +++++++++++++++++++++++
- 3 files changed, 48 insertions(+)
+ form_invocation.go       |  3 +++
+ form_invocation_test.go  | 18 ++++++++++++++++++
+ image_invocation.go      |  3 +++
+ image_invocation_test.go | 14 ++++++++++++++
+ 5 files changed, 46 insertions(+)
 
 ===== exit 0 =====
 
@@ -21,17 +23,27 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.449s
-ok  	github.com/jilieryuyi/go-pdf/display	0.079s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.144s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.233s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.068s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.148s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.608s
+ok  	github.com/jilieryuyi/go-pdf	15.152s
+ok  	github.com/jilieryuyi/go-pdf/display	0.090s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.066s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.327s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.081s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.073s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.349s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageImageXObjectInvocations' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.090s
+ok  	github.com/jilieryuyi/go-pdf	0.088s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestTracePageImageXObjectInvocationsChecksCancellationAfterFinalOperation|TestFormXObjectTraceInvocationsChecksCancellationAfterFinalOperation)$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf	0.066s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestTracePageImageXObjectInvocations|TestFormXObjectTraceInvocations)' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.105s
 
 ===== exit 0 =====
