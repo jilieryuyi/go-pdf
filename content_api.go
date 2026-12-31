@@ -98,14 +98,20 @@ func (d *Document) ParsePageContentsContext(ctx context.Context, pageIndex int, 
 			for key, item := range operation.InlineImageDictionary {
 				if err := ctx.Err(); err != nil { return nil, err }
 				value, err := publicContentValueContext(ctx, item)
-				if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", fmt.Errorf("inline image dictionary key %q: %w", key, err)) }
+				if err != nil {
+					if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
+					return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", fmt.Errorf("inline image dictionary key %q: %w", key, err))
+				}
 				converted.InlineImageDictionary[key] = value
 			}
 		}
 		for _, operand := range operation.Operands {
 			if err := ctx.Err(); err != nil { return nil, err }
 			value, err := publicContentValueContext(ctx, operand)
-			if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
+			if err != nil {
+				if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
+				return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err)
+			}
 			converted.Operands = append(converted.Operands, value)
 		}
 		out = append(out, converted)
