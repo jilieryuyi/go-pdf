@@ -45396,7 +45396,7 @@ and accepted values on LZW streams.
 - Keep one follower alive while canceling the producer, then repeat the pattern across two replacement calls: each surviving follower becomes the next queued producer and a new follower joins it.
 - Cancel each successive producer only after its follower has acquired a lease on that call; verify the survivor waits for final old-call release and publishes the next replacement.
 - Release the capacity-filling call and verify the final survivor succeeds, all canceled calls drop their payloads and references, and local/external reservations and waiter state return to zero.
-- Status: regression committed; focused and Race validation pending.
+- Status: regression committed in `bdde9a61178ea2e4c3d2f1ea3371b4064f7b7721`; the user-provided root `debug.log` at log commit `6e79f8a6175ce85fbc4a1b97523d2a631745b86c` records `gofmt` exiting 0, the focused test passing in 3.360s, and its `-race` run passing in 7.418s.
 
 
 ### 819. Let a timed-out same-key follower leave a canceled producer call without blocking survivors
