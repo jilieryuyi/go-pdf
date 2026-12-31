@@ -902,6 +902,61 @@ func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 // TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms verifies
 // that page-content W/W* state is inherited by root Form Do invocations and
 // that q/Q restoration keeps sibling invocations independent.
+func TestPathClipStateTrackerSnapshotRetryAfterReleasingEarlierSnapshot(t *testing.T) {
+	ledger := &pathClipGeometryLedger{}
+	initial := []PathClipRegion{{Segments: make([]PathSegment, 1)}}
+	paints := []PathPaint{{
+		Clip: true,
+		Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2-1),
+		Offset: 1,
+	}}
+	tracker, err := newPathClipStateTrackerWithLedger(nil, paints, 8, initial, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ledger.used != 2 {
+		t.Fatalf("initial active + snapshot charge = %d, want 2", ledger.used)
+	}
+
+	if _, err := tracker.SnapshotAt(2); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("snapshot while earlier snapshot is retained = %v, want ErrResourceLimit", err)
+	}
+	if tracker.paintIndex != 1 || len(tracker.active) != 2 {
+		t.Fatalf("failed snapshot lost replay progress: paintIndex=%d activeRegions=%d, want 1/2", tracker.paintIndex, len(tracker.active))
+	}
+	if tracker.snapshotSegments != 1 || ledger.used != pathClipTrackerGeometryBudget/2+1 {
+		t.Fatalf("charge after rejected snapshot = snapshots:%d ledger:%d, want 1/%d",
+			tracker.snapshotSegments, ledger.used, pathClipTrackerGeometryBudget/2+1)
+	}
+
+	tracker.ReleaseSnapshot(first)
+	if tracker.snapshotSegments != 0 || ledger.used != pathClipTrackerGeometryBudget/2 {
+		t.Fatalf("charge after releasing earlier snapshot = snapshots:%d ledger:%d, want 0/%d",
+			tracker.snapshotSegments, ledger.used, pathClipTrackerGeometryBudget/2)
+	}
+	retry, err := tracker.SnapshotAt(2)
+	if err != nil {
+		t.Fatalf("snapshot retry after releasing earlier snapshot: %v", err)
+	}
+	if len(retry) != 2 || len(retry[0].Segments) != 1 || len(retry[1].Segments) != pathClipTrackerGeometryBudget/2-1 {
+		t.Fatalf("retried snapshot geometry = %d regions, want 2 regions with 1 and %d segments",
+			len(retry), pathClipTrackerGeometryBudget/2-1)
+	}
+	if tracker.snapshotSegments != pathClipTrackerGeometryBudget/2 || ledger.used != pathClipTrackerGeometryBudget {
+		t.Fatalf("charge after successful retry = snapshots:%d ledger:%d, want %d/%d",
+			tracker.snapshotSegments, ledger.used, pathClipTrackerGeometryBudget/2, pathClipTrackerGeometryBudget)
+	}
+	tracker.ReleaseSnapshot(retry)
+	tracker.Close()
+	if ledger.used != 0 {
+		t.Fatalf("ledger charge after cleanup = %d, want 0", ledger.used)
+	}
+}
+
 func TestPathClipStateTrackerCloseReleasesDifferentSizedSnapshotsIndependently(t *testing.T) {
 	ledger := &pathClipGeometryLedger{}
 	tracker, err := newPathClipStateTrackerWithLedger(nil,
