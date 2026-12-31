@@ -1,3 +1,11 @@
+### 886. Honor cancellation across page-image RGBA ownership transfer
+
+- Align the page-image DisplayList builder with the Form-image builder by checking cancellation after image decoding.
+- Check context both before and after constructing the immutable RGBA wrapper, because that operation may retain a large pixel buffer.
+- Transfer the decoded pixel slice exactly once and clear the decoder alias immediately after successful ownership transfer, including when cancellation is observed at the post-transfer check.
+- Add regressions for pre-canceled conversion and cancellation racing with RGBA ownership transfer.
+- Validation status: implementation and regression tests committed; await fresh root `debug*.log` results.
+
 ### 885. Close nested image-mask decoded-buffer leases on cancellation
 
 - Audit parent image sample leases while `/SMask` and explicit `/Mask` samples are decoded; retain the parent lease through mask compositing so the peak is accounted cumulatively.

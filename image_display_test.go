@@ -7,6 +7,27 @@ import (
 	"testing"
 )
 
+type cancelOnSecondErrContext struct { context.Context; calls int }
+func (c *cancelOnSecondErrContext) Err() error { c.calls++; if c.calls >= 2 { return context.Canceled }; return nil }
+
+func TestNewPageImageRGBAContextRechecksCancellationAfterOwnershipTransfer(t *testing.T) {
+	decoded := &DecodedImage{Width: 1, Height: 1, Pixels: []byte{1, 2, 3, 255}}
+	ctx := &cancelOnSecondErrContext{Context: context.Background()}
+	rgba, err := newPageImageRGBAContext(ctx, decoded, display.RGBAImageOptions{MaxBytes: 4})
+	if !errors.Is(err, context.Canceled) { t.Fatalf("image conversion error = %v, want context.Canceled", err) }
+	if rgba != nil { t.Fatal("canceled image conversion returned a retained RGBA image") }
+	if decoded.Pixels != nil { t.Fatal("decoded image retained an alias after RGBA ownership transfer") }
+	if ctx.calls != 2 { t.Fatalf("context Err calls = %d, want 2", ctx.calls) }
+}
+
+func TestNewPageImageRGBAContextRejectsPreCanceledContextBeforeOwnershipTransfer(t *testing.T) {
+	decoded := &DecodedImage{Width: 1, Height: 1, Pixels: []byte{1, 2, 3, 255}}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	rgba, err := newPageImageRGBAContext(ctx, decoded, display.RGBAImageOptions{MaxBytes: 4})
+	if !errors.Is(err, context.Canceled) { t.Fatalf("image conversion error = %v, want context.Canceled", err) }
+	if rgba != nil || decoded.Pixels == nil { t.Fatal("pre-canceled conversion changed pixel ownership") }
+}
 func TestBuildPageImageDisplayListContextHonorsPreCanceledContextBeforeTracing(t *testing.T) {
 	data := formXObjectPDFForTest("<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] >>", []byte("q Q"))
 	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})

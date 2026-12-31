@@ -9,6 +9,18 @@ import (
 	"github.com/jilieryuyi/go-pdf/geometry"
 )
 
+// newPageImageRGBAContext transfers decoded pixel ownership only after
+// checking cancellation on both sides of the potentially large RGBA wrapper.
+func newPageImageRGBAContext(ctx context.Context, decoded *DecodedImage, opts display.RGBAImageOptions) (*display.RGBAImage, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageImageDisplayList", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return nil, err }
+	if decoded == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageImageDisplayList", fmt.Errorf("nil decoded image")) }
+	rgba, err := display.NewRGBAImageFromOwnedPixels(decoded.Width, decoded.Height, decoded.Pixels, opts)
+	if err != nil { return nil, err }
+	decoded.Pixels = nil
+	if err := ctx.Err(); err != nil { return nil, err }
+	return rgba, nil
+}
 // BuildPageImageDisplayList decodes page Image XObjects and emits image
 // commands in content-stream order. Image samples use top-left row order;
 // command transforms map those pixel-edge coordinates into PDF user space.
@@ -97,8 +109,9 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 		if imageOpts.MaxPixelBytes > 0 && imageOpts.MaxPixelBytes < int64(imageMaxBytes) {
 			imageMaxBytes = int(imageOpts.MaxPixelBytes)
 		}
-		rgba, err := display.NewRGBAImageFromOwnedPixels(decoded.Width, decoded.Height, decoded.Pixels, display.RGBAImageOptions{MaxBytes: imageMaxBytes})
+		rgba, err := newPageImageRGBAContext(ctx, decoded, display.RGBAImageOptions{MaxBytes: imageMaxBytes})
 		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil { return nil, ctxErr }
 			return nil, wrapError(ErrResourceLimit, "display", "BuildPageImageDisplayList", err)
 		}
 
@@ -140,7 +153,6 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 			bounds.Max.Y = math.Max(bounds.Max.Y, point.Y)
 		}
 		usedPixelBytes += int64(len(decoded.Pixels))
-		decoded.Pixels = nil // ownership transferred to the immutable RGBAImage.
 		list.Append(display.Command{
 			Kind: display.KindImage,
 			Bounds: bounds,
