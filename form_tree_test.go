@@ -257,7 +257,7 @@ func TestTraceFormInvocationsHonorsCancellationBetweenOperations(t *testing.T) {
 
 func TestCopyInlineImageDataContextHonorsCancellationDuringLargeCopy(t *testing.T) {
 	data := bytes.Repeat([]byte{0x5a}, 2*formInlineImageCopyChunkSize+1)
-	ctx := &cancelAfterErrContext{Context: context.Background(), remaining: 1}
+	ctx := &cancelAfterErrContext{Context: context.Background(), remaining: 2}
 
 	copied, err := copyInlineImageDataContext(ctx, data)
 	if err != context.Canceled {
@@ -276,6 +276,9 @@ func TestCopyInlineImageDataContextReturnsDetachedCopy(t *testing.T) {
 	}
 	if !bytes.Equal(copied, data) {
 		t.Fatalf("copied inline image data = %q, want %q", copied, data)
+	}
+	if cap(copied) != len(data) {
+		t.Fatalf("copied inline image capacity = %d, want exact length %d", cap(copied), len(data))
 	}
 	copied[0] = 'X'
 	if data[0] != 'i' {

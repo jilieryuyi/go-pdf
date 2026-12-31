@@ -46715,3 +46715,11 @@ and accepted values on LZW streams.
 - Add a Context-aware chunked copy helper and use it when transferring inline-image bytes into the public Form operation snapshot. Cancellation is checked before each bounded chunk and before successful return; a canceled copy returns no partial slice. Preserve the existing detached-copy ownership contract.
 - Add deterministic cancellation coverage that stops after the first chunk, plus a regression confirming successful copies do not alias parser-owned storage.
 - Validation: source and tests are committed to main; focused Form copy tests, the Form test suite, and the full repository suite must be rerun. The latest supplied debug.log validates #956 and earlier changes, not this new #957 regression.
+
+
+### 958. Make Form inline-image detachment exact-capacity and overflow-safe
+
+- The cancellable Form payload copy used repeated append operations. Capacity growth could allocate oversized backing storage and trigger additional accumulated-payload copies that did not observe cancellation; fixed-size offset increments also had an integer-overflow edge at the largest representable slice lengths.
+- Allocate the destination once at the exact payload length, copy into it in bounded chunks, and advance using the remaining length so the final chunk cannot overflow. Check cancellation before allocation, between chunks, and before returning.
+- Extend the ownership regression to assert exact destination capacity, and adjust the deterministic cancellation context so cancellation occurs after one complete chunk.
+- Validation: implementation and focused regression are committed to main; fresh focused, Form, and repository-wide tests are pending the next root `debug*.log`. The preceding supplied log validates #957, not this #958 refinement.

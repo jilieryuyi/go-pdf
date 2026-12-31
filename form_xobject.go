@@ -276,9 +276,25 @@ func copyInlineImageDataContext(ctx context.Context, data []byte) ([]byte, error
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "form-content", "copyInlineImageDataContext", fmt.Errorf("nil context"))
 	}
-	copied := make([]byte, 0)
-	for offset := 0; offset < len(data); offset += formInlineImageCopyChunkSize {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	// Allocate the destination once at its exact size. Chunked copy avoids
+	// append growth reallocations that could otherwise copy the accumulated
+	// payload without observing cancellation.
+	copied := make([]byte, len(data))
+	for offset := 0; offset < len(data); {
 		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		end := len(data)
+		if remaining := len(data) - offset; remaining > formInlineImageCopyChunkSize {
+			end = offset + formInlineImageCopyChunkSize
+		}
+		copy(copied[offset:end], data[offset:end])
+		offset = end
+	}
+	if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 		end := offset + formInlineImageCopyChunkSize

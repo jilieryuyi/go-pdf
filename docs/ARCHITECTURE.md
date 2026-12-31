@@ -3526,4 +3526,4 @@ unchanged.
 
 ### Context-aware Form inline-image payload copying
 
-Form parsing detaches inline-image payload bytes from parser-owned operation storage in bounded chunks. The copy checks the caller's context between chunks and before returning, and discards the partial destination on cancellation. A successful result remains an independent caller-owned byte slice.
+Form parsing detaches inline-image payload bytes from parser-owned operation storage into one exact-capacity destination. The copy checks the caller's context before allocation, between bounded chunks, and before returning; its overflow-safe chunk progression avoids append-growth reallocations and discards the partial destination on cancellation. A successful result remains an independent caller-owned byte slice.
