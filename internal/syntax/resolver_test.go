@@ -4884,6 +4884,104 @@ func TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults(t
 	}
 }
 
+func TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reservationEntered := make(chan struct{})
+	allowReservation := make(chan struct{})
+	var releaseMu sync.Mutex
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-allowReservation
+			return func() {
+				releaseMu.Lock()
+				releaseCalls++
+				releaseMu.Unlock()
+				panic("orphaned cache lease release panic")
+			}, errors.New("parent cache budget unavailable")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	producerDone := make(chan any, 1)
+	go func() {
+		defer func() { producerDone <- recover() }()
+		_, _ = resolver.Resolve(Reference{ObjectNumber: 1})
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter cache reservation callback")
+	}
+
+	const waiterCount = 2
+	waiterCancels := make([]context.CancelFunc, waiterCount)
+	waiterContexts := make([]*resolverWaiterContext, waiterCount)
+	waiterResults := make([]chan error, waiterCount)
+	for i := 0; i < waiterCount; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		waiterCancels[i] = cancel
+		waiterContexts[i] = &resolverWaiterContext{Context: ctx, secondErr: make(chan struct{})}
+		waiterResults[i] = make(chan error, 1)
+		go func(resultCh chan<- error, waiterCtx *resolverWaiterContext) {
+			_, resolveErr := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 1})
+			resultCh <- resolveErr
+		}(waiterResults[i], waiterContexts[i])
+	}
+	for i, waiterCtx := range waiterContexts {
+		select {
+		case <-waiterCtx.secondErr:
+		case <-time.After(time.Second):
+			t.Fatalf("waiter %d did not join the in-flight resolution", i)
+		}
+	}
+	resolver.mu.Lock()
+	resolver.mu.Unlock()
+
+	for i, cancel := range waiterCancels {
+		cancel()
+		select {
+		case waiterErr := <-waiterResults[i]:
+			if !errors.Is(waiterErr, context.Canceled) {
+				t.Fatalf("canceled waiter %d error = %v, want context.Canceled", i, waiterErr)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("canceled waiter %d did not leave the in-flight resolution", i)
+		}
+	}
+
+	close(allowReservation)
+	select {
+	case recovered := <-producerDone:
+		if recovered != "orphaned cache lease release panic" {
+			t.Fatalf("producer panic = %v, want orphaned cache lease release panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not propagate the orphaned lease release panic")
+	}
+
+	releaseMu.Lock()
+	gotReleaseCalls := releaseCalls
+	releaseMu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("orphaned cache lease release calls = %d, want exactly 1", gotReleaseCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after all waiters cancel and lease release panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	resolver.mu.Lock()
+	remainingInflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if remainingInflight != 0 {
+		t.Fatalf("in-flight calls after all waiters cancel and lease release panic = %d, want 0", remainingInflight)
+	}
+}
+
 func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{

@@ -1,10 +1,18 @@
+### 868. Clean up rejected cache leases after every in-flight waiter cancels
+
+- Join two independently cancellable waiters to one producer blocked in the parent cache reservation callback.
+- Cancel both waiters and require each to return `context.Canceled` before allowing the callback to finish.
+- Return a partially acquired lease together with an admission error, then panic from its release callback.
+- Verify the producer observes the release panic, the orphaned lease is released exactly once, and cache/in-flight state is fully cleared even though no waiter remains.
+- Status: regression added; focused ordinary and Race validation pending.
+
 ### 867. Preserve surviving cache-resolution waiters when another waiter cancels before a rejected lease release panic
 
 - Join three independent waiters to one in-flight object resolution whose parent cache reservation returns a release callback together with an error.
 - Cancel one waiter before the producer publishes; require that waiter to return `context.Canceled` and relinquish only its own in-flight reference.
 - Make the rejected lease release callback panic, then verify the two surviving waiters both receive the successfully parsed object while the producer observes the panic.
 - Assert the callback runs exactly once and both cache accounting and the in-flight map are empty.
-- Status: regression added; focused ordinary and Race validation pending.
+- Status: verified by the user-provided root `debug.log` at log commit `dbb80ffb0da2395644967e462037436a116b9f10`: focused ordinary test passed (0.356s), focused Race test passed (3.910s), `go test ./... -timeout=300s` passed all seven packages, `go vet ./...` exited 0, and the focused gofmt check exited 0.
 
 ### 847. Cover cancellation during the PDF name decoding pass
 
