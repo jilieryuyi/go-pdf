@@ -46171,6 +46171,7 @@ and accepted values on LZW streams.
 - Add exact-peak and one-over rollback tests for source PathPaint plus output DisplayList Dash copies, including transformed commands.
 - Preserve the page converter's existing treatment of no-op versus clip-only path records; recursive Form conversion keeps its stricter painted-command filter.
 - Seed recursive Form image traversal with the combined path Dash charge because its clip-state tracing retains parent/child PathPaint stroke snapshots even though it emits only image commands.
+- Add a Form image traversal regression proving that a caller-supplied combined Dash charge leaves insufficient capacity for a new Form dash pattern.
 - Correct the retained paint Dash preflight to use the Dash-specific budget constant and error context.
 - Validation status: the latest supplied `debug.log` was against commit `92fa993a` and showed compile failures at two stale helper calls; those call sites are now fixed. The new combined-list changes and regression tests have not yet been executed locally or covered by a fresh debug log. Do not claim tests, Race, Vet, or gofmt passed.
 - Status: implementation committed to `main`; fresh test evidence pending.
