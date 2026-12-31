@@ -6,23 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d68f8b91..a391062d  main       -> origin/main
-Updating d68f8b91..a391062d
+   6b11a830..ff08028c  main       -> origin/main
+Updating 6b11a830..ff08028c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 +++++
- internal/syntax/resolver_test.go | 74 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 82 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         |   9 +++
+ internal/syntax/resolver_test.go | 119 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 128 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	9.514s
-ok  	github.com/jilieryuyi/go-pdf/display	2.058s
-ok  	github.com/jilieryuyi/go-pdf/geometry	2.037s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	2.015s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	2.100s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	2.006s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.404s
+ok  	github.com/jilieryuyi/go-pdf	7.308s
+ok  	github.com/jilieryuyi/go-pdf/display	0.116s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.146s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.167s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.120s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.688s
 
 ===== exit 0 =====
 
@@ -31,16 +31,16 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.404s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderParseFailureIsScopedToDecodedLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.081s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderParseFailureIsScopedToDecodedLease$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.378s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.548s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderParseFailureBroadcastsCachedError$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.083s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.624s
 
 ===== exit 0 =====
