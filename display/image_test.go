@@ -2,6 +2,8 @@ package display
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"math"
 	"math/rand"
 	"testing"
@@ -435,5 +437,51 @@ func TestImageTileSampleBoundsRandomizedAffineCoverage(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+
+type cancelAfterImageContextChecks struct {
+	context.Context
+	calls int
+	cancelAt int
+}
+
+func (c *cancelAfterImageContextChecks) Err() error {
+	c.calls++
+	if c.calls >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestNewRGBAImageFromOwnedPixelsContextCancelsDuringCompaction(t *testing.T) {
+	backing := make([]byte, (96<<10)+64)
+	for i := range backing {
+		backing[i] = byte(i)
+	}
+	input := backing[:96<<10]
+	ctx := &cancelAfterImageContextChecks{Context: context.Background(), cancelAt: 4}
+	image, err := NewRGBAImageFromOwnedPixelsContext(ctx, (96<<10)/4, 1, input, RGBAImageOptions{MaxBytes: len(input)})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("constructor error = %v after %d checks, want context.Canceled", err, ctx.calls)
+	}
+	if image != nil {
+		t.Fatal("canceled constructor returned an image")
+	}
+	if len(input) != 96<<10 || input[0] != 0 {
+		t.Fatal("canceled constructor changed caller-owned pixels")
+	}
+}
+
+func TestNewRGBAImageFromOwnedPixelsContextHonorsPreCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	image, err := NewRGBAImageFromOwnedPixelsContext(ctx, 1, 1, []byte{1, 2, 3, 4}, RGBAImageOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("constructor error = %v, want context.Canceled", err)
+	}
+	if image != nil {
+		t.Fatal("pre-canceled constructor returned an image")
 	}
 }
