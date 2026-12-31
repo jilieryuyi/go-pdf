@@ -441,3 +441,43 @@ func TestLexerInlineImageDataCopyObservesCancellation(t *testing.T) {
 		t.Fatalf("retry ReadInlineImageDataAfterID() length=%d err=%v", len(data), err)
 	}
 }
+
+
+func TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens(t *testing.T) {
+	lexer := NewLexer([]byte("ID\\nx EI ID\\ny EI"), LexerOptions{})
+	first, ok, err := lexer.NextInlineImageID(false)
+	if err != nil || !ok {
+		t.Fatalf("first NextInlineImageID() = (%#v, %v, %v)", first, ok, err)
+	}
+	firstData, err := lexer.ReadInlineImageDataAfterID(first, 16, false)
+	if err != nil || string(firstData) != "x" {
+		t.Fatalf("first image data = %q, err = %v", firstData, err)
+	}
+
+	second, ok, err := lexer.NextInlineImageID(false)
+	if err != nil || !ok {
+		t.Fatalf("second NextInlineImageID() = (%#v, %v, %v)", second, ok, err)
+	}
+	before := lexer.Offset()
+
+	if _, err := lexer.ReadInlineImageDataAfterID(first, 16, false); err == nil {
+		t.Fatal("ReadInlineImageDataAfterID() accepted a stale token from an earlier inline image")
+	}
+	if got := lexer.Offset(); got != before {
+		t.Fatalf("offset after stale-token rejection = %d, want %d", got, before)
+	}
+
+	mismatched := second
+	mismatched.End++
+	if _, err := lexer.ReadInlineImageDataAfterID(mismatched, 16, false); err == nil {
+		t.Fatal("ReadInlineImageDataAfterID() accepted a token with an inconsistent end offset")
+	}
+	if got := lexer.Offset(); got != before {
+		t.Fatalf("offset after mismatched-token rejection = %d, want %d", got, before)
+	}
+
+	secondData, err := lexer.ReadInlineImageDataAfterID(second, 16, false)
+	if err != nil || string(secondData) != "y" {
+		t.Fatalf("second image data = %q, err = %v", secondData, err)
+	}
+}
