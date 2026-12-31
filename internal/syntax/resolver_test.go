@@ -15185,16 +15185,24 @@ func TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease(t *testin
 		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		followerDone <- result{data: data, call: call, release: release, err: acquireErr}
 	}()
-	resolver.mu.Lock()
-	refs := original.refs
-	retained := resolver.decodedObjectStreams[key] == original
-	resolver.mu.Unlock()
-	if !retained || refs != 2 {
-		close(allowReserve)
-		t.Fatalf("post-Close admitted follower state = (retained %v, refs %d), want (true, 2)", retained, refs)
+	deadline := time.After(time.Second)
+	for {
+		resolver.mu.Lock()
+		refs := original.refs
+		retained := resolver.decodedObjectStreams[key] == original
+		resolver.mu.Unlock()
+		if retained && refs == 2 {
+			break
+		}
+		select {
+		case <-deadline:
+			unblockReserve()
+			t.Fatalf("post-Close admitted follower state = (retained %v, refs %d), want (true, 2)", retained, refs)
+		case <-time.After(time.Millisecond):
+		}
 	}
 
-	close(allowReserve)
+	unblockReserve()
 	var producer, follower result
 	select {
 	case producer = <-producerDone:
