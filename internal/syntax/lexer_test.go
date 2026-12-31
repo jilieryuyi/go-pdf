@@ -3,6 +3,7 @@ package syntax
 import (
 	"bytes"
 	"context"
+	"errors"
 	"math"
 	"reflect"
 	"strings"
@@ -150,8 +151,8 @@ func TestLexerNextContextCancelsDuringLongComment(t *testing.T) {
 	input = append(input, '\n', '1')
 	lexer := NewLexer(input, LexerOptions{})
 	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
-	if token, err := lexer.NextContext(ctx); !errors.Is(err, context.Canceled) {
-		t.Fatalf("NextContext() = (%#v, %v), want an error wrapping context.Canceled", token, err)
+	if token, err := lexer.NextContext(ctx); err != context.Canceled {
+		t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
 	}
 }
 
@@ -189,8 +190,8 @@ func TestLexerNextContextCancelsDuringNameDecodingAndCanBeRetried(t *testing.T) 
 	// makes 1,024 more. Cancel on the third periodic check in decodeNameContext
 	// to exercise cancellation after the source scan has completed.
 	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 1029}
-	if token, err := lexer.NextContext(ctx); err != context.Canceled {
-		t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
+	if token, err := lexer.NextContext(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("NextContext() = (%#v, %v), want an error wrapping context.Canceled", token, err)
 	}
 	if got := lexer.Offset(); got != 0 {
 		t.Fatalf("lexer offset after decode cancellation = %d, want 0", got)
