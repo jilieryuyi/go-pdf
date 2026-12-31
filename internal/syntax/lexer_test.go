@@ -794,6 +794,34 @@ func TestLexerReadInlineImageDataAfterIDContextCancelsWhenIDTokenContainsPayload
 	}
 }
 
+
+func TestLexerReadInlineImageDataRestoresOffsetOnInvalidPayload(t *testing.T) {
+	input := []byte("\\npayload ")
+	lexer := NewLexer(input, LexerOptions{})
+
+	if _, err := lexer.ReadInlineImageData(64); err == nil {
+		t.Fatal("ReadInlineImageData() accepted payload without a valid EI terminator")
+	}
+	if got := lexer.Offset(); got != 0 {
+		t.Fatalf("lexer offset after invalid inline image data = %d, want original offset 0", got)
+	}
+}
+
+func TestLexerReadInlineImageDataAfterIDRestoresOffsetOnInvalidPayload(t *testing.T) {
+	lexer := NewLexer([]byte("ID\\npayload "), LexerOptions{})
+	token, ok, err := lexer.NextInlineImageID(false)
+	if err != nil || !ok {
+		t.Fatalf("NextInlineImageID() = (%#v, %v, %v), want ID token", token, ok, err)
+	}
+
+	if _, err := lexer.ReadInlineImageDataAfterID(token, 64, false); err == nil {
+		t.Fatal("ReadInlineImageDataAfterID() accepted payload without a valid EI terminator")
+	}
+	if got := lexer.Offset(); got != token.End {
+		t.Fatalf("lexer offset after invalid inline image data = %d, want ID end %d", got, token.End)
+	}
+}
+
 func TestLexerReadInlineImageDataAfterIDRestoresOffsetWhenAbsorbedPayloadIsInvalid(t *testing.T) {
 	input := []byte("IDpayload ")
 	lexer := NewLexer(input, LexerOptions{})
