@@ -45726,3 +45726,11 @@ and accepted values on LZW streams.
 - Add a deterministic regression that holds the header mutex, allows the initial context check to complete, cancels the consumer, and then releases the mutex.
 - Require the lookup to return context cancellation without exposing the cached header, while preserving the shared cached header and its single budget reservation for admitted consumers.
 - Status: focused ordinary and Race validation both passed in root `debug.log` at log commit `6aa231c6b894114200879003c9e005c3bc224ffb`; the full `go test ./... -timeout=300s` suite also passed.
+
+
+### 857. Honor cancellation while waiting for a cached object-stream header error
+
+- Build and cache a deterministic malformed object-stream header, then hold the header mutex while a consumer completes its initial context check.
+- Cancel that consumer before releasing the mutex and require the lookup to return the consumer's cancellation rather than the cached parse error.
+- Verify the original cached parse error remains shared, no partial header or builder notification is published, and header budget usage and waiters remain zero.
+- Status: deterministic regression committed; focused ordinary and Race validation pending.
