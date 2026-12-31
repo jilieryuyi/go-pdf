@@ -645,7 +645,7 @@ func TestBuildPageFormImageDisplayListReleasesSiblingPathGeometry(t *testing.T) 
 
 
 func TestBuildPageFormImageDisplayListRespectsInitialCombinedDashCharge(t *testing.T) {
-	parentPayload := append([]byte("2 2 d "), formBudgetPathPayload(4, "/Leaf Do")...)
+	parentPayload := append([]byte("[2 2] 0 d "), formBudgetPathPayload(4, "/Leaf Do")...)
 	imageBytes := []byte{0x12, 0x80, 0xf0}
 	leaf := bytes.NewBuffer(nil)
 	fmt.Fprintf(leaf, "7 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\nstream\n", len(imageBytes))
