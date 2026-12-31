@@ -93,9 +93,9 @@ func tracePathOperationsWithState(operations []ContentOperation, maxDepth int, i
 	return tracePathOperationsWithStateAndLedger(operations, maxDepth, initialCTM, initialClips, nil)
 }
 
-// tracePathOperationsWithStateAndLedger charges independently owned path and
-// clip buffers to the traversal-wide ledger before allocating them. On
-// success, only returned PathPaint geometry remains charged to the caller.
+// tracePathOperationsWithStateAndLedger charges independently owned path,
+// clip, and dash buffers to the traversal-wide ledger before allocating them.
+// On success, only returned PathPaint-owned buffers remain charged to caller.
 func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDepth int, initialCTM geometry.Matrix, initialClips []PathClipRegion, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
 	ledgerCharged, paintCharged := 0, 0
 	ledgerDescriptorCharged, paintDescriptorCharged := 0, 0
@@ -217,7 +217,7 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 		case "q":
 			if len(nums)!=0 { return nil,pathError(op,"q must not have operands") }
 			if len(stack)>=maxDepth{return nil,pathError(op,fmt.Sprintf("graphics-state stack exceeds limit %d",maxDepth))}
-			if len(strokeStyle.Dash) > pathClipTrackerGeometryBudget-retainedDashEntries {
+			if len(strokeStyle.Dash) > pathClipTrackerDashEntryBudget-retainedDashEntries {
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("saved dash state exceeds entry budget %d", pathClipTrackerGeometryBudget))
 			}
 			if !reserveDashEntries(len(strokeStyle.Dash)) {
