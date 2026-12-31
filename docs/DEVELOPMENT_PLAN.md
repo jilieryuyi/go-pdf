@@ -1,3 +1,10 @@
+### 877. Audit decoded object-stream lease lifecycle after same-key replacement races
+
+- Review all decoded-call acquisition, publication, cancellation, final-release, Close, and external reservation callback paths after the #874–#876 regression series.
+- Cross-check existing tests for replacement isolation, callback re-entry/panic, simultaneous lease release, and admitted consumers after Close; add a regression only if a concrete uncovered interleaving is identified.
+- Verify lock ordering and exactly-once budget/lease return without changing production behavior absent a demonstrated defect.
+- Status: audit pending.
+
 ### 876. Keep same-key replacement object-stream state isolated from old header cleanup
 
 - Cache an object-stream header on an old decoded call, then hold its header mutex while the final decoded lease is released.
@@ -5,7 +12,7 @@
 - Acquire and fully index a replacement call for the same key using independent remaining decoded/header capacity.
 - Resume old cleanup and assert it clears only the old header/reservation, preserving the replacement map entry, payload, cached header, and reservations.
 - Release the replacement and require both budgets, waiter queues, and decoded-call map to return to zero.
-- Status: regression added; focused ordinary and Race validation pending in the next user-provided root `debug*.log`.
+- Status: verified by the user-provided root `debug.log` in repository snapshot `b55ffb345806a1c02c602231c5fe2f63c7f2a79e`; the log pulled code through `dfaeb4f79577aa86f8f9f9f50414c2e7fac93066` before testing. The focused ordinary test passed (0.083s), focused Race test passed (2.675s), full `go test ./... -timeout=300s` passed with `internal/syntax` uncached (14.730s), `go vet ./...` exited 0, and the focused gofmt check exited 0.
 
 ### 875. Preserve a cached object-stream header while another admitted consumer releases its lease
 
