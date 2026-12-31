@@ -735,6 +735,48 @@ func TestLexerReadInlineImageDataAfterIDContextCancelsWhileSkippingLeadingWhites
 	}
 }
 
+func TestLexerReadInlineImageDataAfterIDContextCancelsWhenIDTokenContainsPayloadAndCanBeRetried(t *testing.T) {
+	payload := bytes.Repeat([]byte{'x'}, 4096)
+	input := append([]byte("ID"), payload...)
+	input = append(input, []byte(" EI")...)
+	lexer := NewLexer(input, LexerOptions{})
+
+	// Ordinary tokenization absorbs an unseparated ASCII payload into the
+	// keyword token. The AfterID API must rewind to the ID bytes to scan it.
+	token, err := lexer.Next()
+	if err != nil {
+		t.Fatalf("Next() failed: %v", err)
+	}
+	if token.Kind != TokenKeyword || !bytes.Equal(token.Raw, append([]byte("ID"), payload...)) {
+		t.Fatalf("Next() token = (%v, %q), want keyword containing ID and payload", token.Kind, token.Raw)
+	}
+
+	// The wrapper and scanner entry checks run first. The third check occurs
+	// during the payload scan after the token has already consumed those bytes.
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	data, err := lexer.ReadInlineImageDataAfterIDContext(ctx, token, len(payload)+16, true)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ReadInlineImageDataAfterIDContext() = (%d bytes, %v), want context.Canceled", len(data), err)
+	}
+	if data != nil {
+		t.Fatalf("canceled ReadInlineImageDataAfterIDContext() returned %d partial bytes", len(data))
+	}
+	if got := lexer.Offset(); got != token.End {
+		t.Fatalf("lexer offset after canceled payload scan = %d, want consumed token end %d", got, token.End)
+	}
+
+	data, err = lexer.ReadInlineImageDataAfterID(token, len(payload)+16, true)
+	if err != nil {
+		t.Fatalf("retry ReadInlineImageDataAfterID() failed: %v", err)
+	}
+	if !bytes.Equal(data, payload) {
+		t.Fatalf("retry inline-image data length = %d, want %d", len(data), len(payload))
+	}
+	if got := lexer.Offset(); got != len(input) {
+		t.Fatalf("lexer offset after successful retry = %d, want %d", got, len(input))
+	}
+}
+
 func TestLexerDecodedBuffersRespectTokenByteBudget(t *testing.T) {
 	tests := []struct {
 		name            string
