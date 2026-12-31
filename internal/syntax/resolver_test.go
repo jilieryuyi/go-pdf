@@ -17383,6 +17383,34 @@ type observedErrContext struct {
 	once     sync.Once
 }
 
+type headerPublicationGateContext struct {
+	context.Context
+	mu       sync.Mutex
+	checks   int
+	gateAt   int
+	observed chan struct{}
+	allow    chan struct{}
+	returned chan struct{}
+}
+
+func (c *headerPublicationGateContext) Err() error {
+	c.mu.Lock()
+	c.checks++
+	gate := c.checks == c.gateAt
+	if gate {
+		close(c.observed)
+	}
+	c.mu.Unlock()
+	if gate {
+		<-c.allow
+	}
+	err := c.Context.Err()
+	if gate {
+		close(c.returned)
+	}
+	return err
+}
+
 func (c *observedErrContext) Err() error {
 	err := c.Context.Err()
 	c.once.Do(func() { close(c.observed) })
@@ -17536,5 +17564,89 @@ func TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock(t *t
 	resolver.objectStreamHeaderBudget.mu.Unlock()
 	if cachedErr != parseErr || header != nil || building != nil || reservation != 0 || used != 0 || waiters != 0 {
 		t.Fatalf("shared state after canceled cached-error lookup = (error %v, header %p, building %v, reservation %d, budget %d, waiters %d), want (original error, nil, nil, 0, 0, 0)", cachedErr, header, building, reservation, used, waiters)
+	}
+}
+
+func TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decoded, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer release()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	gate := &headerPublicationGateContext{
+		Context: ctx, gateAt: 7,
+		observed: make(chan struct{}), allow: make(chan struct{}), returned: make(chan struct{}),
+	}
+	type result struct {
+		header *objectStreamHeader
+		err    error
+	}
+	done := make(chan result, 1)
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(gate, call, stream, decoded, resolver.objectStreamOptions())
+		done <- result{header: header, err: err}
+	}()
+
+	select {
+	case <-gate.observed:
+	case <-time.After(time.Second):
+		t.Fatal("header builder did not reach the pre-publication context check")
+	}
+	// The builder has completed parsing and is paused immediately before its
+	// publication check. Hold headerMu so it must wait after that check.
+	call.headerMu.Lock()
+	close(gate.allow)
+	select {
+	case <-gate.returned:
+	case <-time.After(time.Second):
+		call.headerMu.Unlock()
+		t.Fatal("header builder did not finish its pre-publication context check")
+	}
+	cancel()
+	call.headerMu.Unlock()
+
+	select {
+	case got := <-done:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("header builder error = %v, want context.Canceled", got.err)
+		}
+		if got.header != nil {
+			t.Fatalf("canceled header builder returned %#v, want nil", got.header)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("header builder did not return after publication lock release")
+	}
+
+	call.headerMu.Lock()
+	building, cached, cachedErr, reservation := call.headerBuilding, call.header, call.headerErr, call.headerReservation
+	call.headerMu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used, waiters := resolver.objectStreamHeaderBudget.used, len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if building != nil || cached != nil || cachedErr != nil || reservation != 0 || used != 0 || waiters != 0 {
+		t.Fatalf("state after canceled publication = (building %v, header %p, error %v, reservation %d, budget %d, waiters %d), want all empty", building != nil, cached, cachedErr, reservation, used, waiters)
+	}
+
+	retried, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+	if err != nil {
+		t.Fatalf("retry header build: %v", err)
+	}
+	if retried == nil {
+		t.Fatal("retry header build returned nil")
 	}
 }
