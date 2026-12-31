@@ -301,8 +301,14 @@ func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFi
 		// before conversion and keep that charge for the lifetime of the
 		// returned traversal list, including while nested Forms are visited.
 		dashEntries := len(path.StrokeStyle.Dash)
-		if ledger != nil && !ledger.reserveDashEntries(dashEntries) {
-			return nil, 0, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("recursive DisplayList dash patterns exceed entry budget %d", pathClipTrackerDashEntryBudget))
+		if ledger != nil {
+			if !ledger.reserveDashEntries(dashEntries) {
+				return nil, 0, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("recursive DisplayList dash patterns exceed entry budget %d", pathClipTrackerDashEntryBudget))
+			}
+			// Include the in-progress conversion in deferred rollback. A
+			// conversion error must not leave its pre-allocation reservation
+			// charged to the shared traversal ledger.
+			retainedDashEntries += dashEntries
 		}
 		converted, err := displayListFromPathsWithTransform([]PathPaint{path}, tolerance, limit, transform)
 		if err != nil {
@@ -310,8 +316,7 @@ func displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFi
 		}
 		if len(converted.Commands) == 0 && ledger != nil {
 			ledger.releaseDashEntries(dashEntries)
-		} else {
-			retainedDashEntries += dashEntries
+			retainedDashEntries -= dashEntries
 		}
 		for _, command := range converted.Commands {
 			segments := formDisplayCommandSegmentCount(&command)
