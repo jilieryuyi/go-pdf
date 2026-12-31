@@ -115,7 +115,6 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		if !ok {
 			return wrapError(ErrMalformedPDF, "form-object", "TracePageXObjectTree", fmt.Errorf("XObject /%s has no valid /Subtype", name))
 		}
-		var ok bool
 		clipDescriptors, ok = reserveFormXObjectTreeClipDescriptors(clipDescriptors, len(clips), formXObjectTreeClipDescriptorBudget)
 		if !ok {
 			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree retained clip descriptors exceed limit %d", formXObjectTreeClipDescriptorBudget))
