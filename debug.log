@@ -6,42 +6,36 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   648afc7f..ebc68459  main       -> origin/main
-Updating 648afc7f..ebc68459
+   b97f3dbd..1a1a8cae  main       -> origin/main
+Updating b97f3dbd..1a1a8cae
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      | 15 ++++++++++++++-
- internal/syntax/lexer.go      | 11 ++++++-----
- internal/syntax/lexer_test.go | 28 ++++++++++++++++++++++++++++
- 3 files changed, 48 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 6 ++++++
+ internal/syntax/lexer.go | 1 -
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.104s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	20.333s
+ok  	github.com/jilieryuyi/go-pdf/display	0.075s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.054s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	9.000s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	11.928s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	11.944s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.665s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerReadInlineImageData(RestoresOffsetOnInvalidPayload|AfterIDRestoresOffsetOnInvalidPayload)$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer.go:7:2: "errors" imported and not used
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer.go:7:2: "errors" imported and not used
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\lexer.go:7:2: "errors" imported and not used
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
-ok  	github.com/jilieryuyi/go-pdf/display	0.071s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.160s
-FAIL	github.com/jilieryuyi/go-pdf/internal/content [build failed]
-FAIL	github.com/jilieryuyi/go-pdf/internal/font [build failed]
-FAIL	github.com/jilieryuyi/go-pdf/internal/image [build failed]
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
