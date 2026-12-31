@@ -76,6 +76,7 @@ func (l *Lexer) NextContext(ctx context.Context) (Token, error) {
 	case '(':
 		b, err := l.literalStringContext(ctx)
 		if err != nil { return Token{},err }
+		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenLiteralString,start,b,0),nil
 	case '/':
 		l.pos++
