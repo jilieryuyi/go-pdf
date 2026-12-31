@@ -46834,3 +46834,10 @@ the cancellation is returned and the document task count is restored.
 - Add cancellation checks inside dash validation and copy loops, plus both loops that scale and validate an existing dash pattern after a CTM change. Add a deterministic regression that cancels during dash-array validation and asserts no partial paints are returned.
 - Also correct the #970 Form-image cancellation test's expected Err-call count: cancellation is observed by path tracing and then checked once more by the outer traversal cleanup. The supplied run showed 7 calls, not 6; this was a test expectation error, not a production failure.
 - Validation: the current debug log showed the focused and full suites blocked only by that #970 expected-count mismatch; `go vet ./...` passed. Changes for #971 and the corrected expectation still require fresh test logs.
+
+### 972. Check cancellation inside transformed path dash processing
+
+- The #971 dash-array validation and copy loops checked cancellation, but the paint-time CTM transformation still traversed the retained dash pattern twice without observing the caller context: once while scaling each entry and again while validating the transformed values.
+- Add cancellation checks inside both paint-time loops. A canceled trace returns no partial paints and retains the existing geometry/dash ledger rollback behavior.
+- Add deterministic regressions that cancel separately during dash scaling and during the post-scaling finite-value validation pass.
+- Validation: implementation and regression tests are committed to `main`; run the two new focused tests and the path/Form image regression groups, then the repository-wide suite and vet. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
