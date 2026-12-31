@@ -3327,3 +3327,10 @@ Form image pixel ownership transfers to the immutable RGBA image as soon as
 construction succeeds. The decoder's pixel alias is cleared before transform
 validation, so subsequent malformed-transform and non-drawable exits cannot
 leave the decoder retaining a second reference to the transferred buffer.
+
+### Image color-key mask cancellation
+
+Color-key mask application is row-wise and context-aware. The image decoder
+must preserve a cancellation returned by that scan rather than wrapping it as
+a malformed image mask; context cancellation takes precedence over input
+classification when decoding is interrupted.
