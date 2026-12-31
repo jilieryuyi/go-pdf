@@ -46387,3 +46387,11 @@ and accepted values on LZW streams.
 - Add cancellation checks before and after page parsing, after page path tracing, and after clip tracker construction. Resource-release defers are installed before post-stage cancellation returns, preserving geometry, descriptor, and dash-ledger cleanup.
 - Add deterministic cancellation regressions at the pre-page-parse and post-page-parse boundaries; both assert a canceled error and nil DisplayList.
 - Validation: implementation and regressions are committed; focused and full test results are pending the next root `debug*.log` delivery. No local Go test execution is claimed for this commit.
+
+
+### 930. Release recursive Form clip tracker source references on Close
+
+- A closed path clip-state tracker released active and saved clip geometry but continued retaining its parsed operation and traced paint slices. Callers that keep a closed tracker alive could therefore pin the full page/Form content and path geometry unnecessarily.
+- Clear the tracker's operation and paint references during Close. Preserve snapshot release records only while caller-owned snapshots remain outstanding; drop the empty map immediately.
+- Add a regression proving source slices are detached on Close, outstanding snapshot geometry remains valid and charged, and the final ReleaseSnapshot returns the shared ledger to zero.
+- Validation: implementation and regression committed to `main`; focused and full test results are pending the next root `debug*.log` delivery. No local Go test execution is claimed.

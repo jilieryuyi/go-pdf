@@ -3382,3 +3382,11 @@ The recursive Form path builder checks cancellation before and after parsing
 page contents, after tracing page paths, and after constructing the inherited
 page clip-state tracker. Geometry, descriptor, and dash-ledger release handlers
 are installed before cancellation can return after path tracing.
+
+
+### Clip tracker source-reference release
+
+Closing a path clip-state tracker drops references to its parsed operation stream
+and traced paint geometry after releasing active and saved state. Caller-owned
+snapshots remain valid and charged until their explicit ReleaseSnapshot call;
+the tracker retains only the minimal release records needed for that ownership.

@@ -1785,3 +1785,40 @@ func TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparati
 		})
 	}
 }
+
+
+func TestPathClipStateTrackerCloseReleasesSourceSlicesButPreservesSnapshotRelease(t *testing.T) {
+	initial := []PathClipRegion{{Segments: []PathSegment{{Kind: PathClose}}}}
+	operations := []ContentOperation{{Name: "q", Offset: 1}, {Name: "Q", Offset: 2}}
+	paints := []PathPaint{{Segments: []PathSegment{{Kind: PathMove}}}}
+	ledger := &pathClipGeometryLedger{}
+	tracker, err := newPathClipStateTrackerWithLedger(operations, paints, 8, initial, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tracker.operations == nil || tracker.paints == nil {
+		t.Fatal("tracker did not retain source slices before Close")
+	}
+
+	tracker.Close()
+	if tracker.operations != nil || tracker.paints != nil {
+		t.Fatalf("closed tracker retained source slices: operations=%d paints=%d", len(tracker.operations), len(tracker.paints))
+	}
+	if ledger.used != 1 {
+		t.Fatalf("ledger after Close = %d, want only caller-owned snapshot geometry (1)", ledger.used)
+	}
+	if len(snapshot) != 1 || len(snapshot[0].Segments) != 1 {
+		t.Fatalf("Close invalidated caller-owned snapshot: %#v", snapshot)
+	}
+	tracker.ReleaseSnapshot(snapshot)
+	if ledger.used != 0 {
+		t.Fatalf("ledger after snapshot release = %d, want 0", ledger.used)
+	}
+	if tracker.snapshotCharges != nil {
+		t.Fatalf("closed tracker retained empty snapshot release map: %d entries", len(tracker.snapshotCharges))
+	}
+}
