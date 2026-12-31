@@ -431,7 +431,9 @@ func (l *Lexer) ReadInlineImageData(maxBytes int) ([]byte, error) {
 func (l *Lexer) ReadInlineImageDataContext(ctx context.Context, maxBytes int) ([]byte, error) {
 	startPos := l.pos
 	data, err := l.readInlineImageDataContext(ctx, maxBytes, false)
-	if err != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+	if err != nil {
+		// A failed image-data read must not consume the separator or any
+		// leading whitespace; callers may inspect the error and retry safely.
 		l.pos = startPos
 	}
 	return data, err
@@ -476,10 +478,9 @@ func (l *Lexer) ReadInlineImageDataAfterIDContext(ctx context.Context, token Tok
 		l.pos = token.Offset + 2
 	}
 	data, err := l.readInlineImageDataContext(ctx, maxBytes, allowMissingSeparator)
-	// When ordinary tokenization absorbed payload bytes into the ID token,
-	// rewinding is an internal implementation detail. Do not expose that
-	// rewound position if scanning fails before the image data is consumed.
-	if err != nil && (len(token.Raw) > 2 || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+	// Rewinding an absorbed ID payload is internal, and any failed image-data
+	// read must leave the caller at the post-ID token offset for a safe retry.
+	if err != nil {
 		l.pos = startPos
 	}
 	return data, err
