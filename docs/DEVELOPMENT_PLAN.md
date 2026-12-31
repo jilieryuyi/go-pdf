@@ -46019,3 +46019,11 @@ and accepted values on LZW streams.
 - Allocate active and saved descriptor arrays at exact capacity and account for old/new active arrays during replacement; Q transfers saved descriptor ownership back to active state.
 - Add a regression that drives repeated empty W/n clips beyond the descriptor budget and requires ErrResourceLimit.
 - Status: Path-interpreter-local guard and regression committed; shared recursive ledger, tracker lifecycle, Race, and formatting validation remain pending.
+
+### 892. Charge recursive clip descriptor ownership in the shared ledger
+
+- Extend the traversal ledger with an independently bounded descriptor dimension and atomic two-dimensional reserve/release operations.
+- Charge Tracker initial active descriptors, exact-capacity active replacements, q/Q snapshots, and caller-owned SnapshotAt copies.
+- Keep caller snapshots charged across Close and release both dimensions exactly once through ReleaseSnapshot.
+- Add regressions for atomic reservation, empty q-snapshot budget rejection, and caller snapshot descriptor lifetime after Close.
+- Status: implementation and regression committed; focused runtime, Race, formatting, and integration validation are pending.

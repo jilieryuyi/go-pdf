@@ -603,6 +603,73 @@ func TestPathClipGraphicsStateSaveCopiesClipDescriptorsOnly(t *testing.T) {
 	}
 }
 
+func TestPathClipGeometryLedgerReservesBothDimensionsAtomically(t *testing.T) {
+	ledger := &pathClipGeometryLedger{}
+	if !ledger.reserveResources(7, pathClipTrackerDescriptorBudget) {
+		t.Fatal("initial two-dimensional reservation failed")
+	}
+	if ledger.reserveResources(1, 1) {
+		t.Fatal("reservation beyond descriptor limit unexpectedly succeeded")
+	}
+	if ledger.used != 7 || ledger.usedDescriptors != pathClipTrackerDescriptorBudget {
+		t.Fatalf("failed reservation changed ledger: segments=%d descriptors=%d", ledger.used, ledger.usedDescriptors)
+	}
+	ledger.releaseResources(7, pathClipTrackerDescriptorBudget)
+	if ledger.used != 0 || ledger.usedDescriptors != 0 {
+		t.Fatalf("ledger after release = (%d,%d), want (0,0)", ledger.used, ledger.usedDescriptors)
+	}
+}
+
+func TestPathClipStateTrackerBoundsEmptySavedDescriptors(t *testing.T) {
+	initial := make([]PathClipRegion, pathClipTrackerDescriptorBudget/2+1)
+	ledger := &pathClipGeometryLedger{}
+	tracker, err := newPathClipStateTrackerWithLedger([]ContentOperation{{Name: "q", Offset: 1}}, nil, 8, initial, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tracker.SnapshotAt(2); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("empty saved descriptor snapshot error = %v, want ErrResourceLimit", err)
+	}
+	if len(tracker.stack) != 0 || tracker.retainedDescriptors != 0 {
+		t.Fatalf("failed q retained descriptors: stack=%d retained=%d", len(tracker.stack), tracker.retainedDescriptors)
+	}
+	if ledger.usedDescriptors != len(initial) {
+		t.Fatalf("descriptor charge after rejected q = %d, want initial %d", ledger.usedDescriptors, len(initial))
+	}
+	tracker.Close()
+	if ledger.usedDescriptors != 0 {
+		t.Fatalf("descriptor charge after close = %d, want 0", ledger.usedDescriptors)
+	}
+}
+
+func TestPathClipStateTrackerSnapshotDescriptorsRemainChargedAfterClose(t *testing.T) {
+	initial := []PathClipRegion{{}, {}}
+	ledger := &pathClipGeometryLedger{}
+	tracker, err := newPathClipStateTrackerWithLedger(nil, nil, 8, initial, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ledger.usedDescriptors != 4 {
+		t.Fatalf("descriptor charge with active and caller snapshot = %d, want 4", ledger.usedDescriptors)
+	}
+	tracker.Close()
+	if ledger.usedDescriptors != 2 {
+		t.Fatalf("descriptor charge after Close = %d, want caller snapshot's 2", ledger.usedDescriptors)
+	}
+	tracker.ReleaseSnapshot(snapshot)
+	if ledger.usedDescriptors != 0 {
+		t.Fatalf("descriptor charge after ReleaseSnapshot = %d, want 0", ledger.usedDescriptors)
+	}
+	tracker.ReleaseSnapshot(snapshot)
+	if ledger.usedDescriptors != 0 {
+		t.Fatalf("duplicate release changed descriptor charge to %d", ledger.usedDescriptors)
+	}
+}
+
 func TestPathClipStateTrackerMatchesOneShotReplay(t *testing.T) {
 	initial := []PathClipRegion{{Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 1, Y: 1}}}}}}
 	clipA := PathPaint{Offset: 10, Clip: true, Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 2, Y: 2}}}}}
