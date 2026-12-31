@@ -3,7 +3,7 @@
 - Continued auditing the Form image command's ownership transfer after #993 passed its focused and full-suite validation.
 - Found that `NewRGBAImageFromOwnedPixels` may compact a short view of a larger backing allocation with one uninterruptible full-buffer copy. The Form image builder already has a caller context, but the transfer API did not accept it.
 - Add a context-aware owned-pixel constructor that copies oversized-capacity views in bounded chunks, checks cancellation before and after the copy, and leaves ownership with the caller on error. Keep the existing API as a Background compatibility wrapper.
-- Route Form image command construction through the context-aware constructor and add regressions for mid-compaction and pre-canceled requests.
+- Route Form image command construction through the context-aware constructor, preserve cancellation rather than misclassifying it as a resource-limit error, and add regressions for mid-compaction, pre-canceled requests, and ownership retention on cancellation.
 - Validation: implementation and tests committed to `main`; runtime validation pending.
 - Status: implementation committed; awaiting root debug-log evidence.
 
