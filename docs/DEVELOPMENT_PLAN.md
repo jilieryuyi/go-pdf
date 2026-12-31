@@ -47060,3 +47060,9 @@ the cancellation is returned and the document task count is restored.
 - Replace the context-free append helper with a context-aware variant. Check cancellation before append and immediately before/after the bounded-by-parser-budget growth copy; on cancellation return no partial operation slice.
 - Add a deterministic helper regression that cancels at the post-copy check and verifies the source records remain unchanged.
 - Validation: the supplied root `debug.log` pulled `3190c958` (the #998 implementation and regression commit) and records exit 0 for `go test ./... -count=1 -timeout=300s`, the cached full suite, and `go vet ./...`. The uncached suite passed across all seven packages, including `internal/content`, so the operation-growth cancellation regression is runtime-validated at `3190c958`. The subsequent `cc0e7df` commit changes only `debug.log`.
+### 999. Observe cancellation during lexer decoded-buffer growth
+
+- Literal-string and hexadecimal-string decoding checked cancellation while scanning source bytes, but their decoded output buffers still relied on implicit append growth. A growth step could copy an accumulated token payload without observing cancellation until the next scan checkpoint.
+- Add a shared context-aware byte append helper that checks cancellation immediately before and after an explicit geometric-capacity copy. Route literal-string, hex-string, and name decoding output through it while preserving existing token limits and retry behavior.
+- Add public Lexer regressions that cancel specifically at the post-copy check for both literal and hexadecimal strings; canceled token requests must restore the original lexer offset.
+- Validation: implementation and regression are committed to main; runtime validation pending. Run the focused decoded-buffer growth regression, the syntax package tests, then the full suite and go vet ./....
