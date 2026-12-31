@@ -394,8 +394,15 @@ func TestLexerNextInlineImageIDContextCancelsBeforeReturningToken(t *testing.T) 
 	lexer := NewLexer([]byte("ID\n"), LexerOptions{})
 	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
 
-	if token, ok, err := lexer.NextInlineImageIDContext(ctx, false); !errors.Is(err, context.Canceled) {
-		t.Fatalf("NextInlineImageIDContext() = (%#v, %v, %v), want context.Canceled", token, ok, err)
+	token, ok, err := lexer.NextInlineImageIDContext(ctx, false)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("NextInlineImageIDContext() error = %v, want context.Canceled", err)
+	}
+	if ok {
+		t.Fatalf("NextInlineImageIDContext() ok = true, want false on cancellation")
+	}
+	if token.Kind != 0 || len(token.Raw) != 0 || token.Offset != 0 || token.End != 0 {
+		t.Fatalf("NextInlineImageIDContext() returned partial token on cancellation: %#v", token)
 	}
 	if got := lexer.Offset(); got != 0 {
 		t.Fatalf("offset after cancellation = %d, want original offset 0", got)
