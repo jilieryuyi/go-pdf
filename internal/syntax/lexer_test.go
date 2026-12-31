@@ -390,6 +390,44 @@ func TestLexerNextInlineImageIDRespectsTokenByteLimit(t *testing.T) {
 }
 
 
+func TestLexerNextInlineImageIDRequiresSeparatorUnlessAllowed(t *testing.T) {
+	tests := []struct {
+		name                  string
+		input                 string
+		allowMissingSeparator bool
+		wantOK                bool
+	}{
+		{name: "EOF without separator", input: "ID", wantOK: false},
+		{name: "whitespace separator", input: "ID\\n", wantOK: true},
+		{name: "EOF with explicitly allowed missing separator", input: "ID", allowMissingSeparator: true, wantOK: true},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			lexer := NewLexer([]byte(test.input), LexerOptions{})
+			token, ok, err := lexer.NextInlineImageID(test.allowMissingSeparator)
+			if err != nil {
+				t.Fatalf("NextInlineImageID() error = %v, want nil", err)
+			}
+			if ok != test.wantOK {
+				t.Fatalf("NextInlineImageID() ok = %v, want %v", ok, test.wantOK)
+			}
+			if test.wantOK {
+				if token.Kind != TokenKeyword || string(token.Raw) != "ID" {
+					t.Fatalf("NextInlineImageID() token = %#v, want ID keyword", token)
+				}
+			} else {
+				if token.Kind != 0 || len(token.Raw) != 0 {
+					t.Fatalf("NextInlineImageID() returned token for missing separator: %#v", token)
+				}
+				if got := lexer.Offset(); got != 0 {
+					t.Fatalf("offset after missing-separator rejection = %d, want 0", got)
+				}
+			}
+		})
+	}
+}
+
 func TestLexerNextInlineImageIDContextCancelsBeforeReturningToken(t *testing.T) {
 	lexer := NewLexer([]byte("ID\n"), LexerOptions{})
 	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
