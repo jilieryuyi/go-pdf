@@ -45666,7 +45666,7 @@ and accepted values on LZW streams.
 - Exercise the context.DeadlineExceeded path in sourceReadBudget.acquire after a queued request has been granted but before the acquisition is returned to its caller.
 - Use a deterministic context that expires at the post-grant context check, then require the acquisition to return the deadline error and release its granted byte reservation exactly once.
 - Verify the final used-byte count is zero and the waiter queue is empty with its backing storage released.
-- Status: regression added; focused ordinary and Race validation pending.
+- Status: regression committed in fd060d8e245bc336fc924440f0e01cc6121978bb; root debug.log records it included in the passing `go test ./... -timeout=300s`. Focused `-race` validation remains pending.
 
 
 ### 850. Verify deadline and source-read budget grant become ready simultaneously
