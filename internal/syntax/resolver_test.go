@@ -15120,3 +15120,143 @@ func TestDecodedObjectStreamFinalLeaseReleaseRacesWithSameKeyAcquire(t *testing.
 		}
 	}
 }
+
+
+func TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease(t *testing.T) {
+	reserveEntered := make(chan struct{})
+	allowReserve := make(chan struct{})
+	var callbackMu sync.Mutex
+	reserveCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reserveCalls++
+			callbackMu.Unlock()
+			close(reserveEntered)
+			<-allowReserve
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key := Reference{ObjectNumber: 86}
+	stream := Stream{Data: []byte("admitted shared payload")}
+	type result struct {
+		data    []byte
+		call    *decodedObjectStreamCall
+		release func()
+		err     error
+	}
+	producerDone := make(chan result, 1)
+	go func() {
+		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		producerDone <- result{data: data, call: call, release: release, err: acquireErr}
+	}()
+	select {
+	case <-reserveEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter external decoded reservation callback")
+	}
+
+	resolver.mu.Lock()
+	original := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	if original == nil {
+		t.Fatal("producer did not publish its in-flight decoded call")
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("Close during admitted decoded producer: %v", err)
+	}
+
+	followerDone := make(chan result, 1)
+	go func() {
+		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		followerDone <- result{data: data, call: call, release: release, err: acquireErr}
+	}()
+	resolver.mu.Lock()
+	refs := original.refs
+	retained := resolver.decodedObjectStreams[key] == original
+	resolver.mu.Unlock()
+	if !retained || refs != 2 {
+		close(allowReserve)
+		t.Fatalf("post-Close admitted follower state = (retained %v, refs %d), want (true, 2)", retained, refs)
+	}
+
+	close(allowReserve)
+	var producer, follower result
+	select {
+	case producer = <-producerDone:
+	case <-time.After(time.Second):
+		t.Fatal("admitted producer did not finish after Close")
+	}
+	select {
+	case follower = <-followerDone:
+	case <-time.After(time.Second):
+		if producer.release != nil {
+			producer.release()
+		}
+		t.Fatal("admitted same-key follower did not finish after Close")
+	}
+	if producer.err != nil || follower.err != nil {
+		if producer.release != nil {
+			producer.release()
+		}
+		if follower.release != nil {
+			follower.release()
+		}
+		t.Fatalf("producer/follower errors after Close = %v / %v, want nil", producer.err, follower.err)
+	}
+	if producer.call != original || follower.call != original || string(producer.data) != string(stream.Data) || string(follower.data) != string(stream.Data) {
+		producer.release()
+		follower.release()
+		t.Fatalf("post-Close leases did not share the original payload and call")
+	}
+
+	resolver.mu.Lock()
+	refs = original.refs
+	resolver.mu.Unlock()
+	if refs != 2 {
+		producer.release()
+		follower.release()
+		t.Fatalf("shared decoded lease refs after publication = %d, want 2", refs)
+	}
+	producer.release()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 64 {
+		follower.release()
+		t.Fatalf("decoded budget after producer release = %d, want 64 for admitted follower", used)
+	}
+	follower.release()
+
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	remainingRefs := original.refs
+	remainingPayload := original.data
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	waiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	finalReserveCalls := reserveCalls
+	finalReleaseCalls := releaseCalls
+	callbackMu.Unlock()
+	if remainingCalls != 0 || remainingRefs != 0 || remainingPayload != nil || used != 0 || waiters != 0 {
+		t.Fatalf("final admitted-close state = (%d calls, %d refs, payload %v, %d budget bytes, %d waiters), want all zero/nil",
+			remainingCalls, remainingRefs, remainingPayload, used, waiters)
+	}
+	if finalReserveCalls != 1 || finalReleaseCalls != 1 {
+		t.Fatalf("external reservation/release callbacks = %d/%d, want 1/1", finalReserveCalls, finalReleaseCalls)
+	}
+}
