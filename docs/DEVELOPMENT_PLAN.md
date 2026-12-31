@@ -45255,3 +45255,13 @@ and accepted values on LZW streams.
 - Release the budget and require both remaining consumers to receive the same immutable header.
 - Assert the shared reservation is charged once and the header-budget waiter queue drains to zero.
 - Status: regression committed; focused and Race validation pending.
+
+
+### 802. Preserve shared object-stream header construction when one waiter cancels
+
+- Hold the complete header-index budget while a builder waits for reservation admission.
+- Attach two consumers to the same in-progress header build, then cancel exactly one consumer.
+- Require the canceled consumer to return `context.Canceled` without clearing the builder notification or removing the builder's budget waiter.
+- Release the budget and require the builder and surviving consumer to receive the same immutable header.
+- Assert the shared reservation is charged exactly once and the header-budget waiter queue drains to zero.
+- Status: regression committed; focused and Race validation pending.
