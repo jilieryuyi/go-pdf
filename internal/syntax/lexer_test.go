@@ -383,7 +383,7 @@ func TestLexerInlineImageLeadingWhitespaceCountsAgainstScanBudget(t *testing.T) 
 func TestLexerInlineImageScansObserveCancellationAndCanBeRetried(t *testing.T) {
 	t.Run("ID whitespace and comments", func(t *testing.T) {
 		input := append([]byte("%"), bytes.Repeat([]byte{'x'}, 1<<20)...)
-		input = append(input, '\\n', 'I', 'D', '\\n', 'E', 'I')
+		input = append(input, '\n', 'I', 'D', '\n', 'E', 'I')
 		lexer := NewLexer(input, LexerOptions{})
 		ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
 		if _, _, err := lexer.NextInlineImageIDContext(ctx, false); !errors.Is(err, context.Canceled) {
@@ -399,7 +399,7 @@ func TestLexerInlineImageScansObserveCancellationAndCanBeRetried(t *testing.T) {
 	})
 
 	t.Run("inline image data", func(t *testing.T) {
-		input := append([]byte("ID\\n"), bytes.Repeat([]byte{'x'}, 1<<20)...)
+		input := append([]byte("ID\n"), bytes.Repeat([]byte{'x'}, 1<<20)...)
 		input = append(input, ' ', 'E', 'I')
 		lexer := NewLexer(input, LexerOptions{})
 		token, ok, err := lexer.NextInlineImageID(false)
