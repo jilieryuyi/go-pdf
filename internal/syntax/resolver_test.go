@@ -13465,7 +13465,6 @@ func TestDecodedObjectStreamReleasePanicWakesBudgetWaiter(t *testing.T) {
 
 	firstReleaseDone := make(chan any, 1)
 	go func() {
-		var panicValue any
 		defer func() { firstReleaseDone <- recover() }()
 		releaseFirst()
 	}()
