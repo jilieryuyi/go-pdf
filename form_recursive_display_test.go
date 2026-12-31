@@ -902,6 +902,47 @@ func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 // TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms verifies
 // that page-content W/W* state is inherited by root Form Do invocations and
 // that q/Q restoration keeps sibling invocations independent.
+func TestPathClipStateTrackerCloseReleasesMultipleSnapshotsIndependently(t *testing.T) {
+	ledger := &pathClipGeometryLedger{}
+	tracker, err := newPathClipStateTrackerWithLedger(nil, nil, 8,
+		[]PathClipRegion{{Segments: make([]PathSegment, 2)}}, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := tracker.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ledger.used != 6 || tracker.snapshotSegments != 4 {
+		t.Fatalf("charge before Close = ledger:%d snapshots:%d, want 6/4", ledger.used, tracker.snapshotSegments)
+	}
+
+	tracker.Close()
+	if ledger.used != 4 || tracker.snapshotSegments != 4 {
+		t.Fatalf("charge after Close = ledger:%d snapshots:%d, want 4/4", ledger.used, tracker.snapshotSegments)
+	}
+	tracker.ReleaseSnapshot(second)
+	if ledger.used != 2 || tracker.snapshotSegments != 2 {
+		t.Fatalf("charge after releasing second snapshot = ledger:%d snapshots:%d, want 2/2", ledger.used, tracker.snapshotSegments)
+	}
+	tracker.ReleaseSnapshot(second)
+	if ledger.used != 2 || tracker.snapshotSegments != 2 {
+		t.Fatalf("duplicate second release changed charge = ledger:%d snapshots:%d, want 2/2", ledger.used, tracker.snapshotSegments)
+	}
+	tracker.ReleaseSnapshot(first)
+	if ledger.used != 0 || tracker.snapshotSegments != 0 {
+		t.Fatalf("charge after releasing first snapshot = ledger:%d snapshots:%d, want 0/0", ledger.used, tracker.snapshotSegments)
+	}
+	tracker.Close()
+	if ledger.used != 0 {
+		t.Fatalf("repeated Close changed released snapshot charge to %d, want 0", ledger.used)
+	}
+}
+
 func TestPathClipStateTrackerSnapshotReleaseIsolatesSharedLedgerOwners(t *testing.T) {
 	ledger := &pathClipGeometryLedger{}
 	trackerA, err := newPathClipStateTrackerWithLedger(nil, nil, 8,
