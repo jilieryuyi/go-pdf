@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   41d3ac85..0737bf14  main       -> origin/main
-Updating 41d3ac85..0737bf14
+   7200cdc7..e8a0b3cd  main       -> origin/main
+Updating 7200cdc7..e8a0b3cd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 1 +
- 2 files changed, 2 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  11 +++-
+ internal/syntax/resolver_test.go | 111 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 121 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,27 +20,27 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.625s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.324s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.445s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.535s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStream|TestObjectStreamHeader)' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.008s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.317s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	6.926s
-ok  	github.com/jilieryuyi/go-pdf/display	0.069s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.052s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.402s
+ok  	github.com/jilieryuyi/go-pdf	8.033s
+ok  	github.com/jilieryuyi/go-pdf/display	0.084s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.055s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.070s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.073s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.200s
 
 ===== exit 0 =====
