@@ -186,7 +186,7 @@ func TestLexerNextContextCancellationCanBeRetried(t *testing.T) {
 		input []byte
 		want  string
 	}{
-		{name: "comment", input: append(append([]byte{'%'}, bytes.Repeat([]byte{'x'}, 1<<20)...), '\n', '42'), want: "42"},
+		{name: "comment", input: append(append([]byte{'%'}, bytes.Repeat([]byte{'x'}, 1<<20)...), '\n', '4', '2'), want: "42"},
 		{name: "literal string", input: append(append([]byte{'('}, bytes.Repeat([]byte{'x'}, 1<<20)...), ')'), want: "(" + strings.Repeat("x", 1<<20) + ")"},
 		{name: "hex string", input: append(append([]byte{'<'}, bytes.Repeat([]byte{'A'}, 1<<20)...), '>'), want: "<" + strings.Repeat("A", 1<<20) + ">"},
 	}
