@@ -46254,3 +46254,10 @@ and accepted values on LZW streams.
 - The RGBA constructor takes ownership before transform validation; assert the decoder alias is cleared even though the command returns `ErrMalformedPDF`.
 - This locks the ownership-transfer contract for error exits, complementing the existing drawable and singular/non-drawable cases.
 - Validation: regression and documentation committed to `main`; focused tester validation pending.
+
+### 919. Preserve cancellation while applying image color-key masks
+
+- The image decoder's three color-key-mask paths previously wrapped every mask-scan error as `ErrMalformedPDF`.
+- The scan is context-aware and can return `context.Canceled`; classify context cancellation before applying malformed-PDF wrapping, consistently with sample conversion and explicit/soft-mask paths.
+- Add a regression for cancellation precedence at the color-key-mask boundary.
+- Validation: regression and implementation committed to `main`; focused tester validation pending.
