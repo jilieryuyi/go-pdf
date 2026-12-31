@@ -1,10 +1,18 @@
+### 793. Preserve successful reservations when a batch grant has canceled peers
+
+- Queue three equal-sized waiters behind a fully occupied budget.
+- Release capacity once so all waiters are granted in the same grantWaitersLocked pass.
+- Gate two post-grant cancellations while the middle waiter successfully acquires and holds its reservation.
+- Verify canceled peers return only their own reservations, the successful peer's bytes remain accounted, and the drained queue storage is nil.
+- Status: implementation and focused/Race validation pending.
+
 ### 792. Repeatedly hand off capacity across consecutively canceled granted waiters
 
 - Queue three equal-sized waiters behind a fully occupied one-slot byte budget.
 - Release capacity once; deterministically cancel each waiter during its post-grant context check in turn.
 - Require each canceled reservation to be reclaimed and immediately granted to the next FIFO waiter without another external release.
 - Assert the exact reservation and queue count after each handoff, then verify zero usage and nil queue storage.
-- Status: two test-harness assumptions were corrected: cancellation steps are gated to prevent cascades, and the queue is expected to be nil once the final follower has been granted even while that follower is still pending cancellation. Focused and Race validation pending.
+- Status: verified by the user's root `debug.log` after pulling `b7e583b0ed48543836afe26cec5d7bf10d7190d9`: focused test passed (3.250s), Race run passed (7.349s), `go vet` exited 0, and `go vet ./...` exited 0.
 
 ### 791. Preserve full-queue handoff when a granted head waiter cancels
 
