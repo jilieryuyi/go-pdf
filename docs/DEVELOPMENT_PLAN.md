@@ -45243,4 +45243,15 @@ and accepted values on LZW streams.
 - Verify exactly one awakened consumer becomes the replacement builder and queues for the header budget while the other remains attached to the shared build.
 - Release the budget and require both consumers to receive the same immutable header pointer.
 - Assert the shared header reservation is charged exactly once and the header-budget waiter queue is empty.
-- Status: regression added; focused and Race validation pending.
+- Status: verified by the user-provided root `debug.log` at log commit `2858d86323f9c3314f88583393f9c3f709624273`, which pulled source through `c4a79712`: the focused multi-waiter test and its `-race` run passed, the decoded-stream/header suite passed, `go test ./... -count=1 -timeout=300s` passed all seven packages, and `go vet ./...` exited 0.
+
+
+### 801. Survive successive cancellation of replacement object-stream header builders
+
+- Occupy the complete header-index budget and block the original header builder.
+- Start one consumer alone, cancel the original builder, and verify the first consumer deterministically takes over.
+- Queue two more consumers behind the replacement builder, then cancel that replacement builder as well.
+- Verify one remaining consumer takes over the second retry while the other remains attached to the shared build.
+- Release the budget and require both remaining consumers to receive the same immutable header.
+- Assert the shared reservation is charged once and the header-budget waiter queue drains to zero.
+- Status: regression committed; focused and Race validation pending.
