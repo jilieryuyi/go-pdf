@@ -10,7 +10,7 @@
 - The supplied root `debug.log` showed that the new context-aware RGBA ownership constructor adds an intentional cancellation checkpoint before it accepts the pixel buffer. The existing `TestFormImageDisplayCommandContextReleasesCanceledOwnershipTransfer` canceled on its second `Err` call, which now occurs inside the constructor before ownership transfer; its assertion therefore tested the wrong phase.
 - Preserve the Form command's early cancellation check (so pre-canceled requests are rejected before image validation), and move the deterministic test cancellation to the third check, after the constructor has accepted the pixels and ownership has been cleared from the decoder.
 - This is a regression-test timing correction, not a production behavior relaxation: cancellation during RGBA compaction remains checked by the constructor, and cancellation after transfer must still return no partial command while leaving no decoder alias.
-- Validation: the supplied log confirms the new constructor-specific and mid-compaction tests pass, but the ownership-transfer regression fails under its old check count. The corrected regression and affected test groups require a fresh run; no post-fix runtime pass is claimed.
+- Validation: the corrected ownership-transfer regression, Form image context/display-list test group, and RGBA constructor context tests passed. The supplied root `debug.log` also records `go test ./... -count=1 -timeout=300s` passing across all packages and `go vet ./...` exiting successfully for the corrected `main` commit `632191bc`.
 
 ### 994. Propagate cancellation into Form image RGBA ownership compaction
 
@@ -18,8 +18,8 @@
 - Found that `NewRGBAImageFromOwnedPixels` may compact a short view of a larger backing allocation with one uninterruptible full-buffer copy. The Form image builder already has a caller context, but the transfer API did not accept it.
 - Add a context-aware owned-pixel constructor that copies oversized-capacity views in bounded chunks, checks cancellation before and after the copy, and leaves ownership with the caller on error. Keep the existing API as a Background compatibility wrapper.
 - Route Form image command construction through the context-aware constructor, preserve cancellation rather than misclassifying it as a resource-limit error, and add regressions for mid-compaction, pre-canceled requests, and ownership retention on cancellation.
-- Validation: implementation and tests committed to `main`; runtime validation pending.
-- Status: implementation committed; awaiting root debug-log evidence.
+- Validation: the supplied root `debug.log` confirms the focused RGBA constructor tests and Form image context/display-list tests passed, the full uncached `go test ./... -count=1 -timeout=300s` passed across all packages, and `go vet ./...` exited successfully for `main` commit `632191bc`.
+- Status: implemented and runtime-validated.
 
 ### 993. Propagate cancellation through Form image clip flattening and snapshots
 
