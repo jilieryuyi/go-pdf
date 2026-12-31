@@ -74,6 +74,53 @@ func cloneClipRegions(regions []PathClipRegion) []PathClipRegion {
 	return out
 }
 
+// clonePathSegmentsContext copies retained path geometry in bounded chunks so
+// cancellation is observed during large ownership transfers.
+func clonePathSegmentsContext(ctx context.Context, segments []PathSegment) ([]PathSegment, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "path", "clonePathSegmentsContext", fmt.Errorf("nil context"))
+	}
+	out := make([]PathSegment, len(segments))
+	const chunkSize = 256
+	for start := 0; start < len(segments); start += chunkSize {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		end := start + chunkSize
+		if end > len(segments) {
+			end = len(segments)
+		}
+		copy(out[start:end], segments[start:end])
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// cloneClipRegionsContext copies clip descriptors and their owned geometry,
+// checking cancellation between regions and within large segment buffers.
+func cloneClipRegionsContext(ctx context.Context, regions []PathClipRegion) ([]PathClipRegion, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "path", "cloneClipRegionsContext", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]PathClipRegion, len(regions))
+	for i, region := range regions {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		segments, err := clonePathSegmentsContext(ctx, region.Segments)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = PathClipRegion{Segments: segments, EvenOdd: region.EvenOdd}
+	}
+	return out, nil
+}
+
 // TracePagePaths interprets PDF path construction, painting, and clipping
 // operators. Coordinates are transformed into default user space at creation
 // time. This is a semantic trace, not a rasterizer or clipping boolean engine.
@@ -214,7 +261,10 @@ func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operation
 	if !reserveDescriptors(activeClipDescriptors) {
 		return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive initial clip descriptors exceed shared budget %d", pathClipTrackerDescriptorBudget))
 	}
-	activeClips := cloneClipRegions(initialClips)
+	activeClips, cloneErr := cloneClipRegionsContext(ctx, initialClips)
+	if cloneErr != nil {
+		return nil, cloneErr
+	}
 	strokeStyle := StrokeStyle{Width: 1, MiterLimit: 10}
 	// Counts independently owned dash entries in the active state, saved
 	// q snapshots, and returned paint records.
@@ -462,7 +512,15 @@ func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operation
 				if pendingClip && !reserve(len(segments)) {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive active clip geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
 				}
-				clipsForPaint = cloneClipRegions(clipsForPaint)
+				clonedClips, cloneErr := cloneClipRegionsContext(ctx, clipsForPaint)
+				if cloneErr != nil {
+					return nil, cloneErr
+				}
+				clipsForPaint = clonedClips
+				paintSegments, cloneErr := clonePathSegmentsContext(ctx, segments)
+				if cloneErr != nil {
+					return nil, cloneErr
+				}
 				if len(strokeStyle.Dash) > pathClipTrackerDashEntryBudget-retainedDashEntries {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained paint dash state exceeds entry budget %d", pathClipTrackerDashEntryBudget))
 				}
@@ -493,7 +551,7 @@ func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operation
 					}
 				}
 				paints=append(paints,PathPaint{
-					Segments:append([]PathSegment(nil),segments...),Stroke:stroke,Fill:fill,
+					Segments:paintSegments,Stroke:stroke,Fill:fill,
 					EvenOdd:evenOdd,Clip:pendingClip,ClipEvenOdd:pendingEvenOdd,
 					ActiveClips:clipsForPaint,StrokeStyle:paintStrokeStyle,
 					Operator:op.Name,Offset:op.Offset,
@@ -509,9 +567,13 @@ func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operation
 				if !reserveDescriptors(newDescriptorCount) {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive active clip descriptors exceed shared budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
 				}
+				activeClipSegments, cloneErr := clonePathSegmentsContext(ctx, segments)
+				if cloneErr != nil {
+					return nil, cloneErr
+				}
 				nextClips := make([]PathClipRegion, newDescriptorCount)
 				copy(nextClips, activeClips)
-				nextClips[len(activeClips)] = PathClipRegion{Segments: append([]PathSegment(nil), segments...), EvenOdd: pendingEvenOdd}
+				nextClips[len(activeClips)] = PathClipRegion{Segments: activeClipSegments, EvenOdd: pendingEvenOdd}
 				retainedClipDescriptors += newDescriptorCount
 				retainedClipDescriptors -= activeClipDescriptors
 				releaseDescriptors(activeClipDescriptors)

@@ -669,6 +669,36 @@ func (c *cancelDuringPathTraceContext) Err() error {
 	return c.Context.Err()
 }
 
+func TestClonePathSegmentsContextCancelsDuringChunkedCopy(t *testing.T) {
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 3}
+	segments := make([]PathSegment, 1024)
+	cloned, err := clonePathSegmentsContext(ctx, segments)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("clone error = %v, want context.Canceled", err)
+	}
+	if cloned != nil {
+		t.Fatalf("canceled clone returned partial geometry with %d segments", len(cloned))
+	}
+	if ctx.calls != 3 {
+		t.Fatalf("context Err calls = %d, want cancellation between copy chunks at 3", ctx.calls)
+	}
+}
+
+func TestCloneClipRegionsContextCancelsDuringGeometryCopy(t *testing.T) {
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 4}
+	regions := []PathClipRegion{{Segments: make([]PathSegment, 1024), EvenOdd: true}}
+	cloned, err := cloneClipRegionsContext(ctx, regions)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("clone error = %v, want context.Canceled", err)
+	}
+	if cloned != nil {
+		t.Fatalf("canceled clip clone returned %d regions", len(cloned))
+	}
+	if ctx.calls != 4 {
+		t.Fatalf("context Err calls = %d, want cancellation between geometry chunks at 4", ctx.calls)
+	}
+}
+
 func TestTracePathOperationsWithStateAndLedgerContextCancelsDuringTraversal(t *testing.T) {
 	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 4}
 	operations := []ContentOperation{

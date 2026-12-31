@@ -1,3 +1,11 @@
+### 973. Make retained path-geometry copies cancellation-aware
+
+- Audit found several bounded but potentially large ownership transfers in path tracing that used whole-slice copies without observing the caller context: initial clip snapshots, paint clip snapshots, paint path segments, and newly active clip geometry.
+- Add context-aware copy helpers that check cancellation between 256-segment chunks and between clip regions.
+- Route the path tracer's geometry ownership transfers through those helpers. A canceled copy returns no partial snapshot; the existing traversal defer rolls back shared geometry, descriptor, and dash reservations.
+- Add deterministic tests that cancel during segment and clip-region geometry copies.
+- Validation: source and regression tests are committed to `main`; local Go execution is pending because the execution container cannot resolve github.com and the repository could not be cloned. The existing root `debug.log` predates this change and is not evidence for it.
+
 ### 902. Cover inline-image EI whitespace delimiter boundaries
 
 - Extend the EI-following delimiter matrix to include NUL, which PDF treats as whitespace.
