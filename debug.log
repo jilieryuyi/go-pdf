@@ -6,18 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   536eb31a..c4e53d0b  main       -> origin/main
-Updating 536eb31a..c4e53d0b
+   e2e9b8a4..7886f693  main       -> origin/main
+Updating e2e9b8a4..7886f693
 Fast-forward
- docs/DEVELOPMENT_PLAN.md   | 16 +++++++++
- form_image_display.go      | 12 +++----
- form_image_display_test.go | 86 +++++++++++++++++++++++++++++++++++++---------
- 3 files changed, 92 insertions(+), 22 deletions(-)
+ docs/DEVELOPMENT_PLAN.md   | 15 +++++++++++++++
+ form_image_display_test.go |  2 --
+ 2 files changed, 15 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.742s
+ok  	github.com/jilieryuyi/go-pdf	10.541s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -31,40 +30,20 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayList' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	0.148s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d form_image_display.go form_image_display_test.go =====
-diff form_image_display_test.go.orig form_image_display_test.go
---- form_image_display_test.go.orig
-+++ form_image_display_test.go
-@@ -207,7 +207,6 @@
- 	}
- }
- 
--
- type cancelOnErrCallContext struct {
- 	context.Context
- 	cancelAt int
-@@ -597,7 +596,6 @@
- 	}
- }
- 
--
- // Sequential sibling Form image walks must release each child's retained path
- // geometry before tracing the next sibling, while keeping the parent charged.
- func TestBuildPageFormImageDisplayListReleasesSiblingPathGeometry(t *testing.T) {
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormImageDisplayListSharesNestedPathGeometryLedger|TestBuildPageFormImageDisplayListReleasesSiblingPathGeometry)$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf	0.158s
+ok  	github.com/jilieryuyi/go-pdf	0.178s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race . -run '^TestBuildPageFormImageDisplayList' -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf	3.175s
+ok  	github.com/jilieryuyi/go-pdf	3.318s
 
 ===== exit 0 =====
