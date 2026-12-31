@@ -14995,3 +14995,128 @@ func TestDecodedObjectStreamConcurrentFollowerAcquisitionsAndReleasesPreservePro
 		t.Fatalf("final external reservations/releases = %d/%d, want 1/1", finalReservations, finalReleases)
 	}
 }
+
+
+func TestDecodedObjectStreamFinalLeaseReleaseRacesWithSameKeyAcquire(t *testing.T) {
+	const iterations = 64
+	key := Reference{ObjectNumber: 78}
+	stream := Stream{Data: []byte("shared payload")}
+
+	for iteration := 0; iteration < iterations; iteration++ {
+		var callbackMu sync.Mutex
+		reservations := 0
+		externalReleases := 0
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+			MaxDecodedObjectStreamBytes:           64,
+			MaxConcurrentDecodedObjectStreamBytes: 64,
+			ReserveDecodedBytes: func(int64) (func(), error) {
+				callbackMu.Lock()
+				reservations++
+				callbackMu.Unlock()
+				return func() {
+					callbackMu.Lock()
+					externalReleases++
+					callbackMu.Unlock()
+				}, nil
+			},
+		})
+		if err != nil {
+			t.Fatalf("iteration %d: create resolver: %v", iteration, err)
+		}
+
+		firstData, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+		if err != nil {
+			t.Fatalf("iteration %d: acquire initial lease: %v", iteration, err)
+		}
+		if string(firstData) != string(stream.Data) {
+			releaseFirst()
+			t.Fatalf("iteration %d: initial payload = %q, want %q", iteration, firstData, stream.Data)
+		}
+
+		start := make(chan struct{})
+		releaseDone := make(chan struct{})
+		type acquireResult struct {
+			data    []byte
+			call    *decodedObjectStreamCall
+			release func()
+			err     error
+		}
+		acquired := make(chan acquireResult, 1)
+		go func() {
+			<-start
+			releaseFirst()
+			close(releaseDone)
+		}()
+		go func() {
+			<-start
+			data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+			acquired <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+		}()
+		close(start)
+
+		result := <-acquired
+		<-releaseDone
+		if result.err != nil {
+			t.Fatalf("iteration %d: acquire racing lease release: %v", iteration, result.err)
+		}
+		if result.release == nil || string(result.data) != string(stream.Data) {
+			if result.release != nil {
+				result.release()
+			}
+			t.Fatalf("iteration %d: racing acquisition returned payload %q and release %v", iteration, result.data, result.release != nil)
+		}
+
+		resolver.mu.Lock()
+		retainedCall := resolver.decodedObjectStreams[key]
+		firstRefs := firstCall.refs
+		firstPayload := firstCall.data
+		secondRefs := result.call.refs
+		secondPayload := result.call.data
+		resolver.mu.Unlock()
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		used := resolver.decodedObjectStreamBudget.used
+		waiters := len(resolver.decodedObjectStreamBudget.waiters)
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+
+		if result.call == firstCall {
+			if retainedCall != firstCall || firstRefs != 1 || string(firstPayload) != string(stream.Data) {
+				result.release()
+				t.Fatalf("iteration %d: same-call race state = (map %p, refs %d, payload %q), want original call with one live lease",
+					iteration, retainedCall, firstRefs, firstPayload)
+			}
+		} else {
+			if retainedCall != result.call || firstRefs != 0 || firstPayload != nil || secondRefs != 1 || string(secondPayload) != string(stream.Data) {
+				result.release()
+				t.Fatalf("iteration %d: replacement-call race state = (map %p, old refs %d/payload %v, new refs %d/payload %q), want clean old call and one live replacement lease",
+					iteration, retainedCall, firstRefs, firstPayload, secondRefs, secondPayload)
+			}
+		}
+		if used != 64 || waiters != 0 {
+			result.release()
+			t.Fatalf("iteration %d: decoded budget state = (%d bytes, %d waiters), want (64, 0)", iteration, used, waiters)
+		}
+
+		result.release()
+		resolver.mu.Lock()
+		remainingCalls := len(resolver.decodedObjectStreams)
+		finalRefs := result.call.refs
+		finalPayload := result.call.data
+		resolver.mu.Unlock()
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		finalBudget := resolver.decodedObjectStreamBudget.used
+		finalWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		callbackMu.Lock()
+		finalReservations := reservations
+		finalReleases := externalReleases
+		callbackMu.Unlock()
+		if remainingCalls != 0 || finalRefs != 0 || finalPayload != nil || finalBudget != 0 || finalWaiters != 0 {
+			t.Fatalf("iteration %d: final state = (%d calls, %d refs, payload %v, %d budget bytes, %d waiters), want all zero/nil",
+				iteration, remainingCalls, finalRefs, finalPayload, finalBudget, finalWaiters)
+		}
+		if finalReservations == 0 || finalReservations != finalReleases {
+			t.Fatalf("iteration %d: external reservations/releases = %d/%d, want equal nonzero counts",
+				iteration, finalReservations, finalReleases)
+		}
+	}
+}
