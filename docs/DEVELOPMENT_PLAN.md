@@ -46926,3 +46926,10 @@ the cancellation is returned and the document task count is restored.
 - Reuse the existing chunked cloneFloat64Context helper for the owned DisplayList dash pattern. Propagate cancellation directly and keep the converter's all-or-nothing result behavior.
 - Add a deterministic conversion regression that cancels during the dash-copy chunks and asserts no partial DisplayList is returned.
 - Validation: run go test . -run '^TestDisplayListPathDashCopyObservesCancellation$' -count=1, then the focused path flatten and DisplayList geometry-copy cancellation tests. The supplied root debug.log validates 688b0d23 only and does not validate this change.
+
+### 982. Observe cancellation at DisplayList conversion completion
+
+- The context-aware path-to-DisplayList converter checked cancellation before and during each path, but returned success without a final context check. Empty path collections and cancellation arriving during the final append could therefore be reported as successful conversions.
+- Check the caller context after all commands have been assembled and before returning the list. Preserve all-or-nothing behavior by returning a nil list on cancellation.
+- Add a deterministic empty-input regression that cancels specifically at the completion check and asserts that no list escapes.
+- Validation: implementation and regression are committed to main. Run `go test . -run '^TestDisplayListPathConversionChecksCancellationBeforeReturn$' -count=1`, then the DisplayList path conversion tests, the full suite, and `go vet ./...`. No post-change local test pass is claimed; the root `debug.log` available at the inspected HEAD predates this change.
