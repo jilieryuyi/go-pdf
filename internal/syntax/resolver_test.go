@@ -14269,13 +14269,26 @@ func TestDecodedObjectStreamCanceledFollowerDoesNotAbortSuccessfulProducer(t *te
 	followerDone := startAcquire(followerCtx)
 	resolver.mu.Lock()
 	call := resolver.decodedObjectStreams[key]
-	refs := 0
-	if call != nil {
-		refs = call.refs
-	}
 	resolver.mu.Unlock()
-	if call == nil || refs != 2 {
-		t.Fatalf("shared call = %p with %d refs, want published call with 2 refs", call, refs)
+	if call == nil {
+		t.Fatal("producer did not publish its in-flight shared call")
+	}
+	followerDeadline := time.Now().Add(time.Second)
+	for {
+		resolver.mu.Lock()
+		current := resolver.decodedObjectStreams[key]
+		refs := call.refs
+		resolver.mu.Unlock()
+		if current != call {
+			t.Fatalf("shared call changed before follower admission: got %p, want %p", current, call)
+		}
+		if refs == 2 {
+			break
+		}
+		if time.Now().After(followerDeadline) {
+			t.Fatalf("shared call = %p with %d refs, want producer and follower leases", call, refs)
+		}
+		time.Sleep(time.Millisecond)
 	}
 
 	cancelFollower()
