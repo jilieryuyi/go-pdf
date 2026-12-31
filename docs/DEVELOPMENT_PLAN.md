@@ -46933,3 +46933,11 @@ the cancellation is returned and the document task count is restored.
 - Check the caller context after all commands have been assembled and before returning the list. Preserve all-or-nothing behavior by returning a nil list on cancellation.
 - Add a deterministic empty-input regression that cancels specifically at the completion check and asserts that no list escapes.
 - Validation: implementation and regression are committed to main. Run `go test . -run '^TestDisplayListPathConversionChecksCancellationBeforeReturn$' -count=1`, then the DisplayList path conversion tests, the full suite, and `go vet ./...`. No post-change local test pass is claimed; the root `debug.log` available at the inspected HEAD predates this change.
+
+
+### 983. Bound eager DisplayList command allocation
+
+- The path-to-DisplayList converter preallocated its command backing array with capacity equal to the entire input PathPaint count before it knew how many commands would actually be emitted. Large inputs containing skipped clipping-only or empty paths could therefore trigger a large eager allocation that was unrelated to retained output.
+- Cap only the initial command capacity at 256 entries. Ordinary append growth remains unrestricted, so legitimate larger output lists retain their existing behavior while allocation follows commands actually emitted.
+- Add a regression covering both a small input (which retains exact preallocation) and a much larger empty-path input (which must not reserve capacity for every source path).
+- Validation: run `go test . -run '^TestDisplayListInitialCommandCapacityIsBounded$' -count=1`, then the DisplayList path conversion tests and the full suite. The supplied `debug.log` validates commit `cf12ea60` only; it predates this change.
