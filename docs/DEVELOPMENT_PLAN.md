@@ -46667,3 +46667,11 @@ and accepted values on LZW streams.
 - Add a context-aware Form invocation traversal; preserve the existing non-context API as a background-context wrapper, and check cancellation between operations. Route recursive Form-tree traversal through the context-aware path.
 - Add a deterministic regression that cancels between Form operations and requires `context.Canceled`.
 - Validation: implementation and regression committed to `main`; focused execution is pending the next root `debug*.log`. Form stream filter decoding still uses the existing non-context decoder and remains a separate cancellation follow-up; no claim is made that cancellation interrupts an in-progress filter decode.
+
+
+### 952. Make PDF stream filter decoding context-aware with lease-safe cancellation
+
+- Add `DecodeWithBudgetLeaseContext` while preserving existing decoder APIs as `context.Background()` wrappers. Observe cancellation before decoding, between filter stages, during bounded Flate/LZW reads, both RunLength passes, ASCIIHex/ASCII85 payload loops, predictor rows/samples, and final result handoff.
+- Ensure cancellation during unfiltered input copying and during a reserved RunLength output allocation releases the corresponding decoded-byte lease before returning. Form XObject parsing now uses the context-aware decoder and returns cancellation/deadline errors without reclassifying them as malformed PDF.
+- Add a deterministic decoder regression that cancels after RunLength validation but before output materialization and asserts that no decoded-byte lease remains.
+- Validation: implementation and focused regression committed to `main`; execution is pending the next root `debug*.log`. The caller-supplied `debug.log` from this turn validates the preceding Form parser/invocation changes through `2bc5e97`, not this decoder work.
