@@ -6,14 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b2672cad..f008a38a  main       -> origin/main
-Updating b2672cad..f008a38a
+   12dfd343..9923114e  main       -> origin/main
+Updating 12dfd343..9923114e
 Fast-forward
- docs/ARCHITECTURE.md            |  9 +++++
- docs/DEVELOPMENT_PLAN.md        | 17 ++++++++++
- internal/content/parser.go      | 52 +++++++++++++++++++++++------
- internal/content/parser_test.go | 74 ++++++++++++++++++++++++++++++++++++++++-
- 4 files changed, 141 insertions(+), 11 deletions(-)
+ docs/ARCHITECTURE.md          |  4 ++++
+ docs/DEVELOPMENT_PLAN.md      | 13 +++++++++++--
+ internal/syntax/lexer.go      | 12 ++++++++++--
+ internal/syntax/lexer_test.go | 28 ++++++++++++++++++++++++++++
+ 4 files changed, 53 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,27 +22,32 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	12.531s
+ok  	github.com/jilieryuyi/go-pdf	14.577s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	2.065s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.874s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	9.887s
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.682s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestParse(EnforcesExactContainerNestingDepth|ClampsCallerConfiguredContentNestingDepth|EnforcesOperationAndNestingBudgets)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.074s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	4.088s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerDictionaryDelimitersRespectTokenByteLimit$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.063s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.014s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.438s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	4.296s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.420s
 
 ===== exit 0 =====
