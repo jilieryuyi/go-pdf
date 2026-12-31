@@ -45282,3 +45282,11 @@ and accepted values on LZW streams.
 - Require the builder and every waiter to receive the same cached parse-error instance, with no partial header published.
 - Verify the builder notification, header-budget reservation, and waiter queue are all cleared after the failure is broadcast.
 - Status: regression committed; focused and Race validation pending.
+
+### 805. Evict cached object-stream header failures with the final decoded lease
+
+- Build a metadata-valid but malformed object-stream header and verify its permanent parse error is cached on the decoded-stream call.
+- Release the final decoded lease and require the cached header error, build notification, header index, and reservation state to be cleared.
+- Decode a corrected stream using the same object-stream key and require a fresh call to parse and publish a valid header.
+- Verify the header budget and waiter queue remain empty after the failed call is evicted.
+- Status: regression committed; focused and Race validation pending.
