@@ -358,7 +358,7 @@ func TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing(t *te
 		wantCalls int
 	}{
 		{name: "after path tracing", cancelAt: 6, wantCalls: 7},
-		{name: "after invocation tracing", cancelAt: 8, wantCalls: 9},
+		{name: "during invocation traversal", cancelAt: 8, wantCalls: 9},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
