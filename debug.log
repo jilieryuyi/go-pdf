@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e85861f8..026512e2  main       -> origin/main
-Updating e85861f8..026512e2
+   41d3ac85..0737bf14  main       -> origin/main
+Updating 41d3ac85..0737bf14
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         | 2 +-
- internal/syntax/resolver_test.go | 2 +-
- 2 files changed, 2 insertions(+), 2 deletions(-)
+ internal/syntax/resolver_test.go | 1 +
+ 2 files changed, 2 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -19,47 +19,28 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.502s
-ok  	github.com/jilieryuyi/go-pdf/display	0.076s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.046s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.075s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.048s
---- FAIL: TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease (0.00s)
-    resolver_test.go:11723: acquire object-stream header: object stream must have /Type /ObjStm
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.544s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.625s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.445s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStream|TestObjectStreamHeader)' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.008s
+
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.444s
-ok  	github.com/jilieryuyi/go-pdf/display	0.104s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.044s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.056s
+ok  	github.com/jilieryuyi/go-pdf	6.926s
+ok  	github.com/jilieryuyi/go-pdf/display	0.069s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.062s
 ok  	github.com/jilieryuyi/go-pdf/internal/font	0.089s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.047s
---- FAIL: TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease (0.00s)
-    resolver_test.go:11723: acquire object-stream header: object stream must have /Type /ObjStm
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	10.223s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowPanicReleasesAllReservations$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.055s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowPanicReleasesAllReservations$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.470s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverReadAtWindow|TestObjectResolverReadReservation)' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.492s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.052s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.402s
 
 ===== exit 0 =====
