@@ -13032,7 +13032,8 @@ func TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement(
 	allowCallbackPanic := make(chan struct{})
 	firstReleaseDone := make(chan any, 1)
 	var callbackMu sync.Mutex
-	releaseCalls := 0
+	reservationCalls := 0
+	externalReleaseCalls := 0
 	key := Reference{ObjectNumber: 46}
 	stream := Stream{Data: []byte("replacement payload")}
 	var resolver *ObjectResolver
@@ -13041,10 +13042,13 @@ func TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement(
 		MaxConcurrentDecodedObjectStreamBytes: 64,
 		ReserveDecodedBytes: func(int64) (func(), error) {
 			callbackMu.Lock()
-			releaseCalls++
-			call := releaseCalls
+			reservationCalls++
+			call := reservationCalls
 			callbackMu.Unlock()
 			return func() {
+				callbackMu.Lock()
+				externalReleaseCalls++
+				callbackMu.Unlock()
 				if call != 1 {
 					return
 				}
@@ -13100,11 +13104,24 @@ func TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement(
 		t.Fatal("old final release did not finish after callback panic")
 	}
 
+	select {
+	case <-firstCall.released:
+	default:
+		releaseSecond()
+		t.Fatal("old final release did not signal completion after callback panic")
+	}
+
 	resolver.mu.Lock()
+	oldRefs := firstCall.refs
+	oldPayload := firstCall.data
 	retainedCall := resolver.decodedObjectStreams[key]
 	refs := secondCall.refs
 	retainedPayload := secondCall.data
 	resolver.mu.Unlock()
+	if oldRefs != 0 || oldPayload != nil {
+		releaseSecond()
+		t.Fatalf("old call after callback panic = (%d refs, payload %v), want fully released", oldRefs, oldPayload)
+	}
 	if retainedCall != secondCall || refs != 1 || string(retainedPayload) != string(secondData) {
 		releaseSecond()
 		t.Fatalf("replacement after old callback panic = (map %p, refs %d, payload %q), want intact replacement", retainedCall, refs, retainedPayload)
@@ -13126,9 +13143,10 @@ func TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement(
 	used = resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	callbackMu.Lock()
-	gotReleaseCalls := releaseCalls
+	gotReservationCalls := reservationCalls
+	gotExternalReleaseCalls := externalReleaseCalls
 	callbackMu.Unlock()
-	if remainingCalls != 0 || used != 0 || gotReleaseCalls != 2 {
-		t.Fatalf("final state = (%d calls, %d budget bytes, %d release callbacks), want (0, 0, 2)", remainingCalls, used, gotReleaseCalls)
+	if remainingCalls != 0 || used != 0 || gotReservationCalls != 2 || gotExternalReleaseCalls != 2 {
+		t.Fatalf("final state = (%d calls, %d budget bytes, %d reservations, %d external releases), want (0, 0, 2, 2)", remainingCalls, used, gotReservationCalls, gotExternalReleaseCalls)
 	}
 }
