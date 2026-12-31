@@ -46871,3 +46871,11 @@ the cancellation is returned and the document task count is restored.
 - Pass the caller context into `tracePathsWithInitialClipsAndLedgerContext` and the bounded `traceInvocationsWithinBudgetContext` helper. Keep the existing 65,536 invocation-record ceiling and shared geometry/dash ledger ownership unchanged; cancellation returns no completed DisplayList.
 - The context-aware path interpreter and invocation tracer already check cancellation during their bounded inner loops. This change closes the missing propagation at the recursive Form path builder call sites.
 - Validation: the supplied root `debug.log` contains passing `go vet ./...`, `go test ./... -count=1 -timeout=300s`, and focused page-clip cancellation tests for commit `1a58fd3a`; it predates this fix. Run `go test . -run 'Test(BuildPageFormPathDisplayList|TracePathOperationsWithStateAndLedgerContext|FormXObjectTraceInvocations)' -count=1`, then `go test ./... -count=1 -timeout=300s` and `go vet ./...` against the new commit.
+
+
+### 974. Make recursive Form path-event merging cancellation-aware
+
+- Recursive Form path display construction combined already operation-ordered path commands and `Do` invocation records, then used `sort.SliceStable` over the complete event slice. The sort had no cancellation checkpoints, so a large Form could continue an O(n log n) merge after its caller canceled.
+- Replace the combined stable sort with a linear two-way merge of the two source-ordered streams. Check the caller context on every emitted event and before returning; preserve the previous stable tie rule that path commands at the same byte offset precede `Do` invocations.
+- Add regressions for stable ordering, equal-offset behavior, and deterministic cancellation during a large merge. A canceled merge returns no partial event slice.
+- Validation: the supplied root `debug.log` validates commit `e05f4c29` only (focused Form/path cancellation tests, all seven Go packages, and `go vet ./...`). The current HEAD `ab26f7d5` adds only that log. Run the new merge tests and recursive Form path tests, then the full suite and vet against this change.

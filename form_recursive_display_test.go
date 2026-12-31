@@ -1761,6 +1761,68 @@ func (c *cancelAtFormPathErrContext) Err() error {
 	return nil
 }
 
+func TestMergeFormPathDisplayEventsContextPreservesStableOperationOrder(t *testing.T) {
+	commands := []display.Command{
+		{ContentOffset: 1},
+		{ContentOffset: 3},
+		{ContentOffset: 3},
+		{ContentOffset: 8},
+	}
+	invocations := []FormXObjectInvocation{
+		{Offset: 2},
+		{Offset: 3},
+		{Offset: 7},
+	}
+	events, err := mergeFormPathDisplayEventsContext(context.Background(), commands, invocations)
+	if err != nil {
+		t.Fatalf("merge events: %v", err)
+	}
+	if len(events) != 7 {
+		t.Fatalf("merged event count = %d, want 7", len(events))
+	}
+	want := []struct {
+		offset int
+		kind   string
+	}{
+		{1, "command"},
+		{2, "invocation"},
+		{3, "command"},
+		{3, "command"},
+		{3, "invocation"},
+		{7, "invocation"},
+		{8, "command"},
+	}
+	for i, event := range events {
+		kind := "invocation"
+		if event.command != nil {
+			kind = "command"
+		}
+		if event.offset != want[i].offset || kind != want[i].kind {
+			t.Fatalf("event %d = (%d, %s), want (%d, %s)", i, event.offset, kind, want[i].offset, want[i].kind)
+		}
+	}
+}
+
+func TestMergeFormPathDisplayEventsContextCancelsDuringMerge(t *testing.T) {
+	commands := make([]display.Command, 512)
+	invocations := make([]FormXObjectInvocation, 512)
+	for i := range commands {
+		commands[i].ContentOffset = i * 2
+		invocations[i].Offset = i*2 + 1
+	}
+	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 300}
+	events, err := mergeFormPathDisplayEventsContext(ctx, commands, invocations)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("merge error = %v, want context.Canceled", err)
+	}
+	if events != nil {
+		t.Fatalf("canceled merge returned %d partial events", len(events))
+	}
+	if ctx.calls != 300 {
+		t.Fatalf("context Err calls = %d, want 300", ctx.calls)
+	}
+}
+
 func TestBuildPageFormPathDisplayListRechecksCancellationDuringPageClipPreparation(t *testing.T) {
 	for _, cancelAt := range []int{3, 4} {
 		t.Run(fmt.Sprintf("Err call %d", cancelAt), func(t *testing.T) {

@@ -3,12 +3,48 @@ package pdf
 import (
 	"context"
 	"fmt"
-	"sort"
 
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/geometry"
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
+
+type formPathDisplayEvent struct {
+	offset     int
+	command    *display.Command
+	invocation *FormXObjectInvocation
+}
+
+// mergeFormPathDisplayEventsContext merges the two operation-ordered streams
+// without an uninterruptible O(n log n) sort. Equal offsets retain the prior
+// stable-sort order: path commands precede Do invocations.
+func mergeFormPathDisplayEventsContext(ctx context.Context, commands []display.Command, invocations []FormXObjectInvocation) ([]formPathDisplayEvent, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "display", "mergeFormPathDisplayEvents", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	events := make([]formPathDisplayEvent, 0, len(commands)+len(invocations))
+	commandIndex, invocationIndex := 0, 0
+	for commandIndex < len(commands) || invocationIndex < len(invocations) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if invocationIndex >= len(invocations) ||
+			(commandIndex < len(commands) && commands[commandIndex].ContentOffset <= invocations[invocationIndex].Offset) {
+			events = append(events, formPathDisplayEvent{offset: commands[commandIndex].ContentOffset, command: &commands[commandIndex]})
+			commandIndex++
+			continue
+		}
+		events = append(events, formPathDisplayEvent{offset: invocations[invocationIndex].Offset, invocation: &invocations[invocationIndex]})
+		invocationIndex++
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return events, nil
+}
 
 func (f *FormXObject) tracePathsWithClips(callerCTM geometry.Matrix, inherited []PathClipRegion, maxGraphicsStateDepth int) ([]PathPaint, error) {
 	return f.tracePathsWithClipsAndLedger(callerCTM, inherited, maxGraphicsStateDepth, nil)
@@ -792,15 +828,13 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		invocations, err := form.traceInvocationsWithinBudgetContext(ctx, caller, opts.MaxGraphicsStateDepth, formInvocationRecordBudget)
 		if err != nil { return err }
 
-		type event struct { offset int; command *display.Command; invocation *FormXObjectInvocation }
-		// Both command and invocation events originate from distinct parsed
-		// operators. ParsePageContents enforces an absolute operation ceiling,
-		// so this merge cannot allocate an unbounded event slice even when a
-		// caller supplies a larger MaxOperations value.
-		events := make([]event, 0, local.Len()+len(invocations))
-		for i := range local.Commands { events = append(events, event{offset: local.Commands[i].ContentOffset, command: &local.Commands[i]}) }
-		for i := range invocations { events = append(events, event{offset: invocations[i].Offset, invocation: &invocations[i]}) }
-		sort.SliceStable(events, func(i,j int) bool { return events[i].offset < events[j].offset })
+		// Both streams preserve source-operation order. Merge them linearly
+		// with cancellation checks rather than sorting the combined attacker-
+		// controlled event count in one uninterruptible operation.
+		events, err := mergeFormPathDisplayEventsContext(ctx, local.Commands, invocations)
+		if err != nil {
+			return err
+		}
 		for _, item := range events {
 			if err := ctx.Err(); err != nil { return err }
 			if item.command != nil {
