@@ -290,7 +290,7 @@ func countFormXObjectContentObjects(operations []ContentOperation) (int, bool) {
 		return true
 	}
 	for _, operation := range operations {
-		for key, value := range operation.InlineImageDictionary {
+		for _, value := range operation.InlineImageDictionary {
 			if !add(1) { // Inline-image dictionary key.
 				return 0, false
 			}
@@ -298,7 +298,6 @@ func countFormXObjectContentObjects(operations []ContentOperation) (int, bool) {
 			if !ok || !add(valueCount) {
 				return 0, false
 			}
-			_ = key
 		}
 		for _, value := range operation.Operands {
 			valueCount, ok := countContentValueObjects(value)
