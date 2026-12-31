@@ -45628,3 +45628,11 @@ and accepted values on LZW streams.
 - The first test log after item 844 exposed a Go compile error in the comment retry fixture: the trailing bytes used a multi-character rune literal instead of two byte values.
 - Correct the fixture to append the two ASCII bytes separately; no production implementation change is needed for this compile failure.
 - Status: fixture correction committed in a6ff43da6ce92e0bc17223bd5a9e18b20f2933e9; the corrected fixture is included in the passing `go test ./...` recorded in root `debug.log` at `8db7acf124a7a7f4f06d4c135fa6453ba35d5390`; focused `-race` validation of the retry test remains pending.
+
+
+### 846. Verify canceled lexer scans can be retried across every scan category
+
+- Extend retry-after-cancellation coverage to long leading whitespace, generic tokens, and PDF names, in addition to comments, literal strings, and hexadecimal strings.
+- For each category, cancel deterministically during the scan, require the lexer offset to roll back to the start of the request, then retry with a background context and compare the complete original token.
+- This closes the coverage gap between the existing cancellation-polling matrix and the narrower retry matrix.
+- Status: regression tests committed in e0d8028fc323b5c74ceab433a2249f1afea909c2; ordinary and Race validation pending.
