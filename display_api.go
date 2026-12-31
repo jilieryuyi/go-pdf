@@ -226,6 +226,21 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 }
 
 
+// displayListDashEntryCount counts dash values retained by path commands.
+// Saturation keeps the result safe for resource-budget comparisons.
+func displayListDashEntryCount(list *display.List) int {
+	if list == nil {
+		return 0
+	}
+	total := 0
+	for i := range list.Commands {
+		if list.Commands[i].Path != nil {
+			total = saturatingSegmentCountAdd(total, len(list.Commands[i].Path.DashPattern))
+		}
+	}
+	return total
+}
+
 // BuildPageCombinedDisplayList combines page-level vector paths, Type 0 text,
 // Image XObjects, and recursively expanded Form paths and images. Form commands
 // retain hierarchical source-offset paint keys so parent and nested Form
@@ -240,14 +255,22 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
 	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
 	if err != nil { return nil, err }
-	paths, err := displayListFromPaths(pagePaths, tolerance, segmentBudget)
+	// The page PathPaint arrays remain live for clip-state replay while their
+	// DisplayList copies are retained. Reserve both generations before Forms
+	// are traversed so page and Form paths share one peak-live dash ceiling.
+	dashLedger := &pathClipGeometryLedger{}
+	pagePaintDashEntries := pathPaintDashEntryCount(pagePaths)
+	if !dashLedger.reserveDashEntries(pagePaintDashEntries) {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("page path dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
+	}
+	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransform(pagePaths, tolerance, segmentBudget, segmentBudget, geometry.Identity(), dashLedger)
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayList(pageIndex, opts, expansion, segmentBudget)
 	if err != nil { return nil, err }
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
-	forms, err := d.buildPageFormPathDisplayListContext(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false)
+	forms, err := d.buildPageFormPathDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false, dashLedger.usedDashEntries)
 	if err != nil { return nil, err }
 	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
 	if remainingImageBudget <= 0 {
@@ -280,19 +303,29 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	segmentBudget := effectiveCombinedDisplayListSegmentBudget(maxSegments)
 	pagePaths, err := d.TracePagePaths(pageIndex, opts.Content)
 	if err != nil { return nil, err }
+	// Keep the source PathPaint dash slices and transformed DisplayList copies
+	// in the same peak budget while recursively expanding Form paths.
+	dashLedger := &pathClipGeometryLedger{}
+	pagePaintDashEntries := pathPaintDashEntryCount(pagePaths)
+	if !dashLedger.reserveDashEntries(pagePaintDashEntries) {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", fmt.Errorf("page path dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
+	}
 	page, err := d.Page(pageIndex)
 	if err != nil { return nil, err }
 	pageTransformForPaths, err := page.UserToDisplayMatrixChecked()
 	if err != nil { return nil, wrapError(ErrMalformedPDF, "display", "BuildPageCombinedDisplayListForDisplay", err) }
-	paths, err := displayListFromPathsWithTransform(pagePaths, tolerance, segmentBudget, pageTransformForPaths)
+	paths, _, err := displayListFromPathsWithinGeometryBudgetWithTransform(pagePaths, tolerance, segmentBudget, segmentBudget, pageTransformForPaths, dashLedger)
 	if err != nil { return nil, err }
 	text, err := d.BuildPageTextDisplayListForDisplay(pageIndex, opts, expansion, segmentBudget)
 	if err != nil { return nil, err }
 	imageBudget := DefaultMaxTotalImagePixelBytes
 	images, err := d.BuildPageImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: imageBudget})
 	if err != nil { return nil, err }
-	forms, err := d.buildPageFormPathDisplayListForDisplayContext(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false)
+	forms, err := d.buildPageFormPathDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false, dashLedger.usedDashEntries)
 	if err != nil { return nil, err }
+	for i := range forms.Commands {
+		forms.Commands[i].Transform = pageTransformForPaths
+	}
 	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
 	if remainingImageBudget <= 0 {
 		remainingImageBudget = 1
