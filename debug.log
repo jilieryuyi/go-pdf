@@ -6,26 +6,24 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   2521e73a..34de4c5f  main       -> origin/main
-Updating 2521e73a..34de4c5f
+   f5f0b4eb..688b0d23  main       -> origin/main
+Updating f5f0b4eb..688b0d23
 Fast-forward
- display_api.go                 | 2 ++
- docs/DEVELOPMENT_PLAN.md       | 8 ++++++++
- form_recursive_display_test.go | 1 +
- path_flatten.go                | 6 +++++-
- path_flatten_test.go           | 2 ++
- 5 files changed, 18 insertions(+), 1 deletion(-)
+ display_api.go           | 24 +++++++++++++++++++++---
+ display_api_test.go      | 11 +++++++++++
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++++
+ 3 files changed, 40 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.839s
-ok  	github.com/jilieryuyi/go-pdf/display	0.085s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.237s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.170s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.159s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.610s
+ok  	github.com/jilieryuyi/go-pdf	10.715s
+ok  	github.com/jilieryuyi/go-pdf/display	0.088s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.049s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.240s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.078s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.056s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.675s
 
 ===== exit 0 =====
 
@@ -33,12 +31,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.610s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestPathPaintFlattenContextCancelsDuringSegmentTraversal|TestDisplayListFromPathsWithinGeometryBudgetContextCancelsDuringFlatten' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.083s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestCopyGeometryPointsContextCancelsWithoutReturningPartialCopy$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.061s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestBuildPageFormPathDisplayList|TestPathClipStateTracker|TestDisplayListFromPathsWithinGeometryBudgetContext' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.266s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestPathPaintFlattenContextCancelsDuringSegmentTraversal|TestDisplayListFromPathsWithinGeometryBudgetContextCancelsDuringFlatten|TestCopyGeometryPointsContextCancelsWithoutReturningPartialCopy' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.083s
 
 ===== exit 0 =====
