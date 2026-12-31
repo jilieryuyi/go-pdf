@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   130cddc4..7bc5e367  main       -> origin/main
-Updating 130cddc4..7bc5e367
+   2de38a0c..f6995385  main       -> origin/main
+Updating 2de38a0c..f6995385
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           | 10 ++-
- internal/syntax/source_read_budget_context_test.go | 76 ++++++++++++++++++++++
- 2 files changed, 85 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  12 ++++-
+ internal/syntax/resolver_test.go | 101 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 111 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -26,21 +26,122 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.241s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.280s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetDeadlineAfterGrantReleasesReservation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.704s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -173,7 +173,6 @@
+ 	return c.done
+ }
+ 
+-
+ type callbackReaderAt func([]byte, int64) (int, error)
+ 
+ func (r callbackReaderAt) ReadAt(p []byte, off int64) (int, error) {
+@@ -15970,7 +15969,6 @@
+ 	}
+ }
+ 
+-
+ // TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak verifies that
+ // a header builder blocked behind another decoded call's retained header
+ // reservation releases its queue entry when canceled and can retry after the
+@@ -16092,7 +16090,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectStreamHeaderBuilderCancellationAfterResolverCloseReleasesWaiter(t *testing.T) {
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+ 		MaxDecodedObjectStreamBytes:           64,
+@@ -16196,7 +16193,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation(t *testing.T) {
+ 	ctx := &cancelAfterErrContext{
+ 		Context:  context.Background(),
+@@ -16267,7 +16263,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation(t *testing.T) {
+ 	ctx := &cancelAfterErrContext{
+ 		Context:  context.Background(),
+@@ -16338,7 +16333,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation(t *testing.T) {
+ 	ctx := &cancelAfterErrContext{
+ 		Context:  context.Background(),
+@@ -16409,7 +16403,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant(t *testing.T) {
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+ 		MaxDecodedObjectStreamBytes:           64,
+@@ -16482,7 +16475,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose(t *testing.T) {
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+ 		MaxDecodedObjectStreamBytes:           64,
+@@ -16559,7 +16551,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+ 		MaxDecodedObjectStreamBytes:           64,
+@@ -16631,7 +16622,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery(t *testing.T) {
+ 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+ 		MaxDecodedObjectStreamBytes:           64,
+@@ -16655,8 +16645,8 @@
+ 		Context:  context.Background(),
+ 		resolver: resolver,
+ 		panicAt:  4,
+-		entered: make(chan struct{}),
+-		release: make(chan struct{}),
++		entered:  make(chan struct{}),
++		release:  make(chan struct{}),
+ 	}
+ 	var releaseBuilder sync.Once
+ 	unblockBuilder := func() { releaseBuilder.Do(func() { close(builderContext.release) }) }
+@@ -16999,7 +16989,6 @@
+ 	}
+ }
+ 
+-
+ // TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClose
+ // verifies that Close does not invalidate a header retained by active decoded
+ // stream leases, and that the final lease still owns its cleanup.
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamBudgetCancellationRacingWithGrantReleasesExactlyOnce$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.112s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.111s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.145s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestDecodedObjectStreamBudgetCancellationRacingWithGrantReleasesExactlyOnce$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.760s
 
 ===== exit 0 =====
