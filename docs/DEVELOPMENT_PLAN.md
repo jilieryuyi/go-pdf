@@ -46261,3 +46261,10 @@ and accepted values on LZW streams.
 - The scan is context-aware and can return `context.Canceled`; classify context cancellation before applying malformed-PDF wrapping, consistently with sample conversion and explicit/soft-mask paths.
 - Add a regression for cancellation precedence at the color-key-mask boundary.
 - Validation: implementation, regression, and documentation committed to `main`; focused tester validation pending.
+
+### 920. Preserve cancellation and resource limits during Indexed palette normalization
+
+- `normalizeIndexedLookupStream` already returns context cancellation and decoded-byte reservation failures distinctly, but its image-decoder call site wrapped every failure as `ErrMalformedPDF`.
+- Preserve context cancellation and `ErrResourceLimit`; continue classifying malformed Indexed palette data as `ErrMalformedPDF`.
+- Add regression coverage for all three classifications and document the decoder boundary.
+- Validation: implementation, regression, and documentation committed to `main`; focused tester validation pending.
