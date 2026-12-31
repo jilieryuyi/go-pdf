@@ -46520,3 +46520,10 @@ and accepted values on LZW streams.
 - In `TracePageXObjectTree`, pass the remaining aggregate allowance into each Form trace and account for the actual capacity of every active child slice. A recursive frame releases its capacity reservation on all return paths through deferred cleanup.
 - Add exact-limit, one-over, zero-limit, and invalid-limit regressions for the bounded tracing primitive.
 - Validation: implementation and focused unit regressions are committed to `main`; fresh focused and full test results are pending a new root `debug*.log`.
+
+### 941. Bound active Form operation-slice capacity during tree tracing
+
+- Recursive Form traversal retains each parsed Form's complete `Operations` slice while visiting its children. Per-stream parser limits and the cumulative decoded-byte budget do not directly cap the aggregate capacity of those simultaneously live operation slices.
+- Add subtraction-checked accounting against a 65,536-record ceiling, charging each Form's actual operation-slice capacity while its recursive frame is active and releasing it on every return path.
+- Add exact-limit, one-over, and invalid-accounting helper regressions.
+- Validation: implementation and focused helper regression are committed to `main`; fresh focused and full test results are pending a new root `debug*.log`. No local Go test execution is claimed.
