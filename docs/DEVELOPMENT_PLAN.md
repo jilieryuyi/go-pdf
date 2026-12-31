@@ -3,7 +3,7 @@
 - Acquire two independent leases for one shared decoded object stream and pause the header builder at parser entry after its header reservation has been granted.
 - Release the non-builder consumer while the builder's own lease remains active; assert the decoded payload, decoded budget, header reservation, and builder state remain intact.
 - Resume and verify header publication, then release the final consumer and require both budgets, the cached header, and waiter queues to return to zero.
-- Status: regression added; focused ordinary and Race validation pending in the next user-provided root `debug*.log`.
+- Status: the user-provided root `debug.log` at log commit `9209fbc3c14bfdf4c1687f302fcd9f88627aa638` pulled test code through `1f5c2f089de0eb7326cdc02ebf77a4689b668c54`. `go test ./... -timeout=300s` exited 0 and executed `internal/syntax` uncached (15.338s), so this regression received ordinary package-suite coverage; the other six packages were cached. `go vet ./...` and `gofmt -d internal/syntax/resolver_test.go` exited 0. No focused test invocation or Race run appears in the log; focused ordinary and Race validation remain pending.
 
 ### 873. Release every evicted cache lease when one callback panics
 
