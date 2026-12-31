@@ -2,6 +2,7 @@ package content
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
@@ -21,6 +22,8 @@ type Options struct {
 // Offset is the byte offset of the operator token in the supplied stream.
 // Inline-image fields are populated only for the BI operation.
 // Content parser limits have hard ceilings even when callers request larger values.
+var ErrOperationLimit = errors.New("content operation limit exceeded")
+
 const (
 	maxTokenBytesBudget       = 16 << 20
 	maxInlineImageBytesBudget = 64 << 20
@@ -107,7 +110,7 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
 				operands = append(operands, syntax.Null{})
 			case "BI":
-				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d", opts.MaxOperations) }
+				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d: %w", opts.MaxOperations, ErrOperationLimit) }
 				if len(operands) != 0 {
 					return nil, fmt.Errorf("inline image BI at byte %d has %d preceding operands", token.Offset, len(operands))
 				}
@@ -115,7 +118,7 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 				if err != nil { return nil, err }
 				operations = append(operations, Operation{Name: "BI", Offset: token.Offset, InlineImageDictionary: dictionary, InlineImageData: imageData})
 			default:
-				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d", opts.MaxOperations) }
+				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d: %w", opts.MaxOperations, ErrOperationLimit) }
 				// Transfer the operand slice to the completed operation. Reusing
 				// its backing array would mutate operands already stored above.
 				operations = append(operations, Operation{Name: word, Operands: operands, Offset: token.Offset})
