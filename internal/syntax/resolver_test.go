@@ -8907,8 +8907,8 @@ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T
 		ctx := &gatedErrContext{
 			Context: context.Background(),
 			blockAt: 2,
-			entered:  make(chan struct{}),
-			release:  make(chan struct{}),
+			entered: make(chan struct{}),
+			release: make(chan struct{}),
 		}
 		done := make(chan result, 1)
 		panicked := make(chan any, 1)
@@ -16645,8 +16645,8 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 		Context:  context.Background(),
 		resolver: resolver,
 		panicAt:  4,
-		entered: make(chan struct{}),
-		release: make(chan struct{}),
+		entered:  make(chan struct{}),
+		release:  make(chan struct{}),
 	}
 	var releaseBuilder sync.Once
 	unblockBuilder := func() { releaseBuilder.Do(func() { close(builderContext.release) }) }

@@ -45682,7 +45682,7 @@ and accepted values on LZW streams.
 - Hold the aggregate decoded-payload budget with one active stream, then queue a second producer using a context whose Done registration is gated.
 - Release the first lease to grant the queued reservation, make cancellation ready before the waiter select proceeds, and repeat the race across 32 deterministic iterations.
 - Require cancellation to win semantically regardless of which ready select branch is selected, with no published payload/call, no leaked local reservation, no retained waiter queue, and exactly one parent reservation release for the original lease.
-- Status: regression committed; focused ordinary and Race validation pending.
+- Status: verified by the root `debug.log` at log commit `484927fecdf92f906daf8081d8c9b87a523e5e6b`: focused ordinary and `-race` tests both passed.
 
 
 ### 852. Preserve admitted decoded leases when header grant, cancellation, and Close race
@@ -45691,4 +45691,4 @@ and accepted values on LZW streams.
 - Verify the canceled builder publishes neither a header nor a cached error, and returns its granted header reservation.
 - Confirm Close retains the independent decoded-stream lease still owned by another admitted consumer, then final lease release returns all decoded capacity.
 - Repeat the interleaving across 32 iterations.
-- Status: regression committed; focused ordinary and Race validation pending.
+- Status: verified by the root `debug.log` at log commit `484927fecdf92f906daf8081d8c9b87a523e5e6b`: focused ordinary and `-race` tests both passed.
