@@ -45299,3 +45299,11 @@ and accepted values on LZW streams.
 - Re-read the header through the remaining lease and require the exact same cached error without starting another build.
 - Release the final lease and verify the call is evicted, decoded data and header state are cleared, and both decoded/header budgets and waiter queues return to zero.
 - Status: regression committed; focused and Race validation pending.
+
+
+### 807. Make repeated release of a decoded object-stream lease harmless
+
+- Acquire two leases sharing one decoded object-stream call.
+- Invoke the first lease's release closure twice and verify the reference count decreases exactly once, the shared call and payload remain available to the second lease, and the decoded-byte reservation remains charged.
+- Release the second lease and verify the call is evicted and decoded budget accounting returns to zero.
+- Status: regression committed; focused and Race validation pending.
