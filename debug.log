@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   29d03d63..70b8777e  main       -> origin/main
-Updating 29d03d63..70b8777e
+   6456c8ff..fd060d8e  main       -> origin/main
+Updating 6456c8ff..fd060d8e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      |  8 ++++++++
- internal/syntax/lexer_test.go | 36 ++++++++++++++++++++++++++++++++++++
- 2 files changed, 44 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                           |  8 +++
+ internal/syntax/source_read_budget_context_test.go | 66 ++++++++++++++++++++++
+ 2 files changed, 74 insertions(+)
 
 ===== exit 0 =====
 
@@ -26,16 +26,16 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.863s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.774s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestLexerNextContext(DeadlineExceededCanBeRetried|CancelsDuringNameDecodingAndCanBeRetried)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.097s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.108s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestLexerNextContext(DeadlineExceededCanBeRetried|CancelsDuringNameDecodingAndCanBeRetried)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.174s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.070s
 
 ===== exit 0 =====
