@@ -45526,3 +45526,11 @@ and accepted values on LZW streams.
 - Require the completed-but-unpublished header and cancellation error to remain uncached, with the shared build notification cleared.
 - Verify the granted header reservation and waiter queue return to zero while the decoded lease remains live, then verify decoded budget cleanup after its final release.
 - Status: regression test committed in `f9f2a83122f6467f06e018ec31d32ace72d890ff`; focused ordinary and Race validation pending.
+
+
+### 834. Release a granted header reservation when cancellation interrupts header scanning
+
+- Use a two-member object-stream header and cancel deterministically after the first member pair has been scanned but before the second pair is read.
+- Require the partially built index to remain unpublished and uncached, with the builder notification and header reservation released.
+- Verify the decoded lease remains accounted for until its final release, after which decoded budget usage returns to zero.
+- Status: regression test committed in `d350139407766e4b0b620b573b1856fb82b6a2e9`; focused ordinary and Race validation pending.
