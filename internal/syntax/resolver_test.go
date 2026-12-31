@@ -13573,6 +13573,12 @@ func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.
 	if err != nil {
 		t.Fatalf("acquire capacity-filling decoded stream: %v", err)
 	}
+	firstReleased := false
+	t.Cleanup(func() {
+		if !firstReleased {
+			releaseFirst()
+		}
+	})
 
 	secondKey := Reference{ObjectNumber: 52}
 	secondStream := Stream{Data: []byte("retry payload")}
@@ -13666,6 +13672,7 @@ func TestDecodedObjectStreamCanceledQueuedProducerAllowsSameKeyRetry(t *testing.
 	waitForWaiters(1, "same-key retry queued")
 
 	releaseFirst()
+	firstReleased = true
 	var retried acquireResult
 	select {
 	case retried = <-followerDone:
