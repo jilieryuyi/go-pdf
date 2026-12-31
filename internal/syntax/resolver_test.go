@@ -14248,6 +14248,14 @@ func TestDecodedObjectStreamCanceledFollowerDoesNotAbortSuccessfulProducer(t *te
 		}
 		if producerRelease != nil {
 			producerRelease()
+			return
+		}
+		select {
+		case result := <-producerDone:
+			if result.release != nil {
+				result.release()
+			}
+		case <-time.After(time.Second):
 		}
 	})
 	select {
