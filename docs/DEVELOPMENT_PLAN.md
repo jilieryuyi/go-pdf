@@ -1,3 +1,13 @@
+### 993. Propagate cancellation through Form image clip flattening and snapshots
+
+- Audited the recursive Form image path after the path/Form path-tracing cancellation regressions passed.
+- Found that inherited Form path clips were flattened with the context-free `Flatten` wrapper and copied with a whole-slice append, so a large clip could continue geometry generation and point-buffer detachment after the caller canceled.
+- The resulting flattened clips were then deep-copied again into the image command with context-free clip/point copies, despite the surrounding command builder accepting a context.
+- Add context-aware clip flattening, bounded point-buffer copies, and context-aware command-owned clip and paint-order snapshots. Preserve the existing non-cancellable helper as a Background wrapper for internal compatibility.
+- Add deterministic regressions for cancellation during flattening, flattened-point detachment, and command-owned clip snapshot copying. Canceled helpers must return no partial clip slice.
+- Validation: source review and remote diff inspection only; Go runtime validation remains pending.
+- Status: implementation and focused regressions committed to `main`; runtime validation pending.
+
 ### 992. Correct the paint dash clone cancellation regression target
 
 - Audited the #991 integration regression against the actual Context.Err call sequence in the path interpreter.
