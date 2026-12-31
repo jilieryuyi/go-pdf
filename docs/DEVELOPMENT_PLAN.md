@@ -30,10 +30,19 @@
 
 ### 881. Audit PathPaint source and temporary clip geometry across recursive Forms
 
-- Trace allocations retained by tracePathOperationsWithState, especially PathPaint.Segments, PathPaint.ActiveClips snapshots, pending clip copies, and per-Form q/Q state.
-- Determine whether these source/temporary buffers coexist across recursive parent/child traversal and whether per-call 64K limits can multiply independently of the new tracker ledger and the final DisplayList output budget.
-- If a concrete traversal-wide accounting gap remains, integrate pre-allocation reservations or a bounded streaming strategy without charging immutable buffers twice.
-- Add nested exact-limit, one-over-limit, and cleanup regressions that exercise actual recursive Form traversal.
+- Found a concrete gap: each Form's path interpreter enforced its own 64K retained-geometry ceiling, while the recursive walk kept parent PathPaint records alive during child traversal. Parent and child PathPaint buffers could therefore multiply independently of the #880 tracker ledger and the final DisplayList output budget.
+- Added ledger-aware path tracing. The interpreter reserves in-progress path segments before append, returned PathPaint segment and ActiveClips copies before deep-copy allocation, and temporary baseline/active-clip copies. Failed traces roll back every reservation; successful traces leave only returned PathPaint geometry charged.
+- The recursive page/Form builder now uses the same ledger for page and Form PathPaint source geometry and releases each paint set only after its tracker and recursive descendants have finished. This keeps parent source geometry charged while child Forms are traced.
+- Added exact aggregate-limit and one-segment-over regressions for returned PathPaint geometry, including failure rollback and final release. The test models already-retained parent geometry in the shared ledger; an end-to-end PDF fixture exercising a large nested Form tree at this exact boundary remains a follow-up.
+- Validation: the user's current debug.log confirms the preceding #880 targeted tests, Vet, and initial gofmt command passed on the prior code version. Its later explicit gofmt diff command exits 1. It predates this #881 implementation and provides no validation for these changes; no test pass is claimed for #881.
+- Status: shared PathPaint source-geometry accounting and unit boundary regressions committed; end-to-end nested fixture and runtime validation pending.
+
+### 882. Add end-to-end nested Form source-geometry budget regressions
+
+- Build a real nested PDF fixture whose parent and child Form PathPaint buffers are individually within the local ceiling but collectively exercise the shared source-geometry boundary.
+- Verify exact-limit acceptance, one-segment-over rejection, and reservation cleanup when a child Form trace fails after the parent has retained its PathPaint output.
+- Confirm sibling Form traversal releases the previous sibling's PathPaint source geometry before tracing the next sibling, while parent geometry remains charged throughout nested traversal.
+- Run the focused path/Form regression set and formatting checks against the exact committed code; do not treat earlier debug.log results as validation of later changes.
 - Status: queued; implementation and validation pending.
 
 ### 877. Audit decoded object-stream lease lifecycle after same-key replacement races
