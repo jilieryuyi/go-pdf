@@ -76,6 +76,30 @@ func formBBoxPathClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion
 // operation and paint event is consumed at most once per Form.
 const pathClipTrackerGeometryBudget = 1 << 16
 
+// pathClipGeometryLedger applies one peak-live geometry ceiling across the
+// page tracker and every recursively nested Form tracker in a traversal.
+type pathClipGeometryLedger struct {
+	used int
+}
+
+func (ledger *pathClipGeometryLedger) reserve(segments int) bool {
+	if ledger == nil || segments < 0 || ledger.used < 0 || ledger.used > pathClipTrackerGeometryBudget {
+		return false
+	}
+	if segments > pathClipTrackerGeometryBudget-ledger.used {
+		return false
+	}
+	ledger.used += segments
+	return true
+}
+
+func (ledger *pathClipGeometryLedger) release(segments int) {
+	if ledger == nil || segments < 0 || segments > ledger.used {
+		return
+	}
+	ledger.used -= segments
+}
+
 type pathClipStateTracker struct {
 	operations []ContentOperation
 	paints []PathPaint
@@ -89,6 +113,8 @@ type pathClipStateTracker struct {
 	snapshotCharges map[*PathClipRegion]int
 	lastOffset int
 	hasOffset bool
+	ledger *pathClipGeometryLedger
+	closed bool
 }
 
 // pathClipRegionReferencesWith combines clip-region descriptors without
@@ -177,6 +203,10 @@ func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float
 }
 
 func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion) (*pathClipStateTracker, error) {
+	return newPathClipStateTrackerWithLedger(operations, paints, maxDepth, initial, nil)
+}
+
+func newPathClipStateTrackerWithLedger(operations []ContentOperation, paints []PathPaint, maxDepth int, initial []PathClipRegion, ledger *pathClipGeometryLedger) (*pathClipStateTracker, error) {
 	if maxDepth == 0 {
 		maxDepth = 256
 	}
@@ -187,13 +217,39 @@ func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, 
 	if !fits || initialSegments > pathClipTrackerGeometryBudget {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("initial clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget))
 	}
+	if ledger == nil {
+		ledger = &pathClipGeometryLedger{}
+	}
+	if !ledger.reserve(initialSegments) {
+		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive clipping geometry exceeds shared segment budget %d", pathClipTrackerGeometryBudget))
+	}
 	return &pathClipStateTracker{
 		operations: operations,
 		paints: paints,
 		maxDepth: maxDepth,
 		active: cloneClipRegions(initial),
 		stack: make([][]PathClipRegion, 0),
+		ledger: ledger,
 	}, nil
+}
+
+// Close releases this tracker's active and q/Q-saved geometry. Returned
+// snapshots remain charged until their owner calls ReleaseSnapshot.
+func (tracker *pathClipStateTracker) Close() {
+	if tracker == nil || tracker.closed {
+		return
+	}
+	activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
+	if !fits {
+		activeSegments = pathClipTrackerGeometryBudget
+	}
+	tracker.ledger.release(activeSegments + tracker.retainedSegments)
+	clear(tracker.active)
+	tracker.active = nil
+	clear(tracker.stack)
+	tracker.stack = nil
+	tracker.retainedSegments = 0
+	tracker.closed = true
 }
 
 // SnapshotAt returns the clipping state immediately before the operator at
@@ -201,6 +257,9 @@ func newPathClipStateTracker(operations []ContentOperation, paints []PathPaint, 
 func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, error) {
 	if tracker == nil {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil clipping-state tracker"))
+	}
+	if tracker.closed {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("clipping-state tracker is closed"))
 	}
 	if tracker.hasOffset && offset < tracker.lastOffset {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("clipping-state offsets must be nondecreasing"))
@@ -221,6 +280,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 				if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, len(paint.Segments)) {
 					return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, paint.Offset))
 				}
+				if !tracker.ledger.reserve(len(paint.Segments)) {
+					return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive active clipping geometry exceeds shared segment budget %d at byte %d", pathClipTrackerGeometryBudget, paint.Offset))
+				}
 				tracker.active = append(tracker.active, PathClipRegion{
 					Segments: append([]PathSegment(nil), paint.Segments...),
 					EvenOdd: paint.ClipEvenOdd,
@@ -236,6 +298,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 			activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
 			if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, activeSegments) {
 				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("saved clipping snapshots exceed segment budget %d at byte %d", pathClipTrackerGeometryBudget, operation.Offset))
+			}
+			if !tracker.ledger.reserve(activeSegments) {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive saved clipping snapshots exceed shared segment budget %d at byte %d", pathClipTrackerGeometryBudget, operation.Offset))
 			}
 			tracker.stack = append(tracker.stack, cloneClipRegions(tracker.active))
 			tracker.retainedSegments += activeSegments
@@ -253,10 +318,15 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 			if !fits || savedSegments > tracker.retainedSegments {
 				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("saved clipping geometry accounting is inconsistent at byte %d", operation.Offset))
 			}
+			currentSegments, currentFits := pathClipRegionSegmentCount(tracker.active)
+			if !currentFits {
+				return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry accounting is inconsistent at byte %d", operation.Offset))
+			}
 			tracker.retainedSegments -= savedSegments
 			tracker.stack[savedIndex] = nil
 			tracker.stack = tracker.stack[:savedIndex]
 			tracker.active = saved
+			tracker.ledger.release(currentSegments)
 		}
 		for tracker.paintIndex < len(tracker.paints) && tracker.paints[tracker.paintIndex].Offset <= operation.Offset {
 			paint := tracker.paints[tracker.paintIndex]
@@ -264,6 +334,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 				activeSegments, fits := pathClipRegionSegmentCount(tracker.active)
 				if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, len(paint.Segments)) {
 					return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("active clipping geometry exceeds segment budget %d at byte %d", pathClipTrackerGeometryBudget, operation.Offset))
+				}
+				if !tracker.ledger.reserve(len(paint.Segments)) {
+					return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive active clipping geometry exceeds shared segment budget %d at byte %d", pathClipTrackerGeometryBudget, paint.Offset))
 				}
 				tracker.active = append(tracker.active, PathClipRegion{
 					Segments: append([]PathSegment(nil), paint.Segments...),
@@ -295,6 +368,9 @@ func (tracker *pathClipStateTracker) SnapshotAt(offset int) ([]PathClipRegion, e
 	if !fits || !pathClipTrackerGeometryFits(activeSegments, tracker.retainedSegments, tracker.snapshotSegments, activeSegments) {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("outstanding clipping snapshots exceed segment budget %d at byte %d (active=%d retained=%d snapshots=%d)", pathClipTrackerGeometryBudget, offset, activeSegments, tracker.retainedSegments, tracker.snapshotSegments))
 	}
+	if !tracker.ledger.reserve(activeSegments) {
+		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("recursive outstanding clipping snapshots exceed shared segment budget %d at byte %d", pathClipTrackerGeometryBudget, offset))
+	}
 	snapshot := cloneClipRegions(tracker.active)
 	if activeSegments > 0 {
 		if tracker.snapshotCharges == nil {
@@ -322,6 +398,7 @@ func (tracker *pathClipStateTracker) ReleaseSnapshot(snapshot []PathClipRegion) 
 	}
 	delete(tracker.snapshotCharges, key)
 	tracker.snapshotSegments -= segments
+	tracker.ledger.release(segments)
 	if tracker.snapshotSegments < 0 {
 		tracker.snapshotSegments = 0
 	}
