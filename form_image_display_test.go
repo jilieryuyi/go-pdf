@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 
@@ -41,6 +42,17 @@ func TestFormImageDisplayCommandReleasesTransferredPixelsOnNonDrawableTransform(
 	}
 	if command.Image != nil {
 		t.Fatal("non-drawable command unexpectedly retained an image")
+	}
+}
+
+func TestFormImageDisplayCommandReleasesTransferredPixelsOnTransformError(t *testing.T) {
+	decoded := &DecodedImage{Width: 1, Height: 1, Pixels: []byte{1, 2, 3, 4}}
+	_, _, err := formImageDisplayCommand(decoded, geometry.Matrix{A: math.NaN(), D: 1}, nil, 0, nil)
+	if !IsCode(err, ErrMalformedPDF) {
+		t.Fatalf("non-finite image transform error = %v, want ErrMalformedPDF", err)
+	}
+	if decoded.Pixels != nil {
+		t.Fatalf("decoder retained %d transferred pixel bytes after transform error", len(decoded.Pixels))
 	}
 }
 
