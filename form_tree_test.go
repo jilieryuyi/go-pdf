@@ -206,6 +206,43 @@ func (ctx *cancelAfterErrContext) Err() error {
 	return nil
 }
 
+func TestTracePageImageXObjectInvocationsContextHonorsCancellationBetweenOperations(t *testing.T) {
+	operations := []ContentOperation{
+		{Name: "q"},
+		{Name: "Q"},
+	}
+	ctx := &cancelAfterErrContext{Context: context.Background(), remaining: 1}
+	if _, err := tracePageImageXObjectInvocationsContext(ctx, operations, ContentParseOptions{}); err != context.Canceled {
+		t.Fatalf("page invocation traversal error = %v, want context.Canceled between operations", err)
+	}
+}
+
+func TestParsePageContentsContextHonorsPreCanceledContext(t *testing.T) {
+	data := contentAPIPDFForTest([]byte("q Q"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := doc.ParsePageContentsContext(ctx, 0, ContentParseOptions{}); err != context.Canceled {
+		t.Fatalf("ParsePageContentsContext error = %v, want context.Canceled", err)
+	}
+}
+
+func TestTracePageImageXObjectInvocationsContextHonorsPreCanceledContext(t *testing.T) {
+	data := contentAPIPDFForTest([]byte("/Im1 Do"))
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil { t.Fatal(err) }
+	defer doc.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := doc.TracePageImageXObjectInvocationsContext(ctx, 0, ContentParseOptions{}); err != context.Canceled {
+		t.Fatalf("TracePageImageXObjectInvocationsContext error = %v, want context.Canceled", err)
+	}
+}
+
 func TestTraceFormInvocationsHonorsCancellationBetweenOperations(t *testing.T) {
 	form := &FormXObject{
 		BBox: geometry.Rect{Min: geometry.Point{}, Max: geometry.Point{X: 1, Y: 1}},
