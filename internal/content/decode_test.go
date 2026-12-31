@@ -2,6 +2,7 @@ package content
 
 import (
 	"bytes"
+	"context"
 	"compress/lzw"
 	"compress/zlib"
 	"encoding/ascii85"
@@ -13,6 +14,36 @@ import (
 	"testing"
 )
 
+
+type cancelAfterChecksContext struct {
+	context.Context
+	remaining int
+}
+
+func (ctx *cancelAfterChecksContext) Err() error {
+	if ctx.remaining <= 0 { return context.Canceled }
+	ctx.remaining--
+	return nil
+}
+
+func TestDecodeWithBudgetLeaseContextReleasesRunLengthBufferOnCancellation(t *testing.T) {
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 3}
+	used := int64(0)
+	reserve := func(size int64) (func(), error) {
+		used += size
+		return func() { used -= size }, nil
+	}
+	_, release, err := DecodeWithBudgetLeaseContext(ctx, []byte{254, 'A', 128}, []Filter{{Name: "RunLengthDecode"}}, 16, reserve)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("DecodeWithBudgetLeaseContext error = %v, want context.Canceled", err)
+	}
+	if release != nil {
+		t.Fatal("canceled decode returned a final-buffer lease")
+	}
+	if used != 0 {
+		t.Fatalf("decoded-byte lease leaked after cancellation: used=%d, want 0", used)
+	}
+}
 
 func TestDecodeWithBudgetLeaseCopiesUnfilteredInputWithExactCapacity(t *testing.T) {
 	input := []byte{10, 20, 30}
