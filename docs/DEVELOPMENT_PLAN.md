@@ -46818,3 +46818,11 @@ the cancellation is returned and the document task count is restored.
 - Invoke the existing bounded context-aware Form tracer with the caller context and the same 65,536-record ceiling used by the public Form tracing API. Preserve the existing post-trace check and record-budget semantics.
 - The existing integration regression that cancels during Form invocation tracing now exercises cancellation within the traversal instead of only at its completion boundary.
 - Validation: production change and integration coverage are committed to main; run the focused Form-image cancellation tests, Form-image test group, repository-wide tests, and vet. No post-change pass is claimed until the next supplied root debug*.log is checked.
+
+
+### 970. Propagate cancellation through recursive Form-image path tracing
+
+- The recursive Form-image builder passed its caller context to Form invocation tracing, but traced every Form's path operators through the context-free path interpreter. A large path-heavy Form could therefore continue geometry construction and clip/dash accounting after cancellation, delaying the image traversal's next cancellation check.
+- Add a context-aware path interpreter that checks cancellation before traversal, between operations, between operands, and before successful completion. Preserve the existing context-free interpreter as a background-context wrapper and retain the shared geometry-ledger rollback behavior on cancellation.
+- Thread the caller context through the prepared Form path-tracing helper used by recursive Form-image display construction. Add deterministic regressions for cancellation during operation traversal and pre-canceled path tracing; canceled traces must return no partial paints.
+- Validation: implementation and tests are committed to `main`; focused path-tracing and Form-image cancellation tests, then the repository-wide suite and vet, must run against the resulting head. The supplied `debug.log` predates this change and does not validate #970.
