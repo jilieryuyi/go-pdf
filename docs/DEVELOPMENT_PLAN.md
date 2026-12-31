@@ -45944,3 +45944,10 @@ and accepted values on LZW streams.
 - Make the release callback panic after the resolver publishes the successful parse result.
 - Verify both waiters receive the shared object, the producer observes the release panic, the returned lease is released exactly once, and cache/in-flight accounting is empty.
 - Status: verified by the user-provided root `debug.log` at log commit `08c424b401e5636375ed61fa15af1f341d41533c`: focused test passed (0.424s), its Race run passed (4.083s), `go test ./... -timeout=300s` passed all seven packages, `go vet ./...` exited 0, and the focused gofmt check exited 0.
+
+### 882. Verify nested Form peak geometry accounting and sibling source release
+
+- Exercise the recursive Form display-list builder with a parent path and a nested child path whose simultaneously retained source, clip, and flattened paint geometry reaches the shared 65,536-segment ceiling exactly.
+- Verify that increasing the parent path by one segment is rejected with `ErrResourceLimit`, and that temporary source geometry from one child Form is released before a later sibling is expanded.
+- Added `TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary` and `TestBuildPageFormPathDisplayListReleasesSiblingSourceGeometry`.
+- Status: the user-provided root `debug.log` at log commit `d982398cc80acf9a70c4b768b9032eecf0641ab5` records the exact targeted tests and the shared-ledger regression passing, including their `-race` run; `go test ./... -timeout=300s` and `go vet ./...` also exited 0 after pulling implementation commit `6429daa5`. The full-file `gofmt -d form_recursive_display_test.go` check exited 1 because the file still contains pre-existing formatting differences outside the new tests; formatting cleanup remains outstanding.
