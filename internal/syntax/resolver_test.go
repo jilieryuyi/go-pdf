@@ -13811,3 +13811,202 @@ func TestDecodedObjectStreamCanceledQueuedProducerSharesConcurrentSameKeyRetries
 		t.Fatalf("external reservations/releases = %d/%d, want 2/2 (canceled producer must not reserve externally)", gotReservations, gotReleases)
 	}
 }
+
+// TestDecodedObjectStreamCanceledProducerRetryChainKeepsSurvivingFollower
+// verifies that repeated cancellation of successive same-key retry producers
+// wakes the remaining follower each time and never strands the shared lease.
+func TestDecodedObjectStreamCanceledProducerRetryChainKeepsSurvivingFollower(t *testing.T) {
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	firstKey := Reference{ObjectNumber: 61}
+	_, _, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), firstKey, Stream{Data: bytes.Repeat([]byte("a"), 64)})
+	if err != nil {
+		t.Fatalf("acquire capacity-filling decoded stream: %v", err)
+	}
+	firstReleased := false
+	t.Cleanup(func() {
+		if !firstReleased {
+			releaseFirst()
+		}
+	})
+
+	key := Reference{ObjectNumber: 62}
+	stream := Stream{Data: []byte("retry chain payload")}
+	type acquireResult struct {
+		data    []byte
+		call    *decodedObjectStreamCall
+		release func()
+		err     error
+	}
+	startAcquire := func(ctx context.Context) <-chan acquireResult {
+		done := make(chan acquireResult, 1)
+		go func() {
+			data, call, release, acquireErr := resolver.acquireDecodedObjectStream(ctx, key, stream)
+			done <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+		}()
+		return done
+	}
+	waitForWaiters := func(want int, label string) {
+		t.Helper()
+		deadline := time.Now().Add(time.Second)
+		for {
+			resolver.decodedObjectStreamBudget.mu.Lock()
+			got := len(resolver.decodedObjectStreamBudget.waiters)
+			resolver.decodedObjectStreamBudget.mu.Unlock()
+			if got == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: decoded budget waiters = %d, want %d", label, got, want)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	waitForRefs := func(call *decodedObjectStreamCall, want int, label string) {
+		t.Helper()
+		deadline := time.Now().Add(time.Second)
+		for {
+			resolver.mu.Lock()
+			got := call.refs
+			resolver.mu.Unlock()
+			if got == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: call refs = %d, want %d", label, got, want)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	waitForReplacement := func(previous *decodedObjectStreamCall, label string) *decodedObjectStreamCall {
+		t.Helper()
+		deadline := time.Now().Add(time.Second)
+		for {
+			resolver.mu.Lock()
+			call := resolver.decodedObjectStreams[key]
+			resolver.mu.Unlock()
+			if call != nil && call != previous {
+				waitForWaiters(1, label+" queued")
+				waitForRefs(call, 1, label+" producer lease")
+				return call
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: replacement call was not published", label)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	expectCanceled := func(done <-chan acquireResult, label string) {
+		t.Helper()
+		select {
+		case result := <-done:
+			if !errors.Is(result.err, context.Canceled) {
+				t.Fatalf("%s error = %v, want context cancellation", label, result.err)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("%s did not return after cancellation", label)
+		}
+	}
+
+	ctxA, cancelA := context.WithCancel(context.Background())
+	ctxB, cancelB := context.WithCancel(context.Background())
+	ctxC, cancelC := context.WithCancel(context.Background())
+	ctxD, cancelD := context.WithCancel(context.Background())
+	defer cancelA()
+	defer cancelB()
+	defer cancelC()
+	defer cancelD()
+
+	// Attempt 1: A owns the queued producer call; B joins as its survivor.
+	doneA := startAcquire(ctxA)
+	waitForWaiters(1, "first producer")
+	resolver.mu.Lock()
+	call1 := resolver.decodedObjectStreams[key]
+	resolver.mu.Unlock()
+	if call1 == nil {
+		t.Fatal("first producer did not publish its call")
+	}
+	doneB := startAcquire(ctxB)
+	waitForRefs(call1, 2, "first producer and follower")
+	cancelA()
+	expectCanceled(doneA, "first producer")
+	call2 := waitForReplacement(call1, "second attempt")
+
+	// Attempt 2: B is now the producer; C joins before B is canceled.
+	doneC := startAcquire(ctxC)
+	waitForRefs(call2, 2, "second producer and follower")
+	cancelB()
+	expectCanceled(doneB, "second-attempt producer")
+	call3 := waitForReplacement(call2, "third attempt")
+
+	// Attempt 3: C becomes producer; D joins and survives its cancellation.
+	doneD := startAcquire(ctxD)
+	waitForRefs(call3, 2, "third producer and follower")
+	cancelC()
+	expectCanceled(doneC, "third-attempt producer")
+	call4 := waitForReplacement(call3, "fourth attempt")
+
+	releaseFirst()
+	firstReleased = true
+	var final acquireResult
+	select {
+	case final = <-doneD:
+	case <-time.After(time.Second):
+		t.Fatal("final surviving follower did not acquire after capacity was released")
+	}
+	if final.err != nil {
+		t.Fatalf("final retry acquire: %v", final.err)
+	}
+	if final.call != call4 || string(final.data) != string(stream.Data) {
+		final.release()
+		t.Fatalf("final retry = (%p, %q), want call %p and payload %q", final.call, final.data, call4, stream.Data)
+	}
+	final.release()
+
+	for i, call := range []*decodedObjectStreamCall{call1, call2, call3} {
+		resolver.mu.Lock()
+		refs := call.refs
+		data := call.data
+		resolver.mu.Unlock()
+		if refs != 0 || data != nil {
+			t.Fatalf("canceled attempt %d retained (refs %d, data %v), want (0, nil)", i+1, refs, data)
+		}
+	}
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	waiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	gotReservations := reservationCalls
+	gotReleases := releaseCalls
+	callbackMu.Unlock()
+	if remainingCalls != 0 || used != 0 || waiters != 0 {
+		t.Fatalf("final resolver state = (%d calls, %d budget bytes, %d waiters), want all zero", remainingCalls, used, waiters)
+	}
+	if gotReservations != 2 || gotReleases != 2 {
+		t.Fatalf("external reservations/releases = %d/%d, want 2/2", gotReservations, gotReleases)
+	}
+}
+
