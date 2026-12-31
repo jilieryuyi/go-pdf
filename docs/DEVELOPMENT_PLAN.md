@@ -45742,4 +45742,4 @@ and accepted values on LZW streams.
 - Cancel the builder after that check but before it acquires the mutex; require cancellation to win instead of publishing a cached header.
 - Verify the partial header and reservation are discarded, no cached error or waiter state remains, and a later live consumer can rebuild the header successfully.
 - Initial validation exposed a return-value defect: cancellation prevented cache publication but the builder still returned its locally parsed non-nil header alongside the cancellation error. The implementation now clears that local result whenever publication fails.
-- Status: correction committed; focused ordinary, Race, and full-suite validation pending.
+- Status: verified by the user's root `debug.log` (log blob `a80f0500aad58a0d5f292336036d6cd1ca139130`), which pulled `main` through `81a6bf76c9c2e219240b0444ad1c6644969d82d8`: `go test ./internal/syntax -count=1 -timeout=60s` and `go test ./... -timeout=300s` both passed, covering the cancellation/publication regression in ordinary mode; `go vet ./...` and formatting checks exited 0. The focused `-race` run for this exact regression remains pending.
