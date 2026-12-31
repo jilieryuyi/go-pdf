@@ -663,6 +663,33 @@ func TestLexerInlineImageTerminatorLeadingWhitespaceBoundaries(t *testing.T) {
 }
 
 
+func TestLexerReadInlineImageDataContextCancelsBeforePayloadAllocation(t *testing.T) {
+	input := []byte("\npayload EI")
+	lexer := NewLexer(input, LexerOptions{})
+
+	// The first Err call is the scanner entry check. With this short input,
+	// no periodic scan check runs; the second call is immediately before
+	// allocating the payload buffer.
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+	data, err := lexer.ReadInlineImageDataContext(ctx, len("payload"))
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ReadInlineImageDataContext() = (%q, %v), want context.Canceled", data, err)
+	}
+	if data != nil {
+		t.Fatalf("canceled read returned %d payload bytes", len(data))
+	}
+	if got := lexer.Offset(); got != 0 {
+		t.Fatalf("lexer offset after pre-allocation cancellation = %d, want 0", got)
+	}
+
+	data, err = lexer.ReadInlineImageData(len("payload"))
+	if err != nil {
+		t.Fatalf("retry ReadInlineImageData() failed: %v", err)
+	}
+	if !bytes.Equal(data, []byte("payload")) {
+		t.Fatalf("retry image data = %q, want payload", data)
+	}
+}
 func TestLexerReadInlineImageDataContextCancelsDuringCopyAndCanBeRetried(t *testing.T) {
 	payload := bytes.Repeat([]byte{'x'}, 64<<10)
 	input := append([]byte{'\n'}, payload...)
