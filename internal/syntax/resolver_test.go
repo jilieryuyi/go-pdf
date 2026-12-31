@@ -159,7 +159,7 @@ type headerGrantCancelRaceContext struct {
 
 func (c *headerGrantCancelRaceContext) Err() error {
 	c.errChecks++
-	if c.errChecks <= 3 {
+	if c.errChecks <= 2 {
 		return nil
 	}
 	return context.Canceled
