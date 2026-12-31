@@ -3,8 +3,8 @@ package pdf
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -691,6 +691,7 @@ func TestTracePageXObjectTreeCancellationWhileWaitingForRecursiveTask(t *testing
 		cancel()
 		t.Fatal("test did not acquire the recursive task gate after page-root tracing")
 	}
+	defer ctx.release()
 
 	deadline := time.Now().Add(5 * time.Second)
 	for {
@@ -728,7 +729,6 @@ func TestTracePageXObjectTreeCancellationWhileWaitingForRecursiveTask(t *testing
 	}
 
 	ctx.release()
-	ctx.release = nil
 	if active := doc.budget.ActiveTasks(); active != 0 {
 		t.Fatalf("active tasks after releasing test gate = %d, want 0", active)
 	}
