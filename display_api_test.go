@@ -251,7 +251,7 @@ func TestDisplayListPathDashCopyObservesCancellation(t *testing.T) {
 	}
 	dash := make([]float64, 1024)
 	for i := range dash { dash[i] = 1 }
-	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 19}
+	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 20}
 	list, err := displayListFromPathsWithTransformContext(ctx, []PathPaint{{
 		Segments: segments, Stroke: true, StrokeStyle: StrokeStyle{Width: 1, Dash: dash},
 	}}, 0.1, 32, geometry.Identity())
@@ -261,7 +261,7 @@ func TestDisplayListPathDashCopyObservesCancellation(t *testing.T) {
 	if list != nil {
 		t.Fatalf("canceled DisplayList conversion returned %d commands", len(list.Commands))
 	}
-	if ctx.calls != 19 {
-		t.Fatalf("context Err calls = %d, want cancellation during dash copy at 19", ctx.calls)
+	if ctx.calls != 20 {
+		t.Fatalf("context Err calls = %d, want cancellation during dash copy at 20", ctx.calls)
 	}
 }
