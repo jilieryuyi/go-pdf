@@ -6,25 +6,39 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ea423372..e3b03970  main       -> origin/main
-Updating ea423372..e3b03970
+   80b97efe..3dbdf1aa  main       -> origin/main
+Updating 80b97efe..3dbdf1aa
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   7 +++
- internal/syntax/resolver_test.go | 122 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 129 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.116s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.027s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak$' -race -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.112s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease$' -race -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.556s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	7.627s
+ok  	github.com/jilieryuyi/go-pdf/display	0.134s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.103s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.136s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.158s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.104s
+--- FAIL: TestDecodedObjectStreamFollowerCancellationRacingWithPublicationBalancesLeases (0.00s)
+    resolver_test.go:14664: canceled follower 0 unexpectedly returned a lease
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.646s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
