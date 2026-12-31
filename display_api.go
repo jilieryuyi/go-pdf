@@ -245,6 +245,18 @@ func reserveTextGlyphEventDashEntries(events []TextGlyphEvent, ledger *pathClipG
 	return entries, nil
 }
 
+// reserveTextGlyphDashEntries charges the independently owned transformed
+// DashPattern copy that will be retained by one emitted glyph command.
+func reserveTextGlyphDashEntries(ledger *pathClipGeometryLedger, entries int, operation string) error {
+	if entries < 0 {
+		return wrapError(ErrInvalidInput, "display", operation, fmt.Errorf("glyph dash entry count cannot be negative"))
+	}
+	if ledger != nil && !ledger.reserveDashEntries(entries) {
+		return wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("glyph dash patterns exceed shared entry budget %d", pathClipTrackerDashEntryBudget))
+	}
+	return nil
+}
+
 // displayListGlyphDashEntryCount counts dash values retained by emitted glyphs.
 func displayListGlyphDashEntryCount(list *display.List) int {
 	if list == nil {
@@ -912,8 +924,8 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
 		if !ok { bounds = font.TrueTypePathBounds{MinX:event.DeviceGlyphOrigin.X, MinY:event.DeviceGlyphOrigin.Y, MaxX:event.DeviceGlyphOrigin.X, MaxY:event.DeviceGlyphOrigin.Y} }
 		dashEntries := len(event.DashPattern)
-		if ledger != nil && !ledger.reserveDashEntries(dashEntries) {
-			return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("glyph dash patterns exceed shared entry budget %d", pathClipTrackerDashEntryBudget))
+		if err := reserveTextGlyphDashEntries(ledger, dashEntries, "BuildTextDisplayList"); err != nil {
+			return nil, err
 		}
 		if ledger != nil {
 			retainedDashEntries += dashEntries
