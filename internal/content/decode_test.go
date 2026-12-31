@@ -71,13 +71,14 @@ func TestFilterOutputReservationContextObservesCancellationBeforeReservation(t *
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 1}
-			reserved := false
 			_, err := filterOutputReservationContext(ctx, tt.filter, tt.input, 1<<20)
 			if !errors.Is(err, context.Canceled) {
 				t.Fatalf("filterOutputReservationContext error = %v, want context.Canceled", err)
 			}
+			decodeCtx := &cancelAfterChecksContext{Context: context.Background(), remaining: 1}
+			reserved := false
 			reserve := func(int64) (func(), error) { reserved = true; return func(){}, nil }
-			_, _, decodeErr := DecodeWithBudgetLeaseContext(ctx, tt.input, []Filter{tt.filter}, 1<<20, reserve)
+			_, _, decodeErr := DecodeWithBudgetLeaseContext(decodeCtx, tt.input, []Filter{tt.filter}, 1<<20, reserve)
 			if !errors.Is(decodeErr, context.Canceled) {
 				t.Fatalf("DecodeWithBudgetLeaseContext error = %v, want context.Canceled", decodeErr)
 			}
