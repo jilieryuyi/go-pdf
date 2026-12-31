@@ -202,3 +202,34 @@ func TestRemainingCombinedDisplayListSegmentBudget(t *testing.T) {
 		t.Fatalf("empty components at zero budget = (%d, %v), want (0, nil)", remaining, err)
 	}
 }
+
+ 
+func TestApplyCombinedClipStateSharesActiveAndSnapshotGeometryBudget(t *testing.T) {
+	pagePaths := []PathPaint{{
+		Offset: 1,
+		Clip:   true,
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 10}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 0, Y: 10}}},
+			{Kind: PathClose},
+		},
+	}}
+	newCommands := func() []display.Command {
+		return []display.Command{{Kind: display.KindImage, ContentOffset: 2}}
+	}
+
+	commands := newCommands()
+	if err := applyCombinedClipState(commands, nil, pagePaths, 0, 7); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-under active-plus-snapshot budget error = %v, want ErrResourceLimit", err)
+	}
+
+	commands = newCommands()
+	if err := applyCombinedClipState(commands, nil, pagePaths, 0, 8); err != nil {
+		t.Fatalf("exact active-plus-snapshot budget: %v", err)
+	}
+	if got := displayClipRegionsSegmentCount(commands[0].ActiveClips); got != 4 {
+		t.Fatalf("command clip segments = %d, want 4", got)
+	}
+}
