@@ -66,6 +66,7 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 	usedGlyphSegments := 0
 	usedClipSegments := 0
 	activeWorkingClipSegments := 0
+	clipLedger := &pathClipGeometryLedger{}
 	clipBudget := maxSegments
 	if clipBudget == 0 { clipBudget = 1 << 20 }
 	visited := make(map[syntax.Reference]bool)
@@ -96,6 +97,9 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
 		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
+		clipTracker, err := newPathClipStateTrackerWithLedgerContext(ctx, form.Operations, paths, opts.Content.MaxGraphicsStateDepth, formInitialClips, clipLedger)
+		if err != nil { return err }
+		defer clipTracker.Close()
 		// The flattened inherited clip list is a temporary working snapshot
 		// kept alive while this Form's commands and nested invocations are
 		// processed. Bound and charge it in addition to command-owned copies.
@@ -228,11 +232,11 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 			childOpts.MaxDecodedBytes = remaining
 			child, err := d.parseFormXObjectValue(ctx, indirect.Value, form.resources, item.invocation.ResourceName, childOpts, "BuildPageFormTextDisplayList")
 			if err != nil { return err }
-			childInherited, err := pathClipStateAtOffset(form.Operations, paths, item.invocation.Offset, opts.Content.MaxGraphicsStateDepth, formInitialClips)
+			childInherited, err := clipTracker.SnapshotAt(item.invocation.Offset)
 			if err != nil { return err }
-			if err := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset, appendPaintOrder(orderPrefix, item.invocation.Offset)); err != nil {
-				return err
-			}
+			childErr := walk(child, childRef, item.invocation.CTM, childInherited, depth+1, rootOffset, appendPaintOrder(orderPrefix, item.invocation.Offset))
+			clipTracker.ReleaseSnapshot(childInherited)
+			if childErr != nil { return childErr }
 		}
 		return nil
 	}
