@@ -12917,3 +12917,111 @@ func TestDecodedObjectStreamConcurrentLeaseReleasesAreSafe(t *testing.T) {
 		t.Fatal("final lease release did not signal completion")
 	}
 }
+
+
+func TestDecodedObjectStreamFinalReleaseAllowsSameKeyAcquireDuringExternalCallback(t *testing.T) {
+	callbackEntered := make(chan struct{})
+	allowCallbackReturn := make(chan struct{})
+	var callbackMu sync.Mutex
+	reservationCalls := 0
+	releaseCalls := 0
+	key := Reference{ObjectNumber: 45}
+	stream := Stream{Data: []byte("shared payload")}
+	var resolver *ObjectResolver
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		ReserveDecodedBytes: func(int64) (func(), error) {
+			callbackMu.Lock()
+			reservationCalls++
+			call := reservationCalls
+			callbackMu.Unlock()
+			return func() {
+				callbackMu.Lock()
+				releaseCalls++
+				callbackMu.Unlock()
+				if call == 1 {
+					close(callbackEntered)
+					<-allowCallbackReturn
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstReleaseDone := make(chan struct{})
+	go func() {
+		releaseFirst()
+		close(firstReleaseDone)
+	}()
+	select {
+	case <-callbackEntered:
+	case <-time.After(time.Second):
+		t.Fatal("final release did not enter the external reservation callback")
+	}
+
+	// The resolver-owned reservation and old map entry must already be
+	// released before the external callback returns. A same-key consumer can
+	// therefore publish a distinct call while that callback is still blocked.
+	secondData, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		close(allowCallbackReturn)
+		t.Fatalf("acquire same key while previous external release is blocked: %v", err)
+	}
+	if secondCall == firstCall {
+		close(allowCallbackReturn)
+		releaseSecond()
+		t.Fatal("same-key acquisition reused the call whose final lease was released")
+	}
+	if string(secondData) != string(stream.Data) {
+		close(allowCallbackReturn)
+		releaseSecond()
+		t.Fatalf("new decoded payload = %q, want %q", secondData, stream.Data)
+	}
+
+	close(allowCallbackReturn)
+	select {
+	case <-firstReleaseDone:
+	case <-time.After(time.Second):
+		releaseSecond()
+		t.Fatal("previous final release did not finish after its callback was unblocked")
+	}
+
+	resolver.mu.Lock()
+	retainedCall := resolver.decodedObjectStreams[key]
+	refs := secondCall.refs
+	retainedPayload := secondCall.data
+	resolver.mu.Unlock()
+	if retainedCall != secondCall || refs != 1 || string(retainedPayload) != string(secondData) {
+		releaseSecond()
+		t.Fatalf("new call after previous callback returned = (map %p, refs %d, payload %q), want retained second call with one lease", retainedCall, refs, retainedPayload)
+	}
+
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if used != 64 {
+		releaseSecond()
+		t.Fatalf("decoded budget while second lease is active = %d, want 64", used)
+	}
+
+	releaseSecond()
+	resolver.mu.Lock()
+	remainingCalls := len(resolver.decodedObjectStreams)
+	resolver.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	used = resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	callbackMu.Lock()
+	gotReleaseCalls := releaseCalls
+	callbackMu.Unlock()
+	if remainingCalls != 0 || used != 0 || gotReleaseCalls != 2 {
+		t.Fatalf("final state = (%d calls, %d budget bytes, %d external releases), want (0, 0, 2)", remainingCalls, used, gotReleaseCalls)
+	}
+}
