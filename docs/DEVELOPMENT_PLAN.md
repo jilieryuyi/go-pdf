@@ -45743,3 +45743,12 @@ and accepted values on LZW streams.
 - Verify the partial header and reservation are discarded, no cached error or waiter state remains, and a later live consumer can rebuild the header successfully.
 - Initial validation exposed a return-value defect: cancellation prevented cache publication but the builder still returned its locally parsed non-nil header alongside the cancellation error. The implementation now clears that local result whenever publication fails.
 - Status: verified by the root `debug.log` blob `0479cc3ad2f72c453368c4e2b6707ffd8d78c816`, which pulled `main` through `4e6532fee62d9b6621756a33a3e4e3b3a8e8c6b5`: the uncached syntax-package suite passed in 11.713s, and focused `TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock` Race validation passed in 1.090s. `go vet ./...` exited 0. The repository-wide `go test ./...` was cached.
+
+### 859. Recheck decoded object-stream cancellation under the publication lock
+
+- Close the cancellation race between the decoded-payload producer's final context check and publication under the resolver mutex.
+- Recheck the producer context while holding the publication mutex; a cancellation observed before the publication linearization point must prevent successful payload publication and preserve the canceled-producer retry semantics.
+- Add a deterministic regression that lets the pre-publication check return successfully, blocks the producer on the resolver mutex, cancels the context, and then releases the mutex.
+- Verify the canceled producer publishes neither decoded data nor a shared call, releases its aggregate decoded-byte reservation and waiter state, and allows a later live caller to decode successfully.
+- Status: implementation and regression test committed to `main`. Local targeted, Race, syntax-package, and vet validation remain pending; no passing result is claimed for this item.
+
