@@ -79,7 +79,7 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 	if err != nil {
 		return nil, err
 	}
-	list := &display.List{Commands: make([]display.Command, 0, len(invocations))}
+	list := &display.List{Commands: make([]display.Command, 0, initialDisplayCommandCapacity(len(invocations)))}
 	for _, invocation := range invocations {
 		if err := ctx.Err(); err != nil {
 			return nil, err
