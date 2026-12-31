@@ -46919,3 +46919,10 @@ the cancellation is returned and the document task count is restored.
 - Copy point slices one point at a time with context checks and return no destination on cancellation. Also check the context during visible-path bounds/control-point scans and active-clip validation so cancellation is observed throughout conversion, not only between contours.
 - Add a deterministic regression for cancellation during a large geometry copy and assert that no partial copied slice escapes.
 - Validation: run `go test . -run '^TestCopyGeometryPointsContextCancelsWithoutReturningPartialCopy$' -count=1`, followed by the focused path/Form cancellation tests. The current root debug.log validates `34de4c5` only and does not validate this change.
+
+### 981. Propagate cancellation through DisplayList stroke dash copies
+
+- Path DisplayList conversion detached StrokeStyle.Dash with one unchecked append after all geometry had been flattened and validated. Large synthetic or retained dash arrays could therefore delay cancellation at the final command-assembly step.
+- Reuse the existing chunked cloneFloat64Context helper for the owned DisplayList dash pattern. Propagate cancellation directly and keep the converter's all-or-nothing result behavior.
+- Add a deterministic conversion regression that cancels during the dash-copy chunks and asserts no partial DisplayList is returned.
+- Validation: run go test . -run '^TestDisplayListPathDashCopyObservesCancellation$' -count=1, then the focused path flatten and DisplayList geometry-copy cancellation tests. The supplied root debug.log validates 688b0d23 only and does not validate this change.

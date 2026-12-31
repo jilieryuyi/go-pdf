@@ -250,8 +250,11 @@ func displayListFromPathsWithTransformContext(ctx context.Context, paths []PathP
 				return nil, wrapError(ErrMalformedPDF, "display", "BuildPageDisplayList", fmt.Errorf("path %d stroke bounds overflow", i))
 			}
 		}
-		if err := ctx.Err(); err != nil { return nil, err }
-		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips,StrokeWidth:path.StrokeStyle.Width,LineCap:path.StrokeStyle.Cap,LineJoin:path.StrokeStyle.Join,MiterLimit:path.StrokeStyle.MiterLimit,DashPattern:append([]float64(nil),path.StrokeStyle.Dash...),DashPhase:path.StrokeStyle.DashPhase}
+		dashPattern, dashErr := cloneFloat64Context(ctx, path.StrokeStyle.Dash)
+		if dashErr != nil {
+			return nil, dashErr
+		}
+		pathCopy:=&display.Path{Contours:contours,Stroke:path.Stroke,Fill:path.Fill,EvenOdd:path.EvenOdd,Clip:path.Clip,ClipEvenOdd:path.ClipEvenOdd,ActiveClips:activeClips,StrokeWidth:path.StrokeStyle.Width,LineCap:path.StrokeStyle.Cap,LineJoin:path.StrokeStyle.Join,MiterLimit:path.StrokeStyle.MiterLimit,DashPattern:dashPattern,DashPhase:path.StrokeStyle.DashPhase}
 		list.Append(display.Command{Kind:display.KindPath,Bounds:bounds,Transform:transform,Path:pathCopy,ContentOffset:path.Offset})
 	}
 	return list,nil

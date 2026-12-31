@@ -244,3 +244,24 @@ func TestCopyGeometryPointsContextCancelsWithoutReturningPartialCopy(t *testing.
 	if copied != nil { t.Fatalf("canceled copy returned %d points; want nil", len(copied)) }
 	if ctx.calls != 12 { t.Fatalf("context Err calls = %d, want 12", ctx.calls) }
 }
+func TestDisplayListPathDashCopyObservesCancellation(t *testing.T) {
+	segments := []PathSegment{
+		{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+		{Kind: PathLine, Points: [3]geometry.Point{{X: 10, Y: 0}}},
+	}
+	dash := make([]float64, 1024)
+	for i := range dash { dash[i] = 1 }
+	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 19}
+	list, err := displayListFromPathsWithTransformContext(ctx, []PathPaint{{
+		Segments: segments, Stroke: true, StrokeStyle: StrokeStyle{Width: 1, Dash: dash},
+	}}, 0.1, 32, geometry.Identity())
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("DisplayList conversion error = %v, want context.Canceled", err)
+	}
+	if list != nil {
+		t.Fatalf("canceled DisplayList conversion returned %d commands", len(list.Commands))
+	}
+	if ctx.calls != 19 {
+		t.Fatalf("context Err calls = %d, want cancellation during dash copy at 19", ctx.calls)
+	}
+}
