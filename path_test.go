@@ -299,8 +299,6 @@ func TestTracePathOperationsScalesStrokeWidthByCTM(t *testing.T) {
 	if got[0].StrokeStyle.Width!=6{t.Fatalf("page-space line width=%g, want 6",got[0].StrokeStyle.Width)}
 }
 
-
-
 func TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ(t *testing.T) {
 	makeClipPath := func(segmentCount int) []ContentOperation {
 		operations := make([]ContentOperation, 0, segmentCount+2)
