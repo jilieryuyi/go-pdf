@@ -454,12 +454,13 @@ func (l *Lexer) readInlineImageDataContext(ctx context.Context, maxBytes int, al
 			}
 		}
 	} else if l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
+		// The required separator after ID has already been consumed before
+		// scanning the image payload. It is not part of the bounded search
+		// window for payload bytes and the EI marker.
 		if l.data[l.pos] == '\r' && l.pos+1 < len(l.data) && l.data[l.pos+1] == '\n' {
 			l.pos += 2
-			scanned = 2
 		} else {
 			l.pos++
-			scanned = 1
 		}
 	} else {
 		return nil, fmt.Errorf("inline image ID must be followed by a whitespace separator at byte %d", l.pos)
