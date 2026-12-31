@@ -654,6 +654,63 @@ func TestPathClipStateTrackerSnapshotBudgetFailureCanRetryAfterRelease(t *testin
 	}
 }
 
+func TestPathClipStateTrackersShareAggregateGeometryBudget(t *testing.T) {
+	newParent := func(t *testing.T) (*pathClipGeometryLedger, *pathClipStateTracker, []PathClipRegion) {
+		t.Helper()
+		ledger := &pathClipGeometryLedger{}
+		initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/2-1)}}
+		parent, err := newPathClipStateTrackerWithLedger(nil, nil, 8, initial, ledger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snapshot, err := parent.SnapshotAt(0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := pathClipTrackerGeometryBudget - 2; ledger.used != want {
+			t.Fatalf("parent active + outstanding snapshot charge = %d, want %d", ledger.used, want)
+		}
+		return ledger, parent, snapshot
+	}
+
+	t.Run("exact shared limit", func(t *testing.T) {
+		ledger, parent, snapshot := newParent(t)
+		childInitial := []PathClipRegion{{Segments: make([]PathSegment, 2)}}
+		child, err := newPathClipStateTrackerWithLedger(nil, nil, 8, childInitial, ledger)
+		if err != nil {
+			t.Fatalf("child at exact aggregate limit: %v", err)
+		}
+		if ledger.used != pathClipTrackerGeometryBudget {
+			t.Fatalf("aggregate charge = %d, want exact limit %d", ledger.used, pathClipTrackerGeometryBudget)
+		}
+		child.Close()
+		parent.Close()
+		if ledger.used != pathClipTrackerGeometryBudget/2-1 {
+			t.Fatalf("outstanding caller snapshot charge after tracker close = %d, want %d", ledger.used, pathClipTrackerGeometryBudget/2-1)
+		}
+		parent.ReleaseSnapshot(snapshot)
+		if ledger.used != 0 {
+			t.Fatalf("aggregate charge after final snapshot release = %d, want 0", ledger.used)
+		}
+	})
+
+	t.Run("one over shared limit", func(t *testing.T) {
+		ledger, parent, snapshot := newParent(t)
+		childInitial := []PathClipRegion{{Segments: make([]PathSegment, 3)}}
+		if _, err := newPathClipStateTrackerWithLedger(nil, nil, 8, childInitial, ledger); !IsCode(err, ErrResourceLimit) {
+			t.Fatalf("child one segment over aggregate limit error = %v, want ErrResourceLimit", err)
+		}
+		if ledger.used != pathClipTrackerGeometryBudget-2 {
+			t.Fatalf("rejected child changed aggregate charge to %d", ledger.used)
+		}
+		parent.Close()
+		parent.ReleaseSnapshot(snapshot)
+		if ledger.used != 0 {
+			t.Fatalf("aggregate charge after cleanup = %d, want 0", ledger.used)
+		}
+	})
+}
+
 func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 	initial := []PathClipRegion{{Segments: make([]PathSegment, pathClipTrackerGeometryBudget/4)}}
 	tracker, err := newPathClipStateTracker(nil, nil, 8, initial)
