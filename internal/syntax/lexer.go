@@ -260,7 +260,7 @@ func (l *Lexer) hexStringContext(ctx context.Context) ([]byte,error) {
 func decodeName(src []byte) ([]byte,error) { return decodeNameContext(context.Background(),src) }
 
 func decodeNameContext(ctx context.Context,src []byte) ([]byte,error) {
-	out:=make([]byte,0,len(src))
+	out:=make([]byte,0,32)
 	for i:=0;i<len(src);i++ {
 		if err:=checkLexerContext(ctx,i); err!=nil{return nil,err}
 		if src[i]!='#' { if err := appendLexerByteContext(ctx, &out, src[i]); err != nil { return nil, err }; continue }
