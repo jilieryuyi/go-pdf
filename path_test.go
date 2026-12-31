@@ -906,3 +906,40 @@ func TestTracePathOperationsContextCancelsDuringPaintSnapshotCloneReleasesLedger
 		t.Fatalf("context Err calls = %d, want cancellation during the second paint-path copy chunk at 920", ctx.calls)
 	}
 }
+
+
+func TestTracePathOperationsContextCancelsDuringPaintDashCloneReleasesLedger(t *testing.T) {
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 1048}
+	ledger := &pathClipGeometryLedger{}
+	initialClips := []PathClipRegion{{
+		Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}}},
+		EvenOdd:  true,
+	}}
+	dash := make([]ContentValue, 1024)
+	for i := range dash {
+		dash[i] = pathNum(1)
+	}
+	operations := []ContentOperation{
+		pathOp("d", ContentValue{Kind: ContentArray, Array: dash}, pathNum(0)),
+		pathOp("m", pathNum(0), pathNum(0)),
+		pathOp("l", pathNum(1), pathNum(0)),
+		pathOp("S"),
+	}
+
+	paints, err := tracePathOperationsWithStateAndLedgerContext(
+		ctx, operations, 8, geometry.Identity(), initialClips, ledger,
+	)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("trace error = %v, want context.Canceled", err)
+	}
+	if paints != nil {
+		t.Fatalf("canceled paint dash clone returned partial paints: %#v", paints)
+	}
+	if ledger.used != 0 || ledger.usedDescriptors != 0 || ledger.usedDashEntries != 0 {
+		t.Fatalf("canceled paint dash clone leaked ledger usage: geometry=%d descriptors=%d dash=%d",
+			ledger.used, ledger.usedDescriptors, ledger.usedDashEntries)
+	}
+	if ctx.calls != 1048 {
+		t.Fatalf("context Err calls = %d, want cancellation during the second paint-dash copy chunk at 1048", ctx.calls)
+	}
+}
