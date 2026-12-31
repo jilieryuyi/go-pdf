@@ -1,3 +1,9 @@
+### 1015. Fix inline-image ID cancellation regression test compilation
+
+- The supplied root `debug.log` shows that the #1014 test edit introduced a Go short-declaration error: the retry reused `token`, `ok`, and `err` already declared earlier in the same test scope.
+- Change the retry statement from `:=` to `=`. This preserves the intended assertions (cancellation returns no token, restores the offset, and permits a successful retry) while making the test compile.
+- Validation: the supplied log records the syntax tests, full suite, and `go vet ./...` failing to compile at the duplicate short declaration. The correction is committed to `main`; rerun the focused regression, syntax package tests, full suite, and vet after syncing. Runtime validation for the fix is pending.
+
 ### 1014. Assert canceled inline-image ID recognition publishes no token
 
 - The #1013 regression exercised cancellation at the final context check after recognizing `ID`, and verified offset rollback and successful retry. Its error assertion did not explicitly verify the other two return values.
