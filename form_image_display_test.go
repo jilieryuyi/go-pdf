@@ -557,3 +557,36 @@ func TestBuildPageFormImageDisplayListRestoresClipStateAfterQ(t *testing.T) {
 		t.Fatalf("image after Q clip count = %d, want only restored Form BBox", got)
 	}
 }
+
+
+// Nested Form image traversal must share the same retained path/clip geometry
+// ceiling across parent and child Forms, even though only the leaf emits an image.
+func TestBuildPageFormImageDisplayListSharesNestedPathGeometryLedger(t *testing.T) {
+	parentPayload := formBudgetPathPayload(35000, "/Inner Do")
+	childPayload := formBudgetPathPayload(35000, "/Leaf Do")
+	child := bytes.NewBuffer(nil)
+	fmt.Fprintf(child, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /XObject << /Leaf 7 0 R >> >> /Length %d >>\nstream\n", len(childPayload))
+	child.Write(childPayload)
+	child.WriteString("\nendstream\nendobj\n")
+	imageBytes := []byte{0x12, 0x80, 0xf0}
+	leaf := bytes.NewBuffer(nil)
+	fmt.Fprintf(leaf, "7 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length %d >>\nstream\n", len(imageBytes))
+	leaf.Write(imageBytes)
+	leaf.WriteString("\nendstream\nendobj\n")
+	data := formXObjectPDFForTestWithChildObjects(
+		"<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /XObject << /Inner 6 0 R >> >>",
+		parentPayload,
+		child.Bytes(),
+		leaf.Bytes(),
+	)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	_, err = doc.BuildPageFormImageDisplayList(0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("nested Form retained path geometry error = %v, want ErrResourceLimit", err)
+	}
+}

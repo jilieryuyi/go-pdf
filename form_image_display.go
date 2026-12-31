@@ -46,6 +46,9 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", err)
 	}
 	usedPixelBytes := int64(0)
+	// Parent and child Form path paints and clip trackers coexist during recursion.
+	// Share one peak-live ledger so independently valid per-Form traces cannot multiply.
+	clipLedger := &pathClipGeometryLedger{}
 	// Bound retained Form-image clip snapshots across the whole traversal. During
 	// command construction both the flattened working clips and the command's
 	// deep copy are live, so preflight two copies before allocating either.
@@ -109,22 +112,34 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 		if err != nil {
 			return err
 		}
-		formInitialClips, err := pathClipRegionReferencesWithLedger(inherited, formBBox, nil)
-		if err != nil { return err }
-		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, contentOpts.MaxGraphicsStateDepth, nil)
+		formInitialClips, err := pathClipRegionReferencesWithLedger(inherited, formBBox, clipLedger)
+		if err != nil {
+			return err
+		}
+		releaseInitialClips := func() {
+			clipLedger.releaseResources(len(formBBox.Segments), len(formInitialClips))
+		}
+		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, contentOpts.MaxGraphicsStateDepth, clipLedger)
 		if ctxErr := ctx.Err(); ctxErr != nil {
+			releaseInitialClips()
 			return ctxErr
 		}
 		if err != nil {
+			releaseInitialClips()
 			return err
 		}
+		defer func() {
+			clipLedger.releaseResources(pathPaintGeometrySegmentCount(paths), pathPaintGeometryDescriptorCount(paths))
+		}()
 		// Invocations are returned in content-stream order. Replay q/Q and
 		// completed W/W* paths once, rather than rescanning and cloning the
 		// entire Form clip history for every image or nested Form Do.
-		clipTracker, err := newPathClipStateTracker(form.Operations, paths, contentOpts.MaxGraphicsStateDepth, formInitialClips)
+		clipTracker, err := newPathClipStateTrackerWithLedger(form.Operations, paths, contentOpts.MaxGraphicsStateDepth, formInitialClips, clipLedger)
 		if err != nil {
+			releaseInitialClips()
 			return err
 		}
+		releaseInitialClips()
 		defer clipTracker.Close()
 		invocations, err := form.TraceInvocations(caller, contentOpts.MaxGraphicsStateDepth)
 		if ctxErr := ctx.Err(); ctxErr != nil {

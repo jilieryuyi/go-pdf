@@ -46059,3 +46059,12 @@ and accepted values on LZW streams.
 - Move the accepted parent fixture from 25,001 to 24,996 Segments and the one-over fixture from 25,002 to 24,997, preserving the child size and the rejection assertion.
 - Latest user-provided root `debug.log` records the old exact-limit test failing with `ErrResourceLimit`; this change corrects the test's accounting model, not the production budget or assertion.
 - Status: test and plan correction prepared from remote `main`; focused runtime, Race, gofmt, and full-suite validation remain pending a fresh local run.
+
+
+### 897. Share retained path geometry accounting in recursive Form image traversal
+
+- Use one traversal-wide `pathClipGeometryLedger` for the path interpreter and q/Q clip trackers created while recursively collecting Form images.
+- Reserve the invocation BBox source and combined clip descriptors before constructing the baseline clip set; release that temporary source only after both the path interpreter and clip tracker have made their owned copies.
+- Keep each Form's returned PathPaint geometry and descriptor charges alive until its nested image/Form traversal completes, then release them on every return path. This prevents individually valid parent and child path traces from multiplying retained memory beyond the shared 65,536-segment ceiling.
+- Add an end-to-end nested PDF regression with large parent and child path paints and a leaf image; the traversal must reject their aggregate retained geometry with `ErrResourceLimit`.
+- Status: implementation and regression committed; focused ordinary/Race, gofmt, and full-suite validation pending the next user-provided root `debug*.log`.
