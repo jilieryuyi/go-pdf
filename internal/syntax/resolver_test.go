@@ -17667,7 +17667,7 @@ func TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationL
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	gate := &headerPublicationGateContext{
-		Context: ctx, gateAt: 3,
+		Context: ctx, gateAt: 5,
 		observed: make(chan struct{}), allow: make(chan struct{}), returned: make(chan struct{}),
 	}
 	type result struct {
