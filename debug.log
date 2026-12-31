@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9e3fccb1..6c7260f7  main       -> origin/main
-Updating 9e3fccb1..6c7260f7
+   99ae3acc..a7733983  main       -> origin/main
+Updating 99ae3acc..a7733983
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   9 ++-
- internal/syntax/resolver_test.go | 136 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 144 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  2 +-
+ internal/syntax/resolver_test.go | 39 +++++++++++++++++++++++++++++++--------
+ 2 files changed, 32 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,19 +20,15 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO$' -count=1 -timeout=120s =====
---- FAIL: TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO (2.57s)
-    resolver_test.go:11156: waiter 1 did not return after cancellation
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	5.879s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	4.962s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO$' -race -count=1 -timeout=120s =====
---- FAIL: TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO (2.54s)
-    resolver_test.go:11156: waiter 1 did not return after cancellation
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	8.880s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.100s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
