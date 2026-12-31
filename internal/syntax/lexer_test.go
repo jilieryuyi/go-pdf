@@ -639,8 +639,12 @@ func TestLexerReadInlineImageDataContextCancelsDuringCopyAndCanBeRetried(t *test
 	// Cancel at the second 32 KiB copy-chunk check to exercise partial-copy
 	// cancellation without allowing the lexer offset to advance.
 	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 67}
-	if data, err := lexer.ReadInlineImageDataContext(ctx, len(payload)); !errors.Is(err, context.Canceled) {
+	data, err := lexer.ReadInlineImageDataContext(ctx, len(payload))
+	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("ReadInlineImageDataContext() = (%d bytes, %v), want context.Canceled", len(data), err)
+	}
+	if data != nil {
+		t.Fatalf("canceled ReadInlineImageDataContext() returned %d partial bytes", len(data))
 	}
 	if got := lexer.Offset(); got != 0 {
 		t.Fatalf("lexer offset after canceled inline-image copy = %d, want 0", got)
