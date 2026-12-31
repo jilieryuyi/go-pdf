@@ -3215,3 +3215,15 @@ holds a lease. The final distinct lease release evicts the shared call, clears
 its retained payload and header-index state, and returns the corresponding
 resolver-owned budgets. Regressions cover duplicate release, multiple consumers,
 and final-lease cleanup.
+
+
+Closing an ObjectResolver prevents new resolver work but does not revoke leases
+already admitted on a shared decoded object-stream call. A same-key consumer
+that joined the in-flight call before closure retains its own reference until
+its acquisition completes or its context is canceled. Cancellation of one or
+more followers racing successful producer publication releases only those
+followers' references; it must not clear the producer's payload or return the
+shared decoded-byte reservation while the producer still owns a lease. The
+regressions combine resolver closure, concurrent follower cancellation, and
+publication, and verify that the final distinct lease performs exactly-once
+cleanup.
