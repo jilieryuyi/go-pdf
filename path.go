@@ -292,15 +292,15 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained path geometry exceeds budget %d", pathClipTrackerGeometryBudget))
 			}
 			retainedGeometrySegments += paintGeometry
-			if !reserve(clipSegments + len(segments)) {
-				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive retained paint geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
-			}
-			paintCharged += clipSegments + len(segments)
-			if pendingClip && !reserve(len(segments)) {
-				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive active clip geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
-			}
-			clipsForPaint = cloneClipRegions(clipsForPaint)
-			if len(segments)>0||pendingClip {
+			if len(segments) > 0 || pendingClip {
+				if !reserve(clipSegments + len(segments)) {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive retained paint geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
+				}
+				paintCharged += clipSegments + len(segments)
+				if pendingClip && !reserve(len(segments)) {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive active clip geometry exceeds shared budget %d at byte %d", pathClipTrackerGeometryBudget, op.Offset))
+				}
+				clipsForPaint = cloneClipRegions(clipsForPaint)
 				if len(strokeStyle.Dash) > pathClipTrackerGeometryBudget-retainedDashEntries {
 					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("retained paint dash state exceeds entry budget %d", pathClipTrackerGeometryBudget))
 				}
