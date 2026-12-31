@@ -426,6 +426,9 @@ func formImageDisplayCommandWithContext(ctx context.Context, decoded *DecodedIma
 	}
 	rgba, err := display.NewRGBAImageFromOwnedPixelsContext(ctx, decoded.Width, decoded.Height, decoded.Pixels, display.RGBAImageOptions{MaxBytes: display.DefaultMaxRGBAImageBytes})
 	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return display.Command{}, false, ctxErr
+		}
 		return display.Command{}, false, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", err)
 	}
 	decoded.Pixels = nil
