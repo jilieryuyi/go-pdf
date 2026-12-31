@@ -440,7 +440,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	merged := mergePageDisplayLists(paths, forms, text, images, formImages, formText)
 	remaining, err = remainingCombinedDisplayListSegmentBudget(segmentBudget, paths, text, images, forms, formImages, formText)
 	if err != nil {
-		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", err)
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", err)
 	}
 	if err := applyCombinedClipState(merged.Commands, operations, pagePaths, opts.Content.MaxGraphicsStateDepth, combinedDisplayListBudgetArgument(remaining)); err != nil { return nil, err }
 	if err := validateCombinedDisplayListSegmentBudget(merged, segmentBudget); err != nil { return nil, err }
