@@ -18,7 +18,7 @@
 - Hold the second object's source read while a waiter joins its in-flight resolution.
 - Publish the replacement cache entry, then block and panic the evicted entry's detached lease release callback.
 - Require the joined waiter to receive the resolved replacement before the producer's release callback is unblocked; verify the producer still observes the panic and Close releases the replacement lease exactly once.
-- Status: included in the full `go test ./... -timeout=300s` run in the latest user-provided root `debug.log` after pulling `fccc85dcacc672db3240c7ba0d56c84c579d11d9`; the `internal/syntax` package passed (14.605s). Focused ordinary and Race runs remain pending.
+- Status: focused ordinary test passed (2.234s) and focused Race test passed (1.119s) in the user-provided root `debug.log` at test commit `7d12647918261c532a02808794c82ed901506e0e`. The same log records the four focused object-stream header budget/cancellation/Close tests and their Race run passing (0.159s and 1.157s respectively). Full `go test ./... -timeout=300s` was successful but cached for all seven packages; `go vet ./...` and the focused gofmt check exited 0.
 
 ### 870. Preserve replacement cache publication when an evicted lease release panics
 
