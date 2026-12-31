@@ -932,15 +932,14 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		invocations, err := form.traceInvocationsWithinBudgetContext(ctx, caller, opts.MaxGraphicsStateDepth, formInvocationRecordBudget)
 		if err != nil { return err }
 
-		// Both streams preserve source-operation order. Merge them linearly
-		// with cancellation checks rather than sorting the combined attacker-
-		// controlled event count in one uninterruptible operation.
-		events, err := mergeFormPathDisplayEventsContext(ctx, local.Commands, invocations)
-		if err != nil {
-			return err
-		}
-		for _, item := range events {
+		// Both streams preserve source-operation order. Merge them lazily so
+		// recursive Forms do not allocate a second slice proportional to all
+		// local commands and XObject invocations.
+		commandIndex, invocationIndex := 0, 0
+		for commandIndex < len(local.Commands) || invocationIndex < len(invocations) {
 			if err := ctx.Err(); err != nil { return err }
+			item, nextCommandIndex, nextInvocationIndex := nextFormDisplayEvent(local.Commands, invocations, commandIndex, invocationIndex)
+			commandIndex, invocationIndex = nextCommandIndex, nextInvocationIndex
 			if item.command != nil {
 				// Keep the recursive emitter defensive: clipping-only paths
 				// establish state for later Do operators but are never paints.
