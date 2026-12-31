@@ -294,7 +294,7 @@ func TestDisplayListPathConversionChecksCancellationBeforeReturn(t *testing.T) {
 	}
 }
 
-func TestInitialDisplayCommandCapacity(t *testing.T) {
+func TestInitialDisplayStorageCapacity(t *testing.T) {
 	for _, tc := range []struct {
 		input int
 		want  int
@@ -306,8 +306,8 @@ func TestInitialDisplayCommandCapacity(t *testing.T) {
 		{input: 257, want: 256},
 		{input: 1 << 20, want: 256},
 	} {
-		if got := initialDisplayCommandCapacity(tc.input); got != tc.want {
-			t.Errorf("initialDisplayCommandCapacity(%d) = %d, want %d", tc.input, got, tc.want)
+		if got := initialDisplayStorageCapacity(tc.input); got != tc.want {
+			t.Errorf("initialDisplayStorageCapacity(%d) = %d, want %d", tc.input, got, tc.want)
 		}
 	}
 }
