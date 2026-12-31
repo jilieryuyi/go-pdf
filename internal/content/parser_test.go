@@ -277,7 +277,7 @@ func TestParseChecksNestedContainerLimitsBeforeChargingNextObject(t *testing.T) 
 	}{
 		{name: "array element", input: "[1 2] Tj", maxObjects: 2, wantError: "content array element limit"},
 		{name: "dictionary entry", input: "<< /A 1 /B 2 >> DP", maxObjects: 3, wantError: "content dictionary entry limit"},
-		{name: "inline image dictionary entry", input: "BI /W 1 /H 1 ID\\nEI", maxObjects: 3, wantError: "inline image dictionary entry limit"},
+		{name: "inline image dictionary entry", input: "BI /W 1 /H 1 ID\nEI", maxObjects: 3, wantError: "inline image dictionary entry limit"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := Parse([]byte(tc.input), Options{MaxOperands: 1, MaxObjects: tc.maxObjects})
@@ -372,8 +372,8 @@ func TestParseEnforcesExactContainerNestingDepth(t *testing.T) {
 		{name: "one array at exact depth", input: "[1] Tj", maxDepth: 1},
 		{name: "two arrays exceed depth", input: "[[1]] Tj", maxDepth: 1, wantErr: true},
 		{name: "dictionary nested array exceeds depth", input: "<< /A [1] >> DP", maxDepth: 1, wantErr: true},
-		{name: "inline image dictionary nested array exceeds depth", input: "BI /A [1] ID\\nEI", maxDepth: 1, wantErr: true},
-		{name: "inline image dictionary exact scalar depth", input: "BI /A 1 ID\\nEI", maxDepth: 1},
+		{name: "inline image dictionary nested array exceeds depth", input: "BI /A [1] ID\nEI", maxDepth: 1, wantErr: true},
+		{name: "inline image dictionary exact scalar depth", input: "BI /A 1 ID\nEI", maxDepth: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := Parse([]byte(tc.input), Options{MaxDepth: tc.maxDepth})
