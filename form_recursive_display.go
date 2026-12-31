@@ -249,6 +249,10 @@ func pathClipTrackerGeometryFits(active, retained, snapshots, additional int) bo
 // a Form with many individually-small paths cannot allocate an unbounded
 // temporary DisplayList before the recursive aggregate budget is checked.
 func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, ledger *pathClipGeometryLedger) (*display.List, int, error) {
+	return displayListFromPathsWithinGeometryBudgetWithTransform(paths, tolerance, maxSegmentsPerPath, aggregateLimit, geometry.Identity(), ledger)
+}
+
+func displayListFromPathsWithinGeometryBudgetWithTransform(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, transform geometry.Matrix, ledger *pathClipGeometryLedger) (*display.List, int, error) {
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageFormPathDisplayList"); err != nil {
 		return nil, 0, err
 	}
@@ -261,6 +265,13 @@ func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float
 	}
 	list := &display.List{}
 	used := 0
+	retainedDashEntries := 0
+	completed := false
+	defer func() {
+		if !completed && ledger != nil {
+			ledger.releaseDashEntries(retainedDashEntries)
+		}
+	}()
 	for index, path := range paths {
 		// This recursive emitter retains only painted commands. Clip-only
 		// paths remain in the tracker state, not in the DisplayList.
@@ -282,28 +293,25 @@ func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float
 		if ledger != nil && !ledger.reserveDashEntries(dashEntries) {
 			return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("recursive DisplayList dash patterns exceed entry budget %d", pathClipTrackerDashEntryBudget))
 		}
-		converted, err := displayListFromPaths([]PathPaint{path}, tolerance, limit)
+		converted, err := displayListFromPathsWithTransform([]PathPaint{path}, tolerance, limit, transform)
 		if err != nil {
-			if ledger != nil {
-				ledger.releaseDashEntries(dashEntries)
-			}
 			return nil, 0, err
 		}
 		if len(converted.Commands) == 0 && ledger != nil {
 			ledger.releaseDashEntries(dashEntries)
+		} else {
+			retainedDashEntries += dashEntries
 		}
 		for _, command := range converted.Commands {
 			segments := formDisplayCommandSegmentCount(&command)
 			if !formDisplayGeometryBudgetFits(used, segments, aggregateLimit) {
-				if ledger != nil {
-					ledger.releaseDashEntries(dashEntries)
-				}
 				return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
 			}
 			used += segments
 			list.Append(command)
 		}
 	}
+	completed = true
 	return list, used, nil
 }
 
