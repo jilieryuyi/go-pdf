@@ -309,7 +309,7 @@ func displayListFromPathsWithinGeometryBudgetWithTransformAndOperation(paths []P
 		for _, command := range converted.Commands {
 			segments := formDisplayCommandSegmentCount(&command)
 			if !formDisplayGeometryBudgetFits(used, segments, aggregateLimit) {
-				return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
+				return nil, 0, wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
 			}
 			used += segments
 			list.Append(command)
