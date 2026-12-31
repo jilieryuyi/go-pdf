@@ -2,7 +2,7 @@
 
 - Extend the exact inline-image payload-budget regression across all PDF end-of-line forms: LF, CR, and CRLF after the ID operator, and independently LF, CR, and CRLF before the EI terminator.
 - Exercise all nine combinations with a payload exactly at its configured byte limit. This protects the separator accounting and payload-trimming boundary from regressions involving standalone CR as well as CRLF.
-- Validation: regression committed to main; focused and package tests are pending fresh root debug-log evidence.
+- Validation: root `debug.log` pulled `dfccb424` and records exit 0 for `go test ./internal/syntax -count=1 -timeout=60s` (14.534s), `go test . -count=1 -timeout=60s` (7.760s), and `go test ./internal/syntax -race -count=1 -timeout=60s` (17.941s). The nine LF/CR/CRLF combinations are verified at `dfccb424`.
 
 ### 897. Correct inline-image scan budget accounting for CRLF ID separators
 
