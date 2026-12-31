@@ -318,21 +318,21 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 				}
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
 			}
-		} else if err := applyImageColorKeyMaskContext(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
-			return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
+		} else if err := applyImageColorKeyMaskForDecode(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
+			return nil, err
 		}
 	} else {
 		switch value := rawSoftMask.(type) {
 		case syntax.Null:
-			if err := applyImageColorKeyMaskContext(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
-				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
+			if err := applyImageColorKeyMaskForDecode(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
+				return nil, err
 			}
 		case syntax.Name:
 			if string(value) != "None" {
 				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", fmt.Errorf("/SMask name must be /None"))
 			}
-			if err := applyImageColorKeyMaskContext(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
-				return nil, wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
+			if err := applyImageColorKeyMaskForDecode(ctx, dictionary["Mask"], spec, samples, pixels); err != nil {
+				return nil, err
 			}
 		case syntax.Reference:
 			indirectMask, resolveErr := d.pdfState.objects.ResolveContext(ctx, value)
@@ -722,8 +722,15 @@ func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream
 
 // applyImageColorKeyMaskContext preserves cancellation from the row-wise
 // color-key scan instead of allowing the decoder to classify it as malformed PDF.
-func applyImageColorKeyMaskContext(ctx context.Context, raw syntax.Object, spec pdfimage.InlineSpec, samples, rgba []byte) error {
-	return imageDecodeContextError(ctx, applyImageColorKeyMask(ctx, raw, spec, samples, rgba))
+func applyImageColorKeyMaskForDecode(ctx context.Context, raw syntax.Object, spec pdfimage.InlineSpec, samples, rgba []byte) error {
+	err := applyImageColorKeyMask(ctx, raw, spec, samples, rgba)
+	if err == nil {
+		return nil
+	}
+	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
+		return ctxErr
+	}
+	return wrapError(ErrMalformedPDF, "image-mask", "DecodePageImageXObject", err)
 }
 
 // applyImageColorKeyMask applies a PDF image color-key mask in-place. The
