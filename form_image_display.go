@@ -161,7 +161,7 @@ func (d *Document) buildPageFormImageDisplayListContextWithBudgets(ctx context.C
 		}
 		releaseInitialClips()
 		defer clipTracker.Close()
-		invocations, err := form.TraceInvocations(caller, contentOpts.MaxGraphicsStateDepth)
+		invocations, err := form.traceInvocationsWithinBudgetContext(ctx, caller, contentOpts.MaxGraphicsStateDepth, formInvocationRecordBudget)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
