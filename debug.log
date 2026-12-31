@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   300d5b92..0e91cc7a  main       -> origin/main
-Updating 300d5b92..0e91cc7a
+   15426463..66594214  main       -> origin/main
+Updating 15426463..66594214
 Fast-forward
- docs/DEVELOPMENT_PLAN.md   | 8 ++++++++
- form_image_display_test.go | 9 ++++++---
- 2 files changed, 14 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md   |  8 ++++++++
+ form_image_display_test.go | 28 +++++++++++++++++++---------
+ 2 files changed, 27 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,30 +20,22 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning (0.00s)
-    form_image_display_test.go:831: request error = <nil>, want context.Canceled at final display-transform check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	9.935s
+ok  	github.com/jilieryuyi/go-pdf	10.483s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-FAIL
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning$' -count=1 -timeout=60s =====
---- FAIL: TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning (0.00s)
-    form_image_display_test.go:831: request error = <nil>, want context.Canceled at final display-transform check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	0.066s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	0.076s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageFormImageDisplayListForDisplayContextHonorsPreCanceledContextBeforePageLookup$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.064s
+ok  	github.com/jilieryuyi/go-pdf	0.085s
 
 ===== exit 0 =====
