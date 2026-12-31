@@ -9,36 +9,47 @@ import (
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
 
-type formPathDisplayEvent struct {
+type formDisplayEvent struct {
 	offset     int
 	command    *display.Command
 	invocation *FormXObjectInvocation
 }
 
+// nextFormDisplayEvent advances two content-ordered streams without allocating
+// a merged event slice. Commands win ties, matching stable-sort behavior.
+func nextFormDisplayEvent(commands []display.Command, invocations []FormXObjectInvocation, commandIndex, invocationIndex int) (formDisplayEvent, int, int) {
+	if invocationIndex >= len(invocations) ||
+		(commandIndex < len(commands) && commands[commandIndex].ContentOffset <= invocations[invocationIndex].Offset) {
+		return formDisplayEvent{
+			offset: commands[commandIndex].ContentOffset,
+			command: &commands[commandIndex],
+		}, commandIndex + 1, invocationIndex
+	}
+	return formDisplayEvent{
+		offset: invocations[invocationIndex].Offset,
+		invocation: &invocations[invocationIndex],
+	}, commandIndex, invocationIndex + 1
+}
+
 // mergeFormPathDisplayEventsContext merges the two operation-ordered streams
 // without an uninterruptible O(n log n) sort. Equal offsets retain the prior
 // stable-sort order: path commands precede Do invocations.
-func mergeFormPathDisplayEventsContext(ctx context.Context, commands []display.Command, invocations []FormXObjectInvocation) ([]formPathDisplayEvent, error) {
+func mergeFormPathDisplayEventsContext(ctx context.Context, commands []display.Command, invocations []FormXObjectInvocation) ([]formDisplayEvent, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "mergeFormPathDisplayEvents", fmt.Errorf("nil context"))
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	events := make([]formPathDisplayEvent, 0, len(commands)+len(invocations))
+	events := make([]formDisplayEvent, 0, len(commands)+len(invocations))
 	commandIndex, invocationIndex := 0, 0
 	for commandIndex < len(commands) || invocationIndex < len(invocations) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if invocationIndex >= len(invocations) ||
-			(commandIndex < len(commands) && commands[commandIndex].ContentOffset <= invocations[invocationIndex].Offset) {
-			events = append(events, formPathDisplayEvent{offset: commands[commandIndex].ContentOffset, command: &commands[commandIndex]})
-			commandIndex++
-			continue
-		}
-		events = append(events, formPathDisplayEvent{offset: invocations[invocationIndex].Offset, invocation: &invocations[invocationIndex]})
-		invocationIndex++
+		event, nextCommandIndex, nextInvocationIndex := nextFormDisplayEvent(commands, invocations, commandIndex, invocationIndex)
+		events = append(events, event)
+		commandIndex, invocationIndex = nextCommandIndex, nextInvocationIndex
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
