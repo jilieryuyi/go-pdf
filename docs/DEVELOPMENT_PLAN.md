@@ -12,7 +12,7 @@
 - Count skipped leading whitespace against the same bounded scan allowance used to locate the `EI` marker (configured image-byte budget plus two marker bytes), while continuing to enforce the retained image-data limit independently.
 - Add a regression proving a whitespace-only prefix cannot exceed that scan allowance.
 - Correct #891's regression fixture: `NextInlineImageID` is called after the parser has consumed `BI` and the dictionary, so the lexer must begin at `ID`, not at the beginning of the content stream.
-- Validation status: implementation and regression tests committed; await fresh root `debug*.log` results.
+- Validation: the root `debug.log` produced after pulling `5ea30861` records exit 0 for `go vet ./...`, `go test ./... -timeout=300s`, the leading-whitespace scan-budget regression, syntax/content package tests, and `go test -race ./internal/syntax`. These results validate #892 at `5ea30861`.
 
 ### 891. Enforce token-byte limits in the inline-image ID fast path
 
@@ -20,7 +20,7 @@
 - Found that `NextInlineImageID` recognized and returned the two-byte `ID` keyword directly, bypassing `MaxTokenBytes`; this left a path around the ordinary token and dictionary-delimiter checks.
 - Apply the shared token-length check before returning the fast-path token.
 - Add exact-boundary regression coverage: a one-byte ceiling rejects `ID`, while a two-byte ceiling accepts it.
-- Validation: implementation and tests committed from the remote source snapshot; runtime validation awaits fresh root `debug*.log` evidence for this commit.
+- Validation: the root `debug.log` produced after pulling `5ea30861` records exit 0 for `go vet ./...`, `go test ./... -timeout=300s`, both Inline Image focused regressions, syntax/content package tests, and `go test -race ./internal/syntax`. These results validate #891 at `5ea30861`.
 - Status: implementation and regression coverage committed; runtime validation pending.
 
 ### 890. Apply token-byte limits uniformly to PDF dictionary delimiters

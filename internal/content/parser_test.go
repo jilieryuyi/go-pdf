@@ -393,7 +393,7 @@ func TestParseEnforcesExactContainerNestingDepth(t *testing.T) {
 func TestParseContextCancelsDuringInlineImageDataAndCanBeRetried(t *testing.T) {
 	input := append([]byte("BI /F /AHx ID"), bytes.Repeat([]byte{'A'}, 1<<20)...)
 	input = append(input, ' ', 'E', 'I')
-	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 13}
 	if _, err := ParseContext(ctx, input, Options{}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("ParseContext() error = %v, want context.Canceled", err)
 	}
