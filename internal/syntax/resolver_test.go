@@ -11057,6 +11057,9 @@ func TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO
 	}
 	waiters := make([]queuedWaiter, waiterCount)
 	contexts := make([]context.Context, waiterCount)
+	firstAcquired := make(chan struct{})
+	firstRelease := make(chan struct{})
+	var releaseOnce sync.Once
 	for i := range waiters {
 		contexts[i], waiters[i].cancel = context.WithCancel(context.Background())
 		waiters[i].done = make(chan error, 1)
@@ -11065,15 +11068,28 @@ func TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO
 		for i := range waiters {
 			waiters[i].cancel()
 		}
+		releaseOnce.Do(func() { close(firstRelease) })
 	})
 	for i := range waiters {
 		size := int64(1)
 		if i == 0 {
 			size = 2
 		}
-		go func(done chan error, ctx context.Context, size int64) {
-			done <- budget.acquire(ctx, size)
-		}(waiters[i].done, contexts[i], size)
+		if i == 1 {
+			go func(done chan error, ctx context.Context) {
+				err := budget.acquire(ctx, 1)
+				if err == nil {
+					close(firstAcquired)
+					<-firstRelease
+					budget.release(1)
+				}
+				done <- err
+			}(waiters[i].done, contexts[i])
+		} else {
+			go func(done chan error, ctx context.Context, size int64) {
+				done <- budget.acquire(ctx, size)
+			}(waiters[i].done, contexts[i], size)
+		}
 		waitForSourceReadBudgetWaiters(t, budget, i+1)
 	}
 
@@ -11134,15 +11150,14 @@ func TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO
 		t.Fatal("head waiter did not return after cancellation")
 	}
 	select {
+	case <-firstAcquired:
 	case err := <-waiters[1].done:
-		if err != nil {
-			t.Fatalf("first follower acquisition error = %v, want nil", err)
-		}
+		t.Fatalf("first follower acquisition error = %v, want nil", err)
 	case <-time.After(time.Second):
 		t.Fatal("first follower was not granted after head cancellation")
 	}
 
-	for i := 1; i < waiterCount; i++ {
+	for i := 2; i < waiterCount; i++ {
 		if i == middle {
 			continue
 		}
@@ -11166,7 +11181,15 @@ func TestSourceReadBudgetFullQueueMiddleCancellationPreservesPartialCapacityFIFO
 		t.Fatalf("state after queue drain = (%d bytes, %d waiters, queue nil %t), want (%d, 0, true)", used, queued, queueNil, limit)
 	}
 
-	budget.release(1)
+	releaseOnce.Do(func() { close(firstRelease) })
+	select {
+	case err := <-waiters[1].done:
+		if err != nil {
+			t.Fatalf("first follower completion error = %v, want nil", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("first follower did not release its reservation")
+	}
 	budget.release(limit - 1)
 	budget.mu.Lock()
 	used = budget.used
