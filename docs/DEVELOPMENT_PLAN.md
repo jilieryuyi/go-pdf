@@ -1,11 +1,20 @@
+### 890. Apply token-byte limits uniformly to PDF dictionary delimiters
+
+- Audit the content Parser and syntax Lexer boundary between token scanning and decoded object construction.
+- Found that ordinary names, keywords, strings, and numbers enforce `MaxTokenBytes`, but the two-byte `<<` and `>>` dictionary delimiters returned directly without checking the same limit. A Lexer configured with a one-byte token ceiling therefore accepted two-byte tokens.
+- Apply the existing token-length check to both dictionary delimiters after scanning and before returning them.
+- Add regression coverage proving both delimiters reject a one-byte ceiling and accept the exact two-byte boundary.
+- Validation: implementation and tests committed from the remote source snapshot; runtime validation awaits fresh root `debug*.log` evidence for this commit.
+- Status: implementation and regression coverage committed; runtime validation pending.
+
 ### 889. Enforce exact content-container nesting depth across ordinary and inline-image dictionaries
 
 - Audit of the newly clamped parser limits found an off-by-one: the root container started at depth zero and the parser rejected only depth greater than MaxDepth, allowing one additional nested container at the configured and absolute ceiling.
 - Make the limit count actual container nesting: scalar children at the boundary remain valid, while an additional array or dictionary is rejected before descending.
 - Treat an inline-image dictionary as a root container and begin parsing its values at depth one, matching ordinary dictionaries.
 - Add exact-boundary tests for arrays, ordinary dictionaries, inline-image dictionaries, and scalar values.
-- Validation: source review identified the existing absolute-depth regression as inconsistent with the old comparison; this change is committed from the remote source snapshot. No local Bash/Go execution is available in this turn, so tests remain pending fresh root debug*.log evidence.
-- Status: implementation and regression tests committed; runtime validation pending.
+- Validation: the root `debug.log` was produced after pulling commit `f008a38a` and records exit 0 for `go vet ./...`, `go test ./... -timeout=300s`, the exact-depth/normalization/operation-budget focused tests, `go test ./internal/content -count=1 -timeout=120s`, and `go test -race ./internal/content -count=1 -timeout=180s`. These results validate this #889 implementation at `f008a38a`; they do not validate later commits.
+- Status: implementation, regression tests, and runtime validation confirmed by the supplied root log.
 
 ### 888. Preserve page-image aggregate pixel accounting after ownership transfer
 

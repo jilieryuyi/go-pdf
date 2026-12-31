@@ -1,3 +1,7 @@
+### Lexer token-byte budget
+
+Every lexical token, including the two-byte dictionary delimiters `<<` and `>>`, is checked against the configured `MaxTokenBytes` ceiling. Exact-boundary tokens are accepted; a token whose source representation exceeds the ceiling is rejected before it is returned to the parser.
+
 ### Nested image-mask decoded-buffer budget and cancellation leases
 
 Parent image samples remain leased while `/SMask` or explicit `/Mask` samples are decoded and composited. The mask sample reservation must fit in the remaining document-wide `decoded_bytes` budget; both leases are released on success, budget rejection, malformed metadata, and cancellation. A cancellation that races with successful mask decoding must release the newly acquired lease before returning.

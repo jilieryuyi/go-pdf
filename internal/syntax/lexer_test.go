@@ -308,3 +308,31 @@ func TestLexerNextContextCancellationCanBeRetried(t *testing.T) {
 		})
 	}
 }
+
+
+func TestLexerDictionaryDelimitersRespectTokenByteLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		wantKind TokenKind
+	}{
+		{name: "dictionary start", input: "<<", wantKind: TokenDictStart},
+		{name: "dictionary end", input: ">>", wantKind: TokenDictEnd},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tooSmall := NewLexer([]byte(tc.input), LexerOptions{MaxTokenBytes: 1})
+			if token, err := tooSmall.Next(); err == nil {
+				t.Fatalf("Next() accepted %q with MaxTokenBytes=1: %#v", tc.input, token)
+			}
+
+			exact := NewLexer([]byte(tc.input), LexerOptions{MaxTokenBytes: 2})
+			token, err := exact.Next()
+			if err != nil {
+				t.Fatalf("Next() rejected exact two-byte token %q: %v", tc.input, err)
+			}
+			if token.Kind != tc.wantKind || token.End-token.Offset != 2 {
+				t.Fatalf("token = %#v, want kind %v spanning two bytes", token, tc.wantKind)
+			}
+		})
+	}
+}

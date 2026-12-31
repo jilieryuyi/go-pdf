@@ -100,13 +100,21 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenName,start,decoded,0),nil
 	case '<':
-		if l.pos+1<len(l.data) && l.data[l.pos+1]=='<' { l.pos+=2; return l.token(TokenDictStart,start,nil,0),nil }
+		if l.pos+1<len(l.data) && l.data[l.pos+1]=='<' {
+			l.pos+=2
+			if err:=l.checkLength(start); err!=nil{return Token{},err}
+			return l.token(TokenDictStart,start,nil,0),nil
+		}
 		b,err:=l.hexStringContext(ctx)
 		if err!=nil{return Token{},err}
 		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenHexString,start,b,0),nil
 	case '>':
-		if l.pos+1<len(l.data) && l.data[l.pos+1]=='>' { l.pos+=2; return l.token(TokenDictEnd,start,nil,0),nil }
+		if l.pos+1<len(l.data) && l.data[l.pos+1]=='>' {
+			l.pos+=2
+			if err:=l.checkLength(start); err!=nil{return Token{},err}
+			return l.token(TokenDictEnd,start,nil,0),nil
+		}
 		return Token{},fmt.Errorf("unexpected '>' at byte %d",start)
 	case ')','{','}':
 		return Token{},fmt.Errorf("unexpected delimiter %q at byte %d",c,start)
