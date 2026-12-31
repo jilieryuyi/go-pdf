@@ -1,9 +1,16 @@
+### 871. Keep in-flight cache waiters independent of eviction lease release panics
+
+- Hold the second object's source read while a waiter joins its in-flight resolution.
+- Publish the replacement cache entry, then block and panic the evicted entry's detached lease release callback.
+- Require the joined waiter to receive the resolved replacement before the producer's release callback is unblocked; verify the producer still observes the panic and Close releases the replacement lease exactly once.
+- Status: regression added; focused ordinary and Race validation pending.
+
 ### 870. Preserve replacement cache publication when an evicted lease release panics
 
 - Fill a one-object cache, then resolve a second object so insertion evicts the first entry.
 - Make the evicted entry's external lease release callback panic after the replacement has been published.
 - Verify the producer observes the panic while the replacement remains cached and resolvable, the evicted lease is not released twice, and Close releases the replacement lease.
-- Status: regression added; focused ordinary and Race validation pending.
+- Status: repaired the malformed reservation-callback closure in the regression test; focused ordinary and Race validation pending.
 
 ### 869. Finish all cache lease releases when Close callbacks re-enter and panic
 
