@@ -60,7 +60,13 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 		release, err := reserveDecodedBuffer(reserve, int64(len(data)))
 		if err != nil { return nil, nil, err }
 		decoded := make([]byte, len(data))
-		copy(decoded, data)
+		for offset := 0; offset < len(data); {
+			if err := ctx.Err(); err != nil { if release != nil { release() }; return nil, nil, err }
+			end := offset + 32*1024
+			if end > len(data) { end = len(data) }
+			copy(decoded[offset:end], data[offset:end])
+			offset = end
+		}
 		return decoded, release, nil
 	}
 	current := data
@@ -95,7 +101,7 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 			if filter.EarlyChange != nil { earlyChange = *filter.EarlyChange }
 			var reader *lzwReader
 			reader, err = newLZWReader(current, earlyChange)
-			if err == nil { decoded, stageRelease, err = readBoundedWithBudget(reader, maxOutputBytes, reserve) }
+			if err == nil { decoded, stageRelease, err = readBoundedWithBudgetContext(ctx, reader, maxOutputBytes, reserve) }
 		default:
 			return nil, nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)
 		}
@@ -126,6 +132,7 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 		}
 	}
 	if int64(len(current)) > maxOutputBytes { return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", maxOutputBytes) }
+	if err := ctx.Err(); err != nil { if currentRelease != nil { currentRelease() }; return nil, nil, err }
 	result, release := current, currentRelease
 	currentRelease = nil
 	keepFinalLease = true
