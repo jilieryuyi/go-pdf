@@ -3470,3 +3470,12 @@ caller-selected limits, but clamps recursive depth to 256 and visited Form
 objects to 65,536. These independent ceilings prevent caller overrides from
 turning recursive expansion into unbounded call-stack depth or visited-reference
 tracking. Negative limits are rejected before page parsing or traversal begins.
+
+
+### Recursive Form XObject tree traversal ceilings
+
+The page XObject tree tracing API shares the same hard traversal limits as
+recursive Form path display construction: default depth 32 and 10,000 objects,
+with absolute ceilings of 256 nested levels and 65,536 visited XObject nodes.
+Caller-selected lower limits remain effective, and negative limits are rejected
+before page invocation tracing begins.

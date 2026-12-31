@@ -39,17 +39,12 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	if d == nil {
 		return nil, nilDocumentError("form", "TracePageXObjectTree")
 	}
-	if maxDepth < 0 || maxObjects < 0 {
-		return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("tree limits cannot be negative"))
+	maxDepth, maxObjects, err := normalizeFormTraversalLimits(maxDepth, maxObjects)
+	if err != nil {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", err)
 	}
 	if opts.MaxDecodedBytes < 0 {
 		return nil, wrapError(ErrInvalidInput, "form", "TracePageXObjectTree", fmt.Errorf("decoded-byte budget cannot be negative"))
-	}
-	if maxDepth == 0 {
-		maxDepth = 32
-	}
-	if maxObjects == 0 {
-		maxObjects = 10000
 	}
 	roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts)
 	if err != nil {

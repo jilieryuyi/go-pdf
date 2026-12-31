@@ -1885,8 +1885,8 @@ func TestNormalizeFormPathTraversalLimitsEnforcesHardCeilings(t *testing.T) {
 	}{
 		{
 			name:        "defaults",
-			wantDepth:   defaultFormPathTraversalDepth,
-			wantObjects: defaultFormPathTraversalObjects,
+			wantDepth:   defaultFormTraversalDepth,
+			wantObjects: defaultFormTraversalObjects,
 		},
 		{
 			name:        "caller limits below ceilings",
@@ -1897,10 +1897,10 @@ func TestNormalizeFormPathTraversalLimitsEnforcesHardCeilings(t *testing.T) {
 		},
 		{
 			name:        "oversized caller limits are clamped",
-			maxDepth:    maxFormPathTraversalDepth + 1,
-			maxObjects:  maxFormPathTraversalObjects + 1,
-			wantDepth:   maxFormPathTraversalDepth,
-			wantObjects: maxFormPathTraversalObjects,
+			maxDepth:    maxFormTraversalDepth + 1,
+			maxObjects:  maxFormTraversalObjects + 1,
+			wantDepth:   maxFormTraversalDepth,
+			wantObjects: maxFormTraversalObjects,
 		},
 		{
 			name:    "negative depth rejected",
@@ -1915,15 +1915,15 @@ func TestNormalizeFormPathTraversalLimitsEnforcesHardCeilings(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			depth, objects, err := normalizeFormPathTraversalLimits(test.maxDepth, test.maxObjects)
+			depth, objects, err := normalizeFormTraversalLimits(test.maxDepth, test.maxObjects)
 			if test.wantErr {
 				if err == nil {
-					t.Fatal("normalizeFormPathTraversalLimits() error = nil, want error")
+					t.Fatal("normalizeFormTraversalLimits() error = nil, want error")
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("normalizeFormPathTraversalLimits() error = %v", err)
+				t.Fatalf("normalizeFormTraversalLimits() error = %v", err)
 			}
 			if depth != test.wantDepth || objects != test.wantObjects {
 				t.Fatalf("normalized limits = (%d, %d), want (%d, %d)", depth, objects, test.wantDepth, test.wantObjects)

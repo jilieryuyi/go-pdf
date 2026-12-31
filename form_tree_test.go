@@ -194,3 +194,54 @@ func TestParsePageFormXObjectReleasesDecodedBufferLeaseAfterParsing(t *testing.T
 		t.Fatalf("decoded-byte budget after Form parsing = %d, want 0", got)
 	}
 }
+
+
+func TestTracePageXObjectTreeEnforcesHardDepthCeiling(t *testing.T) {
+	const formCount = maxFormTraversalDepth + 1
+	objects := make([][]byte, 0, formCount+4)
+	objects = append(objects,
+		[]byte("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+		[]byte("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 10 10] /Resources << /XObject << /Fm0 5 0 R >> >> >>\nendobj\n"),
+		[]byte("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n"),
+		[]byte("4 0 obj\n<< /Length 8 >>\nstream\n/Fm0 Do\nendstream\nendobj\n"),
+	)
+	for i := 0; i < formCount; i++ {
+		objectNumber := 5 + i
+		payload := []byte("")
+		resources := ""
+		if i+1 < formCount {
+			payload = []byte("/Next Do")
+			resources = fmt.Sprintf(" /Resources << /XObject << /Next %d 0 R >> >>", objectNumber+1)
+		}
+		var object bytes.Buffer
+		fmt.Fprintf(&object, "%d 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 1 1]%s /Length %d >>\nstream\n", objectNumber, resources, len(payload))
+		object.Write(payload)
+		object.WriteString("\nendstream\nendobj\n")
+		objects = append(objects, object.Bytes())
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.Write(object)
+	}
+	xrefOffset := data.Len()
+	fmt.Fprintf(&data, "xref\n0 %d\n", len(offsets))
+	data.WriteString("0000000000 65535 f \n")
+	for i := 1; i < len(offsets); i++ {
+		fmt.Fprintf(&data, "%010d 00000 n \n", offsets[i])
+	}
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), xrefOffset)
+
+	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	_, err = doc.TracePageXObjectTree(context.Background(), 0, ContentParseOptions{}, maxFormTraversalDepth+100, maxFormTraversalObjects+100)
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("oversized caller depth should be clamped to %d and reject the deeper tree; error = %v", maxFormTraversalDepth, err)
+	}
+}

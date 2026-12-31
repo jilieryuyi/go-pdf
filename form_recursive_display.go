@@ -122,27 +122,27 @@ const pathClipTrackerDescriptorBudget = 1 << 16
 const pathClipTrackerStateStackBudget = 1 << 16
 
 const (
-	defaultFormPathTraversalDepth = 32
-	defaultFormPathTraversalObjects = 10000
-	maxFormPathTraversalDepth = 256
-	maxFormPathTraversalObjects = 1 << 16
+	defaultFormTraversalDepth = 32
+	defaultFormTraversalObjects = 10000
+	maxFormTraversalDepth = 256
+	maxFormTraversalObjects = 1 << 16
 )
 
-// normalizeFormPathTraversalLimits keeps recursive Form expansion bounded even
+// normalizeFormTraversalLimits keeps recursive Form expansion bounded even
 // when callers request limits above the engine's absolute traversal ceilings.
-func normalizeFormPathTraversalLimits(maxDepth, maxObjects int) (int, int, error) {
+func normalizeFormTraversalLimits(maxDepth, maxObjects int) (int, int, error) {
 	if maxDepth < 0 || maxObjects < 0 {
 		return 0, 0, fmt.Errorf("Form tree limits cannot be negative")
 	}
 	if maxDepth == 0 {
-		maxDepth = defaultFormPathTraversalDepth
-	} else if maxDepth > maxFormPathTraversalDepth {
-		maxDepth = maxFormPathTraversalDepth
+		maxDepth = defaultFormTraversalDepth
+	} else if maxDepth > maxFormTraversalDepth {
+		maxDepth = maxFormTraversalDepth
 	}
 	if maxObjects == 0 {
-		maxObjects = defaultFormPathTraversalObjects
-	} else if maxObjects > maxFormPathTraversalObjects {
-		maxObjects = maxFormPathTraversalObjects
+		maxObjects = defaultFormTraversalObjects
+	} else if maxObjects > maxFormTraversalObjects {
+		maxObjects = maxFormTraversalObjects
 	}
 	return maxDepth, maxObjects, nil
 }
@@ -660,7 +660,7 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 	if d == nil {
 		return nil, nilDocumentError("display", "BuildPageFormPathDisplayList")
 	}
-	maxDepth, maxObjects, err := normalizeFormPathTraversalLimits(maxDepth, maxObjects)
+	maxDepth, maxObjects, err := normalizeFormTraversalLimits(maxDepth, maxObjects)
 	if err != nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormPathDisplayList", err) }
 	// Page invocation tracing is not context-aware. Reject pre-canceled
 	// requests before parsing and recheck immediately after the trace.

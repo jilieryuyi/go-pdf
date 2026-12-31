@@ -46486,4 +46486,12 @@ and accepted values on LZW streams.
 - Recursive Form path display construction accepted caller-supplied `maxDepth` and `maxObjects` values without an absolute ceiling. An oversized depth can drive deeply recursive Go calls, while an oversized object allowance can grow the visited-reference map and traversal work far beyond the documented defaults.
 - Preserve the existing defaults and smaller caller limits, but clamp depth to 256 and visited Form objects to 65,536. Reject negative values before page tracing or resource acquisition.
 - Add table-driven coverage for defaults, caller-selected lower limits, oversized-value clamping, and negative-value rejection.
+- Validation: root `debug.log` pulled `902f8cc3`; `go vet ./...`, `go test ./... -timeout=300s`, the focused hard-ceiling test, the Form path display-list tests, and `go test . -count=1 -timeout=180s` all passed.
+
+
+### 937. Apply hard ceilings to recursive Form XObject tree tracing
+
+- The separate `TracePageXObjectTree` API still accepted arbitrarily large caller-supplied depth and object limits. This left the recursive Form tree walker exposed to the same deep-call-stack and unbounded traversal risks addressed in the Form path DisplayList builder.
+- Share the Form traversal limit normalizer across both APIs. Preserve defaults (32 depth, 10,000 objects) and lower caller limits, while clamping depth to 256 and objects to 65,536; reject negative values before tracing.
+- Add a generated nested-Form PDF regression whose depth exceeds the hard ceiling even though the caller requests a much larger limit.
 - Validation: implementation and regression committed to `main`; focused and full test results are pending a fresh root `debug*.log`. No local Go test execution is claimed.
