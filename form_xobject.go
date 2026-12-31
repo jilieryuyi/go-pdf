@@ -225,7 +225,11 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 	}
 	for _, operation := range operations {
 		if err := ctx.Err(); err != nil { return nil, err }
-		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, InlineImageData: append([]byte(nil), operation.InlineImageData...)}
+		inlineImageData, err := copyInlineImageDataContext(ctx, operation.InlineImageData)
+		if err != nil {
+			return nil, err
+		}
+		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, InlineImageData: inlineImageData}
 		for key, item := range operation.InlineImageDictionary {
 			if err := ctx.Err(); err != nil { return nil, err }
 			value, err := publicContentValueContext(ctx, item)
@@ -263,6 +267,31 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 	return out, nil
 }
 
+
+const formInlineImageCopyChunkSize = 32 << 10
+
+// copyInlineImageDataContext detaches an inline-image payload from parser-owned
+// storage while keeping large copies responsive to cancellation.
+func copyInlineImageDataContext(ctx context.Context, data []byte) ([]byte, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "form-content", "copyInlineImageDataContext", fmt.Errorf("nil context"))
+	}
+	copied := make([]byte, 0)
+	for offset := 0; offset < len(data); offset += formInlineImageCopyChunkSize {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		end := offset + formInlineImageCopyChunkSize
+		if end > len(data) {
+			end = len(data)
+		}
+		copied = append(copied, data[offset:end]...)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return copied, nil
+}
 
 func countContentValueObjects(value ContentValue) (int, bool) {
 	count, ok, _ := countContentValueObjectsContext(context.Background(), value)

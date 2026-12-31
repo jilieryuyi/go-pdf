@@ -255,6 +255,34 @@ func TestTraceFormInvocationsHonorsCancellationBetweenOperations(t *testing.T) {
 	}
 }
 
+func TestCopyInlineImageDataContextHonorsCancellationDuringLargeCopy(t *testing.T) {
+	data := bytes.Repeat([]byte{0x5a}, 2*formInlineImageCopyChunkSize+1)
+	ctx := &cancelAfterErrContext{Context: context.Background(), remaining: 1}
+
+	copied, err := copyInlineImageDataContext(ctx, data)
+	if err != context.Canceled {
+		t.Fatalf("inline image copy error = %v, want context.Canceled during chunked copy", err)
+	}
+	if copied != nil {
+		t.Fatalf("canceled inline image copy returned %d bytes; want no partial result", len(copied))
+	}
+}
+
+func TestCopyInlineImageDataContextReturnsDetachedCopy(t *testing.T) {
+	data := []byte("inline image payload")
+	copied, err := copyInlineImageDataContext(context.Background(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(copied, data) {
+		t.Fatalf("copied inline image data = %q, want %q", copied, data)
+	}
+	copied[0] = 'X'
+	if data[0] != 'i' {
+		t.Fatal("copied inline image data aliases parser-owned storage")
+	}
+}
+
 func TestCountContentValueObjectsContextHonorsCancellationDuringNestedTraversal(t *testing.T) {
 	value := ContentValue{
 		Kind: ContentArray,

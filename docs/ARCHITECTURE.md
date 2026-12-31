@@ -3523,3 +3523,7 @@ unchanged.
 ### Context-free page content metadata
 
 `PageContentStreamInfo` is the context-free metadata accessor and resolves its selected stream through the context-free object resolver. Callers that need cancellation while resolving, decoding, or parsing page content use the corresponding explicitly context-aware APIs instead.
+
+### Context-aware Form inline-image payload copying
+
+Form parsing detaches inline-image payload bytes from parser-owned operation storage in bounded chunks. The copy checks the caller's context between chunks and before returning, and discards the partial destination on cancellation. A successful result remains an independent caller-owned byte slice.

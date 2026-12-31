@@ -46708,3 +46708,10 @@ and accepted values on LZW streams.
 - The root `debug.log` records that the #955 focused tests, root package tests, full `go test ./...`, and `go vet ./...` all fail to compile at `document_pdf.go:531:51` because `PageContentStreamInfo` refers to an undefined `ctx`. This method has no Context parameter and remains the context-free metadata API; only the explicitly context-aware parsing/decoding APIs should call `ResolveContext`.
 - Restore `ObjectResolver.Resolve` in `PageContentStreamInfo`. Its existing coverage in `TestOpenPDFBuildsCatalogAndInheritedPageGeometry` verifies stream length and filter metadata.
 - Validation: the user-provided root `debug.log` establishes the compile failure before this fix. Focused root tests, the full suite, and vet must be rerun after this commit; no post-fix pass is claimed here.
+
+### 957. Keep Form inline-image payload detachment cancellable
+
+- Form operation conversion detached each inline-image payload with a single append, so a large payload copy could run to completion without observing the caller's context.
+- Add a Context-aware chunked copy helper and use it when transferring inline-image bytes into the public Form operation snapshot. Cancellation is checked before each bounded chunk and before successful return; a canceled copy returns no partial slice. Preserve the existing detached-copy ownership contract.
+- Add deterministic cancellation coverage that stops after the first chunk, plus a regression confirming successful copies do not alias parser-owned storage.
+- Validation: source and tests are committed to main; focused Form copy tests, the Form test suite, and the full repository suite must be rerun. The latest supplied debug.log validates #956 and earlier changes, not this new #957 regression.
