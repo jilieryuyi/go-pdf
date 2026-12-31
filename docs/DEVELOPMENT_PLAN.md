@@ -46794,3 +46794,11 @@ the cancellation is returned and the document task count is restored.
 - Reuse the Form invocation detachment helper so the context is checked immediately before and after the contiguous copy. The runtime copy remains non-interruptible; cancellation during it is returned before any invocation slice is handed back.
 - Add deterministic post-copy cancellation coverage and verify the returned resource name does not alias the source operand bytes.
 - Validation: implementation and regressions are committed to `main`; run `go test . -run '^TestTracePageImageXObjectInvocations(ChecksCancellationAfterResourceNameCopy|DetachesResourceName)$' -count=1`, then the image invocation tests, repository-wide tests, and `go vet ./...`. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
+
+
+### 967. Bound retained page image invocation records
+
+- Page-root image tracing accepted up to the content parser's one-million-operation ceiling but accumulated every `Do` record in an unconstrained slice. A stream dominated by `Do` operators could therefore retain substantially more invocation records than the recursive Form tracer, which already applies a 65,536-record ceiling.
+- Apply a matching 65,536-record hard ceiling to page image invocation tracing. Grow the output slice geometrically but clamp every allocation to the remaining record ceiling; reject the first excess record with `ErrResourceLimit` and do not return partial results.
+- Add exact-limit and one-over-limit regressions, including an assertion that the successful result capacity never exceeds the budget.
+- Validation: production change and regression are committed to `main`; run the page image invocation tests, then repository-wide tests and vet. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
