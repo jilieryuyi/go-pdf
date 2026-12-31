@@ -360,6 +360,9 @@ func TestLexerNextInlineImageIDRespectsTokenByteLimit(t *testing.T) {
 				if ok {
 					t.Fatalf("NextInlineImageID() reported a token despite limit error: %#v", token)
 				}
+				if got := lexer.Offset(); got != 0 {
+					t.Fatalf("lexer offset after ID token budget error = %d, want original offset 0", got)
+				}
 				return
 			}
 			if err != nil || !ok {
