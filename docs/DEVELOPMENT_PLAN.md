@@ -46658,3 +46658,12 @@ and accepted values on LZW streams.
 - Check the context immediately after nil-context validation, while retaining the later check after root collection to catch cancellation during that work.
 - Add a regression with malformed page content and a pre-canceled context; the API must return `context.Canceled` without entering page-content parsing.
 - Validation: implementation and regression committed to `main`; targeted execution is pending the next root `debug*.log`. No local Go test execution is claimed.
+
+
+### 951. Propagate cancellation through Form content parsing and invocation traversal
+
+- The Form parser called `content.Parse`, which hard-wires `context.Background`, despite the public parser already providing `content.ParseContext`. Cancellation could therefore be ignored during content tokenization and inline-image scanning until parsing finished.
+- Switch Form parsing to `content.ParseContext(ctx, ...)`. Check cancellation during operation conversion, dictionary/operand conversion, and recursively while converting nested arrays and dictionaries, so large public operand graphs do not make cancellation unresponsive after parsing.
+- Add a context-aware Form invocation traversal; preserve the existing non-context API as a background-context wrapper, and check cancellation between operations. Route recursive Form-tree traversal through the context-aware path.
+- Add a deterministic regression that cancels between Form operations and requires `context.Canceled`.
+- Validation: implementation and regression committed to `main`; focused execution is pending the next root `debug*.log`. Form stream filter decoding still uses the existing non-context decoder and remains a separate cancellation follow-up; no claim is made that cancellation interrupts an in-progress filter decode.
