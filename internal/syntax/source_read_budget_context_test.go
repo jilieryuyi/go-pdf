@@ -2,8 +2,10 @@ package syntax
 
 import (
 	"bytes"
+	"context"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestSourceReadBudgetRejectsNilContext(t *testing.T) {
@@ -75,5 +77,69 @@ func TestObjectResolverReadAtWindowRejectsNilContext(t *testing.T) {
 				t.Fatalf("resources after nil-context rejection = (%d bytes, %d waiters, queue nil %t, %d slots), want (0, 0, true, 0)", used, queued, queueNil, len(resolver.readSlots))
 			}
 		})
+	}
+}
+
+type deadlineAfterErrSourceReadContext struct {
+	context.Context
+	checks     int
+	deadlineAt int
+	done       chan struct{}
+	deadline   bool
+}
+
+func (c *deadlineAfterErrSourceReadContext) Err() error {
+	c.checks++
+	if c.checks == c.deadlineAt && !c.deadline {
+		c.deadline = true
+		close(c.done)
+	}
+	if c.deadline {
+		return context.DeadlineExceeded
+	}
+	return nil
+}
+
+func (c *deadlineAfterErrSourceReadContext) Done() <-chan struct{} {
+	return c.done
+}
+
+func TestSourceReadBudgetDeadlineAfterGrantReleasesReservation(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &deadlineAfterErrSourceReadContext{
+		Context:    context.Background(),
+		deadlineAt: 3, // Initial check, locked admission check, then post-grant check.
+		done:       make(chan struct{}),
+	}
+	done := make(chan error, 1)
+	go func() {
+		done <- budget.acquire(ctx, 8)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	// Grant the queued request before its post-grant context check. The
+	// deadline becomes observable at that check, so acquire must return the
+	// granted reservation instead of leaking the aggregate byte budget.
+	budget.release(8)
+	select {
+	case err := <-done:
+		if err != context.DeadlineExceeded {
+			t.Fatalf("post-grant acquire error = %v, want context.DeadlineExceeded", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("deadline-expired post-grant waiter did not return")
+	}
+
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("budget after post-grant deadline = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
 	}
 }

@@ -45659,3 +45659,11 @@ and accepted values on LZW streams.
 - Trigger deadline expiration deterministically at the first periodic scan checkpoint for each bounded 1 MiB input.
 - Require the lexer offset to return to the start of the request, then retry with a live context and compare the complete token (or the token following skipped whitespace/comments).
 - Status: regression added; focused ordinary and Race validation pending.
+
+
+### 849. Return source-read budget reservations when deadline expiration wins after grant
+
+- Exercise the context.DeadlineExceeded path in sourceReadBudget.acquire after a queued request has been granted but before the acquisition is returned to its caller.
+- Use a deterministic context that expires at the post-grant context check, then require the acquisition to return the deadline error and release its granted byte reservation exactly once.
+- Verify the final used-byte count is zero and the waiter queue is empty with its backing storage released.
+- Status: regression added; focused ordinary and Race validation pending.
