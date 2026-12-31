@@ -17,10 +17,14 @@ func TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger(t *testin
 		pathOp("f"),
 	}
 	const pathSegments = 3
+	// During painting, the interpreter's in-progress path and the returned
+	// PathPaint deep copy coexist. The shared ledger must admit that peak.
+	const childPeakSegments = 2 * pathSegments
 
-	t.Run("exact aggregate limit", func(t *testing.T) {
+	t.Run("exact aggregate peak limit", func(t *testing.T) {
 		ledger := &pathClipGeometryLedger{}
-		if !ledger.reserve(pathClipTrackerGeometryBudget - pathSegments) {
+		parentSegments := pathClipTrackerGeometryBudget - childPeakSegments
+		if !ledger.reserve(parentSegments) {
 			t.Fatal("failed to reserve parent traversal geometry")
 		}
 		paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger)
@@ -30,11 +34,11 @@ func TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger(t *testin
 		if got := pathPaintGeometrySegmentCount(paints); got != pathSegments {
 			t.Fatalf("returned PathPaint geometry = %d, want %d", got, pathSegments)
 		}
-		if ledger.used != pathClipTrackerGeometryBudget {
-			t.Fatalf("aggregate charge = %d, want exact limit %d", ledger.used, pathClipTrackerGeometryBudget)
+		if want := parentSegments + pathSegments; ledger.used != want {
+			t.Fatalf("retained aggregate charge = %d, want parent + returned paint geometry %d", ledger.used, want)
 		}
 		ledger.release(pathPaintGeometrySegmentCount(paints))
-		ledger.release(pathClipTrackerGeometryBudget - pathSegments)
+		ledger.release(parentSegments)
 		if ledger.used != 0 {
 			t.Fatalf("aggregate charge after releasing child and parent = %d, want 0", ledger.used)
 		}
@@ -68,9 +72,9 @@ func TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger(t *testin
 		}
 	})
 
-	t.Run("one over aggregate limit", func(t *testing.T) {
+	t.Run("one over aggregate peak limit", func(t *testing.T) {
 		ledger := &pathClipGeometryLedger{}
-		parentSegments := pathClipTrackerGeometryBudget - pathSegments + 1
+		parentSegments := pathClipTrackerGeometryBudget - childPeakSegments + 1
 		if !ledger.reserve(parentSegments) {
 			t.Fatal("failed to reserve parent traversal geometry")
 		}
