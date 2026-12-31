@@ -16789,3 +16789,109 @@ func TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce(
 		}
 	}
 }
+
+// TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation verifies
+// that a canceled consumer cannot use an already-cached header, while its
+// cancellation does not invalidate the shared result or release another
+// consumer's retained decoded-stream lease.
+func TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 128,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decoded, call, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire first decoded lease: %v", err)
+	}
+	secondDecoded, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("acquire second decoded lease: %v", err)
+	}
+	if secondCall != call || len(secondDecoded) != len(decoded) {
+		releaseSecond()
+		releaseFirst()
+		t.Fatal("second consumer did not share the decoded object-stream call")
+	}
+
+	header, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+	if err != nil {
+		releaseSecond()
+		releaseFirst()
+		t.Fatalf("build shared header: %v", err)
+	}
+	if header == nil || len(header.numbers) != 1 || header.numbers[0] != 5 {
+		releaseSecond()
+		releaseFirst()
+		t.Fatalf("cached header = %#v, want one entry for object 5", header)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	got, err := resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, resolver.objectStreamOptions())
+	if !errors.Is(err, context.Canceled) {
+		releaseSecond()
+		releaseFirst()
+		t.Fatalf("canceled cached-header lookup error = %v, want context.Canceled", err)
+	}
+	if got != nil {
+		releaseSecond()
+		releaseFirst()
+		t.Fatalf("canceled cached-header lookup returned %p, want nil", got)
+	}
+
+	call.headerMu.Lock()
+	cached := call.header
+	reservation := call.headerReservation
+	call.headerMu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed := resolver.objectStreamHeaderBudget.used
+	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if cached != header || reservation != 32 || headerUsed != 32 || headerWaiters != 0 {
+		releaseSecond()
+		releaseFirst()
+		t.Fatalf("shared header after canceled lookup = (cached %p, reservation %d, budget %d, waiters %d), want (%p, 32, 32, 0)", cached, reservation, headerUsed, headerWaiters, header)
+	}
+
+	releaseFirst()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed = resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if headerUsed != 32 {
+		releaseSecond()
+		t.Fatalf("header budget after one of two leases released = %d, want 32", headerUsed)
+	}
+	call.headerMu.Lock()
+	cached = call.header
+	call.headerMu.Unlock()
+	if cached != header {
+		releaseSecond()
+		t.Fatalf("cached header after first lease release = %p, want %p", cached, header)
+	}
+
+	releaseSecond()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	headerUsed = resolver.objectStreamHeaderBudget.used
+	headerWaiters = len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	call.headerMu.Lock()
+	cached = call.header
+	reservation = call.headerReservation
+	call.headerMu.Unlock()
+	if cached != nil || reservation != 0 || headerUsed != 0 || headerWaiters != 0 || decodedUsed != 0 || decodedWaiters != 0 {
+		t.Fatalf("resources after final lease = (header %p/%d, header budget %d/%d, decoded %d/%d), want all zero", cached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters)
+	}
+}
