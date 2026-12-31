@@ -1,9 +1,20 @@
+### 878. Propagate ordinary path clipping through nested Form XObject invocations
+
+- Trace the existing page/Form path DisplayList assembly and identify where ordinary path clips are currently scoped to a single content stream instead of the nested `Do` invocation tree.
+- Preserve PDF graphics-state save/restore semantics and clip ordering across nested Forms, including Form `/BBox` clips and caller CTMs.
+- Add focused regressions for nested Forms with caller clips, local clips, q/Q restoration, and sibling invocations; enforce existing geometry/clip budgets before retained allocations.
+- Keep text/image paint interleaving explicitly out of scope unless the current shared command model can support it without changing established ordering.
+- Status: queued after completion of the #877 lifecycle audit; implementation and local validation pending.
+
 ### 877. Audit decoded object-stream lease lifecycle after same-key replacement races
 
 - Review all decoded-call acquisition, publication, cancellation, final-release, Close, and external reservation callback paths after the #874–#876 regression series.
 - Cross-check existing tests for replacement isolation, callback re-entry/panic, simultaneous lease release, and admitted consumers after Close; add a regression only if a concrete uncovered interleaving is identified.
 - Verify lock ordering and exactly-once budget/lease return without changing production behavior absent a demonstrated defect.
-- Status: audit pending.
+- Audit result: completed against remote `main`. The decoded-call reference count, payload detachment, key-map replacement guard, and local/external reservation ownership are synchronized under `ObjectResolver.mu`; header cache/build/reservation state is synchronized separately under `headerMu`. Final release drops `ObjectResolver.mu` before acquiring `headerMu`, returns local budgets before invoking external release callbacks, and closes the old call's `released` signal only after cleanup/callback completion. The acquisition path drops `ObjectResolver.mu` before waiting on completion channels or invoking reservation callbacks. No lock-order inversion or uncovered exactly-once release interleaving was found.
+- Existing regressions cover canceled producers and waiters, same-key retry/replacement, concurrent and idempotent lease release, callback re-entry and panic, Close with admitted consumers, cached-header consumers during another lease release, header-builder cancellation/panic, and the #876 old-cleanup/new-replacement race. No additional production change or test was justified by this audit.
+- Validation: this turn's audit was a remote source/test review, not a local execution. No Go test, Race, Vet, or gofmt command was run in this turn. The user-provided root `debug.log` on the preceding #876 change records the focused ordinary and Race regressions, full `go test ./... -timeout=300s`, `go vet ./...`, and focused gofmt check passing; those results validate #876, not a fresh execution of this audit.
+- Status: completed (static concurrency/ownership audit; no new defect identified).
 
 ### 876. Keep same-key replacement object-stream state isolated from old header cleanup
 
