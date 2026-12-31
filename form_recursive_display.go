@@ -34,11 +34,21 @@ func (f *FormXObject) tracePathsWithClipsAndLedger(callerCTM geometry.Matrix, in
 // the invocation BBox once, so path tracing and the clip tracker share the
 // same immutable source descriptors while retaining their own owned copies.
 func (f *FormXObject) tracePathsWithInitialClipsAndLedger(callerCTM geometry.Matrix, initialClips []PathClipRegion, maxGraphicsStateDepth int, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
+	return f.tracePathsWithInitialClipsAndLedgerContext(context.Background(), callerCTM, initialClips, maxGraphicsStateDepth, ledger)
+}
+
+func (f *FormXObject) tracePathsWithInitialClipsAndLedgerContext(ctx context.Context, callerCTM geometry.Matrix, initialClips []PathClipRegion, maxGraphicsStateDepth int, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	initialCTM, err := f.pathTraceInitialCTM(callerCTM, maxGraphicsStateDepth)
 	if err != nil {
 		return nil, err
 	}
-	return f.tracePathsWithPreparedInitialClips(initialCTM, initialClips, maxGraphicsStateDepth, ledger)
+	return f.tracePathsWithPreparedInitialClipsContext(ctx, initialCTM, initialClips, maxGraphicsStateDepth, ledger)
 }
 
 func (f *FormXObject) pathTraceInitialCTM(callerCTM geometry.Matrix, maxGraphicsStateDepth int) (geometry.Matrix, error) {
@@ -62,6 +72,16 @@ func (f *FormXObject) pathTraceInitialCTM(callerCTM geometry.Matrix, maxGraphics
 }
 
 func (f *FormXObject) tracePathsWithPreparedInitialClips(initialCTM geometry.Matrix, clips []PathClipRegion, maxGraphicsStateDepth int, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
+	return f.tracePathsWithPreparedInitialClipsContext(context.Background(), initialCTM, clips, maxGraphicsStateDepth, ledger)
+}
+
+func (f *FormXObject) tracePathsWithPreparedInitialClipsContext(ctx context.Context, initialCTM geometry.Matrix, clips []PathClipRegion, maxGraphicsStateDepth int, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if maxGraphicsStateDepth == 0 {
 		maxGraphicsStateDepth = 256
 	}
@@ -72,7 +92,7 @@ func (f *FormXObject) tracePathsWithPreparedInitialClips(initialCTM geometry.Mat
 	if !fits || initialSegments > pathClipTrackerGeometryBudget {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("initial clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget))
 	}
-	return tracePathOperationsWithStateAndLedger(f.Operations, maxGraphicsStateDepth, initialCTM, clips, ledger)
+	return tracePathOperationsWithStateAndLedgerContext(ctx, f.Operations, maxGraphicsStateDepth, initialCTM, clips, ledger)
 }
 
 // formBBoxPathClip returns the invocation-time Form /BBox as a page-user-space
