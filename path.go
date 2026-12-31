@@ -418,17 +418,16 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 				activeClipDescriptors = newDescriptorCount
 				activeClips = nextClips
 			}
-			if len(segments) > 0 {
-				// The paint and active-clip copies now own the retained geometry;
-				// the interpreter's in-progress path buffer is no longer live.
-				if len(segments) > retainedGeometrySegments || (ledger != nil && len(segments) > ledgerCharged) {
-					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("painted path geometry exceeds retained accounting at byte %d", op.Offset))
+			if len(segments) > 0 && ledger != nil {
+				// The local peak preflight accounts for the in-progress path
+				// separately via len(segments), while retainedGeometrySegments
+				// tracks only independently retained snapshots and active clips.
+				// Retire only the temporary shared-ledger path reservation here.
+				if len(segments) > ledgerCharged {
+					return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("painted path geometry exceeds shared accounting at byte %d", op.Offset))
 				}
-				retainedGeometrySegments -= len(segments)
-				if ledger != nil {
-					ledger.release(len(segments))
-					ledgerCharged -= len(segments)
-				}
+				ledger.release(len(segments))
+				ledgerCharged -= len(segments)
 			}
 			segments=segments[:0];hasCurrent,hasSubpath=false,false;pendingClip,pendingEvenOdd=false,false
 		}

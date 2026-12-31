@@ -320,7 +320,7 @@ func TestTracePathOperationsReleasesNestedDiscardedClipGeometryOnQ(t *testing.T)
 	operations = append(operations, pathOp("Q"))
 	operations = append(operations, makeClipPath(3000)...)
 	operations = append(operations, pathOp("Q"))
-	operations = append(operations, makeClipPath(13000)...)
+	operations = append(operations, makeClipPath(11500)...)
 
 	for _, tc := range []struct {
 		name   string

@@ -46132,3 +46132,11 @@ and accepted values on LZW streams.
 - Keep the shared traversal ledger release synchronized with the local peak counter, and reject inconsistent local accounting before changing either counter.
 - The nested q/Q regression on the latest user-provided debug log failed in both standalone and shared-ledger modes with ErrResourceLimit despite the intended 64,000-segment peak. The local counter was retaining every already-cleared path buffer, causing artificial cumulative growth across the four clip paints.
 - Status: accounting correction committed; targeted runtime, Race, formatting, and full-suite validation pending fresh user-provided logs.
+
+
+### 906. Keep local retained snapshots distinct from temporary path reservations
+
+- Correct task 905's follow-up: the standalone peak preflight includes the in-progress path separately through len(segments), so retainedGeometrySegments must not be decremented when that temporary path buffer is cleared. Doing so incorrectly erased the retained PathPaint copy from the local budget and allowed repeated paints to exceed the intended limit.
+- Continue releasing the in-progress path reservation from the shared ledger only; validate ledgerCharged before releasing it.
+- Correct task 904's nested q/Q fixture using the observed ownership model: its first three clip paints retain 18,000 returned segments, and the final clip contributes 4 × 11,500 segments to the peak (46,000), yielding a 64,000 peak. The returned PathPaint total is 41,000. If either nested Q fails to release its active clip geometry, the peak exceeds 65,536.
+- Status: accounting and fixture correction committed; targeted ordinary/Race, formatting, and full-suite validation pending fresh user-provided logs.
