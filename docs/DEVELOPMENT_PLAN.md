@@ -45613,3 +45613,11 @@ and accepted values on LZW streams.
 - Exercise each scanner with a bounded 1 MiB input and a context that becomes canceled at the first periodic scan checkpoint.
 - Require NextContext to return cancellation without publishing a token for every scan category.
 - Status: regression coverage committed in f86b9768740e9a0c013cd1a9fe1ec48a1d6aa2b3; targeted ordinary and Race validation pending.
+
+
+### 844. Keep lexer position retry-safe when token scanning is canceled
+
+- A context cancellation during whitespace, comment, or token scanning currently returns without publishing a token but leaves the mutable lexer offset partway through the scan.
+- Restore the offset to the beginning of the NextContext request only for context cancellation/deadline errors, preserving ordinary syntax-error positioning.
+- Add retry regressions for a long comment, literal string, and hexadecimal string; after cancellation, a background-context retry must return the original complete token.
+- Status: implementation committed in b33898f02d9880477f3ba099e5ef93499e14b514 and regressions in c302cbacf23cfa6c2304857d99c7ad0044241a48; targeted ordinary and Race validation pending.
