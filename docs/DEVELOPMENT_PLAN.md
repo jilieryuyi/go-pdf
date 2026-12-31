@@ -46347,3 +46347,11 @@ and accepted values on LZW streams.
 - Check the context immediately after nil-context/document validation and before page lookup or matrix construction.
 - Add a regression that supplies a pre-canceled context with an invalid page index and verifies cancellation takes precedence and no DisplayList is returned.
 - Validation: implementation and regression committed to `main`; local Go execution is unavailable in this session because the repository could not be cloned (DNS resolution for github.com failed). Await a fresh root `debug*.log` run; the existing log predates the current HEAD.
+
+
+### 925. Keep the Form image display cancellation regression aligned with preflight checks
+
+- The latest root `debug.log` shows the new pre-canceled/page-lookup regression passes, but the full package suite fails in `TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBeforeReturning`. The implementation added in #924 introduced a preflight `ctx.Err()` call, while this older deterministic test still scheduled cancellation one call after the baseline count; the second build therefore never reached its cancellation threshold.
+- Calibrate the cancellation threshold to the baseline's final `Err` call itself. Because the baseline now includes the preflight check, the same call index in the second build is the final wrapper check; assert the exact call count to ensure cancellation was not observed earlier.
+- This changes only the regression's call-count calibration; it does not weaken or remove the production cancellation checks.
+- Validation: the tester's current `debug.log` confirms the focused #924 regression and `go vet ./...` pass, while `go test ./...` fails only at this stale call-count expectation. The corrected focused test and full suite require a fresh tester run.

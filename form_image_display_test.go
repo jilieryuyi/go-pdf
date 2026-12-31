@@ -822,7 +822,10 @@ func TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBefor
 	if _, err := doc.BuildPageFormImageDisplayListForDisplayContext(baseline, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16); err != nil {
 		t.Fatalf("baseline build error = %v", err)
 	}
-	ctx := &cancelOnErrCallContext{Context: context.Background(), cancelAt: baseline.calls + 1}
+	// The baseline includes the wrapper's preflight cancellation check. Cancel
+	// on the same final Err call in the second build so the test remains stable
+	// when the wrapper adds earlier cancellation checkpoints.
+	ctx := &cancelOnErrCallContext{Context: context.Background(), cancelAt: baseline.calls}
 	list, err := doc.BuildPageFormImageDisplayListForDisplayContext(ctx, 0, ContentParseOptions{}, ImageXObjectOptions{}, 8, 16)
 	if err != context.Canceled {
 		t.Fatalf("request error = %v, want context.Canceled at final display-transform check", err)
@@ -830,8 +833,8 @@ func TestBuildPageFormImageDisplayListForDisplayContextRechecksCancellationBefor
 	if list != nil {
 		t.Fatal("canceled display-space Form image build returned a partial DisplayList")
 	}
-	if ctx.calls != baseline.calls+1 {
-		t.Fatalf("context Err calls = %d, want %d", ctx.calls, baseline.calls+1)
+	if ctx.calls != baseline.calls {
+		t.Fatalf("context Err calls = %d, want %d", ctx.calls, baseline.calls)
 	}
 }
 
