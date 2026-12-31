@@ -6,23 +6,23 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e90ebf71..b9258383  main       -> origin/main
-Updating e90ebf71..b9258383
+   1b493a5f..dad653ff  main       -> origin/main
+Updating 1b493a5f..dad653ff
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 11 ++++-
- internal/syntax/resolver_test.go | 97 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 106 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  14 ++++-
+ internal/syntax/resolver_test.go | 117 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 128 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.747s
-ok  	github.com/jilieryuyi/go-pdf/display	0.108s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.058s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.072s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.119s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.072s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.024s
+ok  	github.com/jilieryuyi/go-pdf	7.494s
+ok  	github.com/jilieryuyi/go-pdf/display	0.083s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.071s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.071s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.051s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.927s
 
 ===== exit 0 =====
 
@@ -31,11 +31,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.024s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.070s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.079s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	9.076s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.461s
 
 ===== exit 0 =====
