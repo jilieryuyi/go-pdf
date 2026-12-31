@@ -1,10 +1,18 @@
+### 792. Repeatedly hand off capacity across consecutively canceled granted waiters
+
+- Queue three equal-sized waiters behind a fully occupied one-slot byte budget.
+- Release capacity once; deterministically cancel each waiter during its post-grant context check in turn.
+- Require each canceled reservation to be reclaimed and immediately granted to the next FIFO waiter without another external release.
+- Assert the exact reservation and queue count after each handoff, then verify zero usage and nil queue storage.
+- Status: regression added; focused and Race validation pending.
+
 ### 791. Preserve full-queue handoff when a granted head waiter cancels
 
 - Fill all 1,024 waiter slots behind an occupied one-byte budget.
 - Release the original reservation to grant the head, then deterministically cancel it in the post-grant context check.
 - Hold the next waiter after it acquires the reclaimed byte while canceling every remaining queued waiter.
 - Verify exact queue drainage, nil queue storage, and that the granted follower's reservation remains accounted until explicitly released.
-- Status: regression added; focused and Race validation pending.
+- Status: verified by the user's root `debug.log` after pulling `c9524c9d9806f6d7ff4e45187b3c8d0c275f4ee2`: focused test passed (4.782s), Race run passed (8.955s), `go vet` exited 0, and `go vet ./...` exited 0.
 
 ### 790. Regrant capacity after a granted head waiter cancels
 
