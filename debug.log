@@ -10,7 +10,7 @@ Already up to date.
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestBuildPageCombinedDisplayListEnforcesAggregatePageAndFormImagePixelBudget$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.240s
+ok  	github.com/jilieryuyi/go-pdf	0.185s
 
 ===== exit 0 =====
 
