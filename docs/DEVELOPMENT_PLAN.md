@@ -45441,7 +45441,7 @@ and accepted values on LZW streams.
 - Release all follower leases concurrently while deliberately retaining the producer lease.
 - Verify the shared call, payload, sole producer reference, and decoded-byte reservation remain live, with no external release callback invoked prematurely.
 - Release the producer lease and assert the call map, payload, references, local budget, waiter queue, and external reservation/release counts are fully balanced.
-- Status: regression committed in `f5d96840d40d2b3511719ac16a467b6e48b17760`; focused and Race validation pending.
+- Status: regression committed in `f5d96840d40d2b3511719ac16a467b6e48b17760`; verified by the user-provided root `debug.log` at log commit `f0762f50e54f45b099ff681c0b4c2ced351e9101`: the combined focused regression command passed (0.515s), its `-race` run passed (1.191s), the uncached repository-wide test suite passed all seven packages, and `go vet ./...` exited 0.
 
 
 ### 824. Preserve decoded-stream producer leases across concurrent follower acquisition and release
@@ -45450,7 +45450,7 @@ and accepted values on LZW streams.
 - Require every follower to receive the original shared call, payload, and an independent release closure.
 - Release all follower leases concurrently and verify the producer remains the sole reference, with the payload and decoded-byte reservation retained and no external release callback invoked early.
 - Release the producer and assert the call map, payload, references, local budget, waiter queue, and external reservation/release counts are fully balanced.
-- Status: regression committed; focused and Race validation pending.
+- Status: regression committed; verified by the user-provided root `debug.log` at log commit `f0762f50e54f45b099ff681c0b4c2ced351e9101`: the combined focused regression command passed (0.515s), its `-race` run passed (1.191s), the uncached repository-wide test suite passed all seven packages, and `go vet ./...` exited 0.
 
 
 ### 825. Race the final decoded-stream lease release against a same-key acquisition
@@ -45459,7 +45459,7 @@ and accepted values on LZW streams.
 - Accept only the two mutex-serialized outcomes: the acquisition joins the still-live original call, or it creates a distinct replacement after the original call has been evicted.
 - Verify the old call is never resurrected after its payload is cleared, the active call retains exactly one lease, and the decoded budget has no stranded waiters.
 - Release the acquired lease and require the call map, payload, references, local budget, waiter queue, and external reservation callbacks to balance on every iteration.
-- Status: regression committed; focused and Race validation pending.
+- Status: regression committed; verified by the user-provided root `debug.log` at log commit `f0762f50e54f45b099ff681c0b4c2ced351e9101`: the combined focused regression command passed (0.515s), its `-race` run passed (1.191s), the uncached repository-wide test suite passed all seven packages, and `go vet ./...` exited 0.
 
 
 ### 826. Preserve admitted decoded-stream followers when Close races shared publication
@@ -45492,4 +45492,4 @@ and accepted values on LZW streams.
 - Retain one decoded call's parsed header reservation, then block a second key's header builder on the aggregate header budget.
 - Cancel the blocked builder and verify it clears its build state and queue entry without caching a cancellation error or retaining a reservation.
 - Release the first call's final decoded lease, retry the second header build, and verify both header and decoded budgets return to zero after final release.
-- Status: regression committed; focused and Race validation pending.
+- Status: regression committed; verified by the user-provided root `debug.log` at log commit `f0762f50e54f45b099ff681c0b4c2ced351e9101`: the combined focused regression command passed (0.515s), its `-race` run passed (1.191s), the uncached repository-wide test suite passed all seven packages, and `go vet ./...` exited 0.
