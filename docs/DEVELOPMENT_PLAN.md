@@ -1,3 +1,10 @@
+### 974. Make saved graphics-state dash snapshots cancellation-aware
+
+- The context-aware path tracer already checked cancellation while validating, scaling, and validating transformed dash patterns, but q snapshots and retained PathPaint stroke snapshots still used a single append-based Dash copy. Large retained patterns could therefore delay cancellation during state preservation and paint ownership transfer.
+- Add bounded, context-aware float-slice cloning and use it for saved q/Q state and returned paint stroke styles. Also make the q clip-descriptor slice detachment cancellation-aware while continuing to share immutable clip geometry buffers.
+- Add deterministic mid-copy cancellation coverage for dash cloning and q snapshot creation, including assertions that the trace returns no partial paints and rolls back shared geometry and dash reservations.
+- Validation: focused path cancellation tests and repository-wide tests plus vet are required. The supplied root debug.log is stale at 8ce89856 and does not validate the current main head or these changes.
+
 ### 973. Make retained path-geometry copies cancellation-aware
 
 - Audit found several bounded but potentially large ownership transfers in path tracing that used whole-slice copies without observing the caller context: initial clip snapshots, paint clip snapshots, paint path segments, and newly active clip geometry.

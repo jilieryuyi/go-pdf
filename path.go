@@ -40,6 +40,44 @@ func cloneStrokeStyle(style StrokeStyle) StrokeStyle {
 	return style
 }
 
+// cloneFloat64Context detaches a retained numeric slice in bounded chunks.
+func cloneFloat64Context(ctx context.Context, values []float64) ([]float64, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "path", "cloneFloat64Context", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]float64, len(values))
+	const chunkSize = 256
+	for start := 0; start < len(values); {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		end := start + chunkSize
+		if end > len(values) {
+			end = len(values)
+		}
+		copy(out[start:end], values[start:end])
+		start = end
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// cloneStrokeStyleContext preserves scalar state while detaching its dash
+// pattern with cancellation checks during large copies.
+func cloneStrokeStyleContext(ctx context.Context, style StrokeStyle) (StrokeStyle, error) {
+	dash, err := cloneFloat64Context(ctx, style.Dash)
+	if err != nil {
+		return StrokeStyle{}, err
+	}
+	style.Dash = dash
+	return style, nil
+}
+
 // PathPaint records one completed path and its painting/clipping semantics.
 type PathPaint struct {
 	Segments []PathSegment
@@ -64,6 +102,34 @@ func clonePathClipRegionDescriptors(regions []PathClipRegion) []PathClipRegion {
 	out := make([]PathClipRegion, len(regions))
 	copy(out, regions)
 	return out
+}
+
+// clonePathClipRegionDescriptorsContext detaches the descriptor slice without
+// copying immutable geometry buffers, checking cancellation between chunks.
+func clonePathClipRegionDescriptorsContext(ctx context.Context, regions []PathClipRegion) ([]PathClipRegion, error) {
+	if ctx == nil {
+		return nil, wrapError(ErrInvalidInput, "path", "clonePathClipRegionDescriptorsContext", fmt.Errorf("nil context"))
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]PathClipRegion, len(regions))
+	const chunkSize = 256
+	for start := 0; start < len(regions); {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		end := start + chunkSize
+		if end > len(regions) {
+			end = len(regions)
+		}
+		copy(out[start:end], regions[start:end])
+		start = end
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func cloneClipRegions(regions []PathClipRegion) []PathClipRegion {
@@ -314,7 +380,15 @@ func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operation
 			if !reserveDescriptors(activeClipDescriptors) {
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive saved clip descriptors exceed shared budget %d at byte %d", pathClipTrackerDescriptorBudget, op.Offset))
 			}
-			stack=append(stack,pathTraceSavedState{ctm:ctm, clips:clonePathClipRegionDescriptors(activeClips), clipDescriptors:activeClipDescriptors, stroke:cloneStrokeStyle(strokeStyle)})
+			clipSnapshot, cloneErr := clonePathClipRegionDescriptorsContext(ctx, activeClips)
+			if cloneErr != nil {
+				return nil, cloneErr
+			}
+			strokeSnapshot, cloneErr := cloneStrokeStyleContext(ctx, strokeStyle)
+			if cloneErr != nil {
+				return nil, cloneErr
+			}
+			stack = append(stack, pathTraceSavedState{ctm: ctm, clips: clipSnapshot, clipDescriptors: activeClipDescriptors, stroke: strokeSnapshot})
 		case "Q":
 			if len(nums) != 0 {
 				return nil, pathError(op, "Q must not have operands")
@@ -529,7 +603,10 @@ func tracePathOperationsWithStateAndLedgerContext(ctx context.Context, operation
 				}
 				retainedDashEntries += len(strokeStyle.Dash)
 				paintDashCharged += len(strokeStyle.Dash)
-				paintStrokeStyle:=cloneStrokeStyle(strokeStyle)
+				paintStrokeStyle, cloneErr := cloneStrokeStyleContext(ctx, strokeStyle)
+				if cloneErr != nil {
+					return nil, cloneErr
+				}
 				scale:=matrixMaxScale(ctm)
 				paintStrokeStyle.Width*=scale
 				paintStrokeStyle.DashPhase*=scale

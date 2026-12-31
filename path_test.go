@@ -669,6 +669,46 @@ func (c *cancelDuringPathTraceContext) Err() error {
 	return c.Context.Err()
 }
 
+func TestCloneFloat64ContextCancelsDuringChunkedCopy(t *testing.T) {
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 4}
+	values := make([]float64, 1024)
+	cloned, err := cloneFloat64Context(ctx, values)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("clone error = %v, want context.Canceled", err)
+	}
+	if cloned != nil {
+		t.Fatalf("canceled dash clone returned %d entries", len(cloned))
+	}
+	if ctx.calls != 4 {
+		t.Fatalf("context Err calls = %d, want cancellation during chunked copy at 4", ctx.calls)
+	}
+}
+
+func TestTracePathOperationsWithStateAndLedgerContextCancelsDuringSavedDashSnapshot(t *testing.T) {
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 6}
+	ledger := &pathClipGeometryLedger{}
+	operations := []ContentOperation{
+		pathOp("d", ContentValue{Kind: ContentArray, Array: func() []ContentValue {
+			values := make([]ContentValue, 1024)
+			for i := range values {
+				values[i] = pathNum(1)
+			}
+			return values
+		}()}, pathNum(0)),
+		pathOp("q"),
+	}
+	paints, err := tracePathOperationsWithStateAndLedgerContext(ctx, operations, 8, geometry.Identity(), nil, ledger)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("trace error = %v, want context.Canceled", err)
+	}
+	if paints != nil {
+		t.Fatalf("canceled saved-state snapshot returned partial paints: %#v", paints)
+	}
+	if ledger.used != 0 || ledger.usedDashEntries != 0 {
+		t.Fatalf("canceled saved-state snapshot leaked ledger usage: geometry=%d dash=%d", ledger.used, ledger.usedDashEntries)
+	}
+}
+
 func TestClonePathSegmentsContextCancelsDuringChunkedCopy(t *testing.T) {
 	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 3}
 	segments := make([]PathSegment, 1024)
