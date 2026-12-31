@@ -322,7 +322,20 @@ func (l *Lexer) checkTokenStart(start int) error {
 // oversized keyword token. It is only used while parsing an inline-image
 // dictionary.
 func (l *Lexer) NextInlineImageID(allowMissingSeparator bool) (Token, bool, error) {
-	l.skipSpaceAndComments()
+	return l.NextInlineImageIDContext(context.Background(), allowMissingSeparator)
+}
+
+// NextInlineImageIDContext is the cancellation-aware form of NextInlineImageID.
+// Cancellation restores the original offset so the lexer can be retried.
+func (l *Lexer) NextInlineImageIDContext(ctx context.Context, allowMissingSeparator bool) (Token, bool, error) {
+	startPos := l.pos
+	if ctx == nil {
+		return Token{}, false, fmt.Errorf("nil context")
+	}
+	if err := l.skipSpaceAndCommentsContext(ctx); err != nil {
+		l.pos = startPos
+		return Token{}, false, err
+	}
 	start := l.pos
 	if start+2 > len(l.data) || l.data[start] != 'I' || l.data[start+1] != 'D' {
 		return Token{}, false, nil
@@ -334,6 +347,10 @@ func (l *Lexer) NextInlineImageID(allowMissingSeparator bool) (Token, bool, erro
 	if err := l.checkLength(start); err != nil {
 		return Token{}, false, err
 	}
+	if err := ctx.Err(); err != nil {
+		l.pos = startPos
+		return Token{}, false, err
+	}
 	return Token{Kind: TokenKeyword, Raw: l.data[start:l.pos], Offset: start, End: l.pos}, true, nil
 }
 
@@ -343,12 +360,31 @@ func (l *Lexer) NextInlineImageID(allowMissingSeparator bool) (Token, bool, erro
 // data is arbitrary binary, a matching byte sequence inside the payload is
 // inherently ambiguous without codec-specific knowledge of the image length.
 func (l *Lexer) ReadInlineImageData(maxBytes int) ([]byte, error) {
-	return l.readInlineImageData(maxBytes, false)
+	return l.ReadInlineImageDataContext(context.Background(), maxBytes)
+}
+
+// ReadInlineImageDataContext is the cancellation-aware form of
+// ReadInlineImageData. Cancellation restores the original lexer offset.
+func (l *Lexer) ReadInlineImageDataContext(ctx context.Context, maxBytes int) ([]byte, error) {
+	return l.readInlineImageDataContext(ctx, maxBytes, false)
 }
 
 // ReadInlineImageDataAfterID consumes image data after an ID token. It also
 // supports ASCII-filter payload bytes that were lexed into the ID token.
 func (l *Lexer) ReadInlineImageDataAfterID(token Token, maxBytes int, allowMissingSeparator bool) ([]byte, error) {
+	return l.ReadInlineImageDataAfterIDContext(context.Background(), token, maxBytes, allowMissingSeparator)
+}
+
+// ReadInlineImageDataAfterIDContext is the cancellation-aware form of
+// ReadInlineImageDataAfterID. Cancellation restores the original lexer offset.
+func (l *Lexer) ReadInlineImageDataAfterIDContext(ctx context.Context, token Token, maxBytes int, allowMissingSeparator bool) ([]byte, error) {
+	startPos := l.pos
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if token.Kind != TokenKeyword || len(token.Raw) < 2 || string(token.Raw[:2]) != "ID" {
 		return nil, fmt.Errorf("invalid inline image ID token")
 	}
@@ -361,10 +397,24 @@ func (l *Lexer) ReadInlineImageDataAfterID(token Token, maxBytes int, allowMissi
 		}
 		l.pos = token.Offset + 2
 	}
-	return l.readInlineImageData(maxBytes, allowMissingSeparator)
+	data, err := l.readInlineImageDataContext(ctx, maxBytes, allowMissingSeparator)
+	if err != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+		l.pos = startPos
+	}
+	return data, err
 }
 
 func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([]byte, error) {
+	return l.readInlineImageDataContext(context.Background(), maxBytes, allowMissingSeparator)
+}
+
+func (l *Lexer) readInlineImageDataContext(ctx context.Context, maxBytes int, allowMissingSeparator bool) ([]byte, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if maxBytes <= 0 {
 		return nil, fmt.Errorf("inline image byte budget must be positive")
 	}
@@ -384,6 +434,9 @@ func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([
 			}
 			l.pos++
 			scanned++
+			if err := checkLexerContext(ctx, l.pos); err != nil {
+				return nil, err
+			}
 		}
 	} else if l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
 		if l.data[l.pos] == '\r' && l.pos+1 < len(l.data) && l.data[l.pos+1] == '\n' {
@@ -398,6 +451,9 @@ func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([
 	}
 	start := l.pos
 	for i := start; i+1 < len(l.data); i++ {
+		if err := checkLexerContext(ctx, i); err != nil {
+			return nil, err
+		}
 		if i-start > scanBudget-scanned {
 			return nil, fmt.Errorf("inline image data exceeds byte budget %d", maxBytes)
 		}
@@ -423,6 +479,9 @@ func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([
 		data := append([]byte(nil), l.data[start:end]...)
 		l.pos = i + 2
 		return data, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	if len(l.data)-start > scanBudget-scanned {
 		return nil, fmt.Errorf("inline image data exceeds byte budget %d", maxBytes)

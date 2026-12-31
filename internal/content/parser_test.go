@@ -2,6 +2,8 @@ package content
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -385,4 +387,35 @@ func TestParseEnforcesExactContainerNestingDepth(t *testing.T) {
 			}
 		})
 	}
+}
+
+
+func TestParseContextCancelsDuringInlineImageDataAndCanBeRetried(t *testing.T) {
+	input := append([]byte("BI /F /AHx ID"), bytes.Repeat([]byte{'A'}, 1<<20)...)
+	input = append(input, ' ', 'E', 'I')
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	if _, err := ParseContext(ctx, input, Options{}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseContext() error = %v, want context.Canceled", err)
+	}
+	operations, err := ParseContext(context.Background(), input, Options{})
+	if err != nil {
+		t.Fatalf("ParseContext() retry failed: %v", err)
+	}
+	if len(operations) != 1 || len(operations[0].InlineImageData) != 1<<20 {
+		t.Fatalf("retry operations=%d image bytes=%d", len(operations), len(operations[0].InlineImageData))
+	}
+}
+
+type parseCancelAfterChecksContext struct {
+	context.Context
+	checks int
+	cancelAfter int
+}
+
+func (c *parseCancelAfterChecksContext) Err() error {
+	c.checks++
+	if c.checks >= c.cancelAfter {
+		return context.Canceled
+	}
+	return nil
 }

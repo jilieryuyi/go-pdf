@@ -3444,3 +3444,14 @@ cannot raise the hard ceilings: 16 MiB per token, 64 MiB per inline image,
 nesting depth 256, 4,096 operands per operation/container, and 1,048,576
 operations and parsed objects. This keeps recursive parsing and retained object
 construction bounded even for callers that supply oversized option values.
+
+
+### Context-aware inline-image parsing
+
+The content parser exposes `ParseContext` for callers that need cancellation
+while parsing large streams. Its Lexer token path, inline-image ID fast path,
+and inline-image payload scan all observe the supplied context. The
+cancellation-aware Lexer fast-path methods restore the starting offset when
+canceled, so a caller can retry the interrupted scan with a live context.
+Existing context-free methods remain compatibility wrappers using a background
+context.

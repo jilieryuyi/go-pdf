@@ -378,3 +378,44 @@ func TestLexerInlineImageLeadingWhitespaceCountsAgainstScanBudget(t *testing.T) 
 		t.Fatal("readInlineImageData() accepted leading whitespace beyond its bounded scan budget")
 	}
 }
+
+
+func TestLexerInlineImageScansObserveCancellationAndCanBeRetried(t *testing.T) {
+	t.Run("ID whitespace and comments", func(t *testing.T) {
+		input := append([]byte("%"), bytes.Repeat([]byte{'x'}, 1<<20)...)
+		input = append(input, '\\n', 'I', 'D', '\\n', 'E', 'I')
+		lexer := NewLexer(input, LexerOptions{})
+		ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+		if _, _, err := lexer.NextInlineImageIDContext(ctx, false); !errors.Is(err, context.Canceled) {
+			t.Fatalf("NextInlineImageIDContext() error = %v, want context.Canceled", err)
+		}
+		if got := lexer.Offset(); got != 0 {
+			t.Fatalf("offset after cancellation = %d, want 0", got)
+		}
+		token, ok, err := lexer.NextInlineImageID(false)
+		if err != nil || !ok || string(token.Raw) != "ID" {
+			t.Fatalf("retry NextInlineImageID() = (%#v, %v, %v)", token, ok, err)
+		}
+	})
+
+	t.Run("inline image data", func(t *testing.T) {
+		input := append([]byte("ID\\n"), bytes.Repeat([]byte{'x'}, 1<<20)...)
+		input = append(input, ' ', 'E', 'I')
+		lexer := NewLexer(input, LexerOptions{})
+		token, ok, err := lexer.NextInlineImageID(false)
+		if err != nil || !ok {
+			t.Fatalf("NextInlineImageID() = (%#v, %v, %v)", token, ok, err)
+		}
+		ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+		if _, err := lexer.ReadInlineImageDataAfterIDContext(ctx, token, 2<<20, false); !errors.Is(err, context.Canceled) {
+			t.Fatalf("ReadInlineImageDataAfterIDContext() error = %v, want context.Canceled", err)
+		}
+		if got := lexer.Offset(); got != token.End {
+			t.Fatalf("offset after cancellation = %d, want ID end %d", got, token.End)
+		}
+		data, err := lexer.ReadInlineImageDataAfterID(token, 2<<20, false)
+		if err != nil || len(data) != 1<<20 {
+			t.Fatalf("retry ReadInlineImageDataAfterID() length=%d err=%v", len(data), err)
+		}
+	})
+}

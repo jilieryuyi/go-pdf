@@ -1,3 +1,11 @@
+### 893. Make inline-image scanning cancellation-aware
+
+- The ordinary Lexer token path already accepts a context, but the inline-image fast path skipped whitespace/comments and searched for the `EI` terminator without observing cancellation.
+- Add context-aware Lexer entry points for inline-image ID recognition and image-data scanning; preserve the existing methods as background-context compatibility wrappers.
+- Add `content.ParseContext` and route parser tokenization, inline-image ID recognition, and inline-image payload scanning through the caller's context.
+- Cancellation restores the Lexer offset for the interrupted fast-path operation, allowing a direct Lexer caller to retry safely; add cancellation and retry regressions for both Lexer scanning and content parsing.
+- Validation status: implementation and tests committed; await fresh root `debug*.log` results.
+
 ### 892. Bound leading-whitespace scanning before inline-image payloads
 
 - Audit found that the ASCII-filter exception skipped leading whitespace in an unbounded loop before entering the inline-image data scan. The payload byte limit therefore did not bound this preliminary scan.

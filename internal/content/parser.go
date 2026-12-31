@@ -1,6 +1,7 @@
 package content
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
@@ -66,8 +67,21 @@ func normalizeOptions(opts Options) Options {
 // Parse converts a decoded PDF content stream into operator records.
 // Inline image data is retained as opaque bytes and is not decoded here.
 func Parse(data []byte, opts Options) ([]Operation, error) {
+	return ParseContext(context.Background(), data, opts)
+}
+
+// ParseContext parses a content stream while observing cancellation during
+// tokenization and inline-image data scanning. Cancellation is returned to the
+// caller without leaving the lexer in a partially advanced state.
+func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	opts = normalizeOptions(opts)
-	p := parser{lexer: syntax.NewLexer(data, syntax.LexerOptions{MaxTokenBytes: opts.MaxTokenBytes}), opts: opts}
+	p := parser{lexer: syntax.NewLexer(data, syntax.LexerOptions{MaxTokenBytes: opts.MaxTokenBytes}), opts: opts, ctx: ctx}
 	operations := make([]Operation, 0)
 	operands := make([]syntax.Object, 0)
 	for {
@@ -119,10 +133,11 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 type parser struct {
 	lexer *syntax.Lexer
 	opts Options
+	ctx context.Context
 	objects int
 }
 
-func (p *parser) next() (syntax.Token, error) { return p.lexer.Next() }
+func (p *parser) next() (syntax.Token, error) { return p.lexer.NextContext(p.ctx) }
 
 func (p *parser) addObject(offset int) error {
 	p.objects++
@@ -135,10 +150,10 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 	dictionary := make(syntax.Dictionary)
 	for {
 		allowMissingSeparator := inlineImageAllowsMissingIDSeparator(dictionary)
-		if key, ok, err := p.lexer.NextInlineImageID(allowMissingSeparator); err != nil {
+		if key, ok, err := p.lexer.NextInlineImageIDContext(p.ctx, allowMissingSeparator); err != nil {
 			return nil, nil, err
 		} else if ok {
-			data, err := p.lexer.ReadInlineImageDataAfterID(key, p.opts.MaxInlineImageBytes, allowMissingSeparator)
+			data, err := p.lexer.ReadInlineImageDataAfterIDContext(p.ctx, key, p.opts.MaxInlineImageBytes, allowMissingSeparator)
 			if err != nil { return nil, nil, fmt.Errorf("inline image at byte %d: %w", offset, err) }
 			return dictionary, data, nil
 		}
