@@ -45666,7 +45666,7 @@ and accepted values on LZW streams.
 - Exercise the context.DeadlineExceeded path in sourceReadBudget.acquire after a queued request has been granted but before the acquisition is returned to its caller.
 - Use a deterministic context that expires at the post-grant context check, then require the acquisition to return the deadline error and release its granted byte reservation exactly once.
 - Verify the final used-byte count is zero and the waiter queue is empty with its backing storage released.
-- Status: regression committed in fd060d8e245bc336fc924440f0e01cc6121978bb; root debug.log records it included in the passing `go test ./... -timeout=300s`. Focused `-race` validation remains pending.
+- Status: verified by the root debug.log pulled through 2de38a0cff40a0fd36e88cb28083cb70b73c789e: the regression is included in the passing `go test ./... -timeout=300s`, and its focused `-race` test passed.
 
 
 ### 850. Verify deadline and source-read budget grant become ready simultaneously
@@ -45674,4 +45674,12 @@ and accepted values on LZW streams.
 - Gate the waiter's context Done registration so the test can grant its reservation and expire its deadline before the acquire select proceeds.
 - Repeat the simultaneous-ready race and verify either select branch returns context.DeadlineExceeded while releasing the granted byte reservation exactly once.
 - Assert every iteration ends with zero used bytes and an empty, nil-backed waiter queue.
-- Status: deterministic race regression added; focused ordinary and Race validation pending.
+- Status: verified by the root debug.log pulled through 2de38a0cff40a0fd36e88cb28083cb70b73c789e: both the focused ordinary test and focused `-race` test passed.
+
+
+### 851. Return decoded object-stream budget grants when cancellation races admission
+
+- Hold the aggregate decoded-payload budget with one active stream, then queue a second producer using a context whose Done registration is gated.
+- Release the first lease to grant the queued reservation, make cancellation ready before the waiter select proceeds, and repeat the race across 32 deterministic iterations.
+- Require cancellation to win semantically regardless of which ready select branch is selected, with no published payload/call, no leaked local reservation, no retained waiter queue, and exactly one parent reservation release for the original lease.
+- Status: regression committed; focused ordinary and Race validation pending.

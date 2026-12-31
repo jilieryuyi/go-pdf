@@ -8248,6 +8248,107 @@ func TestDecodedObjectStreamReservationFailureWakesWaitersAndAllowsRetry(t *test
 	}
 }
 
+// TestDecodedObjectStreamBudgetCancellationRacingWithGrantReleasesExactlyOnce
+// verifies that a queued decoded-payload producer returns a grant when its
+// context cancellation and the aggregate-budget grant become ready together.
+func TestDecodedObjectStreamBudgetCancellationRacingWithGrantReleasesExactlyOnce(t *testing.T) {
+	const iterations = 32
+	for iteration := 0; iteration < iterations; iteration++ {
+		reservationCalls := 0
+		releaseCalls := 0
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+			MaxDecodedObjectStreamBytes:           8,
+			MaxConcurrentDecodedObjectStreamBytes: 8,
+			ReserveDecodedBytes: func(int64) (func(), error) {
+				reservationCalls++
+				return func() { releaseCalls++ }, nil
+			},
+		})
+		if err != nil {
+			t.Fatalf("iteration %d: create resolver: %v", iteration, err)
+		}
+
+		_, _, releaseFirst, err := resolver.acquireDecodedObjectStream(
+			context.Background(),
+			Reference{ObjectNumber: 70},
+			Stream{Data: bytes.Repeat([]byte("a"), 8)},
+		)
+		if err != nil {
+			t.Fatalf("iteration %d: acquire capacity-filling lease: %v", iteration, err)
+		}
+
+		ctx := &headerGrantCancelRaceContext{
+			Context:       context.Background(),
+			done:          make(chan struct{}),
+			doneRequested: make(chan struct{}),
+			allowDone:     make(chan struct{}),
+		}
+		type acquireResult struct {
+			data    []byte
+			call    *decodedObjectStreamCall
+			release func()
+			err     error
+		}
+		result := make(chan acquireResult, 1)
+		go func() {
+			data, call, release, acquireErr := resolver.acquireDecodedObjectStream(
+				ctx,
+				Reference{ObjectNumber: 71},
+				Stream{Data: []byte("retry payload")},
+			)
+			result <- acquireResult{data: data, call: call, release: release, err: acquireErr}
+		}()
+
+		waitForSourceReadBudgetWaiters(t, resolver.decodedObjectStreamBudget, 1)
+		select {
+		case <-ctx.doneRequested:
+		case <-time.After(time.Second):
+			releaseFirst()
+			t.Fatalf("iteration %d: decoded producer did not register its cancellation channel", iteration)
+		}
+
+		// The release grants the queued payload reservation while Done()
+		// remains gated. Unblock both select cases only after both are ready.
+		releaseFirst()
+		close(ctx.done)
+		close(ctx.allowDone)
+
+		select {
+		case got := <-result:
+			if !errors.Is(got.err, context.Canceled) {
+				if got.release != nil {
+					got.release()
+				}
+				t.Fatalf("iteration %d: decoded acquire error = %v, want context.Canceled", iteration, got.err)
+			}
+			if got.data != nil || got.call != nil {
+				t.Fatalf("iteration %d: canceled decoded acquire returned payload/call (%v, %p), want nil", iteration, got.data, got.call)
+			}
+			if got.release == nil {
+				t.Fatalf("iteration %d: canceled decoded acquire returned nil release callback", iteration)
+			}
+			got.release()
+		case <-time.After(time.Second):
+			t.Fatalf("iteration %d: canceled decoded producer did not return", iteration)
+		}
+
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		used := resolver.decodedObjectStreamBudget.used
+		waiters := len(resolver.decodedObjectStreamBudget.waiters)
+		queueNil := resolver.decodedObjectStreamBudget.waiters == nil
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		resolver.mu.Lock()
+		remainingCalls := len(resolver.decodedObjectStreams)
+		resolver.mu.Unlock()
+		if used != 0 || waiters != 0 || !queueNil || remainingCalls != 0 {
+			t.Fatalf("iteration %d: decoded resources after grant/cancel race = (%d bytes, %d waiters, queue nil %t, %d calls), want (0, 0, true, 0)", iteration, used, waiters, queueNil, remainingCalls)
+		}
+		if reservationCalls != 1 || releaseCalls != 1 {
+			t.Fatalf("iteration %d: parent reservation calls = %d/%d, want 1/1 for the first lease only", iteration, reservationCalls, releaseCalls)
+		}
+	}
+}
+
 func TestDecodedObjectStreamCancellationAfterDecodeBeforePublicationReleasesReservation(t *testing.T) {
 	ctx := &cancelAfterErrContext{
 		Context:  context.Background(),
