@@ -279,7 +279,7 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 		// fails before pixel allocation.
 		remainingImageBudget = 1
 	}
-	formImages, err := d.BuildPageFormImageDisplayList(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
+	formImages, err := d.buildPageFormImageDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, dashLedger.usedDashEntries)
 	if err != nil { return nil, err }
 	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, segmentBudget, geometry.Identity())
 	if err != nil { return nil, err }
@@ -330,7 +330,7 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if remainingImageBudget <= 0 {
 		remainingImageBudget = 1
 	}
-	formImages, err := d.BuildPageFormImageDisplayListForDisplay(pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000)
+	formImages, err := d.buildPageFormImageDisplayListForDisplayContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, ImageXObjectOptions{MaxTotalPixelBytes: remainingImageBudget}, 32, 10000, dashLedger.usedDashEntries)
 	if err != nil { return nil, err }
 	formText, err := d.buildPageFormTextDisplayList(pageIndex, opts, expansion, segmentBudget, pageTransformForPaths)
 	if err != nil { return nil, err }
