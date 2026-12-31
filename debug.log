@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   57647941..5f63e4c5  main       -> origin/main
-Updating 57647941..5f63e4c5
+   6e79f8a6..35655c99  main       -> origin/main
+Updating 6e79f8a6..35655c99
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  13 ++-
- internal/syntax/resolver_test.go | 199 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 210 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  23 ++-
+ internal/syntax/resolver_test.go | 334 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 355 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -19,12 +19,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerRetryChainKeepsSurvivingFollower$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.360s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamTimedOutFollowerDoesNotBlockSurvivingRetry$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.578s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamCanceledProducerRetryChainKeepsSurvivingFollower$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.418s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamTimedOutFollowerDoesNotBlockSurvivingRetry$' -race -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.559s
 
 ===== exit 0 =====
