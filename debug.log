@@ -6,16 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   25539f47..51b68af1  main       -> origin/main
-Updating 25539f47..51b68af1
+   17f2ab48..dfaeb4f7  main       -> origin/main
+Updating 17f2ab48..dfaeb4f7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  10 +++-
- internal/syntax/resolver_test.go | 116 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 125 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+ docs/DEVELOPMENT_PLAN.md         |  11 ++-
+ internal/syntax/resolver_test.go | 146 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 156 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -26,7 +22,11 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.232s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.730s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
@@ -34,12 +34,12 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.232s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.062s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.083s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.522s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.675s
 
 ===== exit 0 =====
