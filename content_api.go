@@ -58,6 +58,13 @@ type ContentOperation struct {
 
 // ParsePageContents decodes and parses a page's complete Contents sequence.
 func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([]ContentOperation, error) {
+	return d.ParsePageContentsContext(context.Background(), pageIndex, opts)
+}
+
+// ParsePageContentsContext is the cancellable variant of ParsePageContents.
+func (d *Document) ParsePageContentsContext(ctx context.Context, pageIndex int, opts ContentParseOptions) ([]ContentOperation, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return nil, err }
 	if d == nil { return nil, nilDocumentError("content", "ParsePageContents") }
 	maxDecoded := opts.MaxDecodedBytes
 	if maxDecoded < 0 { return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("decoded-byte budget cannot be negative")) }
@@ -65,9 +72,9 @@ func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([
 	if opts.MaxInlineImageBytes < 0 || opts.MaxTokenBytes < 0 || opts.MaxDepth < 0 || opts.MaxOperands < 0 || opts.MaxOperations < 0 || opts.MaxObjects < 0 {
 		return nil, wrapError(ErrInvalidInput, "content", "ParsePageContents", fmt.Errorf("content parser limits cannot be negative"))
 	}
-	decoded, err := d.DecodePageContents(pageIndex, maxDecoded)
+	decoded, err := d.DecodePageContentsContext(ctx, pageIndex, maxDecoded)
 	if err != nil { return nil, err }
-	operations, err := content.Parse(decoded, content.Options{
+	operations, err := content.ParseContext(ctx, decoded, content.Options{
 		MaxTokenBytes: opts.MaxTokenBytes,
 		MaxDepth: opts.MaxDepth,
 		MaxOperands: opts.MaxOperands,
@@ -76,6 +83,7 @@ func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([
 		MaxInlineImageBytes: opts.MaxInlineImageBytes,
 	})
 	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
 		if errors.Is(err, content.ErrOperationLimit) || errors.Is(err, content.ErrObjectLimit) {
 			return nil, wrapError(ErrResourceLimit, "content", "ParsePageContents", err)
 		}
@@ -83,17 +91,20 @@ func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([
 	}
 	out := make([]ContentOperation, 0, len(operations))
 	for _, operation := range operations {
+		if err := ctx.Err(); err != nil { return nil, err }
 		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, Operands: make([]ContentValue, 0, len(operation.Operands)), InlineImageData: operation.InlineImageData}
 		if operation.InlineImageDictionary != nil {
 			converted.InlineImageDictionary = make(map[string]ContentValue, len(operation.InlineImageDictionary))
 			for key, item := range operation.InlineImageDictionary {
-				value, err := publicContentValue(item)
+				if err := ctx.Err(); err != nil { return nil, err }
+				value, err := publicContentValueContext(ctx, item)
 				if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", fmt.Errorf("inline image dictionary key %q: %w", key, err)) }
 				converted.InlineImageDictionary[key] = value
 			}
 		}
 		for _, operand := range operation.Operands {
-			value, err := publicContentValue(operand)
+			if err := ctx.Err(); err != nil { return nil, err }
+			value, err := publicContentValueContext(ctx, operand)
 			if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
 			converted.Operands = append(converted.Operands, value)
 		}
