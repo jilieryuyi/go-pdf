@@ -18893,10 +18893,8 @@ func TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease(t *testing
 	refs := call.refs
 	retainedData := call.data
 	resolver.mu.Unlock()
-	call.headerMu.Lock()
 	stillCached := call.header
 	reservation := call.headerReservation
-	call.headerMu.Unlock()
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	headerUsed := resolver.objectStreamHeaderBudget.used
 	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
