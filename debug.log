@@ -6,12 +6,18 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   be38eaba..ce682b14  main       -> origin/main
-Updating be38eaba..ce682b14
+   7b2e8d0f..282d87ae  main       -> origin/main
+Updating 7b2e8d0f..282d87ae
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |   8 ++++
- form_tree_test.go        | 102 +++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 110 insertions(+)
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++
+ form_invocation.go       | 34 +++++++++++++++++++++++++-
+ form_invocation_test.go  | 63 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 104 insertions(+), 1 deletion(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTreeCancellationWhileWaitingForRecursiveTask$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf	7.450s
 
 ===== exit 0 =====
 
@@ -19,29 +25,18 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.473s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.310s
-ok  	github.com/jilieryuyi/go-pdf/display	0.085s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.244s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.078s
+ok  	github.com/jilieryuyi/go-pdf	8.258s
+ok  	github.com/jilieryuyi/go-pdf/display	0.091s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.054s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.252s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.080s
 ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.576s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.515s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTreeCancellationWhileWaitingForRecursiveTask$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf	0.062s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormXObjectTraceInvocations' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.070s
 
 ===== exit 0 =====
