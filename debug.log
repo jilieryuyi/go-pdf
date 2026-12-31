@@ -6,11 +6,11 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3b318421..46249f95  main       -> origin/main
-Updating 3b318421..46249f95
+   53c8034e..cf798348  main       -> origin/main
+Updating 53c8034e..cf798348
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -42,6 +42,6 @@ ok  	github.com/jilieryuyi/go-pdf	0.055s [no tests to run]
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestDocumentClose.|TestDocumentConcurrentClose.)$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	1.093s [no tests to run]
+ok  	github.com/jilieryuyi/go-pdf	1.087s [no tests to run]
 
 ===== exit 0 =====
