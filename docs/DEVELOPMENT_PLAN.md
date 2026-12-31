@@ -45760,4 +45760,12 @@ and accepted values on LZW streams.
 - Confirm that the final producer-context check, cache insertion decision, in-flight result assignment, and waiter notification are serialized under `r.mu`; `Close` prevents cache repopulation while allowing an already-admitted producer to return its uncached result.
 - Add a deterministic regression for cancellation after the external cache reservation gate is released while the producer is prevented from acquiring the publication mutex. Verify producer and active waiter outcomes, exactly-once external lease release, empty cache accounting, and removal of the in-flight call.
 - Existing coverage separately exercises cancellation during the reservation callback and reentrant Close from that callback; no additional production-code defect was established in this audit.
-- Status: regression test committed to `main`; targeted, Race, syntax-package, and vet validation are pending. No passing result is claimed.
+- Status: the user-provided root `debug.log` at main log commit `fcf0cfb69a9b8d7c20bd7b56023a7f6c70731c38` records `go test ./... -timeout=300s` exiting 0; `internal/syntax` ran uncached in 15.429s, so the new regression and syntax package passed ordinary validation. `go vet ./...` also exited 0. The focused `-race` regression and explicit uncached syntax-package run remain pending.
+
+### 861. Audit resolver in-flight panic cleanup against Close and waiter cancellation
+
+- Trace the producer panic recovery path from cache reservation through in-flight result publication, detached lease cleanup, and waiter notification.
+- Check deterministic interleavings where Close races a panicking reservation callback and where one or more waiters cancel while the producer is unwinding.
+- Add regression coverage only for a concrete uncovered state transition; verify no stranded in-flight call, duplicate lease release, or waiter blocked after recovery.
+- Keep the producer panic visible to its caller while preserving a deterministic error for active waiters.
+- Status: audit pending.
