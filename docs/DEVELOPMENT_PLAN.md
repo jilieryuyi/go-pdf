@@ -1,10 +1,18 @@
+### 791. Preserve full-queue handoff when a granted head waiter cancels
+
+- Fill all 1,024 waiter slots behind an occupied one-byte budget.
+- Release the original reservation to grant the head, then deterministically cancel it in the post-grant context check.
+- Hold the next waiter after it acquires the reclaimed byte while canceling every remaining queued waiter.
+- Verify exact queue drainage, nil queue storage, and that the granted follower's reservation remains accounted until explicitly released.
+- Status: regression added; focused and Race validation pending.
+
 ### 790. Regrant capacity after a granted head waiter cancels
 
 - Queue a head waiter and a same-sized follower behind a fully reserved budget.
 - Grant only the head, then deterministically cancel it during the post-grant context check.
 - Verify cancellation returns the head's reservation and immediately grants the follower without requiring another release.
 - Hold the follower reservation while checking exact accounting, then release both outstanding reservations and verify zero usage and nil queue storage.
-- Status: regression added; focused and Race validation pending.
+- Status: verified by the user's root `debug.log` after pulling `e580fe8fb88699c2375e400a4dc9a4b6a5173db4`: focused test passed (3.104s), Race run passed (7.333s), `go vet` exited 0, and `go vet ./...` exited 0.
 
 ### 789. Reclaim a granted source-read reservation when cancellation races with notification
 
