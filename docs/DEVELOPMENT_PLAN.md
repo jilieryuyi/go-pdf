@@ -1,10 +1,18 @@
+### 896. Validate inline-image token ranges without signed overflow
+
+- Continue auditing the Lexer API that accepts caller-supplied token metadata.
+- Replace the `Offset + len(Raw)` equality check with ordered, subtraction-based range validation: require `End >= Offset`, `End <= len(data)`, and `End-Offset == len(Raw)` before slicing.
+- Verify the complete token byte range against the source bytes before applying the ASCII-filter separator exception. This makes source identity validation uniform and avoids addition overflow in the range check.
+- Add a regression for a token whose end precedes its start, and assert rejection leaves the lexer offset unchanged.
+- Validation: implementation and regression are committed to `main`; fresh Go test results are pending.
+
 ### 895. Repair regression fixtures exposed by the latest debug log
 
 - Enumerated every root-level `debug*.log` file on `main`; only `debug.log` is present.
 - The log shows the new stale Inline Image ID regression starts its Lexer at a literal backslash-`n` sequence instead of an actual PDF whitespace separator. Correct the fixture to use newline bytes so `NextInlineImageID` begins at the intended operator.
 - The same log shows two public content API budget-classification tests fail during `OpenPDF`, before reaching their assertions, because the shared page fixture omits the required `/MediaBox`. Add a valid page box so those tests exercise object/operation budget classification.
 - No production behavior is changed by this repair; both failures are test-fixture defects identified from the supplied log.
-- Validation: changes are committed to `main`; the supplied log records these failures before the repairs. A fresh Go test run is still required; no post-fix test pass is claimed.
+- Validation: the subsequent root `debug.log` records exit 0 for the stale-token focused test, both public budget-classification tests, `go test ./internal/syntax -count=1 -timeout=60s`, and `go test . -count=1 -timeout=60s`. These results validate the fixture repairs at `e272899`; they do not cover later #896 changes.
 
 ### 894. Reject stale inline-image ID tokens before consuming image data
 
