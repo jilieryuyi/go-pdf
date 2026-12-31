@@ -46802,3 +46802,11 @@ the cancellation is returned and the document task count is restored.
 - Apply a matching 65,536-record hard ceiling to page image invocation tracing. Grow the output slice geometrically but clamp every allocation to the remaining record ceiling; reject the first excess record with `ErrResourceLimit` and do not return partial results.
 - Add exact-limit and one-over-limit regressions, including an assertion that the successful result capacity never exceeds the budget.
 - Validation: production change and regression are committed to `main`; run the page image invocation tests, then repository-wide tests and vet. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
+
+
+### 968. Observe cancellation after the final invocation-tracing operation
+
+- Both page-image and Form invocation tracers checked cancellation before each operation and around resource-name detachment, but returned success without a final context check. Cancellation arriving during the last non-copy operation, or while tracing an empty stream, could therefore be missed.
+- Check the context after traversal and before structural validation/success return in both tracers. Preserve nil results on cancellation.
+- Add deterministic empty-stream regressions that cancel specifically at the final completion check for page-image and Form tracing.
+- Validation: production changes and regressions are committed to main; run the two focused completion-cancellation tests, both invocation test groups, repository-wide tests, and vet. No post-change test pass is claimed until the next supplied root debug*.log is checked.
