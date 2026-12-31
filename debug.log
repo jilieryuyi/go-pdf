@@ -6,28 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   59d20477..53f40aed  main       -> origin/main
-Updating 59d20477..53f40aed
+   190d8b07..70ea2be1  main       -> origin/main
+Updating 190d8b07..70ea2be1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      |  9 ++++++++-
- internal/syntax/lexer_test.go | 42 ++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 50 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md      | 10 +++++++++-
+ internal/syntax/lexer.go      |  5 ++++-
+ internal/syntax/lexer_test.go | 19 +++++++++++++++++++
+ 3 files changed, 32 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.224s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.172s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.936s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	17.491s
+ok  	github.com/jilieryuyi/go-pdf/display	0.077s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	6.599s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	9.132s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	9.159s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.747s
 
 ===== exit 0 =====
 
@@ -35,23 +36,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.936s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerReadInlineImageData(Context|AfterIDContext)CancelsDuringCopyAndCanBeRetried$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.105s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.633s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.200s
-ok  	github.com/jilieryuyi/go-pdf/display	0.088s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.272s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.082s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.066s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.284s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestLexerReadInlineImageDataAfterID(RestoresOffsetWhenAbsorbedPayloadIsInvalid|ContextCancelsWhenIDTokenContainsPayloadAndCanBeRetried)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.076s
 
 ===== exit 0 =====
