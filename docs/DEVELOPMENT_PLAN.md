@@ -45951,3 +45951,11 @@ and accepted values on LZW streams.
 - Verify that increasing the parent path by one segment is rejected with `ErrResourceLimit`, and that temporary source geometry from one child Form is released before a later sibling is expanded.
 - Added `TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary` and `TestBuildPageFormPathDisplayListReleasesSiblingSourceGeometry`.
 - Status: the user-provided root `debug.log` at log commit `d982398cc80acf9a70c4b768b9032eecf0641ab5` records the exact targeted tests and the shared-ledger regression passing, including their `-race` run; `go test ./... -timeout=300s` and `go vet ./...` also exited 0 after pulling implementation commit `6429daa5`. The full-file `gofmt -d form_recursive_display_test.go` check exited 1 because the file still contains pre-existing formatting differences outside the new tests; formatting cleanup remains outstanding.
+
+
+### 883. Verify clip tracker Close with caller-owned snapshots still outstanding
+
+- Audit the shared geometry ledger lifecycle when a path clip tracker closes before its caller releases a snapshot returned by `SnapshotAt`.
+- Assert that `Close` releases active and q/Q-saved geometry exactly once, but keeps the independently owned snapshot charged and usable until `ReleaseSnapshot`; verify repeated Close and duplicate post-Close release are idempotent.
+- Added `TestPathClipStateTrackerClosePreservesOutstandingSnapshotCharge`.
+- Status: regression added; runtime, Race, and formatting validation are pending the next user-provided test log.
