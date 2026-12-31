@@ -271,6 +271,19 @@ func displayListGlyphDashEntryCount(list *display.List) int {
 	return total
 }
 
+// reserveDisplayListDashEntries charges the retained Dash Pattern copies in
+// a completed component list to the caller's shared combined-list ledger.
+func reserveDisplayListDashEntries(list *display.List, ledger *pathClipGeometryLedger, operation string) error {
+	if ledger == nil {
+		return nil
+	}
+	entries := displayListDashEntryCount(list)
+	if !ledger.reserveDashEntries(entries) {
+		return wrapError(ErrResourceLimit, "display", operation, fmt.Errorf("retained DisplayList dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
+	}
+	return nil
+}
+
 // displayListDashEntryCount counts dash values retained by path and glyph commands.
 // Saturation keeps the result safe for resource-budget comparisons.
 func displayListDashEntryCount(list *display.List) int {
@@ -320,12 +333,10 @@ func (d *Document) BuildPageCombinedDisplayList(pageIndex int, opts PageTextOpti
 	if err != nil { return nil, err }
 	forms, err := d.buildPageFormPathDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false, dashLedger.usedDashEntries)
 	if err != nil { return nil, err }
-	combinedPathDashEntries := dashLedger.usedDashEntries
-	formOutputDashEntries := displayListDashEntryCount(forms)
-	if formOutputDashEntries > pathClipTrackerDashEntryBudget-combinedPathDashEntries {
-		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayList", fmt.Errorf("combined page and Form dash entries exceed budget %d", pathClipTrackerDashEntryBudget))
+	if err := reserveDisplayListDashEntries(forms, dashLedger, "BuildPageCombinedDisplayList"); err != nil {
+		return nil, err
 	}
-	combinedPathDashEntries += formOutputDashEntries
+	combinedPathDashEntries := dashLedger.usedDashEntries
 	remainingImageBudget := imageBudget - displayListImagePixelBytes(images)
 	if remainingImageBudget <= 0 {
 		// Every supported RGBA image needs at least four bytes. One byte keeps
@@ -377,12 +388,10 @@ func (d *Document) BuildPageCombinedDisplayListForDisplay(pageIndex int, opts Pa
 	if err != nil { return nil, err }
 	forms, err := d.buildPageFormPathDisplayListContextWithInitialDashEntries(context.Background(), pageIndex, opts.Content, tolerance, segmentBudget, 32, 10000, false, dashLedger.usedDashEntries)
 	if err != nil { return nil, err }
-	combinedPathDashEntries := dashLedger.usedDashEntries
-	formOutputDashEntries := displayListDashEntryCount(forms)
-	if formOutputDashEntries > pathClipTrackerDashEntryBudget-combinedPathDashEntries {
-		return nil, wrapError(ErrResourceLimit, "display", "BuildPageCombinedDisplayListForDisplay", fmt.Errorf("combined page and Form dash entries exceed budget %d", pathClipTrackerDashEntryBudget))
+	if err := reserveDisplayListDashEntries(forms, dashLedger, "BuildPageCombinedDisplayListForDisplay"); err != nil {
+		return nil, err
 	}
-	combinedPathDashEntries += formOutputDashEntries
+	combinedPathDashEntries := dashLedger.usedDashEntries
 	for i := range forms.Commands {
 		forms.Commands[i].Transform = pageTransformForPaths
 	}
