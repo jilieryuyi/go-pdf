@@ -32,6 +32,7 @@ type FormXObjectTreeInvocation struct {
 const (
 	formXObjectTreeClipDescriptorBudget = 1 << 16
 	formXObjectTreeOperationRecordBudget = 1 << 16
+	formXObjectTreeObjectBudget = 1 << 20
 )
 
 // reserveFormXObjectTreeClipDescriptors performs subtraction-based accounting
@@ -63,6 +64,28 @@ func reserveFormXObjectTreeOperationRecords(used, additional, limit int) (int, b
 // conversion both slices are live, and each can have capacity up to the
 // parser's MaxOperations limit.
 func formXObjectTreeParseOperationLimit(remaining int) (int, bool) {
+	if remaining < 2 {
+		return 0, false
+	}
+	return remaining / 2, true
+}
+
+
+// reserveFormXObjectTreeObjects accounts for retained public content values
+// across active recursive Form frames.
+func reserveFormXObjectTreeObjects(used, additional, limit int) (int, bool) {
+	if used < 0 {
+		return 0, false
+	}
+	if additional < 0 || limit < 0 || used > limit || additional > limit-used {
+		return used, false
+	}
+	return used + additional, true
+}
+
+// formXObjectTreeParseObjectLimit reserves room for the parser's temporary
+// syntax-object graph and the converted public ContentValue graph.
+func formXObjectTreeParseObjectLimit(remaining int) (int, bool) {
 	if remaining < 2 {
 		return 0, false
 	}
@@ -132,6 +155,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	clipDescriptors := 0
 	activeInvocationCapacity := 0
 	activeOperationCapacity := 0
+	activeObjectCount := 0
 	out := make([]FormXObjectTreeInvocation, 0, min(len(roots), maxObjects))
 
 	var walk func(syntax.Dictionary, string, int, int, geometry.Matrix, int, geometry.Rect, geometry.Matrix, []FormXObjectClip) error
@@ -196,6 +220,16 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 				childOpts.MaxOperations = parseOperationLimit
 			}
 		}
+		if childOpts.MaxObjects >= 0 {
+			remainingObjects := formXObjectTreeObjectBudget - activeObjectCount
+			parseObjectLimit, ok := formXObjectTreeParseObjectLimit(remainingObjects)
+			if !ok {
+				return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree has insufficient content-object budget for parser conversion within limit %d", formXObjectTreeObjectBudget))
+			}
+			if childOpts.MaxObjects == 0 || childOpts.MaxObjects > parseObjectLimit {
+				childOpts.MaxObjects = parseObjectLimit
+			}
+		}
 		form, err := d.parseFormXObjectValue(ctx, indirect.Value, scope, name, childOpts, "TracePageXObjectTree")
 		if err != nil {
 			return err
@@ -204,9 +238,16 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		if !fits {
 			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree active operation records exceed limit %d", formXObjectTreeOperationRecordBudget))
 		}
+		nextObjectCount, fits := reserveFormXObjectTreeObjects(activeObjectCount, form.objectCount, formXObjectTreeObjectBudget)
+		if !fits {
+			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree retained content objects exceed limit %d", formXObjectTreeObjectBudget))
+		}
 		operationCapacity := cap(form.Operations)
 		activeOperationCapacity = nextOperationCapacity
 		defer func() { activeOperationCapacity -= operationCapacity }()
+		objectCount := form.objectCount
+		activeObjectCount = nextObjectCount
+		defer func() { activeObjectCount -= objectCount }()
 		usedDecoded += int64(form.DecodedBytes)
 		if usedDecoded > maxDecoded {
 			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree exceeds decoded-byte budget %d", maxDecoded))
