@@ -45424,7 +45424,7 @@ and accepted values on LZW streams.
 - Cancel all followers concurrently while leaving the producer context active; require every follower to return cancellation and release exactly its own lease.
 - Verify the producer retains the sole reference, then allow the reservation callback to return and require successful publication of the original shared call and payload.
 - Release the producer lease and assert the call map, payload, local budget, waiter queue, and external reservation callback counts are fully balanced.
-- Status: regression committed in `c615332a6af0f6ebdca3bc4d5d178e8bc7fc7e1d`; focused and Race validation pending.
+- Status: regression committed in `c615332a6af0f6ebdca3bc4d5d178e8bc7fc7e1d`; the user-provided root `debug.log` at log commit `29a91bc6d99f25dcb7f9f269260f3b25c77232c4` records the focused test passing in 0.070s and its `-race` run passing in 1.094s. The uncached repository-wide test suite and `go vet ./...` also exited 0.
 
 ### 822. Balance shared decoded-stream leases when follower cancellation races publication
 
@@ -45433,7 +45433,7 @@ and accepted values on LZW streams.
 - Release the producer callback at the same synchronization barrier that starts cancellation of all followers, exercising both branches of the follower's completion-versus-cancellation select.
 - Accept only context cancellation or successful delivery of the original shared call/payload; successful followers must release their returned lease.
 - Verify producer success and assert the final call map, references, payload, local budget, waiter queue, and external reservation callbacks are balanced.
-- Status: regression committed in `a192777887056f307656c6d7024636ff0c09ed25`; focused and Race validation pending.
+- Status: regression committed in `a192777887056f307656c6d7024636ff0c09ed25`; the user-provided root `debug.log` at log commit `29a91bc6d99f25dcb7f9f269260f3b25c77232c4` records the focused test passing in 0.073s and its `-race` run passing in 1.110s. The uncached repository-wide test suite and `go vet ./...` also exited 0.
 
 ### 823. Preserve the producer lease while all successful followers release concurrently
 
