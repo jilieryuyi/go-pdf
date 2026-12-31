@@ -40,7 +40,7 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts.Content)
+	roots, err := d.TracePageImageXObjectInvocationsContext(ctx, pageIndex, opts.Content)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, ctxErr
 	}

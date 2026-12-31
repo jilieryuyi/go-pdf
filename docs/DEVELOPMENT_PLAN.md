@@ -46746,3 +46746,14 @@ and accepted values on LZW streams.
 - Call TracePageImageXObjectInvocationsContext with the caller context so page stream resolution, budget admission, filter decoding, parsing, and root invocation traversal can stop promptly. Keep the existing post-trace cancellation check and task-slot handling.
 - Add a large page-content regression whose context observes the decoded-byte lease and cancels while the root stream is actively decoded; assert cancellation and task-slot release.
 - Validation: implementation and regression committed to main; focused cancellation, Form-image, full repository tests, and vet require fresh execution. The supplied debug.log validates #960 only.
+
+### Context propagation through page-root tracing for recursive Form and image displays
+
+Context-taking page display builders must pass their caller context into page
+XObject invocation tracing. Recursive Form path and text display construction,
+as well as page image display construction, now use
+`TracePageImageXObjectInvocationsContext` rather than the context-free
+compatibility wrapper. Form path display also uses
+`ParsePageContentsContext` when preparing inherited page clipping state.
+Regression tests cancel during the decoded page-root stream and verify that
+the cancellation is returned and the document task count is restored.

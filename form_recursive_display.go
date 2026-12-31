@@ -667,7 +667,7 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts)
+	roots, err := d.TracePageImageXObjectInvocationsContext(ctx, pageIndex, opts)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, ctxErr
 	}
@@ -685,7 +685,7 @@ func (d *Document) buildPageFormPathDisplayListContextWithInitialDashEntries(ctx
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		pageOperations, err := d.ParsePageContents(pageIndex, opts)
+		pageOperations, err := d.ParsePageContentsContext(ctx, pageIndex, opts)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, ctxErr
 		}
