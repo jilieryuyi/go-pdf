@@ -777,6 +777,25 @@ func TestLexerReadInlineImageDataAfterIDContextCancelsWhenIDTokenContainsPayload
 	}
 }
 
+func TestLexerReadInlineImageDataAfterIDRestoresOffsetWhenAbsorbedPayloadIsInvalid(t *testing.T) {
+	input := []byte("IDpayload ")
+	lexer := NewLexer(input, LexerOptions{})
+	token, err := lexer.Next()
+	if err != nil {
+		t.Fatalf("Next() failed: %v", err)
+	}
+	if token.Kind != TokenKeyword || string(token.Raw) != "IDpayload" {
+		t.Fatalf("Next() token = (%v, %q), want keyword IDpayload", token.Kind, token.Raw)
+	}
+
+	if _, err := lexer.ReadInlineImageDataAfterID(token, 64, true); err == nil {
+		t.Fatal("ReadInlineImageDataAfterID() accepted payload without a valid EI terminator")
+	}
+	if got := lexer.Offset(); got != token.End {
+		t.Fatalf("lexer offset after invalid absorbed payload = %d, want consumed token end %d", got, token.End)
+	}
+}
+
 func TestLexerDecodedBuffersRespectTokenByteBudget(t *testing.T) {
 	tests := []struct {
 		name            string
