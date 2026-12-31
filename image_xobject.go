@@ -173,6 +173,16 @@ func imageDecodeContextError(ctx context.Context, err error) error {
 	return err
 }
 
+func classifyImageColorSpaceError(ctx context.Context, err error) error {
+	if ctxErr := imageDecodeContextError(ctx, err); ctxErr != nil {
+		return ctxErr
+	}
+	if IsCode(err, ErrResourceLimit) {
+		return err
+	}
+	return wrapError(ErrMalformedPDF, "image-color-space", "DecodePageImageXObject", err)
+}
+
 func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream syntax.Stream, ref syntax.Reference, pageIndex int, resourceName string, opts ImageXObjectOptions) (*DecodedImage, error) {
 	if ctx == nil {
 		return nil, wrapError(ErrInvalidInput, "image", "DecodePageImageXObject", fmt.Errorf("nil context"))
@@ -251,7 +261,7 @@ func (d *Document) decodeImageXObjectStreamContext(ctx context.Context, stream s
 	}
 	var releasePalette func()
 	if err := normalizeIndexedLookupStream(ctx, dictionary, maxMetadata, func(size int64) (func(), error) { return d.budget.ReserveLease("decoded_bytes", size) }, &releasePalette); err != nil {
-		return nil, wrapError(ErrMalformedPDF, "image-color-space", "DecodePageImageXObject", err)
+		return nil, classifyImageColorSpaceError(ctx, err)
 	}
 	if releasePalette != nil {
 		defer releasePalette()
@@ -720,8 +730,8 @@ func applyImageExplicitMask(ctx context.Context, d *Document, mask syntax.Stream
 	return nil
 }
 
-// applyImageColorKeyMaskContext preserves cancellation from the row-wise
-// color-key scan instead of allowing the decoder to classify it as malformed PDF.
+// applyImageColorKeyMaskForDecode preserves cancellation and resource-limit
+// errors from the row-wise color-key scan.
 func applyImageColorKeyMaskForDecode(ctx context.Context, raw syntax.Object, spec pdfimage.InlineSpec, samples, rgba []byte) error {
 	err := applyImageColorKeyMask(ctx, raw, spec, samples, rgba)
 	if err == nil {
