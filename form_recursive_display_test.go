@@ -902,6 +902,69 @@ func TestPathClipStateTrackerAccountsForOutstandingSnapshots(t *testing.T) {
 // TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms verifies
 // that page-content W/W* state is inherited by root Form Do invocations and
 // that q/Q restoration keeps sibling invocations independent.
+func TestPathClipStateTrackerSharedLedgerSnapshotReleaseUnblocksSiblingTracker(t *testing.T) {
+	ledger := &pathClipGeometryLedger{}
+	halfBudget := pathClipTrackerGeometryBudget / 2
+	initial := []PathClipRegion{{Segments: make([]PathSegment, halfBudget)}}
+	parent, err := newPathClipStateTrackerWithLedger(nil, nil, 8, initial, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parentSnapshot, err := parent.SnapshotAt(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ledger.used != pathClipTrackerGeometryBudget {
+		t.Fatalf("parent active + snapshot charge = %d, want exact budget %d", ledger.used, pathClipTrackerGeometryBudget)
+	}
+
+	// Closing the parent releases its active geometry but the caller-owned
+	// snapshot must continue to consume the shared ledger budget.
+	parent.Close()
+	if ledger.used != halfBudget {
+		t.Fatalf("ledger after parent close = %d, want retained snapshot charge %d", ledger.used, halfBudget)
+	}
+
+	child, err := newPathClipStateTrackerWithLedger(nil, nil, 8, initial, ledger)
+	if err != nil {
+		t.Fatalf("sibling tracker at remaining shared budget: %v", err)
+	}
+	if ledger.used != pathClipTrackerGeometryBudget {
+		t.Fatalf("parent snapshot + child active charge = %d, want exact budget %d", ledger.used, pathClipTrackerGeometryBudget)
+	}
+	if _, err := child.SnapshotAt(0); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("child snapshot while parent snapshot is retained = %v, want ErrResourceLimit", err)
+	}
+	if child.snapshotSegments != 0 || ledger.used != pathClipTrackerGeometryBudget {
+		t.Fatalf("rejected child snapshot changed charges: snapshots=%d ledger=%d, want 0/%d",
+			child.snapshotSegments, ledger.used, pathClipTrackerGeometryBudget)
+	}
+
+	// Snapshot ownership remains with the parent even after Close; releasing
+	// it must make enough aggregate capacity available for the sibling retry.
+	parent.ReleaseSnapshot(parentSnapshot)
+	if ledger.used != halfBudget {
+		t.Fatalf("ledger after releasing parent snapshot = %d, want child active charge %d", ledger.used, halfBudget)
+	}
+	childSnapshot, err := child.SnapshotAt(0)
+	if err != nil {
+		t.Fatalf("child snapshot retry after sibling release: %v", err)
+	}
+	if len(childSnapshot) != 1 || len(childSnapshot[0].Segments) != halfBudget {
+		t.Fatalf("child snapshot geometry = %#v, want one region with %d segments", childSnapshot, halfBudget)
+	}
+	if child.snapshotSegments != halfBudget || ledger.used != pathClipTrackerGeometryBudget {
+		t.Fatalf("charges after child retry = snapshots:%d ledger:%d, want %d/%d",
+			child.snapshotSegments, ledger.used, halfBudget, pathClipTrackerGeometryBudget)
+	}
+
+	child.ReleaseSnapshot(childSnapshot)
+	child.Close()
+	if ledger.used != 0 {
+		t.Fatalf("ledger after sibling cleanup = %d, want 0", ledger.used)
+	}
+}
+
 func TestPathClipStateTrackerSnapshotRetryAfterReleasingEarlierSnapshot(t *testing.T) {
 	ledger := &pathClipGeometryLedger{}
 	initial := []PathClipRegion{{Segments: make([]PathSegment, 1)}}
