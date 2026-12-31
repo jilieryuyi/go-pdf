@@ -3280,3 +3280,13 @@ released after conversion. Recursive Form text traversal shares the page
 ledger so parent and child glyph commands cannot multiply the Dash Entry cap.
 Failed text conversion or Form BBox snapshot construction rolls back the glyph
 output reservations before returning an error.
+
+### Retained Form path Dash charges across combined components
+
+After the recursive Form path builder returns, its source `PathPaint` snapshots are
+no longer the owner of the Dash slices, but the resulting Form DisplayList keeps
+independent `Path.DashPattern` arrays alive. The combined page builder therefore
+reserves the completed Form path DisplayList's path and glyph Dash entries in
+the shared ledger before constructing recursive Form text. The same retained
+charge seeds Form image traversal, and the ledger remains authoritative for
+subsequent Form text glyph output in both user-space and display-space builds.
