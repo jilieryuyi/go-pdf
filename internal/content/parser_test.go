@@ -144,8 +144,8 @@ func TestParseEnforcesOperationAndNestingBudgets(t *testing.T) {
 }
 
 func TestParseEnforcesTotalObjectBudget(t *testing.T) {
-	if _, err := Parse([]byte("[1 2 3] Tj"), Options{MaxObjects: 3}); err == nil {
-		t.Fatal("expected total content object budget error")
+	if _, err := Parse([]byte("[1 2 3] Tj"), Options{MaxObjects: 3}); !errors.Is(err, ErrObjectLimit) {
+		t.Fatalf("total content object budget error = %v, want ErrObjectLimit", err)
 	}
 }
 
