@@ -3455,3 +3455,9 @@ cancellation-aware Lexer fast-path methods restore the starting offset when
 canceled, so a caller can retry the interrupted scan with a live context.
 Existing context-free methods remain compatibility wrappers using a background
 context.
+
+
+Inline-image payload ownership copies are also cancellation-aware: after the
+terminator is identified, the lexer copies the bounded payload in fixed-size
+chunks and checks the context between chunks. The lexer offset advances past
+`EI` only after the copy completes successfully.

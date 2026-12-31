@@ -4,6 +4,7 @@
 - Add context-aware Lexer entry points for inline-image ID recognition and image-data scanning; preserve the existing methods as background-context compatibility wrappers.
 - Add `content.ParseContext` and route parser tokenization, inline-image ID recognition, and inline-image payload scanning through the caller's context.
 - Cancellation restores the Lexer offset for the interrupted fast-path operation, allowing a direct Lexer caller to retry safely; add cancellation and retry regressions for both Lexer scanning and content parsing.
+- Copy image payloads in bounded chunks and check cancellation between chunks, so cancellation remains responsive after the `EI` marker has been found and while ownership is transferred into the returned byte slice.
 - Validation: the root `debug.log` produced after pulling `5ea30861` records exit 0 for `go vet ./...`, `go test ./... -timeout=300s`, focused #891/#892 regressions, syntax/content package tests, and `go test -race ./internal/syntax`. These results validate #891 and #892 at `5ea30861`; #893 is not covered by that log.
 
 ### 892. Bound leading-whitespace scanning before inline-image payloads

@@ -481,7 +481,22 @@ func (l *Lexer) readInlineImageDataContext(ctx context.Context, maxBytes int, al
 		if end-start > maxBytes {
 			return nil, fmt.Errorf("inline image data exceeds byte budget %d", maxBytes)
 		}
-		data := append([]byte(nil), l.data[start:end]...)
+		data := make([]byte, end-start)
+		const copyChunkSize = 32 << 10
+		for copied := 0; copied < len(data); {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			n := len(data) - copied
+			if n > copyChunkSize {
+				n = copyChunkSize
+			}
+			copy(data[copied:copied+n], l.data[start+copied:start+copied+n])
+			copied += n
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		l.pos = i + 2
 		return data, nil
 	}

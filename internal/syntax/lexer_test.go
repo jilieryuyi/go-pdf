@@ -419,3 +419,25 @@ func TestLexerInlineImageScansObserveCancellationAndCanBeRetried(t *testing.T) {
 		}
 	})
 }
+
+
+func TestLexerInlineImageDataCopyObservesCancellation(t *testing.T) {
+	input := append([]byte("ID\\n"), bytes.Repeat([]byte{'x'}, 4096)...)
+	input = append(input, ' ', 'E', 'I')
+	lexer := NewLexer(input, LexerOptions{})
+	token, ok, err := lexer.NextInlineImageID(false)
+	if err != nil || !ok {
+		t.Fatalf("NextInlineImageID() = (%#v, %v, %v)", token, ok, err)
+	}
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 6}
+	if _, err := lexer.ReadInlineImageDataAfterIDContext(ctx, token, 8192, false); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ReadInlineImageDataAfterIDContext() error = %v, want context.Canceled", err)
+	}
+	if got := lexer.Offset(); got != token.End {
+		t.Fatalf("offset after canceled copy = %d, want ID end %d", got, token.End)
+	}
+	data, err := lexer.ReadInlineImageDataAfterID(token, 8192, false)
+	if err != nil || len(data) != 4096 {
+		t.Fatalf("retry ReadInlineImageDataAfterID() length=%d err=%v", len(data), err)
+	}
+}
