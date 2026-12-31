@@ -376,6 +376,9 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 // readAtWindowContext reserves a read slot and aggregate buffer memory until
 // parsing has finished and the caller releases the returned lease.
 func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, offset int64, waitForBudget bool) ([]byte, int, error, func()) {
+	if ctx == nil {
+		return nil, 0, fmt.Errorf("nil context"), func() {}
+	}
 	if size <= 0 || size > int64(^uint(0)>>1) {
 		return nil, 0, fmt.Errorf("invalid source read window %d", size), func() {}
 	}

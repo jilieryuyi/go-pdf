@@ -1,8 +1,15 @@
+### 795. Reject nil contexts before source read-slot admission
+
+- Guard the read-window admission helper before it selects on `ctx.Done()`, so a nil context cannot panic before reaching the already-guarded byte-budget admission methods.
+- Cover both nonblocking and queued admission modes.
+- Assert rejection leaves the read-slot channel empty and the byte budget at zero with nil waiter storage.
+- Status: implementation and regression tests committed to main; local execution is pending the next user-provided root `debug*.log`.
+
 ### 794. Reject nil contexts in source-read budget admission
 
 - Guard both nonblocking and queued source-read budget admission against a nil context before dereferencing it.
 - Add focused regressions proving both paths return an error without reserving bytes or mutating waiter-queue state.
-- Status: implementation and regression tests committed to main; local execution is pending the next user-provided root `debug*.log`. The latest supplied log predates this change and cannot verify it.
+- Status: verified by the user's root `debug.log` after pulling `5c932eda27fef083415b05cfd17ff9480b456747`: focused test passed (0.056s), Race passed (7.324s), Document Close regression passed (0.244s), full uncached `go test ./... -count=1 -timeout=300s` passed all seven packages, and `go vet ./...` exited 0.
 
 ### 793. Preserve successful reservations when a batch grant has canceled peers
 
