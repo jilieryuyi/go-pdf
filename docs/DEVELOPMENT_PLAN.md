@@ -42,8 +42,10 @@
 - Build a real nested PDF fixture whose parent and child Form PathPaint buffers are individually within the local ceiling but collectively exercise the shared source-geometry boundary.
 - Verify exact-limit acceptance, one-segment-over rejection, and reservation cleanup when a child Form trace fails after the parent has retained its PathPaint output.
 - Confirm sibling Form traversal releases the previous sibling's PathPaint source geometry before tracing the next sibling, while parent geometry remains charged throughout nested traversal.
-- Run the focused path/Form regression set and formatting checks against the exact committed code; do not treat earlier debug.log results as validation of later changes.
-- Status: queued; implementation and validation pending.
+- The user-provided root debug.log exposed an incorrect unit-test boundary assumption in TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger: the test reserved only the final child PathPaint size, but the interpreter must temporarily retain both the in-progress source path and its deep-copied returned PathPaint while painting. The exact peak for this fixture is therefore parent + 2*pathSegments, not parent + pathSegments.
+- Corrected the exact-limit and one-segment-over unit cases to account for that transient peak; the successful trace's post-return charge remains parent + pathSegments because the source path buffer is released after the deep copy is complete. Production accounting was not weakened or changed.
+- Validation: the supplied debug.log records go vet ./... passing and go test ./... -timeout=300s failing at the old exact-aggregate-limit expectation. The corrected regression is committed but has not yet been executed locally; end-to-end nested Form fixture, Race, and focused gofmt validation remain pending.
+- Status: boundary regression corrected; end-to-end nested Form coverage and fresh runtime validation pending.
 
 ### 877. Audit decoded object-stream lease lifecycle after same-key replacement races
 
