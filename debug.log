@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   376a2dbe..ce2e3e5f  main       -> origin/main
-Updating 376a2dbe..ce2e3e5f
+   0537ac30..252ff14c  main       -> origin/main
+Updating 0537ac30..252ff14c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 +++++-
- internal/syntax/resolver_test.go | 66 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 74 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  18 +++-
+ internal/syntax/resolver_test.go | 195 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 211 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,7 +22,7 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.055s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.960s
 
 ===== exit 0 =====
 
@@ -35,15 +35,26 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.055s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c gofmt -d internal/syntax/resolver_test.go =====
+diff internal/syntax/resolver_test.go.orig internal/syntax/resolver_test.go
+--- internal/syntax/resolver_test.go.orig
++++ internal/syntax/resolver_test.go
+@@ -5120,7 +5120,6 @@
+ 	}
+ }
+ 
+-
+ func TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter(t *testing.T) {
+ 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
+ 	reader := &blockingReaderAt{
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesNewCacheEntry$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.115s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.080s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel$' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.928s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverEvictionReleasePanicPreservesNewCacheEntry$' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.039s
 
 ===== exit 0 =====
