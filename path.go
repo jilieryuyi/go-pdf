@@ -295,6 +295,12 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			if !finite(phase) || phase < 0 {
 				return nil, pathError(op, "dash phase must be finite and non-negative")
 			}
+			// Check the allocation ceiling before validating or traversing every
+			// entry. Oversized attacker-controlled arrays must fail as a resource
+			// limit even when their length is also syntactically invalid.
+			if len(values) > pathClipTrackerDashEntryBudget-retainedDashEntries {
+				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("dash replacement peak exceeds entry budget %d", pathClipTrackerDashEntryBudget))
+			}
 			if len(values)%2 != 0 {
 				return nil, pathError(op, "dash pattern must contain an even number of entries")
 			}
@@ -312,9 +318,6 @@ func tracePathOperationsWithStateAndLedger(operations []ContentOperation, maxDep
 			}
 			// The old active pattern remains live while the replacement is
 			// allocated. Reserve the full new slice before allocating it.
-			if len(values) > pathClipTrackerDashEntryBudget-retainedDashEntries {
-				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("dash replacement peak exceeds entry budget %d", pathClipTrackerDashEntryBudget))
-			}
 			if !reserveDashEntries(len(values)) {
 				return nil, wrapError(ErrResourceLimit, "path", "TracePagePaths", fmt.Errorf("recursive dash replacement exceeds shared entry budget %d", pathClipTrackerDashEntryBudget))
 			}
