@@ -110,3 +110,30 @@ func TestFiniteFormMatrixRejectsBothInfinitySignsAndNaN(t *testing.T) {
 		t.Fatal("finiteFormMatrix accepted NaN")
 	}
 }
+
+func TestFormXObjectTraceInvocationsEnforcesRecordBudget(t *testing.T) {
+	form := &FormXObject{
+		Matrix: geometry.Identity(),
+		Operations: []ContentOperation{
+			{Name: "Do", Offset: 1, Operands: []ContentValue{formName("First")}},
+			{Name: "Do", Offset: 2, Operands: []ContentValue{formName("Second")}},
+		},
+	}
+	got, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, 2)
+	if err != nil || len(got) != 2 || cap(got) != 2 {
+		t.Fatalf("exact invocation budget = len %d cap %d err %v, want len/cap 2", len(got), cap(got), err)
+	}
+	if _, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, 1); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("one-over invocation budget error = %v, want ErrResourceLimit", err)
+	}
+	if _, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, 0); !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("zero invocation budget error = %v, want ErrResourceLimit", err)
+	}
+	empty := &FormXObject{Matrix: geometry.Identity()}
+	if got, err := empty.traceInvocationsWithinBudget(geometry.Identity(), 8, 0); err != nil || len(got) != 0 || cap(got) != 0 {
+		t.Fatalf("empty zero-budget trace = len %d cap %d err %v, want empty success", len(got), cap(got), err)
+	}
+	if _, err := form.traceInvocationsWithinBudget(geometry.Identity(), 8, -1); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("negative invocation budget error = %v, want ErrInvalidInput", err)
+	}
+}
