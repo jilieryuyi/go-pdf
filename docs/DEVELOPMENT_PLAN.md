@@ -47108,4 +47108,11 @@ the cancellation is returned and the document task count is restored.
 
 - `NextInlineImageIDContext` advances past the two-byte `ID` operator before enforcing `MaxTokenBytes`. When the configured token budget is smaller than two bytes, `checkLength` returns an error but the old implementation leaves the lexer positioned after `ID`, even though no token was returned. This makes the failed operation consume input and prevents a clean retry with corrected limits.
 - Restore the entry offset when the ID token length check fails. Extend the existing below-budget regression to assert that the offset remains at its original position; retain the exact-budget success case.
-- Validation: implementation and regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run '^TestLexerNextInlineImageIDRespectsTokenByteLimit$' -count=1`, then `go test ./internal/syntax -count=1`.
+- Validation: runtime-verified by the supplied root `debug.log`: after pulling `dd0f021`, `go test ./internal/syntax -count=1 -timeout=60s`, uncached `go test ./... -count=1 -timeout=300s` across all seven packages, `go vet ./...`, and the focused `TestLexerNextInlineImageIDRespectsTokenByteLimit` all passed. The later `68aafde` commit only updated `debug.log`.
+
+
+### 1006. Roll back ordinary lexer tokenization after every error
+
+- `NextContext` previously restored its entry offset only for cancellation and deadline errors. Other tokenization failures, including `MaxTokenBytes` violations, left the lexer partway through the rejected token. A subsequent call could then tokenize the remaining suffix as a new token, bypassing the configured per-token byte limit.
+- Make `NextContext` transactional for all errors: restore the offset at which the token request began, while preserving successful token consumption. Add a regression that repeatedly requests an oversized keyword and verifies each attempt fails at the same original offset rather than accepting a suffix.
+- Validation: implementation and regression committed to `main`; runtime validation pending. Run `go test ./internal/syntax -run '^TestLexerTokenBudgetErrorDoesNotAdvanceOrAllowSuffixRetry$' -count=1`, then `go test ./internal/syntax -count=1`.
