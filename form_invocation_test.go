@@ -180,6 +180,24 @@ func TestFormXObjectTraceInvocationsChecksCancellationAfterResourceNameCopy(t *t
 	}
 }
 
+func TestFormXObjectTraceInvocationsChecksCancellationAfterFinalOperation(t *testing.T) {
+	ctx := &cancelOnErrCallFormContext{
+		Context: context.Background(),
+		cancelAt: 2,
+	}
+	form := &FormXObject{Matrix: geometry.Identity()}
+	got, err := form.traceInvocationsWithinBudgetContext(ctx, geometry.Identity(), 8, 1)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("TraceInvocations error = %v, want context.Canceled", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled empty trace returned records: %+v", got)
+	}
+	if ctx.calls != 2 {
+		t.Fatalf("context Err calls = %d, want 2 (final completion check)", ctx.calls)
+	}
+}
+
 func TestFormXObjectTraceInvocationsDetachesResourceName(t *testing.T) {
 	name := []byte("DetachedName")
 	form := &FormXObject{
