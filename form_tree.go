@@ -85,7 +85,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	visited := make(map[syntax.Reference]bool)
 	objectCount := 0
 	clipDescriptors := 0
-	out := make([]FormXObjectTreeInvocation, 0, len(roots))
+	out := make([]FormXObjectTreeInvocation, 0, min(len(roots), maxObjects))
 
 	var walk func(syntax.Dictionary, string, int, int, geometry.Matrix, int, geometry.Rect, geometry.Matrix, []FormXObjectClip) error
 	walk = func(scope syntax.Dictionary, name string, offset, depth int, ctm geometry.Matrix, formStackDepth int, clipBBox geometry.Rect, clipTransform geometry.Matrix, clips []FormXObjectClip) error {
