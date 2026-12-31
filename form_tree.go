@@ -29,6 +29,17 @@ type FormXObjectTreeInvocation struct {
 	Clips         []FormXObjectClip
 }
 
+const formXObjectTreeClipDescriptorBudget = 1 << 16
+
+// reserveFormXObjectTreeClipDescriptors performs subtraction-based accounting
+// before allocating invocation-time copies of inherited Form clips.
+func reserveFormXObjectTreeClipDescriptors(used, additional, limit int) (int, bool) {
+	if used < 0 || additional < 0 || limit < 0 || used > limit || additional > limit-used {
+		return used, false
+	}
+	return used + additional, true
+}
+
 // TracePageXObjectTree recursively traces page XObjects through Form-local
 // resource scopes. Form BBox clipping is retained on child invocation records;
 // this method traces placement and resources but does not paint commands.
@@ -73,6 +84,7 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 	usedDecoded := int64(0)
 	visited := make(map[syntax.Reference]bool)
 	objectCount := 0
+	clipDescriptors := 0
 	out := make([]FormXObjectTreeInvocation, 0, len(roots))
 
 	var walk func(syntax.Dictionary, string, int, int, geometry.Matrix, int, geometry.Rect, geometry.Matrix, []FormXObjectClip) error
@@ -102,6 +114,11 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		subtype, ok := stream.Dictionary["Subtype"].(syntax.Name)
 		if !ok {
 			return wrapError(ErrMalformedPDF, "form-object", "TracePageXObjectTree", fmt.Errorf("XObject /%s has no valid /Subtype", name))
+		}
+		var ok bool
+		clipDescriptors, ok = reserveFormXObjectTreeClipDescriptors(clipDescriptors, len(clips), formXObjectTreeClipDescriptorBudget)
+		if !ok {
+			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree retained clip descriptors exceed limit %d", formXObjectTreeClipDescriptorBudget))
 		}
 		out = append(out, FormXObjectTreeInvocation{
 			ResourceName: name, Subtype: string(subtype), Offset: offset, Depth: depth,
@@ -137,10 +154,15 @@ func (d *Document) TracePageXObjectTree(ctx context.Context, pageIndex int, opts
 		if err != nil {
 			return err
 		}
-		childClips := append([]FormXObjectClip(nil), clips...)
-		childClips = append(childClips, FormXObjectClip{
-			BBox: form.BBox, Transform: ctm.Mul(form.Matrix),
-		})
+		childClipCount := len(clips) + 1
+		clipDescriptors, ok = reserveFormXObjectTreeClipDescriptors(clipDescriptors, childClipCount, formXObjectTreeClipDescriptorBudget)
+		if !ok {
+			return wrapError(ErrResourceLimit, "form", "TracePageXObjectTree", fmt.Errorf("Form tree live clip descriptors exceed limit %d", formXObjectTreeClipDescriptorBudget))
+		}
+		childClips := make([]FormXObjectClip, childClipCount)
+		copy(childClips, clips)
+		childClips[len(clips)] = FormXObjectClip{BBox: form.BBox, Transform: ctm.Mul(form.Matrix)}
+		defer func() { clipDescriptors -= childClipCount }()
 		for _, child := range children {
 			if err := walk(form.resources, child.ResourceName, child.Offset, depth+1, child.CTM, formStackDepth+1, child.ClipBBox, child.ClipTransform, childClips); err != nil {
 				return err
