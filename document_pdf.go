@@ -528,7 +528,7 @@ func (d *Document) PageContentStreamInfo(pageIndex, streamIndex int) (PageConten
 	refs, err := pageContentRefsAt(d.pdfState, pageIndex)
 	if err != nil { return PageContentStreamInfo{}, err }
 	if streamIndex < 0 || streamIndex >= len(refs) { return PageContentStreamInfo{}, wrapError(ErrInvalidInput, "content", "PageContentStreamInfo", fmt.Errorf("content stream index out of range")) }
-	object, err := d.pdfState.objects.ResolveContext(ctx, refs[streamIndex])
+	object, err := d.pdfState.objects.Resolve(refs[streamIndex])
 	if err != nil { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", err) }
 	stream, ok := object.Value.(syntax.Stream)
 	if !ok { return PageContentStreamInfo{}, wrapError(ErrMalformedPDF, "content", "PageContentStreamInfo", fmt.Errorf("page Contents reference is not a stream")) }

@@ -46701,3 +46701,10 @@ and accepted values on LZW streams.
 - Add context-aware recursive and aggregate counting helpers. Check cancellation between operations, operands, dictionary entries, and nested values; propagate cancellation unchanged from Form parsing while preserving integer-overflow and resource-limit behavior. Keep existing context-free helper signatures as background-context wrappers.
 - Add deterministic cancellation regressions for nested value traversal and operation-level accounting.
 - Validation: implementation and focused regressions are committed to `main`; local execution is pending because this executor has Go 1.23.2 while the repository requires Go 1.26, and the GitHub host is not resolvable from the local Bash environment. No test pass is claimed. Required focused commands: `go test . -run 'TestCount(ContentValue|FormXObjectContentObjects)Context' -count=1`; then `go test . -count=1` and `go vet ./...`.
+
+
+### 956. Restore the context-free page content metadata resolver
+
+- The root `debug.log` records that the #955 focused tests, root package tests, full `go test ./...`, and `go vet ./...` all fail to compile at `document_pdf.go:531:51` because `PageContentStreamInfo` refers to an undefined `ctx`. This method has no Context parameter and remains the context-free metadata API; only the explicitly context-aware parsing/decoding APIs should call `ResolveContext`.
+- Restore `ObjectResolver.Resolve` in `PageContentStreamInfo`. Its existing coverage in `TestOpenPDFBuildsCatalogAndInheritedPageGeometry` verifies stream length and filter metadata.
+- Validation: the user-provided root `debug.log` establishes the compile failure before this fix. Focused root tests, the full suite, and vet must be rerun after this commit; no post-fix pass is claimed here.

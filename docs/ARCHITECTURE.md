@@ -3518,3 +3518,8 @@ This prevents a large but already parsed object graph from making the final
 resource-budget accounting phase unresponsive. Existing context-free counting
 helpers remain background-context wrappers, and integer-overflow rejection is
 unchanged.
+
+
+### Context-free page content metadata
+
+`PageContentStreamInfo` is the context-free metadata accessor and resolves its selected stream through the context-free object resolver. Callers that need cancellation while resolving, decoding, or parsing page content use the corresponding explicitly context-aware APIs instead.
