@@ -3,7 +3,6 @@ package pdf
 import (
 	"context"
 	"fmt"
-	"sort"
 
 	"github.com/jilieryuyi/go-pdf/display"
 	"github.com/jilieryuyi/go-pdf/geometry"
@@ -140,24 +139,13 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 		invocations, err := form.TraceInvocations(caller, opts.Content.MaxGraphicsStateDepth)
 		if err != nil { return err }
 
-		type event struct {
-			offset int
-			command *display.Command
-			invocation *FormXObjectInvocation
-		}
-		// Image invocations are filtered during replay below, so do not reserve
-		// one event slot for every traced invocation before knowing which ones
-		// will be retained. Append still grows for the actual event stream.
-		events := make([]event, 0, initialDisplayStorageCapacity(local.Len()+len(invocations)))
-		for i := range local.Commands {
-			events = append(events, event{offset: local.Commands[i].ContentOffset, command: &local.Commands[i]})
-		}
-		for i := range invocations {
-			events = append(events, event{offset: invocations[i].Offset, invocation: &invocations[i]})
-		}
-		sort.SliceStable(events, func(i, j int) bool { return events[i].offset < events[j].offset })
-		for _, item := range events {
+		// Both builders emit content-ordered streams. Merge them lazily so
+		// ignored Image invocations never occupy temporary event storage.
+		commandIndex, invocationIndex := 0, 0
+		for commandIndex < len(local.Commands) || invocationIndex < len(invocations) {
 			if err := ctx.Err(); err != nil { return err }
+			item, nextCommandIndex, nextInvocationIndex := nextFormDisplayEvent(local.Commands, invocations, commandIndex, invocationIndex)
+			commandIndex, invocationIndex = nextCommandIndex, nextInvocationIndex
 			if item.command != nil {
 				command := *item.command
 				command.ContentOffset = rootOffset
