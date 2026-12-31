@@ -6,36 +6,48 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   490052c8..2935fa00  main       -> origin/main
-Updating 490052c8..2935fa00
+   f648573b..a5f55795  main       -> origin/main
+Updating f648573b..a5f55795
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      |  5 +++++
- internal/syntax/lexer_test.go | 17 +++++++++++++++++
- 2 files changed, 22 insertions(+)
+ docs/DEVELOPMENT_PLAN.md      |  6 ++++++
+ internal/syntax/lexer_test.go | 11 +++++++++--
+ 2 files changed, 15 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerReadInlineImageDataContextCancelsBeforePayloadAllocation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.464s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\lexer_test.go:411:17: no new variables on left side of :=
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.616s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\lexer_test.go:411:17: no new variables on left side of :=
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.387s
-ok  	github.com/jilieryuyi/go-pdf/display	0.086s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.253s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.078s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.542s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\lexer_test.go:411:17: no new variables on left side of :=
+ok  	github.com/jilieryuyi/go-pdf	8.440s
+ok  	github.com/jilieryuyi/go-pdf/display	0.122s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.086s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.278s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.114s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.102s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\lexer_test.go:411:17: no new variables on left side of :=
 
-===== exit 0 =====
+===== exit 1 =====
