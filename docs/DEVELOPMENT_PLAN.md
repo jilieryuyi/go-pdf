@@ -46324,3 +46324,11 @@ and accepted values on LZW streams.
 - Assert a 7-byte allowance rejects the two retained 4-byte RGBA images, while an exact 8-byte allowance succeeds and the merged DisplayList retains exactly 8 image bytes.
 - This directly verifies that the page image allocation is deducted before recursive Form image expansion, rather than relying only on independent page and Form builder tests.
 - Validation: implementation and regression committed to `main`; focused and full test results pending in the next root `debug*.log` delivery.
+
+
+### 922. Recheck cancellation before returning page image DisplayLists
+
+- The page image builder checked cancellation before tracing, after tracing, and at the beginning of each invocation, but lacked a final check after the invocation loop. A cancellation observed only after the final invocation (or on an empty page) could therefore return a successful, possibly partial DisplayList.
+- Add a final Context check immediately before returning the completed page image list. Cancellation returns a nil list, keeping the builder's failure result atomic.
+- Add a deterministic regression using a Context that reports cancellation on the final check for an empty page-image invocation list.
+- Validation: implementation and regression committed to `main`; focused and full test results pending in the next root `debug*.log` delivery.

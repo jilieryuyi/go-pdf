@@ -163,5 +163,8 @@ func (d *Document) buildPageImageDisplayListContext(ctx context.Context, pageInd
 			ContentOffset: invocation.Offset,
 		})
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	return list, nil
 }
