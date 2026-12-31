@@ -295,20 +295,10 @@ func copyInlineImageDataContext(ctx context.Context, data []byte) ([]byte, error
 		offset = end
 	}
 	if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		end := offset + formInlineImageCopyChunkSize
-		if end > len(data) {
-			end = len(data)
-		}
-		copied = append(copied, data[offset:end]...)
-	}
-	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	return copied, nil
 }
-
 func countContentValueObjects(value ContentValue) (int, bool) {
 	count, ok, _ := countContentValueObjectsContext(context.Background(), value)
 	return count, ok

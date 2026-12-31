@@ -46723,3 +46723,10 @@ and accepted values on LZW streams.
 - Allocate the destination once at the exact payload length, copy into it in bounded chunks, and advance using the remaining length so the final chunk cannot overflow. Check cancellation before allocation, between chunks, and before returning.
 - Extend the ownership regression to assert exact destination capacity, and adjust the deterministic cancellation context so cancellation occurs after one complete chunk.
 - Validation: implementation and focused regression are committed to main; fresh focused, Form, and repository-wide tests are pending the next root `debug*.log`. The preceding supplied log validates #957, not this #958 refinement.
+
+
+### 959. Restore Form inline-image copy helper compilation
+
+- The #958 exact-capacity copy rewrite left behind part of the previous append-based loop after the new loop, placing statements outside the helper's function body and preventing the root package from compiling.
+- Replace the helper body with the intended exact-capacity, bounded-copy implementation and retain the final cancellation check. No behavior beyond restoring the intended #958 implementation is changed.
+- Validation: the supplied root `debug.log` records the syntax error at `form_xobject.go:306` after syncing to #958. This corrective commit requires fresh focused Form, root, repository-wide, and vet execution.
