@@ -31,6 +31,12 @@ func (d *Document) TracePageImageXObjectInvocationsContext(ctx context.Context, 
 	if err := ctx.Err(); err != nil { return nil, err }
 	operations, err := d.ParsePageContentsContext(ctx, pageIndex, opts)
 	if err != nil { return nil, err }
+	return tracePageImageXObjectInvocationsContext(ctx, operations, opts)
+}
+
+func tracePageImageXObjectInvocationsContext(ctx context.Context, operations []ContentOperation, opts ContentParseOptions) ([]ImageXObjectInvocation, error) {
+	if ctx == nil { return nil, fmt.Errorf("nil context") }
+	if err := ctx.Err(); err != nil { return nil, err }
 	maxDepth := opts.MaxGraphicsStateDepth
 	if maxDepth == 0 { maxDepth = 256 }
 	if maxDepth < 0 {
