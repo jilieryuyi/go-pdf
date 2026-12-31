@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   098d9343..8ce89856  main       -> origin/main
-Updating 098d9343..8ce89856
+   066cc556..d9492b88  main       -> origin/main
+Updating 066cc556..d9492b88
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 15 ++++++++
- path.go                  | 90 ++++++++++++++++++++++++++++++++++++++++++++----
- path_test.go             | 68 ++++++++++++++++++++++++++++++++++++
- 3 files changed, 166 insertions(+), 7 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  7 +++++
+ path.go                  | 81 ++++++++++++++++++++++++++++++++++++++++++++++--
+ path_test.go             | 40 ++++++++++++++++++++++++
+ 3 files changed, 126 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,12 +21,17 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.393s
-ok  	github.com/jilieryuyi/go-pdf/display	0.081s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.214s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.070s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.063s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.046s
+ok  	github.com/jilieryuyi/go-pdf	15.255s
+ok  	github.com/jilieryuyi/go-pdf/display	0.087s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.238s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.080s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.059s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.621s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'Test(CloneFloat64ContextCancelsDuringChunkedCopy|TracePathOperationsWithStateAndLedgerContextCancelsDuringSavedDashSnapshot)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.060s
 
 ===== exit 0 =====
