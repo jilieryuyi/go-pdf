@@ -2,7 +2,7 @@
 
 - NextInlineImageIDContext previously rejected a missing separator only when a non-whitespace byte followed ID. An input ending exactly at ID therefore passed the strict (allowMissingSeparator=false) recognition path despite having no required PDF whitespace separator.
 - Treat EOF immediately after ID as a missing separator in strict mode. Preserve the explicit permissive mode used for supported ASCII-filter payloads, and add regressions for EOF rejection, ordinary whitespace acceptance, and explicitly allowed EOF recognition.
-- Validation: source and test changes are committed to main; run go test ./internal/syntax -run '^TestLexerNextInlineImageID(RequiresSeparatorUnlessAllowed|RespectsTokenByteLimit|ContextCancelsBeforeReturningToken)$' -count=1, followed by go test ./internal/syntax -count=1. Runtime validation is pending.
+- Validation: the supplied root debug.log confirms the focused separator/cancellation/token-limit regression, go test ./internal/syntax -count=1 -timeout=60s, go test ./... -count=1 -timeout=300s, and go vet ./... all passed with exit code 0 after syncing b5e9be2. No runtime validation remains pending for this change.
 
 ### 1016. Keep inline-image ID test declaration fix scoped correctly
 
