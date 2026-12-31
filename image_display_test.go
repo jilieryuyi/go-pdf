@@ -15,12 +15,27 @@ func (c *cancelOnSecondErrContext) Err() error { c.calls++; if c.calls >= 2 { re
 
 func TestNewPageImageRGBAContextRechecksCancellationAfterOwnershipTransfer(t *testing.T) {
 	decoded := &DecodedImage{Width: 1, Height: 1, Pixels: []byte{1, 2, 3, 255}}
-	ctx := &cancelOnSecondErrContext{Context: context.Background()}
+	ctx := &cancelOnThirdErrContext{Context: context.Background()}
 	rgba, err := newPageImageRGBAContext(ctx, decoded, display.RGBAImageOptions{MaxBytes: 4})
 	if !errors.Is(err, context.Canceled) { t.Fatalf("image conversion error = %v, want context.Canceled", err) }
 	if rgba != nil { t.Fatal("canceled image conversion returned a retained RGBA image") }
 	if decoded.Pixels != nil { t.Fatal("decoded image retained an alias after RGBA ownership transfer") }
-	if ctx.calls != 2 { t.Fatalf("context Err calls = %d, want 2", ctx.calls) }
+	if ctx.calls != 3 { t.Fatalf("context Err calls = %d, want 3", ctx.calls) }
+}
+
+func TestNewPageImageRGBAContextCancelsDuringPixelCompaction(t *testing.T) {
+	backing := make([]byte, (96<<10)+64)
+	pixels := backing[:96<<10]
+	for i := range pixels { pixels[i] = byte(i) }
+	decoded := &DecodedImage{Width: len(pixels)/4, Height: 1, Pixels: pixels}
+	ctx := &cancelOnThirdErrContext{Context: context.Background()}
+	rgba, err := newPageImageRGBAContext(ctx, decoded, display.RGBAImageOptions{MaxBytes: len(pixels)})
+	if !errors.Is(err, context.Canceled) { t.Fatalf("image conversion error = %v, want context.Canceled", err) }
+	if rgba != nil { t.Fatal("canceled pixel compaction returned an RGBA image") }
+	if len(decoded.Pixels) != len(pixels) || &decoded.Pixels[0] != &backing[0] {
+		t.Fatal("canceled pixel compaction changed caller-owned decoded pixels")
+	}
+	if ctx.calls != 3 { t.Fatalf("context Err calls = %d, want 3", ctx.calls) }
 }
 
 func TestNewPageImageRGBAContextRejectsPreCanceledContextBeforeOwnershipTransfer(t *testing.T) {
