@@ -154,7 +154,7 @@ func (d *Document) buildPageFormImageDisplayListContextWithBudgets(ctx context.C
 		// Invocations are returned in content-stream order. Replay q/Q and
 		// completed W/W* paths once, rather than rescanning and cloning the
 		// entire Form clip history for every image or nested Form Do.
-		clipTracker, err := newPathClipStateTrackerWithLedger(form.Operations, paths, contentOpts.MaxGraphicsStateDepth, formInitialClips, clipLedger)
+		clipTracker, err := newPathClipStateTrackerWithLedgerContext(ctx, form.Operations, paths, contentOpts.MaxGraphicsStateDepth, formInitialClips, clipLedger)
 		if err != nil {
 			releaseInitialClips()
 			return err
