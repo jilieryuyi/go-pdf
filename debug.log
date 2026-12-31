@@ -6,33 +6,27 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   13cfe690..c46ba354  main       -> origin/main
-Updating 13cfe690..c46ba354
+   b3f8b371..8df6c49d  main       -> origin/main
+Updating b3f8b371..8df6c49d
 Fast-forward
- docs/ARCHITECTURE.md     | 17 ++++++++++++
- docs/DEVELOPMENT_PLAN.md | 25 ++++++++++++++++++
- image_xobject.go         | 26 ++++++++++++------
- image_xobject_test.go    | 68 ++++++++++++++++++++++++++++++++++++++++++++++--
- 4 files changed, 126 insertions(+), 10 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestDecodePageImageXObjectSoftMaskUnsupportedFilterClassification|TestValidateImageSoftMaskMatteRejectsUnsupportedColorSpace' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.505s
+ docs/DEVELOPMENT_PLAN.md | 4 ++--
+ image_xobject.go         | 5 ++++-
+ 2 files changed, 6 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
---- FAIL: TestClassifyImageColorSpaceErrorPreservesCancellationAndBudget (0.00s)
-    image_xobject_test.go:1350: malformed color-space error = invalid indexed lookup, want ErrMalformedPDF
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	8.468s
+ok  	github.com/jilieryuyi/go-pdf	10.819s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-FAIL
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestClassifyImageColorSpaceErrorPreservesCancellationAndBudget|TestNormalizeIndexedLookupStreamPreservesUnsupportedClassification|TestDecodePageImageXObjectSoftMaskUnsupportedFilterClassification|TestValidateImageSoftMaskMatteRejectsUnsupportedColorSpace' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.079s
+
+===== exit 0 =====
