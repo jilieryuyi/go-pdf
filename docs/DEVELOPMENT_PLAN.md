@@ -46340,3 +46340,10 @@ and accepted values on LZW streams.
 - Check the context during command transformation and once more before returning. A canceled build returns a nil list rather than a partially transformed result.
 - Add a deterministic regression that calibrates the inner builder's Context checks and cancels exactly at the wrapper's final return check for an empty image list.
 - Validation: implementation and regression committed to `main`; focused and full test results pending in the next root `debug*.log` delivery.
+
+### 924. Honor cancellation before Form image display-space page lookup
+
+- The display-space Form image wrapper validated the page and computed its user-to-display matrix before the delegated context-aware builder checked cancellation. A pre-canceled request could therefore perform page-specific work and return a page-index error instead of the caller's cancellation.
+- Check the context immediately after nil-context/document validation and before page lookup or matrix construction.
+- Add a regression that supplies a pre-canceled context with an invalid page index and verifies cancellation takes precedence and no DisplayList is returned.
+- Validation: implementation and regression committed to `main`; local Go execution is unavailable in this session because the repository could not be cloned (DNS resolution for github.com failed). Await a fresh root `debug*.log` run; the existing log predates the current HEAD.

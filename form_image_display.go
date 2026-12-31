@@ -359,6 +359,12 @@ func (d *Document) buildPageFormImageDisplayListForDisplayContextWithBudgets(ctx
 	if d == nil {
 		return nil, nilDocumentError("display", "BuildPageFormImageDisplayListForDisplay")
 	}
+	// Honor cancellation before page lookup and display-matrix validation.
+	// These checks are cheap individually, but a canceled request must not
+	// begin any page-specific work before the delegated builder is reached.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	page, err := d.Page(pageIndex)
 	if err != nil {
 		return nil, err
