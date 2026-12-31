@@ -294,6 +294,24 @@ func TestDisplayListPathConversionChecksCancellationBeforeReturn(t *testing.T) {
 	}
 }
 
+func TestInitialDisplayCommandCapacity(t *testing.T) {
+	for _, tc := range []struct {
+		input int
+		want  int
+	}{
+		{input: -1, want: 0},
+		{input: 0, want: 0},
+		{input: 64, want: 64},
+		{input: 256, want: 256},
+		{input: 257, want: 256},
+		{input: 1 << 20, want: 256},
+	} {
+		if got := initialDisplayCommandCapacity(tc.input); got != tc.want {
+			t.Errorf("initialDisplayCommandCapacity(%d) = %d, want %d", tc.input, got, tc.want)
+		}
+	}
+}
+
 func TestDisplayListInitialCommandCapacityIsBounded(t *testing.T) {
 	for _, pathCount := range []int{64, 1024} {
 		paths := make([]PathPaint, pathCount)
