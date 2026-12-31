@@ -149,6 +149,29 @@ func (c *grantCancelRaceContext) Done() <-chan struct{} {
 	return c.done
 }
 
+type headerGrantCancelRaceContext struct {
+	context.Context
+	done          chan struct{}
+	doneRequested chan struct{}
+	allowDone     chan struct{}
+	errChecks     int
+}
+
+func (c *headerGrantCancelRaceContext) Err() error {
+	c.errChecks++
+	if c.errChecks <= 3 {
+		return nil
+	}
+	return context.Canceled
+}
+
+func (c *headerGrantCancelRaceContext) Done() <-chan struct{} {
+	close(c.doneRequested)
+	<-c.allowDone
+	return c.done
+}
+
+
 type callbackReaderAt func([]byte, int64) (int, error)
 
 func (r callbackReaderAt) ReadAt(p []byte, off int64) (int, error) {
@@ -16655,5 +16678,107 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if headerUsed != 0 || headerWaiters != 0 || decodedUsed != 0 || decodedWaiters != 0 {
 		t.Fatalf("budgets after final lease release = (header %d/%d, decoded %d/%d), want all zero", headerUsed, headerWaiters, decodedUsed, decodedWaiters)
+	}
+}
+
+// TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce
+// verifies that cancellation and a newly granted header reservation can
+// become observable together without leaking or double-releasing capacity.
+func TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce(t *testing.T) {
+	const iterations = 32
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	for iteration := 0; iteration < iterations; iteration++ {
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+			MaxDecodedObjectStreamBytes:           64,
+			MaxConcurrentDecodedObjectStreamBytes: 128,
+			MaxConcurrentObjectStreamHeaderBytes:  32,
+		})
+		if err != nil {
+			t.Fatalf("iteration %d: create resolver: %v", iteration, err)
+		}
+
+		firstDecoded, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+		if err != nil {
+			t.Fatalf("iteration %d: acquire first decoded lease: %v", iteration, err)
+		}
+		if _, err := resolver.acquireObjectStreamHeader(context.Background(), firstCall, stream, firstDecoded, resolver.objectStreamOptions()); err != nil {
+			releaseFirst()
+			t.Fatalf("iteration %d: build first header: %v", iteration, err)
+		}
+
+		secondDecoded, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 43}, stream)
+		if err != nil {
+			releaseFirst()
+			t.Fatalf("iteration %d: acquire second decoded lease: %v", iteration, err)
+		}
+
+		ctx := &headerGrantCancelRaceContext{
+			Context:       context.Background(),
+			done:          make(chan struct{}),
+			doneRequested: make(chan struct{}),
+			allowDone:     make(chan struct{}),
+		}
+		builderDone := make(chan error, 1)
+		go func() {
+			_, err := resolver.acquireObjectStreamHeader(ctx, secondCall, stream, secondDecoded, resolver.objectStreamOptions())
+			builderDone <- err
+		}()
+		waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+		select {
+		case <-ctx.doneRequested:
+		case <-time.After(time.Second):
+			releaseSecond()
+			releaseFirst()
+			t.Fatalf("iteration %d: header builder did not begin waiting for cancellation", iteration)
+		}
+
+		// Releasing the first call grants the queued reservation while Done()
+		// is held, so both select cases become ready before acquire resumes.
+		releaseFirst()
+		close(ctx.done)
+		close(ctx.allowDone)
+
+		select {
+		case err := <-builderDone:
+			if !errors.Is(err, context.Canceled) {
+				releaseSecond()
+				t.Fatalf("iteration %d: header builder error = %v, want context.Canceled", iteration, err)
+			}
+		case <-time.After(time.Second):
+			releaseSecond()
+			t.Fatalf("iteration %d: canceled header builder did not return", iteration)
+		}
+
+		secondCall.headerMu.Lock()
+		header := secondCall.header
+		headerErr := secondCall.headerErr
+		building := secondCall.headerBuilding
+		reservation := secondCall.headerReservation
+		secondCall.headerMu.Unlock()
+		resolver.objectStreamHeaderBudget.mu.Lock()
+		headerUsed := resolver.objectStreamHeaderBudget.used
+		headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+		resolver.objectStreamHeaderBudget.mu.Unlock()
+		if header != nil || headerErr != nil || building != nil || reservation != 0 {
+			releaseSecond()
+			t.Fatalf("iteration %d: canceled header state = (header %p, error %v, building %v, reservation %d), want empty", iteration, header, headerErr, building, reservation)
+		}
+		if headerUsed != 0 || headerWaiters != 0 {
+			releaseSecond()
+			t.Fatalf("iteration %d: header budget after grant/cancel race = (%d bytes, %d waiters), want (0, 0)", iteration, headerUsed, headerWaiters)
+		}
+
+		releaseSecond()
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		decodedUsed := resolver.decodedObjectStreamBudget.used
+		decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		if decodedUsed != 0 || decodedWaiters != 0 {
+			t.Fatalf("iteration %d: decoded budget after final lease = (%d bytes, %d waiters), want (0, 0)", iteration, decodedUsed, decodedWaiters)
+		}
 	}
 }
