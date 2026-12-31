@@ -45612,7 +45612,7 @@ and accepted values on LZW streams.
 - Extend deterministic cancellation regressions beyond comments to long whitespace, generic keywords, names, literal strings, and hexadecimal strings.
 - Exercise each scanner with a bounded 1 MiB input and a context that becomes canceled at the first periodic scan checkpoint.
 - Require NextContext to return cancellation without publishing a token for every scan category.
-- Status: regression coverage committed in f86b9768740e9a0c013cd1a9fe1ec48a1d6aa2b3; targeted ordinary and Race validation pending.
+- Status: regression coverage committed in f86b9768740e9a0c013cd1a9fe1ec48a1d6aa2b3; the root `debug.log` records `go test ./...` passing and the focused long-comment/long-scan ordinary and `-race` tests passing at `8db7acf124a7a7f4f06d4c135fa6453ba35d5390`.
 
 
 ### 844. Keep lexer position retry-safe when token scanning is canceled
@@ -45620,11 +45620,11 @@ and accepted values on LZW streams.
 - A context cancellation during whitespace, comment, or token scanning currently returns without publishing a token but leaves the mutable lexer offset partway through the scan.
 - Restore the offset to the beginning of the NextContext request only for context cancellation/deadline errors, preserving ordinary syntax-error positioning.
 - Add retry regressions for a long comment, literal string, and hexadecimal string; after cancellation, a background-context retry must return the original complete token.
-- Status: implementation committed in b33898f02d9880477f3ba099e5ef93499e14b514 and regressions in c302cbacf23cfa6c2304857d99c7ad0044241a48; targeted ordinary and Race validation pending.
+- Status: implementation committed in b33898f02d9880477f3ba099e5ef93499e14b514 and regressions in c302cbacf23cfa6c2304857d99c7ad0044241a48; `go test ./...` in the root `debug.log` passed at `8db7acf124a7a7f4f06d4c135fa6453ba35d5390` (includes retry regressions); a focused `-race` run including the retry test remains pending.
 
 
 ### 845. Correct and revalidate lexer cancellation retry regression fixture
 
 - The first test log after item 844 exposed a Go compile error in the comment retry fixture: the trailing bytes used a multi-character rune literal instead of two byte values.
 - Correct the fixture to append the two ASCII bytes separately; no production implementation change is needed for this compile failure.
-- Status: fixture correction committed in a6ff43da6ce92e0bc17223bd5a9e18b20f2933e9; focused ordinary and Race validation pending.
+- Status: fixture correction committed in a6ff43da6ce92e0bc17223bd5a9e18b20f2933e9; the corrected fixture is included in the passing `go test ./...` recorded in root `debug.log` at `8db7acf124a7a7f4f06d4c135fa6453ba35d5390`; focused `-race` validation of the retry test remains pending.
