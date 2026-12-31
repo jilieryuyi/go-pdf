@@ -46972,4 +46972,10 @@ the cancellation is returned and the document task count is restored.
 - Use the context-aware tracker constructor in Form-image traversal. In Form-text traversal, prepare the BBox/inherited clips once against the shared ledger, trace paths with the request context and that same ledger, release temporary initial clips after tracker initialization, and release traced path geometry after the walk. Use the bounded context-aware invocation tracer.
 - Preserve all-or-nothing DisplayList behavior and existing per-traversal resource ceilings; cancellation and errors release tracker, snapshot, path, and initial-clip charges through the existing deferred/explicit ownership paths.
 - Add recursive Form image and text integration regressions that cancel during clip preparation, assert no partial DisplayList escapes, and verify document task leases are released.
+
+### 988. Verify q/Q clip snapshot reservation rollback on cancellation
+
+- The tracker reserves shared-ledger geometry before cloning a q-saved clipping state. The implementation already rolls that reservation back when context-aware cloning fails, but prior coverage only canceled during replay and did not exercise cancellation inside the saved-state clone itself.
+- Add a regression that cancels after the q-snapshot reservation, verifies no partial stack state or retained charge remains, and confirms Close releases the original active clip charge.
+- Validation: focused tracker cancellation test plus recursive Form display tests, full `go test ./... -count=1 -timeout=300s`, and `go vet ./...`. No new test log is available for this commit yet.
 - Validation: implementation committed to main; run focused Form image/text and clip tracker cancellation tests, then the full Go test suite and vet. The supplied root debug.log validates only commit 56dbe12 and does not cover the current HEAD or this change.
