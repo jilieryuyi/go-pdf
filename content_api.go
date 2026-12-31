@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/jilieryuyi/go-pdf/internal/content"
@@ -73,7 +74,12 @@ func (d *Document) ParsePageContents(pageIndex int, opts ContentParseOptions) ([
 		MaxObjects: opts.MaxObjects,
 		MaxInlineImageBytes: opts.MaxInlineImageBytes,
 	})
-	if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err) }
+	if err != nil {
+		if errors.Is(err, content.ErrOperationLimit) || errors.Is(err, content.ErrObjectLimit) {
+			return nil, wrapError(ErrResourceLimit, "content", "ParsePageContents", err)
+		}
+		return nil, wrapError(ErrMalformedPDF, "content", "ParsePageContents", err)
+	}
 	out := make([]ContentOperation, 0, len(operations))
 	for _, operation := range operations {
 		converted := ContentOperation{Name: operation.Name, Offset: operation.Offset, Operands: make([]ContentValue, 0, len(operation.Operands)), InlineImageData: operation.InlineImageData}
