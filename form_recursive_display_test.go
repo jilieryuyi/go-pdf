@@ -475,14 +475,14 @@ func TestDisplayListFromPathsWithinGeometryBudgetBoundsAggregate(t *testing.T) {
 	}
 	perPath := formDisplayCommandSegmentCount(&single.Commands[0])
 	paths := []PathPaint{triangle, triangle}
-	list, used, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 64, perPath*2)
+	list, used, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 64, perPath*2, nil)
 	if err != nil {
 		t.Fatalf("exact aggregate budget: %v", err)
 	}
 	if list.Len() != 2 || used != perPath*2 {
 		t.Fatalf("commands/segments = %d/%d, want 2/%d", list.Len(), used, perPath*2)
 	}
-	if _, _, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 64, perPath*2-1); !IsCode(err, ErrResourceLimit) {
+	if _, _, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 64, perPath*2-1, nil); !IsCode(err, ErrResourceLimit) {
 		t.Fatalf("over-budget conversion error = %v, want ErrResourceLimit", err)
 	}
 }
