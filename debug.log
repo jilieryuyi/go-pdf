@@ -6,56 +6,32 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0e2c5701..870a88d5  main       -> origin/main
-Updating 0e2c5701..870a88d5
+   381535d9..e2728995  main       -> origin/main
+Updating 381535d9..e2728995
 Fast-forward
- content_api.go                  |  8 +++++-
- content_api_test.go             | 63 +++++++++++++++++++++++++++++++++++++++++
- docs/DEVELOPMENT_PLAN.md        | 15 ++++++++++
- form_tree_test.go               | 18 ++++++++++++
- form_xobject.go                 |  2 +-
- internal/content/parser.go      |  5 +++-
- internal/content/parser_test.go |  4 +--
- internal/syntax/lexer.go        |  6 ++++
- internal/syntax/lexer_test.go   | 40 ++++++++++++++++++++++++++
- 9 files changed, 156 insertions(+), 5 deletions(-)
+ content_api_test.go           | 2 +-
+ docs/DEVELOPMENT_PLAN.md      | 8 ++++++++
+ internal/syntax/lexer_test.go | 2 +-
+ 3 files changed, 10 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens -count=1 -timeout=60s =====
---- FAIL: TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens (0.00s)
-    lexer_test.go:450: first NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.409s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.448s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestParsePageContentsClassifiesObjectBudgetExhaustion|TestParsePageContentsClassifiesOperationBudgetExhaustion)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.647s
+
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
---- FAIL: TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens (0.00s)
-    lexer_test.go:450: first NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.719s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.240s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
---- FAIL: TestParsePageContentsClassifiesObjectBudgetExhaustion (0.00s)
-    content_api_test.go:72: pdf malformed_pdf stage=pages operation=OpenPDF: Pages /Kids[0]: page 0 MediaBox: required /MediaBox is missing
---- FAIL: TestParsePageContentsClassifiesOperationBudgetExhaustion (0.00s)
-    content_api_test.go:88: pdf malformed_pdf stage=pages operation=OpenPDF: Pages /Kids[0]: page 0 MediaBox: required /MediaBox is missing
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf	12.213s
-ok  	github.com/jilieryuyi/go-pdf/display	0.075s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.638s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	4.038s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	4.055s
---- FAIL: TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens (0.00s)
-    lexer_test.go:450: first NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.611s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.556s
 
-===== exit 1 =====
+===== exit 0 =====
