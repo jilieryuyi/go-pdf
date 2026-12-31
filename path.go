@@ -511,6 +511,16 @@ func pathPaintGeometrySegmentCount(paints []PathPaint) int {
 	return count
 }
 
+// pathPaintDashEntryCount counts independently owned dash values retained by
+// returned PathPaint stroke styles, saturating on integer overflow.
+func pathPaintDashEntryCount(paints []PathPaint) int {
+	count := 0
+	for i := range paints {
+		count = saturatingSegmentCountAdd(count, len(paints[i].StrokeStyle.Dash))
+	}
+	return count
+}
+
 func pathError(op ContentOperation,message string) error {
 	return wrapError(ErrMalformedPDF,"path","TracePagePaths",fmt.Errorf("%s at byte %d",message,op.Offset))
 }
