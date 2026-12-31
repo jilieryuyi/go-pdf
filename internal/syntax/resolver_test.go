@@ -16721,6 +16721,14 @@ func TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce(
 			doneRequested: make(chan struct{}),
 			allowDone:     make(chan struct{}),
 		}
+		var unblockOnce sync.Once
+		unblockCancellationWait := func() {
+			unblockOnce.Do(func() {
+				close(ctx.done)
+				close(ctx.allowDone)
+			})
+		}
+		defer unblockCancellationWait()
 		builderDone := make(chan error, 1)
 		go func() {
 			_, err := resolver.acquireObjectStreamHeader(ctx, secondCall, stream, secondDecoded, resolver.objectStreamOptions())
@@ -16739,8 +16747,7 @@ func TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce(
 		// Releasing the first call grants the queued reservation while Done()
 		// is held, so both select cases become ready before acquire resumes.
 		releaseFirst()
-		close(ctx.done)
-		close(ctx.allowDone)
+		unblockCancellationWait()
 
 		select {
 		case err := <-builderDone:
