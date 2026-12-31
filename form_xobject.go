@@ -191,6 +191,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 		return d.budget.ReserveLease("decoded_bytes", n)
 	})
 	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
 		return nil, classifyContentDecodeError(op, err)
 	}
 	if releaseDecoded != nil {
