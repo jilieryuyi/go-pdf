@@ -3320,3 +3320,10 @@ later builders are admitted. Recursive Form image builders and the final page
 clip-state replay also receive only the remaining geometry allowance before
 flattening and cloning clip snapshots, so temporary and retained clip geometry
 cannot independently consume a fresh full combined budget.
+
+### Form image pixel ownership across command-construction errors
+
+Form image pixel ownership transfers to the immutable RGBA image as soon as
+construction succeeds. The decoder's pixel alias is cleared before transform
+validation, so subsequent malformed-transform and non-drawable exits cannot
+leave the decoder retaining a second reference to the transferred buffer.
