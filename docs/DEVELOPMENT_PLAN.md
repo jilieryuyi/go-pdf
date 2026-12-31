@@ -45485,4 +45485,4 @@ and accepted values on LZW streams.
 - Race a context-canceled same-key acquisition against release of the previous call's final lease.
 - Accept cancellation with no retained call/payload or successful publication with exactly one live lease, whether the acquisition joins the old call or creates a replacement.
 - Verify the old call is fully cleared, any successful replacement remains valid until its lease is released, and decoded budget, waiters, and external reservation callbacks balance across repeated iterations.
-- Status: regression committed; focused and Race validation pending.
+- Status: regression committed; the user-provided root `debug.log` at log commit `ea423372c8abf9706968559c8e4d84c2a9a6fe87` records the focused test passing in 0.068s and its `-race` run passing in 1.091s. `go vet` also exited 0.
