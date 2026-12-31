@@ -46527,3 +46527,9 @@ and accepted values on LZW streams.
 - Pass the remaining allowance into the content parser's MaxOperations limit before parsing, then charge each Form's actual operation-slice capacity while its recursive frame is active and release it on every return path. This prevents the parser from materializing more active records than the aggregate allowance. Expose a typed parser operation-limit error so aggregate-budget exhaustion is reported as ErrResourceLimit rather than malformed PDF. Treat the zero-value default sentinel as the parser default while preserving rejection of negative caller limits, and grow operation slices without capacity overshoot.
 - Add exact-limit, one-over, and invalid-accounting helper regressions.
 - Validation: implementation and focused helper regression are committed to `main`; fresh focused and full test results are pending a new root `debug*.log`. No local Go test execution is claimed.
+
+### 942. Prevent Form-tree result capacity from exceeding maxObjects
+
+- The result slice starts with capacity capped by `maxObjects`, but nested invocations can outnumber page roots. Ordinary append growth can then round capacity above the caller's object ceiling even though the traversal correctly rejects the next object.
+- Grow the result slice explicitly and cap every capacity increase at `maxObjects`; add a regression that grows from a smaller root-like capacity to the exact object ceiling.
+- Validation: implementation and focused capacity regression are committed to `main`; fresh targeted and full test results are pending a new root `debug*.log`.
