@@ -1555,3 +1555,34 @@ func TestCombinedPathDisplayConversionSharesDashPeakAndRollsBack(t *testing.T) {
 		}
 	})
 }
+
+
+func TestCombinedPathConversionPreservesNoOpPathSemantics(t *testing.T) {
+	noOp := PathPaint{
+		Segments: []PathSegment{
+			{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}},
+			{Kind: PathLine, Points: [3]geometry.Point{{X: 3, Y: 0}}},
+		},
+	}
+	list, _, err := displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(
+		[]PathPaint{noOp}, 0.1, 16, 16, geometry.Identity(), nil, "BuildPageCombinedDisplayList", false,
+	)
+	if err != nil {
+		t.Fatalf("convert page no-op path: %v", err)
+	}
+	if list.Len() != 1 {
+		t.Fatalf("page no-op path command count = %d, want 1 to preserve page converter semantics", list.Len())
+	}
+
+	clipOnly := noOp
+	clipOnly.Clip = true
+	list, _, err = displayListFromPathsWithinGeometryBudgetWithTransformAndOperationAndPaintFilter(
+		[]PathPaint{clipOnly}, 0.1, 16, 16, geometry.Identity(), nil, "BuildPageCombinedDisplayList", false,
+	)
+	if err != nil {
+		t.Fatalf("convert page clip-only path: %v", err)
+	}
+	if list.Len() != 0 {
+		t.Fatalf("page clip-only path command count = %d, want 0", list.Len())
+	}
+}
