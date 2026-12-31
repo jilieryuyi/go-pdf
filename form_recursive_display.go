@@ -117,8 +117,8 @@ const pathClipTrackerDashEntryBudget = 1 << 16
 // including empty regions that carry no Segment geometry.
 const pathClipTrackerDescriptorBudget = 1 << 16
 
-// pathClipGeometryLedger applies one peak-live geometry ceiling across the
-// page tracker and every recursively nested Form tracker in a traversal.
+// pathClipGeometryLedger applies independent peak-live ceilings for path
+// geometry, clip descriptors, and dash entries across a recursive traversal.
 type pathClipGeometryLedger struct {
 	used int
 	usedDescriptors int
