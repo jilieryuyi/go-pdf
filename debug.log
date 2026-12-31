@@ -6,33 +6,25 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a2af1c9a..86aed690  main       -> origin/main
-Updating a2af1c9a..86aed690
+   07b4936b..cacd17b9  main       -> origin/main
+Updating 07b4936b..cacd17b9
 Fast-forward
- docs/ARCHITECTURE.md          |  8 ++++++++
- docs/DEVELOPMENT_PLAN.md      | 10 +++++++++-
- internal/syntax/lexer.go      |  8 ++++++--
- internal/syntax/lexer_test.go |  9 +++++++++
- 4 files changed, 32 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.132s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.639s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	9.695s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestLexer(ReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens|InlineImageDataCopyObservesCancellation)' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.082s
+ok  	github.com/jilieryuyi/go-pdf	6.953s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.836s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.196s
 
 ===== exit 0 =====
