@@ -46233,3 +46233,10 @@ and accepted values on LZW streams.
 - Add a regression that injects an invalid display transform after reservation and verifies failure leaves the caller's pre-existing ledger charge unchanged.
 - Validation: the latest root `debug.log` (tester commit `e55cdc3998332ddcc900a9241d3b3a0d89103dc9`) records `go test ./... -timeout=300s`, `go vet ./...`, and both focused regressions exiting 0 after this implementation. The full suite therefore covers the new conversion-error rollback regression.
 - Status: implementation, failure-atomicity regression, architecture note, and this plan entry are committed to `main` and covered by the reported successful test run.
+
+### 916. Verify Dash rollback after partial path conversion hits aggregate geometry limit
+
+- Extend the recursive Form path conversion regression to cover a different failure boundary from #915: the first path converts successfully and retains an output Dash copy, then the next path is rejected because the aggregate geometry allowance is exhausted.
+- Assert the deferred rollback releases the earlier output Dash charge while preserving caller-owned parent and source PathPaint charges.
+- This locks the shared-ledger balance when conversion fails after partial output construction, not only when the current path's transform validation fails.
+- Validation: implementation and regression are committed; the next tester log must confirm the focused test and full package suite.
