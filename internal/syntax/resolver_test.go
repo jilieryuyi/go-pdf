@@ -55,15 +55,19 @@ func (c *panicAtErrResolverContext) Err() error {
 
 type gatedPanicAtErrResolverContext struct {
 	context.Context
-	panicAt int
-	checks  int
-	entered chan struct{}
-	release chan struct{}
+	resolver *ObjectResolver
+	panicAt  int
+	checks   int
+	entered  chan struct{}
+	release  chan struct{}
 }
 
 func (c *gatedPanicAtErrResolverContext) Err() error {
 	c.checks++
 	if c.checks == c.panicAt {
+		if c.resolver != nil {
+			_ = c.resolver.Close()
+		}
 		close(c.entered)
 		<-c.release
 		panic("object-stream header parser panic")
@@ -16502,7 +16506,7 @@ func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
 }
 
 
-func TestObjectStreamHeaderBuilderWaiterCancellationDoesNotBlockPanicRecovery(t *testing.T) {
+func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
@@ -16522,8 +16526,9 @@ func TestObjectStreamHeaderBuilderWaiterCancellationDoesNotBlockPanicRecovery(t 
 	defer releaseLease()
 
 	builderContext := &gatedPanicAtErrResolverContext{
-		Context: context.Background(),
-		panicAt: 4,
+		Context:  context.Background(),
+		resolver: resolver,
+		panicAt:  4,
 		entered: make(chan struct{}),
 		release: make(chan struct{}),
 	}
