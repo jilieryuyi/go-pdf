@@ -120,12 +120,18 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 				}
 				dictionary, imageData, err := p.inlineImage(token.Offset)
 				if err != nil { return nil, err }
-				operations = appendContentOperation(operations, Operation{Name: "BI", Offset: token.Offset, InlineImageDictionary: dictionary, InlineImageData: imageData}, opts.MaxOperations)
+				operations, err = appendContentOperationContext(p.ctx, operations, Operation{Name: "BI", Offset: token.Offset, InlineImageDictionary: dictionary, InlineImageData: imageData}, opts.MaxOperations)
+				if err != nil {
+					return nil, err
+				}
 			default:
 				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d: %w", opts.MaxOperations, ErrOperationLimit) }
 				// Transfer the operand slice to the completed operation. Reusing
 				// its backing array would mutate operands already stored above.
-				operations = appendContentOperation(operations, Operation{Name: word, Operands: operands, Offset: token.Offset}, opts.MaxOperations)
+				operations, err = appendContentOperationContext(p.ctx, operations, Operation{Name: word, Operands: operands, Offset: token.Offset}, opts.MaxOperations)
+				if err != nil {
+					return nil, err
+				}
 				operands = nil
 			}
 		default:
@@ -137,7 +143,13 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 	}
 }
 
-func appendContentOperation(operations []Operation, operation Operation, maxOperations int) []Operation {
+func appendContentOperationContext(ctx context.Context, operations []Operation, operation Operation, maxOperations int) ([]Operation, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if len(operations) == cap(operations) {
 		nextCapacity := cap(operations) * 2
 		if nextCapacity == 0 {
@@ -148,9 +160,15 @@ func appendContentOperation(operations []Operation, operation Operation, maxOper
 		}
 		grown := make([]Operation, len(operations), nextCapacity)
 		copy(grown, operations)
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		operations = grown
 	}
-	return append(operations, operation)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return append(operations, operation), nil
 }
 
 type parser struct {
