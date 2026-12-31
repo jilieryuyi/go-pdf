@@ -398,7 +398,7 @@ func TestLexerNextInlineImageIDRequiresSeparatorUnlessAllowed(t *testing.T) {
 		wantOK                bool
 	}{
 		{name: "EOF without separator", input: "ID", wantOK: false},
-		{name: "whitespace separator", input: "ID\\n", wantOK: true},
+		{name: "whitespace separator", input: "ID\n", wantOK: true},
 		{name: "EOF with explicitly allowed missing separator", input: "ID", allowMissingSeparator: true, wantOK: true},
 	}
 
