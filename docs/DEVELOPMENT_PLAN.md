@@ -45493,3 +45493,11 @@ and accepted values on LZW streams.
 - Cancel the blocked builder and verify it clears its build state and queue entry without caching a cancellation error or retaining a reservation.
 - Release the first call's final decoded lease, retry the second header build, and verify both header and decoded budgets return to zero after final release.
 - Status: regression committed; verified by the user-provided root `debug.log` at log commit `f0762f50e54f45b099ff681c0b4c2ced351e9101`: the combined focused regression command passed (0.515s), its `-race` run passed (1.191s), the uncached repository-wide test suite passed all seven packages, and `go vet ./...` exited 0.
+
+### 830. Preserve an admitted object-stream header builder across resolver Close
+
+- Acquire a decoded object-stream lease and start its shared header builder while the aggregate header budget is fully occupied.
+- Close the resolver while the builder is queued for header capacity; require the admitted builder notification and its budget waiter to remain intact.
+- Release header capacity and require the builder to publish the valid shared header despite resolver closure.
+- Release the final decoded lease and verify both header and decoded budgets and waiter queues return to zero.
+- Status: regression test committed in `75a6fc747f6b1d1c0903002eb3e7461a789616d1`; focused ordinary and Race validation pending.
