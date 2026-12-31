@@ -47129,3 +47129,9 @@ the cancellation is returned and the document task count is restored.
 - Review of the #1007 regressions found that both new inputs encoded the two characters `\\n` instead of an actual PDF line-feed separator. The direct-read test therefore did not exercise separator consumption, and the AfterID test did not present a valid `ID` token boundary.
 - Correct both fixtures to use an actual line-feed byte while retaining the malformed payload with no valid `EI` terminator. The assertions continue to verify that direct reads restore the original offset and AfterID reads restore the post-token offset.
 - Validation: fixture source and remote read-back verified. Runtime validation is pending; run `go test ./internal/syntax -run '^TestLexerReadInlineImageData(RestoresOffsetOnInvalidPayload|AfterIDRestoresOffsetOnInvalidPayload)$' -count=1`, then `go test ./internal/syntax -count=1` and `go test ./... -count=1 -timeout=300s`.
+
+### 1009. Remove the unused lexer errors import exposed by regression validation
+
+- The supplied root `debug.log` shows the focused inline-image rollback tests, the complete syntax package, and the full repository test command all failed at compile time because `internal/syntax/lexer.go` imported the standard-library `errors` package without referencing it. No test body ran.
+- Remove only that unused import. A source check confirms there are no remaining `errors.` references in `lexer.go`; test code that uses `errors.Is` is in `lexer_test.go` and retains its own import.
+- Validation: the compile failure is confirmed from the supplied log (exit 1 for all three commands). The import-only fix is committed to `main`; rerunning the focused rollback tests, the syntax package, and the full repository tests is still required. No runtime pass is claimed.
