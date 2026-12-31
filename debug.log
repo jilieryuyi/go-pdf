@@ -6,36 +6,56 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1b493a5f..dad653ff  main       -> origin/main
-Updating 1b493a5f..dad653ff
+   5a1b56c7..df6f5274  main       -> origin/main
+Updating 5a1b56c7..df6f5274
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  14 ++++-
- internal/syntax/resolver_test.go | 117 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 128 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  16 +++--
+ internal/syntax/resolver_test.go | 145 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 157 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.494s
-ok  	github.com/jilieryuyi/go-pdf/display	0.083s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.071s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.071s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.051s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.927s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
+ok  	github.com/jilieryuyi/go-pdf	7.948s
+ok  	github.com/jilieryuyi/go-pdf/display	0.075s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.048s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.064s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.067s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.079s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasePanicWakesBudgetWaiter$' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.461s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodedObjectStreamReleasePanicWakesBudgetWaiter$' -race -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamReleaseCallbackPanicDoesNotDamageSameKeyReplacement|TestDecodedObjectStreamConcurrentLeaseReleaseCallbackPanicRunsOnce|TestDecodedObjectStreamConcurrentDistinctLeaseReleasesSurviveCallbackPanic|TestDecodedObjectStreamReleasePanicWakesBudgetWaiter)$' -race -count=1 -timeout=180s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:13468:7: declared and not used: panicValue
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
