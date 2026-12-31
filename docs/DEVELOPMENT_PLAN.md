@@ -45170,7 +45170,7 @@ and accepted values on LZW streams.
 - Use a context whose first Err check succeeds and whose second check reports cancellation, deterministically placing cancellation between the initial check and full-queue rejection.
 - Verify AcquireTask returns context.Canceled, not ErrResourceLimit, without changing queue or active-slot accounting.
 - Release and drain all queued tasks to ensure the test leaves no waiters or active slots behind.
-- Status: regression committed; awaiting focused and Race test logs.
+- Status: verified by the user-provided root `debug.log` at log commit `4ee2693ebaa2527aeb3595d1c611fd10264bfca0`. The log pulled source through `8cc3af0`; the focused panic/lease test and its `-race` run passed, the related read-window/read-reservation suite passed, `go test ./... -count=1 -timeout=60s` and `go test ./... -count=1 -timeout=300s` passed all seven packages, and `go vet ./...` exited 0.
 
 
 ### 782. Preserve FIFO grants after arbitrary full-queue cancellations
@@ -45205,4 +45205,12 @@ and accepted values on LZW streams.
 - Use a ReaderAt implementation that panics after the local read slot, byte budget, and external read reservation have been acquired.
 - Make the external release callback panic too, and verify cleanup preserves the original ReaderAt panic rather than masking it.
 - Assert ReaderAt and the external release callback each run exactly once, and local reserved bytes, waiter storage, and read slots all return to zero.
+- Status: regression committed; awaiting focused and Race test logs.
+
+
+### 797. Retain object-stream header budget until the final decoded lease
+
+- Acquire two concurrent leases for the same decoded object stream and build its shared header index once.
+- Verify the header reservation remains charged after the first lease is released and the second consumer still owns the decoded payload.
+- Release the final lease and assert the header index, header reservation, decoded payload, and decoded-byte reservation are all cleared.
 - Status: regression committed; awaiting focused and Race test logs.

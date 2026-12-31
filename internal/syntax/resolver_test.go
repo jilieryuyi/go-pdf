@@ -11681,3 +11681,93 @@ func TestObjectResolverReadAtWindowPanicReleasesAllReservations(t *testing.T) {
 		t.Fatalf("resources after ReaderAt panic = (%d bytes, %d waiters, queue nil %t, %d slots), want (0, 0, true, 0)", used, queued, queueNil, len(resolver.readSlots))
 	}
 }
+
+
+func TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes: 64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{
+			"N":     Number(1),
+			"First": Number(4),
+		},
+		Data: []byte("5 0 42"),
+	}
+	key := Reference{ObjectNumber: 42}
+	decoded, call, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		t.Fatalf("first decoded lease: %v", err)
+	}
+	if string(decoded) != "5 0 42" {
+		t.Fatalf("decoded payload = %q, want %q", decoded, "5 0 42")
+	}
+	_, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+	if err != nil {
+		releaseFirst()
+		t.Fatalf("second decoded lease: %v", err)
+	}
+	if secondCall != call {
+		t.Fatalf("decoded call = %p, want shared call %p", secondCall, call)
+	}
+
+	header, err := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+	if err != nil {
+		releaseSecond()
+		releaseFirst()
+		t.Fatalf("acquire object-stream header: %v", err)
+	}
+	if header == nil || len(header.objects) != 1 {
+		releaseSecond()
+		releaseFirst()
+		t.Fatalf("parsed header = %#v, want one indexed object", header)
+	}
+	const headerReservation = int64(32)
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != headerReservation {
+		t.Fatalf("header budget while leases active = %d, want %d", used, headerReservation)
+	}
+
+	releaseFirst()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != headerReservation {
+		t.Fatalf("header budget after first lease release = %d, want %d while second lease remains", used, headerReservation)
+	}
+	call.headerMu.Lock()
+	retainedHeader := call.header
+	retainedReservation := call.headerReservation
+	call.headerMu.Unlock()
+	if retainedHeader == nil || retainedReservation != headerReservation {
+		t.Fatalf("shared header state after first release = (%p, %d), want retained header and %d bytes", retainedHeader, retainedReservation, headerReservation)
+	}
+
+	releaseSecond()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used = resolver.objectStreamHeaderBudget.used
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 {
+		t.Fatalf("header budget after final decoded lease release = %d, want 0", used)
+	}
+	call.headerMu.Lock()
+	retainedHeader = call.header
+	retainedReservation = call.headerReservation
+	call.headerMu.Unlock()
+	if retainedHeader != nil || retainedReservation != 0 {
+		t.Fatalf("header state after final decoded lease release = (%p, %d), want (nil, 0)", retainedHeader, retainedReservation)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if decodedUsed != 0 {
+		t.Fatalf("decoded budget after final lease release = %d, want 0", decodedUsed)
+	}
+}
