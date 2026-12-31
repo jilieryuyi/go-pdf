@@ -270,7 +270,7 @@
 - Exercise a resolver cache lease release callback and the document-owned source closer both panicking during the same Close call.
 - Preserve the resolver release panic as the primary failure while still invoking the owned closer exactly once; verify resolver cache accounting and document-owned references are cleared and repeated Close does not retry cleanup.
 - Also cover a source closer panic when resolver cleanup succeeds, ensuring the panic propagates only after document state has been detached.
-- Status: production handling and focused regressions committed to main. The resolver panic takes precedence over a later closer panic; a closer panic propagates when no resolver panic occurred. Awaiting user-provided test-log verification.
+- Status: production handling and regressions are committed to main. The user's root `debug.log` records `go test ./... -timeout=300s` and `go test -race ./... -timeout=60s` both exiting 0, which includes the `Document.Close` regressions. The two additional focused commands used an incorrect regexp (`TestDocumentClose.` / `TestDocumentConcurrentClose.`) and reported `[no tests to run]`; they are not counted as focused-test evidence. The resolver panic takes precedence over a later closer panic; a closer panic propagates when no resolver panic occurred.
 
 ### 700. Ensure Document.Close closes its owned source after resolver release panic
 
