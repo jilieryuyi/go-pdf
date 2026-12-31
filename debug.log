@@ -6,31 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   104a27a2..282ee63e  main       -> origin/main
-Updating 104a27a2..282ee63e
+   461cb2c2..83061099  main       -> origin/main
+Updating 461cb2c2..83061099
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      |  18 ++++++-
- internal/syntax/lexer_test.go | 108 ++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 124 insertions(+), 2 deletions(-)
+ content_api_test.go      | 42 ++++++++++++++++++++++++++++++++++++++++++
+ docs/DEVELOPMENT_PLAN.md |  7 +++++++
+ 2 files changed, 49 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.251s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.216s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	2.417s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestLexerInlineImage(Terminator|RejectsNonDelimiter)' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.566s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.949s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.336s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.665s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestParsePageContentsInlineImageEIWhitespaceBoundaries$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	7.305s
 
 ===== exit 0 =====
