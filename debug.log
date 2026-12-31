@@ -6,32 +6,33 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   12e08b53..87a46a2c  main       -> origin/main
-Updating 12e08b53..87a46a2c
+   490052c8..2935fa00  main       -> origin/main
+Updating 490052c8..2935fa00
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md      |  5 +++++
+ internal/syntax/lexer_test.go | 17 +++++++++++++++++
+ 2 files changed, 22 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerReadInlineImageDataContextCancelsBeforePayloadAllocation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.464s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.696s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.616s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.418s
-ok  	github.com/jilieryuyi/go-pdf/display	0.111s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.084s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.252s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.098s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.088s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.729s
+ok  	github.com/jilieryuyi/go-pdf	8.387s
+ok  	github.com/jilieryuyi/go-pdf/display	0.086s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.253s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.078s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.542s
 
 ===== exit 0 =====
 
