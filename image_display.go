@@ -15,7 +15,7 @@ func newPageImageRGBAContext(ctx context.Context, decoded *DecodedImage, opts di
 	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageImageDisplayList", fmt.Errorf("nil context")) }
 	if err := ctx.Err(); err != nil { return nil, err }
 	if decoded == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageImageDisplayList", fmt.Errorf("nil decoded image")) }
-	rgba, err := display.NewRGBAImageFromOwnedPixels(decoded.Width, decoded.Height, decoded.Pixels, opts)
+	rgba, err := display.NewRGBAImageFromOwnedPixelsContext(ctx, decoded.Width, decoded.Height, decoded.Pixels, opts)
 	if err != nil { return nil, err }
 	decoded.Pixels = nil
 	if err := ctx.Err(); err != nil { return nil, err }
