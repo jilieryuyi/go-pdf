@@ -474,7 +474,10 @@ func (l *Lexer) ReadInlineImageDataAfterIDContext(ctx context.Context, token Tok
 		l.pos = token.Offset + 2
 	}
 	data, err := l.readInlineImageDataContext(ctx, maxBytes, allowMissingSeparator)
-	if err != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+	// When ordinary tokenization absorbed payload bytes into the ID token,
+	// rewinding is an internal implementation detail. Do not expose that
+	// rewound position if scanning fails before the image data is consumed.
+	if err != nil && (len(token.Raw) > 2 || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
 		l.pos = startPos
 	}
 	return data, err
