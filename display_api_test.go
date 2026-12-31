@@ -293,3 +293,25 @@ func TestDisplayListPathConversionChecksCancellationBeforeReturn(t *testing.T) {
 		t.Fatalf("context Err calls = %d, want 2 (entry and completion)", ctx.calls)
 	}
 }
+
+func TestDisplayListInitialCommandCapacityIsBounded(t *testing.T) {
+	for _, pathCount := range []int{64, 1024} {
+		paths := make([]PathPaint, pathCount)
+		list, err := displayListFromPathsWithTransformContext(
+			context.Background(), paths, 0.1, 32, geometry.Identity(),
+		)
+		if err != nil {
+			t.Fatalf("convert %d empty paths: %v", pathCount, err)
+		}
+		if list == nil || len(list.Commands) != 0 {
+			t.Fatalf("convert %d empty paths returned %#v, want an empty list", pathCount, list)
+		}
+		wantCapacity := pathCount
+		if wantCapacity > 256 {
+			wantCapacity = 256
+		}
+		if got := cap(list.Commands); got != wantCapacity {
+			t.Fatalf("initial command capacity for %d paths = %d, want %d", pathCount, got, wantCapacity)
+		}
+	}
+}
