@@ -46636,3 +46636,10 @@ and accepted values on LZW streams.
 - Copy snapshots with `make([]FormXObjectClip, len(clips))` and `copy`, guaranteeing `cap(snapshot) == len(snapshot)` and aligning actual retained capacity with the existing subtraction-checked descriptor accounting. Preserve nil for empty snapshots.
 - Add a tree regression asserting exact clip-snapshot capacity for every returned invocation.
 - Validation: the preceding root `debug.log` at `83061099857f07835c7dde1317dd51df919529e4` reports passing content, race, syntax, and public inline-image API tests. This change is newer; focused Form-tree tests have not yet been run against it.
+
+
+### 948. Verify independent ownership of sibling Form clip snapshots
+
+- Extend the nested Form XObject tree regression so one Form invokes the same leaf resource twice under the same ancestor clip stack.
+- Assert both returned leaf invocations retain exact-capacity clip slices with distinct backing storage, then mutate one returned snapshot and verify its sibling remains unchanged. This protects the public invocation records from aliasing each other or depending on traversal-frame storage after recursion unwinds.
+- Validation: regression committed to `main`; targeted execution is pending the next root `debug*.log`. No local Go test execution is claimed.
