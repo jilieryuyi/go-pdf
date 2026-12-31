@@ -226,6 +226,29 @@ func displayListFromPathsWithTransform(paths []PathPaint, tolerance float64, max
 }
 
 
+// textGlyphEventDashEntryCount counts dash values retained by traced text events.
+func textGlyphEventDashEntryCount(events []TextGlyphEvent) int {
+	total := 0
+	for i := range events {
+		total = saturatingSegmentCountAdd(total, len(events[i].DashPattern))
+	}
+	return total
+}
+
+// displayListGlyphDashEntryCount counts dash values retained by emitted glyphs.
+func displayListGlyphDashEntryCount(list *display.List) int {
+	if list == nil {
+		return 0
+	}
+	total := 0
+	for i := range list.Commands {
+		if list.Commands[i].Glyph != nil {
+			total = saturatingSegmentCountAdd(total, len(list.Commands[i].Glyph.DashPattern))
+		}
+	}
+	return total
+}
+
 // displayListDashEntryCount counts dash values retained by path commands.
 // Saturation keeps the result safe for resource-budget comparisons.
 func displayListDashEntryCount(list *display.List) int {
@@ -236,6 +259,9 @@ func displayListDashEntryCount(list *display.List) int {
 	for i := range list.Commands {
 		if list.Commands[i].Path != nil {
 			total = saturatingSegmentCountAdd(total, len(list.Commands[i].Path.DashPattern))
+		}
+		if list.Commands[i].Glyph != nil {
+			total = saturatingSegmentCountAdd(total, len(list.Commands[i].Glyph.DashPattern))
 		}
 	}
 	return total
@@ -770,17 +796,28 @@ func (d *Document) BuildPageTextDisplayListForDisplay(pageIndex int, opts PageTe
 }
 
 func (d *Document) buildPageTextDisplayList(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix) (*display.List, error) {
+	return d.buildPageTextDisplayListWithDashLedger(pageIndex, opts, expansion, maxSegments, pageTransform, nil)
+}
+
+func (d *Document) buildPageTextDisplayListWithDashLedger(pageIndex int, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix, ledger *pathClipGeometryLedger) (*display.List, error) {
 	events, err := d.TracePageText(pageIndex, opts)
 	if err != nil { return nil, err }
+	sourceDashEntries := textGlyphEventDashEntryCount(events)
+	if ledger != nil && !ledger.reserveDashEntries(sourceDashEntries) {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildPageTextDisplayList", fmt.Errorf("page text dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
+	}
+	if ledger != nil {
+		defer ledger.releaseDashEntries(sourceDashEntries)
+	}
 	operations, err := d.ParsePageContents(pageIndex, opts.Content)
 	if err != nil { return nil, err }
 	return d.buildTextDisplayList(events, opts, expansion, maxSegments, pageTransform, operations,
 		func(name string) (*font.Type0FontResource, error) { return d.PageType0Font(pageIndex, name, opts.Font) },
-		func(name string) (*font.SimpleFontResource, error) { return d.PageSimpleFont(pageIndex, name, opts.SimpleFont) })
+		func(name string) (*font.SimpleFontResource, error) { return d.PageSimpleFont(pageIndex, name, opts.SimpleFont) }, ledger)
 }
 
 func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, pageTransform geometry.Matrix, operations []ContentOperation,
-	type0Font func(string) (*font.Type0FontResource, error), simpleFont func(string) (*font.SimpleFontResource, error)) (*display.List, error) {
+	type0Font func(string) (*font.Type0FontResource, error), simpleFont func(string) (*font.SimpleFontResource, error), ledger *pathClipGeometryLedger) (*display.List, error) {
 	if maxSegments < 0 { return nil, wrapError(ErrInvalidInput, "display", "BuildTextDisplayList", fmt.Errorf("maximum glyph segment count cannot be negative")) }
 	if maxSegments == 0 { maxSegments = 1 << 20 }
 	if !finiteMatrix(pageTransform) { return nil, wrapError(ErrInvalidInput, "display", "BuildTextDisplayList", fmt.Errorf("page transform must be finite")) }
@@ -789,6 +826,13 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 	simpleResources := make(map[string]*font.SimpleFontResource)
 	usedSegments := 0
 	usedClipSegments := 0
+	retainedDashEntries := 0
+	completed := false
+	defer func() {
+		if !completed && ledger != nil {
+			ledger.releaseDashEntries(retainedDashEntries)
+		}
+	}()
 	var err error
 	var textClipContours []display.Contour
 	var textClipBounds geometry.Rect
@@ -857,8 +901,19 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 		bounds, ok := transformed.Bounds()
 		if !ok && len(transformed.Segments) != 0 { return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d produced an invalid outline", eventIndex)) }
 		if !ok { bounds = font.TrueTypePathBounds{MinX:event.DeviceGlyphOrigin.X, MinY:event.DeviceGlyphOrigin.Y, MaxX:event.DeviceGlyphOrigin.X, MaxY:event.DeviceGlyphOrigin.Y} }
+		dashEntries := len(event.DashPattern)
+		if ledger != nil && !ledger.reserveDashEntries(dashEntries) {
+			return nil, wrapError(ErrResourceLimit, "display", "BuildTextDisplayList", fmt.Errorf("glyph dash patterns exceed shared entry budget %d", pathClipTrackerDashEntryBudget))
+		}
+		if ledger != nil {
+			retainedDashEntries += dashEntries
+		}
 		strokeWidth, dashPattern, dashPhase, strokeStateErr := pageGlyphStrokeStyle(event)
 		if strokeStateErr != nil {
+			if ledger != nil {
+				ledger.releaseDashEntries(dashEntries)
+				retainedDashEntries -= dashEntries
+			}
 			return nil, wrapError(ErrMalformedPDF, "display", "BuildTextDisplayList", fmt.Errorf("glyph event %d stroke state: %w", eventIndex, strokeStateErr))
 		}
 		glyph := &display.Glyph{
@@ -914,6 +969,7 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 		}
 	}
 	if err := applyCombinedClipState(list.Commands, operations, nil, opts.Content.MaxGraphicsStateDepth, maxSegments); err != nil { return nil, err }
+	completed = true
 	return list, nil
 }
 
@@ -922,6 +978,10 @@ func (d *Document) buildTextDisplayList(events []TextGlyphEvent, opts PageTextOp
 // Form XObject. Glyph geometry is emitted in the caller's user-space coordinate
 // system; the Form matrix and caller CTM are baked into each glyph exactly once.
 func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometry.Matrix, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int) (*display.List, error) {
+	return d.buildFormTextDisplayListWithDashLedger(form, callerCTM, opts, expansion, maxSegments, nil)
+}
+
+func (d *Document) buildFormTextDisplayListWithDashLedger(form *FormXObject, callerCTM geometry.Matrix, opts PageTextOptions, expansion font.TrueTypeGlyphExpansionOptions, maxSegments int, ledger *pathClipGeometryLedger) (*display.List, error) {
 	if form == nil {
 		return nil, wrapError(ErrInvalidInput, "display", "BuildFormTextDisplayList", fmt.Errorf("nil Form XObject"))
 	}
@@ -933,10 +993,24 @@ func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometr
 	}
 	events, err := d.TraceFormText(form, callerCTM, opts)
 	if err != nil { return nil, err }
+	sourceDashEntries := textGlyphEventDashEntryCount(events)
+	if ledger != nil && !ledger.reserveDashEntries(sourceDashEntries) {
+		return nil, wrapError(ErrResourceLimit, "display", "BuildFormTextDisplayList", fmt.Errorf("Form text source dash entries exceed shared budget %d", pathClipTrackerDashEntryBudget))
+	}
+	if ledger != nil {
+		defer ledger.releaseDashEntries(sourceDashEntries)
+	}
 	list, err := d.buildTextDisplayList(events, opts, expansion, maxSegments, geometry.Identity(), form.Operations,
 		func(name string) (*font.Type0FontResource, error) { return d.FormType0Font(form, name, opts.Font) },
-		func(name string) (*font.SimpleFontResource, error) { return d.FormSimpleFont(form, name, opts.SimpleFont) })
+		func(name string) (*font.SimpleFontResource, error) { return d.FormSimpleFont(form, name, opts.SimpleFont) }, ledger)
 	if err != nil { return nil, err }
+	retainedGlyphDashEntries := displayListGlyphDashEntryCount(list)
+	completed := false
+	defer func() {
+		if !completed && ledger != nil {
+			ledger.releaseDashEntries(retainedGlyphDashEntries)
+		}
+	}()
 
 	bboxClip, err := formBBoxPathClip(form, callerCTM)
 	if err != nil { return nil, err }
@@ -987,6 +1061,7 @@ func (d *Document) BuildFormTextDisplayList(form *FormXObject, callerCTM geometr
 	if err := validateCombinedDisplayListSegmentBudget(list, budget); err != nil {
 		return nil, wrapError(ErrResourceLimit, "display", "BuildFormTextDisplayList", fmt.Errorf("Form BBox clip snapshots exceed aggregate segment budget: %w", err))
 	}
+	completed = true
 	return list, nil
 }
 
