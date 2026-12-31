@@ -11254,3 +11254,69 @@ func TestSourceReadBudgetCancellationRacingWithGrantReleasesReservation(t *testi
 		cancel()
 	}
 }
+
+
+func TestSourceReadBudgetCanceledGrantedHeadImmediatelyGrantsFollower(t *testing.T) {
+	budget := newSourceReadBudget(4)
+	if err := budget.acquire(context.Background(), 4); err != nil {
+		t.Fatal(err)
+	}
+
+	headCtx := &cancelAfterErrContext{
+		Context:  context.Background(),
+		cancelAt: 3, // Initial check, locked admission check, then post-grant check.
+		done:     make(chan struct{}),
+	}
+	headDone := make(chan error, 1)
+	go func() {
+		headDone <- budget.acquire(headCtx, 2)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+
+	followerDone := make(chan error, 1)
+	go func() {
+		followerDone <- budget.acquire(context.Background(), 2)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 2)
+
+	// Grant only the head. Its post-grant context check cancels it and must
+	// return its reservation, which should immediately grant the follower.
+	budget.release(2)
+	select {
+	case err := <-headDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("head acquire error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("canceled granted head did not return")
+	}
+
+	select {
+	case err := <-followerDone:
+		if err != nil {
+			t.Fatalf("follower acquire error = %v, want nil", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("follower was not granted after canceled head returned its reservation")
+	}
+
+	budget.mu.Lock()
+	used := budget.used
+	queued := len(budget.waiters)
+	queueNil := budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 4 || queued != 0 || !queueNil {
+		t.Fatalf("state while follower holds reservation = (%d bytes, %d waiters, queue nil %t), want (4, 0, true)", used, queued, queueNil)
+	}
+
+	budget.release(2) // Follower reservation.
+	budget.release(2) // Remaining original reservation.
+	budget.mu.Lock()
+	used = budget.used
+	queued = len(budget.waiters)
+	queueNil = budget.waiters == nil
+	budget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil {
+		t.Fatalf("final budget state = (%d bytes, %d waiters, queue nil %t), want (0, 0, true)", used, queued, queueNil)
+	}
+}
