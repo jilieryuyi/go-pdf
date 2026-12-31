@@ -2171,3 +2171,37 @@ func TestBuildPageFormTextDisplayListCancelsDuringClipPreparation(t *testing.T) 
 		t.Fatalf("active document tasks after cancellation = %d, want 0", active)
 	}
 }
+
+func TestPathClipStateTrackerQSnapshotCancellationReleasesReservation(t *testing.T) {
+	initial := []PathClipRegion{{Segments: make([]PathSegment, 512)}}
+	operations := []ContentOperation{{Name: "q", Offset: 1}}
+	ledger := &pathClipGeometryLedger{}
+	ctx := &cancelAtFormPathErrContext{Context: context.Background(), cancelAt: 12}
+	tracker, err := newPathClipStateTrackerWithLedgerContext(ctx, operations, nil, 8, initial, ledger)
+	if err != nil {
+		t.Fatalf("create context-aware tracker: %v", err)
+	}
+
+	// Constructor checks consume calls 1-6. SnapshotAt checks calls 7-8;
+	// cloning the q-saved copy is canceled at call 12 after its reservation.
+	if snapshot, err := tracker.SnapshotAt(2); !errors.Is(err, context.Canceled) {
+		t.Fatalf("SnapshotAt error = %v, want context.Canceled during q snapshot clone", err)
+	} else if snapshot != nil {
+		t.Fatalf("canceled q snapshot returned partial snapshot: %+v", snapshot)
+	}
+	if ctx.calls != 12 {
+		t.Fatalf("context Err calls = %d, want cancellation during saved-state clone at call 12", ctx.calls)
+	}
+	if len(tracker.stack) != 0 || tracker.retainedSegments != 0 || tracker.retainedDescriptors != 0 {
+		t.Fatalf("canceled q snapshot retained partial saved state: stack=%d segments=%d descriptors=%d",
+			len(tracker.stack), tracker.retainedSegments, tracker.retainedDescriptors)
+	}
+	if ledger.used != 512 || ledger.usedDescriptors != 1 {
+		t.Fatalf("ledger after canceled q clone = %d segments/%d descriptors, want original active clip 512/1",
+			ledger.used, ledger.usedDescriptors)
+	}
+	tracker.Close()
+	if ledger.used != 0 || ledger.usedDescriptors != 0 {
+		t.Fatalf("ledger after tracker cleanup = %d/%d, want 0/0", ledger.used, ledger.usedDescriptors)
+	}
+}
