@@ -6,27 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   45cb9cb6..68779691  main       -> origin/main
-Updating 45cb9cb6..68779691
+   41f9a4e3..821eefb5  main       -> origin/main
+Updating 41f9a4e3..821eefb5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 13 ++++++++++---
- image_display.go         |  2 +-
- image_display_test.go    | 22 +++++++++++++++++-----
- 3 files changed, 28 insertions(+), 9 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  8 ++++++++
+ image_invocation.go      | 27 +++++++++++++++++++++++++--
+ image_invocation_test.go | 19 +++++++++++++++++++
+ 3 files changed, 52 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./display -run '^TestNewRGBAImageFromOwnedPixelsContext' -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	10.669s
+ok  	github.com/jilieryuyi/go-pdf/display	0.136s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.104s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.279s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.122s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.103s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.409s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.969s
+ok  	github.com/jilieryuyi/go-pdf	8.380s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
@@ -36,28 +38,16 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestFormImageDisplayCommandContextReleasesCanceledOwnershipTransfer$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.067s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestFormImageDisplayCommandContext|TestBuildPageFormImageDisplayList' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.252s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageImageXObjectInvocationsChecksCancellationAfterRecordGrowthCopy$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.242s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./display -run '^TestNewRGBAImageFromOwnedPixelsContext' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/display	0.054s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.288s
-ok  	github.com/jilieryuyi/go-pdf/display	0.107s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.239s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.085s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.085s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.542s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run 'TestTracePageImageXObjectInvocations|TestBuildPageImageDisplayList' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.145s
 
 ===== exit 0 =====
