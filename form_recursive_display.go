@@ -380,14 +380,6 @@ func (tracker *pathClipStateTracker) Close() {
 	tracker.active = nil
 	clear(tracker.stack)
 	tracker.stack = nil
-	// A closed tracker must not pin the parsed operation stream or traced
-	// path geometry. Outstanding snapshots are caller-owned, so retain only
-	// their release records until ReleaseSnapshot is called.
-	tracker.operations = nil
-	tracker.paints = nil
-	if len(tracker.snapshotCharges) == 0 {
-		tracker.snapshotCharges = nil
-	}
 	tracker.retainedSegments = 0
 	tracker.retainedDescriptors = 0
 	tracker.closed = true
@@ -554,6 +546,9 @@ func (tracker *pathClipStateTracker) ReleaseSnapshot(snapshot []PathClipRegion) 
 		return
 	}
 	delete(tracker.snapshotCharges, key)
+	if tracker.closed && len(tracker.snapshotCharges) == 0 {
+		tracker.snapshotCharges = nil
+	}
 	tracker.snapshotSegments -= charge.segments
 	tracker.snapshotDescriptors -= charge.descriptors
 	tracker.ledger.releaseResources(charge.segments, charge.descriptors)
