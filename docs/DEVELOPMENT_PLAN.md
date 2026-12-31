@@ -1,3 +1,9 @@
+### 1014. Assert canceled inline-image ID recognition publishes no token
+
+- The #1013 regression exercised cancellation at the final context check after recognizing `ID`, and verified offset rollback and successful retry. Its error assertion did not explicitly verify the other two return values.
+- Strengthen the regression to require `ok == false` and a zero-value token when cancellation wins the final check, ensuring no partially recognized token escapes.
+- Validation: the supplied root `debug.log` confirms the prior test and full suite passed at `2935fa00`; run the focused regression and syntax package tests after syncing this assertion-only change. Runtime validation for this commit is pending.
+
 ### 996. Propagate cancellable RGBA ownership compaction to page images
 
 - The Form image path now uses the context-aware owned-pixel constructor, but the parallel page-level Image XObject path still called the legacy Background wrapper. Its surrounding pre/post cancellation checks did not interrupt the potentially large compaction copy when decoded pixels had excess capacity.
