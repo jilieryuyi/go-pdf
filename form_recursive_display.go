@@ -109,6 +109,10 @@ func formBBoxPathClip(form *FormXObject, caller geometry.Matrix) (PathClipRegion
 // operation and paint event is consumed at most once per Form.
 const pathClipTrackerGeometryBudget = 1 << 16
 
+// pathClipTrackerDashEntryBudget bounds live dash-pattern values across a
+// recursive page/Form traversal, independently of path geometry and clips.
+const pathClipTrackerDashEntryBudget = 1 << 16
+
 // pathClipTrackerDescriptorBudget independently bounds live Region descriptors,
 // including empty regions that carry no Segment geometry.
 const pathClipTrackerDescriptorBudget = 1 << 16
@@ -118,6 +122,7 @@ const pathClipTrackerDescriptorBudget = 1 << 16
 type pathClipGeometryLedger struct {
 	used int
 	usedDescriptors int
+	usedDashEntries int
 }
 
 func (ledger *pathClipGeometryLedger) reserveResources(segments, descriptors int) bool {
@@ -150,6 +155,23 @@ func (ledger *pathClipGeometryLedger) reserve(segments int) bool {
 
 func (ledger *pathClipGeometryLedger) release(segments int) {
 	ledger.releaseResources(segments, 0)
+}
+
+func (ledger *pathClipGeometryLedger) reserveDashEntries(entries int) bool {
+	if ledger == nil || entries < 0 || ledger.usedDashEntries < 0 ||
+		ledger.usedDashEntries > pathClipTrackerDashEntryBudget ||
+		entries > pathClipTrackerDashEntryBudget-ledger.usedDashEntries {
+		return false
+	}
+	ledger.usedDashEntries += entries
+	return true
+}
+
+func (ledger *pathClipGeometryLedger) releaseDashEntries(entries int) {
+	if ledger == nil || entries < 0 || entries > ledger.usedDashEntries {
+		return
+	}
+	ledger.usedDashEntries -= entries
 }
 
 type pathClipStateTracker struct {
