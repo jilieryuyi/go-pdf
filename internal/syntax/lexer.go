@@ -4,6 +4,7 @@ package syntax
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -57,6 +58,18 @@ func (l *Lexer) Next() (Token, error) {
 // NextContext returns the next token while periodically observing cancellation
 // during whitespace, comment, and token scans.
 func (l *Lexer) NextContext(ctx context.Context) (Token, error) {
+	start := l.pos
+	token, err := l.nextContext(ctx)
+	if err != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+		// Cancellation is not a lexical error: leave the lexer at the beginning
+		// of this token request so a caller may safely retry with a live context.
+		l.pos = start
+		return Token{}, err
+	}
+	return token, err
+}
+
+func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 	if ctx == nil {
 		return Token{}, fmt.Errorf("nil context")
 	}
