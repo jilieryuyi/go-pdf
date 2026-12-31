@@ -11,14 +11,14 @@
 - Resolve a replacement object so its publication completes and the evicted lease release callback blocks before panicking.
 - Call Close concurrently with that detached callback; require Close to release the replacement lease, clear cache accounting, and remain idempotent.
 - Verify an already joined in-flight waiter still receives the published result and the producer later observes the original eviction callback panic.
-- Status: regression added; focused ordinary and Race validation pending; the latest user log contains no task 872 execution.
+- Status: included in the full `go test ./... -timeout=300s` run in the latest user-provided root `debug.log` after pulling `fccc85dcacc672db3240c7ba0d56c84c579d11d9`; the `internal/syntax` package passed (14.605s). Focused ordinary and Race runs remain pending.
 
 ### 871. Keep in-flight cache waiters independent of eviction lease release panics
 
 - Hold the second object's source read while a waiter joins its in-flight resolution.
 - Publish the replacement cache entry, then block and panic the evicted entry's detached lease release callback.
 - Require the joined waiter to receive the resolved replacement before the producer's release callback is unblocked; verify the producer still observes the panic and Close releases the replacement lease exactly once.
-- Status: included in the full `go test ./... -timeout=300s` run in the user-provided root `debug.log` after pulling `252ff14c304c9a2c4850099c6141c0f85ce674a8`; the `internal/syntax` package passed (14.960s). Focused ordinary and Race runs remain pending.
+- Status: included in the full `go test ./... -timeout=300s` run in the latest user-provided root `debug.log` after pulling `fccc85dcacc672db3240c7ba0d56c84c579d11d9`; the `internal/syntax` package passed (14.605s). Focused ordinary and Race runs remain pending.
 
 ### 870. Preserve replacement cache publication when an evicted lease release panics
 
