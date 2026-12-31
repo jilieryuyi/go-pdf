@@ -6,37 +6,55 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   94960c2a..66b73958  main       -> origin/main
-Updating 94960c2a..66b73958
+   98ec0418..ef38709e  main       -> origin/main
+Updating 98ec0418..ef38709e
 Fast-forward
- docs/DEVELOPMENT_PLAN.md   | 8 ++++++++
- form_image_display.go      | 2 +-
- form_image_display_test.go | 2 +-
- 3 files changed, 10 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md   |  8 ++++++++
+ form_image_display.go      |  2 +-
+ form_image_display_test.go |  4 ++--
+ form_recursive_display.go  | 24 +++++++++++++++++++++--
+ path.go                    | 17 +++++++++++++++++
+ path_test.go               | 47 ++++++++++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 97 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.561s
-ok  	github.com/jilieryuyi/go-pdf/display	0.087s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.246s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.076s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.067s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.654s
+--- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing (0.00s)
+    --- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing/during_path_tracing (0.00s)
+        form_image_display_test.go:376: context Err calls = 7, want 6
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	15.394s
+ok  	github.com/jilieryuyi/go-pdf/display	0.093s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.242s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.081s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.065s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.554s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing|TestBuildPageFormImageDisplayListHonorsCancellation|TestBuildPageFormImageDisplayListChecksCancellationBeforeTracing)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.070s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestTracePathOperationsWithStateAndLedgerContextCancelsDuringTraversal|TestTracePathOperationsWithStateAndLedgerContextRejectsPreCanceledContext|TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing)$' -count=1 -timeout=60s =====
+--- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing (0.00s)
+    --- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing/during_path_tracing (0.00s)
+        form_image_display_test.go:376: context Err calls = 7, want 6
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	0.066s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestBuildPageFormImageDisplayList|TestBuildPageCombinedDisplayList)' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	0.164s
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestTracePath|TestBuildPageFormImageDisplayList|TestBuildPageCombinedDisplayList)' -count=1 -timeout=120s =====
+--- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing (0.00s)
+    --- FAIL: TestBuildPageFormImageDisplayListRechecksCancellationAfterFormTracing/during_path_tracing (0.00s)
+        form_image_display_test.go:376: context Err calls = 7, want 6
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf	0.310s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
