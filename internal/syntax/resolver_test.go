@@ -17375,7 +17375,6 @@ func TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClos
 	}
 }
 
-
 // observedErrContext reports after taking an Err snapshot, allowing tests to
 // coordinate cancellation after a caller's initial check but before a lock.
 type observedErrContext struct {
