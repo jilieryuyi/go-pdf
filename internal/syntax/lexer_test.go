@@ -519,3 +519,58 @@ func TestLexerReadInlineImageDataAfterIDRejectsStaleAndMismatchedTokens(t *testi
 		t.Fatalf("second image data = %q, err = %v", secondData, err)
 	}
 }
+
+func TestLexerInlineImageTerminatorDelimiterBoundaries(t *testing.T) {
+	for _, delimiter := range []byte{' ', '\t', '\n', '\r', '\f', '(', ')', '<', '>', '[', ']', '{', '}', '/', '%'} {
+		t.Run(fmt.Sprintf("after_%02x", delimiter), func(t *testing.T) {
+			input := append([]byte("ID\npayload EI"), delimiter)
+			input = append(input, []byte("tail")...)
+			lexer := NewLexer(input, LexerOptions{})
+			token, ok, err := lexer.NextInlineImageID(false)
+			if err != nil || !ok {
+				t.Fatalf("NextInlineImageID() = (%#v, %v, %v)", token, ok, err)
+			}
+			data, err := lexer.ReadInlineImageDataAfterID(token, 7, false)
+			if err != nil {
+				t.Fatalf("ReadInlineImageDataAfterID() rejected delimiter 0x%02x: %v", delimiter, err)
+			}
+			if string(data) != "payload" {
+				t.Fatalf("image data = %q, want payload", data)
+			}
+			if got := lexer.Offset(); got != len("ID\npayload EI") {
+				t.Fatalf("lexer offset = %d, want %d (immediately after EI)", got, len("ID\npayload EI"))
+			}
+			if lexer.Offset() >= len(input) || input[lexer.Offset()] != delimiter {
+				t.Fatalf("byte after EI = %v, want delimiter 0x%02x", input[lexer.Offset():], delimiter)
+			}
+		})
+	}
+}
+
+func TestLexerInlineImageRejectsNonDelimiterEIContinuation(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		payload string
+	}{
+		{name: "keyword continuation", payload: "payload EIq tail"},
+		{name: "digit continuation", payload: "payload EI7 tail"},
+		{name: "underscore continuation", payload: "payload EI_tail"},
+		{name: "missing preceding whitespace", payload: "payloadEI tail"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			input := []byte("ID\n" + tc.payload + " EI")
+			lexer := NewLexer(input, LexerOptions{})
+			token, ok, err := lexer.NextInlineImageID(false)
+			if err != nil || !ok {
+				t.Fatalf("NextInlineImageID() = (%#v, %v, %v)", token, ok, err)
+			}
+			data, err := lexer.ReadInlineImageDataAfterID(token, len(tc.payload), false)
+			if err != nil {
+				t.Fatalf("ReadInlineImageDataAfterID() = %q, %v", data, err)
+			}
+			if string(data) != tc.payload {
+				t.Fatalf("image data = %q, want %q", data, tc.payload)
+			}
+		})
+	}
+}
