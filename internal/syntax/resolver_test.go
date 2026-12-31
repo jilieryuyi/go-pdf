@@ -17465,3 +17465,77 @@ func TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock(t *
 		t.Fatalf("shared header after canceled cache hit = (%p, reservation %d, budget %d, waiters %d), want (%p, 32, 32, 0)", stillCached, reservation, used, waiters, cached)
 	}
 }
+
+
+func TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 x 42"),
+	}
+	decoded, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer release()
+
+	_, parseErr := resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+	if parseErr == nil || !strings.Contains(parseErr.Error(), "invalid object stream member offset") {
+		t.Fatalf("initial header parse error = %v, want invalid member offset", parseErr)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	observed := &observedErrContext{Context: ctx, observed: make(chan struct{})}
+	call.headerMu.Lock()
+	type result struct {
+		header *objectStreamHeader
+		err    error
+	}
+	done := make(chan result, 1)
+	go func() {
+		header, err := resolver.acquireObjectStreamHeader(observed, call, stream, decoded, resolver.objectStreamOptions())
+		done <- result{header: header, err: err}
+	}()
+	select {
+	case <-observed.observed:
+	case <-time.After(time.Second):
+		call.headerMu.Unlock()
+		t.Fatal("cached-error lookup did not perform its initial context check")
+	}
+	cancel()
+	call.headerMu.Unlock()
+
+	select {
+	case got := <-done:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("cached-error lookup error = %v, want context.Canceled instead of %v", got.err, parseErr)
+		}
+		if got.header != nil {
+			t.Fatalf("canceled cached-error lookup returned %p, want nil", got.header)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("cached-error lookup did not return after lock release")
+	}
+
+	call.headerMu.Lock()
+	cachedErr := call.headerErr
+	header := call.header
+	building := call.headerBuilding
+	reservation := call.headerReservation
+	call.headerMu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	waiters := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if cachedErr != parseErr || header != nil || building != nil || reservation != 0 || used != 0 || waiters != 0 {
+		t.Fatalf("shared state after canceled cached-error lookup = (error %v, header %p, building %v, reservation %d, budget %d, waiters %d), want (original error, nil, nil, 0, 0, 0)", cachedErr, header, building, reservation, used, waiters)
+	}
+}
