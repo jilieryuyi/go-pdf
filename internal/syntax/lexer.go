@@ -95,7 +95,7 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 		l.pos++
 		for l.pos<len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) { l.pos++; if err:=l.checkLength(start); err!=nil{return Token{},err}; if err:=checkLexerContext(ctx,l.pos); err!=nil{return Token{},err} }
 		raw:=l.data[start:l.pos]
-		decoded,err:=decodeNameContext(ctx,raw[1:])
+		decoded,err:=decodeNameContext(ctx,raw[1:],l.opts.MaxTokenBytes-1)
 		if err!=nil{return Token{},fmt.Errorf("PDF name at byte %d: %w",start,err)}
 		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenName,start,decoded,0),nil
@@ -208,7 +208,7 @@ func (l *Lexer) literalStringContext(ctx context.Context) ([]byte,error) {
 				if e>='0' && e<='7' {
 					v:=int(e-'0')
 					for i:=0;i<2 && l.pos<len(l.data) && l.data[l.pos]>='0' && l.data[l.pos]<='7';i++ { v=v*8+int(l.data[l.pos]-'0'); l.pos++ }
-					if err := appendLexerByteContext(ctx, &out, byte(v, maxDecodedBytes)); err != nil { return nil, err }
+					if err := appendLexerByteContext(ctx, &out, byte(v), maxDecodedBytes); err != nil { return nil, err }
 				} else { if err := appendLexerByteContext(ctx, &out, e, maxDecodedBytes); err != nil { return nil, err } }
 			}
 		default:
@@ -265,10 +265,9 @@ func (l *Lexer) hexStringContext(ctx context.Context) ([]byte,error) {
 	return nil,fmt.Errorf("unterminated hex string at byte %d",start)
 }
 
-func decodeName(src []byte) ([]byte,error) { return decodeNameContext(context.Background(),src) }
+func decodeName(src []byte) ([]byte,error) { return decodeNameContext(context.Background(),src,len(src)) }
 
-func decodeNameContext(ctx context.Context,src []byte) ([]byte,error) {
-	maxDecodedBytes := l.opts.MaxTokenBytes - 1
+func decodeNameContext(ctx context.Context,src []byte,maxDecodedBytes int) ([]byte,error) {
 	if maxDecodedBytes < 0 {
 		maxDecodedBytes = 0
 	}
@@ -284,8 +283,8 @@ func decodeNameContext(ctx context.Context,src []byte) ([]byte,error) {
 	return out,nil
 }
 
-// appendLexerByteContext grows decoded token buffers with cancellation checks
-// around the potentially large copy performed when capacity is exhausted.
+// initialLexerDecodedCapacity keeps the eager allocation within the decoded
+// payload bound implied by the source token budget.
 func initialLexerDecodedCapacity(maxDecodedBytes int) int {
 	if maxDecodedBytes <= 0 {
 		return 0
