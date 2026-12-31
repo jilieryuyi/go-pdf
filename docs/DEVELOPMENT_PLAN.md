@@ -46084,3 +46084,11 @@ and accepted values on LZW streams.
 - The parent remains live while each child is traversed, but the first child's PathPaint and clip-tracker charges must be released before the second child begins.
 - Assert that both sibling images are emitted successfully. This distinguishes peak-live geometry accounting from cumulative decoded-byte and pixel budgets, which intentionally remain traversal-wide.
 - Status: regression committed; focused ordinary/Race and full-suite validation pending the next user-provided root `debug*.log`.
+
+
+### 900. Complete Form image traversal formatting and validation follow-up
+
+- The latest root `debug.log` confirms the full test suite, `go vet ./...`, focused nested/sibling Form regressions, and focused Race tests all exited successfully on the current implementation.
+- The same log shows `gofmt -d form_image_display.go form_image_display_test.go` reported only two redundant blank-line differences in `form_image_display_test.go`.
+- Remove those redundant blank lines without changing test logic.
+- Status: formatting correction committed; the next user-provided root debug log should confirm gofmt and retain runtime/Race validation evidence.

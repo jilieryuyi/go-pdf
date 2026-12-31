@@ -597,7 +597,6 @@ func TestBuildPageFormImageDisplayListSharesNestedPathGeometryLedger(t *testing.
 	}
 }
 
-
 // Sequential sibling Form image walks must release each child's retained path
 // geometry before tracing the next sibling, while keeping the parent charged.
 func TestBuildPageFormImageDisplayListReleasesSiblingPathGeometry(t *testing.T) {
