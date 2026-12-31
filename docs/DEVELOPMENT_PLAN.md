@@ -45425,3 +45425,12 @@ and accepted values on LZW streams.
 - Verify the producer retains the sole reference, then allow the reservation callback to return and require successful publication of the original shared call and payload.
 - Release the producer lease and assert the call map, payload, local budget, waiter queue, and external reservation callback counts are fully balanced.
 - Status: regression committed in `c615332a6af0f6ebdca3bc4d5d178e8bc7fc7e1d`; focused and Race validation pending.
+
+### 822. Balance shared decoded-stream leases when follower cancellation races publication
+
+- Hold a same-key producer inside its external decoded-byte reservation callback after its in-flight call is visible.
+- Attach 32 independently cancellable followers and wait until all 33 leases are accounted for.
+- Release the producer callback at the same synchronization barrier that starts cancellation of all followers, exercising both branches of the follower's completion-versus-cancellation select.
+- Accept only context cancellation or successful delivery of the original shared call/payload; successful followers must release their returned lease.
+- Verify producer success and assert the final call map, references, payload, local budget, waiter queue, and external reservation callbacks are balanced.
+- Status: regression committed in `a192777887056f307656c6d7024636ff0c09ed25`; focused and Race validation pending.
