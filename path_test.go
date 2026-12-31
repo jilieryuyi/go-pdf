@@ -909,7 +909,7 @@ func TestTracePathOperationsContextCancelsDuringPaintSnapshotCloneReleasesLedger
 
 
 func TestTracePathOperationsContextCancelsDuringPaintDashCloneReleasesLedger(t *testing.T) {
-	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 1048}
+	ctx := &cancelDuringPathTraceContext{Context: context.Background(), cancelAt: 2072}
 	ledger := &pathClipGeometryLedger{}
 	initialClips := []PathClipRegion{{
 		Segments: []PathSegment{{Kind: PathMove, Points: [3]geometry.Point{{X: 0, Y: 0}}}},
@@ -939,7 +939,7 @@ func TestTracePathOperationsContextCancelsDuringPaintDashCloneReleasesLedger(t *
 		t.Fatalf("canceled paint dash clone leaked ledger usage: geometry=%d descriptors=%d dash=%d",
 			ledger.used, ledger.usedDescriptors, ledger.usedDashEntries)
 	}
-	if ctx.calls != 1048 {
-		t.Fatalf("context Err calls = %d, want cancellation during the second paint-dash copy chunk at 1048", ctx.calls)
+	if ctx.calls != 2072 {
+		t.Fatalf("context Err calls = %d, want cancellation during the second paint-dash copy chunk at 2072", ctx.calls)
 	}
 }
