@@ -1,3 +1,12 @@
+### 994. Propagate cancellation into Form image RGBA ownership compaction
+
+- Continued auditing the Form image command's ownership transfer after #993 passed its focused and full-suite validation.
+- Found that `NewRGBAImageFromOwnedPixels` may compact a short view of a larger backing allocation with one uninterruptible full-buffer copy. The Form image builder already has a caller context, but the transfer API did not accept it.
+- Add a context-aware owned-pixel constructor that copies oversized-capacity views in bounded chunks, checks cancellation before and after the copy, and leaves ownership with the caller on error. Keep the existing API as a Background compatibility wrapper.
+- Route Form image command construction through the context-aware constructor and add regressions for mid-compaction and pre-canceled requests.
+- Validation: implementation and tests committed to `main`; runtime validation pending.
+- Status: implementation committed; awaiting root debug-log evidence.
+
 ### 993. Propagate cancellation through Form image clip flattening and snapshots
 
 - Audited the recursive Form image path after the path/Form path-tracing cancellation regressions passed.
