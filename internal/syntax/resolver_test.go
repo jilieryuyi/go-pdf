@@ -16502,7 +16502,7 @@ func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
 }
 
 
-func TestObjectStreamHeaderBuilderWaiterRetriesAfterBuilderPanic(t *testing.T) {
+func TestObjectStreamHeaderBuilderWaitersRetryAfterBuilderPanic(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
@@ -16527,6 +16527,10 @@ func TestObjectStreamHeaderBuilderWaiterRetriesAfterBuilderPanic(t *testing.T) {
 		entered: make(chan struct{}),
 		release: make(chan struct{}),
 	}
+	var releaseBuilder sync.Once
+	unblockBuilder := func() { releaseBuilder.Do(func() { close(builderContext.release) }) }
+	defer unblockBuilder()
+
 	type builderResult struct {
 		panicValue any
 	}
@@ -16548,27 +16552,33 @@ func TestObjectStreamHeaderBuilderWaiterRetriesAfterBuilderPanic(t *testing.T) {
 		t.Fatal("header builder did not reach parser entry")
 	}
 
-	waiterContext := &observedDoneContext{
-		Context:  context.Background(),
-		observed: make(chan struct{}),
-	}
+	const waiterCount = 2
 	type waiterResult struct {
 		header *objectStreamHeader
 		err    error
 	}
-	waiterDone := make(chan waiterResult, 1)
-	go func() {
-		header, err := resolver.acquireObjectStreamHeader(waiterContext, call, stream, decoded, resolver.objectStreamOptions())
-		waiterDone <- waiterResult{header: header, err: err}
-	}()
-	select {
-	case <-waiterContext.observed:
-	case <-time.After(time.Second):
-		close(builderContext.release)
-		t.Fatal("header waiter did not join the in-flight builder")
+	waiterContexts := make([]*observedDoneContext, waiterCount)
+	waiterResults := make(chan waiterResult, waiterCount)
+	for i := range waiterContexts {
+		waiterContexts[i] = &observedDoneContext{
+			Context:  context.Background(),
+			observed: make(chan struct{}),
+		}
+		ctx := waiterContexts[i]
+		go func() {
+			header, err := resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, resolver.objectStreamOptions())
+			waiterResults <- waiterResult{header: header, err: err}
+		}()
+	}
+	for i, ctx := range waiterContexts {
+		select {
+		case <-ctx.observed:
+		case <-time.After(time.Second):
+			t.Fatalf("header waiter %d did not join the in-flight builder", i)
+		}
 	}
 
-	close(builderContext.release)
+	unblockBuilder()
 	select {
 	case result := <-builderDone:
 		if result.panicValue != "object-stream header parser panic" {
@@ -16578,16 +16588,24 @@ func TestObjectStreamHeaderBuilderWaiterRetriesAfterBuilderPanic(t *testing.T) {
 		t.Fatal("panicking header builder did not finish")
 	}
 
-	select {
-	case result := <-waiterDone:
-		if result.err != nil {
-			t.Fatalf("header waiter retry error = %v", result.err)
+	var published *objectStreamHeader
+	for i := 0; i < waiterCount; i++ {
+		select {
+		case result := <-waiterResults:
+			if result.err != nil {
+				t.Fatalf("header waiter %d retry error = %v", i, result.err)
+			}
+			if result.header == nil {
+				t.Fatalf("header waiter %d retry returned nil header", i)
+			}
+			if published == nil {
+				published = result.header
+			} else if result.header != published {
+				t.Fatalf("header waiter %d received a different header instance", i)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("header waiter %d did not finish after the panicking builder exited", i)
 		}
-		if result.header == nil {
-			t.Fatal("header waiter retry returned nil header")
-		}
-	case <-time.After(time.Second):
-		t.Fatal("header waiter did not retry after the panicking builder exited")
 	}
 
 	call.headerMu.Lock()
@@ -16596,15 +16614,15 @@ func TestObjectStreamHeaderBuilderWaiterRetriesAfterBuilderPanic(t *testing.T) {
 	headerErr := call.headerErr
 	reservation := call.headerReservation
 	call.headerMu.Unlock()
-	if building != nil || header == nil || headerErr != nil || reservation != 32 {
-		t.Fatalf("header state after waiter retry = (building %v, header %v, error %v, reservation %d), want (nil, published, nil, 32)", building != nil, header != nil, headerErr, reservation)
+	if building != nil || header == nil || header != published || headerErr != nil || reservation != 32 {
+		t.Fatalf("header state after waiter retries = (building %v, header %v, error %v, reservation %d), want (nil, shared published header, nil, 32)", building != nil, header != nil, headerErr, reservation)
 	}
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	headerUsed := resolver.objectStreamHeaderBudget.used
 	headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
 	if headerUsed != 32 || headerWaiters != 0 {
-		t.Fatalf("header budget after waiter retry = (%d bytes, %d waiters), want (32, 0)", headerUsed, headerWaiters)
+		t.Fatalf("header budget after waiter retries = (%d bytes, %d waiters), want (32, 0)", headerUsed, headerWaiters)
 	}
 
 	releaseLease()
