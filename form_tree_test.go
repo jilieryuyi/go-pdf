@@ -269,7 +269,7 @@ func TestTracePageXObjectTreePreservesAllAncestorFormClips(t *testing.T) {
 	fmt.Fprintf(page, "5 0 obj\n<< /Length %d >>\nstream\n", len(pagePayload))
 	page.Write(pagePayload)
 	page.WriteString("\nendstream\nendobj\n")
-	innerPayload := []byte("/Leaf Do")
+	innerPayload := []byte("/Leaf Do /Leaf Do")
 	inner := bytes.NewBuffer(nil)
 	fmt.Fprintf(inner, "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [1 1 4 4] /Matrix [2 0 0 2 5 6] /Resources << /XObject << /Leaf 7 0 R >> >> /Length %d >>\nstream\n", len(innerPayload))
 	inner.Write(innerPayload)
@@ -303,8 +303,8 @@ func TestTracePageXObjectTreePreservesAllAncestorFormClips(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 3 {
-		t.Fatalf("tree invocation count = %d, want 3: %+v", len(got), got)
+	if len(got) != 4 {
+		t.Fatalf("tree invocation count = %d, want 4: %+v", len(got), got)
 	}
 	for i, invocation := range got {
 		if cap(invocation.Clips) != len(invocation.Clips) {
@@ -312,6 +312,13 @@ func TestTracePageXObjectTreePreservesAllAncestorFormClips(t *testing.T) {
 		}
 	}
 	leafInvocation := got[2]
+	secondLeafInvocation := got[3]
+	if secondLeafInvocation.ResourceName != "Leaf" || len(secondLeafInvocation.Clips) != 2 {
+		t.Fatalf("second leaf invocation clips = %+v, want both ancestor clips", secondLeafInvocation)
+	}
+	if &leafInvocation.Clips[0] == &secondLeafInvocation.Clips[0] {
+		t.Fatal("sibling invocation clip snapshots share backing storage")
+	}
 	if leafInvocation.ResourceName != "Leaf" || len(leafInvocation.Clips) != 2 {
 		t.Fatalf("leaf invocation clips = %+v, want both ancestor clips", leafInvocation)
 	}
@@ -329,6 +336,11 @@ func TestTracePageXObjectTreePreservesAllAncestorFormClips(t *testing.T) {
 	}
 	if leafInvocation.ClipBBox != leafInvocation.Clips[1].BBox || leafInvocation.ClipTransform != leafInvocation.Clips[1].Transform {
 		t.Fatalf("legacy nearest-clip fields do not match innermost clip: %+v", leafInvocation)
+	}
+	originalSiblingClip := secondLeafInvocation.Clips[0]
+	got[2].Clips[0].BBox = geometry.Rect{}
+	if secondLeafInvocation.Clips[0] != originalSiblingClip {
+		t.Fatalf("mutating one invocation snapshot changed its sibling: got %+v, want %+v", secondLeafInvocation.Clips[0], originalSiblingClip)
 	}
 }
 
