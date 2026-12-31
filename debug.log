@@ -6,14 +6,37 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1d5e33cb..42c57874  main       -> origin/main
-Updating 1d5e33cb..42c57874
+   a4ac846d..703b25e5  main       -> origin/main
+Updating a4ac846d..703b25e5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 11 ++++++++++-
- form_invocation.go       | 28 +++++++++++++++++++++++++++-
- form_invocation_test.go  | 30 +++++++++++++++++++++++++++++-
- form_tree.go             | 12 ++++++++++--
- 4 files changed, 76 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md        |  7 +++++++
+ form_tree.go                    | 34 +++++++++++++++++++++++++++++++++-
+ form_tree_test.go               | 29 +++++++++++++++++++++++++++++
+ form_xobject.go                 |  4 ++++
+ internal/content/parser.go      |  8 ++++++--
+ internal/content/parser_test.go |  2 +-
+ 6 files changed, 80 insertions(+), 4 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestReserveFormXObjectTreeClipDescriptors$' -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	2.705s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTree' -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.140s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	8.341s
+ok  	github.com/jilieryuyi/go-pdf/display	0.168s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.142s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	6.549s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.105s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	3.108s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.572s
 
 ===== exit 0 =====
 
@@ -21,27 +44,16 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestReserveFormXObjectTreeClipDescriptors$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	2.574s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestTracePageXObjectTree' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	0.090s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.350s
-ok  	github.com/jilieryuyi/go-pdf/display	0.100s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.056s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.341s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.085s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.070s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.968s
-
-===== exit 0 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestParseEnforcesOperationAndNestingBudgets$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.049s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^(TestReserveFormXObjectTreeOperationRecords|TestTracePageXObjectTree.*)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	0.084s
 
 ===== exit 0 =====
