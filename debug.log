@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4cadc800..341f0111  main       -> origin/main
-Updating 4cadc800..341f0111
+   4f554925..9bd453d7  main       -> origin/main
+Updating 4f554925..9bd453d7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md         |  11 ++++
+ internal/syntax/resolver_test.go | 108 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 119 insertions(+)
 
 ===== exit 0 =====
 
@@ -19,27 +20,35 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.075s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.170s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease$' -race -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.087s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.468s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStream|TestObjectStreamHeader)' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.303s
+--- FAIL: TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry (0.00s)
+    resolver_test.go:11779: waiting consumer did not become the replacement header builder
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.290s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.702s
-ok  	github.com/jilieryuyi/go-pdf/display	0.072s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.049s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.060s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.065s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	10.757s
+ok  	github.com/jilieryuyi/go-pdf	7.425s
+ok  	github.com/jilieryuyi/go-pdf/display	0.077s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.056s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.085s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.049s
+--- FAIL: TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry (0.00s)
+    resolver_test.go:11779: waiting consumer did not become the replacement header builder
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	10.425s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
