@@ -399,11 +399,15 @@ func (l *Lexer) ReadInlineImageDataAfterIDContext(ctx context.Context, token Tok
 	// The token must describe the bytes most recently consumed by this lexer.
 	// Without this check, a stale token could make this method consume image
 	// data after a later ID operator at the lexer's current position.
-	if token.End != token.Offset+len(token.Raw) || l.pos != token.End {
+	if token.End < token.Offset || token.End > len(l.data) ||
+		token.End-token.Offset != len(token.Raw) || l.pos != token.End {
 		return nil, fmt.Errorf("inline image ID token does not match the current lexer position")
 	}
+	if !bytes.Equal(l.data[token.Offset:token.End], token.Raw) {
+		return nil, fmt.Errorf("inline image ID token does not match its source bytes")
+	}
 	if len(token.Raw) > 2 {
-		if !allowMissingSeparator || token.Offset+len(token.Raw) > len(l.data) || !bytes.Equal(l.data[token.Offset:token.Offset+len(token.Raw)], token.Raw) {
+		if !allowMissingSeparator {
 			return nil, fmt.Errorf("inline image ID must be followed by a whitespace separator at byte %d", token.Offset+2)
 		}
 		l.pos = token.Offset + 2
