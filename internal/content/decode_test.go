@@ -27,7 +27,7 @@ func (ctx *cancelAfterChecksContext) Err() error {
 }
 
 func TestDecodeWithBudgetLeaseContextReleasesRunLengthBufferOnCancellation(t *testing.T) {
-	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 3}
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 4}
 	used := int64(0)
 	reserve := func(size int64) (func(), error) {
 		used += size
