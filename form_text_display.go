@@ -92,13 +92,20 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 			return err
 		}
 
-		paths, err := form.tracePathsWithClips(caller, inherited, opts.Content.MaxGraphicsStateDepth)
-		if err != nil { return err }
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
-		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
-		clipTracker, err := newPathClipStateTrackerWithLedgerContext(ctx, form.Operations, paths, opts.Content.MaxGraphicsStateDepth, formInitialClips, clipLedger)
+		formInitialClips, err := pathClipRegionReferencesWithLedger(inherited, formBBox, clipLedger)
 		if err != nil { return err }
+		releaseInitialClips := func() { clipLedger.releaseResources(len(formBBox.Segments), len(formInitialClips)) }
+		paths, err := form.tracePathsWithInitialClipsAndLedgerContext(ctx, caller, formInitialClips, opts.Content.MaxGraphicsStateDepth, clipLedger)
+		if err != nil { releaseInitialClips(); return err }
+		defer func() {
+			clipLedger.releaseResources(pathPaintGeometrySegmentCount(paths), pathPaintGeometryDescriptorCount(paths))
+			clipLedger.releaseDashEntries(pathPaintDashEntryCount(paths))
+		}()
+		clipTracker, err := newPathClipStateTrackerWithLedgerContext(ctx, form.Operations, paths, opts.Content.MaxGraphicsStateDepth, formInitialClips, clipLedger)
+		if err != nil { releaseInitialClips(); return err }
+		releaseInitialClips()
 		defer clipTracker.Close()
 		// The flattened inherited clip list is a temporary working snapshot
 		// kept alive while this Form's commands and nested invocations are
@@ -140,7 +147,7 @@ func (d *Document) buildPageFormTextDisplayListContextWithDashLedger(ctx context
 			return &Error{Code: ErrClosed, Stage: "display", Op: "BuildPageFormTextDisplayList", Offset: -1, Object: -1, Page: pageIndex}
 		}
 		if err != nil { return err }
-		invocations, err := form.TraceInvocations(caller, opts.Content.MaxGraphicsStateDepth)
+		invocations, err := form.traceInvocationsWithinBudgetContext(ctx, caller, opts.Content.MaxGraphicsStateDepth, formInvocationRecordBudget)
 		if err != nil { return err }
 
 		// Both builders emit content-ordered streams. Merge them lazily so
