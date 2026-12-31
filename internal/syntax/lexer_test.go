@@ -390,6 +390,23 @@ func TestLexerNextInlineImageIDRespectsTokenByteLimit(t *testing.T) {
 }
 
 
+func TestLexerNextInlineImageIDContextCancelsBeforeReturningToken(t *testing.T) {
+	lexer := NewLexer([]byte("ID\n"), LexerOptions{})
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+
+	if token, ok, err := lexer.NextInlineImageIDContext(ctx, false); !errors.Is(err, context.Canceled) {
+		t.Fatalf("NextInlineImageIDContext() = (%#v, %v, %v), want context.Canceled", token, ok, err)
+	}
+	if got := lexer.Offset(); got != 0 {
+		t.Fatalf("offset after cancellation = %d, want original offset 0", got)
+	}
+
+	token, ok, err := lexer.NextInlineImageID(false)
+	if err != nil || !ok || string(token.Raw) != "ID" {
+		t.Fatalf("retry NextInlineImageID() = (%#v, %v, %v), want ID token", token, ok, err)
+	}
+}
+
 func TestLexerInlineImageExactBudgetWithIDLineEnding(t *testing.T) {
 	lineEndings := []struct {
 		name  string
