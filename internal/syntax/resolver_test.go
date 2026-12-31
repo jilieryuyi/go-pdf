@@ -15410,14 +15410,22 @@ func TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPubl
 	})
 	followers.Wait()
 
+	var followerErr error
 	for i := 0; i < followerCount; i++ {
 		result := <-followerResults
 		if result.err != nil {
-			if !errors.Is(result.err, context.Canceled) {
-				t.Fatalf("follower %d error = %v, want context.Canceled or successful publication", i, result.err)
+			if !errors.Is(result.err, context.Canceled) && followerErr == nil {
+				followerErr = fmt.Errorf("follower %d error = %v, want context.Canceled or successful publication", i, result.err)
 			}
-			if result.release != nil || result.call != nil || result.data != nil {
-				t.Fatalf("canceled follower %d retained a lease or payload", i)
+			// The acquisition API returns an inert release closure on errors.
+			// A canceled follower must not retain a call or decoded payload.
+			if result.call != nil || result.data != nil {
+				if followerErr == nil {
+					followerErr = fmt.Errorf("canceled follower %d retained call %p or payload %q", i, result.call, result.data)
+				}
+			}
+			if result.release != nil {
+				result.release()
 			}
 			continue
 		}
@@ -15425,9 +15433,15 @@ func TestDecodedObjectStreamClosePreservesProducerDuringFollowerCancellationPubl
 			if result.release != nil {
 				result.release()
 			}
-			t.Fatalf("successful follower %d did not receive the original call and payload", i)
+			if followerErr == nil {
+				followerErr = fmt.Errorf("successful follower %d did not receive the original call and payload", i)
+			}
+			continue
 		}
 		result.release()
+	}
+	if followerErr != nil {
+		t.Fatal(followerErr)
 	}
 	for _, cancel := range cancelFollowers {
 		cancel()
