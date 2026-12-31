@@ -6,28 +6,27 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e23c7fae..1919498e  main       -> origin/main
-Updating e23c7fae..1919498e
+   ab3b886d..dfccb424  main       -> origin/main
+Updating ab3b886d..dfccb424
 Fast-forward
- docs/ARCHITECTURE.md          |  4 ++++
- docs/DEVELOPMENT_PLAN.md      |  8 ++++++++
- internal/syntax/lexer.go      |  5 +++--
- internal/syntax/lexer_test.go | 26 ++++++++++++++++++++++++++
- 4 files changed, 41 insertions(+), 2 deletions(-)
+ docs/ARCHITECTURE.md          |  2 +-
+ docs/DEVELOPMENT_PLAN.md      |  8 +++++++-
+ internal/syntax/lexer_test.go | 41 ++++++++++++++++++++++-------------------
+ 3 files changed, 30 insertions(+), 21 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.693s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.534s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.647s
+ok  	github.com/jilieryuyi/go-pdf	7.760s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -race -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.024s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.941s
 
 ===== exit 0 =====
