@@ -45416,3 +45416,12 @@ and accepted values on LZW streams.
 - Unblock the external callback and require the original producer to publish the expected payload on the original shared call.
 - Release the producer lease and assert the call map, decoded-byte budget, waiter queue, and external reservation callbacks all return to zero/balanced state.
 - Status: regression committed in `2c3fbf2e2293e2e0cc5f957c71c60a3343c497cd`, with test cleanup hardened in `95d0c4a477663444da19c0428390d98067483dcb`; focused and Race validation pending.
+
+### 821. Preserve a successful decoded-stream producer when all concurrent followers cancel
+
+- Block one producer inside the external decoded-byte reservation callback after publishing its shared call.
+- Attach 16 independent same-key followers and wait until every follower owns a lease on that call.
+- Cancel all followers concurrently while leaving the producer context active; require every follower to return cancellation and release exactly its own lease.
+- Verify the producer retains the sole reference, then allow the reservation callback to return and require successful publication of the original shared call and payload.
+- Release the producer lease and assert the call map, payload, local budget, waiter queue, and external reservation callback counts are fully balanced.
+- Status: regression committed in `c615332a6af0f6ebdca3bc4d5d178e8bc7fc7e1d`; focused and Race validation pending.
