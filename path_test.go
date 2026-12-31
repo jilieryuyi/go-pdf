@@ -9,6 +9,56 @@ import (
 func pathOp(name string, values ...ContentValue) ContentOperation { return ContentOperation{Name:name,Operands:values} }
 func pathNum(n float64) ContentValue { return ContentValue{Kind:ContentNumber,Number:n} }
 
+func TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger(t *testing.T) {
+	operations := []ContentOperation{
+		pathOp("m", pathNum(0), pathNum(0)),
+		pathOp("l", pathNum(1), pathNum(0)),
+		pathOp("l", pathNum(1), pathNum(1)),
+		pathOp("f"),
+	}
+	const pathSegments = 3
+
+	t.Run("exact aggregate limit", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		if !ledger.reserve(pathClipTrackerGeometryBudget - pathSegments) {
+			t.Fatal("failed to reserve parent traversal geometry")
+		}
+		paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger)
+		if err != nil {
+			t.Fatalf("child path at exact aggregate limit: %v", err)
+		}
+		if got := pathPaintGeometrySegmentCount(paints); got != pathSegments {
+			t.Fatalf("returned PathPaint geometry = %d, want %d", got, pathSegments)
+		}
+		if ledger.used != pathClipTrackerGeometryBudget {
+			t.Fatalf("aggregate charge = %d, want exact limit %d", ledger.used, pathClipTrackerGeometryBudget)
+		}
+		ledger.release(pathPaintGeometrySegmentCount(paints))
+		ledger.release(pathClipTrackerGeometryBudget - pathSegments)
+		if ledger.used != 0 {
+			t.Fatalf("aggregate charge after releasing child and parent = %d, want 0", ledger.used)
+		}
+	})
+
+	t.Run("one over aggregate limit", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		parentSegments := pathClipTrackerGeometryBudget - pathSegments + 1
+		if !ledger.reserve(parentSegments) {
+			t.Fatal("failed to reserve parent traversal geometry")
+		}
+		if _, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger); !IsCode(err, ErrResourceLimit) {
+			t.Fatalf("child path one segment over aggregate limit error = %v, want ErrResourceLimit", err)
+		}
+		if ledger.used != parentSegments {
+			t.Fatalf("failed child trace changed parent charge to %d, want %d", ledger.used, parentSegments)
+		}
+		ledger.release(parentSegments)
+		if ledger.used != 0 {
+			t.Fatalf("aggregate charge after failed child cleanup = %d, want 0", ledger.used)
+		}
+	})
+}
+
 func TestTracePathOperationsBuildsAndPaintsCurves(t *testing.T) {
 	ops:=[]ContentOperation{pathOp("m",pathNum(1),pathNum(2)),pathOp("c",pathNum(3),pathNum(4),pathNum(5),pathNum(6),pathNum(7),pathNum(8)),pathOp("v",pathNum(9),pathNum(10),pathNum(11),pathNum(12)),pathOp("y",pathNum(13),pathNum(14),pathNum(15),pathNum(16)),pathOp("S")}
 	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
