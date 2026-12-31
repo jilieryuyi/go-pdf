@@ -45542,3 +45542,11 @@ and accepted values on LZW streams.
 - Require the admitted builder to finish parsing and publish its valid header despite resolver closure.
 - Verify the header reservation remains held while the decoded lease is live and both header and decoded budgets return to zero after final lease release.
 - Status: regression test committed in `f265554ecca628d3bf489e5d59ea2ecb7126ed3b`; focused ordinary and Race validation pending.
+
+
+### 836. Release a granted header reservation when cancellation coincides with resolver Close
+
+- Trigger resolver closure and context cancellation together at header-parser entry, after the shared builder has acquired aggregate header capacity.
+- Require cancellation to prevent publication and error caching, clear the build notification, and return the granted header reservation.
+- Verify the decoded lease remains accounted for until its final release, after which decoded budget usage returns to zero.
+- Status: regression test committed in `0f46d2cbf68613d9cced0ecc9a7c7f1d7cae440f`; focused ordinary and Race validation pending.
