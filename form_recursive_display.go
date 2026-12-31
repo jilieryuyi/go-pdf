@@ -248,7 +248,7 @@ func pathClipTrackerGeometryFits(active, retained, snapshots, additional int) bo
 // displayListFromPathsWithinGeometryBudget converts paths one at a time so
 // a Form with many individually-small paths cannot allocate an unbounded
 // temporary DisplayList before the recursive aggregate budget is checked.
-func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int) (*display.List, int, error) {
+func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float64, maxSegmentsPerPath, aggregateLimit int, ledger *pathClipGeometryLedger) (*display.List, int, error) {
 	if err := validateDisplayListFlattenOptions(tolerance, maxSegmentsPerPath, "BuildPageFormPathDisplayList"); err != nil {
 		return nil, 0, err
 	}
@@ -275,13 +275,29 @@ func displayListFromPathsWithinGeometryBudget(paths []PathPaint, tolerance float
 		if remaining < limit {
 			limit = remaining
 		}
+		// The output DisplayList owns a separate DashPattern copy. Charge it
+		// before conversion and keep that charge for the lifetime of the
+		// returned traversal list, including while nested Forms are visited.
+		dashEntries := len(path.StrokeStyle.Dash)
+		if ledger != nil && !ledger.reserveDashEntries(dashEntries) {
+			return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("recursive DisplayList dash patterns exceed entry budget %d", pathClipTrackerDashEntryBudget))
+		}
 		converted, err := displayListFromPaths([]PathPaint{path}, tolerance, limit)
 		if err != nil {
+			if ledger != nil {
+				ledger.releaseDashEntries(dashEntries)
+			}
 			return nil, 0, err
+		}
+		if len(converted.Commands) == 0 && ledger != nil {
+			ledger.releaseDashEntries(dashEntries)
 		}
 		for _, command := range converted.Commands {
 			segments := formDisplayCommandSegmentCount(&command)
 			if !formDisplayGeometryBudgetFits(used, segments, aggregateLimit) {
+				if ledger != nil {
+					ledger.releaseDashEntries(dashEntries)
+				}
 				return nil, 0, wrapError(ErrResourceLimit, "display", "BuildPageFormPathDisplayList", fmt.Errorf("Form paths exceed aggregate segment limit %d at path %d", aggregateLimit, index))
 			}
 			used += segments
@@ -645,7 +661,7 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 		if err != nil { releaseInitialClips(); return err }
 		releaseInitialClips()
 		defer clipTracker.Close()
-		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudget(paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments)
+		local, localGeometrySegments, err := displayListFromPathsWithinGeometryBudget(paths, tolerance, maxSegmentsPerPath, geometryLimit-usedGeometrySegments, clipLedger)
 		if err != nil { return err }
 		// Reserve this Form's complete local output before descending into child
 		// Forms; those child commands coexist with these retained parent paths.
