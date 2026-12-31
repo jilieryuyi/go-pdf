@@ -45650,4 +45650,12 @@ and accepted values on LZW streams.
 - Exercise the context.DeadlineExceeded branch of NextContext cancellation recovery, not only explicit context.Canceled.
 - Cancel deterministically during the PDF name decoding pass after the source token has been scanned; require NextContext to return a deadline error and restore the original lexer offset.
 - Retry with a live context and verify the complete raw name and decoded bytes are returned without truncation or duplication.
+- Status: the root debug.log records the focused ordinary and -race deadline/name-decoding retry tests passing at 2e75a7cebe58816179a4b804020ab1db2346346f.
+
+
+### 848. Verify deadline retry rollback across every long lexer scan category
+
+- Extend deadline-expiration retry coverage from name decoding to leading whitespace, comments, generic tokens, names, literal strings, and hexadecimal strings.
+- Trigger deadline expiration deterministically at the first periodic scan checkpoint for each bounded 1 MiB input.
+- Require the lexer offset to return to the start of the request, then retry with a live context and compare the complete token (or the token following skipped whitespace/comments).
 - Status: regression added; focused ordinary and Race validation pending.

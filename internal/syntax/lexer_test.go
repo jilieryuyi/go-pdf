@@ -239,6 +239,42 @@ func TestLexerNextContextDeadlineExceededCanBeRetried(t *testing.T) {
 	}
 }
 
+func TestLexerNextContextDeadlineExceededCanBeRetriedAcrossScans(t *testing.T) {
+	tests := []struct {
+		name  string
+		input []byte
+		want  []byte
+	}{
+		{name: "whitespace", input: append(bytes.Repeat([]byte{' '}, 1<<20), '4', '2'), want: []byte("42")},
+		{name: "comment", input: append(append([]byte{'%'}, bytes.Repeat([]byte{'x'}, 1<<20)...), '\n', '4', '2'), want: []byte("42")},
+		{name: "generic token", input: bytes.Repeat([]byte{'x'}, 1<<20), want: bytes.Repeat([]byte{'x'}, 1<<20)},
+		{name: "name", input: append([]byte{'/'}, bytes.Repeat([]byte{'x'}, 1<<20)...), want: append([]byte{'/'}, bytes.Repeat([]byte{'x'}, 1<<20)...)},
+		{name: "literal string", input: append(append([]byte{'('}, bytes.Repeat([]byte{'x'}, 1<<20)...), ')'), want: append(append([]byte{'('}, bytes.Repeat([]byte{'x'}, 1<<20)...), ')')},
+		{name: "hex string", input: append(append([]byte{'<'}, bytes.Repeat([]byte{'A'}, 1<<20)...), '>'), want: append(append([]byte{'<'}, bytes.Repeat([]byte{'A'}, 1<<20)...), '>')},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			lexer := NewLexer(test.input, LexerOptions{})
+			ctx := &cancelAfterChecksContext{
+				Context: context.Background(), cancelAfter: 3, cancelErr: context.DeadlineExceeded,
+			}
+			if token, err := lexer.NextContext(ctx); !errors.Is(err, context.DeadlineExceeded) {
+				t.Fatalf("NextContext() = (%#v, %v), want context.DeadlineExceeded", token, err)
+			}
+			if got := lexer.Offset(); got != 0 {
+				t.Fatalf("lexer offset after deadline expiration = %d, want 0", got)
+			}
+			token, err := lexer.Next()
+			if err != nil {
+				t.Fatalf("retry Next() failed: %v", err)
+			}
+			if !bytes.Equal(token.Raw, test.want) {
+				t.Fatalf("retry token raw length = %d, want %d", len(token.Raw), len(test.want))
+			}
+		})
+	}
+}
+
 func TestLexerNextContextCancellationCanBeRetried(t *testing.T) {
 	tests := []struct {
 		name  string
