@@ -45205,7 +45205,7 @@ and accepted values on LZW streams.
 - Use a ReaderAt implementation that panics after the local read slot, byte budget, and external read reservation have been acquired.
 - Make the external release callback panic too, and verify cleanup preserves the original ReaderAt panic rather than masking it.
 - Assert ReaderAt and the external release callback each run exactly once, and local reserved bytes, waiter storage, and read slots all return to zero.
-- Status: the first user-provided `debug.log` exposed a test-harness scheduling race: the test inspected `headerBuilding` immediately after the canceled builder returned, before the awakened waiter was scheduled. The regression now waits until the replacement caller is queued for header-budget admission before checking ownership. Focused and Race reruns are pending.
+- Status: verified by the user-provided root `debug.log` at log commit `256c729cc8265b1eac7a8a4461c003fab89dc018`. The focused retry test and its `-race` run passed, the complete decoded-stream/header test group passed, `go test ./... -count=1 -timeout=300s` passed all seven packages, and `go vet ./...` exited 0.
 
 
 ### 797. Retain object-stream header budget until the final decoded lease
@@ -45234,3 +45234,13 @@ and accepted values on LZW streams.
 - Release the held budget and require the replacement builder to publish the immutable header successfully.
 - Assert the final header reservation is retained exactly once and the header-budget waiter queue is empty.
 - Status: the first user-provided `debug.log` exposed a test-harness scheduling race: the test inspected `headerBuilding` immediately after the canceled builder returned, before the awakened waiter was scheduled. The regression now waits until the replacement caller is queued for header-budget admission before checking ownership. Focused and Race reruns are pending.
+
+
+### 800. Wake and share object-stream header retries across multiple waiters
+
+- Hold the complete header-index budget while one caller builds and blocks on reservation admission.
+- Queue two independent consumers on the same shared header-build notification, then cancel the original builder.
+- Verify exactly one awakened consumer becomes the replacement builder and queues for the header budget while the other remains attached to the shared build.
+- Release the budget and require both consumers to receive the same immutable header pointer.
+- Assert the shared header reservation is charged exactly once and the header-budget waiter queue is empty.
+- Status: regression added; focused and Race validation pending.
