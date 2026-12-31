@@ -4762,6 +4762,103 @@ func TestObjectResolverCacheReservationErrorReleasesReturnedLease(t *testing.T) 
 	}
 }
 
+func TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResult(t *testing.T) {
+	data := []byte("1 0 obj null endobj")
+	reservationEntered := make(chan struct{})
+	allowReservation := make(chan struct{})
+	var releaseMu sync.Mutex
+	releaseCalls := 0
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			close(reservationEntered)
+			<-allowReservation
+			return func() {
+				releaseMu.Lock()
+				releaseCalls++
+				releaseMu.Unlock()
+				panic("partial cache lease release panic")
+			}, fmt.Errorf("parent cache reservation rejected after partial acquisition")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type resolveResult struct {
+		object     IndirectObject
+		err        error
+		panicValue any
+	}
+	producerDone := make(chan resolveResult, 1)
+	go func() {
+		result := resolveResult{}
+		func() {
+			defer func() { result.panicValue = recover() }()
+			result.object, result.err = resolver.Resolve(Reference{ObjectNumber: 1})
+		}()
+		producerDone <- result
+	}()
+	select {
+	case <-reservationEntered:
+	case <-time.After(time.Second):
+		t.Fatal("producer did not enter cache reservation callback")
+	}
+
+	waiterCtx := &resolverWaiterContext{Context: context.Background(), secondErr: make(chan struct{})}
+	waiterDone := make(chan resolveResult, 1)
+	go func() {
+		object, resolveErr := resolver.ResolveContext(waiterCtx, Reference{ObjectNumber: 1})
+		waiterDone <- resolveResult{object: object, err: resolveErr}
+	}()
+	select {
+	case <-waiterCtx.secondErr:
+	case <-time.After(time.Second):
+		t.Fatal("waiter did not join the in-flight resolution")
+	}
+
+	close(allowReservation)
+	select {
+	case got := <-producerDone:
+		if got.panicValue != "partial cache lease release panic" {
+			t.Fatalf("producer panic = %v, want partial cache lease release panic", got.panicValue)
+		}
+		if got.err != nil {
+			t.Fatalf("producer Resolve error = %v, want release panic rather than an error", got.err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("producer did not propagate the partial lease release panic")
+	}
+	select {
+	case got := <-waiterDone:
+		if got.err != nil {
+			t.Fatalf("in-flight waiter error = %v, want successful resolution", got.err)
+		}
+		if got.object.ObjectNumber != 1 || got.object.Value != (Null{}) {
+			t.Fatalf("in-flight waiter object = (%d, %#v), want object 1 null", got.object.ObjectNumber, got.object.Value)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("in-flight waiter did not receive the published successful result")
+	}
+
+	releaseMu.Lock()
+	gotReleaseCalls := releaseCalls
+	releaseMu.Unlock()
+	if gotReleaseCalls != 1 {
+		t.Fatalf("partially acquired cache lease release calls = %d, want exactly 1", gotReleaseCalls)
+	}
+	if resolver.CachedObjects() != 0 || resolver.CachedBytes() != 0 {
+		t.Fatalf("cache after rejected reservation release panic = (%d objects, %d bytes), want empty", resolver.CachedObjects(), resolver.CachedBytes())
+	}
+	resolver.mu.Lock()
+	remainingInflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if remainingInflight != 0 {
+		t.Fatalf("in-flight calls after rejected reservation release panic = %d, want 0", remainingInflight)
+	}
+}
+
 func TestObjectResolverSkipsCacheWhenParentBudgetRejectsEntry(t *testing.T) {
 	data := []byte("1 0 obj null endobj")
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
