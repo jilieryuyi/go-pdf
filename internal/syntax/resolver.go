@@ -1331,6 +1331,17 @@ retry:
 		}
 	}
 	r.mu.Lock()
+	// The pre-publication cancellation check above can complete before this
+	// mutex is acquired. Recheck under the publication lock so cancellation
+	// while waiting for r.mu cannot publish a successful shared payload.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		if call.err == nil {
+			call.err = ctxErr
+		}
+		if errors.Is(call.err, ctxErr) {
+			call.producerCanceled = true
+		}
+	}
 	close(call.done)
 	if call.err != nil {
 		delete(r.decodedObjectStreams, key)
