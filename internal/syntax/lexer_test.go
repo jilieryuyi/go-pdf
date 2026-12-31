@@ -180,6 +180,34 @@ func TestLexerNextContextCancelsDuringLongScans(t *testing.T) {
 }
 
 
+
+func TestLexerNextContextCancelsDuringNameDecodingAndCanBeRetried(t *testing.T) {
+	input := append([]byte{'/'}, bytes.Repeat([]byte{'x'}, 1<<20)...)
+	lexer := NewLexer(input, LexerOptions{})
+
+	// NextContext and whitespace skipping make two checks; scanning the name
+	// makes 1,024 more. Cancel on the third periodic check in decodeNameContext
+	// to exercise cancellation after the source scan has completed.
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 1029}
+	if token, err := lexer.NextContext(ctx); err != context.Canceled {
+		t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
+	}
+	if got := lexer.Offset(); got != 0 {
+		t.Fatalf("lexer offset after decode cancellation = %d, want 0", got)
+	}
+
+	token, err := lexer.Next()
+	if err != nil {
+		t.Fatalf("retry Next() failed: %v", err)
+	}
+	if !bytes.Equal(token.Raw, input) {
+		t.Fatalf("retry token raw length = %d, want %d", len(token.Raw), len(input))
+	}
+	if !bytes.Equal(token.Bytes, input[1:]) {
+		t.Fatalf("retry decoded name length = %d, want %d", len(token.Bytes), len(input)-1)
+	}
+}
+
 func TestLexerNextContextCancellationCanBeRetried(t *testing.T) {
 	tests := []struct {
 		name  string
