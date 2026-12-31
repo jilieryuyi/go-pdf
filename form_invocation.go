@@ -147,6 +147,9 @@ func (f *FormXObject) traceInvocationsWithinBudgetContext(ctx context.Context, c
 			})
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if len(stack) != 0 {
 		return nil, wrapError(ErrMalformedPDF, "form", "TraceInvocations", fmt.Errorf("Form content ends with %d unbalanced graphics-state saves", len(stack)))
 	}
