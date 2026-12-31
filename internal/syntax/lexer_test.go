@@ -150,8 +150,8 @@ func TestLexerNextContextCancelsDuringLongComment(t *testing.T) {
 	input = append(input, '\n', '1')
 	lexer := NewLexer(input, LexerOptions{})
 	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
-	if token, err := lexer.NextContext(ctx); err != context.Canceled {
-		t.Fatalf("NextContext() = (%#v, %v), want context.Canceled", token, err)
+	if token, err := lexer.NextContext(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("NextContext() = (%#v, %v), want an error wrapping context.Canceled", token, err)
 	}
 }
 
