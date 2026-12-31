@@ -94,3 +94,45 @@ func TestParsePageContentsClassifiesOperationBudgetExhaustion(t *testing.T) {
 		t.Fatalf("page content operation budget error = %v, want ErrResourceLimit", err)
 	}
 }
+
+
+func TestParsePageContentsInlineImageEIWhitespaceBoundaries(t *testing.T) {
+	separators := []struct {
+		name string
+		bytes []byte
+	}{
+		{name: "NUL", bytes: []byte{0x00}},
+		{name: "tab", bytes: []byte{'\\t'}},
+		{name: "LF", bytes: []byte{'\\n'}},
+		{name: "CR", bytes: []byte{'\\r'}},
+		{name: "form feed", bytes: []byte{0x0c}},
+		{name: "space", bytes: []byte{' '}},
+		{name: "CRLF", bytes: []byte{'\\r', '\\n'}},
+	}
+
+	for _, separator := range separators {
+		t.Run(separator.name, func(t *testing.T) {
+			// The payload's final space is image data. Only the separator
+			// immediately before EI may be removed from the retained bytes.
+			payload := append([]byte("BI /W 2 ID\\nx "), separator.bytes...)
+			payload = append(payload, []byte("EI Q")...)
+			data := contentAPIPDFForTest(payload)
+			doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer doc.Close()
+
+			operations, err := doc.ParsePageContents(0, ContentParseOptions{MaxInlineImageBytes: 2})
+			if err != nil {
+				t.Fatalf("ParsePageContents() rejected exact-budget inline image: %v", err)
+			}
+			if len(operations) != 2 || operations[0].Name != "BI" || operations[1].Name != "Q" {
+				t.Fatalf("operations = %#v, want BI followed by Q", operations)
+			}
+			if got, want := operations[0].InlineImageData, []byte("x "); !bytes.Equal(got, want) {
+				t.Fatalf("inline image bytes = %v, want %v", got, want)
+			}
+		})
+	}
+}
