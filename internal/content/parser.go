@@ -22,6 +22,7 @@ type Options struct {
 // Offset is the byte offset of the operator token in the supplied stream.
 // Inline-image fields are populated only for the BI operation.
 // Content parser limits have hard ceilings even when callers request larger values.
+// ErrOperationLimit reports that a content stream exceeded its configured operator-record limit.
 var ErrOperationLimit = errors.New("content operation limit exceeded")
 
 const (
