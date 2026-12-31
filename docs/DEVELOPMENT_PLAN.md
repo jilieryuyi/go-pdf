@@ -45273,7 +45273,7 @@ and accepted values on LZW streams.
 - Require parsing to fail with the precise invalid-member-offset diagnostic and publish no partial header.
 - Verify the permanent parse error is cached for subsequent consumers and the builder notification is cleared.
 - Assert the temporary header-index reservation and waiter queue are both empty immediately after failure and remain empty on cached reads.
-- Status: regression committed; focused and Race validation pending.
+- Status: regression committed in `bdde9a61178ea2e4c3d2f1ea3371b4064f7b7721`; focused and Race validation pending.
 
 ### 804. Broadcast cached object-stream header parse failures to concurrent consumers
 
