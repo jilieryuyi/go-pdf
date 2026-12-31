@@ -385,6 +385,17 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 	if maxObjects == 0 { maxObjects = 10000 }
 	roots, err := d.TracePageImageXObjectInvocations(pageIndex, opts)
 	if err != nil { return nil, err }
+	// Parse page caller state before taking the document read lock and before
+	// acquiring this traversal's task slot; ParsePageContents owns both.
+	var pageClipTracker *pathClipStateTracker
+	if inheritPageClips {
+		pageOperations, err := d.ParsePageContents(pageIndex, opts)
+		if err != nil { return nil, err }
+		pagePaths, err := tracePathOperations(pageOperations, opts.MaxGraphicsStateDepth)
+		if err != nil { return nil, err }
+		pageClipTracker, err = newPathClipStateTracker(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil)
+		if err != nil { return nil, err }
+	}
 	releaseTask, err := d.budget.AcquireTask(ctx)
 	if err != nil { return nil, err }
 	defer releaseTask()
@@ -492,16 +503,6 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 			if childErr != nil { return childErr }
 		}
 		return nil
-	}
-
-	var pageClipTracker *pathClipStateTracker
-	if inheritPageClips {
-		pageOperations, err := d.ParsePageContents(pageIndex, opts)
-		if err != nil { return nil, err }
-		pagePaths, err := tracePathOperations(pageOperations, opts.MaxGraphicsStateDepth)
-		if err != nil { return nil, err }
-		pageClipTracker, err = newPathClipStateTracker(pageOperations, pagePaths, opts.MaxGraphicsStateDepth, nil)
-		if err != nil { return nil, err }
 	}
 
 	for _, root := range roots {
