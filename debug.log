@@ -5,16 +5,32 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-pdf
+   104a27a2..282ee63e  main       -> origin/main
+Updating 104a27a2..282ee63e
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md      |  18 ++++++-
+ internal/syntax/lexer_test.go | 108 ++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 124 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.228s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.251s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	3.653s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	2.417s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestLexerInlineImage(Terminator|RejectsNonDelimiter)' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.566s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.336s
 
 ===== exit 0 =====
