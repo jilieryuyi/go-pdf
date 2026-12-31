@@ -46810,3 +46810,11 @@ the cancellation is returned and the document task count is restored.
 - Check the context after traversal and before structural validation/success return in both tracers. Preserve nil results on cancellation.
 - Add deterministic empty-stream regressions that cancel specifically at the final completion check for page-image and Form tracing.
 - Validation: production changes and regressions are committed to main; run the two focused completion-cancellation tests, both invocation test groups, repository-wide tests, and vet. No post-change test pass is claimed until the next supplied root debug*.log is checked.
+
+
+### 969. Propagate caller cancellation through Form image invocation tracing
+
+- The Form-image display builder checked the caller context before and after `FormXObject.TraceInvocations`, but called the context-free API. A large Form operation list could therefore be fully traversed after cancellation before the post-trace check observed it.
+- Invoke the existing bounded context-aware Form tracer with the caller context and the same 65,536-record ceiling used by the public Form tracing API. Preserve the existing post-trace check and record-budget semantics.
+- The existing integration regression that cancels during Form invocation tracing now exercises cancellation within the traversal instead of only at its completion boundary.
+- Validation: production change and integration coverage are committed to main; run the focused Form-image cancellation tests, Form-image test group, repository-wide tests, and vet. No post-change pass is claimed until the next supplied root debug*.log is checked.
