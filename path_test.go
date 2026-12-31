@@ -87,6 +87,33 @@ func TestTracePathOperationsChargesReturnedPaintGeometryToSharedLedger(t *testin
 	})
 }
 
+func TestTracePathOperationsChargesActiveClipSnapshotsToSharedLedger(t *testing.T) {
+	operations := []ContentOperation{
+		pathOp("re", pathNum(0), pathNum(0), pathNum(10), pathNum(10)),
+		pathOp("W"),
+		pathOp("n"),
+		pathOp("m", pathNum(1), pathNum(1)),
+		pathOp("l", pathNum(2), pathNum(2)),
+		pathOp("f"),
+	}
+	ledger := &pathClipGeometryLedger{}
+	paints, err := tracePathOperationsWithStateAndLedger(operations, 8, geometry.Identity(), nil, ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := pathPaintGeometrySegmentCount(paints)
+	if want <= 0 {
+		t.Fatalf("expected retained path and clip geometry, got %d", want)
+	}
+	if ledger.used != want {
+		t.Fatalf("shared charge = %d, want returned PathPaint path and clip copies %d", ledger.used, want)
+	}
+	ledger.release(want)
+	if ledger.used != 0 {
+		t.Fatalf("shared charge after releasing PathPaint records = %d, want 0", ledger.used)
+	}
+}
+
 func TestTracePathOperationsBuildsAndPaintsCurves(t *testing.T) {
 	ops:=[]ContentOperation{pathOp("m",pathNum(1),pathNum(2)),pathOp("c",pathNum(3),pathNum(4),pathNum(5),pathNum(6),pathNum(7),pathNum(8)),pathOp("v",pathNum(9),pathNum(10),pathNum(11),pathNum(12)),pathOp("y",pathNum(13),pathNum(14),pathNum(15),pathNum(16)),pathOp("S")}
 	got,err:=tracePathOperations(ops,0);if err!=nil{t.Fatal(err)}
