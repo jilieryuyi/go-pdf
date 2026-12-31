@@ -311,8 +311,17 @@ func TestTracePageXObjectTreePreservesAllAncestorFormClips(t *testing.T) {
 			t.Fatalf("invocation %d clip snapshot len/cap = %d/%d, want exact capacity", i, len(invocation.Clips), cap(invocation.Clips))
 		}
 	}
+	innerInvocation := got[1]
 	leafInvocation := got[2]
 	secondLeafInvocation := got[3]
+	if len(innerInvocation.Clips) != 1 || &innerInvocation.Clips[0] == &leafInvocation.Clips[0] {
+		t.Fatalf("nested Form and leaf clip snapshots must have independent storage: inner=%+v leaf=%+v", innerInvocation.Clips, leafInvocation.Clips)
+	}
+	originalLeafAncestorClip := leafInvocation.Clips[0]
+	got[1].Clips[0].BBox = geometry.Rect{}
+	if leafInvocation.Clips[0] != originalLeafAncestorClip {
+		t.Fatalf("mutating parent invocation snapshot changed descendant snapshot: got %+v, want %+v", leafInvocation.Clips[0], originalLeafAncestorClip)
+	}
 	if secondLeafInvocation.ResourceName != "Leaf" || len(secondLeafInvocation.Clips) != 2 {
 		t.Fatalf("second leaf invocation clips = %+v, want both ancestor clips", secondLeafInvocation)
 	}
