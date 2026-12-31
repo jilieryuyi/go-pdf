@@ -1,5 +1,6 @@
 ### 901. Cover inline-image EI delimiter boundaries
 
+- Test implementation is on `main` in `e65bc8e`; a follow-up compile-safety correction adds the missing `fmt` import and avoids slicing with an unchecked lexer offset.
 - Add Lexer regressions for every PDF whitespace and delimiter byte accepted immediately after the inline-image EI marker. Assert the payload is preserved and the lexer stops immediately after EI, leaving the delimiter for normal tokenization.
 - Add negative cases proving EI followed by a non-delimiter byte, or preceded by a non-whitespace byte, is not accepted as the terminator.
 - Validation: regression tests committed to main; focused and syntax-package test results are pending fresh root debug-log evidence.
