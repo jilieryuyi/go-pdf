@@ -45621,3 +45621,10 @@ and accepted values on LZW streams.
 - Restore the offset to the beginning of the NextContext request only for context cancellation/deadline errors, preserving ordinary syntax-error positioning.
 - Add retry regressions for a long comment, literal string, and hexadecimal string; after cancellation, a background-context retry must return the original complete token.
 - Status: implementation committed in b33898f02d9880477f3ba099e5ef93499e14b514 and regressions in c302cbacf23cfa6c2304857d99c7ad0044241a48; targeted ordinary and Race validation pending.
+
+
+### 845. Correct and revalidate lexer cancellation retry regression fixture
+
+- The first test log after item 844 exposed a Go compile error in the comment retry fixture: the trailing bytes used a multi-character rune literal instead of two byte values.
+- Correct the fixture to append the two ASCII bytes separately; no production implementation change is needed for this compile failure.
+- Status: fixture correction committed in ae7a3b512e1117d9a6563ab4a2e8676f53c001a6; focused ordinary and Race validation pending.
