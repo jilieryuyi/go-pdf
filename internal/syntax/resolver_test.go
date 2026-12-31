@@ -15185,10 +15185,11 @@ func TestDecodedObjectStreamClosePreservesAdmittedSameKeyFollowerLease(t *testin
 		data, call, release, acquireErr := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
 		followerDone <- result{data: data, call: call, release: release, err: acquireErr}
 	}()
+	var refs int
 	deadline := time.After(time.Second)
 	for {
 		resolver.mu.Lock()
-		refs := original.refs
+		refs = original.refs
 		retained := resolver.decodedObjectStreams[key] == original
 		resolver.mu.Unlock()
 		if retained && refs == 2 {
