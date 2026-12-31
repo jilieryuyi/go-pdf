@@ -273,12 +273,12 @@ func TestDecodePageImageXObjectMaskNestedDecodedByteBudget(t *testing.T) {
 			t.Run(maskKind+"/"+tc.name, func(t *testing.T) {
 				maskObject := bytes.NewBuffer(nil)
 				if maskKind == "soft" {
-					fmt.Fprint(maskObject, "5 0 obj\\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\\nstream\\n")
+					fmt.Fprint(maskObject, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n")
 				} else {
-					fmt.Fprint(maskObject, "5 0 obj\\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 1 /Height 1 /BitsPerComponent 1 /Length 1 >>\\nstream\\n")
+					fmt.Fprint(maskObject, "5 0 obj\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 1 /Height 1 /BitsPerComponent 1 /Length 1 >>\nstream\n")
 				}
 				maskObject.WriteByte(0x80)
-				maskObject.WriteString("\\nendstream\\nendobj\\n")
+				maskObject.WriteString("\nendstream\nendobj\n")
 				key := "/SMask"
 				if maskKind == "explicit" { key = "/Mask" }
 				dictionary := fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 %s 5 0 R", key)
