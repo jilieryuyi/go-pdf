@@ -46198,7 +46198,7 @@ and accepted values on LZW streams.
 
 ### 912. Pass remaining retained-geometry budget through combined page components
 
-- The latest root `debug.log` contains one successful focused Dash test command and a failing `gofmt -d` command. The successful run predates the current combined-geometry edits; the formatting differences remain unverified/fixed only after a formatter run.
+- The latest root `debug.log` contains one successful focused Dash test command and a failing `gofmt -d` command. The successful run predates the current combined-geometry edits; the reported formatting differences remain outstanding and must be resolved with `gofmt` before validation.
 - Combined page builders previously gave page paths, page text, recursive Form paths, and recursive Form text the full `segmentBudget` independently, relying on a final merged-list check. This allowed several individually valid component allocations to coexist above the intended aggregate ceiling.
 - Add overflow-safe remaining-budget accounting based on each retained component DisplayList. Both user-space and display-space combined builders now pass only the remaining geometry allowance to page text, recursive Form paths, and recursive Form text after counting earlier retained path/text/image/Form outputs.
 - Preserve the public standalone API's zero-means-default behavior with a one-segment sentinel for internal zero-remaining calls; immediately re-count retained component output and reject any geometry that exceeds the exact combined allowance.
