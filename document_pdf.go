@@ -631,12 +631,13 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 	if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
 	var output []byte
 	for index, ref := range refs {
+		if err := ctx.Err(); err != nil { return nil, err }
 		if index > 0 {
 			var appendErr error
 			output, appendErr = appendWithinDecodedBudget(output, []byte{'\n'}, maxDecodedBytes)
 			if appendErr != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", appendErr) }
 		}
-		object, err := d.pdfState.objects.Resolve(ref)
+		object, err := d.pdfState.objects.ResolveContext(ctx, ref)
 		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
 		stream, ok := object.Value.(syntax.Stream)
 		if !ok { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", fmt.Errorf("Contents[%d] is not a stream", index)) }
@@ -650,10 +651,14 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 		// DecodeWithBudget returns leaves the newly allocated decoded slice
 		// temporarily unaccounted and lets concurrent decodes exceed the
 		// document-wide decoded-byte budget.
-		decoded, releaseDecoded, err := content.DecodeWithBudgetLease(stream.Data, filters, decodeBudget, func(n int64) (func(), error) {
+		decoded, releaseDecoded, err := content.DecodeWithBudgetLeaseContext(ctx, stream.Data, filters, decodeBudget, func(n int64) (func(), error) {
 			return d.budget.ReserveLease("decoded_bytes", n)
 		})
 		if err != nil { return nil, classifyContentDecodeError("DecodePageContents", err) }
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			if releaseDecoded != nil { releaseDecoded() }
+			return nil, ctxErr
+		}
 		output, err = appendWithinDecodedBudget(output, decoded, maxDecodedBytes)
 		if releaseDecoded != nil { releaseDecoded() }
 		if err != nil { return nil, wrapError(ErrMalformedPDF, "content", "DecodePageContents", err) }
@@ -664,6 +669,7 @@ func (d *Document) DecodePageContentsContext(ctx context.Context, pageIndex int,
 // classifyContentDecodeError preserves operational resource failures while
 // classifying malformed filter data as malformed PDF content.
 func classifyContentDecodeError(op string, err error) error {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return err }
 	if IsCode(err, ErrResourceLimit) { return err }
 	if errors.Is(err, content.ErrDecodedByteLimit) {
 		return wrapError(ErrResourceLimit, "content", op, err)
