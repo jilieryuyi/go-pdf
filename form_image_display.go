@@ -224,7 +224,7 @@ func (d *Document) buildPageFormImageDisplayListContextWithBudgets(ctx context.C
 						clipTracker.ReleaseSnapshot(invocationPathClips)
 						return wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", fmt.Errorf("Form image clip snapshots exceed segment budget %d", clipSegmentBudget))
 					}
-					activeClips, err = displayClipRegionsFromPathClips(invocationPathClips, 0.1, workingLimit)
+					activeClips, err = displayClipRegionsFromPathClipsContext(ctx, invocationPathClips, 0.1, workingLimit)
 					if err != nil {
 						clipTracker.ReleaseSnapshot(invocationPathClips)
 						return err
@@ -406,16 +406,21 @@ func (d *Document) BuildPageFormImageDisplayList(pageIndex int, contentOpts Cont
 // formImageDisplayCommandContext prevents a completed RGBA ownership transfer
 // from being retained when cancellation races with Form-image command creation.
 func formImageDisplayCommandContext(ctx context.Context, decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int, paintOrder []int) (display.Command, bool, error) {
-	if ctx == nil { return display.Command{}, false, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context")) }
-	if err := ctx.Err(); err != nil { return display.Command{}, false, err }
-	command, drawable, err := formImageDisplayCommand(decoded, ctm, clips, rootOffset, paintOrder)
-	if err != nil { return display.Command{}, false, err }
-	if err := ctx.Err(); err != nil { return display.Command{}, false, err }
-	return command, drawable, nil
+	return formImageDisplayCommandWithContext(ctx, decoded, ctm, clips, rootOffset, paintOrder)
 }
+
 // formImageDisplayCommand converts a decoded Form image to a page-user-space
 // DisplayList command while preserving the enclosing Form clip stack.
 func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int, paintOrder []int) (display.Command, bool, error) {
+	return formImageDisplayCommandWithContext(context.Background(), decoded, ctm, clips, rootOffset, paintOrder)
+}
+
+// formImageDisplayCommandWithContext makes the image ownership transfer and
+// both command-owned metadata copies cancellable. If a clip copy is interrupted,
+// the transferred image is left unreachable rather than publishing a partial command.
+func formImageDisplayCommandWithContext(ctx context.Context, decoded *DecodedImage, ctm geometry.Matrix, clips []display.ClipRegion, rootOffset int, paintOrder []int) (display.Command, bool, error) {
+	if ctx == nil { return display.Command{}, false, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return display.Command{}, false, err }
 	if decoded == nil || decoded.Width <= 0 || decoded.Height <= 0 {
 		return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("decoded image dimensions are invalid"))
 	}
@@ -423,15 +428,13 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 	if err != nil {
 		return display.Command{}, false, wrapError(ErrResourceLimit, "display", "BuildPageFormImageDisplayList", err)
 	}
-	// NewRGBAImageFromOwnedPixels transfers the backing array on success.
-	// Clear the decoder's alias immediately, including later non-drawable or
-	// error exits, so only the command (when emitted) retains the pixel buffer.
 	decoded.Pixels = nil
 	pixelToUser := ctm.Mul(geometry.Matrix{A: 1 / float64(decoded.Width), D: -1 / float64(decoded.Height), F: 1})
 	if !finiteMatrix(pixelToUser) {
 		return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("image transform is non-finite"))
 	}
 	if _, ok := pixelToUser.Inverse(); !ok {
+		if err := ctx.Err(); err != nil { return display.Command{}, false, err }
 		return display.Command{}, false, nil
 	}
 	corners := [...]geometry.Point{
@@ -442,6 +445,7 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 	}
 	bounds := geometry.Rect{Min: geometry.Point{X: math.Inf(1), Y: math.Inf(1)}, Max: geometry.Point{X: math.Inf(-1), Y: math.Inf(-1)}}
 	for _, point := range corners {
+		if err := ctx.Err(); err != nil { return display.Command{}, false, err }
 		if !finitePoint(point) {
 			return display.Command{}, false, wrapError(ErrMalformedPDF, "display", "BuildPageFormImageDisplayList", fmt.Errorf("image bounds are non-finite"))
 		}
@@ -450,11 +454,39 @@ func formImageDisplayCommand(decoded *DecodedImage, ctm geometry.Matrix, clips [
 		bounds.Max.X = math.Max(bounds.Max.X, point.X)
 		bounds.Max.Y = math.Max(bounds.Max.Y, point.Y)
 	}
+	commandClips, err := cloneFormImageClipRegionsContext(ctx, clips)
+	if err != nil { return display.Command{}, false, err }
+	commandPaintOrder := make([]int, len(paintOrder))
+	for i, offset := range paintOrder {
+		if err := ctx.Err(); err != nil { return display.Command{}, false, err }
+		commandPaintOrder[i] = offset
+	}
+	if err := ctx.Err(); err != nil { return display.Command{}, false, err }
 	return display.Command{
 		Kind: display.KindImage, Bounds: bounds, Transform: pixelToUser,
-		Image: rgba, ContentOffset: rootOffset, PaintOrder: append([]int(nil), paintOrder...), ActiveClips: cloneDisplayClipRegions(clips),
+		Image: rgba, ContentOffset: rootOffset, PaintOrder: commandPaintOrder, ActiveClips: commandClips,
 		PreserveActiveClips: true,
 	}, true, nil
+}
+
+// cloneFormImageClipRegionsContext creates the command-owned deep copy of
+// flattened clips without allowing a large point buffer to mask cancellation.
+func cloneFormImageClipRegionsContext(ctx context.Context, regions []display.ClipRegion) ([]display.ClipRegion, error) {
+	if ctx == nil { return nil, wrapError(ErrInvalidInput, "display", "BuildPageFormImageDisplayList", fmt.Errorf("nil context")) }
+	if err := ctx.Err(); err != nil { return nil, err }
+	out := make([]display.ClipRegion, len(regions))
+	for i, region := range regions {
+		if err := ctx.Err(); err != nil { return nil, err }
+		contours := make([]display.Contour, len(region.Contours))
+		for j, contour := range region.Contours {
+			if err := ctx.Err(); err != nil { return nil, err }
+			points, err := copyGeometryPointsContext(ctx, contour.Points)
+			if err != nil { return nil, err }
+			contours[j] = display.Contour{Points: points, Closed: contour.Closed}
+		}
+		out[i] = display.ClipRegion{Contours: contours, EvenOdd: region.EvenOdd}
+	}
+	return out, nil
 }
 
 // consumeFormDecodedByteBudget adds one Form stream's decoded size to the
