@@ -595,7 +595,8 @@ func TestPathClipStateTrackerQReleasesSavedGeometryNotDiscardedActiveGeometry(t 
 		{Name: "n", Offset: 2},
 		{Name: "Q", Offset: 3},
 	}
-	tracker, err := newPathClipStateTracker(operations, []PathPaint{clip}, 8, initial)
+	ledger := &pathClipGeometryLedger{}
+	tracker, err := newPathClipStateTrackerWithLedger(operations, []PathPaint{clip}, 8, initial, ledger)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -603,7 +604,6 @@ func TestPathClipStateTrackerQReleasesSavedGeometryNotDiscardedActiveGeometry(t 
 	if err != nil {
 		t.Fatalf("snapshot after Q: %v", err)
 	}
-	defer tracker.ReleaseSnapshot(snapshot)
 
 	if got := len(tracker.active); got != 1 {
 		t.Fatalf("active clip count after Q = %d, want 1", got)
@@ -619,6 +619,17 @@ func TestPathClipStateTrackerQReleasesSavedGeometryNotDiscardedActiveGeometry(t 
 	}
 	if got := len(snapshot); got != 1 || len(snapshot[0].Segments) != 2 {
 		t.Fatalf("snapshot after Q = %#v, want the original two-segment clip", snapshot)
+	}
+	if ledger.used != 4 {
+		t.Fatalf("shared charge after Q and snapshot = %d, want active + returned snapshot (4)", ledger.used)
+	}
+	tracker.ReleaseSnapshot(snapshot)
+	if ledger.used != 2 {
+		t.Fatalf("shared charge after releasing returned snapshot = %d, want active geometry (2)", ledger.used)
+	}
+	tracker.Close()
+	if ledger.used != 0 {
+		t.Fatalf("shared charge after tracker close = %d, want 0", ledger.used)
 	}
 }
 func TestPathClipStateTrackerSnapshotBudgetFailureCanRetryAfterRelease(t *testing.T) {
