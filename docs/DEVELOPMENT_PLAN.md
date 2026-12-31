@@ -45442,3 +45442,12 @@ and accepted values on LZW streams.
 - Verify the shared call, payload, sole producer reference, and decoded-byte reservation remain live, with no external release callback invoked prematurely.
 - Release the producer lease and assert the call map, payload, references, local budget, waiter queue, and external reservation/release counts are fully balanced.
 - Status: regression committed in `f5d96840d40d2b3511719ac16a467b6e48b17760`; focused and Race validation pending.
+
+
+### 824. Preserve decoded-stream producer leases across concurrent follower acquisition and release
+
+- Start 32 same-key follower acquisitions concurrently while the producer retains its lease.
+- Require every follower to receive the original shared call, payload, and an independent release closure.
+- Release all follower leases concurrently and verify the producer remains the sole reference, with the payload and decoded-byte reservation retained and no external release callback invoked early.
+- Release the producer and assert the call map, payload, references, local budget, waiter queue, and external reservation/release counts are fully balanced.
+- Status: regression committed; focused and Race validation pending.
