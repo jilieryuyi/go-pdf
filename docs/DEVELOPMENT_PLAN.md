@@ -45510,3 +45510,11 @@ and accepted values on LZW streams.
 - Require cancellation to wake the builder, remove its waiter and build notification, and avoid caching a header or cancellation error.
 - Release the held header capacity and final decoded lease; verify header and decoded budgets and waiter queues return to zero.
 - Status: regression test committed in `d02edc37390437cc638e013d32a864b232960494`; the user-provided root `debug.log` at log commit `e3013fcc2582d3d4789e867d9668a0883706153d` records the focused ordinary test passing in 0.069s and its `-race` run passing in 7.343s. The uncached repository-wide test suite passed all seven packages, and `go vet ./...` exited 0.
+
+
+### 832. Release a granted object-stream header reservation when parsing is canceled
+
+- Start a header builder with immediately available aggregate header capacity and use a deterministic context that cancels at header-parser entry, after the reservation has been granted.
+- Require the builder to return context cancellation without publishing a header or caching the cancellation error.
+- Verify the granted header reservation and waiter queue are returned to zero while the decoded lease remains live, then release that lease and verify decoded budget accounting returns to zero.
+- Status: regression test committed in `acd789a0715ca923a6193ad996331472f9886d28`; focused ordinary and Race validation pending.
