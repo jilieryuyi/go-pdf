@@ -175,6 +175,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 	// applies only to the filter output, which may be larger or smaller.
 	filters, err := contentFilters(d.pdfState.objects, stream.Dictionary["Filter"], stream.Dictionary["DecodeParms"])
 	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) { return nil, err }
 		return nil, classifyContentDecodeError(op, err)
 	}
 	// An unfiltered stream is already its decoded representation. Check this
@@ -186,7 +187,7 @@ func (d *Document) parseFormXObjectValue(ctx context.Context, value syntax.Objec
 	// Keep the decoder's final-buffer lease through parsing and conversion.
 	// DecodeWithBudget releases that lease before returning, which would leave
 	// the decoded slice briefly unaccounted before a second reservation.
-	decoded, releaseDecoded, err := content.DecodeWithBudgetLease(stream.Data, filters, maxDecoded, func(n int64) (func(), error) {
+	decoded, releaseDecoded, err := content.DecodeWithBudgetLeaseContext(ctx, stream.Data, filters, maxDecoded, func(n int64) (func(), error) {
 		return d.budget.ReserveLease("decoded_bytes", n)
 	})
 	if err != nil {
