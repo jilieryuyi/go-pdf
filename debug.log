@@ -6,13 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   fe5c03a7..aac4c2d1  main       -> origin/main
-Updating fe5c03a7..aac4c2d1
+   abf1794c..f24dbef0  main       -> origin/main
+Updating abf1794c..f24dbef0
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  7 +++++++
- path.go                  | 10 ++++++++--
- path_test.go             | 37 +++++++++++++++++++++++++++++++++++++
- 3 files changed, 52 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md  |  8 ++++++++
+ form_recursive_display.go |  4 ++++
+ path.go                   | 38 ++++++++++++++++++++++++++++++++++++--
+ path_test.go              | 15 +++++++++++++++
+ 4 files changed, 63 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,7 +22,7 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.140s
+ok  	github.com/jilieryuyi/go-pdf	10.454s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
