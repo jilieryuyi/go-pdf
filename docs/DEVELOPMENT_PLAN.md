@@ -46151,3 +46151,12 @@ and accepted values on LZW streams.
 - Add shared-ledger exact-peak, one-over rollback, q/Q save/restore, and replacement-peak regressions.
 - Validation status: implementation and tests committed to `main`; the only root `debug*.log` currently available records tests against `07bd8746`, before the latest code. Local Go tests, Race, Vet, and gofmt have not yet been run against this implementation. The current shell can execute Bash and Go, but outbound GitHub cloning is unavailable; do not treat the older log as validation for this task.
 - Status: implementation committed; fresh local runtime and formatting validation pending.
+
+### 908. Account retained recursive DisplayList dash copies
+
+- Follow the dash-pattern ownership chain beyond PathPaint: the recursive path converter deep-copies each painted path's DashPattern into the immutable DisplayList, and those commands remain live in the parent output while child Forms are traversed.
+- Reserve each output DashPattern copy before conversion, preserve its charge after command ownership transfers into the returned DisplayList, and release the reservation if conversion or aggregate geometry validation fails.
+- Keep source PathPaint dash charges separate from output DisplayList dash charges so conversion peaks include both copies; nested child traces now see dash arrays retained by already-emitted parent commands.
+- Add exact-limit and one-over conversion tests that retain source and output dash arrays simultaneously.
+- Validation status: implementation and tests committed; fresh local test, Race, Vet, and gofmt runs remain pending. The root debug.log still reflects the older 07bd8746 snapshot and does not validate these changes.
+- Status: implementation committed; local validation pending.
