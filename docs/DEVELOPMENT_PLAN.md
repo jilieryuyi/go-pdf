@@ -45683,3 +45683,12 @@ and accepted values on LZW streams.
 - Release the first lease to grant the queued reservation, make cancellation ready before the waiter select proceeds, and repeat the race across 32 deterministic iterations.
 - Require cancellation to win semantically regardless of which ready select branch is selected, with no published payload/call, no leaked local reservation, no retained waiter queue, and exactly one parent reservation release for the original lease.
 - Status: regression committed; focused ordinary and Race validation pending.
+
+
+### 852. Preserve admitted decoded leases when header grant, cancellation, and Close race
+
+- Extend the deterministic object-stream header budget grant/cancellation race to include resolver shutdown before the blocked builder resumes.
+- Verify the canceled builder publishes neither a header nor a cached error, and returns its granted header reservation.
+- Confirm Close retains the independent decoded-stream lease still owned by another admitted consumer, then final lease release returns all decoded capacity.
+- Repeat the interleaving across 32 iterations.
+- Status: regression committed; focused ordinary and Race validation pending.

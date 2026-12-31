@@ -173,7 +173,6 @@ func (c *headerGrantCancelRaceContext) Done() <-chan struct{} {
 	return c.done
 }
 
-
 type callbackReaderAt func([]byte, int64) (int, error)
 
 func (r callbackReaderAt) ReadAt(p []byte, off int64) (int, error) {
@@ -8908,8 +8907,8 @@ func TestDecodedObjectStreamReleasePanicWakesCanceledProducerWaiter(t *testing.T
 		ctx := &gatedErrContext{
 			Context: context.Background(),
 			blockAt: 2,
-			entered: make(chan struct{}),
-			release: make(chan struct{}),
+			entered:  make(chan struct{}),
+			release:  make(chan struct{}),
 		}
 		done := make(chan result, 1)
 		panicked := make(chan any, 1)
@@ -15970,7 +15969,6 @@ func TestDecodedObjectStreamCanceledAcquireRacesFinalLeaseRelease(t *testing.T) 
 	}
 }
 
-
 // TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak verifies that
 // a header builder blocked behind another decoded call's retained header
 // reservation releases its queue entry when canceled and can retry after the
@@ -16092,7 +16090,6 @@ func TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak(t *testing.T)
 	}
 }
 
-
 func TestObjectStreamHeaderBuilderCancellationAfterResolverCloseReleasesWaiter(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
@@ -16196,7 +16193,6 @@ func TestObjectStreamHeaderBuilderCancellationAfterResolverCloseReleasesWaiter(t
 	}
 }
 
-
 func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation(t *testing.T) {
 	ctx := &cancelAfterErrContext{
 		Context:  context.Background(),
@@ -16266,7 +16262,6 @@ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservatio
 		t.Fatalf("decoded budget after final lease release = (%d bytes, %d waiters), want (0, 0)", decodedUsed, decodedQueued)
 	}
 }
-
 
 func TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation(t *testing.T) {
 	ctx := &cancelAfterErrContext{
@@ -16338,7 +16333,6 @@ func TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationRelease
 	}
 }
 
-
 func TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation(t *testing.T) {
 	ctx := &cancelAfterErrContext{
 		Context:  context.Background(),
@@ -16408,7 +16402,6 @@ func TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservatio
 		t.Fatalf("decoded budget after final lease release = (%d bytes, %d waiters), want (0, 0)", decodedUsed, decodedQueued)
 	}
 }
-
 
 func TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
@@ -16481,7 +16474,6 @@ func TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant(t *testi
 		t.Fatalf("budgets after final lease release = (header %d/%d, decoded %d/%d), want all zero", headerUsed, headerWaiters, decodedUsed, decodedWaiters)
 	}
 }
-
 
 func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
@@ -16559,7 +16551,6 @@ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose(t
 	}
 }
 
-
 func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
@@ -16630,7 +16621,6 @@ func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
 		t.Fatalf("decoded budget after final lease release = (%d bytes, %d waiters), want (0, 0)", decodedUsed, decodedWaiters)
 	}
 }
-
 
 func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
@@ -16893,6 +16883,134 @@ func TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce(
 	}
 }
 
+// This variant combines the simultaneous header-budget grant/cancellation race
+// with resolver shutdown, and verifies Close preserves the surviving decoded lease.
+func TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesActiveLease(t *testing.T) {
+	const iterations = 32
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	for iteration := 0; iteration < iterations; iteration++ {
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+			MaxDecodedObjectStreamBytes:           64,
+			MaxConcurrentDecodedObjectStreamBytes: 128,
+			MaxConcurrentObjectStreamHeaderBytes:  32,
+		})
+		if err != nil {
+			t.Fatalf("iteration %d: create resolver: %v", iteration, err)
+		}
+
+		firstDecoded, firstCall, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+		if err != nil {
+			t.Fatalf("iteration %d: acquire first decoded lease: %v", iteration, err)
+		}
+		if _, err := resolver.acquireObjectStreamHeader(context.Background(), firstCall, stream, firstDecoded, resolver.objectStreamOptions()); err != nil {
+			releaseFirst()
+			t.Fatalf("iteration %d: build first header: %v", iteration, err)
+		}
+
+		secondDecoded, secondCall, releaseSecond, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 43}, stream)
+		if err != nil {
+			releaseFirst()
+			t.Fatalf("iteration %d: acquire second decoded lease: %v", iteration, err)
+		}
+
+		ctx := &headerGrantCancelRaceContext{
+			Context:       context.Background(),
+			done:          make(chan struct{}),
+			doneRequested: make(chan struct{}),
+			allowDone:     make(chan struct{}),
+		}
+		var unblockOnce sync.Once
+		unblockCancellationWait := func() {
+			unblockOnce.Do(func() {
+				close(ctx.done)
+				close(ctx.allowDone)
+			})
+		}
+		defer unblockCancellationWait()
+		builderDone := make(chan error, 1)
+		go func() {
+			_, err := resolver.acquireObjectStreamHeader(ctx, secondCall, stream, secondDecoded, resolver.objectStreamOptions())
+			builderDone <- err
+		}()
+		waitForSourceReadBudgetWaiters(t, resolver.objectStreamHeaderBudget, 1)
+
+		select {
+		case <-ctx.doneRequested:
+		case <-time.After(time.Second):
+			releaseSecond()
+			releaseFirst()
+			t.Fatalf("iteration %d: header builder did not begin waiting for cancellation", iteration)
+		}
+
+		// Releasing the first call grants the queued reservation while Done()
+		// is held, so both select cases become ready before acquire resumes.
+		releaseFirst()
+		if err := resolver.Close(); err != nil {
+			releaseSecond()
+			t.Fatalf("iteration %d: close resolver during grant/cancel race: %v", iteration, err)
+		}
+		unblockCancellationWait()
+
+		select {
+		case err := <-builderDone:
+			if !errors.Is(err, context.Canceled) {
+				releaseSecond()
+				t.Fatalf("iteration %d: header builder error = %v, want context.Canceled", iteration, err)
+			}
+		case <-time.After(time.Second):
+			releaseSecond()
+			t.Fatalf("iteration %d: canceled header builder did not return", iteration)
+		}
+
+		secondCall.headerMu.Lock()
+		header := secondCall.header
+		headerErr := secondCall.headerErr
+		building := secondCall.headerBuilding
+		reservation := secondCall.headerReservation
+		secondCall.headerMu.Unlock()
+		resolver.objectStreamHeaderBudget.mu.Lock()
+		headerUsed := resolver.objectStreamHeaderBudget.used
+		headerWaiters := len(resolver.objectStreamHeaderBudget.waiters)
+		resolver.objectStreamHeaderBudget.mu.Unlock()
+		if header != nil || headerErr != nil || building != nil || reservation != 0 {
+			releaseSecond()
+			t.Fatalf("iteration %d: canceled header state = (header %p, error %v, building %v, reservation %d), want empty", iteration, header, headerErr, building, reservation)
+		}
+		if headerUsed != 0 || headerWaiters != 0 {
+			releaseSecond()
+			t.Fatalf("iteration %d: header budget after grant/cancel race = (%d bytes, %d waiters), want (0, 0)", iteration, headerUsed, headerWaiters)
+		}
+
+		resolver.mu.Lock()
+		closed := resolver.closed
+		retainedCalls := len(resolver.decodedObjectStreams)
+		resolver.mu.Unlock()
+		if !closed || retainedCalls != 1 {
+			releaseSecond()
+			t.Fatalf("iteration %d: resolver close state = (closed %t, active decoded calls %d), want (true, 1)", iteration, closed, retainedCalls)
+		}
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		decodedWhileLeaseActive := resolver.decodedObjectStreamBudget.used
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		if decodedWhileLeaseActive != 64 {
+			releaseSecond()
+			t.Fatalf("iteration %d: decoded budget while admitted lease survives Close = %d, want 64", iteration, decodedWhileLeaseActive)
+		}
+
+		releaseSecond()
+		resolver.decodedObjectStreamBudget.mu.Lock()
+		decodedUsed := resolver.decodedObjectStreamBudget.used
+		decodedWaiters := len(resolver.decodedObjectStreamBudget.waiters)
+		resolver.decodedObjectStreamBudget.mu.Unlock()
+		if decodedUsed != 0 || decodedWaiters != 0 {
+			t.Fatalf("iteration %d: decoded budget after final lease = (%d bytes, %d waiters), want (0, 0)", iteration, decodedUsed, decodedWaiters)
+		}
+	}
+}
+
 // TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation verifies
 // that a canceled consumer cannot use an already-cached header, while its
 // cancellation does not invalidate the shared result or release another
@@ -16998,7 +17116,6 @@ func TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation(t *testin
 		t.Fatalf("resources after final lease = (header %p/%d, header budget %d/%d, decoded %d/%d), want all zero", cached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters)
 	}
 }
-
 
 // TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClose
 // verifies that Close does not invalidate a header retained by active decoded
