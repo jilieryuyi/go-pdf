@@ -6,14 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   12dfd343..9923114e  main       -> origin/main
-Updating 12dfd343..9923114e
+   4e906945..4da8e50e  main       -> origin/main
+Updating 4e906945..4da8e50e
 Fast-forward
  docs/ARCHITECTURE.md          |  4 ++++
  docs/DEVELOPMENT_PLAN.md      | 13 +++++++++++--
- internal/syntax/lexer.go      | 12 ++++++++++--
- internal/syntax/lexer_test.go | 28 ++++++++++++++++++++++++++++
- 4 files changed, 53 insertions(+), 4 deletions(-)
+ internal/syntax/lexer.go      |  3 +++
+ internal/syntax/lexer_test.go | 32 ++++++++++++++++++++++++++++++++
+ 4 files changed, 50 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
@@ -22,32 +22,60 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	14.577s
+ok  	github.com/jilieryuyi/go-pdf	11.918s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	1.874s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	9.887s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	4.512s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.682s
+--- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit (0.00s)
+    --- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit/below_token_length (0.00s)
+        lexer_test.go:355: NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>), want token-byte limit error
+    --- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit/exact_token_length (0.00s)
+        lexer_test.go:363: NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>), want ID token
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.023s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/content -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	4.088s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerNextInlineImageIDRespectsTokenByteLimit$' -count=1 -timeout=120s =====
+--- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit (0.00s)
+    --- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit/below_token_length (0.00s)
+        lexer_test.go:355: NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>), want token-byte limit error
+    --- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit/exact_token_length (0.00s)
+        lexer_test.go:363: NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>), want ID token
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.085s
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerDictionaryDelimitersRespectTokenByteLimit$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.063s
-
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.014s
+--- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit (0.00s)
+    --- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit/below_token_length (0.00s)
+        lexer_test.go:355: NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>), want token-byte limit error
+    --- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit/exact_token_length (0.00s)
+        lexer_test.go:363: NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>), want ID token
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.629s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.420s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.341s
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=180s =====
+--- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit (0.00s)
+    --- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit/below_token_length (0.00s)
+        lexer_test.go:355: NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>), want token-byte limit error
+    --- FAIL: TestLexerNextInlineImageIDRespectsTokenByteLimit/exact_token_length (0.00s)
+        lexer_test.go:363: NextInlineImageID() = (syntax.Token{Kind:0x0, Raw:[]uint8(nil), Bytes:[]uint8(nil), Number:0, Offset:0, End:0}, false, <nil>), want ID token
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	16.493s
+FAIL
+
+===== exit 1 =====
