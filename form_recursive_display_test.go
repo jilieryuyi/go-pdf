@@ -1556,6 +1556,21 @@ func TestCombinedPathDisplayConversionSharesDashPeakAndRollsBack(t *testing.T) {
 		}
 	})
 
+	t.Run("geometry failure rolls back earlier output reservations", func(t *testing.T) {
+		ledger := &pathClipGeometryLedger{}
+		const parentEntries = 7
+		if !ledger.reserveDashEntries(parentEntries + sourceEntries) {
+			t.Fatal("failed to reserve parent and source PathPaint dash entries")
+		}
+		if _, _, err := displayListFromPathsWithinGeometryBudget(paths, 0.1, 16, 1, ledger); !IsCode(err, ErrResourceLimit) {
+			t.Fatalf("aggregate geometry conversion error = %v, want ErrResourceLimit", err)
+		}
+		want := parentEntries + sourceEntries
+		if ledger.usedDashEntries != want {
+			t.Fatalf("geometry failure retained output dash charge %d, want parent and source %d", ledger.usedDashEntries, want)
+		}
+	})
+
 	t.Run("conversion error releases in-progress reservation", func(t *testing.T) {
 		ledger := &pathClipGeometryLedger{}
 		const parentEntries = 7
