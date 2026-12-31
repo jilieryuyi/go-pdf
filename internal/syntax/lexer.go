@@ -388,15 +388,17 @@ func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([
 	} else if l.pos < len(l.data) && isWhiteSpace(l.data[l.pos]) {
 		if l.data[l.pos] == '\r' && l.pos+1 < len(l.data) && l.data[l.pos+1] == '\n' {
 			l.pos += 2
+			scanned = 2
 		} else {
 			l.pos++
+			scanned = 1
 		}
 	} else {
 		return nil, fmt.Errorf("inline image ID must be followed by a whitespace separator at byte %d", l.pos)
 	}
 	start := l.pos
 	for i := start; i+1 < len(l.data); i++ {
-		if i-start > maxBytes+2 {
+		if i-start > scanBudget-scanned {
 			return nil, fmt.Errorf("inline image data exceeds byte budget %d", maxBytes)
 		}
 		if l.data[i] != 'E' || l.data[i+1] != 'I' {
@@ -422,7 +424,7 @@ func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([
 		l.pos = i + 2
 		return data, nil
 	}
-	if len(l.data)-start > maxBytes+2 {
+	if len(l.data)-start > scanBudget-scanned {
 		return nil, fmt.Errorf("inline image data exceeds byte budget %d", maxBytes)
 	}
 	return nil, fmt.Errorf("inline image data has no valid EI terminator before end of content stream")
