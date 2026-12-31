@@ -45734,3 +45734,11 @@ and accepted values on LZW streams.
 - Cancel that consumer before releasing the mutex and require the lookup to return the consumer's cancellation rather than the cached parse error.
 - Verify the original cached parse error remains shared, no partial header or builder notification is published, and header budget usage and waiters remain zero.
 - Status: verified by the root `debug.log` at log commit `af85722b99bf362ce51bb7d03727c690dcbe4981`: focused ordinary and Race tests both passed, and the full `go test ./... -timeout=300s` suite passed.
+
+
+### 858. Honor cancellation while an object-stream header builder waits to publish
+
+- Complete header parsing, then deterministically pause the builder at its final context check while holding the publication mutex.
+- Cancel the builder after that check but before it acquires the mutex; require cancellation to win instead of publishing a cached header.
+- Verify the partial header and reservation are discarded, no cached error or waiter state remains, and a later live consumer can rebuild the header successfully.
+- Status: implementation and regression committed; focused ordinary, Race, and full-suite validation pending.
