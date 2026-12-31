@@ -1,11 +1,20 @@
+### 891. Enforce token-byte limits in the inline-image ID fast path
+
+- Continue auditing Lexer entry points that construct tokens without using the ordinary `NextContext` scanner.
+- Found that `NextInlineImageID` recognized and returned the two-byte `ID` keyword directly, bypassing `MaxTokenBytes`; this left a path around the ordinary token and dictionary-delimiter checks.
+- Apply the shared token-length check before returning the fast-path token.
+- Add exact-boundary regression coverage: a one-byte ceiling rejects `ID`, while a two-byte ceiling accepts it.
+- Validation: implementation and tests committed from the remote source snapshot; runtime validation awaits fresh root `debug*.log` evidence for this commit.
+- Status: implementation and regression coverage committed; runtime validation pending.
+
 ### 890. Apply token-byte limits uniformly to PDF dictionary delimiters
 
 - Audit the content Parser and syntax Lexer boundary between token scanning and decoded object construction.
 - Found that ordinary names, keywords, strings, and numbers enforce `MaxTokenBytes`, but the two-byte `<<` and `>>` dictionary delimiters returned directly without checking the same limit. A Lexer configured with a one-byte token ceiling therefore accepted two-byte tokens.
 - Apply the existing token-length check to both dictionary delimiters after scanning and before returning them.
 - Add regression coverage proving both delimiters reject a one-byte ceiling and accept the exact two-byte boundary.
-- Validation: implementation and tests committed from the remote source snapshot; runtime validation awaits fresh root `debug*.log` evidence for this commit.
-- Status: implementation and regression coverage committed; runtime validation pending.
+- Validation: the root `debug.log` was produced after pulling commit `9923114e` and records exit 0 for `go vet ./...`, `go test ./... -timeout=300s`, the dictionary-delimiter focused test, `go test ./internal/syntax -count=1 -timeout=120s`, and `go test ./internal/content -count=1 -timeout=120s`. A Content Race test also exited 0. These results validate #890 at `9923114e`, not later commits.
+- Status: implementation, regression tests, and runtime validation confirmed by the supplied root log.
 
 ### 889. Enforce exact content-container nesting depth across ordinary and inline-image dictionaries
 

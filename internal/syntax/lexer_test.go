@@ -336,3 +336,35 @@ func TestLexerDictionaryDelimitersRespectTokenByteLimit(t *testing.T) {
 		})
 	}
 }
+
+
+func TestLexerNextInlineImageIDRespectsTokenByteLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		maxTokenBytes int
+		wantErr bool
+	}{
+		{name: "below token length", maxTokenBytes: 1, wantErr: true},
+		{name: "exact token length", maxTokenBytes: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lexer := NewLexer([]byte("BI /W 1 ID\nEI"), LexerOptions{MaxTokenBytes: tc.maxTokenBytes})
+			token, ok, err := lexer.NextInlineImageID(false)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("NextInlineImageID() = (%#v, %v, %v), want token-byte limit error", token, ok, err)
+				}
+				if ok {
+					t.Fatalf("NextInlineImageID() reported a token despite limit error: %#v", token)
+				}
+				return
+			}
+			if err != nil || !ok {
+				t.Fatalf("NextInlineImageID() = (%#v, %v, %v), want ID token", token, ok, err)
+			}
+			if token.Kind != TokenKeyword || string(token.Raw) != "ID" || token.End-token.Offset != 2 {
+				t.Fatalf("ID token = %#v, want exact two-byte keyword", token)
+			}
+		})
+	}
+}

@@ -331,6 +331,9 @@ func (l *Lexer) NextInlineImageID(allowMissingSeparator bool) (Token, bool, erro
 		return Token{}, false, nil
 	}
 	l.pos += 2
+	if err := l.checkLength(start); err != nil {
+		return Token{}, false, err
+	}
 	return Token{Kind: TokenKeyword, Raw: l.data[start:l.pos], Offset: start, End: l.pos}, true, nil
 }
 

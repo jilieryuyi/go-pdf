@@ -1,3 +1,7 @@
+### Inline-image ID token budget
+
+The inline-image dictionary fast path recognizes the `ID` operator directly from the source, but it must enforce the same `MaxTokenBytes` limit as ordinary lexical tokens before returning the token. Specialized scanning paths do not bypass lexical resource ceilings.
+
 ### Lexer token-byte budget
 
 Every lexical token, including the two-byte dictionary delimiters `<<` and `>>`, is checked against the configured `MaxTokenBytes` ceiling. Exact-boundary tokens are accepted; a token whose source representation exceeds the ceiling is rejected before it is returned to the parser.
