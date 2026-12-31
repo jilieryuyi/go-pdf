@@ -46770,3 +46770,11 @@ the cancellation is returned and the document task count is restored.
 - The #962 cancellation-count correction updated the Form-text and page-image builders, plus the Form-path clip-preparation cases, but missed the Form-path post-trace regression. Since the builder now passes the caller context into root XObject tracing, that path observes three checks: builder preflight, context-aware trace, and builder post-trace.
 - Update only the stale deterministic call-count expectation and its diagnostic. Preserve the required `context.Canceled` result and nil DisplayList assertion.
 - Validation: the supplied root `debug.log` at `6f4857c` reproduces the remaining failure with three actual Err calls. The assertion correction is committed to `main`; focused and full Go tests have not yet been rerun, so no post-fix pass is claimed.
+
+
+### 964. Verify cancellation while recursive Form tracing waits for a document task slot
+
+- `TracePageXObjectTree` uses one task slot for page-root tracing and then acquires a separate slot for recursive Form decoding/traversal. The recursive acquisition must remain cancellable when another document operation wins the slot in the handoff window.
+- Add a deterministic context gate that observes the root task release, acquires the sole slot before recursive admission, and verifies the tree call queues, returns `context.Canceled`, removes its waiter, and does not release the independently held task.
+- This is regression coverage for the existing `Budget.AcquireTask` handoff and `TracePageXObjectTree` cleanup; production behavior is unchanged.
+- Validation: the test is committed to `main`. Run `go test . -run '^TestTracePageXObjectTreeCancellationWhileWaitingForRecursiveTask$' -count=1 -timeout=30s`, then `go test ./... -count=1 -timeout=300s` and `go vet ./...`. No post-change test pass is claimed until the next supplied root `debug*.log` is checked.
