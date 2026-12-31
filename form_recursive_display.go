@@ -15,30 +15,57 @@ func (f *FormXObject) tracePathsWithClips(callerCTM geometry.Matrix, inherited [
 }
 
 func (f *FormXObject) tracePathsWithClipsAndLedger(callerCTM geometry.Matrix, inherited []PathClipRegion, maxGraphicsStateDepth int, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
-	if f == nil {
-		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil Form XObject"))
-	}
-	if !finiteFormMatrix(callerCTM) || !finiteFormMatrix(f.Matrix) {
-		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("caller and Form matrices must be finite"))
-	}
-	if !finiteRect(f.BBox) {
-		return nil, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("Form BBox must be finite and ordered"))
-	}
-	if maxGraphicsStateDepth < 0 {
-		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("graphics-state depth cannot be negative"))
-	}
-	initialCTM := callerCTM.Mul(f.Matrix)
-	if !finiteFormMatrix(initialCTM) {
-		return nil, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("caller and Form matrix composition overflows"))
+	initialCTM, err := f.pathTraceInitialCTM(callerCTM, maxGraphicsStateDepth)
+	if err != nil {
+		return nil, err
 	}
 	bboxClip, err := formBBoxPathClip(f, callerCTM)
 	if err != nil {
 		return nil, err
 	}
-	// Validate inherited geometry before the interpreter clones its baseline
-	// graphics state. Combining descriptors here avoids a second deep copy;
-	// tracePathOperationsWithState takes the single owned copy it needs.
 	clips := pathClipRegionReferencesWith(inherited, bboxClip)
+	return f.tracePathsWithPreparedInitialClips(initialCTM, clips, maxGraphicsStateDepth, ledger)
+}
+
+// tracePathsWithInitialClipsAndLedger traces a Form using an already prepared
+// baseline clip set. Recursive display builders use this after constructing
+// the invocation BBox once, so path tracing and the clip tracker share the
+// same immutable source descriptors while retaining their own owned copies.
+func (f *FormXObject) tracePathsWithInitialClipsAndLedger(callerCTM geometry.Matrix, initialClips []PathClipRegion, maxGraphicsStateDepth int, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
+	initialCTM, err := f.pathTraceInitialCTM(callerCTM, maxGraphicsStateDepth)
+	if err != nil {
+		return nil, err
+	}
+	return f.tracePathsWithPreparedInitialClips(initialCTM, initialClips, maxGraphicsStateDepth, ledger)
+}
+
+func (f *FormXObject) pathTraceInitialCTM(callerCTM geometry.Matrix, maxGraphicsStateDepth int) (geometry.Matrix, error) {
+	if f == nil {
+		return geometry.Matrix{}, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("nil Form XObject"))
+	}
+	if !finiteFormMatrix(callerCTM) || !finiteFormMatrix(f.Matrix) {
+		return geometry.Matrix{}, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("caller and Form matrices must be finite"))
+	}
+	if !finiteRect(f.BBox) {
+		return geometry.Matrix{}, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("Form BBox must be finite and ordered"))
+	}
+	if maxGraphicsStateDepth < 0 {
+		return geometry.Matrix{}, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("graphics-state depth cannot be negative"))
+	}
+	initialCTM := callerCTM.Mul(f.Matrix)
+	if !finiteFormMatrix(initialCTM) {
+		return geometry.Matrix{}, wrapError(ErrMalformedPDF, "form", "TracePaths", fmt.Errorf("caller and Form matrix composition overflows"))
+	}
+	return initialCTM, nil
+}
+
+func (f *FormXObject) tracePathsWithPreparedInitialClips(initialCTM geometry.Matrix, clips []PathClipRegion, maxGraphicsStateDepth int, ledger *pathClipGeometryLedger) ([]PathPaint, error) {
+	if maxGraphicsStateDepth == 0 {
+		maxGraphicsStateDepth = 256
+	}
+	if maxGraphicsStateDepth < 0 {
+		return nil, wrapError(ErrInvalidInput, "form", "TracePaths", fmt.Errorf("graphics-state depth cannot be negative"))
+	}
 	initialSegments, fits := pathClipRegionSegmentCount(clips)
 	if !fits || initialSegments > pathClipTrackerGeometryBudget {
 		return nil, wrapError(ErrResourceLimit, "form", "TracePaths", fmt.Errorf("initial clipping geometry exceeds segment budget %d", pathClipTrackerGeometryBudget))
@@ -521,12 +548,12 @@ func (d *Document) buildPageFormPathDisplayListContext(ctx context.Context, page
 		usedDecoded, err = consumeFormDecodedByteBudget(usedDecoded, int64(form.DecodedBytes), maxDecoded, "BuildPageFormPathDisplayList")
 		if err != nil { return err }
 
-		paths, err := form.tracePathsWithClipsAndLedger(caller, inherited, opts.MaxGraphicsStateDepth, clipLedger)
-		if err != nil { return err }
-		defer func() { clipLedger.release(pathPaintGeometrySegmentCount(paths)) }()
 		formBBox, err := formBBoxPathClip(form, caller)
 		if err != nil { return err }
 		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
+		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, opts.MaxGraphicsStateDepth, clipLedger)
+		if err != nil { return err }
+		defer func() { clipLedger.release(pathPaintGeometrySegmentCount(paths)) }()
 		clipTracker, err := newPathClipStateTrackerWithLedger(form.Operations, paths, opts.MaxGraphicsStateDepth, formInitialClips, clipLedger)
 		if err != nil { return err }
 		defer clipTracker.Close()

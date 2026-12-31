@@ -52,6 +52,38 @@ func formPathBudgetPDFForTest(parentSegments, childSegments int, invocations str
 	)
 }
 
+func TestTracePathsWithPreparedInitialClipsMatchesBBoxWrapper(t *testing.T) {
+	form := &FormXObject{
+		BBox:   geometry.Rect{Min: geometry.Point{X: 0, Y: 0}, Max: geometry.Point{X: 10, Y: 10}},
+		Matrix: geometry.Identity(),
+		Operations: []ContentOperation{
+			pathOp("m", pathNum(1), pathNum(1)),
+			pathOp("l", pathNum(8), pathNum(1)),
+			pathOp("l", pathNum(8), pathNum(8)),
+			pathOp("f"),
+		},
+	}
+	caller := geometry.Matrix{A: 2, D: 3, E: 4, F: 5}
+	inherited := []PathClipRegion{{EvenOdd: true}}
+
+	want, err := form.tracePathsWithClips(caller, inherited, 8)
+	if err != nil {
+		t.Fatalf("trace Form with wrapper: %v", err)
+	}
+	bboxClip, err := formBBoxPathClip(form, caller)
+	if err != nil {
+		t.Fatalf("build invocation BBox: %v", err)
+	}
+	initialClips := pathClipRegionReferencesWith(inherited, bboxClip)
+	got, err := form.tracePathsWithInitialClipsAndLedger(caller, initialClips, 8, nil)
+	if err != nil {
+		t.Fatalf("trace Form with prepared initial clips: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("prepared initial clips changed path trace:\n got: %#v\nwant: %#v", got, want)
+	}
+}
+
 func TestBuildPageFormPathDisplayListEnforcesNestedFormPeakGeometryBoundary(t *testing.T) {
 	// For this fixture the shared-ledger peak is parentSegments +
 	// 2*childSegments + 35: the parent PathPaint and tracker remain live,

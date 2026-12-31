@@ -102,13 +102,6 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			return err
 		}
 
-		paths, err := form.tracePathsWithClips(caller, inherited, contentOpts.MaxGraphicsStateDepth)
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return ctxErr
-		}
-		if err != nil {
-			return err
-		}
 		formBBox, err := formBBoxPathClip(form, caller)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
@@ -117,6 +110,13 @@ func (d *Document) BuildPageFormImageDisplayListContext(ctx context.Context, pag
 			return err
 		}
 		formInitialClips := pathClipRegionReferencesWith(inherited, formBBox)
+		paths, err := form.tracePathsWithInitialClipsAndLedger(caller, formInitialClips, contentOpts.MaxGraphicsStateDepth, nil)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		if err != nil {
+			return err
+		}
 		// Invocations are returned in content-stream order. Replay q/Q and
 		// completed W/W* paths once, rather than rescanning and cloning the
 		// entire Form clip history for every image or nested Form Do.

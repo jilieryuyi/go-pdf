@@ -45996,3 +45996,11 @@ and accepted values on LZW streams.
 - Assert that `Close` releases active and q/Q-saved geometry exactly once, but keeps the independently owned snapshot charged and usable until `ReleaseSnapshot`; verify repeated Close and duplicate post-Close release are idempotent.
 - Added `TestPathClipStateTrackerClosePreservesOutstandingSnapshotCharge`.
 - Status: the user-provided root `debug.log` at test-log commit `a144106e6ac8c324f70ee60221bd415c3b92ed96` confirms `go test ./... -timeout=300s` passed (including this regression), `go vet ./...` exited 0, and `gofmt -d form_recursive_display_test.go` exited 0. The dedicated Race run was not recorded. Follow-up coverage now also asserts that `SnapshotAt` rejects requests after `Close` without changing the outstanding snapshot charge; that assertion is pending runtime validation.
+
+### 889. Reuse each recursive Form invocation BBox across path tracing and clip tracking
+
+- Build the invocation-time Form BBox once in both recursive path and image display-list walkers.
+- Pass the prepared inherited-clip-plus-BBox descriptor set into path tracing, then reuse that same source set to initialize the clip tracker; each consumer still creates its own independently owned copies.
+- Preserve the existing Form tracing wrapper for callers that do not already have prepared initial clips.
+- Add a regression comparing the prepared-initial-clips path trace with the existing wrapper, while retaining recursive path/image integration coverage for BBox clip visibility.
+- Status: implementation and regression committed; Go runtime, Race, and formatting validation are pending the next user-provided root debug log.
