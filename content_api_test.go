@@ -78,3 +78,19 @@ func TestParsePageContentsClassifiesObjectBudgetExhaustion(t *testing.T) {
 		t.Fatalf("page content object budget error = %v, want ErrResourceLimit", err)
 	}
 }
+
+
+func TestParsePageContentsClassifiesOperationBudgetExhaustion(t *testing.T) {
+	payload := []byte("q Q")
+	data := contentAPIPDFForTest(payload)
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	_, err = doc.ParsePageContents(0, ContentParseOptions{MaxOperations: 1})
+	if !IsCode(err, ErrResourceLimit) {
+		t.Fatalf("page content operation budget error = %v, want ErrResourceLimit", err)
+	}
+}
