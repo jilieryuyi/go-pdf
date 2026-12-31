@@ -45233,7 +45233,7 @@ and accepted values on LZW streams.
 - Verify the waiting consumer takes over as the replacement builder and queues for the header budget.
 - Release the held budget and require the replacement builder to publish the immutable header successfully.
 - Assert the final header reservation is retained exactly once and the header-budget waiter queue is empty.
-- Status: the first user-provided `debug.log` exposed a test-harness scheduling race: the test inspected `headerBuilding` immediately after the canceled builder returned, before the awakened waiter was scheduled. The regression now waits until the replacement caller is queued for header-budget admission before checking ownership. Focused and Race reruns are pending.
+- Status: verified by the user-provided root `debug.log` at log commit `256c729cc8265b1eac7a8a4461c003fab89dc018`. The focused retry test and its `-race` run passed, the complete decoded-stream/header test group passed, `go test ./... -count=1 -timeout=300s` passed all seven packages, and `go vet ./...` exited 0.
 
 
 ### 800. Wake and share object-stream header retries across multiple waiters
