@@ -13495,10 +13495,13 @@ func TestDecodedObjectStreamReleasePanicWakesBudgetWaiter(t *testing.T) {
 	used := resolver.decodedObjectStreamBudget.used
 	waiters := len(resolver.decodedObjectStreamBudget.waiters)
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if used != int64(len(secondStream.Data)) || waiters != 0 {
+	// The decoded-stream budget reserves the configured per-stream ceiling,
+	// not merely the current payload length, so a decode can grow up to its
+	// bounded maximum without exceeding aggregate admission accounting.
+	if used != 64 || waiters != 0 {
 		close(allowCallbackPanic)
 		second.release()
-		t.Fatalf("decoded budget after waiter resumed = (%d bytes, %d waiters), want (%d, 0)", used, waiters, len(secondStream.Data))
+		t.Fatalf("decoded budget after waiter resumed = (%d bytes, %d waiters), want (64, 0)", used, waiters)
 	}
 
 	close(allowCallbackPanic)
