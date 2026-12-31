@@ -938,6 +938,12 @@ func TestPathClipStateTrackerClosePreservesOutstandingSnapshotCharge(t *testing.
 	if ledger.used != 2 {
 		t.Fatalf("repeated Close changed outstanding snapshot charge to %d, want 2", ledger.used)
 	}
+	if _, err := tracker.SnapshotAt(3); !IsCode(err, ErrInvalidInput) {
+		t.Fatalf("SnapshotAt after Close error = %v, want ErrInvalidInput", err)
+	}
+	if ledger.used != 2 {
+		t.Fatalf("rejected post-Close snapshot changed shared charge to %d, want 2", ledger.used)
+	}
 	tracker.ReleaseSnapshot(snapshot)
 	if ledger.used != 0 {
 		t.Fatalf("shared charge after releasing post-Close snapshot = %d, want 0", ledger.used)
