@@ -276,7 +276,7 @@
 
 - Exercise a resolver cache reservation release callback that panics during resolver Close while the Document also owns an independent source closer.
 - Preserve the resolver panic contract, but guarantee the owned source closer still runs exactly once and document references remain detached; verify the resolver cache has already been emptied and repeated Document.Close does not retry the source closer.
-- Status: regression added and committed to main; production fix now captures the resolver panic, closes the owned source, then re-panics with the original value. Awaiting user test-log verification.
+- Status: production fix and regression are committed to main. The user's root `debug.log` records `go test ./... -timeout=300s` and `go test -race ./... -timeout=60s` both exiting 0, covering this Close regression. The separately requested focused Close commands in the same log used an incorrect regexp and reported `[no tests to run]`, so no focused-test claim is made. The implementation captures the resolver panic, closes the owned source, then re-panics with the original value.
 
 ### 699. Verify Document.Close preserves closer errors after cleanup
 
