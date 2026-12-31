@@ -46675,7 +46675,7 @@ and accepted values on LZW streams.
 - Ensure cancellation during unfiltered input copying and during a reserved RunLength output allocation releases the corresponding decoded-byte lease before returning. Form XObject parsing now uses the context-aware decoder and returns cancellation/deadline errors without reclassifying them as malformed PDF.
 - Add a deterministic decoder regression that cancels after RunLength validation but before output materialization and asserts that no decoded-byte lease remains.
 - Remaining gap: filter-output reservation preflight (`filterOutputReservation`, ASCIIHex/ASCII85 capacity scans, and ASCII85 terminator search) still performs non-context-aware linear scans before the cancellable decode loops. Add context-aware preflight helpers and cancellation regressions before claiming end-to-end prompt cancellation for every filter path.
-- Validation: implementation and focused regression committed to `main`; execution is pending the next root `debug*.log`. The caller-supplied `debug.log` from this turn validates the preceding Form parser/invocation changes through `2bc5e97`, not this decoder work.
+- Validation: the user-provided root `debug.log` synchronized through `6099d983` and records the focused RunLength lease-cancellation regression plus `go test ./internal/content` passing. This log validates #952 and #953, but predates #954.
 
 
 ### 953. Observe cancellation during ASCII filter reservation preflight
@@ -46683,21 +46683,13 @@ and accepted values on LZW streams.
 - The context-aware decoder still called non-context-aware linear preflight helpers before reserving ASCIIHex/ASCII85 output capacity. ASCIIHex capacity counting, ASCII85 capacity counting, ASCII85 EOD-marker scanning, and the whitespace scan following a candidate `~` could therefore delay cancellation before the actual decode loops began.
 - Add context-aware preflight variants, preserve existing internal helper signatures as background-context wrappers, and propagate cancellation out of `filterOutputReservationContext` before any output lease is reserved. Reuse the context-aware capacity helpers in the ASCIIHex/ASCII85 decoders to avoid a second non-cancellable capacity pass.
 - Add deterministic large-input cancellation tests for both capacity scans, ASCII85 payload and EOD whitespace scans, and the complete filter-reservation path. Assert that decoder cancellation during preflight occurs before the reservation callback is invoked.
-- Validation: implementation and regression tests are committed to `main`; execution is pending the next root `debug*.log`. The current user-provided log validates #952 through `f9b78d0` and does not include #953.
+- Validation: the user-provided root `debug.log` synchronized through `6099d983`; the five focused ASCII preflight cancellation tests passed, followed by `go test ./internal/content -count=1 -timeout=120s`. These results validate #953; the page-root work in #954 is newer and remains unverified.
 
 
 ### 954. Propagate context through page-root XObject parsing and tracing
 
-- `TracePageXObjectTree` checks cancellation before work but obtains page-root `Do` invocations through `TracePageImageXObjectInvocations`, which calls context-free `ParsePageContents`. Consequently the page-root content decode, filter stages, parser, public operand conversion, and invocation scan are not interruptible after admission.
-- Add context-aware `ParsePageContentsContext` and `TracePageImageXObjectInvocationsContext` entry points while preserving existing APIs as background-context wrappers. Thread the supplied context into `DecodePageContentsContext`, `DecodeWithBudgetLeaseContext`, `content.ParseContext`, recursive public-value conversion, and operation traversal; make cancellation/deadline errors bypass malformed-PDF classification.
-- Update `TracePageXObjectTree` to use the context-aware root trace. Add deterministic tests for cancellation during page-root decoding/parsing and cancellation during the root operation walk, without relying on timing sleeps.
-- Validation: current ASCII filter preflight changes are committed to `main`; fresh test execution is pending the next root `debug*.log`. The current supplied log validates #952 only, through `f9b78d0`.
-
-
-### 954. Propagate context through page-root XObject parsing and tracing
-
-- Add `ParsePageContentsContext` and `TracePageImageXObjectInvocationsContext`, retaining the legacy methods as background-context wrappers. The page-root XObject tree now calls the context-aware trace entry point.
-- Thread the caller context through page Contents stream resolution and `DecodeWithBudgetLeaseContext`, `content.ParseContext`, recursive public operand conversion, and the root `Do` operation traversal. Preserve cancellation/deadline errors rather than classifying them as malformed PDF. Individual `DecodePageContentStreamContext` now also uses the context-aware filter decoder.
-- Keep decoded-buffer lease ownership intact when cancellation occurs after a page stream has decoded but before aggregation: release the stream lease before returning. The per-stream API releases its temporary lease before returning caller-owned bytes, matching its existing ownership contract.
+- Add `ParsePageContentsContext` and `TracePageImageXObjectInvocationsContext`, retaining legacy APIs as background-context wrappers. `TracePageXObjectTree` now uses the context-aware root trace.
+- Thread context through page Contents stream resolution, individual and aggregated page stream filter decoding via `DecodeWithBudgetLeaseContext`, `content.ParseContext`, recursive public operand conversion, and root `Do` operation traversal. Preserve cancellation/deadline errors rather than reclassifying them as malformed PDF.
+- On cancellation after a decoded page stream has acquired its final-buffer lease, release that lease before returning. The individual stream API releases its temporary lease before returning caller-owned bytes, preserving its existing ownership contract.
 - Add deterministic tests for cancellation between root invocation operations and pre-canceled parser/tracer APIs.
-- Validation: implementation and tests committed to `main`; awaiting the next root `debug*.log`. The current user-provided log validates #953 only, through `6099d983`.
+- Validation: implementation and regression tests are committed to `main`; execution is pending the next root `debug*.log`. The current user-provided log validates #952 and #953 through `6099d983`, but predates #954.
