@@ -55,7 +55,7 @@ func (f *FormXObject) traceInvocationsWithinBudget(callerCTM geometry.Matrix, ma
 		return nil, wrapError(ErrMalformedPDF, "form", "TraceInvocations", fmt.Errorf("caller and Form matrix composition overflows"))
 	}
 	stack := make([]geometry.Matrix, 0)
-	invocations := make([]FormXObjectInvocation, 0, min(len(f.Operations), maxInvocations))
+	invocations := make([]FormXObjectInvocation, 0)
 	for _, operation := range f.Operations {
 		switch operation.Name {
 		case "q":
@@ -97,6 +97,18 @@ func (f *FormXObject) traceInvocationsWithinBudget(callerCTM geometry.Matrix, ma
 			}
 			if len(invocations) >= maxInvocations {
 				return nil, wrapError(ErrResourceLimit, "form", "TraceInvocations", fmt.Errorf("Form invocation count exceeds limit %d at byte %d", maxInvocations, operation.Offset))
+			}
+			if len(invocations) == cap(invocations) {
+				nextCapacity := cap(invocations) * 2
+				if nextCapacity == 0 {
+					nextCapacity = 1
+				}
+				if nextCapacity > maxInvocations {
+					nextCapacity = maxInvocations
+				}
+				next := make([]FormXObjectInvocation, len(invocations), nextCapacity)
+				copy(next, invocations)
+				invocations = next
 			}
 			invocations = append(invocations, FormXObjectInvocation{
 				ResourceName: string(operation.Operands[0].Bytes),
