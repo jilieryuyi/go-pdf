@@ -1,9 +1,17 @@
+### 875. Preserve a cached object-stream header while another admitted consumer releases its lease
+
+- Build and cache a shared object-stream header under two independent decoded leases.
+- Hold the header mutex after a second consumer's initial context check, then release the first consumer's lease while the cached lookup is waiting.
+- Verify the second lease keeps the decoded payload, cached header, header reservation, and decoded/header budgets alive; let the lookup complete and return the same immutable header.
+- Release the final lease and assert the cached header, reservations, waiter queues, and decoded-call map are all cleared.
+- Status: regression added; focused ordinary and Race validation pending in the next user-provided root `debug*.log`.
+
 ### 874. Keep shared decoded and header budgets leased while a concurrent header builder remains active
 
 - Acquire two independent leases for one shared decoded object stream and pause the header builder at parser entry after its header reservation has been granted.
 - Release the non-builder consumer while the builder's own lease remains active; assert the decoded payload, decoded budget, header reservation, and builder state remain intact.
 - Resume and verify header publication, then release the final consumer and require both budgets, the cached header, and waiter queues to return to zero.
-- Status: the user-provided root `debug.log` at log commit `9209fbc3c14bfdf4c1687f302fcd9f88627aa638` pulled test code through `1f5c2f089de0eb7326cdc02ebf77a4689b668c54`. `go test ./... -timeout=300s` exited 0 and executed `internal/syntax` uncached (15.338s), so this regression received ordinary package-suite coverage; the other six packages were cached. `go vet ./...` and `gofmt -d internal/syntax/resolver_test.go` exited 0. No focused test invocation or Race run appears in the log; focused ordinary and Race validation remain pending.
+- Status: verified by the user-provided root `debug.log` at log commit `25539f474440511e08f5e246c1d36c82dcb8043e`, which ran against code containing this regression. The focused ordinary test passed (0.063s), and its focused `-race` run passed (2.635s); both exited 0. `go test ./... -timeout=300s`, `go vet ./...`, and `gofmt -d internal/syntax/resolver_test.go` also exited 0 (the full-suite package results were cached).
 
 ### 873. Release every evicted cache lease when one callback panics
 
