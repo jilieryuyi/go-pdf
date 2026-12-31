@@ -14274,10 +14274,11 @@ func TestDecodedObjectStreamCanceledFollowerDoesNotAbortSuccessfulProducer(t *te
 		t.Fatal("producer did not publish its in-flight shared call")
 	}
 	followerDeadline := time.Now().Add(time.Second)
+	var refs int
 	for {
 		resolver.mu.Lock()
 		current := resolver.decodedObjectStreams[key]
-		refs := call.refs
+		refs = call.refs
 		resolver.mu.Unlock()
 		if current != call {
 			t.Fatalf("shared call changed before follower admission: got %p, want %p", current, call)
