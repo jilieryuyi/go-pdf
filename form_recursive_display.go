@@ -131,9 +131,19 @@ const (
 // normalizeFormPathTraversalLimits keeps recursive Form expansion bounded even
 // when callers request limits above the engine's absolute traversal ceilings.
 func normalizeFormPathTraversalLimits(maxDepth, maxObjects int) (int, int, error) {
-	if maxDepth < 0 || maxObjects < 0 { return 0, 0, fmt.Errorf("Form tree limits cannot be negative") }
-	if maxDepth == 0 { maxDepth = defaultFormPathTraversalDepth } else if maxDepth > maxFormPathTraversalDepth { maxDepth = maxFormPathTraversalDepth }
-	if maxObjects == 0 { maxObjects = defaultFormPathTraversalObjects } else if maxObjects > maxFormPathTraversalObjects { maxObjects = maxFormPathTraversalObjects }
+	if maxDepth < 0 || maxObjects < 0 {
+		return 0, 0, fmt.Errorf("Form tree limits cannot be negative")
+	}
+	if maxDepth == 0 {
+		maxDepth = defaultFormPathTraversalDepth
+	} else if maxDepth > maxFormPathTraversalDepth {
+		maxDepth = maxFormPathTraversalDepth
+	}
+	if maxObjects == 0 {
+		maxObjects = defaultFormPathTraversalObjects
+	} else if maxObjects > maxFormPathTraversalObjects {
+		maxObjects = maxFormPathTraversalObjects
+	}
 	return maxDepth, maxObjects, nil
 }
 
