@@ -16063,3 +16063,74 @@ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservatio
 		t.Fatalf("decoded budget after final lease release = (%d bytes, %d waiters), want (0, 0)", decodedUsed, decodedQueued)
 	}
 }
+
+
+func TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation(t *testing.T) {
+	ctx := &cancelAfterErrContext{
+		Context:  context.Background(),
+		cancelAt: 7, // acquire entry, budget entry/admission, parser entry/loop/exit, then publication check.
+		done:     make(chan struct{}),
+	}
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:           64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decoded, call, releaseLease, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded lease: %v", err)
+	}
+	defer releaseLease()
+
+	header, err := resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, resolver.objectStreamOptions())
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("header builder error = %v, want context.Canceled", err)
+	}
+	if header != nil {
+		t.Fatalf("canceled header builder returned %#v, want nil", header)
+	}
+	if ctx.checks != 7 {
+		t.Fatalf("context Err checks = %d, want cancellation at publication check 7", ctx.checks)
+	}
+
+	call.headerMu.Lock()
+	building := call.headerBuilding
+	cachedHeader := call.header
+	cachedErr := call.headerErr
+	headerReservation := call.headerReservation
+	call.headerMu.Unlock()
+	if building != nil || cachedHeader != nil || cachedErr != nil || headerReservation != 0 {
+		t.Fatalf("header state after pre-publication cancellation = (building %v, header %#v, error %v, reservation %d), want all empty", building != nil, cachedHeader, cachedErr, headerReservation)
+	}
+
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used := resolver.objectStreamHeaderBudget.used
+	queued := len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 || queued != 0 {
+		t.Fatalf("header budget after pre-publication cancellation = (%d bytes, %d waiters), want (0, 0)", used, queued)
+	}
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed := resolver.decodedObjectStreamBudget.used
+	decodedQueued := len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if decodedUsed != 64 || decodedQueued != 0 {
+		t.Fatalf("decoded budget while producer lease remains = (%d bytes, %d waiters), want (64, 0)", decodedUsed, decodedQueued)
+	}
+
+	releaseLease()
+	resolver.decodedObjectStreamBudget.mu.Lock()
+	decodedUsed = resolver.decodedObjectStreamBudget.used
+	decodedQueued = len(resolver.decodedObjectStreamBudget.waiters)
+	resolver.decodedObjectStreamBudget.mu.Unlock()
+	if decodedUsed != 0 || decodedQueued != 0 {
+		t.Fatalf("decoded budget after final lease release = (%d bytes, %d waiters), want (0, 0)", decodedUsed, decodedQueued)
+	}
+}
