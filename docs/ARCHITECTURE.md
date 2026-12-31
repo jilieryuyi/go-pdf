@@ -3308,6 +3308,7 @@ active clip contours from each completed component DisplayList. The user-space
 and display-space builders pass the remaining allowance to subsequent page text,
 recursive Form path, and recursive Form text builders instead of granting each
 component the full combined limit. Image component output is included before
-later builders are admitted, although the image builders still apply their own
-internal clip-geometry ceiling during construction; propagating the shared
-allowance into those image builders remains a follow-up.
+later builders are admitted. Recursive Form image builders and the final page
+clip-state replay also receive only the remaining geometry allowance before
+flattening and cloning clip snapshots, so temporary and retained clip geometry
+cannot independently consume a fresh full combined budget.
