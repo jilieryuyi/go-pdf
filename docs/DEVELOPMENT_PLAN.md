@@ -45479,3 +45479,10 @@ and accepted values on LZW streams.
 - Verify follower cancellation never consumes the producer's lease, and that the original payload/reservation remains live until the producer releases it.
 - Assert the final call map, payload, reference count, local budget, waiter queue, and external reservation callbacks are balanced.
 - Status: regression committed; the user-provided root `debug.log` at log commit `0ff864a379be776a4fcf48b838a8971a82d59fed` records `gofmt` exiting 0, the corrected focused test passing in 2.784s, and its `-race` run passing in 7.446s. Root-package ordinary and Race tests also passed, and `go vet` exited 0.
+
+### 828. Balance canceled same-key acquisition against final decoded lease release
+
+- Race a context-canceled same-key acquisition against release of the previous call's final lease.
+- Accept cancellation with no retained call/payload or successful publication with exactly one live lease, whether the acquisition joins the old call or creates a replacement.
+- Verify the old call is fully cleared, any successful replacement remains valid until its lease is released, and decoded budget, waiters, and external reservation callbacks balance across repeated iterations.
+- Status: regression committed; focused and Race validation pending.
