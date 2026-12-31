@@ -45757,7 +45757,7 @@ and accepted values on LZW streams.
 ### 860. Audit resolver cache publication against cancellation and Close
 
 - Extend the publication-linearization audit from decoded object streams to the resolver's parsed-object cache and in-flight `resolveCall` lifecycle.
-- Trace cancellation before and during external cache reservation, lock acquisition, cache insertion, and waiter notification; distinguish cancellation before the publication check from cancellation after the operation has linearized.
-- Add deterministic coverage only for an uncovered interleaving, asserting that cache bytes, external reservation leases, and in-flight waiter state are balanced and that a surviving waiter can retry when appropriate.
-- Recheck Close racing with publication so admitted callers retain their result without repopulating the closed resolver's cache.
-- Status: audit in progress; no new defect or validation result claimed yet.
+- Confirm that the final producer-context check, cache insertion decision, in-flight result assignment, and waiter notification are serialized under `r.mu`; `Close` prevents cache repopulation while allowing an already-admitted producer to return its uncached result.
+- Add a deterministic regression for cancellation after the external cache reservation callback has returned but while the producer is blocked waiting to acquire the publication mutex. Verify producer and active waiter outcomes, exactly-once external lease release, empty cache accounting, and removal of the in-flight call.
+- Existing coverage separately exercises cancellation during the reservation callback and reentrant Close from that callback; no additional production-code defect was established in this audit.
+- Status: regression test committed to `main`; targeted, Race, syntax-package, and vet validation are pending. No passing result is claimed.
