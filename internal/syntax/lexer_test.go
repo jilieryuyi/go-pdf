@@ -48,6 +48,20 @@ func TestLexerNumberGrammar(t *testing.T) {
 	}
 }
 
+
+func TestLexerTokenBudgetErrorDoesNotAdvanceOrAllowSuffixRetry(t *testing.T) {
+	lexer := NewLexer([]byte("abcdef "), LexerOptions{MaxTokenBytes: 3})
+
+	for attempt := 1; attempt <= 2; attempt++ {
+		if token, err := lexer.Next(); err == nil {
+			t.Fatalf("Next() attempt %d accepted oversized token suffix: %#v", attempt, token)
+		}
+		if got := lexer.Offset(); got != 0 {
+			t.Fatalf("lexer offset after failed attempt %d = %d, want 0", attempt, got)
+		}
+	}
+}
+
 func TestLexerHexStringCountsWhitespaceAgainstTokenLimit(t *testing.T) {
 	input := []byte("<" + string(bytes.Repeat([]byte{' '}, 32)) + ">")
 	lexer := NewLexer(input, LexerOptions{MaxTokenBytes: 8})
