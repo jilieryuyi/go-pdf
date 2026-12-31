@@ -714,7 +714,8 @@ func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.
 	for _, offset := range offsets[1:] {
 		fmt.Fprintf(&data, "%010d 00000 n \n", offset)
 	}
-	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%EOF\n", len(offsets), xrefOffset)
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n", len(offsets), xrefOffset)
+	data.WriteString("%%EOF\n")
 
 	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
 	if err != nil { t.Fatal(err) }
@@ -745,5 +746,82 @@ func TestBuildPageFormPathDisplayListPropagatesPageClipIntoRootForms(t *testing.
 	}
 	if got := len(combined.Commands[1].Path.ActiveClips); got != 1 {
 		t.Fatalf("combined second sibling clip count = %d, want only Form BBox after Q", got)
+	}
+}
+
+
+// TestBuildPageFormPathDisplayListPreservesPageClipStateAcrossContentsStreams
+// verifies that q/CTM state and path clips flow across /Contents array members,
+// while later clips and Q restoration affect only subsequent Form invocations.
+func TestBuildPageFormPathDisplayListPreservesPageClipStateAcrossContentsStreams(t *testing.T) {
+	firstStream := "q 2 0 0 2 10 20 cm"
+	secondStream := "0 0 5 5 re W n /Fm Do 0 0 2 2 re W n /Fm Do Q /Fm Do"
+	formContent := "1 1 m 2 1 l 2 2 l f"
+	objects := []string{
+		"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+		"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] /Resources << /XObject << /Fm 5 0 R >> >> >>\nendobj\n",
+		"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents [4 0 R 6 0 R] >>\nendobj\n",
+		fmt.Sprintf("4 0 obj\n<< /Length %d >>\nstream\n%s\nendstream\nendobj\n", len(firstStream), firstStream),
+		fmt.Sprintf("5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length %d >>\nstream\n%s\nendstream\nendobj\n", len(formContent), formContent),
+		fmt.Sprintf("6 0 obj\n<< /Length %d >>\nstream\n%s\nendstream\nendobj\n", len(secondStream), secondStream),
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.WriteString(object)
+	}
+	xrefOffset := data.Len()
+	fmt.Fprintf(&data, "xref\n0 %d\n", len(offsets))
+	data.WriteString("0000000000 65535 f \n")
+	for _, offset := range offsets[1:] {
+		fmt.Fprintf(&data, "%010d 00000 n \n", offset)
+	}
+	fmt.Fprintf(&data, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n", len(offsets), xrefOffset)
+	data.WriteString("%%EOF\n")
+
+	doc, err := OpenPDF(bytes.NewReader(data.Bytes()), int64(data.Len()), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+
+	operations, err := doc.ParsePageContents(0, ContentParseOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doOffsets []int
+	for _, operation := range operations {
+		if operation.Name == "Do" {
+			doOffsets = append(doOffsets, operation.Offset)
+		}
+	}
+	if len(doOffsets) != 3 {
+		t.Fatalf("page Do offsets = %v, want three invocations", doOffsets)
+	}
+
+	list, err := doc.BuildPageFormPathDisplayList(0, ContentParseOptions{}, 0.1, 256, 8, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Len() != 3 {
+		t.Fatalf("Form command count = %d, want 3 sibling invocations", list.Len())
+	}
+	wantClipCounts := []int{2, 3, 1} // page clip + BBox; two page clips + BBox; BBox only.
+	for i, want := range wantClipCounts {
+		if got := len(list.Commands[i].Path.ActiveClips); got != want {
+			t.Fatalf("Form %d active clip count = %d, want %d", i, got, want)
+		}
+	}
+	firstClip := list.Commands[0].Path.ActiveClips[0]
+	if len(firstClip.Contours) != 1 || len(firstClip.Contours[0].Points) < 3 ||
+		firstClip.Contours[0].Points[0] != (geometry.Point{X: 10, Y: 20}) {
+		t.Fatalf("first Form did not inherit the cross-stream CTM-transformed clip: %#v", firstClip)
+	}
+	secondClip := list.Commands[1].Path.ActiveClips[1]
+	if len(secondClip.Contours) != 1 || len(secondClip.Contours[0].Points) < 3 ||
+		secondClip.Contours[0].Points[0] != (geometry.Point{X: 10, Y: 20}) {
+		t.Fatalf("second Form did not inherit the later clip from the second stream: %#v", secondClip)
 	}
 }
