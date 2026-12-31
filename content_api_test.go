@@ -2,11 +2,20 @@ package pdf
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"testing"
 
 	"github.com/jilieryuyi/go-pdf/internal/syntax"
 )
+
+func TestPublicContentValueContextHonorsCancellationDuringNestedConversion(t *testing.T) {
+	value := syntax.Array{syntax.Number(1), syntax.Number(2)}
+	ctx := &cancelAfterErrContext{Context: context.Background(), remaining: 1}
+	if _, err := publicContentValueContext(ctx, value); err != context.Canceled {
+		t.Fatalf("publicContentValueContext error = %v, want context.Canceled during nested conversion", err)
+	}
+}
 
 func TestPublicContentValueTransfersOwnedNameAndStringBytes(t *testing.T) {
 	name := syntax.Name([]byte("resource-name"))
