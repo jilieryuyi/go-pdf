@@ -6,40 +6,37 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   43137aa3..6fd75840  main       -> origin/main
-Updating 43137aa3..6fd75840
+   2bbbda7d..b5e9be2f  main       -> origin/main
+Updating 2bbbda7d..b5e9be2f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      | 12 ++++++++++++
- internal/syntax/lexer_test.go |  2 +-
- 2 files changed, 13 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerNextInlineImageIDContextCancelsBeforeReturningToken$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.680s
+ docs/DEVELOPMENT_PLAN.md      |  6 ++++++
+ internal/syntax/lexer.go      |  2 +-
+ internal/syntax/lexer_test.go | 38 ++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 45 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.860s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.601s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.334s
-ok  	github.com/jilieryuyi/go-pdf/display	0.339s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.199s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.383s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.435s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.316s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.925s
+ok  	github.com/jilieryuyi/go-pdf	16.832s
+ok  	github.com/jilieryuyi/go-pdf/display	0.086s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	8.706s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	8.559s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	8.578s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.641s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestLexerNextInlineImageID(RequiresSeparatorUnlessAllowed|RespectsTokenByteLimit|ContextCancelsBeforeReturningToken)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.131s
 
 ===== exit 0 =====
