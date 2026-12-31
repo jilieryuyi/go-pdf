@@ -46124,3 +46124,11 @@ and accepted values on LZW streams.
 - Keep the returned PathPaint snapshots alive while verifying that the inner restore releases B and the outer restore releases A and C from the active clip state.
 - Exercise both standalone peak accounting and the shared recursive traversal ledger; assert that successful tracing leaves only returned paint geometry charged.
 - Status: first run exposed an incorrect expected returned-geometry total (38,000 actual); fixture refined to 13,000 final segments for a 64,000 peak, and expected returned geometry corrected to 41,000. Validation pending.
+
+
+### 905. Retire the in-progress path charge after paint snapshots take ownership
+
+- Correct the standalone peak-geometry counter when a path is painted: the path buffer is copied into the returned PathPaint and, for a pending clip, into the active clip state; after those copies are retained, the interpreter's in-progress path is cleared and its charge must be retired.
+- Keep the shared traversal ledger release synchronized with the local peak counter, and reject inconsistent local accounting before changing either counter.
+- The nested q/Q regression on the latest user-provided debug log failed in both standalone and shared-ledger modes with ErrResourceLimit despite the intended 64,000-segment peak. The local counter was retaining every already-cleared path buffer, causing artificial cumulative growth across the four clip paints.
+- Status: accounting correction committed; targeted runtime, Race, formatting, and full-suite validation pending fresh user-provided logs.
