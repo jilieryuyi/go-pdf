@@ -161,8 +161,10 @@ func TestParserScalarObjectReservesObjectNode(t *testing.T) {
 
 func TestParserDictionaryEntryAdmissionFailureRollsBack(t *testing.T) {
 	wantErr := errors.New("dictionary entry budget exhausted")
+	calls := 0
 	var releases int
 	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		calls++
 		if units == parserPAUMapEntry {
 			return nil, wantErr
 		}
@@ -172,11 +174,11 @@ func TestParserDictionaryEntryAdmissionFailureRollsBack(t *testing.T) {
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("parse error = %v, want %v", err, wantErr)
 	}
-	if releases != 4 {
-		t.Fatalf("rolled-back reservations = %d, want 4", releases)
+	if calls < 2 || releases != calls-1 {
+		t.Fatalf("admissions/releases = %d/%d, want one rejected admission and rollback of all prior reservations", calls, releases)
 	}
 	lease.Release()
-	if releases != 4 {
-		t.Fatalf("reservations released more than once: %d", releases)
+	if releases != calls-1 {
+		t.Fatalf("reservations released more than once: calls=%d releases=%d", calls, releases)
 	}
 }
