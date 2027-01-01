@@ -190,6 +190,23 @@ func (c *headerGrantCancelRaceContext) Done() <-chan struct{} {
 	return c.done
 }
 
+type cancelAfterNestedLengthReadContext struct {
+	context.Context
+	readCalls             *int
+	checksAfterNestedRead int
+	cancelAt              int
+}
+
+func (c *cancelAfterNestedLengthReadContext) Err() error {
+	if *c.readCalls >= 2 {
+		c.checksAfterNestedRead++
+		if c.checksAfterNestedRead >= c.cancelAt {
+			return context.Canceled
+		}
+	}
+	return c.Context.Err()
+}
+
 type callbackReaderAt func([]byte, int64) (int, error)
 
 func (r callbackReaderAt) ReadAt(p []byte, off int64) (int, error) {
@@ -372,6 +389,48 @@ func TestObjectResolverCanceledContextDoesNotReturnCachedObject(t *testing.T) {
 	}
 	if resolver.CachedObjects() != 1 {
 		t.Fatalf("cached objects = %d, want existing entry retained", resolver.CachedObjects())
+	}
+}
+
+func TestObjectResolverPropagatesCancellationDuringIndirectStreamLengthParsing(t *testing.T) {
+	data := []byte("7 0 obj << /Length 8 0 R >> stream\nDATA\nendstream endobj\n8 0 obj 4 endobj")
+	lengthOffset := int64(bytes.Index(data, []byte("8 0 obj")))
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readCalls++
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	ctx := &cancelAfterNestedLengthReadContext{
+		Context:    context.Background(),
+		readCalls:  &readCalls,
+		cancelAt:   5,
+	}
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		8: {Kind: XRefInUse, Offset: uint64(lengthOffset), Generation: 0},
+	}}, ResolverOptions{
+		InitialReadBytes: int64(len(data)),
+		MaxObjectBytes:   int64(len(data)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	object, err := resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ResolveContext() error = %v, want context.Canceled", err)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("ResolveContext() returned partial object %#v after indirect length cancellation", object)
+	}
+	if readCalls != 2 {
+		t.Fatalf("ReaderAt calls = %d, want outer object and indirect /Length object reads", readCalls)
+	}
+	if ctx.checksAfterNestedRead < ctx.cancelAt {
+		t.Fatalf("context checks after indirect /Length read = %d, want at least %d", ctx.checksAfterNestedRead, ctx.cancelAt)
+	}
+	if resolver.CachedObjects() != 0 {
+		t.Fatalf("canceled object was cached: %d", resolver.CachedObjects())
 	}
 }
 

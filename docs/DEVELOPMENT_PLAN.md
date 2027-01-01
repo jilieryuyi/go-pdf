@@ -1,3 +1,9 @@
+### 1030. Verify cancellation inside indirect stream-length resolution
+
+- The prior cancellation tests cover the parser API and ordinary object reads, but the resolver's nested indirect /Length path performs a second ReaderAt operation and invokes a separate context-aware parser. Add an integration regression that lets the outer stream read complete, then deterministically cancels during parsing of the indirect numeric length object.
+- Assert that cancellation propagates through the wrapped stream parse error, no partial outer object is returned or cached, and exactly the outer and nested length reads occur. This specifically exercises the resolver callback wiring rather than only calling the parser API directly.
+- Validation: regression committed to main; run the focused resolver test and syntax package suite before full repository tests. No post-change runtime result is claimed.
+
 ### 1029. Fix indirect-object cancellation regression zero-value assertions
 
 - The supplied root debug.log shows the focused parser-context tests, syntax package, full suite, and vet all fail at compile time because IndirectObject contains Token (which is not comparable), while the new cancellation tests compare it directly with an empty struct.
