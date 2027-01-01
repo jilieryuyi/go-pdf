@@ -6,22 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a75dc306..012d05e5  main       -> origin/main
-Updating a75dc306..012d05e5
+   d00ab060..47c9ac8f  main       -> origin/main
+Updating d00ab060..47c9ac8f
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   |  17 ++++++
- internal/syntax/resolver.go      |  16 +++++-
- internal/syntax/resolver_test.go | 116 ++++++++++++++++++++++++++++++++++++++-
- 3 files changed, 145 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   |  4 ++++
+ internal/syntax/resolver.go      |  7 +++++++
+ internal/syntax/resolver_test.go | 45 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 56 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverReadErrorsPreferCancellation|TestObjectResolverReadReservationErrorPrefersCancellation|TestObjectResolverReadCancellationPrecedesInvalidReaderAtCount|TestObjectResolverRejectsInvalidReaderAtByteCount)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.500s
 
 ===== exit 0 =====
 
@@ -30,6 +25,19 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.500s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.797s
+--- FAIL: TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt (0.00s)
+    resolver_test.go:21074: read result = ([], 4), want (nil, 0)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	15.100s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt$' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt (0.00s)
+    resolver_test.go:21074: read result = ([], 4), want (nil, 0)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.348s
+FAIL
+
+===== exit 1 =====
