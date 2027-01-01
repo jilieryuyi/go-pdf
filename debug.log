@@ -6,13 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e0019f13..a9fddecb  main       -> origin/main
-Updating e0019f13..a9fddecb
+   f0b18283..dfe1c6a8  main       -> origin/main
+Updating f0b18283..dfe1c6a8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md        |  2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md  | 17 +++++++++++++++++
- internal/content/decode_test.go |  7 ++++++-
- 3 files changed, 24 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md        |  8 ++++++++
+ docs/DEVELOPMENT_PLAN_NOTES.md  | 20 ++++++++++++++++++++
+ internal/content/decode.go      |  9 ++++++++-
+ internal/content/decode_test.go | 22 ++++++++++++++++++++++
+ 4 files changed, 58 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -21,11 +22,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeWithBudgetLeaseContext(PreservesCancellationAfterFlateClose|ReleasesFlateBufferWhenCloseCheckpointPanics|ReleasesASCIIStageLeaseWhenContextPanics)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	3.166s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	2.984s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.233s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.235s
 
 ===== exit 0 =====
