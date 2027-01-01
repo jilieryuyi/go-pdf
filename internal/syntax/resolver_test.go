@@ -22776,8 +22776,16 @@ func TestObjectResolverBudgetsStreamDataCopyWhileReadWindowIsHeld(t *testing.T) 
 	data := []byte(fmt.Sprintf("7 0 obj << /Length %d >> stream\n%s\nendstream endobj", len(payload), payload))
 	sourceWindowHeld := false
 	sawDataCopyAdmission := false
+	var sourceWindow []byte
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		n, readErr := bytes.NewReader(data).ReadAt(p, off)
+		if n > 0 {
+			sourceWindow = p[:n]
+		}
+		return n, readErr
+	})
 	var admitted, released uint64
-	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		7: {Kind: XRefInUse, Offset: 0},
 	}}, ResolverOptions{
 		ReserveReadBytes: func(int64) (func(), error) {
@@ -22806,11 +22814,11 @@ func TestObjectResolverBudgetsStreamDataCopyWhileReadWindowIsHeld(t *testing.T) 
 	if !sawDataCopyAdmission {
 		t.Fatal("Stream.Data copy was not admitted while its ReaderAt source window was held")
 	}
-	start := bytes.Index(data, []byte(payload))
+	start := bytes.Index(sourceWindow, []byte(payload))
 	if start < 0 {
-		t.Fatal("stream payload not found in source fixture")
+		t.Fatal("stream payload not found in captured ReaderAt window")
 	}
-	data[start] = 'X'
+	sourceWindow[start] = 'X'
 	if string(stream.Data) != payload {
 		t.Fatalf("detached stream data changed with source: got %q, want %q", stream.Data, payload)
 	}
