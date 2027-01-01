@@ -3645,3 +3645,14 @@ or panic from a caller-provided `Context.Err`. The document task slot and
 lifecycle read lock are independently released by their operation-level
 defers. A panic in a custom Context must not leave decoded-byte accounting
 charged after the operation unwinds.
+
+
+## Predictor decoded-buffer lease panic safety
+
+A predictor stage allocates a second decoded buffer while the preceding filter
+buffer remains live. Its reservation is guarded locally until prediction has
+completed and passed the decoded-byte limit check; only then is the predictor
+lease transferred to the filter-chain state. This ensures that cancellation,
+ordinary errors, and panics from a caller-provided `Context.Err` return the
+predictor reservation while the outer filter-chain cleanup independently
+releases the preceding stage.
