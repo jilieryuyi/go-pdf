@@ -1741,3 +1741,9 @@ The latest root listing again contains only `debug.log`, with no numbered shards
 - This validates the #1085 admission/cache-hit/final-publication Context panic protections and, because its deterministic regression is part of the syntax package, #1043's final source-resolved-object publication cancellation check.
 - No full-repository `go test ./...` command appears in this log; validation is limited to the recorded focused test, syntax package, and vet runs. No local test execution is claimed.
 - Next: continue auditing bounded object-stream header accounting and resolver cancellation/panic cleanup at ownership-transfer boundaries; add a narrowly targeted regression before changing production behavior.
+
+
+
+### #1112 validation update
+
+The latest root `debug.log` was enumerated and read in full; it is the only root-level `debug*.log` match. After pulling through `62e912e`, the user ran the uncached `internal/syntax` suite, `go vet ./...`, and `go test ./... -timeout=300s`; all three commands exited 0. The full suite reports all seven packages successful, with some packages served from the Go test cache. The current `main` head `b5f297f` differs from the tested code state only by the subsequent `debug.log` update, so this evidence validates #1112 and the current code. This supersedes the earlier pending-validation note above.
