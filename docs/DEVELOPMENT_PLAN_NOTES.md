@@ -52,3 +52,17 @@ The latest user-provided `debug.log` (log commit `15d385b89c98d7782fdbb2eadbca70
 ## Development-plan status note
 
 The canonical `docs/DEVELOPMENT_PLAN.md` still labels #1043 runtime validation as pending. This is stale: the user's uncached log at `a92c80d5fc38fbac4b881f6ca98ee4509c0b7aea` records the corrected #1043 and #1044 focused tests, the uncached syntax package, the uncached seven-package suite, and vet all exiting successfully. The canonical plan has not been rewritten because its 2.75 MB blob update previously failed through the GitHub file interface; the addendum is the current validation record.
+
+## 1046 — Check cancellation before returning cached resolver objects
+
+A cache hit in `resolveContextAttempt` previously performed its admission checks under `r.mu`, moved the entry in the LRU, and returned the cached `IndirectObject` without a final cancellation check. Add a final `ctx.Err()` check after loading the cached value and before changing LRU state or returning it. This keeps canceled callers from receiving a cached result at the cache-publication boundary.
+
+The deterministic regression first populates the cache, measures the successful cache-hit context-check count, then cancels on the exact final check. It asserts `context.Canceled`, a zero returned object, and preservation of the valid cached entry.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverCacheHitChecksCancellationBeforePublication$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending the next user-provided root `debug*.log` results. The prior latest log did not run this test and showed cached results for several packages.
