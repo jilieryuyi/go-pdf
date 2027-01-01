@@ -48333,3 +48333,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Extended the deterministic producer/all-waiters-cancel regression to assert that all joining waiters are registered. This establishes the waiter-claim lifecycle needed by the next allocation-owner handoff change.
 - This commit does not yet transfer allocation-owner references through resolveCall and does not expose a leased public API.
 - Required validation: `go test ./internal/syntax -run '^TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState$' -count=1` and the corresponding `-race` command.
+
+### #1202 — Reconcile the latest root test log with main
+
+- Re-enumerated every root-level path matching `debug*.log` at main commit `1a597e7feea511f0d745bbd4e577a7161d408cd0`. The only match is `debug.log`; no numbered or additional log shards are present.
+- The supplied log records `go vet ./...` and `go test ./... -timeout=300s` with exit code 0. Every package test line is marked `(cached)`, so this is successful cached-command evidence, not a fresh uncached execution.
+- The log's recorded `git pull` fast-forward ends at `6d064a05`, while current main is `1a597e7`. The log therefore does not establish validation of the current main commit.
+- No Race run is present in this log. Fresh focused and Race validation for the Resolver ownership work remains outstanding.
+- Re-audited the existing Resolver flow. The parser allocation owner and in-flight waiter claim count are present, but normal cache hits do not retain a caller lease, and producer/waiter publication does not hand an owner reference to each successful caller. The existing direct-owner test bypasses the public API by inspecting the cache under `r.mu`.
+- No production code or tests were changed in this reconciliation. The public leased-resolution API remains a coordinated implementation task: cache-hit retention, producer and waiter handoff, uncached ownership, eviction/Close, cancellation, and panic cleanup must be implemented together. Do not expose a wrapper that performs a cache lookup after `ResolveContext`, because eviction or Close can release the reservation before the wrapper pins it.
+- Evidence source: the user-provided root `debug.log` and current public main tree. No local Go test execution was performed in this round.
