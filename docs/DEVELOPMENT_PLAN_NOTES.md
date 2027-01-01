@@ -337,3 +337,7 @@ go test ./internal/syntax -run '^(TestObjectResolverReadErrorsPreferCancellation
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+### Read-window cancellation after buffer allocation
+
+`readAtWindowContext` rechecks the context after allocating its bounded read buffer and before calling `ReaderAt`. This prevents cancellation that occurs during a potentially large allocation from starting unnecessary external I/O. `TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt` verifies that the reader is not called and that the read-byte budget and concurrency slot are returned.
