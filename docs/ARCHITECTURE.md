@@ -3566,3 +3566,8 @@ The header builder owns an aggregate header reservation only after the budget ad
 ### Parent cache-budget lease lifetime
 
 A `ReserveCachedBytes` lease accounts for an object's residency in the resolver's parsed-object cache. A cache hit copies the `IndirectObject` value before returning it; callers may continue to hold that value after eviction or `ObjectResolver.Close` releases the cache lease. This is safe because the returned Go value retains references to its own slices and maps, but those caller-held values are outside the cache-residency budget after detachment. The callback must therefore not treat lease release as a signal that every previously returned value has become unreachable or that its backing memory may be manually invalidated.
+
+
+### ObjectResolver context reentrancy contract
+
+`ResolveContext` invokes the caller's `Context.Err` during a serialized admission checkpoint. To preserve the ordering between waiter admission and in-flight result publication, that checkpoint is protected by an internal admission gate. A custom `Context` implementation must therefore not synchronously call `Resolve` or `ResolveContext` on the same `ObjectResolver` from any of its methods; doing so from `Err` can re-enter the gate and deadlock. Ordinary cancellation through standard contexts is unaffected. The gate must not be removed or weakened without retaining the tested guarantee that a waiter which reaches admission before publication joins the existing in-flight call.
