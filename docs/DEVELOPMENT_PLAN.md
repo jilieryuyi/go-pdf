@@ -47826,3 +47826,10 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Existing code already caps encoded stream input, rejects invalid /W and /Index metadata before decompression, bounds decoded bytes to the exact record count, and checks the final decoded length. Existing tests cover oversized output, corrupt checksums, trailing encoded bytes, and successful Flate decoding.
 - Added a direct regression for a valid zlib member whose decoded payload is one byte shorter than the seven bytes required by /W [1 4 2] and /Index [0 1]. It must fail with the XRef data-length mismatch rather than accepting an incomplete record.
 - No production defect was found in this pass. The focused regression and syntax suite await the next user-provided root debug*.log.
+
+### #1156 — Avoid duplicate allocation for unfiltered XRef stream data
+
+- Audited encoded/decoded XRef stream memory behavior. The unfiltered path already holds the parsed stream payload in Stream.Data, then allocated and copied a second slice of identical size before parsing records. This doubled the payload-sized live memory for the no-filter case without providing an ownership or transformation benefit.
+- Changed the internal decoder to return the parsed stream's existing payload slice directly. The caller only reads decoded bytes while constructing XRef entries and does not retain or mutate the Stream, so the alias remains confined to the current parse operation.
+- FlateDecode remains separately bounded and materializes its decoded output as before. No public API or parsing semantics change.
+- Focused XRef tests and the uncached syntax suite await the next user-provided root debug*.log.
