@@ -21233,3 +21233,68 @@ func TestObjectResolverReadAtWindowCancellationWhileWaitingForSlotDoesNotReserve
 	}
 	<-resolver.readSlots
 }
+
+
+// TestObjectResolverReadAtWindowCancellationAfterSlotBeforeBudgetAdmission
+// verifies that cancellation during budget admission returns a slot already
+// acquired by read-window admission without retaining bytes or waiters.
+func TestObjectResolverReadAtWindowCancellationAfterSlotBeforeBudgetAdmission(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	slots := make(chan struct{}, 1)
+	resolver := &ObjectResolver{readSlots: slots, readBudget: budget}
+	base, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ctx := &gatedErrContext{
+		Context: base,
+		blockAt: 2, // Initial read-window check is first; budget admission is second.
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	result := make(chan struct {
+		data []byte
+		n    int
+		err  error
+	}, 1)
+	go func() {
+		got, count, err, lease := resolver.readAtWindowContext(ctx, 4, 0, true)
+		lease()
+		result <- struct {
+			data []byte
+			n    int
+			err  error
+		}{got, count, err}
+	}()
+
+	select {
+	case <-ctx.entered:
+	case <-time.After(time.Second):
+		t.Fatal("read-window admission did not reach byte-budget admission after acquiring its slot")
+	}
+	if slots := len(resolver.readSlots); slots != 1 {
+		t.Fatalf("acquired slots while budget admission is gated = %d, want 1", slots)
+	}
+	cancel()
+	close(ctx.release)
+
+	select {
+	case got := <-result:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("read-window error = %v, want context.Canceled", got.err)
+		}
+		if got.data != nil || got.n != 0 {
+			t.Fatalf("read-window result = (%v, %d), want (nil, 0)", got.data, got.n)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("read-window admission did not return after cancellation")
+	}
+
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("read budget after post-slot cancellation = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	if slots := len(resolver.readSlots); slots != 0 {
+		t.Fatalf("retained read slots after budget-admission cancellation = %d, want 0", slots)
+	}
+}
