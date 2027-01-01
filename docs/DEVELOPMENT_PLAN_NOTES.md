@@ -1232,3 +1232,14 @@ The user's root `debug.log` records compile-time redeclaration errors in `go vet
 The fresh root `debug.log` was read in full after the helper-name correction was pulled. It records successful exit status for the focused `TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease`, the uncached `internal/syntax` package suite, and `go vet ./...`. The package suite completed in 14.758 seconds. The focused regression confirms that the original post-grant Context panic is preserved, the budget helper's rollback is not double-released by the header builder, the shared build marker is cleared, and a subsequent live-context build can reserve and retain the header budget.
 
 This validates the header reservation ownership transfer fix and its regression test. It does not constitute a fresh full-repository `go test ./...` run; that broader validation remains separate.
+
+
+## 1094 — Audit resolver Close against in-flight resolution and cache lease publication
+
+A fresh root `debug.log` was enumerated and read in full at the current main head. It records successful exit status for the focused header-budget panic regression, the uncached `internal/syntax` suite (12.499 seconds), `go vet ./...`, and the uncached full repository suite across all seven packages. This is the first supplied log in this sequence that confirms a full `go test ./...` pass after the header-budget fix.
+
+Audited `ObjectResolver.Close`, `resolveContextAttempt`, `cacheObjectLocked`, and `runCacheReservationReleases`, together with the deterministic Close/reservation/eviction regressions. The state transitions are consistent: Close marks the resolver closed and detaches the current cache under `r.mu`; external release callbacks run after unlocking; a resolution admitted before Close may finish for its callers but publication observes the closed state and leaves the result uncached; a reservation acquired while Close races publication is transferred to the detached release list and released exactly once. Existing regressions cover Close during ReaderAt, external reservation, cache publication, eviction, callback panic/re-entry, concurrent Close, and waiter completion.
+
+No concrete production defect was established in this audit, so no speculative synchronization change was made. In particular, adding `admissionMu` to Close would unnecessarily couple shutdown to caller Context methods and external reservation admission; current lock ordering and publication checks already prevent post-Close cache insertion. Next review should examine cancellation/panic safety of cache-hit delivery and the lifetime/accounting contract for values returned while Close concurrently releases their cache lease.
+
+Validation evidence is user-provided only; no local Go test or vet command was run in this session.
