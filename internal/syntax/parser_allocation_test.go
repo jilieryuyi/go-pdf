@@ -9,6 +9,46 @@ import (
 	"testing"
 )
 
+func TestParserLookaheadReservesGrowthBeforeReplacingBuffer(t *testing.T) {
+	var admitted []parserAllocationUnits
+	var released []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() { released = append(released, units) }, nil
+	})
+	p := newParserWithAllocationLease([]byte("1 2"), ParserOptions{}, lease)
+	p.ctx = context.Background()
+
+	if _, err := p.peek(0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.peek(1); err != nil {
+		t.Fatal(err)
+	}
+	if want := []parserAllocationUnits{parserPAUTokenSlot, 2 * parserPAUTokenSlot}; !reflect.DeepEqual(admitted, want) {
+		t.Fatalf("admitted capacities = %v, want %v", admitted, want)
+	}
+	if want := []parserAllocationUnits{parserPAUTokenSlot}; !reflect.DeepEqual(released, want) {
+		t.Fatalf("released during growth = %v, want %v", released, want)
+	}
+
+	p.releaseLookaheadReservation()
+	if want := []parserAllocationUnits{parserPAUTokenSlot, 2 * parserPAUTokenSlot}; !reflect.DeepEqual(released, want) {
+		t.Fatalf("released after parse cleanup = %v, want %v", released, want)
+	}
+	lease.Release()
+	if want := []parserAllocationUnits{parserPAUTokenSlot, 2 * parserPAUTokenSlot}; !reflect.DeepEqual(released, want) {
+		t.Fatalf("lease fallback repeated releases: %v", released)
+	}
+}
+
+func TestParserLookaheadRejectsOutOfRangeRequests(t *testing.T) {
+	p := NewParser([]byte("1 2 3"), ParserOptions{})
+	if _, err := p.peek(maxParserLookaheadTokens); !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("peek error = %v, want ErrResourceLimit", err)
+	}
+}
+
 func TestParserAllocationUnitArithmetic(t *testing.T) {
 	if got, err := addParserAllocationUnits(7, 9); err != nil || got != 16 {
 		t.Fatalf("addParserAllocationUnits() = (%d, %v), want (16, nil)", got, err)
