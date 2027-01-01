@@ -3,7 +3,7 @@
 - `resolveContextAttempt` invoked `ctx.Err()` while holding `r.mu` during operation admission, cache-hit delivery, and final cache/in-flight publication. Context is caller-provided code and may panic; admission/cache-hit panics could strand the resolver mutex, while a publication panic could deadlock the existing panic-recovery path when it attempted to reacquire that mutex.
 - Move the admission check out of the critical section, perform cache-hit cancellation checking after unlocking, and observe publication cancellation immediately before taking the mutex. No caller-provided Context method now runs while `r.mu` is held.
 - Add regressions for a panic at the former admission check, cache-hit check, and final publication check. Each verifies the panic is preserved and subsequent resolver operations or `Close` can acquire the mutex.
-- Validation: new regressions and production change are committed to `main`; runtime validation is pending fresh user-provided root `debug*.log` results.
+- Validation: the supplied root `debug.log` pulled `8b0a1f4` and records exit 0 for the focused `ObjectStreamHeader|AcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup` tests, uncached `go test ./internal/syntax -count=1 -timeout=180s`, and `go vet ./...`. The #1085 resolver admission/cache-hit/publication panic regressions are included in the full syntax-package run and are runtime-validated; the supplied log does not include a full-repository `go test ./...` run.
 
 ### 1084. Release indirect stream-length read leases when Context.Err panics
 
@@ -21,7 +21,7 @@
 
 - `ObjectResolver.readObject` parses a complete indirect object with a context-aware parser, then detaches its token and stream metadata from the temporary ReaderAt window and adjusts the source offsets before returning it. Those post-parse clone and range-validation steps can run after the parser's own final return check; cancellation becoming observable during that final resolver work currently has no explicit publication checkpoint.
 - Add a final context check after all cloning and source-range adjustments, immediately before returning the resolved object. Add a deterministic regression that cancels at this resolver publication boundary and asserts that no object is returned and the read-window lease is released.
-- Validation: deterministic regression added; runtime validation pending. Run `go test ./internal/syntax -run '^TestObjectResolverReadObjectChecksCancellationBeforePublication$' -count=1`, then the syntax package and full suite.
+- Validation: the supplied root `debug.log` pulled `8b0a1f4` and records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=180s` and `go vet ./...`. The #1043 deterministic publication-cancellation regression is included in the full syntax-package run and is runtime-validated; the supplied log does not include a full-repository `go test ./...` run.
 
 
 ### 1041. Check cancellation before publishing parsed object-stream members
