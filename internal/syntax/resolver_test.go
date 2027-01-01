@@ -20753,6 +20753,7 @@ func TestObjectResolverStreamLengthReadErrorsPreferCancellation(t *testing.T) {
 		source   io.ReaderAt
 		size     int64
 		wantBase error
+		opts     ResolverOptions
 	}{
 		{
 			name:     "zero-byte read without error",
@@ -20765,6 +20766,18 @@ func TestObjectResolverStreamLengthReadErrorsPreferCancellation(t *testing.T) {
 			source:   dataAndErrorReaderAt{err: readFailure},
 			size:     1,
 			wantBase: readFailure,
+		},
+		{
+			name: "EOF-limited parser diagnostic",
+			source: bytes.NewReader([]byte("8 0 obj [")),
+			size: 32,
+			opts: ResolverOptions{InitialReadBytes: 16, MaxObjectBytes: 16},
+		},
+		{
+			name: "object-size-limited parser diagnostic",
+			source: bytes.NewReader([]byte("8 0 obj [ 1 2 3")),
+			size: 32,
+			opts: ResolverOptions{InitialReadBytes: 8, MaxObjectBytes: 8},
 		},
 		{
 			name: "partial parse with non-EOF read error",
@@ -20783,7 +20796,7 @@ func TestObjectResolverStreamLengthReadErrorsPreferCancellation(t *testing.T) {
 					Entries: map[uint32]XRefEntry{
 						8: {Kind: XRefInUse, Offset: 0, Generation: 0},
 					},
-				}, ResolverOptions{})
+				}, tt.opts)
 				if err != nil {
 					t.Fatalf("NewObjectResolver() error = %v", err)
 				}
