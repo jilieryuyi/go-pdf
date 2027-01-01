@@ -6,49 +6,41 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8a410f0c..1a482423  main       -> origin/main
-Updating 8a410f0c..1a482423
+   370989f0..4e099f81  main       -> origin/main
+Updating 370989f0..4e099f81
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                     |  8 ++++++++
- internal/syntax/parser_allocation_test.go    |  2 +-
- internal/syntax/parser_object_budget_test.go | 12 +++++++-----
- 3 files changed, 16 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 7 +++++++
+ internal/syntax/resolver_test.go | 9 +++++----
+ 2 files changed, 12 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
---- FAIL: TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction (0.00s)
-    resolver_test.go:22753: first cached object PAU = 36, want 32
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	19.107s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParserLookaheadReservesGrowthBeforeReplacingBuffer|TestParserTokenDetachmentReservesRawAndBytesBeforeCopy|TestParserTokenSliceDetachmentChargesExactReplacementCapacity)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.159s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.937s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParserLookaheadReservesGrowthBeforeReplacingBuffer|TestParserTokenDetachmentReservesRawAndBytesBeforeCopy|TestParserTokenSliceDetachmentChargesExactReplacementCapacity)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.285s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	24.645s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.209s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.364s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
---- FAIL: TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction (0.00s)
-    resolver_test.go:22753: first cached object PAU = 36, want 32
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.786s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.311s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=240s =====
---- FAIL: TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction (0.00s)
-    resolver_test.go:22753: first cached object PAU = 36, want 32
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	17.127s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.269s
 
-===== exit 1 =====
+===== exit 0 =====
