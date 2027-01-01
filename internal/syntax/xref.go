@@ -308,9 +308,10 @@ func decodeXRefStreamData(stream Stream, maxDecodedBytes int64) ([]byte, error) 
 		if int64(len(stream.Data)) > maxDecodedBytes {
 			return nil, fmt.Errorf("%w: xref stream exceeds decoded data budget %d", ErrResourceLimit, maxDecodedBytes)
 		}
-		decoded := make([]byte, len(stream.Data))
-		copy(decoded, stream.Data)
-		return decoded, nil
+		// The parsed stream already owns an immutable byte slice for this
+		// decode operation. Reuse it rather than duplicating up to the full
+		// decoded-data allowance in memory.
+		return stream.Data, nil
 	}
 	var filterName Name
 	switch value := filter.(type) {
