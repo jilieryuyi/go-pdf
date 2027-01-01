@@ -20617,3 +20617,51 @@ func TestObjectResolverStreamLengthXRefValidationPrefersCancellation(t *testing.
 		})
 	}
 }
+
+
+// TestObjectResolverStreamLengthParseErrorPrefersCancellation verifies that a
+// parser diagnostic is not returned when cancellation is observed immediately
+// after the failed parse and read-window release.
+func TestObjectResolverStreamLengthParseErrorPrefersCancellation(t *testing.T) {
+	data := []byte("8 0 obj [")
+	newResolver := func(t *testing.T) *ObjectResolver {
+		t.Helper()
+		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+			Entries: map[uint32]XRefEntry{
+				8: {Kind: XRefInUse, Offset: 0, Generation: 0},
+			},
+		}, ResolverOptions{})
+		if err != nil {
+			t.Fatalf("NewObjectResolver() error = %v", err)
+		}
+		return resolver
+	}
+
+	ref := Reference{ObjectNumber: 8, Generation: 0}
+	baselineCtx := &cancelAtResolverErrContext{
+		Context:  context.Background(),
+		cancelAt: int(^uint(0) >> 1),
+	}
+	_, baselineErr := newResolver(t).resolveStreamLengthContext(baselineCtx, ref)
+	if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+		t.Fatalf("baseline stream-length parse error = %v, want parser diagnostic", baselineErr)
+	}
+	if baselineCtx.checks < 2 {
+		t.Fatalf("baseline context checks = %d, want parser and post-parse checks", baselineCtx.checks)
+	}
+
+	canceledCtx := &cancelAtResolverErrContext{
+		Context:  context.Background(),
+		cancelAt: baselineCtx.checks,
+	}
+	length, err := newResolver(t).resolveStreamLengthContext(canceledCtx, ref)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("resolveStreamLengthContext() error = %v, want context.Canceled after parse failure", err)
+	}
+	if length != 0 {
+		t.Fatalf("resolveStreamLengthContext() returned %v after cancellation, want zero", length)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact post-parse checkpoint %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+}
