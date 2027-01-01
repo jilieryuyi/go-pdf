@@ -1,3 +1,10 @@
+### 1167. Audit object-stream header scratch and aggregate-budget lifecycle
+
+- Reviewed object-stream header construction and resolver admission together. The duplicate-detection map and lexer scratch are included in the per-member/fixed reservation computed by `objectStreamHeaderReservationSize`; the resolver acquires that reservation before allocating the header index and retains it for the shared header's lease lifetime.
+- Confirmed the member count is clamped by the hard `maxObjectStreamMembers` ceiling before the reservation arithmetic, and the aggregate header budget has its own bounded FIFO waiter queue with cancellation/panic rollback outside the budget mutex.
+- Reviewed cancellation checkpoints around header admission, cached-header hits, builder publication, decoded-payload leases, and final release. No reproducible accounting or cancellation defect was established, so no production-code change was made.
+- The supplied `debug.log` confirms the preceding object-stream Flate boundary tests, uncached `internal/syntax` suite, and `go vet ./internal/syntax` all passed. This audit itself was source-level and was not a new runtime test.
+
 ### 1166. Verify Object Stream FlateDecode input-boundary handling
 
 - Audited `decodeObjectStreamDataContext` after the XRef read-ahead fix. Unlike the XRef path, Object Stream decoding passes the original `*bytes.Reader` directly to `zlib.NewReader`; `bytes.Reader` implements both `io.Reader` and `io.ByteReader`, so zlib/flate does not need a read-ahead wrapper and the existing underlying-reader trailing-byte check remains effective.
