@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e2ea4350..86e35130  main       -> origin/main
-Updating e2ea4350..86e35130
+   af8fa778..318a8e16  main       -> origin/main
+Updating af8fa778..318a8e16
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md | 15 +++++++++++++++
- internal/syntax/resolver.go    |  6 ++++++
- 2 files changed, 21 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 13 ++++++++++
+ internal/syntax/resolver_test.go | 52 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 65 insertions(+)
 
 ===== exit 0 =====
 
@@ -24,11 +24,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.414s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.238s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.178s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.095s
 
 ===== exit 0 =====
