@@ -125,7 +125,7 @@ func (p *Parser) parse(depth int) (Object, error) {
 					return nil, e
 				}
 			}
-			if secondIsInteger && third.Kind == TokenKeyword && string(third.Raw) == "R" {
+			if secondIsInteger && third.Kind == TokenKeyword && rawKeywordEquals(third.Raw, "R") {
 				if tok.Number <= 0 || tok.Number > math.MaxUint32 || second.Number < 0 || second.Number > math.MaxUint16 {
 					return nil, fmt.Errorf("indirect reference out of range at byte %d", tok.Offset)
 				}
@@ -250,12 +250,12 @@ func (p *Parser) parse(depth int) (Object, error) {
 			out[name] = value
 		}
 	case TokenKeyword:
-		switch string(tok.Raw) {
-		case "null":
+		switch {
+		case rawKeywordEquals(tok.Raw, "null"):
 			return Null{}, nil
-		case "true":
+		case rawKeywordEquals(tok.Raw, "true"):
 			return Boolean(true), nil
-		case "false":
+		case rawKeywordEquals(tok.Raw, "false"):
 			return Boolean(false), nil
 		default:
 			return nil, fmt.Errorf("unexpected keyword %q at byte %d", tok.Raw, tok.Offset)
@@ -267,6 +267,21 @@ func (p *Parser) parse(depth int) (Object, error) {
 	default:
 		return nil, fmt.Errorf("unsupported token at byte %d", tok.Offset)
 	}
+}
+
+
+// rawKeywordEquals compares an untrusted token spelling without allocating a
+// temporary string proportional to the token's length.
+func rawKeywordEquals(raw []byte, keyword string) bool {
+	if len(raw) != len(keyword) {
+		return false
+	}
+	for i := range raw {
+		if raw[i] != keyword[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // copyBytesContext duplicates token payloads without making a large
@@ -462,7 +477,7 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 	if !generationIsInteger || generation.Number < 0 || generation.Number > math.MaxUint16 {
 		return IndirectObject{}, fmt.Errorf("invalid indirect object generation at byte %d", generation.Offset)
 	}
-	if objKeyword.Kind != TokenKeyword || string(objKeyword.Raw) != "obj" {
+	if objKeyword.Kind != TokenKeyword || !rawKeywordEquals(objKeyword.Raw, "obj") {
 		return IndirectObject{}, fmt.Errorf("expected obj keyword at byte %d", objKeyword.Offset)
 	}
 	valueToken, err := p.peek(0)
@@ -477,7 +492,7 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 	if err != nil {
 		return IndirectObject{}, err
 	}
-	if next.Kind == TokenKeyword && string(next.Raw) == "stream" {
+	if next.Kind == TokenKeyword && rawKeywordEquals(next.Raw, "stream") {
 		dict, ok := value.(Dictionary)
 		if !ok {
 			return IndirectObject{}, fmt.Errorf("stream marker must follow a dictionary at byte %d", next.Offset)
@@ -579,7 +594,7 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 	if err != nil {
 		return IndirectObject{}, err
 	}
-	if endobj.Kind != TokenKeyword || string(endobj.Raw) != "endobj" {
+	if endobj.Kind != TokenKeyword || !rawKeywordEquals(endobj.Raw, "endobj") {
 		return IndirectObject{}, fmt.Errorf("expected endobj at byte %d: got kind=%d raw=%q", endobj.Offset, endobj.Kind, endobj.Raw)
 	}
 	if requireEOF {
