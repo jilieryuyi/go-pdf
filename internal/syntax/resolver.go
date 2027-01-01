@@ -1447,9 +1447,16 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 			err = ctxErr
 		}
 
-		// The final caller-context checkpoint is immediately before acquiring
-		// headerMu. Never invoke Context methods while holding this publication
-		// mutex: a custom Context may panic, and panic cleanup must reacquire it.
+		// Check once before contending for headerMu, then briefly acquire and
+		// release it before the final Context checkpoint. This observes
+		// cancellation that arrives while waiting for the publication lock,
+		// without invoking caller code while that lock is held.
+		call.headerMu.Lock()
+		call.headerMu.Unlock()
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			err = ctxErr
+			header = nil
+		}
 		call.headerMu.Lock()
 		if err == nil {
 			call.header = header
@@ -1589,9 +1596,16 @@ retry:
 			call.data, call.err = decodeObjectStreamDataContext(ctx, stream, r.opts.MaxDecodedObjectStreamBytes)
 		}
 	}
-	// This is the final caller-context checkpoint before publication. Keep
-	// Context methods outside r.mu so a panic can reach the cleanup defer,
-	// which must reacquire r.mu to wake waiters and release the shared lease.
+	// Check before contending for the resolver state mutex, then briefly
+	// acquire and release it before the final Context checkpoint. This catches
+	// cancellation that arrives while waiting for publication without running
+	// caller code under r.mu (the panic cleanup path must reacquire that mutex).
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		call.err = ctxErr
+		call.producerCanceled = true
+	}
+	r.mu.Lock()
+	r.mu.Unlock()
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		// Cancellation takes precedence over both successful decoding and a
 		// structural/decode error observed while the producer was active. Keep
@@ -1600,9 +1614,8 @@ retry:
 		call.err = ctxErr
 		call.producerCanceled = true
 	}
-	// Publish the result after the final context checkpoint above. Cancellation
-	// racing after that checkpoint is ordered after this publication boundary;
-	// caller Context methods must never run while r.mu is held.
+	// Publish after the final caller-context checkpoint. Cancellation racing
+	// after that checkpoint is ordered after this publication boundary.
 	r.mu.Lock()
 	close(call.done)
 	if call.err != nil {
