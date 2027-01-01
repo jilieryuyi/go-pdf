@@ -13813,7 +13813,7 @@ func TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease(t *testing.T) {
 		releaseFirst()
 		t.Fatalf("parsed header = %#v, want one indexed object", header)
 	}
-	const headerReservation = objectStreamHeaderReservationSize(1)
+	headerReservation := objectStreamHeaderReservationSize(1)
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	used := resolver.objectStreamHeaderBudget.used
 	resolver.objectStreamHeaderBudget.mu.Unlock()
