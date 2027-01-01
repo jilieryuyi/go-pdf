@@ -844,7 +844,7 @@ func TestObjectResolverProgressiveWindowReaderAtPanicPreservesPanicAndReleasesLe
 	}
 }
 
-func TestObjectResolverCompressedMemberUsesAndReleasesParserAllocationLease(t *testing.T) {
+func TestObjectResolverCompressedMemberRetainsParserAllocationLeaseUntilClose(t *testing.T) {
 	data := []byte("10 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Length 8 >>\nstream\n5 0 /Foo\nendstream\nendobj")
 	var admitted, released uint64
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
@@ -881,7 +881,7 @@ func TestObjectResolverCompressedMemberUsesAndReleasesParserAllocationLease(t *t
 	}
 }
 
-func TestObjectResolverReleasesTransientParserAllocationReservationsAfterDetachment(t *testing.T) {
+func TestObjectResolverRetainsParserAllocationLeaseUntilClose(t *testing.T) {
 	data := []byte("7 0 obj (abcdefghijklmnopqrstuvwxyz0123456789) endobj")
 	var admitted, released uint64
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
@@ -22724,5 +22724,48 @@ func TestEstimateNestedStreamSizeIncludesTokenMetadata(t *testing.T) {
 	plainDictionarySize := estimateObjectSize(Dictionary{"Nested": plainStream})
 	if dictionarySize < plainDictionarySize+metadataMinimum {
 		t.Fatalf("dictionary estimate = %d, want at least plain dictionary %d + token metadata %d", dictionarySize, plainDictionarySize, metadataMinimum)
+	}
+}
+
+func TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction(t *testing.T) {
+	first := []byte("1 0 obj null endobj")
+	second := []byte("2 0 obj null endobj")
+	data := append(append([]byte(nil), first...), second...)
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		2: {Kind: XRefInUse, Offset: uint64(len(first)), Generation: 0},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("resolve first object: %v", err)
+	}
+	firstActive := admitted - released
+	if firstActive != uint64(parserPAUObjectNode) {
+		t.Fatalf("first cached object PAU = %d, want %d", firstActive, parserPAUObjectNode)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil {
+		t.Fatalf("resolve second object: %v", err)
+	}
+	secondActive := admitted - released
+	if secondActive != uint64(parserPAUObjectNode) {
+		t.Fatalf("active PAU after cache eviction = %d, want only second object's %d", secondActive, parserPAUObjectNode)
+	}
+	if resolver.CachedObjects() != 1 {
+		t.Fatalf("cached objects after eviction = %d, want 1", resolver.CachedObjects())
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("close resolver: %v", err)
+	}
+	if admitted != released {
+		t.Fatalf("PAU after Close: admitted=%d released=%d", admitted, released)
 	}
 }
