@@ -6,14 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8952e429..193d7416  main       -> origin/main
-Updating 8952e429..193d7416
+   24543162..b9f2ac15  main       -> origin/main
+Updating 24543162..b9f2ac15
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                             | 3 +++
- docs/DEVELOPMENT_PLAN_NOTES.md                       | 9 +++++++++
- internal/syntax/resolver_context_panic_mutex_test.go | 6 +++---
- internal/syntax/resolver_test.go                     | 8 ++++----
- 4 files changed, 19 insertions(+), 7 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  3 +++
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 19 +++++++++++++++++++
+ internal/syntax/resolver_test.go |  8 ++++----
+ 3 files changed, 26 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,93 +20,34 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17990: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:18060: context Err checks = 9, want cancellation at check 7 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18130: context Err checks = 8, want cancellation at check 6 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18273: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.804s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.066s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17990: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:18060: context Err checks = 9, want cancellation at check 7 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18130: context Err checks = 8, want cancellation at check 6 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18273: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.220s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.246s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock|TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation|TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose|TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock|TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationLock|TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure|TestResolveContextUnlocksResolverWhenContextErrPanics(DuringAdmission|DuringCacheHit|DuringPublication)|TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex|TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup)$' -count=1 -timeout=60s =====
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17990: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:18060: context Err checks = 9, want cancellation at check 7 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18130: context Err checks = 8, want cancellation at check 6 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18273: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation|TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.063s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17990: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:18060: context Err checks = 9, want cancellation at check 7 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18130: context Err checks = 8, want cancellation at check 6 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18273: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.137s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.406s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.052s
-ok  	github.com/jilieryuyi/go-pdf/display	0.075s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.226s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.070s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.059s
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17990: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:18060: context Err checks = 9, want cancellation at check 7 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18130: context Err checks = 8, want cancellation at check 6 plus two publication checkpoints
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18273: context Err checks = 6, want cancellation at check 4 plus two publication checkpoints
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.120s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+ok  	github.com/jilieryuyi/go-pdf	8.012s
+ok  	github.com/jilieryuyi/go-pdf/display	0.076s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.048s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.223s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.076s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.058s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.957s
 
 ===== exit 0 =====
