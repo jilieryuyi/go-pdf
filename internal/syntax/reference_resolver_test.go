@@ -957,3 +957,29 @@ func TestReferenceResolverCancellationOverridesCopyAndMetadataBudgetErrors(t *te
 	}
 }
 
+func TestReferenceResolverCancellationOverridesCycleError(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 1}
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 1,
+	}
+	state := referenceWalkState{
+		active: map[Reference]struct{}{ref: {}},
+	}
+
+	resolved, err := resolver.walkContext(ctx, ref, 0, &state)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("walkContext() error = %v, want context.Canceled instead of cycle error", err)
+	}
+	if resolved != nil {
+		t.Fatalf("walkContext() returned partial object %#v after cancellation", resolved)
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context Err() checks = %d, want cancellation check at cycle-error boundary (2)", ctx.checks)
+	}
+}
