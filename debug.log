@@ -6,28 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4794c77b..6f5f4d17  main       -> origin/main
-Updating 4794c77b..6f5f4d17
+   903463c4..53d5eb25  main       -> origin/main
+Updating 903463c4..53d5eb25
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md             | 5 +++++
- internal/syntax/reference_resolver_test.go | 6 +++---
- 2 files changed, 8 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   |  7 +++++++
+ internal/syntax/resolver.go      |  6 ++++++
+ internal/syntax/resolver_test.go | 27 +++++++++++++++++++++++++++
+ 3 files changed, 40 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.651s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.661s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	8.056s
-ok  	github.com/jilieryuyi/go-pdf/display	0.175s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.143s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.350s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.171s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.149s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.209s
+ok  	github.com/jilieryuyi/go-pdf	10.732s
+ok  	github.com/jilieryuyi/go-pdf/display	0.071s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.044s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.233s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.069s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.058s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.688s
 
 ===== exit 0 =====
 
@@ -35,7 +36,23 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.209s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesNilObjectError$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.069s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverClosedAdmissionPrefersLateCancellation|TestObjectResolverRejectsNewResolveAfterClose|TestObjectResolverAdmittedCompressedResolveContinuesAfterClose)$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.836s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	8.384s
+ok  	github.com/jilieryuyi/go-pdf/display	0.081s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.045s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.227s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.072s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.673s
 
 ===== exit 0 =====
