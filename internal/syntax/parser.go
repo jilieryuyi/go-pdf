@@ -582,7 +582,7 @@ func (p *Parser) appendParserDirectToken(tokens []Token, reservedCapacity int, r
 	if nextCapacity != reservedCapacity {
 		units, err := parserAllocationUnitsForCapacity(nextCapacity, parserPAUTokenSlot)
 		if err != nil {
-			return nil, reservedCapacity, err
+			return tokens, reservedCapacity, err
 		}
 		reserve, err := p.allocation.acquireTemporary(p.ctx, units)
 		if err != nil {
