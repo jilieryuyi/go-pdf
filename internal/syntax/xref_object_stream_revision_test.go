@@ -1097,8 +1097,11 @@ func TestObjectResolverReadCompressedObjectChecksCancellationBeforePublication(t
 	if object.ObjectNumber != 5 || object.Generation != 0 || object.Value != Number(42) {
 		t.Fatalf("baseline compressed object = %#v, want object 5 generation 0 value 42", object)
 	}
-	if got := len(baselineResolver.decodedObjectStreams); got != 0 {
-		t.Fatalf("baseline decoded object-stream calls after release = %d, want 0", got)
+	baselineResolver.mu.Lock()
+	baselineCalls := len(baselineResolver.decodedObjectStreams)
+	baselineResolver.mu.Unlock()
+	if baselineCalls != 0 {
+		t.Fatalf("baseline decoded object-stream calls after release = %d, want 0", baselineCalls)
 	}
 
 	canceledResolver, canceledEntry := newResolver(t)
