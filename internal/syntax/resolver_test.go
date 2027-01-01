@@ -20164,8 +20164,8 @@ func TestDecodedObjectStreamProducerCancellationOverridesDecodeError(t *testing.
 	if data != nil || call != nil {
 		t.Fatalf("canceled producer returned data %p and call %p, want neither", data, call)
 	}
-	if canceledCtx.checks != cancelAt {
-		t.Fatalf("context checks = %d, want exact pre-publication checkpoint %d", canceledCtx.checks, cancelAt)
+	if canceledCtx.checks != cancelAt+1 {
+		t.Fatalf("context checks = %d, want cancellation at pre-publication checkpoint %d followed by the lock-protected check", canceledCtx.checks, cancelAt)
 	}
 
 	resolver.mu.Lock()
@@ -20439,7 +20439,7 @@ func TestObjectResolverCompressedContainerTypePrefersCancellation(t *testing.T) 
 		t.Fatalf("baseline container error = %v, want non-stream container error", baselineErr)
 	}
 
-	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks + 1}
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
 	object, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, entry)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("readCompressedObject error = %v, want context.Canceled after container resolution (Err checks=%d, cancelAt=%d, baseline checks=%d)", err, canceledCtx.checks, canceledCtx.cancelAt, baselineCtx.checks)
