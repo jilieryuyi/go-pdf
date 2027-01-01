@@ -1583,52 +1583,25 @@ retry:
 	if call := r.decodedObjectStreams[key]; call != nil {
 		call.refs++
 		r.mu.Unlock()
-		select {
-		case <-ctx.Done():
-			r.releaseDecodedObjectStream(key, call)
-			return nil, nil, func() {}, ctx.Err()
-		case <-call.done:
+		data, release, err, retryProducer := r.waitDecodedObjectStream(ctx, key, call)
+		if retryProducer {
+			// A canceled producer can have several waiters holding leases on
+			// the old call. Do not reacquire a parent reservation until all
+			// old-call leases have returned it.
+			select {
+			case <-call.released:
+			case <-ctx.Done():
+				return nil, nil, func() {}, ctx.Err()
+			}
 			if err := ctx.Err(); err != nil {
-				r.releaseDecodedObjectStream(key, call)
 				return nil, nil, func() {}, err
 			}
-			if call.err != nil {
-				retryProducer := call.producerCanceled
-				err := call.err
-				r.releaseDecodedObjectStream(key, call)
-				if retryProducer {
-					// A canceled producer can have several waiters holding
-					// leases on the old call. Do not let the first waiter
-					// reacquire a parent reservation while the remaining
-					// old-call leases still retain that reservation.
-					select {
-					case <-call.released:
-					case <-ctx.Done():
-						return nil, nil, func() {}, ctx.Err()
-					}
-					if err := ctx.Err(); err != nil {
-						return nil, nil, func() {}, err
-					}
-					goto retry
-				}
-				// Returning a shared decode error is also result publication.
-				// Recheck after dropping this waiter's lease so cancellation
-				// racing with error delivery retains precedence.
-				if err := ctx.Err(); err != nil {
-					return nil, nil, func() {}, err
-				}
-				return nil, nil, func() {}, err
-			}
-			// A completed shared decode is still a result publication to this
-			// waiter. Keep its lease while checking cancellation, and return the
-			// lease immediately if cancellation wins at the delivery boundary.
-			release := r.decodedObjectStreamRelease(key, call)
-			if err := ctx.Err(); err != nil {
-				release()
-				return nil, nil, func() {}, err
-			}
-			return call.data, call, release, nil
+			goto retry
 		}
+		if err != nil {
+			return nil, nil, func() {}, err
+		}
+		return data, call, release, nil
 	}
 	call := &decodedObjectStreamCall{done: make(chan struct{}), released: make(chan struct{}), refs: 1}
 	r.decodedObjectStreams[key] = call
@@ -1713,6 +1686,57 @@ retry:
 		return nil, nil, func() {}, call.err
 	}
 	return call.data, call, r.decodedObjectStreamRelease(key, call), nil
+}
+
+// waitDecodedObjectStream waits for a shared decode while owning one consumer
+// reference. A Context method may panic, so every exit before lease transfer
+// must return that reference during stack unwinding.
+func (r *ObjectResolver) waitDecodedObjectStream(ctx context.Context, key Reference, call *decodedObjectStreamCall) (data []byte, release func(), err error, retryProducer bool) {
+	leaseRelease := r.decodedObjectStreamRelease(key, call)
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			func() {
+				defer func() { _ = recover() }()
+				leaseRelease()
+			}()
+			panic(recovered)
+		}
+	}()
+
+	select {
+	case <-ctx.Done():
+		err = ctx.Err()
+		leaseRelease()
+		return nil, nil, err, false
+	case <-call.done:
+		if err = ctx.Err(); err != nil {
+			leaseRelease()
+			return nil, nil, err, false
+		}
+		if call.err != nil {
+			err = call.err
+			retryProducer = call.producerCanceled
+			leaseRelease()
+			if retryProducer {
+				return nil, nil, err, true
+			}
+			// Returning a shared decode error is also result publication.
+			// Recheck after dropping this waiter's lease so cancellation
+			// racing with error delivery retains precedence.
+			if contextErr := ctx.Err(); contextErr != nil {
+				return nil, nil, contextErr, false
+			}
+			return nil, nil, err, false
+		}
+		// A completed shared decode is still a result publication to this
+		// waiter. Keep its lease while checking cancellation, and return the
+		// lease immediately if cancellation wins at the delivery boundary.
+		if err = ctx.Err(); err != nil {
+			leaseRelease()
+			return nil, nil, err, false
+		}
+		return call.data, leaseRelease, nil, false
+	}
 }
 
 // decodedObjectStreamRelease returns an idempotent lease release function.
