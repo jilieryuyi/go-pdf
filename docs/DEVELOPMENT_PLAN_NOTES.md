@@ -412,3 +412,18 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationAfter
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+ 
+
+## 1068 — Release transient read slot after nonblocking budget rejection
+
+Added an integration-level regression for the nested/non-waiting read path. The test occupies the complete aggregate read-byte budget, then asks `readAtWindowContext` for a one-byte nonblocking window. Admission must fail without invoking ReaderAt, return the transiently acquired read slot, preserve the pre-existing four-byte reservation, and leave the waiter queue empty. Releasing the original reservation must return accounting to zero.
+
+This covers the `tryAcquire` rejection path through the resolver's slot lifecycle, rather than testing the budget helper in isolation. No production change was required.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
