@@ -15,6 +15,39 @@ import (
 )
 
 
+
+type panicErrContext struct {
+	context.Context
+	calls int
+	panicAt int
+}
+
+func (ctx *panicErrContext) Err() error {
+	ctx.calls++
+	if ctx.calls == ctx.panicAt { panic("content Context.Err panic") }
+	return ctx.Context.Err()
+}
+
+func TestDecodeWithBudgetLeaseContextReleasesUnfilteredBufferOnContextPanic(t *testing.T) {
+	used := int64(0)
+	reserve := func(size int64) (func(), error) {
+		used += size
+		return func() { used -= size }, nil
+	}
+	ctx := &panicErrContext{Context: context.Background(), panicAt: 2}
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _, _ = DecodeWithBudgetLeaseContext(ctx, bytes.Repeat([]byte{'x'}, 64*1024), nil, 64*1024, reserve)
+	}()
+	if recovered != "content Context.Err panic" {
+		t.Fatalf("DecodeWithBudgetLeaseContext panic = %v, want injected Context.Err panic", recovered)
+	}
+	if used != 0 {
+		t.Fatalf("unfiltered decoded-byte lease after Context.Err panic = %d, want 0", used)
+	}
+}
+
 type cancelAfterChecksContext struct {
 	context.Context
 	remaining int
