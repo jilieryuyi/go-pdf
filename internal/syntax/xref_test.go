@@ -435,7 +435,9 @@ func TestParseXRefStreamRejectsShortFlateDecodedPayload(t *testing.T) {
 func TestParseXRefStreamRejectsTrailingFlateBytes(t *testing.T) {
 	var compressed bytes.Buffer
 	writer := zlib.NewWriter(&compressed)
-	if _, err := writer.Write([]byte{1, 0, 0, 0, 42, 0, 0}); err != nil {
+	// Use a valid object-zero free record so parsing reaches the trailing
+	// compressed-data check instead of failing XRef entry validation first.
+	if _, err := writer.Write([]byte{0, 0, 0, 0, 0, 255, 255}); err != nil {
 		t.Fatal(err)
 	}
 	if err := writer.Close(); err != nil {
