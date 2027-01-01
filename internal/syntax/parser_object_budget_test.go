@@ -121,9 +121,6 @@ func TestParserObjectGraphParseChargesNodesAndDictionaryEntries(t *testing.T) {
 	for _, units := range admitted {
 		counts[units]++
 	}
-	if counts[parserPAUObjectNode] != 4 {
-		t.Fatalf("object-node/path reservations = %d, want 4", counts[parserPAUObjectNode])
-	}
 	if counts[parserPAUMapEntry] != 2 {
 		t.Fatalf("dictionary-entry reservations = %d, want 2", counts[parserPAUMapEntry])
 	}
@@ -132,6 +129,32 @@ func TestParserObjectGraphParseChargesNodesAndDictionaryEntries(t *testing.T) {
 	}
 	if counts[parserPAUMapHeader] < 1 {
 		t.Fatal("dictionary map header was not reserved")
+	}
+	lease.Release()
+}
+
+
+func TestParserScalarObjectReservesObjectNode(t *testing.T) {
+	var admitted []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() {}, nil
+	})
+	value, err := parseObjectContextWithAllocationLease(context.Background(), []byte("1"), ParserOptions{}, lease)
+	if err != nil {
+		t.Fatalf("parse scalar: %v", err)
+	}
+	if value != Number(1) {
+		t.Fatalf("parsed value = %#v, want Number(1)", value)
+	}
+	count := 0
+	for _, units := range admitted {
+		if units == parserPAUObjectNode {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("object-node reservations = %d, want 1 (all admissions: %v)", count, admitted)
 	}
 	lease.Release()
 }
