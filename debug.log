@@ -6,11 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   139d12b5..82b87f42  main       -> origin/main
-Updating 139d12b5..82b87f42
+   a86a536c..e52e27ee  main       -> origin/main
+Updating a86a536c..e52e27ee
 Fast-forward
- internal/syntax/resolver_test.go | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 15 ++++++++++++++
+ internal/syntax/resolver_test.go | 43 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+)
 
 ===== exit 0 =====
 
@@ -23,11 +24,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.286s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.909s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.282s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.113s
 
 ===== exit 0 =====
