@@ -595,6 +595,28 @@ func TestXRefUnsignedIntegerTokenSignBoundaries(t *testing.T) {
 	}
 }
 
+func TestXRefUnsignedIntegerTokenRejectsOversizedDecimalSpellings(t *testing.T) {
+	raw := strings.Repeat("0", 1<<20)
+	token := Token{Kind: TokenNumber, Raw: []byte(raw)}
+	if _, ok := exactUnsignedIntegerToken(token, ^uint64(0)); ok {
+		t.Fatal("exactUnsignedIntegerToken accepted a 1 MiB decimal spelling")
+	}
+	if _, err := parseXRefUint32Token(token); err == nil {
+		t.Fatal("parseXRefUint32Token accepted a 1 MiB decimal spelling")
+	}
+	if _, err := parseXRefUint64Token(token); err == nil {
+		t.Fatal("parseXRefUint64Token accepted a 1 MiB decimal spelling")
+	}
+}
+
+func TestParseClassicXRefRejectsOversizedOffsetSpelling(t *testing.T) {
+	offset := strings.Repeat("0", 1<<20)
+	src := []byte("xref\\n1 1\\n" + offset + " 00000 n\\ntrailer << /Size 2 >>")
+	if _, err := ParseXRefTable(src, XRefOptions{}); err == nil {
+		t.Fatal("ParseXRefTable accepted a 1 MiB xref offset spelling")
+	}
+}
+
 func TestParseXRefAcceptsLeadingPlusOnUnsignedIntegerTokens(t *testing.T) {
 	t.Run("classic subsection and trailer size", func(t *testing.T) {
 		src := []byte("xref\n+0 +1\n0000000000 65535 f\ntrailer << /Size +1 >>")
