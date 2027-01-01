@@ -690,6 +690,12 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			}
 			object.Offset += base
 			object.End += base
+			// Parsing and detaching the source-window-backed tokens are complete.
+			// Check once more at this boundary so cancellation during final
+			// offset adjustment cannot publish a resolved object.
+			if err := ctx.Err(); err != nil {
+				return IndirectObject{}, err
+			}
 			return object, nil
 		}
 

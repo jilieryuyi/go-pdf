@@ -8,7 +8,7 @@
 
 - `ObjectResolver.readObject` parses a complete indirect object with a context-aware parser, then detaches its token and stream metadata from the temporary ReaderAt window and adjusts the source offsets before returning it. Those post-parse clone and range-validation steps can run after the parser's own final return check; cancellation becoming observable during that final resolver work currently has no explicit publication checkpoint.
 - Add a final context check after all cloning and source-range adjustments, immediately before returning the resolved object. Add a deterministic regression that cancels at this resolver publication boundary and asserts that no object is returned and the read-window lease is released.
-- Validation: implementation and regression pending.
+- Validation: deterministic regression added; runtime validation pending. Run `go test ./internal/syntax -run '^TestObjectResolverReadObjectChecksCancellationBeforePublication$' -count=1`, then the syntax package and full suite.
 
 
 ### 1041. Check cancellation before publishing parsed object-stream members

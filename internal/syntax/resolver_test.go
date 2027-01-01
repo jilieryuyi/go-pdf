@@ -19916,3 +19916,73 @@ func TestObjectResolverCanceledWaitersDoNotCancelProducer(t *testing.T) {
 		t.Fatalf("in-flight resolutions = %d, want 0", inflight)
 	}
 }
+
+
+// cancelAtResolverErrContext becomes canceled on one exact Err check. It is
+// used to target the final readObject publication checkpoint deterministically.
+type cancelAtResolverErrContext struct {
+	context.Context
+	cancelAt int
+	checks   int
+}
+
+func (c *cancelAtResolverErrContext) Err() error {
+	c.checks++
+	if c.checks >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestObjectResolverReadObjectChecksCancellationBeforePublication(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	newResolver := func(t *testing.T, releases *int) *ObjectResolver {
+		t.Helper()
+		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{}, ResolverOptions{
+			ReserveReadBytes: func(int64) (func(), error) {
+				return func() { *releases++ }, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resolver
+	}
+
+	var baselineReleases int
+	baselineResolver := newResolver(t, &baselineReleases)
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	object, err := baselineResolver.readObject(baselineCtx, Reference{ObjectNumber: 7}, 0)
+	if err != nil {
+		t.Fatalf("baseline readObject: %v", err)
+	}
+	if object.ObjectNumber != 7 {
+		t.Fatalf("baseline object number = %d, want 7", object.ObjectNumber)
+	}
+	if baselineReleases != 1 {
+		t.Fatalf("baseline read lease releases = %d, want 1", baselineReleases)
+	}
+
+	var canceledReleases int
+	canceledResolver := newResolver(t, &canceledReleases)
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks + 1}
+	object, err = canceledResolver.readObject(canceledCtx, Reference{ObjectNumber: 7}, 0)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("readObject error = %v, want context.Canceled at final publication check", err)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("readObject returned object %#v after final publication cancellation", object)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact final check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+	if canceledReleases != 1 {
+		t.Fatalf("canceled read lease releases = %d, want 1", canceledReleases)
+	}
+	canceledResolver.readBudget.mu.Lock()
+	used := canceledResolver.readBudget.used
+	canceledResolver.readBudget.mu.Unlock()
+	if used != 0 || len(canceledResolver.readSlots) != 0 {
+		t.Fatalf("read resources after canceled publication = (%d bytes, %d slots), want (0, 0)", used, len(canceledResolver.readSlots))
+	}
+}
