@@ -21042,3 +21042,48 @@ func TestObjectResolverReadCancellationPrecedesInvalidReaderAtCount(t *testing.T
 		t.Fatalf("external release calls = %d, want 1", releaseCalls)
 	}
 }
+
+
+func TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt(t *testing.T) {
+	data := []byte("data")
+	ctx := &cancelAfterErrContext{
+		Context:  context.Background(),
+		cancelAt: 5, // Budget admission (2), pre-allocation checks (2), then post-allocation.
+		done:     make(chan struct{}),
+	}
+	var readCalls int
+	reader := callbackReaderAt(func([]byte, int64) (int, error) {
+		readCalls++
+		return len(data), nil
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{}, ResolverOptions{
+		InitialReadBytes:       int64(len(data)),
+		MaxObjectBytes:         int64(len(data)),
+		MaxConcurrentReadBytes: int64(len(data)),
+		MaxConcurrentReads:     1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, n, readErr, release := resolver.readAtWindowContext(ctx, int64(len(data)), 0, true)
+	if !errors.Is(readErr, context.Canceled) {
+		t.Fatalf("read error = %v, want context.Canceled", readErr)
+	}
+	if got != nil || n != 0 {
+		t.Fatalf("read result = (%v, %d), want (nil, 0)", got, n)
+	}
+	release()
+	if readCalls != 0 {
+		t.Fatalf("ReaderAt calls = %d, want 0 after cancellation during allocation", readCalls)
+	}
+
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	queued := len(resolver.readBudget.waiters)
+	queueNil := resolver.readBudget.waiters == nil
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || queued != 0 || !queueNil || len(resolver.readSlots) != 0 {
+		t.Fatalf("resources after cancellation = (%d bytes, %d waiters, queue nil %t, %d slots), want (0, 0, true, 0)", used, queued, queueNil, len(resolver.readSlots))
+	}
+}
