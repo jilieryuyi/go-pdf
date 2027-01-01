@@ -1266,3 +1266,17 @@ Document the restriction on `ResolveContext` and in the architecture guide: meth
 ### #1097 — Scope the resolver reentrancy restriction to Context.Err
 
 A second pass over `resolveContextAttempt` and the publication path found that the #1096 wording was broader than the implementation evidence: the admission gate surrounds calls to the custom Context's `Err` method, not calls to `Deadline`, `Done`, or `Value`. The public API comment and architecture guide now identify `Err` specifically, and explain that it is called at both serialized admission and publication checkpoints. This avoids incorrectly discouraging unrelated Context methods while retaining the actual same-resolver synchronous re-entry warning. No runtime code changed. The existing uncached syntax, full-repository, and vet results in the supplied log validate the preceding #1096 state; this wording refinement awaits the next supplied root `debug*.log` for post-commit confirmation.
+
+## 1086 — Verify read-lease release callbacks can re-enter the resolver
+
+The resolver releases its local source-read byte reservation and read slot before invoking the optional parent `ReserveReadBytes` release callback. This ordering is required because the callback may synchronously resolve another object using the same resolver and the same bounded read capacity. Existing tests cover re-entrant decoded-stream release callbacks and cache callbacks, but did not directly exercise the source-read lease path.
+
+Added `TestObjectResolverReadLeaseReleaseCallbackCanReenterDifferentReference`. The first object's parent read-lease release callback resolves a second object while the resolver is configured with exactly one read slot and one read-window's worth of aggregate capacity. The regression verifies both objects resolve, both parent leases are released exactly once, and the local byte budget, waiter queue, and slot count return to zero.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanReenterDifferentReference$' -count=1 -timeout=60s
+```
+
+Then run the syntax package. Runtime validation is pending the next user-provided root `debug*.log` results; the prior log predates this regression.
