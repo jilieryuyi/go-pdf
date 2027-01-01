@@ -6,12 +6,17 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   30199f42..cb91d17c  main       -> origin/main
-Updating 30199f42..cb91d17c
+   dfc5af42..9a85d077  main       -> origin/main
+Updating dfc5af42..9a85d077
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 15 ++++++++++
- internal/syntax/resolver_test.go | 65 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 80 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 15 ++++++++++++++
+ internal/syntax/resolver_test.go | 43 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.245s
 
 ===== exit 0 =====
 
@@ -23,12 +28,7 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.798s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationAfterSlotBeforeBudgetAdmission$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
 
 ===== exit 0 =====
