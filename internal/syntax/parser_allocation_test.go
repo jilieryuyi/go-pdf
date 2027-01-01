@@ -619,25 +619,37 @@ func TestLexerNumberConversionScratchUsesTemporaryAllocationLease(t *testing.T) 
 	})
 	lexer := newLexerWithAllocationLease(input, LexerOptions{}, lease)
 	token, err := lexer.NextContext(context.Background())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if token.Kind != TokenNumber || token.Number != 123456789.25 {
 		t.Fatalf("token = %#v, want numeric value 123456789.25", token)
 	}
 	want := []parserAllocationUnits{parserAllocationUnits(len(input))}
-	if !reflect.DeepEqual(admitted, want) { t.Fatalf("admitted scratch units = %v, want %v", admitted, want) }
-	if !reflect.DeepEqual(released, want) { t.Fatalf("scratch releases after ParseFloat = %v, want %v", released, want) }
+	if !reflect.DeepEqual(admitted, want) {
+		t.Fatalf("admitted scratch units = %v, want %v", admitted, want)
+	}
+	if !reflect.DeepEqual(released, want) {
+		t.Fatalf("scratch releases after ParseFloat = %v, want %v", released, want)
+	}
 	lease.Release()
-	if !reflect.DeepEqual(released, want) { t.Fatalf("lease cleanup repeated temporary release: %v", released) }
+	if !reflect.DeepEqual(released, want) {
+		t.Fatalf("lease cleanup repeated temporary release: %v", released)
+	}
 }
 
 func TestLexerNumberConversionScratchAdmissionFailureRestoresOffset(t *testing.T) {
 	wantErr := errors.New("numeric scratch budget exhausted")
-	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) { return nil, wantErr })
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		return nil, wantErr
+	})
 	lexer := newLexerWithAllocationLease([]byte("123.45"), LexerOptions{}, lease)
 	if _, err := lexer.NextContext(context.Background()); !errors.Is(err, wantErr) {
 		t.Fatalf("NextContext error = %v, want %v", err, wantErr)
 	}
-	if lexer.Offset() != 0 { t.Fatalf("lexer offset after rejected scratch admission = %d, want 0", lexer.Offset()) }
+	if lexer.Offset() != 0 {
+		t.Fatalf("lexer offset after rejected scratch admission = %d, want 0", lexer.Offset())
+	}
 	lease.Release()
 }
 
@@ -649,24 +661,40 @@ func TestLexerInlineImagePayloadUsesAllocationLease(t *testing.T) {
 	})
 	lexer := newLexerWithAllocationLease([]byte("ID\nabc\nEI "), LexerOptions{}, lease)
 	id, err := lexer.NextContext(context.Background())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	payload, err := lexer.ReadInlineImageDataAfterIDContext(context.Background(), id, 16, false)
-	if err != nil { t.Fatal(err) }
-	if string(payload) != "abc" { t.Fatalf("inline image payload = %q, want abc", payload) }
-	if admitted != 3 || released != 0 { t.Fatalf("payload accounting before lease release = admitted %d released %d, want 3 and 0", admitted, released) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(payload) != "abc" {
+		t.Fatalf("inline image payload = %q, want abc", payload)
+	}
+	if admitted != 3 || released != 0 {
+		t.Fatalf("payload accounting before lease release = admitted %d released %d, want 3 and 0", admitted, released)
+	}
 	lease.Release()
-	if released != 3 { t.Fatalf("payload accounting after lease release = %d, want 3", released) }
+	if released != 3 {
+		t.Fatalf("payload accounting after lease release = %d, want 3", released)
+	}
 }
 
 func TestLexerInlineImagePayloadAdmissionFailureRestoresOffset(t *testing.T) {
 	wantErr := errors.New("inline image payload budget exhausted")
-	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) { return nil, wantErr })
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		return nil, wantErr
+	})
 	lexer := newLexerWithAllocationLease([]byte("ID\nabc\nEI "), LexerOptions{}, lease)
 	id, err := lexer.NextContext(context.Background())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := lexer.ReadInlineImageDataAfterIDContext(context.Background(), id, 16, false); !errors.Is(err, wantErr) {
 		t.Fatalf("inline image read error = %v, want %v", err, wantErr)
 	}
-	if lexer.Offset() != id.End { t.Fatalf("lexer offset after rejected payload admission = %d, want %d", lexer.Offset(), id.End) }
+	if lexer.Offset() != id.End {
+		t.Fatalf("lexer offset after rejected payload admission = %d, want %d", lexer.Offset(), id.End)
+	}
 	lease.Release()
 }
