@@ -1,3 +1,9 @@
+### 1034. Keep an independent producer alive after every waiter cancels
+
+- Start a producer under its own background context, attach two independently cancellable waiters to the same in-flight reference, and cancel both waiters while the producer is blocked in ReaderAt.
+- Verify both waiters return their own cancellation while the producer continues, publishes the successfully parsed object, and serves a later cache lookup without another source read. This complements #1033, where the producer itself is canceled after all waiters leave.
+- Validation: regression committed to `main`; runtime validation pending. Run the focused regression, syntax package, full repository tests, and vet.
+
 ### 1033. Clean up a canceled object producer after every waiter has left
 
 - Hold a normal object read in ReaderAt, attach two independent waiters to the same in-flight reference, cancel both waiters, then cancel the producer before releasing the source read.
