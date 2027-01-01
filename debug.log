@@ -6,22 +6,18 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1afda0e5..813160cd  main       -> origin/main
-Updating 1afda0e5..813160cd
+   1e730fd9..5fbabc5a  main       -> origin/main
+Updating 1e730fd9..5fbabc5a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       |  5 +++++
+ docs/ARCHITECTURE.md           |  5 +++++
+ docs/DEVELOPMENT_PLAN.md       |  7 +++++++
  docs/DEVELOPMENT_PLAN_NOTES.md | 11 +++++++++++
- 2 files changed, 16 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease$' -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
+ 3 files changed, 23 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.910s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.892s
 
 ===== exit 0 =====
 
