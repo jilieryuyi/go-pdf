@@ -1447,13 +1447,10 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 			err = ctxErr
 		}
 
+		// The final caller-context checkpoint is immediately before acquiring
+		// headerMu. Never invoke Context methods while holding this publication
+		// mutex: a custom Context may panic, and panic cleanup must reacquire it.
 		call.headerMu.Lock()
-		// Cancellation may occur after the preceding check while this builder
-		// waits to publish under headerMu. Recheck while holding the publication
-		// lock so neither a header nor a stale non-context error is published.
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			err = ctxErr
-		}
 		if err == nil {
 			call.header = header
 			call.headerReservation = reservation
@@ -1592,6 +1589,9 @@ retry:
 			call.data, call.err = decodeObjectStreamDataContext(ctx, stream, r.opts.MaxDecodedObjectStreamBytes)
 		}
 	}
+	// This is the final caller-context checkpoint before publication. Keep
+	// Context methods outside r.mu so a panic can reach the cleanup defer,
+	// which must reacquire r.mu to wake waiters and release the shared lease.
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		// Cancellation takes precedence over both successful decoding and a
 		// structural/decode error observed while the producer was active. Keep
@@ -1604,14 +1604,6 @@ retry:
 	// The pre-publication cancellation check above can complete before this
 	// mutex is acquired. Recheck under the publication lock so cancellation
 	// while waiting for r.mu cannot publish a successful shared payload.
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		// Cancellation may arrive while acquiring the publication lock too.
-		// It must override an earlier decode error just as it does at the
-		// pre-lock checkpoint; otherwise the producer can publish a stale
-		// structural failure to its waiters.
-		call.err = ctxErr
-		call.producerCanceled = true
-	}
 	close(call.done)
 	if call.err != nil {
 		delete(r.decodedObjectStreams, key)
