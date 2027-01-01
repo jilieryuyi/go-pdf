@@ -502,3 +502,24 @@ go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanRe
 ```
 
 Runtime validation is pending a fresh user-provided root debug*.log run against the updated main. The currently available debug.log predates #1072 and #1073.
+
+
+## 1074 — Scope panic-safe read-lease cleanup to each window attempt
+
+Both readObject and resolveStreamLengthContext grow their read window and retry parsing in a loop. Their panic-safe release defer was previously registered directly in the loop body, so every retry retained another release closure until the whole resolver call returned, even though the corresponding lease had already been released explicitly. This unnecessarily extended the lifetime of external release callback closures across all later retries.
+
+Moved each panic-safe defer into a small per-attempt function scope. The lease is still held throughout parsing and, for ordinary objects, token/stream detachment; it is released on every return and panic before the loop proceeds. The existing panic-preservation helper remains in use, and no read-budget or cancellation semantics were intentionally changed.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverReadAtWindowPanicReleasesAllReservations|TestObjectResolverReadLeaseCallbacksCannotLeakLocalBudgetOnPanic|TestObjectResolverReadLeaseReleasePanicIsNotRetried)$' -count=1 -timeout=60s
+```
+
+Then run the syntax package suite:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+```
+
+Runtime validation is pending fresh user-provided root debug*.log results for commit c75abdc.
