@@ -726,3 +726,75 @@ func TestAppendContentOperandContextChecksCancellationAfterGrowthCopy(t *testing
 		t.Fatalf("source operands changed after canceled growth: %#v", operands)
 	}
 }
+
+func TestAppendContentArrayContextChecksCancellationBeforeGrowthAllocation(t *testing.T) {
+	values := make(syntax.Array, 1, 1)
+	values[0] = syntax.Boolean(false)
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+	var got syntax.Array
+	var err error
+	allocations := testing.AllocsPerRun(10, func() {
+		ctx.checks = 0
+		got, err = appendContentArrayContext(ctx, values, syntax.Boolean(true), 8)
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("appendContentArrayContext() error = %v, want context.Canceled", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled growth returned array: %#v", got)
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context checks = %d, want 2 before replacement allocation", ctx.checks)
+	}
+	if allocations != 0 {
+		t.Fatalf("canceled growth performed %v allocations, want 0", allocations)
+	}
+	if len(values) != 1 || values[0] != syntax.Boolean(false) {
+		t.Fatalf("source array changed after canceled growth: %#v", values)
+	}
+}
+
+func TestAppendContentArrayContextChecksCancellationAfterGrowthCopy(t *testing.T) {
+	values := make(syntax.Array, 1, 1)
+	values[0] = syntax.Boolean(false)
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	got, err := appendContentArrayContext(ctx, values, syntax.Boolean(true), 8)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("appendContentArrayContext() error = %v, want context.Canceled", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled growth returned array: %#v", got)
+	}
+	if ctx.checks != 3 {
+		t.Fatalf("context checks = %d, want 3 immediately after growth copy", ctx.checks)
+	}
+	if len(values) != 1 || values[0] != syntax.Boolean(false) {
+		t.Fatalf("source array changed after canceled growth: %#v", values)
+	}
+}
+
+func TestSetContentDictionaryEntryContextChecksCancellation(t *testing.T) {
+	t.Run("before insertion", func(t *testing.T) {
+		values := make(syntax.Dictionary)
+		ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 1}
+		err := setContentDictionaryEntryContext(ctx, values, "K", syntax.Number(1))
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("setContentDictionaryEntryContext() error = %v, want context.Canceled", err)
+		}
+		if _, exists := values["K"]; exists {
+			t.Fatalf("dictionary was modified after pre-insertion cancellation: %#v", values)
+		}
+	})
+	t.Run("after insertion", func(t *testing.T) {
+		values := make(syntax.Dictionary)
+		ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+		err := setContentDictionaryEntryContext(ctx, values, "K", syntax.Number(1))
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("setContentDictionaryEntryContext() error = %v, want context.Canceled", err)
+		}
+		if got, exists := values["K"]; !exists || got != syntax.Number(1) {
+			t.Fatalf("dictionary entry = (%#v, %t), want inserted value before post-insertion cancellation", got, exists)
+		}
+	})
+}
+
