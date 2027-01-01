@@ -48098,3 +48098,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added a regression test proving callbacks after a panicking release are still invoked and repeated Release does not invoke them again.
 - Required focused validation: `go test ./internal/syntax -run '^TestParserAllocation' -count=1`.
 - This remains lease-infrastructure hardening only; no lexer/parser allocation sites are charged yet.
+
+### #1177 — Verify cancellation after parser PAU admission returns
+
+- Added a deterministic regression for cancellation while the external PAU admission callback is blocked. The callback is allowed to return a reservation after cancellation; acquireTemporary must then reject publication of the handle and release that late reservation exactly once.
+- The test also calls the lease's final cleanup after rollback and verifies it does not release the parent reservation a second time.
+- This closes a distinct handoff window from pre-admission cancellation and concurrent lease Release: cancellation can occur after admission starts but before its reservation becomes lease-owned.
+- This remains lease-infrastructure coverage only. Lexer decoded buffers, parser object allocations, and ordinary/compressed Resolver result ownership are not yet charged to PAU; those require a safe lifetime transfer before production integration.
+- Required focused validation: `go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1` and `go test -race ./internal/syntax -run '^TestParserAllocation' -count=1`.
