@@ -798,3 +798,42 @@ func TestSetContentDictionaryEntryContextChecksCancellation(t *testing.T) {
 	})
 }
 
+func TestContentDictionaryKeyContextChecksCancellation(t *testing.T) {
+	t.Run("before key copy", func(t *testing.T) {
+		key := bytes.Repeat([]byte("K"), 4096)
+		ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 1}
+		var got string
+		var err error
+		allocations := testing.AllocsPerRun(10, func() {
+			ctx.checks = 0
+			got, err = contentDictionaryKeyContext(ctx, key)
+		})
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("contentDictionaryKeyContext() error = %v, want context.Canceled", err)
+		}
+		if got != "" {
+			t.Fatalf("canceled key conversion returned %d bytes", len(got))
+		}
+		if ctx.checks != 1 {
+			t.Fatalf("context checks = %d, want 1 before key copy", ctx.checks)
+		}
+		if allocations != 0 {
+			t.Fatalf("canceled key conversion performed %v allocations, want 0", allocations)
+		}
+	})
+	t.Run("after key copy", func(t *testing.T) {
+		key := []byte("LongDictionaryKey")
+		ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+		got, err := contentDictionaryKeyContext(ctx, key)
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("contentDictionaryKeyContext() error = %v, want context.Canceled", err)
+		}
+		if got != "" {
+			t.Fatalf("canceled key conversion returned %q", got)
+		}
+		if ctx.checks != 2 {
+			t.Fatalf("context checks = %d, want 2 after key copy", ctx.checks)
+		}
+	})
+}
+
