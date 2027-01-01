@@ -20113,7 +20113,7 @@ func TestObjectResolverReadObjectChecksCancellationBeforePublication(t *testing.
 	var baselineReleases int
 	baselineResolver := newResolver(t, &baselineReleases)
 	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
-	object, err := baselineResolver.readObject(baselineCtx, Reference{ObjectNumber: 7}, 0)
+	object, _, err := baselineResolver.readObject(baselineCtx, Reference{ObjectNumber: 7}, 0)
 	if err != nil {
 		t.Fatalf("baseline readObject: %v", err)
 	}
@@ -20127,7 +20127,7 @@ func TestObjectResolverReadObjectChecksCancellationBeforePublication(t *testing.
 	var canceledReleases int
 	canceledResolver := newResolver(t, &canceledReleases)
 	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
-	object, err = canceledResolver.readObject(canceledCtx, Reference{ObjectNumber: 7}, 0)
+	object, _, err = canceledResolver.readObject(canceledCtx, Reference{ObjectNumber: 7}, 0)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("readObject error = %v, want context.Canceled at final publication check", err)
 	}
@@ -20520,7 +20520,7 @@ func TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation(t *
 	}
 
 	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
-	_, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, entry)
+	_, _, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, entry)
 	if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
 		t.Fatalf("baseline compressed-object error = %v, want nested object-stream read error", baselineErr)
 	}
@@ -20529,7 +20529,7 @@ func TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation(t *
 		Context:  context.Background(),
 		cancelAt: baselineCtx.checks,
 	}
-	object, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, entry)
+	object, _, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, entry)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("readCompressedObject error = %v, want context.Canceled at nested lookup propagation (checks=%d, cancelAt=%d)", err, canceledCtx.checks, canceledCtx.cancelAt)
 	}
@@ -20586,12 +20586,12 @@ func TestObjectResolverCompressedXRefValidationPrefersCancellation(t *testing.T)
 				return resolver
 			}
 			baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
-			_, baselineErr := newResolver().readCompressedObject(baselineCtx, tt.ref, tt.entry)
+			_, _, baselineErr := newResolver().readCompressedObject(baselineCtx, tt.ref, tt.entry)
 			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
 				t.Fatalf("baseline error = %v, want structural xref error", baselineErr)
 			}
 			canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
-			object, err := newResolver().readCompressedObject(canceledCtx, tt.ref, tt.entry)
+			object, _, err := newResolver().readCompressedObject(canceledCtx, tt.ref, tt.entry)
 			if !errors.Is(err, context.Canceled) {
 				t.Fatalf("readCompressedObject error = %v, want context.Canceled (checks=%d, cancelAt=%d)", err, canceledCtx.checks, canceledCtx.cancelAt)
 			}
@@ -20632,13 +20632,13 @@ func TestObjectResolverCompressedContainerTypePrefersCancellation(t *testing.T) 
 
 	entry := XRefEntry{Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0}
 	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
-	_, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, entry)
+	_, _, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, entry)
 	if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
 		t.Fatalf("baseline container error = %v, want non-stream container error", baselineErr)
 	}
 
 	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
-	object, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, entry)
+	object, _, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, entry)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("readCompressedObject error = %v, want context.Canceled after container resolution (Err checks=%d, cancelAt=%d, baseline checks=%d)", err, canceledCtx.checks, canceledCtx.cancelAt, baselineCtx.checks)
 	}
@@ -20677,7 +20677,7 @@ func TestObjectResolverCompressedMetadataValidationPrefersCancellation(t *testin
 	}
 
 	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
-	_, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, XRefEntry{
+	_, _, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, XRefEntry{
 		Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
 	})
 	if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
@@ -20685,7 +20685,7 @@ func TestObjectResolverCompressedMetadataValidationPrefersCancellation(t *testin
 	}
 
 	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
-	object, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, XRefEntry{
+	object, _, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, XRefEntry{
 		Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
 	})
 	if !errors.Is(err, context.Canceled) {
@@ -21093,7 +21093,7 @@ func TestObjectResolverReadErrorsPreferCancellation(t *testing.T) {
 				Context:  context.Background(),
 				cancelAt: int(^uint(0) >> 1),
 			}
-			_, baselineErr := newResolver().readObject(baselineCtx, ref, 0)
+			_, _, baselineErr := newResolver().readObject(baselineCtx, ref, 0)
 			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
 				t.Fatalf("baseline readObject() error = %v, want structural read/parse diagnostic", baselineErr)
 			}
@@ -21108,7 +21108,7 @@ func TestObjectResolverReadErrorsPreferCancellation(t *testing.T) {
 				Context:  context.Background(),
 				cancelAt: baselineCtx.checks,
 			}
-			object, err := newResolver().readObject(canceledCtx, ref, 0)
+			object, _, err := newResolver().readObject(canceledCtx, ref, 0)
 			if !errors.Is(err, context.Canceled) {
 				t.Fatalf("readObject() error = %v, want context.Canceled", err)
 			}
@@ -21780,7 +21780,7 @@ func TestObjectResolverReadLeaseReleaseCancellationPreventsPublication(t *testin
 			t.Fatal(err)
 		}
 
-		object, err := resolver.readObject(ctx, Reference{ObjectNumber: 7}, 0)
+		object, _, err := resolver.readObject(ctx, Reference{ObjectNumber: 7}, 0)
 		if !errors.Is(err, context.Canceled) {
 			t.Fatalf("readObject error = %v, want context.Canceled after lease release", err)
 		}
@@ -22650,7 +22650,7 @@ func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T)
 				Context:  context.Background(),
 				cancelAt: int(^uint(0) >> 1),
 			}
-			_, baselineErr := newResolver().readCompressedObject(baselineCtx, compressedRef, XRefEntry{
+			_, _, baselineErr := newResolver().readCompressedObject(baselineCtx, compressedRef, XRefEntry{
 				Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
 			})
 			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
@@ -22661,7 +22661,7 @@ func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T)
 				Context:  context.Background(),
 				cancelAt: baselineCtx.checks,
 			}
-			object, err := newResolver().readCompressedObject(canceledCtx, compressedRef, XRefEntry{
+			object, _, err := newResolver().readCompressedObject(canceledCtx, compressedRef, XRefEntry{
 				Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
 			})
 			if !errors.Is(err, context.Canceled) {
