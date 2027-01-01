@@ -2710,6 +2710,25 @@ or partially initialized resolver carries zero values. This keeps both
 validation phases consistent and prevents a zero member budget from rejecting
 otherwise valid compressed objects.
 
+### Resolver decoded-byte reservation callback locking
+
+The `ReserveDecodedBytes` parent-budget reservation callback runs after the
+resolver has installed the shared in-flight decoded-object-stream call and
+acquired its local aggregate decoded-byte reservation, but before decoding is
+published to consumers. It runs without the resolver mutex held, but it must
+not synchronously call `Resolve` or `ResolveContext` on the same resolver.
+A same-key nested resolve waits for the shared decode whose reservation
+callback is still executing; a different-key nested resolve can wait for the
+aggregate decoded-byte capacity held by the outer operation. Either pattern
+can deadlock if the callback waits for the nested resolve to finish.
+
+The returned release callback has a different lifetime and contract: it runs
+after the final shared lease is detached and resolver-owned decoded capacity
+has been returned, outside the resolver mutex. It may re-enter resolver
+methods, including reacquiring the same object-stream key. Closing the resolver
+from the reservation callback is permitted; already-admitted work still
+completes for its current callers, subject to its context.
+
 ### Resolver cache reservation callback locking
 
 Parent cache-byte reservation and release callbacks are external code and are
