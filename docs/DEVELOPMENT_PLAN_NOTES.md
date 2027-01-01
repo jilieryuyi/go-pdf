@@ -1513,3 +1513,20 @@ Validation remains pending. The current root `debug.log` predates the
 Flate-finalization and ASCII lease changes; focused decoder tests, the
 `internal/content` package suite, vet, and the full uncached suite have not
 been run in the current environment.
+
+
+## 2027-01-01 — Correct Flate post-close cancellation test checkpoint
+
+The supplied root `debug.log` contains one file and records a pull from
+`81fb7562` to `451e559e`. The focused Flate finalization regression failed:
+its injected context allowed exactly the measured baseline number of successful
+checks, but that count already includes the post-close checkpoint itself. As a
+result, the checksum error was returned before the test's context could report
+cancellation. The ASCIIHex/ASCII85 panic regressions and Flate close-check panic
+regression passed; `go vet ./...` passed; the full suite failed only in the
+same Flate cancellation test.
+
+Corrected the fixture to allow `baseline.calls - 1` successful checks, making
+cancellation observable at the final post-close checkpoint. This is a test
+fixture correction; the production cancellation precedence and lease guard are
+unchanged. Runtime confirmation requires the next fresh root `debug*.log` run.

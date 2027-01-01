@@ -984,7 +984,12 @@ func TestDecodeWithBudgetLeaseContextPreservesCancellationAfterFlateClose(t *tes
 		t.Fatal("expected corrupted Flate checksum to fail")
 	}
 
-	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: baseline.calls}
+	// The baseline includes the post-close Err call itself. Leave one fewer
+	// successful check so cancellation is observed at that final checkpoint.
+	if baseline.calls < 2 {
+		t.Fatalf("baseline Context.Err calls = %d, want at least 2", baseline.calls)
+	}
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: baseline.calls - 1}
 	_, _, err := DecodeWithBudgetLeaseContext(ctx, corrupted, []Filter{{Name: "FlateDecode"}}, 128, nil)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("decode error = %v, want context.Canceled to take precedence over the Flate read error", err)

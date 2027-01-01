@@ -47524,7 +47524,7 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Add a post-close context checkpoint and make cancellation take precedence over read/close diagnostics.
 - Keep the just-decoded stage lease under a local cleanup guard until both reader close and the context checkpoint succeed. A panic from a caller-provided Context.Err now releases the untransferred stage lease exactly once.
 - Add deterministic regressions for cancellation taking precedence over a corrupted Flate checksum and for panic-safe lease release at the post-close checkpoint.
-- Runtime validation is pending a fresh user-provided root debug*.log run. The currently committed debug.log validates an older source baseline and does not cover this change. No local Go test or vet result is claimed.
+- Runtime validation is pending. The first supplied post-commit run exposed an off-by-one in the cancellation fixture: the measured baseline count already includes the post-close checkpoint, so the injected context must allow `baseline.calls - 1` successful checks. The regression now targets that final checkpoint explicitly. Re-run the focused content tests and package suite; no local test or vet result is claimed.
 
 
 ### #1122 — Release ASCII filter leases when context callbacks panic
