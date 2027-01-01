@@ -1225,3 +1225,10 @@ Runtime validation is pending a fresh user-provided root `debug*.log`.
 ## 1088 — Fix regression-test helper name collision
 
 The user's root `debug.log` records compile-time redeclaration errors in `go vet ./...`, the focused header-budget regression, and the syntax package test. The new regression reused the existing package-level `panicAtErrResolverContext` helper name and redeclared its `Err` method. Rename only the newly appended helper and its test references to `headerBudgetPanicAtErrResolverContext`; preserve the existing helper and production implementation. The prior run did not execute the regression body because compilation failed. Re-run the focused regression, syntax package, and vet after this correction.
+
+
+## 1093 — Validate header-budget panic ownership and cleanup
+
+The fresh root `debug.log` was read in full after the helper-name correction was pulled. It records successful exit status for the focused `TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease`, the uncached `internal/syntax` package suite, and `go vet ./...`. The package suite completed in 14.758 seconds. The focused regression confirms that the original post-grant Context panic is preserved, the budget helper's rollback is not double-released by the header builder, the shared build marker is cleared, and a subsequent live-context build can reserve and retain the header budget.
+
+This validates the header reservation ownership transfer fix and its regression test. It does not constitute a fresh full-repository `go test ./...` run; that broader validation remains separate.
