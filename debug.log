@@ -6,12 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   048e9b20..06a8e928  main       -> origin/main
-Updating 048e9b20..06a8e928
+   ad32d562..7338cb9d  main       -> origin/main
+Updating ad32d562..7338cb9d
 Fast-forward
  docs/DEVELOPMENT_PLAN_NOTES.md             | 6 ++++++
- internal/syntax/reference_resolver_test.go | 3 ++-
- 2 files changed, 8 insertions(+), 1 deletion(-)
+ internal/syntax/reference_resolver_test.go | 6 +++---
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
@@ -22,47 +26,27 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph (0.00s)
-    reference_resolver_test.go:802: ResolveObjectContext() error = <nil>, want context.Canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.391s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.841s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph$' -count=1 -timeout=30s =====
---- FAIL: TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph (0.00s)
-    reference_resolver_test.go:802: ResolveObjectContext() error = <nil>, want context.Canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.055s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph (0.00s)
-    reference_resolver_test.go:802: ResolveObjectContext() error = <nil>, want context.Canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.639s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.360s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.547s
-ok  	github.com/jilieryuyi/go-pdf/display	0.071s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.043s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.238s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.065s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.053s
---- FAIL: TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph (0.00s)
-    reference_resolver_test.go:802: ResolveObjectContext() error = <nil>, want context.Canceled
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.715s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	8.461s
+ok  	github.com/jilieryuyi/go-pdf/display	0.073s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.047s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.216s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.068s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.056s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.802s
 
-===== exit 1 =====
+===== exit 0 =====
