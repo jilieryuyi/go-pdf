@@ -942,3 +942,19 @@ go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesCopyA
 ```
 
 Then run the uncached syntax package, the uncached full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commit.
+
+## #1099 — Preserve cancellation precedence for source-read budget admission failures
+
+Audited `sourceReadBudget.tryAcquire` and `sourceReadBudget.acquire`. Both checked cancellation before validating a request, but invalid-size errors could return without a final context check. The nonblocking capacity failure and the hard waiter-queue limit had the same race after their locked context checkpoint. These resource-admission diagnostics could therefore mask cancellation arriving at the failure boundary.
+
+Added `sourceReadBudgetContextError` and applied it only after releasing the budget mutex, preserving the rule that caller-provided Context methods are never invoked while the budget lock is held. Both acquisition paths now prefer cancellation for invalid-size failures; `tryAcquire` also does so for exhausted capacity/queued waiters, and `acquire` does so for a full waiter queue. Context errors detected inside the critical section remain unchanged.
+
+Added deterministic coverage for both invalid-size paths, exhausted nonblocking capacity, and the hard waiter-queue limit. The tests also verify the cancellation checkpoint count.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestSourceReadBudgetCancellationOverridesAdmissionErrors$' -count=1 -timeout=30s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commit.
