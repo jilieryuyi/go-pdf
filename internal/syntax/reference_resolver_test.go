@@ -199,20 +199,34 @@ func TestReferenceResolverPreflightsContainerNodeBudget(t *testing.T) {
 }
 
 func TestReferenceResolverChecksCancellationDuringTokenMetadataEntryCount(t *testing.T) {
-	tokens := make(map[string]Token, 128)
-	for i := 0; i < 128; i++ {
-		tokens[fmt.Sprintf("Length%d", i)] = Token{}
+	tokens := make([]Token, 128)
+	integerTokens := make(map[string]Token, len(tokens))
+	nestedTokens := make(map[string]Token, len(tokens))
+	for i := range tokens {
+		integerTokens[fmt.Sprintf("Length%d", i)] = Token{}
+		nestedTokens[fmt.Sprintf("Nested%d", i)] = Token{}
 	}
-	ctx := &cancelAfterErrChecksContext{
-		Context:     context.Background(),
-		cancelAfter: 5,
-	}
-	_, err := streamTokenMetadataEntriesContext(ctx, Stream{IntegerTokens: tokens})
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("metadata entry count error = %v, want context.Canceled", err)
-	}
-	if ctx.checks <= ctx.cancelAfter {
-		t.Fatalf("context checks = %d, want cancellation during metadata entry count", ctx.checks)
+	for _, tc := range []struct {
+		name   string
+		stream Stream
+	}{
+		{name: "integer tokens", stream: Stream{IntegerTokens: integerTokens}},
+		{name: "array integer tokens", stream: Stream{ArrayIntegerTokens: map[string][]Token{"Values": tokens}}},
+		{name: "nested integer tokens", stream: Stream{NestedIntegerTokens: nestedTokens}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := &cancelAfterErrChecksContext{
+				Context:     context.Background(),
+				cancelAfter: 5,
+			}
+			_, err := streamTokenMetadataEntriesContext(ctx, tc.stream)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("metadata entry count error = %v, want context.Canceled", err)
+			}
+			if ctx.checks <= ctx.cancelAfter {
+				t.Fatalf("context checks = %d, want cancellation during metadata entry count", ctx.checks)
+			}
+		})
 	}
 }
 
