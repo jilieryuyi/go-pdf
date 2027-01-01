@@ -1,0 +1,108 @@
+package syntax
+
+import (
+	"bytes"
+	"context"
+	"testing"
+	"time"
+)
+
+type panicOnSecondResolverErrContext struct {
+	context.Context
+	checks int
+}
+
+func (c *panicOnSecondResolverErrContext) Err() error {
+	c.checks++
+	if c.checks == 2 {
+		panic("resolver context panic under mutex")
+	}
+	return nil
+}
+
+type panicAfterCacheReservationContext struct {
+	context.Context
+	reserved bool
+}
+
+func (c *panicAfterCacheReservationContext) Err() error {
+	if c.reserved {
+		panic("resolver publication context panic under mutex")
+	}
+	return nil
+}
+
+func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringAdmission(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := &panicOnSecondResolverErrContext{Context: context.Background()}
+
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _ = resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
+	}()
+	if recovered != "resolver context panic under mutex" {
+		t.Fatalf("ResolveContext panic = %v, want injected admission panic", recovered)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := resolver.Resolve(Reference{ObjectNumber: 7})
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("Resolve after context panic: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolver mutex remained locked after Context.Err panic during admission")
+	}
+}
+
+func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringPublication(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	ctx := &panicAfterCacheReservationContext{Context: context.Background()}
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveCachedBytes: func(int64) (func(), error) {
+			ctx.reserved = true
+			return func() {}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan any, 1)
+	go func() {
+		defer func() { done <- recover() }()
+		_, _ = resolver.ResolveContext(ctx, Reference{ObjectNumber: 7})
+	}()
+	select {
+	case recovered := <-done:
+		if recovered != "resolver publication context panic under mutex" {
+			t.Fatalf("ResolveContext panic = %v, want injected publication panic", recovered)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolver deadlocked while recovering publication Context.Err panic")
+	}
+
+	closeDone := make(chan struct{})
+	go func() {
+		_ = resolver.Close()
+		close(closeDone)
+	}()
+	select {
+	case <-closeDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolver mutex remained locked after publication Context.Err panic")
+	}
+}
