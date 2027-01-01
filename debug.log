@@ -5,7 +5,13 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
+From https://github.com/jilieryuyi/go-pdf
+   3cd898d9..f8efd2f7  main       -> origin/main
+Updating 3cd898d9..f8efd2f7
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
+ internal/syntax/resolver_test.go | 34 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 42 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,6 +26,10 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+--- FAIL: TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics (0.00s)
+    resolver_test.go:23005: first release panic = <nil>, want reservation release failed
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	20.700s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
