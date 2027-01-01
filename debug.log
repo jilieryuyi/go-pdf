@@ -6,43 +6,35 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   4af63f10..7b42c549  main       -> origin/main
-Updating 4af63f10..7b42c549
+   b12e1521..12edbf54  main       -> origin/main
+Updating b12e1521..12edbf54
 Fast-forward
- docs/DEVELOPMENT_PLAN.md        |   2 +-
- internal/content/parser_test.go | 492 +++++++++++++++++++++++++++++++++++++++-
- 2 files changed, 488 insertions(+), 6 deletions(-)
+ docs/ARCHITECTURE.md            |  5 +++
+ docs/DEVELOPMENT_PLAN.md        | 12 ++++++
+ internal/content/parser.go      | 17 +++++++++
+ internal/content/parser_test.go | 85 +++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 119 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	10.381s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestParserChecksCancellationBeforeContainerGrowth|TestParseContextChecksCancellationBeforeOperandGrowth|TestInlineImageChecksCancellationBeforeDictionaryGrowth' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	8.050s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestParseContextCancelsDuringNestedContentDictionaryAndCanBeRetried$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	8.061s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.381s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.359s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.192s
-ok  	github.com/jilieryuyi/go-pdf/display	0.114s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.082s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.276s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.112s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.135s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.321s
+ok  	github.com/jilieryuyi/go-pdf	10.006s
+ok  	github.com/jilieryuyi/go-pdf/display	0.091s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.053s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.236s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.076s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.167s
 
 ===== exit 0 =====
 
