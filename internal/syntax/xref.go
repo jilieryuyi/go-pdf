@@ -586,7 +586,7 @@ func decodeXRefStreamDataContext(ctx context.Context, stream Stream, maxDecodedB
 	if err != nil {
 		return nil, fmt.Errorf("open FlateDecode xref stream: %w", err)
 	}
-	decoded, readErr := readObjectStreamBounded(reader, maxDecodedBytes)
+	decoded, readErr := readXRefStreamBoundedContext(ctx, reader, maxDecodedBytes)
 	closeErr := reader.Close()
 	if readErr != nil {
 		return nil, fmt.Errorf("decode xref stream: %w", readErr)
@@ -596,6 +596,9 @@ func decodeXRefStreamDataContext(ctx context.Context, stream Stream, maxDecodedB
 	}
 	if encoded.Len() != 0 {
 		return nil, fmt.Errorf("xref stream contains %d trailing bytes after FlateDecode data", encoded.Len())
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return decoded, nil
 }
@@ -793,6 +796,39 @@ func (r *contextReader) Read(p []byte) (int, error) {
 		return n, ctxErr
 	}
 	return n, err
+}
+
+func readXRefStreamBoundedContext(ctx context.Context, reader io.Reader, maxBytes int64) ([]byte, error) {
+	if maxBytes < 0 || maxBytes > maxXRefStreamDecodedBytes {
+		return nil, fmt.Errorf("%w: invalid xref stream decoded data budget %d", ErrResourceLimit, maxBytes)
+	}
+	const chunkSize = 32 << 10
+	buffer := make([]byte, chunkSize)
+	decoded := make([]byte, 0, min(int64(chunkSize), maxBytes))
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		n, err := reader.Read(buffer)
+		if n > 0 {
+			if int64(len(decoded))+int64(n) > maxBytes {
+				return nil, fmt.Errorf("%w: xref stream exceeds decoded data budget %d", ErrResourceLimit, maxBytes)
+			}
+			decoded = append(decoded, buffer[:n]...)
+		}
+		if err != nil {
+			if err == io.EOF {
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return nil, ctxErr
+				}
+				return decoded, nil
+			}
+			return nil, err
+		}
+		if n == 0 {
+			return nil, io.ErrNoProgress
+		}
+	}
 }
 
 // isXRefIntegerToken retains the classic xref parser's context-free token
