@@ -3590,3 +3590,19 @@ A `ReserveCachedBytes` lease accounts for an object's residency in the resolver'
 ### ObjectResolver context reentrancy contract
 
 `ResolveContext` invokes the caller's `Context.Err` during serialized admission and publication checkpoints. To preserve the ordering between waiter admission and in-flight result publication, those checkpoints are protected by an internal admission gate. A custom `Context` implementation must therefore not synchronously call `Resolve` or `ResolveContext` on the same `ObjectResolver` from its `Err` method; doing so re-enters the gate and can deadlock. This restriction is specific to `Err` callbacks at those checkpoints; the implementation does not invoke `Deadline`, `Done`, or `Value` while holding the admission gate. Ordinary cancellation through standard contexts is unaffected. The gate must not be removed or weakened without retaining the tested guarantee that a waiter which reaches admission before publication joins the existing in-flight call.
+
+### ObjectResolver source-read reservation callback reentrancy
+
+`ReserveReadBytes` is called after the resolver has acquired both a concurrent
+read slot and local aggregate read-byte capacity, but before allocating and
+reading the source window. Its acquisition callback must not synchronously call
+`Resolve` or `ResolveContext` on the same resolver: a nested resolution can
+wait for the outer operation's read slot or the local capacity it currently
+holds. The callback runs without the resolver state mutex, so inspecting state
+or closing the resolver is distinct from starting nested resolution.
+
+The returned release callback runs only after the local read-byte reservation
+and read slot have been returned, and it runs without the resolver mutex held.
+It may therefore re-enter resolver methods, including resolving the same
+reference. This release-callback contract is intentionally different from the
+acquisition callback contract.
