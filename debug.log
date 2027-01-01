@@ -6,12 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   aaa426bd..cb3b9816  main       -> origin/main
-Updating aaa426bd..cb3b9816
+   26037d81..cf915b29  main       -> origin/main
+Updating 26037d81..cf915b29
 Fast-forward
- docs/DEVELOPMENT_PLAN.md     | 6 ++++++
- internal/syntax/xref_test.go | 6 +++---
- 2 files changed, 9 insertions(+), 3 deletions(-)
+ docs/ARCHITECTURE.md         | 10 ++++++----
+ docs/DEVELOPMENT_PLAN.md     |  8 ++++++++
+ internal/syntax/xref.go      | 23 +++++++++++++++++++++++
+ internal/syntax/xref_test.go |  4 +++-
+ 4 files changed, 40 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
 
@@ -19,29 +21,24 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
-PASS
-ok  	github.com/jilieryuyi/go-pdf	9.715s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	23.161s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref.go internal/syntax/xref_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefContextRejectsCanceledContext|TestParseXRefContextRejectsNilContext|TestXRefContextReaderStopsAfterCancellation|TestReadXRefStreamBoundedContextObservesCancellationBetweenChunks|TestXRefFileContextAPIsRejectCanceledAndNilContexts|TestParseXRefAtContextObservesCancellationAfterSourceRead|TestLocateStartXRefContextObservesCancellationAfterSourceRead|TestParseXRefChainContextObservesCancellationAfterSectionRead|TestParseXRefFileContextObservesCancellationAfterTailRead' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.523s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefStreamRejectsTrailingFlateBytes$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.712s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
---- FAIL: TestParseXRefStreamRejectsTrailingFlateBytes (0.00s)
-    xref_test.go:450: parse error = xref stream object 0 must be free with generation 65535, want trailing FlateDecode bytes error
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.843s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.949s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
 

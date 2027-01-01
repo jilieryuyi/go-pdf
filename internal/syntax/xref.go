@@ -817,9 +817,9 @@ func (r *contextReader) Read(p []byte) (int, error) {
 }
 
 // ReadByte makes contextReader an io.ByteReader so zlib/flate can consume
- // exactly the compressed member without a bufio.Reader reading ahead into
- // trailing bytes. That preserves the decoder's ability to reject bytes
- // after the zlib checksum.
+// exactly the compressed member without a bufio.Reader reading ahead into
+// trailing bytes. That preserves the decoder's ability to reject bytes
+// after the zlib checksum.
 func (r *contextReader) ReadByte() (byte, error) {
 	if err := r.ctx.Err(); err != nil {
 		return 0, err
