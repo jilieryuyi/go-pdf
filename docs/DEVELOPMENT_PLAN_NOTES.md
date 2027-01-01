@@ -397,3 +397,18 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationWhile
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1067 — Return an acquired read slot when byte-budget admission is canceled
+
+Added a deterministic regression for the boundary after read-window admission acquires a concurrency slot but before the byte reservation is admitted. A gated context pauses the budget admission's initial cancellation check; the test confirms the slot is already held, cancels the context, then resumes admission. The call must return `context.Canceled` and release the slot without retaining reserved bytes or queued budget waiters.
+
+This complements #1066 (cancellation while waiting to acquire a slot) by covering cancellation immediately after successful slot acquisition. No production change was required: the existing budget-admission error path correctly returns the slot.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationAfterSlotBeforeBudgetAdmission$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
