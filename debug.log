@@ -6,20 +6,16 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f64889ef..3c351eed  main       -> origin/main
-Updating f64889ef..3c351eed
+   49369ebf..b2700a23  main       -> origin/main
+Updating 49369ebf..b2700a23
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 16 ++++++++++++++++
- 1 file changed, 16 insertions(+)
+ docs/DEVELOPMENT_PLAN.md                  |  8 +++++++
+ internal/syntax/xref_stream_range_test.go | 36 +++++++++++++++++++++++++++++++
+ 2 files changed, 44 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.219s
 
 ===== exit 0 =====
 
@@ -30,11 +26,16 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.081s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'Test(ObjectResolverResolvesMultipleMembersAndReleasesSharedDecodedPayload|ObjectResolverIsolatesCompressedMemberFailureWithinSharedObjectStream|ParseXRefChainCompressedMemberTransitionsToDirectOrFree|ParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsReusedAtNonZeroGeneration|ParseXRefChainRejectsInheritedCompressedMemberWhenContainerIsUnavailable|ParseXRefChainResolvesInheritedCompressedMemberFromLatestObjectStream|ParseXRefStreamRejectsObjectStreamNumberOutsideSize|ParseXRefStreamAcceptsObjectStreamNumberWithinSize)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.517s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefStreamRejectsInvalidType2ContainerAndMemberIndex$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.245s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.907s
 
 ===== exit 0 =====
