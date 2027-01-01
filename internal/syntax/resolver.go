@@ -619,18 +619,36 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 		return err
 	}
 	if size <= 0 || size > b.limit {
-		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
+		return sourceReadBudgetContextError(ctx, fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit))
 	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return err
+
+	var admissionErr error
+	budgetFailure := false
+	func() {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		if err := ctx.Err(); err != nil {
+			admissionErr = err
+			return
+		}
+		if len(b.waiters) != 0 || b.used > b.limit-size {
+			admissionErr = fmt.Errorf("%s %d cannot fit remaining aggregate byte budget %d (used %d of %d; queued waiters %d)", b.label, size, b.limit-b.used, b.used, b.limit, len(b.waiters))
+			budgetFailure = true
+			return
+		}
+		b.used += size
+	}()
+	if budgetFailure {
+		return sourceReadBudgetContextError(ctx, admissionErr)
 	}
-	if len(b.waiters) != 0 || b.used > b.limit-size {
-		return fmt.Errorf("%s %d cannot fit remaining aggregate byte budget %d (used %d of %d; queued waiters %d)", b.label, size, b.limit-b.used, b.used, b.limit, len(b.waiters))
+	return admissionErr
+}
+
+func sourceReadBudgetContextError(ctx context.Context, budgetErr error) error {
+	if contextErr := ctx.Err(); contextErr != nil {
+		return contextErr
 	}
-	b.used += size
-	return nil
+	return budgetErr
 }
 
 func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
@@ -641,10 +659,11 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 		return err
 	}
 	if size <= 0 || size > b.limit {
-		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
+		return sourceReadBudgetContextError(ctx, fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit))
 	}
 	var waiter *sourceReadBudgetWaiter
 	immediate := false
+	budgetFailure := false
 	admissionErr := func() error {
 		b.mu.Lock()
 		defer b.mu.Unlock()
@@ -660,6 +679,7 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 			return nil
 		}
 		if len(b.waiters) >= maxSourceReadBudgetWaiters {
+			budgetFailure = true
 			return fmt.Errorf("%s waiter queue exceeds hard limit %d", b.label, maxSourceReadBudgetWaiters)
 		}
 		waiter = &sourceReadBudgetWaiter{size: size, ready: make(chan struct{})}
@@ -668,6 +688,9 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 		return nil
 	}()
 	if admissionErr != nil {
+		if budgetFailure {
+			return sourceReadBudgetContextError(ctx, admissionErr)
+		}
 		return admissionErr
 	}
 	if immediate {
