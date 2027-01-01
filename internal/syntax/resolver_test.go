@@ -20205,7 +20205,7 @@ func TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure(t *test
 		refs:     1,
 	}
 	stream := Stream{Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(0), "First": Number(0)}}
-	ctx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: 2}
+	ctx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: 3}
 
 	header, err := resolver.acquireObjectStreamHeader(ctx, call, stream, nil, resolver.objectStreamOptions())
 	if !errors.Is(err, context.Canceled) {
