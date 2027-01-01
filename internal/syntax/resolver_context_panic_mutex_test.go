@@ -180,7 +180,7 @@ func TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex(t *testi
 	}
 	ctx := &panicOnResolverErrContext{
 		Context: context.Background(),
-		panicAt: 7, // acquire, budget admission, decoder entry, unfiltered return, pre-publication
+		panicAt: 7, // inject at the final checkpoint after waiting for the publication mutex
 		message: "decoded object-stream publication context panic",
 	}
 	key := Reference{ObjectNumber: 10}
@@ -202,8 +202,8 @@ func TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex(t *testi
 	case <-time.After(2 * time.Second):
 		t.Fatal("decoded object-stream publication deadlocked while checking caller context")
 	}
-	if ctx.checks != 6 {
-		t.Fatalf("Context.Err checks = %d, want 6 checks outside resolver publication lock", ctx.checks)
+	if ctx.checks != 7 {
+		t.Fatalf("Context.Err checks = %d, want 7 checks outside resolver publication lock", ctx.checks)
 	}
 	resolver.mu.Lock()
 	remaining := len(resolver.decodedObjectStreams)
