@@ -20011,7 +20011,7 @@ func TestObjectResolverStreamLengthChecksCancellationBeforePublication(t *testin
 		t.Fatalf("baseline stream length = %v, want 4", number)
 	}
 
-	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks + 1}
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
 	number, err = newResolver(t).resolveStreamLengthContext(canceledCtx, Reference{ObjectNumber: 8})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("resolveStreamLengthContext error = %v, want context.Canceled at final publication check", err)
