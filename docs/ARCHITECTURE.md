@@ -3854,7 +3854,7 @@ This primitive does not authorize releasing a parse lease at a public parse func
 
 ### Source-window detachment under Parser PAU
 
-Resolver-owned indirect-object parsing passes its transient parser-allocation lease through the final token-detachment phase. The retained value token's Raw and Bytes buffers, each retained stream integer-token Raw/Bytes buffer, and exact-length replacement Token slices are admitted before their allocations. Stream token maps are detached in place, so their already-budgeted map headers, entries, and shared key strings are not allocated or charged a second time.
+Resolver-owned indirect-object parsing passes its transient parser-allocation lease through the final token-detachment phase. The retained value token's Raw and Bytes buffers, each retained stream integer-token Raw/Bytes buffer, and exact-length replacement Token slices are admitted before their allocations. Stream token maps are detached in place, so their already-budgeted map headers, entries, and shared top-level key strings are not allocated or charged a second time. Composite nested metadata keys reserve their owned string bytes before construction.
 
 The Resolver separately copies Stream.Data under the same lease before releasing the ReaderAt source-window lease. Source-window bytes and destination Stream.Data bytes therefore overlap in the peak admission. The transient parser lease remains alive through cache admission and publication, then transfers to cache eviction/Close cleanup as before. Resolver-side duplicate copies of ValueToken and stream-token metadata were removed because the parser now owns and budgets those copies.
 
