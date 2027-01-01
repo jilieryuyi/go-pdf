@@ -6,12 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   917130f4..0b287c4c  main       -> origin/main
-Updating 917130f4..0b287c4c
+   18170dc5..8691fc34  main       -> origin/main
+Updating 18170dc5..8691fc34
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       | 4 ++++
- docs/DEVELOPMENT_PLAN_NOTES.md | 4 ++++
- 2 files changed, 8 insertions(+)
+ docs/DEVELOPMENT_PLAN.md              |  4 ++++
+ docs/DEVELOPMENT_PLAN_NOTES.md        | 12 ++++++++++++
+ internal/syntax/object_stream.go      |  9 +++++++++
+ internal/syntax/object_stream_test.go | 19 +++++++++++++++++++
+ 4 files changed, 44 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,42 +22,38 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.234s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.175s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.743s
-ok  	github.com/jilieryuyi/go-pdf/display	0.078s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.049s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.221s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.071s
+ok  	github.com/jilieryuyi/go-pdf	10.001s
+ok  	github.com/jilieryuyi/go-pdf/display	0.076s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.046s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.217s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.066s
 ok  	github.com/jilieryuyi/go-pdf/internal/image	0.055s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.507s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.493s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation|TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodeObjectStreamDataCancellationOverridesDecoderInitializationError$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.055s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.933s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.529s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.491s
-ok  	github.com/jilieryuyi/go-pdf/display	0.077s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.041s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.213s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.071s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.049s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.898s
+ok  	github.com/jilieryuyi/go-pdf	8.508s
+ok  	github.com/jilieryuyi/go-pdf/display	0.088s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.054s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.227s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.150s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.072s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.694s
 
 ===== exit 0 =====
