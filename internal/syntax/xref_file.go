@@ -196,7 +196,9 @@ func xrefStreamHasMatchingSelfEntry(entries map[uint32]XRefEntry, objectNumber u
 }
 
 func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uint16, error) {
-	lexer := NewLexer(data, opts.Lexer)
+	// The object header is part of the XRef stream's untrusted metadata too;
+	// do not let this preliminary identity read use the general parser token cap.
+	lexer := NewLexer(data, normalizeXRefParserOptions(opts).Lexer)
 	objectToken, err := lexer.Next()
 	if err != nil {
 		return 0, 0, err
@@ -263,7 +265,10 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 		return XRefTable{}, 0, io.ErrUnexpectedEOF
 	}
 	buf = buf[:n]
-	lexer := NewLexer(buf, opts.Table.Parser.Lexer)
+	// Classifying the section must use the same small lexical ceiling as the
+	// XRef stream parser; otherwise an oversized object-number token is scanned
+	// before ParseXRefStream gets a chance to normalize its parser options.
+	lexer := NewLexer(buf, normalizeXRefParserOptions(opts.Table.Parser).Lexer)
 	first, firstErr := lexer.Next()
 	if firstErr != nil {
 		return XRefTable{}, 0, fmt.Errorf("xref at offset %d: %w", offset, firstErr)
