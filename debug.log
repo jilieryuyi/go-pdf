@@ -6,36 +6,27 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b24eae40..d658415f  main       -> origin/main
-Updating b24eae40..d658415f
+   8265e379..5783410f  main       -> origin/main
+Updating 8265e379..5783410f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md |  4 +++-
- internal/syntax/xref.go  | 15 +++++++++++----
- 2 files changed, 14 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              | 10 ++++++++-
+ internal/syntax/parser.go             | 41 +++++++++++++++++++++++++++++++++--
+ internal/syntax/parser_budget_test.go | 37 +++++++++++++++++++++++++++++++
+ 3 files changed, 85 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestIntegerTokenClassificationObservesCancellation|TestParseClassicXRefTable|TestParseClassicXRefPreservesUint64OffsetPrecision' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.138s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.854s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	11.631s
+ok  	github.com/jilieryuyi/go-pdf	13.855s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.450s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.805s
 
 ===== exit 0 =====
