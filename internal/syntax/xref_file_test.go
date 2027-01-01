@@ -46,6 +46,22 @@ func (r invalidXRefReadAtOffset) ReadAt(p []byte, off int64) (int, error) {
 	return bytes.NewReader(r.data).ReadAt(p, off)
 }
 
+func TestParseXRefStreamObjectIdentityBoundsObjectNumberToken(t *testing.T) {
+	data := []byte(strings.Repeat("1", maxXRefTokenBytes+1) + " 0 obj\n")
+	_, _, err := parseXRefStreamObjectIdentity(data, ParserOptions{})
+	if err == nil || !strings.Contains(err.Error(), "token exceeds limit") {
+		t.Fatalf("parseXRefStreamObjectIdentity() error = %v, want lexical token-limit rejection", err)
+	}
+}
+
+func TestParseXRefAtBoundsXRefStreamObjectHeaderToken(t *testing.T) {
+	data := []byte(strings.Repeat("1", maxXRefTokenBytes+1) + " 0 obj\n")
+	_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+	if err == nil || !strings.Contains(err.Error(), "token exceeds limit") {
+		t.Fatalf("ParseXRefAt() error = %v, want lexical token-limit rejection", err)
+	}
+}
+
 func TestXRefReaderAtRejectsInvalidReadCounts(t *testing.T) {
 	for _, count := range []int{-1, 11} {
 		t.Run(fmt.Sprintf("count_%d", count), func(t *testing.T) {
