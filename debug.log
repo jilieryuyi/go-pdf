@@ -6,8 +6,8 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ee0b930c..262ec067  main       -> origin/main
-Updating ee0b930c..262ec067
+   f28e362a..537c4578  main       -> origin/main
+Updating f28e362a..537c4578
 Fast-forward
  docs/DEVELOPMENT_PLAN.md                  |  8 ++++++
  internal/syntax/parser_allocation_test.go | 43 +++++++++++++++++++++++++++++++
@@ -15,13 +15,9 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocation(TemporaryReservation|Lease)' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.662s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.377s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	17.460s
 
 ===== exit 0 =====
 
@@ -30,6 +26,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.377s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.190s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.426s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.418s
 
 ===== exit 0 =====
