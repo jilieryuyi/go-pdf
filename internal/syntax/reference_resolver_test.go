@@ -1050,6 +1050,29 @@ func TestReferenceResolverCancellationOverridesObjectLookupError(t *testing.T) {
 	}
 }
 
+func TestReferenceResolverCancellationOverridesNilObjectError(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 1,
+	}
+	state := referenceWalkState{active: make(map[Reference]struct{})}
+	resolved, err := resolver.walkContext(ctx, nil, 0, &state)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("walkContext() error = %v, want context.Canceled instead of nil-object error", err)
+	}
+	if resolved != nil {
+		t.Fatalf("walkContext() returned partial object %#v after cancellation", resolved)
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context Err() checks = %d, want cancellation check at nil-object error boundary (2)", ctx.checks)
+	}
+}
+
 func TestReferenceResolverCancellationOverridesCycleError(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj null endobj")
 	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
