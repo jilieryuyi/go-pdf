@@ -225,3 +225,18 @@ The first user-provided run after #1055 reported two test failures while `go vet
 The #1051 compressed-container regression had the same off-by-one assumption in the other direction. Its measured cache-resolution baseline is four checks, and the post-resolution cancellation checkpoint is already included in that count. The test now cancels at the measured baseline count rather than baseline plus one.
 
 No production code changed in this follow-up. Re-run the focused producer/container regressions and the syntax package before considering these fixes validated.
+
+
+## 1056 — Prefer cancellation over early stream-length xref diagnostics
+
+`resolveStreamLengthContext` checked the caller context on entry, but its early xref validation branches returned structural errors directly when the referenced object was missing/not in use, had a generation mismatch, or had an out-of-range source offset. Cancellation arriving during those checks could therefore lose to a format diagnostic. Each early error branch now checks `ctx.Err()` immediately before returning the structural error.
+
+Added `TestObjectResolverStreamLengthXRefValidationPrefersCancellation`, covering all three validation classes across four cases (missing entry, non-in-use entry, generation mismatch, and out-of-range offset). Each subtest confirms the normal path has one admission check, then cancels exactly at the new error-exit checkpoint and asserts `context.Canceled` with a zero stream length.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverStreamLengthXRefValidationPrefersCancellation|TestDecodedObjectStreamProducerCancellationOverridesDecodeError|TestObjectResolverCompressedContainerTypePrefersCancellation)$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
