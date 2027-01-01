@@ -635,10 +635,6 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 	func() {
 		b.mu.Lock()
 		defer b.mu.Unlock()
-		if err := ctx.Err(); err != nil {
-			admissionErr = err
-			return
-		}
 		if len(b.waiters) != 0 || b.used > b.limit-size {
 			admissionErr = fmt.Errorf("%s %d cannot fit remaining aggregate byte budget %d (used %d of %d; queued waiters %d)", b.label, size, b.limit-b.used, b.used, b.limit, len(b.waiters))
 			budgetFailure = true
@@ -647,6 +643,12 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 		b.used += size
 	}()
 	if budgetFailure {
+		// Preserve a post-admission cancellation checkpoint without invoking
+		// caller code while the budget mutex is held. Keep the final error
+		// boundary check so cancellation racing with this checkpoint wins.
+		if contextErr := ctx.Err(); contextErr != nil {
+			return contextErr
+		}
 		return sourceReadBudgetContextError(ctx, admissionErr)
 	}
 	if admissionErr == nil {
@@ -713,12 +715,55 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 	}()
 	if admissionErr != nil {
 		if budgetFailure {
+			if contextErr := ctx.Err(); contextErr != nil {
+				return contextErr
+			}
 			return sourceReadBudgetContextError(ctx, admissionErr)
 		}
 		return admissionErr
 	}
 	if immediate {
 		return b.checkContextAfterGrant(ctx, size)
+	}
+
+	// The waiter is now visible to release operations. Check cancellation
+	// outside the mutex before obtaining Done, rolling back either a queued
+	// waiter or a reservation concurrently granted at this boundary.
+	cleanupWaiter := func() {
+		b.mu.Lock()
+		granted := waiter.granted
+		if !granted {
+			for i, queued := range b.waiters {
+				if queued == waiter {
+					copy(b.waiters[i:], b.waiters[i+1:])
+					b.waiters[len(b.waiters)-1] = nil
+					b.waiters = b.waiters[:len(b.waiters)-1]
+					if len(b.waiters) == 0 {
+						b.waiters = nil
+					}
+					break
+				}
+			}
+			b.grantWaitersLocked()
+		}
+		b.mu.Unlock()
+		if granted {
+			b.release(size)
+		}
+	}
+	var postAdmissionErr error
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				cleanupWaiter()
+				panic(recovered)
+			}
+		}()
+		postAdmissionErr = ctx.Err()
+	}()
+	if postAdmissionErr != nil {
+		cleanupWaiter()
+		return postAdmissionErr
 	}
 
 	// Context implementations are external code. Obtain Done only after the
@@ -729,26 +774,7 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 	func() {
 		defer func() {
 			if recovered := recover(); recovered != nil {
-				b.mu.Lock()
-				granted := waiter.granted
-				if !granted {
-					for i, queued := range b.waiters {
-						if queued == waiter {
-							copy(b.waiters[i:], b.waiters[i+1:])
-							b.waiters[len(b.waiters)-1] = nil
-							b.waiters = b.waiters[:len(b.waiters)-1]
-							if len(b.waiters) == 0 {
-								b.waiters = nil
-							}
-							break
-						}
-					}
-					b.grantWaitersLocked()
-				}
-				b.mu.Unlock()
-				if granted {
-					b.release(size)
-				}
+				cleanupWaiter()
 				panic(recovered)
 			}
 		}()
