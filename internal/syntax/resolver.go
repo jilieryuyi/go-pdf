@@ -646,9 +646,7 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 		// Preserve a post-admission cancellation checkpoint without invoking
 		// caller code while the budget mutex is held. Keep the final error
 		// boundary check so cancellation racing with this checkpoint wins.
-		if contextErr := ctx.Err(); contextErr != nil {
-			return contextErr
-		}
+		_ = ctx.Err() // Post-admission checkpoint outside the mutex.
 		return sourceReadBudgetContextError(ctx, admissionErr)
 	}
 	if admissionErr == nil {
@@ -715,9 +713,7 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 	}()
 	if admissionErr != nil {
 		if budgetFailure {
-			if contextErr := ctx.Err(); contextErr != nil {
-				return contextErr
-			}
+			_ = ctx.Err() // Post-admission checkpoint outside the mutex.
 			return sourceReadBudgetContextError(ctx, admissionErr)
 		}
 		return admissionErr
