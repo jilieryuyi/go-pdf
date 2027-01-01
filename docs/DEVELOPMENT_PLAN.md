@@ -1,9 +1,16 @@
+### 1137. Check cancellation before copying content operator names
+
+- Content-stream keyword handling converted every keyword token to a Go string before classification. For ordinary operators, that string is retained in Operation.Name, so a near-limit keyword could trigger a large allocation even when cancellation was already observable. Additional keyword comparisons in nested values and inline-image handling also performed unnecessary byte-to-string conversions.
+- Classify fixed keywords and inline-image filter names with byte comparisons. Route the retained operator-name conversion through contentTokenStringContext, checking immediately before and after the indivisible byte-to-string copy. Reuse the same helper for dictionary-key copies.
+- Add deterministic tests for zero allocations when cancellation precedes a large operator-name copy and cancellation immediately after the copy.
+- Runtime validation pending the focused operator-name cancellation test, uncached internal/content suite, and go vet with the project Go 1.26 toolchain.
+
 ### 1136. Check cancellation before copying dictionary key strings
 
 - Ordinary and inline-image dictionary parsing converted lexer-owned key bytes into Go strings before the existing context check that followed value parsing. A large name token could therefore trigger a large transient string allocation after cancellation had become observable.
 - Route both dictionary key conversions through contentDictionaryKeyContext, checking immediately before and after the byte-to-string copy. The conversion is indivisible, so the pre-copy check prevents allocation when cancellation is already pending; the post-copy check observes cancellation during the copy.
 - Add regressions for zero allocations when canceled before conversion and cancellation immediately after conversion.
-- Validation pending focused dictionary-key tests, uncached internal/content tests, and go vet with the project Go 1.26 toolchain.
+- Validation: the supplied root debug.log confirms the focused dictionary-key cancellation test passed (1.088s), `go test ./... -timeout=300s` exited 0 (internal/content 0.964s), and `go vet ./...` exited 0. The run pulled commit a45f479d.
 
 ### 1135. Guard nested content-container growth against cancellation
 
