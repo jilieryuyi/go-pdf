@@ -502,20 +502,44 @@ func TestReferenceResolverChecksCancellationDuringStreamMetadataTraversal(t *tes
 }
 
 func TestReferenceResolverChecksCancellationDuringStreamMetadataCopy(t *testing.T) {
-	tokens := make(map[string]Token, 128)
-	for i := 0; i < 128; i++ {
-		tokens[fmt.Sprintf("Length%d", i)] = Token{Raw: []byte("123"), Bytes: []byte("123")}
+	tokens := make([]Token, 128)
+	integerTokens := make(map[string]Token, len(tokens))
+	nestedTokens := make(map[string]Token, len(tokens))
+	for i := range tokens {
+		token := Token{Raw: []byte("123"), Bytes: []byte("123")}
+		tokens[i] = token
+		integerTokens[fmt.Sprintf("Length%d", i)] = token
+		nestedTokens[fmt.Sprintf("Nested%d", i)] = token
 	}
-	ctx := &cancelAfterErrChecksContext{
-		Context:     context.Background(),
-		cancelAfter: 5,
-	}
-	_, err := cloneTokenMapContext(ctx, tokens)
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("metadata copy error = %v, want context.Canceled", err)
-	}
-	if ctx.checks <= ctx.cancelAfter {
-		t.Fatalf("context checks = %d, want cancellation to be observed during copy", ctx.checks)
+	for _, tc := range []struct {
+		name   string
+		stream Stream
+	}{
+		{name: "integer tokens", stream: Stream{IntegerTokens: integerTokens}},
+		{name: "array integer tokens", stream: Stream{ArrayIntegerTokens: map[string][]Token{"Values": tokens}}},
+		{name: "nested integer tokens", stream: Stream{NestedIntegerTokens: nestedTokens}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := &cancelAfterErrChecksContext{
+				Context:     context.Background(),
+				cancelAfter: 5,
+			}
+			var err error
+			switch {
+			case tc.stream.IntegerTokens != nil:
+				_, err = cloneTokenMapContext(ctx, tc.stream.IntegerTokens)
+			case tc.stream.ArrayIntegerTokens != nil:
+				_, err = cloneTokenSliceMapContext(ctx, tc.stream.ArrayIntegerTokens)
+			case tc.stream.NestedIntegerTokens != nil:
+				_, err = cloneTokenMapContext(ctx, tc.stream.NestedIntegerTokens)
+			}
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("metadata copy error = %v, want context.Canceled", err)
+			}
+			if ctx.checks <= ctx.cancelAfter {
+				t.Fatalf("context checks = %d, want cancellation to be observed during copy", ctx.checks)
+			}
+		})
 	}
 }
 
