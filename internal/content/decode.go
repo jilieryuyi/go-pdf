@@ -59,14 +59,17 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 		if int64(len(data)) > maxOutputBytes { return nil, nil, fmt.Errorf("%w: input exceeds decoded-byte budget %d", ErrDecodedByteLimit, maxOutputBytes) }
 		release, err := reserveDecodedBuffer(reserve, int64(len(data)))
 		if err != nil { return nil, nil, err }
+		keepLease := false
+		defer func() { if !keepLease && release != nil { release() } }()
 		decoded := make([]byte, len(data))
 		for offset := 0; offset < len(data); {
-			if err := ctx.Err(); err != nil { if release != nil { release() }; return nil, nil, err }
+			if err := ctx.Err(); err != nil { return nil, nil, err }
 			end := offset + 32*1024
 			if end > len(data) { end = len(data) }
 			copy(decoded[offset:end], data[offset:end])
 			offset = end
 		}
+		keepLease = true
 		return decoded, release, nil
 	}
 	current := data
