@@ -468,15 +468,17 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			if e != nil {
 				return XRefTable{}, e
 			}
-			if !isXRefIntegerToken(offsetToken) || offsetToken.Number < 0 {
-				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d", offsetToken.Offset)
-			}
 			offsetRaw := offsetToken.Raw
 			if len(offsetRaw) > 0 && offsetRaw[0] == '+' {
 				offsetRaw = offsetRaw[1:]
 			}
-			if len(offsetRaw) == 0 || len(offsetRaw) > 20 {
+			// Reject oversized spellings before integer classification scans
+			// the token or consults its float64 representation.
+			if offsetToken.Kind != TokenNumber || len(offsetRaw) == 0 || len(offsetRaw) > 20 {
 				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d: decimal token exceeds uint64 width", offsetToken.Offset)
+			}
+			if !isXRefIntegerToken(offsetToken) || offsetToken.Number < 0 {
+				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d", offsetToken.Offset)
 			}
 			offset, e := strconv.ParseUint(string(offsetRaw), 10, 64)
 			if e != nil {
