@@ -6,52 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   01d85219..9304592f  main       -> origin/main
-Updating 01d85219..9304592f
+   8ba60332..417a12c4  main       -> origin/main
+Updating 8ba60332..417a12c4
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              | 6 ++++++
- internal/syntax/parser_budget_test.go | 7 ++++---
- 2 files changed, 10 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              |  6 ++++++
+ internal/syntax/parser_budget_test.go | 26 ++++++++++++++++++++++++++
+ internal/syntax/reference_resolver.go |  5 ++++-
+ 3 files changed, 36 insertions(+), 1 deletion(-)
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.568s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.377s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.276s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity|TestDetachTokenSliceMapRawContextObservesCancellation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.323s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.548s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.294s
-ok  	github.com/jilieryuyi/go-pdf/display	0.161s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.125s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.318s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.156s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.135s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.291s
-
-===== exit 0 =====
+===== exit 1 =====
