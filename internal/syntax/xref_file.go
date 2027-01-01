@@ -508,6 +508,13 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 			merged.TrailerOffset = table.TrailerOffset
 		}
 		for objectNumber, entry := range table.Entries {
+			// Object generations are monotonic across revisions. A newer free
+			// entry may advance the generation, and a later in-use entry may
+			// reuse that generation, but an older revision must never carry a
+			// generation greater than the effective newer entry.
+			if newerEntry, exists := merged.Entries[objectNumber]; exists && entry.Generation > newerEntry.Generation {
+				return XRefTable{}, fmt.Errorf("older xref revision object %d generation %d exceeds newer revision generation %d", objectNumber, entry.Generation, newerEntry.Generation)
+			}
 			if _, exists := merged.Entries[objectNumber]; !exists {
 				if len(merged.Entries) >= opts.MaxTotalEntries {
 					return XRefTable{}, fmt.Errorf("%w: merged xref entry budget exceeds %d", ErrResourceLimit, opts.MaxTotalEntries)
