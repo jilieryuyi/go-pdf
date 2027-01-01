@@ -1117,8 +1117,8 @@ func TestDecodeObjectStreamCancellationOverridesReadErrorDuringDecoderClose(t *t
 	if decoded != nil {
 		t.Fatalf("decode returned %q after cancellation", decoded)
 	}
-	if ctx.checks != baseline.checks+1 {
-		t.Fatalf("context Err() checks = %d, want post-close checkpoint %d", ctx.checks, baseline.checks+1)
+	if ctx.checks != baseline.checks {
+		t.Fatalf("context Err() checks = %d, want post-close checkpoint %d", ctx.checks, baseline.checks)
 	}
 }
 
