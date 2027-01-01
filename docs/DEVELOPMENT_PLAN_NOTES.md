@@ -384,3 +384,16 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowPrechecksCancella
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1066 — Cancellation while waiting for a read slot
+
+Added a deterministic regression for the `readAtWindowContext` slot-wait branch. The test holds the only read slot, waits until the request has entered the `select` through an observing context, then cancels it. The call must return `context.Canceled` without entering byte-budget admission, changing the held slot, or leaving queued waiters/reserved bytes behind. This complements #1065, which verifies cancellation before the slot select, and #1063, which covers simultaneous readiness of cancellation and an available slot.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationWhileWaitingForSlotDoesNotReserveBudget$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
