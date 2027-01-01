@@ -288,6 +288,31 @@ func TestParseXRefStreamFlateDecode(t *testing.T) {
 	}
 }
 
+func TestParseXRefStreamRejectsShortFlateDecodedPayload(t *testing.T) {
+	// The declared /Index and /W require seven bytes, but the valid zlib
+	// member expands to only six. A successful checksum must not make a
+	// truncated logical XRef record acceptable.
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write([]byte{1, 0, 0, 0, 42, 0}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	encoded := compressed.Bytes()
+	src := []byte(fmt.Sprintf(
+		"4 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length %d /Filter /FlateDecode >> stream\\n",
+		len(encoded),
+	))
+	src = append(src, encoded...)
+	src = append(src, []byte("\\nendstream endobj")...)
+	_, err := ParseXRefStream(src, XRefOptions{})
+	if err == nil || !strings.Contains(err.Error(), "xref stream data length mismatch") {
+		t.Fatalf("ParseXRefStream() error = %v, want decoded data length mismatch", err)
+	}
+}
+
 func TestParseXRefStreamRejectsTrailingFlateBytes(t *testing.T) {
 	var compressed bytes.Buffer
 	writer := zlib.NewWriter(&compressed)
