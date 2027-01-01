@@ -364,3 +364,46 @@ func TestParserAllocationTemporaryReservationObservesCancellationDuringAdmission
 		t.Fatalf("release count after lease cleanup = %d, want 1", count)
 	}
 }
+
+func TestParserAllocationTemporaryReservationReleaseRacesLeaseCleanup(t *testing.T) {
+	entered := make(chan struct{})
+	resume := make(chan struct{})
+	var releases atomic.Int32
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		return func() {
+			if releases.Add(1) == 1 {
+				close(entered)
+				<-resume
+			}
+		}, nil
+	})
+	release, err := lease.acquireTemporary(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	earlyDone := make(chan struct{})
+	go func() {
+		defer close(earlyDone)
+		release()
+	}()
+	<-entered
+
+	leaseDone := make(chan struct{})
+	go func() {
+		defer close(leaseDone)
+		lease.Release()
+	}()
+	close(resume)
+	<-earlyDone
+	<-leaseDone
+
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("reservation release count = %d, want 1", got)
+	}
+	release()
+	lease.Release()
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("reservation release count after repeated cleanup = %d, want 1", got)
+	}
+}
