@@ -902,3 +902,16 @@ Reviewing the adjacent `ReferenceResolver.walkContext` paths found that Array an
 Focused validation: `go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesContainerNodeBudgetError$' -count=1 -timeout=30s`.
 
 Runtime validation is pending the next user-provided root `debug*.log` run.
+
+
+## #1096 validation correction — Restore Dictionary cancellation precedence
+
+The supplied root `debug.log` was the only matching `debug*.log` file. It records that the #1096 Array cancellation subtest passed, but the Dictionary subtest returned the node-budget diagnostic instead of `context.Canceled`; the focused test, uncached syntax package, and uncached full suite therefore failed. Inspection of the exact committed source showed that the cancellation recheck had been added to the Array preflight failure branch but was missing from the Dictionary branch, despite the original change description claiming both were covered. Add the same post-preflight `ctx.Err()` check to Dictionary, preserving the budget error when the context remains active. The existing table-driven regression already covers both container types and requires no fixture changes.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesContainerNodeBudgetError$' -count=1 -timeout=30s
+```
+
+Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation of this correction is pending a fresh user-provided root `debug*.log` run.
