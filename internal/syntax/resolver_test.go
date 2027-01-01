@@ -21412,11 +21412,15 @@ func TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock(t *tes
 			}
 		case <-deadline:
 			budget.mu.Unlock()
+			cancel()
+			close(ctx.release)
 			t.Fatal("nonblocking admission did not reach tryAcquire pre-lock check")
 		}
 	}
 	if slots := len(resolver.readSlots); slots != 1 {
 		budget.mu.Unlock()
+		cancel()
+		close(ctx.release)
 		t.Fatalf("read slots while budget mutex is held = %d, want 1", slots)
 	}
 	budget.mu.Unlock()
@@ -21424,6 +21428,8 @@ func TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock(t *tes
 	select {
 	case <-ctx.entered:
 	case <-time.After(time.Second):
+		cancel()
+		close(ctx.release)
 		t.Fatal("tryAcquire did not reach its under-lock cancellation check")
 	}
 	cancel()
