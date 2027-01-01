@@ -20023,3 +20023,53 @@ func TestObjectResolverStreamLengthChecksCancellationBeforePublication(t *testin
 		t.Fatalf("context checks = %d, want exact final check %d", canceledCtx.checks, canceledCtx.cancelAt)
 	}
 }
+
+// TestObjectResolverCacheHitChecksCancellationBeforePublication verifies that
+// a cached value is not returned when cancellation arrives after the initial
+// admission checks but before the cache-hit result is delivered.
+func TestObjectResolverCacheHitChecksCancellationBeforePublication(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+		Entries: map[uint32]XRefEntry{
+			7: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		},
+	}, ResolverOptions{})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+	ref := Reference{ObjectNumber: 7, Generation: 0}
+	cached, err := resolver.Resolve(ref)
+	if err != nil {
+		t.Fatalf("initial Resolve() error = %v", err)
+	}
+	if cached.Value != Null {
+		t.Fatalf("initial cached value = %#v, want Null", cached.Value)
+	}
+
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	got, err := resolver.ResolveContext(baselineCtx, ref)
+	if err != nil {
+		t.Fatalf("baseline cached ResolveContext() error = %v", err)
+	}
+	if got.Value != Null {
+		t.Fatalf("baseline cached value = %#v, want Null", got.Value)
+	}
+	if baselineCtx.checks != 3 {
+		t.Fatalf("baseline context checks = %d, want 3 (admission, locked admission, cache publication)", baselineCtx.checks)
+	}
+
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
+	got, err = resolver.ResolveContext(canceledCtx, ref)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("cached ResolveContext() error = %v, want context.Canceled at cache publication", err)
+	}
+	if !reflect.ValueOf(got).IsZero() {
+		t.Fatalf("cached ResolveContext() returned object %#v after cancellation", got)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact cache publication check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+	if resolver.CachedObjects() != 1 {
+		t.Fatalf("cached object count after canceled lookup = %d, want retained cache entry 1", resolver.CachedObjects())
+	}
+}
