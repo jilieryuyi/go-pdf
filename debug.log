@@ -6,40 +6,52 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0a0fcacc..97acfafd  main       -> origin/main
-Updating 0a0fcacc..97acfafd
+   2cfaf3d4..98314179  main       -> origin/main
+Updating 2cfaf3d4..98314179
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                        | 6 ++++++
- internal/syntax/indirect_object_context_test.go | 5 +++--
- 2 files changed, 9 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  6 ++++
+ internal/syntax/resolver_test.go | 60 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 66 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.503s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseIndirectObject(ContextCancelsDuringNestedArrayTraversal|PrefixContextRejectsPreCanceledContext)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.622s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.324s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.023s
-ok  	github.com/jilieryuyi/go-pdf/display	0.085s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.053s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.239s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.185s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.167s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	8.713s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.837s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.701s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.969s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverPropagatesCancellationDuringIndirectStreamLengthParsing$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.063s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.519s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	8.365s
+ok  	github.com/jilieryuyi/go-pdf/display	0.088s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.057s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.249s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.072s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.064s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.568s
 
 ===== exit 0 =====
