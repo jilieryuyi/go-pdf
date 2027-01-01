@@ -348,7 +348,22 @@ func appendLexerByteContext(ctx context.Context, dst *[]byte, value byte, maxCap
 			return fmt.Errorf("decoded token buffer capacity overflow")
 		}
 		grown := make([]byte, len(*dst), nextCapacity)
-		copy(grown, *dst)
+		for offset := 0; offset < len(*dst); {
+			// The first chunk is covered by the pre-allocation check above.
+			// Poll again between chunks so a large retained-buffer copy is
+			// interruptible rather than one unbounded copy operation.
+			if offset > 0 {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+			}
+			end := offset + 16<<10
+			if end > len(*dst) {
+				end = len(*dst)
+			}
+			copy(grown[offset:end], (*dst)[offset:end])
+			offset = end
+		}
 		if err := ctx.Err(); err != nil {
 			return err
 		}
