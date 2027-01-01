@@ -22,6 +22,10 @@ func TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
+	externalReleases := 0
+	resolver.opts.ReserveReadBytes = func(int64) (func(), error) {
+		return func() { externalReleases++ }, nil
+	}
 	ctx := &panicErrAfterReadWindowContext{
 		Context: context.Background(),
 		source:  source,
@@ -39,6 +43,9 @@ func TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics(t *testin
 	}
 	if ctx.postReadChecks != 2 {
 		t.Fatalf("post-read Context.Err calls = %d, want 2", ctx.postReadChecks)
+	}
+	if externalReleases != 1 {
+		t.Fatalf("external read lease releases = %d, want 1", externalReleases)
 	}
 	resolver.readBudget.mu.Lock()
 	used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
