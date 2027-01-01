@@ -783,3 +783,12 @@ go test ./internal/syntax -run '^(TestObjectResolverHonorsCancellationWhileWaiti
 ```
 
 Then run the complete syntax package, full repository suite, and `go vet ./...`. Runtime validation of #1088 is pending a fresh root `debug*.log` run against the current main head.
+
+
+## #1089 — Correct publication-checkpoint regression expectations
+
+The supplied root `debug.log` was enumerated as the only `debug*.log` file and read in full. `go vet ./...` passed, while the focused resolver tests, `internal/syntax`, and the full suite failed in five regressions. Four object-stream-header tests expected three publication Context checkpoints even though the implementation has two: the pre-contention check after parsing and the post-contention check after briefly acquiring/releasing `headerMu`. The observed counts (6, 9, 8, and 6) match the cancellation checkpoint plus those two publication checks; update the assertions/comments accordingly.
+
+The decoded object-stream panic regression injected its panic on the seventh (final post-contention) Context.Err call but incorrectly treated any recovered panic as a failure. The intended behavior is to propagate that injected panic while allowing the panic-cleanup path to reacquire `r.mu`, remove the unpublished call, and finish without deadlock. Assert the exact injected panic value, retain the timeout, and then verify the resolver state mutex remains usable and no decoded-stream call is retained.
+
+These are regression expectation corrections; no production synchronization change is justified by this log. Runtime validation of the corrected tests remains pending a fresh user-provided root `debug*.log` run.
