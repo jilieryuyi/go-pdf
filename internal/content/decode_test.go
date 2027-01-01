@@ -1175,6 +1175,20 @@ func TestReserveDecodedBufferReleasesLeaseReturnedWithError(t *testing.T) {
 }
 
 
+func TestDecodeTIFFPredictorRejectsRowsWithUnrepresentableBitOffsets(t *testing.T) {
+	maxInt := int(^uint(0) >> 1)
+	if int64(maxInt) == int64(^uint64(0)>>1) {
+		t.Skip("platform int has the same range as int64")
+	}
+	_, err := decodeTIFFPredictorContext(context.Background(), nil, maxInt/4, 8, 1)
+	if err == nil {
+		t.Fatal("expected TIFF predictor row bit offsets beyond platform int to be rejected")
+	}
+	if !strings.Contains(err.Error(), "platform limits") {
+		t.Fatalf("decode error = %v, want platform-int limit error", err)
+	}
+}
+
 func TestDecodeTIFFPredictorRejectsOverflowingDimensions(t *testing.T) {
 	maxInt := int(^uint(0) >> 1)
 	if _, err := decodeTIFFPredictorContext(context.Background(), nil, maxInt, 2, 16); err == nil {

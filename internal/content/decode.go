@@ -685,6 +685,12 @@ func decodeTIFFPredictorContext(ctx context.Context, data []byte, colors, column
 		return nil, fmt.Errorf("TIFF predictor row dimensions overflow")
 	}
 	rowBits := samples * int64(bits)
+	// Packed-sample bit offsets are computed with platform int arithmetic.
+	// Keep the complete row bit count representable before converting samples
+	// to int or indexing individual packed samples.
+	if rowBits > maxInt {
+		return nil, fmt.Errorf("TIFF predictor row size exceeds platform limits")
+	}
 	rowBytes64 := rowBits / 8
 	if rowBits%8 != 0 { rowBytes64++ }
 	if rowBytes64 <= 0 || rowBytes64 > maxInt {

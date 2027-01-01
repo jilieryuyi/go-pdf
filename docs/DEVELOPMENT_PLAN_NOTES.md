@@ -1632,3 +1632,25 @@ content package suite, full `go test ./...`, and `go vet ./...` all exited 0.
 Those results do not include this new TIFF helper hardening; fresh focused
 testing, package testing, and vet remain pending. No local Go test or vet
 command was executed.
+
+
+## 2027-01-01 — Bound TIFF packed-sample bit offsets by platform int
+
+The TIFF helper's existing platform check covered the rounded row byte count,
+but the packed-sample helpers calculate bit offsets as `sample * bits` using
+platform `int`. On 32-bit targets, the row byte count can fit in `int` while
+the row bit count and sample count exceed its range. Converting that sample
+count to `int` can wrap and skip the TIFF reconstruction loop.
+
+Added a row-bit-count check against the platform-int maximum before deriving
+row bytes or converting the sample count. Added a regression that runs on
+32-bit targets and verifies the platform-limit error; it skips only the
+32-bit-specific assertion on 64-bit targets.
+
+The supplied root `debug.log` has one file and records `git pull` as
+"Already up to date", followed by exit 0 for `go vet ./...`, the full
+`go test ./... -timeout=300s` suite (cached), the uncached
+`internal/content` package suite, and the TIFF dimension regression. Those
+results validate the preceding `70617241` source baseline, not this new
+32-bit arithmetic guard. Fresh focused tests, package tests, and vet remain
+pending. No local Go test or vet command was executed.

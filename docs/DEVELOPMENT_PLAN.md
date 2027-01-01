@@ -47573,3 +47573,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Compute the chunk-copy end from the remaining length so the addition cannot overflow near the platform int limit.
 - Add regressions for overflowing dimensions, unsupported bit depth, and non-positive color count.
 - Runtime validation is pending a fresh user-provided root debug*.log; no local Go test or vet result is claimed.
+
+
+### #1128 — Bound TIFF packed-sample bit offsets by platform int
+
+- The TIFF helper checked that the rounded row byte count fit platform int, but packed sample access computes `sample * bits` in platform-int arithmetic. On 32-bit targets a row can have a representable byte count while its bit count and sample count exceed `int`, causing the sample-count conversion to wrap and silently skip predictor reconstruction.
+- Reject row bit counts above the platform-int maximum before converting the sample count or entering packed-sample indexing.
+- Add a 32-bit-specific regression that verifies the helper reports the platform limit before it can accept an unrepresentable bit offset. The test skips the assertion on 64-bit targets, where int and int64 have the same positive range.
+- Validation is pending fresh user-provided root `debug*.log` results for this change.
