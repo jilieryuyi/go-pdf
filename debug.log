@@ -6,28 +6,28 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f0ebd265..ef6daea6  main       -> origin/main
-Updating f0ebd265..ef6daea6
+   7faa6af1..de31140e  main       -> origin/main
+Updating 7faa6af1..de31140e
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |   8 ++-
- internal/syntax/resolver_test.go | 104 +++++++++++++++++++++++++++++++++++++++
- 2 files changed, 111 insertions(+), 1 deletion(-)
+ internal/syntax/resolver_test.go | 123 +++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 130 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.959s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.945s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.505s
-ok  	github.com/jilieryuyi/go-pdf/display	0.083s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.058s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.368s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.187s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.172s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.643s
+ok  	github.com/jilieryuyi/go-pdf	8.313s
+ok  	github.com/jilieryuyi/go-pdf/display	0.398s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.361s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.566s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.386s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.365s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.304s
 
 ===== exit 0 =====
 
@@ -35,12 +35,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.643s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledIndirectLengthProducerDoesNotPoisonActiveWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.153s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.512s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCanceledIndirectLengthProducerPreservesIndependentWaiters$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.079s
 
 ===== exit 0 =====
