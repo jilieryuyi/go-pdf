@@ -176,6 +176,9 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 			return nil, referenceWalkLimitError(ctx, fmt.Errorf("indirect reference depth exceeds limit %d at object %d", r.opts.MaxDepth, value.ObjectNumber))
 		}
 		if _, exists := state.active[value]; exists {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			return nil, fmt.Errorf("cyclic indirect reference at object %d generation %d", value.ObjectNumber, value.Generation)
 		}
 		state.visited++
