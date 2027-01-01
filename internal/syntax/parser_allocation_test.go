@@ -222,3 +222,48 @@ func TestParserAllocationLeaseReleaseDuringAdmission(t *testing.T) {
 		t.Fatalf("release count after repeated cleanup = %d, want 1", got)
 	}
 }
+
+
+func TestParserAllocationCapacityPlanning(t *testing.T) {
+	for _, test := range []struct {
+		name, current, required, maximum int
+		want int
+		wantErr bool
+	}{
+		{name: "initial", current: 0, required: 1, maximum: 64, want: 1},
+		{name: "geometric", current: 1, required: 17, maximum: 64, want: 32},
+		{name: "clamp to maximum", current: 32, required: 33, maximum: 48, want: 48},
+		{name: "already sufficient", current: 32, required: 16, maximum: 48, want: 32},
+		{name: "over maximum", current: 32, required: 49, maximum: 48, wantErr: true},
+		{name: "negative current", current: -1, required: 1, maximum: 48, wantErr: true},
+		{name: "negative required", current: 0, required: -1, maximum: 48, wantErr: true},
+		{name: "negative maximum", current: 0, required: 1, maximum: -1, wantErr: true},
+		{name: "current exceeds maximum", current: 49, required: 49, maximum: 48, wantErr: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := nextParserAllocationCapacity(test.current, test.required, test.maximum)
+			if test.wantErr {
+				if !errors.Is(err, ErrResourceLimit) {
+					t.Fatalf("capacity plan error = %v, want ErrResourceLimit", err)
+				}
+				return
+			}
+			if err != nil || got != test.want {
+				t.Fatalf("capacity plan = (%d, %v), want (%d, nil)", got, err, test.want)
+			}
+		})
+	}
+}
+
+func TestParserAllocationGrowthPeakIncludesBothBackingStores(t *testing.T) {
+	got, err := parserAllocationGrowthPeakUnits(32, 64, parserPAUTokenSlot)
+	if err != nil || got != 96*parserPAUTokenSlot {
+		t.Fatalf("growth peak = (%d, %v), want (%d, nil)", got, err, 96*parserPAUTokenSlot)
+	}
+	if _, err := parserAllocationGrowthPeakUnits(64, 32, parserPAUTokenSlot); !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("shrinking growth error = %v, want ErrResourceLimit", err)
+	}
+	if _, err := parserAllocationGrowthPeakUnits(int(^uint(0)>>1), int(^uint(0)>>1), parserPAUTokenSlot); !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("overflowing growth peak error = %v, want ErrResourceLimit", err)
+	}
+}
