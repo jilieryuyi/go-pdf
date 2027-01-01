@@ -6,31 +6,25 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8274dc9f..2084ba73  main       -> origin/main
-Updating 8274dc9f..2084ba73
+   9132aae2..591cb328  main       -> origin/main
+Updating 9132aae2..591cb328
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  | 11 ++++++-
- internal/syntax/parser_allocation_test.go | 51 +++++++++++++++++++------------
- 2 files changed, 41 insertions(+), 21 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestIndirectStreamDetachmentReleasesParserTokenCapacity|TestNonStreamObjectReleasesParserOnlyTokenCapacity)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.732s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestIndirectStreamDetachmentReleasesParserTokenCapacity|TestNonStreamObjectReleasesParserOnlyTokenCapacity)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.854s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.406s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.640s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	19.181s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	7.083s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	10.888s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.300s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.081s
 
 ===== exit 0 =====
