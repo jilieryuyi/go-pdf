@@ -649,6 +649,9 @@ func (b *sourceReadBudget) tryAcquire(ctx context.Context, size int64) error {
 	if budgetFailure {
 		return sourceReadBudgetContextError(ctx, admissionErr)
 	}
+	if admissionErr == nil {
+		return b.checkContextAfterGrant(ctx, size)
+	}
 	return admissionErr
 }
 
@@ -657,6 +660,22 @@ func sourceReadBudgetContextError(ctx context.Context, budgetErr error) error {
 		return contextErr
 	}
 	return budgetErr
+}
+
+// checkContextAfterGrant observes cancellation only after the budget mutex has
+// been released. If the caller is canceled (or its Context panics), return the
+// just-acquired reservation before handing control back to the caller.
+func (b *sourceReadBudget) checkContextAfterGrant(ctx context.Context, size int64) (err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			b.release(size)
+			panic(recovered)
+		}
+	}()
+	if err = ctx.Err(); err != nil {
+		b.release(size)
+	}
+	return err
 }
 
 func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
@@ -675,12 +694,9 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 	admissionErr := func() error {
 		b.mu.Lock()
 		defer b.mu.Unlock()
-		// Context implementations are external code. Keep the budget mutex
-		// panic-safe while checking cancellation inside the admission
-		// critical section.
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+		// Do not invoke caller-provided Context methods while holding the
+		// budget mutex. The post-admission check below rolls back a grant if
+		// cancellation became observable while this reservation was acquired.
 		if len(b.waiters) == 0 && b.used <= b.limit-size {
 			b.used += size
 			immediate = true
@@ -702,7 +718,7 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 		return admissionErr
 	}
 	if immediate {
-		return nil
+		return b.checkContextAfterGrant(ctx, size)
 	}
 
 	// Context implementations are external code. Obtain Done only after the
