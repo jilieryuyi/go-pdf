@@ -22549,3 +22549,91 @@ func TestObjectResolverReadLeaseReleaseCallbackCanReenterDifferentReference(t *t
 		t.Fatalf("read resources after re-entrant release = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, queued, len(resolver.readSlots))
 	}
 }
+
+
+func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T) {
+	compressedRef := Reference{ObjectNumber: 2, Generation: 0}
+	containerRef := Reference{ObjectNumber: 1, Generation: 0}
+	tests := []struct {
+		name   string
+		stream Stream
+	}{
+		{
+			name: "decode error",
+			stream: Stream{
+				Dictionary: Dictionary{
+					"Type": Name("ObjStm"), "N": Number(1), "First": Number(4),
+					"Filter": Name("FlateDecode"),
+				},
+				Data: []byte("not a zlib stream"),
+			},
+		},
+		{
+			name: "header index error",
+			stream: Stream{
+				Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+				Data:       []byte("x x "),
+			},
+		},
+		{
+			name: "member parse error",
+			stream: Stream{
+				Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+				Data:       []byte("2 0 ?"),
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newResolver := func() *ObjectResolver {
+				resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{
+					Entries: map[uint32]XRefEntry{
+						1: {Kind: XRefInUse, Generation: 0},
+						2: {Kind: XRefCompressed, Generation: 0, ObjectStream: 1, ObjectStreamIndex: 0},
+					},
+				}, ResolverOptions{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				resolver.mu.Lock()
+				resolver.cache[containerRef] = resolver.lru.PushFront(cachedObject{
+					ref: containerRef,
+					object: IndirectObject{
+						ObjectNumber: 1, Generation: 0, Value: tt.stream,
+					},
+					size: 1,
+				})
+				resolver.mu.Unlock()
+				return resolver
+			}
+
+			baselineCtx := &cancelAtResolverErrContext{
+				Context: context.Background(),
+				cancelAt: int(^uint(0) >> 1),
+			}
+			_, baselineErr := newResolver().readCompressedObject(baselineCtx, compressedRef, XRefEntry{
+				Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
+			})
+			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+				t.Fatalf("baseline error = %v, want stage-specific structural error", baselineErr)
+			}
+
+			canceledCtx := &cancelAtResolverErrContext{
+				Context: context.Background(),
+				cancelAt: baselineCtx.checks + 1,
+			}
+			object, err := newResolver().readCompressedObject(canceledCtx, compressedRef, XRefEntry{
+				Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
+			})
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("readCompressedObject error = %v, want context.Canceled at outer stage-error boundary (checks=%d, cancelAt=%d, baseline=%d)", err, canceledCtx.checks, canceledCtx.cancelAt, baselineCtx.checks)
+			}
+			if !reflect.ValueOf(object).IsZero() {
+				t.Fatalf("readCompressedObject returned %#v after cancellation, want zero object", object)
+			}
+			if canceledCtx.checks != canceledCtx.cancelAt {
+				t.Fatalf("context checks = %d, want exact outer stage-error checkpoint %d", canceledCtx.checks, canceledCtx.cancelAt)
+			}
+		})
+	}
+}
