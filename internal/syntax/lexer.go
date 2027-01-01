@@ -105,7 +105,7 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 		l.pos++
 		for l.pos<len(l.data) && !isDelimiterOrSpace(l.data[l.pos]) { l.pos++; if err:=l.checkLength(start); err!=nil{return Token{},err}; if err:=checkLexerContext(ctx,l.pos); err!=nil{return Token{},err} }
 		raw:=l.data[start:l.pos]
-		decoded,err:=decodeNameContext(ctx,raw[1:],l.opts.MaxTokenBytes-1)
+		decoded,err:=decodeNameWithLeaseContext(ctx, raw[1:], l.opts.MaxTokenBytes-1, l.allocation)
 		if err!=nil{return Token{},fmt.Errorf("PDF name at byte %d: %w",start,err)}
 		if err:=ctx.Err(); err!=nil{return Token{},err}
 		return l.token(TokenName,start,decoded,0),nil
