@@ -47491,3 +47491,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Scope the per-stream decoded lease around the final context checkpoint and aggregation so normal return, cancellation, append failure, and panic all release it before processing another stream.
 - Add a deterministic regression that measures the baseline Context.Err call count, injects a panic at the final post-decode checkpoint, and verifies both decoded-byte accounting and the document task slot return to zero.
 - Runtime validation is pending the next user-provided root `debug*.log`; no local Go test or vet result is claimed.
+
+
+### #1118 — Release unfiltered decoder lease when Context panics
+
+- In `DecodeWithBudgetLeaseContext`, the no-filter fast path reserves the final decoded buffer and then checks the caller-provided `Context.Err` while copying input. Unlike the filtered path, it had no deferred lease cleanup, so a custom Context panic after reservation leaked decoded-byte accounting.
+- Scope the no-filter reservation with a deferred release guard and explicitly transfer ownership only after the copy completes successfully. Cancellation and panic now both release the reservation; successful callers retain the existing lease contract.
+- Add a deterministic regression that injects a panic at the first post-reservation copy checkpoint and asserts the reserved-byte count returns to zero.
+- Runtime validation is pending a fresh user-provided root `debug*.log`; no local Go test or vet result is claimed.
