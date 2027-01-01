@@ -6,19 +6,20 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3f57cc16..9d1132dd  main       -> origin/main
-Updating 3f57cc16..9d1132dd
+   2bd1c7f5..003de966  main       -> origin/main
+Updating 2bd1c7f5..003de966
 Fast-forward
- docs/ARCHITECTURE.md           | 28 ++++++++++++++++++++++++++++
- docs/DEVELOPMENT_PLAN.md       |  6 ++++++
- docs/DEVELOPMENT_PLAN_NOTES.md | 21 +++++++++++++++++++++
- internal/syntax/resolver.go    | 15 +++++++++++++--
- 4 files changed, 68 insertions(+), 2 deletions(-)
+ docs/ARCHITECTURE.md           | 13 ++++++-
+ docs/DEVELOPMENT_PLAN.md       |  9 ++++-
+ docs/DEVELOPMENT_PLAN_NOTES.md | 24 +++++++++++-
+ document_pdf.go                | 20 ++++++----
+ document_pdf_test.go           | 85 ++++++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 141 insertions(+), 10 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.306s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.341s
 
 ===== exit 0 =====
 
@@ -27,12 +28,22 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.306s
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.417s
-ok  	github.com/jilieryuyi/go-pdf/display	0.088s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.063s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.267s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.078s
+ok  	github.com/jilieryuyi/go-pdf	9.713s
+ok  	github.com/jilieryuyi/go-pdf/display	0.077s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.242s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.075s
 ok  	github.com/jilieryuyi/go-pdf/internal/image	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.784s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.216s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -run '^TestDecodePageContentsReleasesDecodedLeaseWhenContextErrPanics$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	0.186s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf	8.171s
 
 ===== exit 0 =====
