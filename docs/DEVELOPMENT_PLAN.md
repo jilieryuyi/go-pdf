@@ -1,3 +1,12 @@
+### #1182 — Transfer transient Parser/Lexer lease ownership through Resolver parsing
+
+- Added internal leased object and indirect-object parse entry points while preserving all public parse APIs.
+- Added ResolverOptions.ReserveParserAllocationUnits, an optional weighted-unit admission callback. It must be non-blocking because normal-object admission occurs while the source read-window lease is held; the callback's release runs without resolver state locks.
+- Normal indirect-object resolution now supplies a per-attempt PAU lease to Parser and Lexer. The lease remains live through ValueToken and stream token-metadata detachment, then releases when the parse/detachment scope exits. Parse errors and panics also run lease cleanup.
+- Compressed object members now use the same lease-aware object parser and release transient parser allocations after the returned Object has copied its decoded Name/String values.
+- This is a transient-allocation budget hook, not an exact heap cap. Cached object retention continues to use the independent existing ReserveCachedBytes/cache lifecycle. The callback is optional; deployments that do not configure it remain unbudgeted for PAU.
+- Validation requested: go test ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolver)' -count=1 and go test -race ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolver)' -count=1.
+
 ### #1181 — Fix leased Name decoder callback scope
 
 - The user-provided debug.log for #1180 exposed a compile failure in decodeNameWithLeaseContext: two decoded-byte append calls accidentally referenced the Lexer receiver name even though this helper receives the lease directly.
