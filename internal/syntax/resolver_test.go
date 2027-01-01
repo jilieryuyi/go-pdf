@@ -20124,7 +20124,7 @@ func TestObjectResolverCacheHitChecksCancellationBeforePublication(t *testing.T)
 		t.Fatalf("baseline cached value = %#v, want Null", got.Value)
 	}
 	if baselineCtx.checks != 3 {
-		t.Fatalf("baseline context checks = %d, want 3 (admission, locked admission, cache publication)", baselineCtx.checks)
+		t.Fatalf("baseline context checks = %d, want 3 (initial admission, serialized admission, cache-hit delivery)", baselineCtx.checks)
 	}
 
 	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
@@ -20170,7 +20170,7 @@ func TestObjectResolverInflightWaiterChecksCancellationBeforePublication(t *test
 		t.Fatalf("baseline shared result = %#v, want object 7 value 42", object)
 	}
 	if baselineCtx.checks != 4 {
-		t.Fatalf("baseline context checks = %d, want 4 (admission, locked admission, wakeup, delivery)", baselineCtx.checks)
+		t.Fatalf("baseline context checks = %d, want 4 (initial admission, serialized admission, wakeup, delivery)", baselineCtx.checks)
 	}
 
 	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
