@@ -1,3 +1,11 @@
+### #1187 — Account parser-retained stream token metadata maps
+
+- Added PAU admission for parser-owned stream token metadata maps: top-level integer tokens, top-level array tokens, and nested integer tokens.
+- Each map reserves its weighted header before first map allocation and one weighted entry before each insertion. Reservations remain attached to the parse lease until Resolver token metadata detachment completes; public parsing remains unbudgeted unless an internal lease is supplied.
+- Added a focused unit test verifying one header reservation per map and per-entry reservations for repeated insertions.
+- This is weighted accounting for map metadata, not exact Go map bucket/allocator byte accounting. Parser's returned Array/Dictionary object graphs and the direct-token slice backing arrays still require separate ownership/accounting work.
+- Validation requested: go test ./internal/syntax -run '^(TestParserMetadataMapEntries|TestParserDictionaryPath|TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolver(CompressedMemberUsesAndReleasesParserAllocationLease|ReleasesTransientParserAllocationReservationsAfterDetachment))$' -count=1 and the matching -race command.
+
 ### #1186 — Fix compressed Resolver test's non-comparable Name assertion
 
 - The supplied debug.log shows both focused normal and race test commands fail at compile time because Name is a byte-slice type and cannot be compared with !=.
