@@ -872,3 +872,13 @@ The #1093 parser checkpoint checks `ctx.Err()` immediately after the caller-prov
 Focused validation: `go test ./internal/syntax -run '^TestParseIndirectObjectContextCancellationOverridesResolvedStreamLength$' -count=1 -timeout=30s`.
 
 Runtime validation is pending the next user-provided root `debug*.log` run.
+
+## #1095 — Check cancellation before publishing a resolved object graph
+
+`ReferenceResolver.ResolveObjectContext` checked cancellation at entry and recursively during traversal, but returned a successful graph directly from `walkContext` without a final publication check. A cancellation observed after the final primitive/container visit could therefore still yield a successful result. After a successful walk, check `ctx.Err()` immediately before returning the expanded graph; preserve traversal errors unchanged.
+
+Add a deterministic regression that measures the successful traversal's context-check count, then injects cancellation at the new final publication check. Assert `context.Canceled` and a nil graph.
+
+Focused validation: `go test ./internal/syntax -run '^TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph$' -count=1 -timeout=30s`.
+
+Runtime validation is pending the next user-provided root `debug*.log` run.
