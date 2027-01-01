@@ -95,6 +95,8 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	return LocateStartXRefContext(context.Background(), src, size, maxTailBytes)
 }
 
+// LocateStartXRefContext locates the terminal startxref pointer while observing
+// cancellation during bounded tail reads and candidate validation.
 func LocateStartXRefContext(ctx context.Context, src io.ReaderAt, size int64, maxTailBytes int64) (uint64, error) {
 	if ctx == nil {
 		return 0, fmt.Errorf("nil context")
