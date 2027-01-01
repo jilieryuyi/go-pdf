@@ -21341,3 +21341,109 @@ func TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot(t *tes
 		t.Fatalf("read budget after releasing original reservation = %d, want 0", used)
 	}
 }
+
+
+type observedErrContext struct {
+	context.Context
+	mu      sync.Mutex
+	calls   chan int
+	blockAt int
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (c *observedErrContext) Err() error {
+	c.mu.Lock()
+	call := 1
+	if c.calls != nil {
+		call = len(c.calls) + 1
+	}
+	c.mu.Unlock()
+	select {
+	case c.calls <- call:
+	default:
+	}
+	if call == c.blockAt {
+		close(c.entered)
+		<-c.release
+	}
+	return c.Context.Err()
+}
+
+// TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock
+// verifies that tryAcquire observes cancellation under the budget mutex and
+// that the already-acquired read slot is returned.
+func TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock(t *testing.T) {
+	budget := newSourceReadBudget(4)
+	budget.mu.Lock()
+	resolver := &ObjectResolver{
+		source: callbackReaderAt(func([]byte, int64) (int, error) {
+			t.Fatal("ReaderAt called after nonblocking admission was canceled")
+			return 0, nil
+		}),
+		readSlots:  make(chan struct{}, 1),
+		readBudget: budget,
+	}
+	base, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ctx := &observedErrContext{
+		Context: base,
+		calls:    make(chan int, 8),
+		blockAt:  3, // read-window check, tryAcquire pre-lock, tryAcquire under-lock.
+		entered:  make(chan struct{}),
+		release:  make(chan struct{}),
+	}
+	result := make(chan error, 1)
+	go func() {
+		_, _, err, release := resolver.readAtWindowContext(ctx, 1, 0, false)
+		release()
+		result <- err
+	}()
+
+	// Wait until tryAcquire has completed its pre-lock context check. The
+	// budget mutex remains held, so the read slot must already be acquired
+	// while the goroutine is blocked before the under-lock cancellation check.
+	seenPreLockCheck := false
+	deadline := time.After(time.Second)
+	for !seenPreLockCheck {
+		select {
+		case call := <-ctx.calls:
+			if call == 2 {
+				seenPreLockCheck = true
+			}
+		case <-deadline:
+			budget.mu.Unlock()
+			t.Fatal("nonblocking admission did not reach tryAcquire pre-lock check")
+		}
+	}
+	if slots := len(resolver.readSlots); slots != 1 {
+		budget.mu.Unlock()
+		t.Fatalf("read slots while budget mutex is held = %d, want 1", slots)
+	}
+	budget.mu.Unlock()
+
+	select {
+	case <-ctx.entered:
+	case <-time.After(time.Second):
+		t.Fatal("tryAcquire did not reach its under-lock cancellation check")
+	}
+	cancel()
+	close(ctx.release)
+	select {
+	case err := <-result:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("nonblocking read error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("nonblocking read did not return after cancellation")
+	}
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("budget after under-lock cancellation = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	if slots := len(resolver.readSlots); slots != 0 {
+		t.Fatalf("retained read slots after under-lock cancellation = %d, want 0", slots)
+	}
+}
