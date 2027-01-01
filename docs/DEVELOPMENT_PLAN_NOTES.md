@@ -815,3 +815,15 @@ go vet ./...
 ## #1090 validation update
 
 The latest root `debug.log` was enumerated as the only file matching `debug*.log` and read in full (2,167 bytes). It records a successful fast-forward pull from `2454316` through the three #1090 commits, then exit 0 for `go vet ./...`, the four focused object-stream-header cancellation regressions, the uncached `internal/syntax` package, and the uncached full repository test suite across all seven packages. This validates the #1090 test-expectation correction at `b9f2ac1507a72a0b74526b58bbe151fb8c981924`. The subsequent `917130f47e0f86844a263fc6242f881c6e7a4af8` commit adds only this user-provided test log; it does not change source or test code.
+
+## #1091 — Preserve cancellation across Flate decoder initialization
+
+A review of the object-stream decode path found that `zlib.NewReader` could return a format error without a post-initialization context check. If cancellation became observable during that call, the decoder error incorrectly won over cancellation. Check `ctx.Err()` immediately after initialization and before handling its error; close a non-nil reader if cancellation wins. Add a deterministic regression using an invalid zlib header and a context that cancels on the post-initialization checkpoint.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestDecodeObjectStreamDataCancellationOverridesDecoderInitializationError$' -count=1 -timeout=30s
+```
+
+Then run `go test ./internal/syntax -count=1 -timeout=120s`, `go test ./... -count=1 -timeout=300s`, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run.
