@@ -47705,7 +47705,7 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Several parser branches converted complete keyword token payloads to strings only to compare them with fixed PDF keywords (`R`, `null`, `true`, `false`, `obj`, `stream`, and `endobj`). A malformed keyword token can be as large as the configured lexer token ceiling, so these comparisons could allocate a second attacker-sized copy unnecessarily.
 - Compare the raw token bytes directly against the short keyword spelling, rejecting length mismatches before scanning. Preserve keyword classification and parser error behavior without allocating a temporary string.
 - Add a regression using a 16 MiB token to verify exact matching, suffix rejection, and zero allocations on the oversized-token path.
-- Runtime validation is pending the next fresh user-provided root `debug*.log`; this change has not yet been exercised by Go tests or vet.
+- The supplied root `debug.log` records a successful uncached `internal/syntax` suite, full `go test ./...`, and `go vet ./...` after pulling the implementation; the keyword comparison regression is included in those suites.
 
 ### #1143 — Make dictionary-key string copies cancellation-aware
 
@@ -47719,7 +47719,7 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Parsing a name or literal/hex string duplicated the decoded token payload with a single `append` copy. The lexer bounds token size, but the default allowance is 16 MiB; copying such an attacker-controlled payload was an uninterruptible operation after lexing had completed.
 - Add `copyBytesContext`, copying in 16 KiB chunks and checking the parser context between chunks and after the copy. Use it for parsed names and both string token kinds, returning cancellation without exposing a partially constructed object.
 - Add deterministic parser regressions for name, literal-string, and hex-string payloads. Each cancels on the second copy chunk and then verifies a successful parse with a live context and byte-for-byte payload preservation.
-- Runtime validation is pending a fresh user-provided root `debug*.log`; no test or vet success is claimed for this change.
+- The supplied root `debug.log` records successful uncached `internal/syntax`, full `go test ./...`, and `go vet ./...` runs after pulling the parser copy implementation and its regressions.
 
 ### #1141 — Observe cancellation while classifying integer token spellings
 
@@ -47736,7 +47736,7 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Parser error paths formatted complete attacker-controlled keyword, dictionary-key, and trailing `endobj` token byte slices with `%q`. A malformed token up to the configured token ceiling could therefore turn a small syntax error into a multi-megabyte allocation and diagnostic.
 - Limit those diagnostic previews to 32 bytes and append an ellipsis when truncated. Preserve complete previews for short tokens and keep byte offsets and token kinds in the error.
 - Add 1 MiB keyword and duplicate-dictionary-key regressions that assert the resulting error text remains bounded.
-- Runtime validation is pending the next user-provided root `debug*.log`.
+- The supplied root `debug.log` records successful uncached `internal/syntax`, full `go test ./...`, and `go vet ./...` runs after pulling the bounded diagnostic implementation.
 
 
 ### #1146 — Make numeric-token byte-to-string conversion cancellation-aware
@@ -47744,4 +47744,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Numeric lexing validated the raw PDF number with periodic context checks, but then converted the complete untrusted byte slice with `string(raw)` in one uninterruptible copy before calling `strconv.ParseFloat`.
 - Build the required string with a pre-sized `strings.Builder` in 16 KiB chunks, polling cancellation between chunks and immediately before/after the indivisible standard-library parse.
 - Add a deterministic 64 KiB numeric-token regression that cancels during the conversion copy and verifies ordinary decimal parsing remains unchanged.
-- Runtime validation is pending a fresh user-provided root `debug*.log`; no test or vet success is claimed for this change.
+- The supplied root `debug.log` records successful uncached `internal/syntax`, full `go test ./...`, and `go vet ./...` runs after pulling the numeric-token conversion implementation and regression.
+### #1147 — Bound cross-reference integer token conversions
+
+- Classic and stream XRef parsing converted untrusted integer token bytes to strings before `strconv.ParseUint`. Oversized tokens (including long leading-zero spellings) could therefore trigger a second allocation up to the general lexer token limit even though the destination integer width is at most 64 bits.
+- Reject decimal spellings wider than the destination's maximum decimal width before conversion (10 digits for uint32, 20 for uint64). Apply the same bound to classic XRef offsets and the generic exact-unsigned-token helper.
+- Compare classic XRef keywords and entry-status tokens directly as bytes instead of converting complete untrusted keyword payloads to strings.
+- Add 1 MiB leading-zero regressions for the shared conversion helpers and classic XRef offset parsing.
+- Runtime validation is pending a fresh user-provided root `debug*.log`; the new focused tests, syntax suite, full repository suite, and vet have not yet been run by the user.
