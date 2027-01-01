@@ -210,6 +210,9 @@ func (p *Parser) parse(depth int) (Object, error) {
 				return nil, err
 			}
 			if _, exists := out[name]; exists {
+				if len(name) > maxParserErrorPreviewBytes {
+					return nil, fmt.Errorf("duplicate dictionary key %q... at byte %d", name[:maxParserErrorPreviewBytes], key.Offset)
+				}
 				return nil, fmt.Errorf("duplicate dictionary key %q at byte %d", name, key.Offset)
 			}
 			valueToken, e := p.peek(0)
@@ -258,6 +261,9 @@ func (p *Parser) parse(depth int) (Object, error) {
 		case rawKeywordEquals(tok.Raw, "false"):
 			return Boolean(false), nil
 		default:
+			if len(tok.Raw) > maxParserErrorPreviewBytes {
+				return nil, fmt.Errorf("unexpected keyword %q... at byte %d", tok.Raw[:maxParserErrorPreviewBytes], tok.Offset)
+			}
 			return nil, fmt.Errorf("unexpected keyword %q at byte %d", tok.Raw, tok.Offset)
 		}
 	case TokenArrayEnd, TokenDictEnd:
@@ -269,6 +275,8 @@ func (p *Parser) parse(depth int) (Object, error) {
 	}
 }
 
+
+const maxParserErrorPreviewBytes = 32
 
 // rawKeywordEquals compares an untrusted token spelling without allocating a
 // temporary string proportional to the token's length.
@@ -595,6 +603,9 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 		return IndirectObject{}, err
 	}
 	if endobj.Kind != TokenKeyword || !rawKeywordEquals(endobj.Raw, "endobj") {
+		if len(endobj.Raw) > maxParserErrorPreviewBytes {
+			return IndirectObject{}, fmt.Errorf("expected endobj at byte %d: got kind=%d raw=%q...", endobj.Offset, endobj.Kind, endobj.Raw[:maxParserErrorPreviewBytes])
+		}
 		return IndirectObject{}, fmt.Errorf("expected endobj at byte %d: got kind=%d raw=%q", endobj.Offset, endobj.Kind, endobj.Raw)
 	}
 	if requireEOF {
