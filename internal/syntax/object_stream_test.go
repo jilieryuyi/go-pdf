@@ -892,6 +892,59 @@ func (r *cancelAfterReadReader) Read(p []byte) (int, error) {
 	return n, nil
 }
 
+type cancelOnErrCheckContext struct {
+	context.Context
+	checks   int
+	cancelAt int
+}
+
+func (c *cancelOnErrCheckContext) Err() error {
+	c.checks++
+	if c.checks >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+type boundedGrowthEOFReader struct {
+	reads int
+}
+
+func (r *boundedGrowthEOFReader) Read(p []byte) (int, error) {
+	switch r.reads {
+	case 0:
+		r.reads++
+		for i := range p {
+			p[i] = 'a'
+		}
+		return len(p), nil
+	case 1:
+		r.reads++
+		p[0] = 'b'
+		return 1, io.EOF
+	default:
+		return 0, io.EOF
+	}
+}
+
+func TestReadObjectStreamBoundedChecksCancellationAfterGrowthCopy(t *testing.T) {
+	ctx := &cancelOnErrCheckContext{Context: context.Background(), cancelAt: 7}
+	reader := &boundedGrowthEOFReader{}
+	decoded, err := readObjectStreamBoundedContext(ctx, reader, 64<<10)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("bounded decode = (%d bytes, %v), want context.Canceled after growth copy", len(decoded), err)
+	}
+	if decoded != nil {
+		t.Fatalf("canceled bounded decode returned %d partial bytes", len(decoded))
+	}
+	if ctx.checks != 7 {
+		t.Fatalf("context Err() checks = %d, want cancellation at post-growth-copy check 7", ctx.checks)
+	}
+	if reader.reads != 2 {
+		t.Fatalf("reader calls = %d, want two reads before growth cancellation", reader.reads)
+	}
+}
+
 func TestReadObjectStreamBoundedObservesCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	reader := &cancelAfterReadReader{cancel: cancel}

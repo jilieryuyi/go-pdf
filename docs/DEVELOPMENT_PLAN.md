@@ -1,8 +1,14 @@
+### 1039. Observe cancellation after decoded object-stream buffer growth
+
+- The bounded object-stream reader checks cancellation before allocating a larger output buffer, but did not recheck after copying the existing decoded bytes into that buffer. If cancellation became observable during the allocation/copy and the same read returned EOF, the function could append the new chunk and return decoded data without another context check.
+- Recheck cancellation immediately after the growth copy and after appending each decoded chunk. Add a deterministic reader/context regression that fills the initial chunk, forces a growth copy on the final read, and cancels at the post-copy boundary; canceled decoding must return no partial byte slice.
+- Validation: implementation and regression committed to `main`; runtime validation pending. Run the focused regression, `go test ./internal/syntax -count=1`, the full repository suite, and `go vet ./...`.
+
 ### 1038. Check cancellation before content-container growth and operand retention
 
 - The #1037 change protects initial array, dictionary, and inline-image dictionary allocation, but recursive parsing can still observe cancellation only after appending a completed child or inserting it into a growing map. Top-level operand retention has the same gap, including primitive boolean/null operands.
 - Recheck the parse context immediately before every parser-owned append or dictionary insertion that retains a completed operand. Add deterministic regressions for array growth, dictionary growth, top-level operand growth, and inline-image dictionary growth; canceled parses must return no partial result.
-- Validation: implementation and regressions committed to `main`; runtime validation pending. Run the focused growth-cancellation tests, `go test ./internal/content -count=1`, the full repository suite, and `go vet ./...`.
+- Validation: the supplied root `debug.log` records exit 0 for `go test ./...` and `go vet ./...` after commit `3d467b8`; the syntax package was run uncached and passed. The full-suite output reports `internal/content` as cached, so an explicit uncached `go test ./internal/content -count=1` remains pending.
 
 ### 1037. Check cancellation immediately before content-container allocations
 
