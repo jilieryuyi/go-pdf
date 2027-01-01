@@ -22161,3 +22161,65 @@ func TestSourceReadBudgetAcquirePostAdmissionContextPanicRemovesWaiter(t *testin
 	}
 	budget.release(8)
 }
+
+// TestSourceReadBudgetAcquirePostAdmissionPanicAfterConcurrentGrantReleasesReservation
+// verifies that a queued waiter whose post-admission Context.Err panics after
+// a concurrent grant returns the granted reservation exactly once.
+func TestSourceReadBudgetAcquirePostAdmissionPanicAfterConcurrentGrantReleasesReservation(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &gatedPanicAtErrResolverContext{
+		Context: context.Background(),
+		panicAt: 2,
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
+		_ = budget.acquire(ctx, 8)
+	}()
+
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+	select {
+	case <-ctx.entered:
+	case <-time.After(time.Second):
+		t.Fatal("acquire did not reach the post-admission Context.Err checkpoint")
+	}
+
+	// Grant the queued waiter while its Context.Err callback is blocked.
+	budget.release(8)
+	budget.mu.Lock()
+	usedAfterGrant, waitersAfterGrant := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if usedAfterGrant != 8 || waitersAfterGrant != 0 {
+		t.Fatalf("budget immediately after concurrent grant = (%d bytes, %d waiters), want (8, 0)", usedAfterGrant, waitersAfterGrant)
+	}
+
+	close(ctx.release)
+	select {
+	case recovered := <-result:
+		if recovered != "object-stream header parser panic" {
+			t.Fatalf("post-admission Context.Err panic = %v, want injected panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("post-admission Context.Err panic did not return after concurrent grant")
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("Context.Err checks = %d, want 2", ctx.checks)
+	}
+
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("budget after panic cleanup = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatalf("follow-up acquire after concurrent-grant panic = %v, want nil", err)
+	}
+	budget.release(8)
+}
