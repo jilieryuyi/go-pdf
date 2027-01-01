@@ -106,7 +106,7 @@ The first user-run validation exposed a regression-test fixture error, not a pro
 
 The header builder previously checked ctx.Err() only when metadata validation or parsing had succeeded. If the caller was canceled while a validation error was being produced, the builder could return and cache that non-context error even though cancellation had arrived before result publication. The builder now checks cancellation unconditionally after the work and again under headerMu, so neither a parsed header nor a cached validation error is published to a canceled caller.
 
-The regression uses a deterministic context that becomes canceled at the post-validation checkpoint while the stream metadata is invalid. It verifies context.Canceled, no cached header/error, no active builder, and no retained header-budget reservation.
+The regression uses a deterministic context that becomes canceled at the publication-lock checkpoint while the stream metadata is invalid. It verifies context.Canceled, no cached header/error, no active builder, and no retained header-budget reservation.
 
 Focused validation:
 
