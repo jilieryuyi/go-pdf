@@ -20191,6 +20191,51 @@ func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing
 }
 
 
+// TestObjectResolverCompressedContainerTypePrefersCancellation verifies
+// cancellation observed after resolving a non-stream container takes
+// precedence over the structural type error.
+func TestObjectResolverCompressedContainerTypePrefersCancellation(t *testing.T) {
+	containerRef := Reference{ObjectNumber: 1, Generation: 0}
+	compressedRef := Reference{ObjectNumber: 2, Generation: 0}
+	newResolver := func(t *testing.T) *ObjectResolver {
+		t.Helper()
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{
+			Entries: map[uint32]XRefEntry{
+				1: {Kind: XRefInUse, Generation: 0},
+				2: {Kind: XRefCompressed, Generation: 0, ObjectStream: 1, ObjectStreamIndex: 0},
+			},
+		}, ResolverOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		resolver.mu.Lock()
+		resolver.cache[containerRef] = resolver.lru.PushFront(cachedObject{
+			ref: containerRef, object: IndirectObject{ObjectNumber: 1, Generation: 0, Value: Number(42)}, size: 1,
+		})
+		resolver.mu.Unlock()
+		return resolver
+	}
+
+	entry := XRefEntry{Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0}
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	_, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, entry)
+	if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+		t.Fatalf("baseline container error = %v, want non-stream container error", baselineErr)
+	}
+
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks + 1}
+	object, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, entry)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("readCompressedObject error = %v, want context.Canceled after container resolution (Err checks=%d, cancelAt=%d, baseline checks=%d)", err, canceledCtx.checks, canceledCtx.cancelAt, baselineCtx.checks)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("readCompressedObject returned %#v after cancellation, want zero object", object)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact post-resolution check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+}
+
 // TestObjectResolverCompressedMetadataValidationPrefersCancellation verifies
 // that cancellation observed after object-stream metadata inspection takes
 // precedence over a malformed-stream diagnostic.
