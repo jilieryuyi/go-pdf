@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ad0ec357..8c49ab62  main       -> origin/main
-Updating ad0ec357..8c49ab62
+   973e0222..dac0c213  main       -> origin/main
+Updating 973e0222..dac0c213
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  9 ++++++
- internal/syntax/resolver.go      | 65 ++++++++++++++++++++++++++++++++++++++
- internal/syntax/resolver_test.go | 68 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 142 insertions(+)
+ docs/DEVELOPMENT_PLAN.md    |  8 ++++++++
+ internal/syntax/resolver.go | 25 ++++++++++++++++---------
+ 2 files changed, 24 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,22 +20,27 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	11.563s
+ok  	github.com/jilieryuyi/go-pdf	11.474s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	22.143s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	21.731s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationOwner' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.373s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.661s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocationOwner' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.295s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectResolver(ReleasesParserAllocationLeaseOnCacheEviction|CloseReleasesRemainingLeasesAfterCallbackPanic|ConcurrentEvictionAndCloseReleaseEachLeaseOnce|ParentCacheBudgetLeaseReleasesOnEvictionAndClose)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.735s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run 'TestObjectResolver(ReleasesParserAllocationLeaseOnCacheEviction|CloseReleasesRemainingLeasesAfterCallbackPanic|ConcurrentEvictionAndCloseReleaseEachLeaseOnce|ParentCacheBudgetLeaseReleasesOnEvictionAndClose)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.273s
 
 ===== exit 0 =====
