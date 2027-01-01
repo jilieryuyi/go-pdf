@@ -1680,3 +1680,10 @@ checks when selecting the deterministic cancellation points: check 9 now
 cancels at the second 16 KiB copy-chunk checkpoint, after the first chunk has
 been copied; check 10 cancels at the post-copy checkpoint. No production
 behavior changed in this correction.
+
+
+## 2027-01-01 — Validate the absolute object-stream member ceiling
+
+The repository-root `debug.log` was read from the latest `main` snapshot. Its `git pull` completed successfully and advanced the user's checkout from `48f9f1b2` to `8a89d83d`, which contains the member-ceiling implementation and regression. The focused `TestObjectStreamMemberCountHasAbsoluteCeiling` test passed uncached (2.767s), the uncached `internal/syntax` package suite passed (12.271s), and `go vet ./...` exited 0. The root directory listing contains exactly one matching log, `debug.log`; no additional `debug*.log` shards were present.
+
+This validates #1130 on the pulled `8a89d83d` source. It does not validate the earlier #1129 cancellation-copy change, because this log did not run its targeted cancellation regressions. The local session did not execute Go tests or vet; the results above are from the user's recorded Bash run.
