@@ -1033,3 +1033,10 @@ go test ./internal/syntax -run '^(TestSourceReadBudgetChecksContextOutsideMutex|
 ```
 
 Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commits.
+
+
+### #1104 follow-up — Preserve admission and post-grant checkpoints
+
+The first user-provided validation run exposed that removing the in-lock context check also shifted the established cancellation checkpoints for queued waiters, while `tryAcquire` still retained an in-lock check. The implementation has been corrected: both admission methods now perform their relevant cancellation checks after releasing the budget mutex; queued `acquire` requests check immediately after becoming visible and again after grant. Cancellation or a panic at the post-admission queued check removes the waiter or returns a concurrently granted reservation. Budget-error paths retain a final cancellation recheck so existing error-precedence behavior remains intact.
+
+The first #1104 validation run failed in `internal/syntax` and consequently in `go test ./...`; those failures are not considered resolved until a new user-provided log confirms the corrected commits.
