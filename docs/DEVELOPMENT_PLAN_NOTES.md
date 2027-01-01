@@ -95,3 +95,8 @@ go test ./internal/syntax -run '^TestDecodedObjectStreamWaiterChecksCancellation
 ```
 
 Runtime validation is pending the next user-provided root `debug*.log` results.
+
+
+### #1048 test follow-up — completed-call lease fixture
+
+The first user-run validation exposed a regression-test fixture error, not a production-path failure: the manually installed completed call started with `refs=1`, incorrectly retaining a producer lease that had already completed. The waiter then released its own lease and correctly left one reference, contradicting the test's expected final cleanup. The fixture now starts at zero references so the acquiring waiter owns the only lease. Re-run the focused test and syntax package before treating #1048 as validated.
