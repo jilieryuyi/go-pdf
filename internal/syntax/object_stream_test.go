@@ -673,7 +673,7 @@ func TestObjectResolverCancelsWaiterForAggregateDecodedBudget(t *testing.T) {
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	usedBudget := resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if usedBudget != 64 {
+	if usedBudget != objectStreamHeaderReservationSize(2) {
 		cancelWaiter()
 		close(allowReserve)
 		<-firstDone
@@ -1861,7 +1861,7 @@ func TestObjectResolverBudgetsObjectStreamHeaderIndex(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
 		MaxConcurrentDecodedObjectStreamBytes: 1024,
-		MaxConcurrentObjectStreamHeaderBytes:  128,
+		MaxConcurrentObjectStreamHeaderBytes:  2048,
 		ReserveDecodedBytes: func(size int64) (func(), error) {
 			budgetMu.Lock()
 			reserved += size
@@ -1914,7 +1914,7 @@ func TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation(t *testin
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
 		MaxConcurrentDecodedObjectStreamBytes: 2048,
-		MaxConcurrentObjectStreamHeaderBytes:  64,
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(2),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -1956,7 +1956,7 @@ func TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder(t *testing
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
 		MaxConcurrentDecodedObjectStreamBytes: 1024,
-		MaxConcurrentObjectStreamHeaderBytes:  64,
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(2),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -1977,7 +1977,7 @@ func TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder(t *testing
 
 	// Occupy the entire independent header budget so the elected builder blocks
 	// before allocating its index. A second caller then waits on that builder.
-	if err := resolver.objectStreamHeaderBudget.acquire(context.Background(), 64); err != nil {
+	if err := resolver.objectStreamHeaderBudget.acquire(context.Background(), objectStreamHeaderReservationSize(2)); err != nil {
 		t.Fatalf("occupy header budget: %v", err)
 	}
 	builderDone := make(chan error, 1)
@@ -1995,7 +1995,7 @@ func TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder(t *testing
 			break
 		}
 		if time.Now().After(deadline) {
-			resolver.objectStreamHeaderBudget.release(64)
+			resolver.objectStreamHeaderBudget.release(objectStreamHeaderReservationSize(2))
 			t.Fatal("header-index builder did not enter the budget wait")
 		}
 		time.Sleep(time.Millisecond)
@@ -2009,18 +2009,18 @@ func TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder(t *testing
 	}()
 	cancelWaiter()
 	if waitErr := <-waiterDone; !errors.Is(waitErr, context.Canceled) {
-		resolver.objectStreamHeaderBudget.release(64)
+		resolver.objectStreamHeaderBudget.release(objectStreamHeaderReservationSize(2))
 		t.Fatalf("canceled header waiter error = %v, want context.Canceled", waitErr)
 	}
 
-	resolver.objectStreamHeaderBudget.release(64)
+	resolver.objectStreamHeaderBudget.release(objectStreamHeaderReservationSize(2))
 	if buildErr := <-builderDone; buildErr != nil {
 		t.Fatalf("header-index builder failed after budget release: %v", buildErr)
 	}
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	used := resolver.objectStreamHeaderBudget.used
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != 64 {
+	if used != objectStreamHeaderReservationSize(2) {
 		t.Fatalf("header-index budget while decoded lease is held = %d, want 64", used)
 	}
 	release()
@@ -2036,7 +2036,7 @@ func TestObjectStreamHeaderBudgetRemainsLeasedAcrossResolverClose(t *testing.T) 
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
 		MaxConcurrentDecodedObjectStreamBytes: 1024,
-		MaxConcurrentObjectStreamHeaderBytes:  64,
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(2),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -2065,9 +2065,9 @@ func TestObjectStreamHeaderBudgetRemainsLeasedAcrossResolverClose(t *testing.T) 
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	used := resolver.objectStreamHeaderBudget.used
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != 64 {
+	if used != objectStreamHeaderReservationSize(2) {
 		release()
-		t.Fatalf("header-index budget after Close = %d, want 64 while lease is active", used)
+		t.Fatalf("header-index budget after Close = %d, want the full header reservation while lease is active", used)
 	}
 
 	// Close prevents new resolver work, but the active lease still owns both
@@ -2095,7 +2095,7 @@ func TestObjectStreamHeaderIndexParseFailureReturnsReservation(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
 		MaxConcurrentDecodedObjectStreamBytes: 2048,
-		MaxConcurrentObjectStreamHeaderBytes:  64,
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(2),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -2145,7 +2145,7 @@ func TestObjectStreamHeaderIndexParseFailureReturnsReservation(t *testing.T) {
 	resolver.objectStreamHeaderBudget.mu.Lock()
 	used = resolver.objectStreamHeaderBudget.used
 	resolver.objectStreamHeaderBudget.mu.Unlock()
-	if used != 64 {
+	if used != objectStreamHeaderReservationSize(2) {
 		releaseGood()
 		releaseBad()
 		t.Fatalf("header-index budget after successful retry = %d, want 64", used)
@@ -2165,7 +2165,7 @@ func TestObjectResolverRejectsHeaderIndexAboveBudget(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("resolver-source")), int64(len("resolver-source")), XRefTable{Entries: map[uint32]XRefEntry{}}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           1024,
 		MaxConcurrentDecodedObjectStreamBytes: 1024,
-		MaxConcurrentObjectStreamHeaderBytes:  63,
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(2) - 1,
 	})
 	if err != nil {
 		t.Fatal(err)
