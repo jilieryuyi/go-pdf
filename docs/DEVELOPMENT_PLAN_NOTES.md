@@ -240,3 +240,22 @@ go test ./internal/syntax -run '^(TestObjectResolverStreamLengthXRefValidationPr
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1056 validation follow-up — Correct xref error-path baseline count
+
+The first user-side run after #1056 showed that the normal xref-error path performs two context checks: initial admission and the newly added final check immediately before returning the xref diagnostic. The regression incorrectly expected only the admission check. Its baseline assertion now expects both checks; the cancellation case remains scheduled for the second check. No production behavior changed in this test correction.
+
+## 1057 — Prefer cancellation over stream-length parser diagnostics
+
+`resolveStreamLengthContext` previously released its ReaderAt window after `ParseIndirectObjectPrefixContext` and then returned parser/read diagnostics without a resolver-level cancellation check. A cancellation racing with a malformed indirect stream-length object could therefore be masked by a syntax error. The resolver now checks `ctx.Err()` immediately after parsing and releasing the read-window lease, before publishing either a parsed value or parser diagnostic.
+
+Added `TestObjectResolverStreamLengthParseErrorPrefersCancellation`, which measures the malformed-object parse path and cancels at the post-parse checkpoint. It asserts `context.Canceled` and a zero stream length; the baseline confirms the same input produces a parser diagnostic without cancellation.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverStreamLengthXRefValidationPrefersCancellation|TestObjectResolverStreamLengthParseErrorPrefersCancellation|TestObjectResolverStreamLengthChecksCancellationBeforePublication)$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
