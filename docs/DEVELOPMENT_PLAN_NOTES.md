@@ -427,3 +427,18 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingBudget
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1069 — Nonblocking nested read cancellation under the budget mutex
+
+Added a deterministic regression that holds the aggregate read-budget mutex while a nonblocking read acquires its read slot and completes `tryAcquire`'s pre-lock context check. After releasing the mutex, the test pauses at the under-lock context check, cancels the context, and resumes admission. The operation must return `context.Canceled` without reserving bytes, queueing a waiter, invoking ReaderAt, or leaking the acquired slot.
+
+This specifically exercises the second cancellation check in `sourceReadBudget.tryAcquire` and the resolver cleanup path that returns a slot when admission fails.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
