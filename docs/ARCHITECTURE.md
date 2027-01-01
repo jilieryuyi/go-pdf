@@ -487,8 +487,10 @@ reserves the requested window before allocating its buffer and releases the
 reservation only after parsing and detaching any retained Stream.Data. The option is capped at 1 GiB;
 a configured initial read window larger than the budget is rejected during
 construction, and a later progressive window that cannot fit the budget fails
-explicitly. This budget covers active source-I/O buffers; parsed objects and
-retained streams remain governed by object/cache budgets.
+explicitly. This budget covers active source-I/O buffers. It does not currently reserve
+the additional in-flight allocations made when parser values are detached
+from the source window; see "Detached-object copy peak memory" below. Cache
+budgets apply only after the object has been parsed and detached.
 
 
 ### Source-read budget lease lifetime
@@ -504,6 +506,25 @@ Parsed stream payloads are copied into an exact-length owned slice before the
 temporary read-window lease is released. This prevents a small cached stream
 from pinning the entire progressive read-window backing array and keeps cache
 byte accounting aligned with the retained payload length.
+
+
+### Detached-object copy peak memory
+
+The source-read lease remains held while `readObject` copies `ValueToken.Raw`,
+`Stream.Data`, and retained Stream token metadata into independent storage.
+These copies correctly prevent returned objects from retaining the entire
+ReaderAt window, but their allocations are not currently included in
+`MaxConcurrentReadBytes` or the parent `ReserveReadBytes` reservation.
+The cache-size estimate and optional `ReserveCachedBytes` callback run only
+after `readObject` has finished detaching and released the source window, so
+they do not bound the transient overlap or concurrent in-flight detached
+objects. In particular, a Stream payload copy can coexist with its complete
+source window during detachment. Treat the source-read budget as a bound on
+ReaderAt windows, not as a complete peak-memory bound for object resolution,
+until an in-flight detached-object reservation is implemented. Cache rejection
+also deliberately returns an uncached caller-owned object; that memory is
+outside the resolver's retained-cache accounting.
+
 
 
 Indirect stream-length lookups occur while the containing object's read-window
