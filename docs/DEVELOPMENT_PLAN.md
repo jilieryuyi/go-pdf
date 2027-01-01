@@ -47376,4 +47376,4 @@ the cancellation is returned and the document task count is restored.
 
 ## Current development addendum — 2027-01-01
 
-The detailed continuation beyond the historical task sequence in this file is maintained in [DEVELOPMENT_PLAN_NOTES.md](DEVELOPMENT_PLAN_NOTES.md). The latest recorded task is #1070, which adds an integration regression ensuring nonblocking nested source reads do not bypass an older queued aggregate read-budget waiter. Its focused runtime validation is pending user-provided root `debug*.log` results; it is not yet marked verified.
+The detailed continuation beyond the historical task sequence in this file is maintained in [DEVELOPMENT_PLAN_NOTES.md](DEVELOPMENT_PLAN_NOTES.md). The latest recorded task is #1071, which fixes a duplicate test-helper declaration exposed by the supplied `debug.log`; it renames only the later call-counting helper and preserves the original helper and tests. The focused runtime validation for #1070 and this compile repair is pending a fresh user-provided root `debug*.log` run; neither is marked verified.
