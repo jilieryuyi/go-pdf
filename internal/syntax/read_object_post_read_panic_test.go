@@ -58,7 +58,7 @@ func TestReadObjectReleasesWindowWhenPostReadContextErrPanics(t *testing.T) {
 		defer func() {
 			recovered = recover()
 		}()
-		_, _ = resolver.readObject(ctx, Reference{ObjectNumber: 1}, 0)
+		_, _, _ = resolver.readObject(ctx, Reference{ObjectNumber: 1}, 0)
 	}()
 	if recovered != "post-read resolver context panic" {
 		t.Fatalf("readObject panic = %v, want injected post-read Context.Err panic", recovered)
