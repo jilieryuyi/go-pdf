@@ -870,8 +870,14 @@ func TestObjectResolverCompressedMemberUsesAndReleasesParserAllocationLease(t *t
 	if admitted == 0 {
 		t.Fatal("compressed object resolution did not reserve parser allocation units")
 	}
+	if released >= admitted {
+		t.Fatalf("parser allocation lease was not retained with cached compressed object: released=%d admitted=%d", released, admitted)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("close resolver: %v", err)
+	}
 	if released != admitted {
-		t.Fatalf("released parser allocation units = %d, admitted = %d", released, admitted)
+		t.Fatalf("released parser allocation units after Close = %d, admitted = %d", released, admitted)
 	}
 }
 
@@ -899,8 +905,14 @@ func TestObjectResolverReleasesTransientParserAllocationReservationsAfterDetachm
 	if admitted == 0 {
 		t.Fatal("resolver did not reserve transient parser allocations")
 	}
+	if released >= admitted {
+		t.Fatalf("parser allocation lease was not retained with cached object: released=%d admitted=%d", released, admitted)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatalf("close resolver: %v", err)
+	}
 	if released != admitted {
-		t.Fatalf("released parser allocation units = %d, admitted = %d", released, admitted)
+		t.Fatalf("released parser allocation units after Close = %d, admitted = %d", released, admitted)
 	}
 }
 
