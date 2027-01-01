@@ -3606,3 +3606,31 @@ and read slot have been returned, and it runs without the resolver mutex held.
 It may therefore re-enter resolver methods, including resolving the same
 reference. This release-callback contract is intentionally different from the
 acquisition callback contract.
+
+
+### Parent resolver-budget callback rollback and failure semantics
+
+The three parent reservation callbacks all return an optional release function
+alongside an error. If both are returned, the resolver invokes the release
+function to roll back the partial parent reservation; callers must therefore
+make their release functions safe for this rollback path.
+
+The effect of an acquisition error depends on the resource being reserved:
+
+- A `ReserveReadBytes` error aborts the source read. The resolver returns its
+  local byte capacity and read slot before propagating the error.
+- A `ReserveDecodedBytes` error aborts the shared object-stream decode. The
+  resolver returns its local decoded-byte capacity, releases any returned
+  parent lease, and wakes shared-call waiters with the failure.
+- A `ReserveCachedBytes` error rejects only cache admission. The parsed object
+  is still returned to its callers, but is not retained in the resolver cache;
+  any partially returned parent lease is released.
+
+Release callbacks run after resolver-owned resources have been detached or
+returned and outside the resolver mutex. If a release callback panics, the
+resolver preserves the panic while completing the applicable internal cleanup.
+For detached cache-lease batches, every release callback is attempted before
+the first panic is propagated. These rollback guarantees do not make a
+non-idempotent parent release callback safe to invoke independently more than
+once; the resolver transfers and invokes each returned lease according to its
+single-owner lifecycle.
