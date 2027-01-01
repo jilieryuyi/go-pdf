@@ -280,7 +280,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		admissionErr error
 		closed       bool
 		cached       bool
-		cachedValue IndirectObject
+		cachedValue  IndirectObject
 		waitCall     *resolveCall
 		call         *resolveCall
 	)
@@ -893,8 +893,8 @@ func releaseReadPreservingPanic(release func()) {
 	release()
 }
 
- // contextErrPreservingReadLease ensures a caller-provided Context.Err panic
- // cannot strand a read window that has already been acquired.
+// contextErrPreservingReadLease ensures a caller-provided Context.Err panic
+// cannot strand a read window that has already been acquired.
 func contextErrPreservingReadLease(ctx context.Context, release func()) (err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -1467,7 +1467,7 @@ func saturatedMul(a, b int64) int64 {
 }
 
 const (
-	objectStreamHeaderFixedOverhead   int64 = 1024
+	objectStreamHeaderFixedOverhead  int64 = 1024
 	objectStreamHeaderBytesPerMember int64 = 32
 )
 

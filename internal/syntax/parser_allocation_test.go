@@ -108,11 +108,15 @@ func TestParserDictionaryPathReservesGrowthBeforeReplacingBuffer(t *testing.T) {
 		return func() { released = append(released, uint64(units)) }, nil
 	})
 	p := newParserWithAllocationLease(nil, ParserOptions{}, lease)
-	if err := p.appendDictionaryPath("Root"); err != nil { t.Fatal(err) }
+	if err := p.appendDictionaryPath("Root"); err != nil {
+		t.Fatal(err)
+	}
 	if len(admitted) != 1 || admitted[0] != uint64(parserPAUArraySlot) {
 		t.Fatalf("initial admission = %v, want [%d]", admitted, parserPAUArraySlot)
 	}
-	if err := p.appendDictionaryPath("Child"); err != nil { t.Fatal(err) }
+	if err := p.appendDictionaryPath("Child"); err != nil {
+		t.Fatal(err)
+	}
 	if len(admitted) != 2 || admitted[1] != uint64(2*parserPAUArraySlot) {
 		t.Fatalf("growth admission = %v, want second reservation %d", admitted, 2*parserPAUArraySlot)
 	}
@@ -130,11 +134,15 @@ func TestParserDictionaryPathAdmissionFailureDoesNotGrow(t *testing.T) {
 	calls := 0
 	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
 		calls++
-		if calls == 2 { return nil, ErrResourceLimit }
+		if calls == 2 {
+			return nil, ErrResourceLimit
+		}
 		return func() {}, nil
 	})
 	p := newParserWithAllocationLease(nil, ParserOptions{}, lease)
-	if err := p.appendDictionaryPath("Root"); err != nil { t.Fatal(err) }
+	if err := p.appendDictionaryPath("Root"); err != nil {
+		t.Fatal(err)
+	}
 	if err := p.appendDictionaryPath("Child"); !errors.Is(err, ErrResourceLimit) {
 		t.Fatalf("second append error = %v, want ErrResourceLimit", err)
 	}

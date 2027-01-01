@@ -116,21 +116,21 @@ type ParserOptions struct {
 }
 
 type Parser struct {
-	ctx                   context.Context
-	lexer                 *Lexer
-	opts                  ParserOptions
-	buf                   []Token
-	allocation            *parserAllocationLease
-	bufReservation        func()
-	bufReservedCapacity   int
+	ctx                       context.Context
+	lexer                     *Lexer
+	opts                      ParserOptions
+	buf                       []Token
+	allocation                *parserAllocationLease
+	bufReservation            func()
+	bufReservedCapacity       int
 	dictionaryPathReservation func()
-	dictionaryPathCapacity int
-	objects               int
-	topLevelIntegerTokens map[string]Token
-	topLevelArrayTokens   map[string][]Token
-	topLevelArrayKey      string
-	nestedIntegerTokens   map[string]Token
-	dictionaryPath        []string
+	dictionaryPathCapacity    int
+	objects                   int
+	topLevelIntegerTokens     map[string]Token
+	topLevelArrayTokens       map[string][]Token
+	topLevelArrayKey          string
+	nestedIntegerTokens       map[string]Token
+	dictionaryPath            []string
 }
 
 func NewParser(data []byte, opts ParserOptions) *Parser {

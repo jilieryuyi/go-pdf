@@ -6,34 +6,35 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   345079b5..b49fecca  main       -> origin/main
-Updating 345079b5..b49fecca
+   6eee93b6..f13aef60  main       -> origin/main
+Updating 6eee93b6..f13aef60
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  |   9 +++
- internal/syntax/lexer.go                  | 118 ++++++++++++++++++++++++------
- internal/syntax/parser.go                 |   1 +
- internal/syntax/parser_allocation_test.go |  67 +++++++++++++++++
- 4 files changed, 171 insertions(+), 24 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                  | 38 +++++++++++++++
+ internal/syntax/lexer.go                  |  4 +-
+ internal/syntax/object_stream.go          |  6 ++-
+ internal/syntax/parser.go                 | 78 +++++++++++++++++++++++++++++--
+ internal/syntax/parser_allocation_test.go | 45 ++++++++++++++++++
+ internal/syntax/resolver.go               | 25 ++++++++--
+ internal/syntax/resolver_test.go          | 49 +++++++++++++++++++
+ 7 files changed, 236 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/lexer.go internal/syntax/parser.go internal/syntax/parser_allocation_test.go =====
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/parser.go internal/syntax/resolver.go internal/syntax/parser_allocation_test.go internal/syntax/resolver_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers)' -count=1 -timeout=60s =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParserDictionaryPath|TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolver(CompressedMemberUsesAndReleasesParserAllocationLease|ReleasesTransientParserAllocationReservationsAfterDetachment))$' -count=1 -timeout=60s =====
 # github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer.go:485:71: undefined: l
-internal\syntax\lexer.go:498:70: undefined: l
+internal\syntax\resolver_test.go:866:21: invalid operation: object.Value != Name("Foo") (slice can only be compared to nil)
 FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers)' -count=1 -timeout=60s =====
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParserDictionaryPath|TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolver(CompressedMemberUsesAndReleasesParserAllocationLease|ReleasesTransientParserAllocationReservationsAfterDetachment))$' -count=1 -timeout=60s =====
 # github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer.go:485:71: undefined: l
-internal\syntax\lexer.go:498:70: undefined: l
+internal\syntax\resolver_test.go:866:21: invalid operation: object.Value != Name("Foo") (slice can only be compared to nil)
 FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 

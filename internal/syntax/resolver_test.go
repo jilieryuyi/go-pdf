@@ -108,7 +108,6 @@ func (c *closeResolverOnContextCheck) Err() error {
 	return nil
 }
 
-
 type canceledContextWithoutDoneObservation struct {
 	context.Context
 	done      chan struct{}
@@ -427,9 +426,9 @@ func TestObjectResolverPropagatesCancellationDuringIndirectStreamLengthParsing(t
 		return bytes.NewReader(data).ReadAt(p, off)
 	})
 	ctx := &cancelAfterNestedLengthReadContext{
-		Context:    context.Background(),
-		readCalls:  &readCalls,
-		cancelAt:   5,
+		Context:   context.Background(),
+		readCalls: &readCalls,
+		cancelAt:  5,
 	}
 	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
 		7: {Kind: XRefInUse, Offset: 0, Generation: 0},
@@ -632,7 +631,7 @@ func TestObjectResolverCanceledIndirectLengthProducerPreservesIndependentWaiters
 		survivingDone <- resolveErr
 	}()
 	for name, joined := range map[string]<-chan struct{}{
-		"canceled waiter": canceledWaiter.secondErr,
+		"canceled waiter":  canceledWaiter.secondErr,
 		"surviving waiter": survivingWaiter.secondErr,
 	} {
 		select {
@@ -857,9 +856,13 @@ func TestObjectResolverCompressedMemberUsesAndReleasesParserAllocationLease(t *t
 			return func() { released += units }, nil
 		},
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	object, err := resolver.Resolve(Reference{ObjectNumber: 5})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if object.Value != Name("Foo") {
 		t.Fatalf("compressed object value = %#v, want Name(Foo)", object.Value)
 	}
@@ -882,13 +885,19 @@ func TestObjectResolverReleasesTransientParserAllocationReservationsAfterDetachm
 			return func() { released += units }, nil
 		},
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	object, err := resolver.Resolve(Reference{ObjectNumber: 7})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got, ok := object.Value.(String); !ok || string(got) != "abcdefghijklmnopqrstuvwxyz0123456789" {
 		t.Fatalf("resolved value = %#v, want decoded String", object.Value)
 	}
-	if admitted == 0 { t.Fatal("resolver did not reserve transient parser allocations") }
+	if admitted == 0 {
+		t.Fatal("resolver did not reserve transient parser allocations")
+	}
 	if released != admitted {
 		t.Fatalf("released parser allocation units = %d, admitted = %d", released, admitted)
 	}
@@ -13612,7 +13621,7 @@ func TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -13723,7 +13732,7 @@ func TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder(t *testing.
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -13821,7 +13830,7 @@ func TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -13914,7 +13923,7 @@ func TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerRelease
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14026,7 +14035,7 @@ func TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14145,7 +14154,7 @@ func TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation(t *te
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14282,7 +14291,7 @@ func TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers(t *testing.
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14410,7 +14419,7 @@ func TestObjectStreamHeaderParseFailureIsCachedWithoutRetainingBudget(t *testing
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14479,7 +14488,7 @@ func TestObjectStreamHeaderParseFailureBroadcastsCachedError(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14589,7 +14598,7 @@ func TestObjectStreamHeaderParseFailureIsScopedToDecodedLease(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14663,7 +14672,7 @@ func TestObjectStreamHeaderParseFailureRetainedUntilFinalDecodedLease(t *testing
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14781,7 +14790,7 @@ func TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget(t *
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -17815,7 +17824,7 @@ func TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak(t *testing.T)
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -17932,7 +17941,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterResolverCloseReleasesWaiter(t
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18040,7 +18049,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservatio
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18110,7 +18119,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationRelease
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18180,7 +18189,7 @@ func TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservatio
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(2),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(2),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18245,7 +18254,7 @@ func TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant(t *testi
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18317,7 +18326,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose(t
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18393,7 +18402,7 @@ func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18464,7 +18473,7 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18641,7 +18650,7 @@ func TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry(t 
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18763,7 +18772,7 @@ func TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce(
 		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 			MaxDecodedObjectStreamBytes:           64,
 			MaxConcurrentDecodedObjectStreamBytes: 128,
-			MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+			MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 		})
 		if err != nil {
 			t.Fatalf("iteration %d: create resolver: %v", iteration, err)
@@ -18871,7 +18880,7 @@ func TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesA
 		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 			MaxDecodedObjectStreamBytes:           64,
 			MaxConcurrentDecodedObjectStreamBytes: 128,
-			MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+			MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 		})
 		if err != nil {
 			t.Fatalf("iteration %d: create resolver: %v", iteration, err)
@@ -18995,7 +19004,7 @@ func TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation(t *testin
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19100,7 +19109,7 @@ func TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClos
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19259,7 +19268,7 @@ func TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease(t *testing
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19375,7 +19384,7 @@ func TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes: 2 * objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  2 * objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19521,7 +19530,7 @@ func TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock(t *
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19598,7 +19607,7 @@ func TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock(t *t
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19671,7 +19680,7 @@ func TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLo
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19843,7 +19852,6 @@ func TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationL
 	}
 }
 
-
 func TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	readerStarted := make(chan struct{}, 1)
@@ -19952,7 +19960,6 @@ func TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState(t *test
 	}
 }
 
-
 func TestObjectResolverCanceledWaitersDoNotCancelProducer(t *testing.T) {
 	data := []byte("7 0 obj null endobj")
 	readerStarted := make(chan struct{}, 1)
@@ -20058,7 +20065,6 @@ func TestObjectResolverCanceledWaitersDoNotCancelProducer(t *testing.T) {
 		t.Fatalf("in-flight resolutions = %d, want 0", inflight)
 	}
 }
-
 
 // cancelAtResolverErrContext becomes canceled on one exact Err check. It is
 // used to target the final readObject publication checkpoint deterministically.
@@ -20258,7 +20264,6 @@ func TestObjectResolverInflightWaiterChecksCancellationBeforePublication(t *test
 		t.Fatalf("context checks = %d, want exact delivery check %d", canceledCtx.checks, canceledCtx.cancelAt)
 	}
 }
-
 
 // TestDecodedObjectStreamWaiterChecksCancellationBeforePublication verifies
 // that a completed shared decode is not handed to a waiter after its final
@@ -20482,7 +20487,6 @@ func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing
 	assertReleased(t, canceledResolver, canceledKey, canceledCall)
 }
 
-
 // TestObjectResolverCompressedXRefValidationPrefersCancellation verifies
 // cancellation takes precedence over early compressed-object xref diagnostics.
 func TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation(t *testing.T) {
@@ -20527,10 +20531,10 @@ func TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation(t *
 func TestObjectResolverCompressedXRefValidationPrefersCancellation(t *testing.T) {
 	compressedRef := Reference{ObjectNumber: 2, Generation: 0}
 	tests := []struct {
-		name        string
-		ref         Reference
-		entry       XRefEntry
-		container   *XRefEntry
+		name      string
+		ref       Reference
+		entry     XRefEntry
+		container *XRefEntry
 	}{
 		{
 			name:  "self reference",
@@ -20543,15 +20547,15 @@ func TestObjectResolverCompressedXRefValidationPrefersCancellation(t *testing.T)
 			entry: XRefEntry{Kind: XRefCompressed, ObjectStream: 9, ObjectStreamIndex: 0},
 		},
 		{
-			name:  "container is not in use",
-			ref:   compressedRef,
-			entry: XRefEntry{Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0},
+			name:      "container is not in use",
+			ref:       compressedRef,
+			entry:     XRefEntry{Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0},
 			container: &XRefEntry{Kind: XRefFree, Generation: 0},
 		},
 		{
-			name:  "container generation is nonzero",
-			ref:   compressedRef,
-			entry: XRefEntry{Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0},
+			name:      "container generation is nonzero",
+			ref:       compressedRef,
+			entry:     XRefEntry{Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0},
 			container: &XRefEntry{Kind: XRefInUse, Generation: 1},
 		},
 	}
@@ -20724,7 +20728,6 @@ func TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure(t *test
 	}
 }
 
-
 // TestObjectResolverStreamLengthXRefValidationPrefersCancellation verifies
 // cancellation takes precedence over early indirect stream-length xref errors.
 func TestObjectResolverStreamLengthXRefValidationPrefersCancellation(t *testing.T) {
@@ -20770,7 +20773,7 @@ func TestObjectResolverStreamLengthXRefValidationPrefersCancellation(t *testing.
 
 			ref := Reference{ObjectNumber: 7, Generation: 0}
 			baselineCtx := &cancelAtResolverErrContext{
-				Context: context.Background(),
+				Context:  context.Background(),
 				cancelAt: int(^uint(0) >> 1),
 			}
 			_, baselineErr := newResolver().resolveStreamLengthContext(baselineCtx, ref)
@@ -20798,7 +20801,6 @@ func TestObjectResolverStreamLengthXRefValidationPrefersCancellation(t *testing.
 		})
 	}
 }
-
 
 // TestObjectResolverStreamLengthParseErrorPrefersCancellation verifies that a
 // parser diagnostic is not returned when cancellation is observed immediately
@@ -20846,7 +20848,6 @@ func TestObjectResolverStreamLengthParseErrorPrefersCancellation(t *testing.T) {
 		t.Fatalf("context checks = %d, want exact post-parse checkpoint %d", canceledCtx.checks, canceledCtx.cancelAt)
 	}
 }
-
 
 // TestObjectResolverStreamLengthValueValidationPrefersCancellation verifies
 // cancellation wins over identity and scalar-value diagnostics after parsing.
@@ -20923,7 +20924,6 @@ func TestObjectResolverStreamLengthValueValidationPrefersCancellation(t *testing
 	}
 }
 
-
 // TestObjectResolverStreamLengthReadErrorsPreferCancellation verifies that
 // cancellation observed after releasing a read window wins over zero-byte I/O
 // failures and parser diagnostics accompanied by a non-EOF read error.
@@ -20949,16 +20949,16 @@ func TestObjectResolverStreamLengthReadErrorsPreferCancellation(t *testing.T) {
 			wantBase: readFailure,
 		},
 		{
-			name: "EOF-limited parser diagnostic",
+			name:   "EOF-limited parser diagnostic",
 			source: bytes.NewReader([]byte("8 0 obj [")),
-			size: 32,
-			opts: ResolverOptions{InitialReadBytes: 16, MaxObjectBytes: 16},
+			size:   32,
+			opts:   ResolverOptions{InitialReadBytes: 16, MaxObjectBytes: 16},
 		},
 		{
-			name: "object-size-limited parser diagnostic",
+			name:   "object-size-limited parser diagnostic",
 			source: bytes.NewReader([]byte("8 0 obj [ 1 2 3")),
-			size: 32,
-			opts: ResolverOptions{InitialReadBytes: 8, MaxObjectBytes: 8},
+			size:   32,
+			opts:   ResolverOptions{InitialReadBytes: 8, MaxObjectBytes: 8},
 		},
 		{
 			name: "partial parse with non-EOF read error",
@@ -21015,7 +21015,6 @@ func TestObjectResolverStreamLengthReadErrorsPreferCancellation(t *testing.T) {
 	}
 }
 
-
 // TestObjectResolverReadErrorsPreferCancellation verifies cancellation wins
 // over read and parse diagnostics after the source-window lease is released,
 // and over object identity validation performed on a parsed object.
@@ -21046,10 +21045,10 @@ func TestObjectResolverReadErrorsPreferCancellation(t *testing.T) {
 			size:   int64(len("8 0 obj [")),
 		},
 		{
-			name: "object-size-limited parser diagnostic",
+			name:   "object-size-limited parser diagnostic",
 			source: bytes.NewReader([]byte("8 0 obj [ 1 2 3")),
-			size: int64(len("8 0 obj [ 1 2 3")),
-			opts: ResolverOptions{InitialReadBytes: 8, MaxObjectBytes: 8},
+			size:   int64(len("8 0 obj [ 1 2 3")),
+			opts:   ResolverOptions{InitialReadBytes: 8, MaxObjectBytes: 8},
 		},
 		{
 			name: "partial parse with non-EOF read error",
@@ -21109,7 +21108,6 @@ func TestObjectResolverReadErrorsPreferCancellation(t *testing.T) {
 		})
 	}
 }
-
 
 // TestObjectResolverReadReservationErrorPrefersCancellation verifies that
 // cancellation inside the external reservation callback wins over its error
@@ -21214,7 +21212,6 @@ func TestObjectResolverReadCancellationPrecedesInvalidReaderAtCount(t *testing.T
 	}
 }
 
-
 // TestObjectResolverReadAtWindowCanceledContextDoesNotLeakAcquiredSlot
 // exercises the select race where both a free read slot and ctx.Done are
 // ready. Regardless of which case select chooses, cancellation must win and
@@ -21302,7 +21299,6 @@ func TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt(t *t
 	}
 }
 
-
 func TestObjectResolverReadAtWindowPrechecksCancellationBeforeSlotSelect(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	resolver := &ObjectResolver{
@@ -21337,7 +21333,6 @@ func TestObjectResolverReadAtWindowPrechecksCancellationBeforeSlotSelect(t *test
 		t.Fatalf("read budget after precheck cancellation = (%d bytes, %d waiters), want (0, 0)", used, waiters)
 	}
 }
-
 
 func TestObjectResolverReadAtWindowCancellationWhileWaitingForSlotDoesNotReserveBudget(t *testing.T) {
 	budget := newSourceReadBudget(8)
@@ -21388,7 +21383,6 @@ func TestObjectResolverReadAtWindowCancellationWhileWaitingForSlotDoesNotReserve
 	}
 	<-resolver.readSlots
 }
-
 
 // TestObjectResolverReadAtWindowCancellationAfterSlotBeforeBudgetAdmission
 // verifies that cancellation during budget admission returns a slot already
@@ -21454,7 +21448,6 @@ func TestObjectResolverReadAtWindowCancellationAfterSlotBeforeBudgetAdmission(t 
 	}
 }
 
-
 // TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot
 // verifies that a nested/non-waiting read returns its transient concurrency
 // slot when the aggregate byte budget cannot admit the request.
@@ -21464,7 +21457,7 @@ func TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot(t *tes
 		t.Fatal(err)
 	}
 	resolver := &ObjectResolver{
-		source:     callbackReaderAt(func([]byte, int64) (int, error) {
+		source: callbackReaderAt(func([]byte, int64) (int, error) {
 			t.Fatal("ReaderAt called after nonblocking budget rejection")
 			return 0, nil
 		}),
@@ -21496,7 +21489,6 @@ func TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot(t *tes
 		t.Fatalf("read budget after releasing original reservation = %d, want 0", used)
 	}
 }
-
 
 type countedErrContext struct {
 	context.Context
@@ -21542,10 +21534,10 @@ func TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock(t *tes
 	defer cancel()
 	ctx := &countedErrContext{
 		Context: base,
-		calls:    make(chan int, 8),
-		blockAt:  3, // read-window check, tryAcquire pre-lock, tryAcquire under-lock.
-		entered:  make(chan struct{}),
-		release:  make(chan struct{}),
+		calls:   make(chan int, 8),
+		blockAt: 3, // read-window check, tryAcquire pre-lock, tryAcquire under-lock.
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
 	}
 	result := make(chan error, 1)
 	go func() {
@@ -21607,7 +21599,6 @@ func TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock(t *tes
 		t.Fatalf("retained read slots after under-lock cancellation = %d, want 0", slots)
 	}
 }
-
 
 // TestObjectResolverReadAtWindowNonblockingAdmissionPreservesQueuedWaiter
 // verifies that a nested read cannot bypass an older request that is waiting
@@ -21694,7 +21685,6 @@ func TestObjectResolverReadAtWindowNonblockingAdmissionPreservesQueuedWaiter(t *
 	}
 }
 
-
 // TestObjectResolverReadLeaseReleaseCallbackCanReenterRead verifies that local
 // read capacity is returned before the parent release callback runs. The
 // callback performs another read with a one-slot, one-window resolver; this
@@ -21754,7 +21744,6 @@ func TestObjectResolverReadLeaseReleaseCallbackCanReenterRead(t *testing.T) {
 		t.Fatalf("resources after reentrant release = (%d bytes, %d waiters, queue nil %t, %d slots), want (0, 0, true, 0)", used, waiters, queueNil, len(resolver.readSlots))
 	}
 }
-
 
 // TestObjectResolverReadLeaseReleaseCancellationPreventsPublication verifies
 // that cancellation triggered by the external lease release callback is
@@ -21834,7 +21823,6 @@ func TestObjectResolverReadLeaseReleaseCancellationPreventsPublication(t *testin
 	})
 }
 
-
 // TestObjectResolverReadAtWindowContextPanicAfterReaderAtReleasesLease verifies
 // that a panic from the post-I/O cancellation check cannot strand read
 // reservations before ownership of the lease is returned to the caller.
@@ -21896,7 +21884,6 @@ func TestObjectResolverReadAtWindowContextPanicAfterReaderAtReleasesLease(t *tes
 	}
 }
 
-
 // TestSourceReadBudgetAcquireContextPanicDoesNotLeakMutex verifies that a
 // panic from Context.Err during the locked admission check cannot strand the
 // aggregate read-budget mutex.
@@ -21927,7 +21914,6 @@ func TestSourceReadBudgetAcquireContextPanicDoesNotLeakMutex(t *testing.T) {
 		t.Fatalf("budget after panic recovery = (%d bytes, %d waiters), want (0, 0)", used, waiters)
 	}
 }
-
 
 type panicDoneResolverContext struct {
 	context.Context
@@ -21986,7 +21972,6 @@ func TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter(t *testing.T) {
 	budget.release(4)
 }
 
- 
 // TestSourceReadBudgetAcquireGrantedContextPanicReleasesReservation verifies
 // that a panic from Context.Err after a queued waiter is granted returns the
 // reservation before propagating the panic.
@@ -21998,7 +21983,7 @@ func TestSourceReadBudgetAcquireGrantedContextPanicReleasesReservation(t *testin
 
 	ctx := &panicAtErrResolverContext{Context: context.Background(), panicAt: 3}
 	type acquireResult struct {
-		err error
+		err        error
 		panicValue any
 	}
 	result := make(chan acquireResult, 1)
@@ -22068,7 +22053,6 @@ func TestObjectResolverReadAtWindowCancellationOverridesInvalidSize(t *testing.T
 	}
 }
 
-
 // TestObjectResolverReadAtWindowNonblockingSlotRejectionPrefersCancellation
 // verifies cancellation is rechecked when a nested read cannot acquire a slot.
 func TestObjectResolverReadAtWindowNonblockingSlotRejectionPrefersCancellation(t *testing.T) {
@@ -22083,7 +22067,7 @@ func TestObjectResolverReadAtWindowNonblockingSlotRejectionPrefersCancellation(t
 	}
 	resolver.readSlots <- struct{}{} // Keep the only slot occupied.
 	ctx := &cancelAfterErrContext{
-		Context: context.Background(),
+		Context:  context.Background(),
 		cancelAt: 2, // Initial check is active; the rejection-boundary check cancels.
 		done:     make(chan struct{}),
 	}
@@ -22111,7 +22095,6 @@ func TestObjectResolverReadAtWindowNonblockingSlotRejectionPrefersCancellation(t
 	<-resolver.readSlots
 }
 
-
 // TestObjectResolverReadAtWindowBudgetRejectionPrefersLateCancellation
 // verifies cancellation racing with a returned budget error wins at the
 // read-window boundary and the already-acquired slot is returned.
@@ -22129,7 +22112,7 @@ func TestObjectResolverReadAtWindowBudgetRejectionPrefersLateCancellation(t *tes
 		readBudget: budget,
 	}
 	ctx := &cancelAfterErrContext{
-		Context: context.Background(),
+		Context:  context.Background(),
 		cancelAt: 5, // read entry, tryAcquire precheck, locked check, budget-error check, then boundary recheck.
 		done:     make(chan struct{}),
 	}
@@ -22153,7 +22136,6 @@ func TestObjectResolverReadAtWindowBudgetRejectionPrefersLateCancellation(t *tes
 	}
 	budget.release(4)
 }
-
 
 // sourceBudgetLockCheckingContext detects Context.Err calls made while the
 // source budget mutex is held and can cancel at a selected checkpoint.
@@ -22238,7 +22220,6 @@ func TestSourceReadBudgetRollsBackGrantOnPostAdmissionCancellation(t *testing.T)
 		})
 	}
 }
-
 
 // TestSourceReadBudgetAcquirePostAdmissionContextPanicRemovesWaiter verifies
 // a panic from Context.Err after queue admission cannot strand the waiter.
@@ -22339,7 +22320,6 @@ func TestSourceReadBudgetAcquirePostAdmissionPanicAfterConcurrentGrantReleasesRe
 	budget.release(8)
 }
 
-
 // panicDoneDecodedWaiterContext panics when a shared decode waiter asks for Done.
 type panicDoneDecodedWaiterContext struct{ context.Context }
 
@@ -22388,7 +22368,7 @@ func TestAcquireDecodedObjectStreamWaiterPanicReleasesLease(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			externalReleases := 0
 			resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-				MaxDecodedObjectStreamBytes:          64,
+				MaxDecodedObjectStreamBytes:           64,
 				MaxConcurrentDecodedObjectStreamBytes: 64,
 				ReserveDecodedBytes: func(int64) (func(), error) {
 					return func() { externalReleases++ }, nil
@@ -22446,7 +22426,6 @@ func TestAcquireDecodedObjectStreamWaiterPanicReleasesLease(t *testing.T) {
 	}
 }
 
-
 type headerBudgetPanicAtErrResolverContext struct {
 	context.Context
 	checks  int
@@ -22464,9 +22443,9 @@ func (c *headerBudgetPanicAtErrResolverContext) Err() error {
 
 func TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
-		MaxDecodedObjectStreamBytes:          64,
+		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
+		MaxConcurrentObjectStreamHeaderBytes:  objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -22527,7 +22506,6 @@ func TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease(t *testing.T) 
 		t.Fatalf("header budget after successful retry = (%d bytes, %d waiters), want (%d, 0)", used, waiters, objectStreamHeaderReservationSize(1))
 	}
 }
-
 
 func TestObjectResolverReadLeaseReleaseCallbackCanReenterDifferentReference(t *testing.T) {
 	data := []byte("1 0 obj null endobj\n2 0 obj null endobj")
@@ -22599,7 +22577,6 @@ func TestObjectResolverReadLeaseReleaseCallbackCanReenterDifferentReference(t *t
 	}
 }
 
-
 func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T) {
 	compressedRef := Reference{ObjectNumber: 2, Generation: 0}
 	containerRef := Reference{ObjectNumber: 1, Generation: 0}
@@ -22657,7 +22634,7 @@ func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T)
 			}
 
 			baselineCtx := &cancelAtResolverErrContext{
-				Context: context.Background(),
+				Context:  context.Background(),
 				cancelAt: int(^uint(0) >> 1),
 			}
 			_, baselineErr := newResolver().readCompressedObject(baselineCtx, compressedRef, XRefEntry{
@@ -22668,7 +22645,7 @@ func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T)
 			}
 
 			canceledCtx := &cancelAtResolverErrContext{
-				Context: context.Background(),
+				Context:  context.Background(),
 				cancelAt: baselineCtx.checks,
 			}
 			object, err := newResolver().readCompressedObject(canceledCtx, compressedRef, XRefEntry{
@@ -22686,7 +22663,6 @@ func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T)
 		})
 	}
 }
-
 
 func TestEstimateStreamTokenMetadataIncludesUnusedArraySliceCapacity(t *testing.T) {
 	visibleOnly := make([]Token, 1, 4)
@@ -22713,8 +22689,8 @@ func TestEstimateNestedStreamSizeIncludesTokenMetadata(t *testing.T) {
 	arrayTokens := make([]Token, 1, 8)
 	arrayTokens[0] = Token{Raw: arrayRaw}
 	stream := Stream{
-		IntegerTokens: map[string]Token{"Length": {Raw: raw, Bytes: decoded}},
-		ArrayIntegerTokens: map[string][]Token{"W": arrayTokens},
+		IntegerTokens:       map[string]Token{"Length": {Raw: raw, Bytes: decoded}},
+		ArrayIntegerTokens:  map[string][]Token{"W": arrayTokens},
 		NestedIntegerTokens: map[string]Token{"DecodeParms.Predictor": {Raw: make([]byte, 1, 512)}},
 	}
 	metadataMinimum := int64(cap(raw) + cap(decoded) + cap(arrayRaw) + cap(arrayTokens)*int(unsafe.Sizeof(Token{})) + 512)
