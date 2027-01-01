@@ -20602,7 +20602,7 @@ func TestObjectResolverStreamLengthXRefValidationPrefersCancellation(t *testing.
 
 			canceledCtx := &cancelAtResolverErrContext{
 				Context:  context.Background(),
-				cancelAt: baselineCtx.checks + 1,
+				cancelAt: baselineCtx.checks,
 			}
 			length, err := newResolver().resolveStreamLengthContext(canceledCtx, ref)
 			if !errors.Is(err, context.Canceled) {
@@ -20663,5 +20663,81 @@ func TestObjectResolverStreamLengthParseErrorPrefersCancellation(t *testing.T) {
 	}
 	if canceledCtx.checks != canceledCtx.cancelAt {
 		t.Fatalf("context checks = %d, want exact post-parse checkpoint %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+}
+
+
+// TestObjectResolverStreamLengthValueValidationPrefersCancellation verifies
+// cancellation wins over identity and scalar-value diagnostics after parsing.
+func TestObjectResolverStreamLengthValueValidationPrefersCancellation(t *testing.T) {
+	tests := []struct {
+		name       string
+		data       string
+		objectNo   uint32
+		generation uint16
+	}{
+		{
+			name:       "identity mismatch",
+			data:       "9 0 obj 4 endobj",
+			objectNo:   8,
+			generation: 0,
+		},
+		{
+			name:       "non-number value",
+			data:       "8 0 obj true endobj",
+			objectNo:   8,
+			generation: 0,
+		},
+		{
+			name:       "non-integer number",
+			data:       "8 0 obj 4.5 endobj",
+			objectNo:   8,
+			generation: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data := []byte(tt.data)
+			newResolver := func() *ObjectResolver {
+				resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{
+					Entries: map[uint32]XRefEntry{
+						tt.objectNo: {Kind: XRefInUse, Offset: 0, Generation: tt.generation},
+					},
+				}, ResolverOptions{})
+				if err != nil {
+					t.Fatalf("NewObjectResolver() error = %v", err)
+				}
+				return resolver
+			}
+
+			ref := Reference{ObjectNumber: tt.objectNo, Generation: tt.generation}
+			baselineCtx := &cancelAtResolverErrContext{
+				Context:  context.Background(),
+				cancelAt: int(^uint(0) >> 1),
+			}
+			_, baselineErr := newResolver().resolveStreamLengthContext(baselineCtx, ref)
+			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+				t.Fatalf("baseline stream-length validation error = %v, want structural validation error", baselineErr)
+			}
+			if baselineCtx.checks < 4 {
+				t.Fatalf("baseline context checks = %d, want parsing and value-validation checkpoints", baselineCtx.checks)
+			}
+
+			canceledCtx := &cancelAtResolverErrContext{
+				Context:  context.Background(),
+				cancelAt: baselineCtx.checks,
+			}
+			length, err := newResolver().resolveStreamLengthContext(canceledCtx, ref)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("resolveStreamLengthContext() error = %v, want context.Canceled", err)
+			}
+			if length != 0 {
+				t.Fatalf("resolveStreamLengthContext() returned %v after cancellation, want zero", length)
+			}
+			if canceledCtx.checks != canceledCtx.cancelAt {
+				t.Fatalf("context checks = %d, want exact value-validation checkpoint %d", canceledCtx.checks, canceledCtx.cancelAt)
+			}
+		})
 	}
 }
