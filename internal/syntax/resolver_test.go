@@ -22396,3 +22396,85 @@ func TestAcquireDecodedObjectStreamWaiterPanicReleasesLease(t *testing.T) {
 		})
 	}
 }
+
+
+type panicAtErrResolverContext struct {
+	context.Context
+	checks  int
+	panicAt int
+	value   string
+}
+
+func (c *panicAtErrResolverContext) Err() error {
+	c.checks++
+	if c.checks == c.panicAt {
+		panic(c.value)
+	}
+	return c.Context.Err()
+}
+
+func TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+		MaxDecodedObjectStreamBytes:          64,
+		MaxConcurrentDecodedObjectStreamBytes: 64,
+		MaxConcurrentObjectStreamHeaderBytes:  32,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	decoded, call, release, err := resolver.acquireDecodedObjectStream(context.Background(), Reference{ObjectNumber: 42}, stream)
+	if err != nil {
+		t.Fatalf("acquire decoded stream: %v", err)
+	}
+	defer release()
+
+	const panicValue = "header budget post-grant context panic"
+	ctx := &panicAtErrResolverContext{
+		Context: context.Background(),
+		panicAt: 3, // header entry, budget precheck, then post-grant checkpoint.
+		value:   panicValue,
+	}
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _ = resolver.acquireObjectStreamHeader(ctx, call, stream, decoded, resolver.objectStreamOptions())
+	}()
+	if recovered != panicValue {
+		t.Fatalf("header builder panic = %v, want original Context.Err panic %q", recovered, panicValue)
+	}
+	if ctx.checks != 3 {
+		t.Fatalf("Context.Err checks = %d, want 3", ctx.checks)
+	}
+
+	call.headerMu.Lock()
+	building := call.headerBuilding
+	header := call.header
+	headerErr := call.headerErr
+	reservation := call.headerReservation
+	call.headerMu.Unlock()
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used, waiters := resolver.objectStreamHeaderBudget.used, len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if building != nil || header != nil || headerErr != nil || reservation != 0 || used != 0 || waiters != 0 {
+		t.Fatalf("header state after Context panic = (building %v, header %p, error %v, reservation %d, budget %d/%d), want empty and zero",
+			building != nil, header, headerErr, reservation, used, waiters)
+	}
+
+	header, err = resolver.acquireObjectStreamHeader(context.Background(), call, stream, decoded, resolver.objectStreamOptions())
+	if err != nil {
+		t.Fatalf("retry header build after Context panic: %v", err)
+	}
+	if header == nil {
+		t.Fatal("retry header build returned nil header")
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used, waiters = resolver.objectStreamHeaderBudget.used, len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 32 || waiters != 0 {
+		t.Fatalf("header budget after successful retry = (%d bytes, %d waiters), want (32, 0)", used, waiters)
+	}
+}
