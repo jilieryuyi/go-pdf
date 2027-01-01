@@ -2346,6 +2346,17 @@ func (c *cancelAtErrCheckContext) Err() error {
 	return nil
 }
 
+func TestParseObjectContextCancelsBeforeConsumingBufferedToken(t *testing.T) {
+	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 9}
+	value, err := ParseObjectContext(ctx, []byte("1"), ParserOptions{})
+	if value != nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseObjectContext() = (%#v, %v), want nil and context.Canceled", value, err)
+	}
+	if ctx.checks < ctx.cancelAt {
+		t.Fatalf("context checks = %d, want cancellation at %d", ctx.checks, ctx.cancelAt)
+	}
+}
+
 func TestParseObjectContextCancelsDuringDirectTokenRead(t *testing.T) {
 	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 3}
 	value, err := ParseObjectContext(ctx, []byte("null"), ParserOptions{})
