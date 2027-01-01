@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b8379e12..0d3547ac  main       -> origin/main
-Updating b8379e12..0d3547ac
+   29c65aac..75f98163  main       -> origin/main
+Updating 29c65aac..75f98163
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 5 +++++
- internal/syntax/resolver_test.go | 3 ++-
- 2 files changed, 7 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 9 +++++++++
+ internal/syntax/resolver_test.go | 2 +-
+ 2 files changed, 10 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -20,10 +20,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation|TestObjectResolverCompressedXRefValidationPrefersCancellation|TestObjectResolverCompressedContainerTypePrefersCancellation|TestObjectResolverCompressedMetadataValidationPrefersCancellation)$' -count=1 -timeout=30s =====
---- FAIL: TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation (0.00s)
-    resolver_test.go:20468: readCompressedObject error = resolve object stream 9: object 9 offset 1 is outside file, want context.Canceled at nested lookup propagation (checks=5, cancelAt=6)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.512s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.704s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.943s
+
+===== exit 0 =====
