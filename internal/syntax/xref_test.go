@@ -242,6 +242,49 @@ func TestParseXRefTableRejectsOutOfRangeFreeListPointers(t *testing.T) {
 	}
 }
 
+func TestParseXRefPublicParsersDetachTrailerIntegerTokens(t *testing.T) {
+	t.Run("classic table", func(t *testing.T) {
+		src := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+		table, err := ParseXRefTable(src, XRefOptions{})
+		if err != nil {
+			t.Fatalf("ParseXRefTable() error = %v", err)
+		}
+		token := table.TrailerIntegerTokens["Size"]
+		if string(token.Raw) != "1" {
+			t.Fatalf("Size token = %q, want 1", token.Raw)
+		}
+		if &token.Raw[0] == &src[bytes.Index(src, []byte("/Size 1"))+6] {
+			t.Fatal("classic trailer token still aliases caller input")
+		}
+		src[bytes.Index(src, []byte("/Size 1"))+6] = '9'
+		if string(token.Raw) != "1" {
+			t.Fatalf("classic detached token changed with caller input: %q", token.Raw)
+		}
+	})
+
+	t.Run("xref stream", func(t *testing.T) {
+		records := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 1, 0, 0}
+		src := []byte(fmt.Sprintf("1 0 obj\n<< /Type /XRef /Size 2 /W [1 4 2] /Length %d >>\nstream\n", len(records)))
+		src = append(src, records...)
+		src = append(src, []byte("\nendstream\nendobj")...)
+		table, err := ParseXRefStream(src, XRefOptions{})
+		if err != nil {
+			t.Fatalf("ParseXRefStream() error = %v", err)
+		}
+		token := table.TrailerIntegerTokens["Size"]
+		if string(token.Raw) != "2" {
+			t.Fatalf("Size token = %q, want 2", token.Raw)
+		}
+		if &token.Raw[0] == &src[bytes.Index(src, []byte("/Size 2"))+6] {
+			t.Fatal("XRef stream trailer token still aliases caller input")
+		}
+		src[bytes.Index(src, []byte("/Size 2"))+6] = '9'
+		if string(token.Raw) != "2" {
+			t.Fatalf("XRef stream detached token changed with caller input: %q", token.Raw)
+		}
+	})
+}
+
 func TestParseXRefStreamBasic(t *testing.T) {
 	raw := []byte{0, 0, 0, 0, 0, 255, 255, 1, 0, 0, 0, 123, 0, 0, 2, 0, 0, 0, 5, 0, 1}
 	src := []byte(fmt.Sprintf("9 0 obj\n<< /Type /XRef /Size 6 /Index [0 3] /W [1 4 2] /Root 1 0 R /Length %d >>\nstream\n", len(raw)))
