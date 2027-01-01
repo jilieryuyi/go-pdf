@@ -47581,3 +47581,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Reject row bit counts above the platform-int maximum before converting the sample count or entering packed-sample indexing.
 - Add a 32-bit-specific regression that verifies the helper reports the platform limit before it can accept an unrepresentable bit offset. The test skips the assertion on 64-bit targets, where int and int64 have the same positive range.
 - Validation is pending fresh user-provided root `debug*.log` results for this change.
+
+
+### #1129 — Check cancellation during object-stream buffer growth copies
+
+- The bounded object-stream reader checked cancellation immediately before and after growing its retained output buffer, but copied the entire previous buffer in one operation. A large decoded stream could therefore delay cancellation for the duration of that copy.
+- Replace the monolithic growth copy with 16 KiB chunks and check the caller context before each chunk.
+- Add deterministic regressions that cancel at the second chunk checkpoint and at the post-copy checkpoint, proving both in-copy cancellation and unchanged finalization behavior.
+- Runtime validation is pending fresh user-provided root `debug*.log` results; no local Go test or vet result is claimed.

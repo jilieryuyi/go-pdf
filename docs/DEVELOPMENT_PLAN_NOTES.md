@@ -1654,3 +1654,21 @@ The supplied root `debug.log` has one file and records `git pull` as
 results validate the preceding `70617241` source baseline, not this new
 32-bit arithmetic guard. Fresh focused tests, package tests, and vet remain
 pending. No local Go test or vet command was executed.
+
+
+## 2027-01-01 — Check cancellation during object-stream buffer growth copies
+
+A cancellation audit of the bounded object-stream reader found that buffer
+growth checked the context before and after copying the existing decoded
+payload, but used one monolithic `copy`. With a large object-stream budget,
+cancellation could remain unobserved for the duration of that copy.
+
+Changed growth to copy in bounded 16 KiB chunks with a context checkpoint
+before each chunk. Added deterministic regressions that cancel at the second
+chunk checkpoint (after the first chunk has been copied) and at the post-copy
+checkpoint, ensuring both prompt cancellation during copying and preservation
+of the finalization check.
+
+No test or vet command was run in this session. Fresh focused object-stream
+tests, the uncached syntax package suite, and vet remain pending a user-provided
+root `debug*.log` run.

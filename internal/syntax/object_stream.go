@@ -467,7 +467,18 @@ func readObjectStreamBoundedContext(ctx context.Context, reader io.Reader, maxBy
 					next = int(maxBytes)
 				}
 				grown := make([]byte, len(decoded), next)
-				copy(grown, decoded)
+				for offset := 0; offset < len(decoded); {
+					if err := ctx.Err(); err != nil {
+						return nil, err
+					}
+					chunkSize := len(decoded) - offset
+					if chunkSize > 16<<10 {
+						chunkSize = 16 << 10
+					}
+					end := offset + chunkSize
+					copy(grown[offset:end], decoded[offset:end])
+					offset = end
+				}
 				if err := ctx.Err(); err != nil {
 					return nil, err
 				}
