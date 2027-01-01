@@ -13940,8 +13940,8 @@ func TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerRelease
 	reservation := call.headerReservation
 	call.headerMu.Unlock()
 	if refs != 1 || retainedData == nil || decodedUsed != 64 || headerUsed != objectStreamHeaderReservationSize(1) || headerWaiters != 0 || building == nil || reservation != 0 {
-		t.Fatalf("resources while builder is paused after another lease release = (refs %d, data %v, decoded %d, header %d/%d, building %v, published reservation %d), want (1, retained, 64, %d/0, building, 0), objectStreamHeaderReservationSize(1)",
-			refs, retainedData != nil, decodedUsed, headerUsed, headerWaiters, building != nil, reservation)
+		t.Fatalf("resources while builder is paused after another lease release = (refs %d, data %v, decoded %d, header %d/%d, building %v, published reservation %d), want (1, retained, 64, %d/0, building, 0)",
+			refs, retainedData != nil, decodedUsed, headerUsed, headerWaiters, building != nil, reservation, objectStreamHeaderReservationSize(1))
 	}
 
 	unblock()
@@ -14806,7 +14806,7 @@ func TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget(t *
 	queued = len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
 	if used != objectStreamHeaderReservationSize(1) || queued != 0 {
-		t.Fatalf("header budget after header publication = (%d bytes, %d waiters), want (%d, 0)", used, queued, headerReservation)
+		t.Fatalf("header budget after header publication = (%d bytes, %d waiters), want (%d, 0)", used, queued, objectStreamHeaderReservationSize(1))
 	}
 
 	releaseLease()
@@ -19541,7 +19541,7 @@ func TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock(t *
 	waiters := len(resolver.objectStreamHeaderBudget.waiters)
 	resolver.objectStreamHeaderBudget.mu.Unlock()
 	if stillCached != cached || reservation != objectStreamHeaderReservationSize(1) || used != objectStreamHeaderReservationSize(1) || waiters != 0 {
-		t.Fatalf("shared header after canceled cache hit = (%p, reservation %d, budget %d, waiters %d), want (%p, 32, 32, 0)", stillCached, reservation, used, waiters, cached)
+		t.Fatalf("shared header after canceled cache hit = (%p, reservation %d, budget %d, waiters %d), want (%p, %d, %d, 0)", stillCached, reservation, used, waiters, cached, objectStreamHeaderReservationSize(1), objectStreamHeaderReservationSize(1))
 	}
 }
 
