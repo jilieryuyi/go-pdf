@@ -1280,3 +1280,17 @@ go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanRe
 ```
 
 Then run the syntax package. Runtime validation is pending the next user-provided root `debug*.log` results; the prior log predates this regression.
+
+## #1113 — Preserve late cancellation across compressed-object stage errors
+
+`readCompressedObject` wrapped errors from three nested stages without a final caller-context check: decoded object-stream acquisition, object-stream header indexing, and compressed-member parsing. Each stage performs its own cancellation checks, but cancellation can become observable after its final check and before the outer resolver wraps the diagnostic. This is the same propagation-boundary class addressed for the nested object-stream container lookup in #1112.
+
+Add a final `ctx.Err()` check before each of those three wrappers. Add `TestObjectResolverCompressedStageErrorsPreferLateCancellation`, with independent decode, header-index, and member-parse failure fixtures. Each case measures the uncanceled path and cancels exactly at the newly added outer propagation checkpoint, asserting `context.Canceled` and a zero object.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverCompressedStageErrorsPreferLateCancellation$' -count=1 -timeout=60s
+```
+
+Then run `go test ./internal/syntax -count=1 -timeout=120s` and `go vet ./...`. Runtime validation is pending the next user-provided root `debug*.log` results.
