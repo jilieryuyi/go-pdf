@@ -48397,3 +48397,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added a focused regression test for an existing critical primitive: invoking an idempotent parser-allocation lease whose final release callback panics must consume that lease exactly once, must not invoke the callback again on a second handle call, and must reject new retains after final release.
 - This change adds test coverage only; no production resolver behavior or public API was changed.
 - Local Bash verification remains unavailable: no checkout exists at `/tmp/go-pdf`, and GitHub DNS resolution failed when attempting `git ls-remote`. The new test has therefore **not** been executed locally; it must be verified with `go test ./internal/syntax -run '^TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics$' -count=1` and the corresponding `-race` run.
+
+
+### #1207 — Correct allocation lease panic regression ownership setup
+
+- Inspected every repository-root `debug*.log` path at main HEAD `f3cb980718a820fabbe14abfd1b83cb1a161f7df`; the only match is `debug.log` (1,152 bytes).
+- The supplied log records `go vet ./...` exiting 0, but `go test ./... -timeout=300s` exits 1. The syntax package failure is `TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics`: its first caller-handle release did not panic.
+- Root cause: `newParserAllocationOwner` starts with a producer-owned reference. The test added a caller lease but did not relinquish that initial reference, so releasing the caller lease was not the final release and correctly did not invoke the callback.
+- Corrected the test setup by releasing the producer's initial reference before invoking the caller handle. The first handle invocation now owns the final reference and exercises the intended panicking callback; the repeated invocation still verifies `sync.Once` idempotence and exactly-once callback execution.
+- No resolver production behavior or public API was changed. This is a correction to the prior regression test, not completion of the caller-owned resolver lease API.
+- Local Bash inspection confirms there is no `/tmp/go-pdf` checkout; Go 1.23.2 is installed, but `git ls-remote` cannot resolve `github.com`. The corrected test has **not** been executed locally. Required focused validation: `go test ./internal/syntax -run '^TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics$' -count=1` and the corresponding `-race` command.
+- The caller-owned resolution lease remains the next production task. It must still integrate cache-hit retention, producer ownership, individually addressable waiter claims, uncached handoff, cancellation/panic cleanup, eviction, and Close as one coordinated change.
