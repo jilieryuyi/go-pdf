@@ -308,6 +308,9 @@ func cloneByteSliceContext(ctx context.Context, source []byte) ([]byte, error) {
 	if source == nil {
 		return nil, nil
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	cloned := make([]byte, len(source))
 	const chunkSize = 32 << 10
 	for offset := 0; offset < len(source); {
@@ -350,6 +353,9 @@ func cloneTokenMapContext(ctx context.Context, source map[string]Token) (map[str
 	if source == nil {
 		return nil, nil
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	cloned := make(map[string]Token, len(source))
 	for key, token := range source {
 		if err := ctx.Err(); err != nil {
@@ -373,6 +379,9 @@ func cloneTokenSliceMapContext(ctx context.Context, source map[string][]Token) (
 	}
 	if source == nil {
 		return nil, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	cloned := make(map[string][]Token, len(source))
 	for key, tokens := range source {
