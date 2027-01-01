@@ -6,13 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   54154141..def7565a  main       -> origin/main
-Updating 54154141..def7565a
+   45fede9e..dbdf6943  main       -> origin/main
+Updating 45fede9e..dbdf6943
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++++
- internal/syntax/xref_file.go      | 18 ++++++++++++++++++
- internal/syntax/xref_file_test.go | 29 +++++++++++++++++++++++++++++
- 3 files changed, 54 insertions(+)
+ docs/DEVELOPMENT_PLAN.md     | 16 ++++++++++++++++
+ internal/syntax/xref.go      | 21 ++++++++++++++++++++-
+ internal/syntax/xref_file.go | 18 ------------------
+ internal/syntax/xref_test.go | 43 +++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 79 insertions(+), 19 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,22 +22,32 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	15.158s
+ok  	github.com/jilieryuyi/go-pdf	16.407s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.915s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	23.069s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestDetachXRefTrailerIntegerTokens' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.242s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.190s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.895s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.839s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.590s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestDetachXRefTrailerIntegerTokens|TestParseXRefPublicParsersDetachTrailerIntegerTokens|TestParseHybridXRef|TestParseXRefChain' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.211s
 
 ===== exit 0 =====
