@@ -168,4 +168,15 @@ func TestParserErrorMessagesBoundUntrustedTokenPreviews(t *testing.T) {
 			t.Fatalf("duplicate-key error length = %d, want at most 128 bytes: %q", got, err.Error())
 		}
 	})
+
+	t.Run("indirect-object-endobj", func(t *testing.T) {
+		data := append([]byte("1 0 obj null "), oversized...)
+		_, err := ParseIndirectObject(data, ParserOptions{})
+		if err == nil {
+			t.Fatal("ParseIndirectObject() unexpectedly accepted an oversized endobj token")
+		}
+		if got := len(err.Error()); got > 160 {
+			t.Fatalf("endobj error length = %d, want at most 160 bytes: %q", got, err.Error())
+		}
+	})
 }
