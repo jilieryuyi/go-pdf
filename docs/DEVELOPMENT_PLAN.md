@@ -1,3 +1,11 @@
+### #1184 — Account parser dictionary-path scratch and adapt Resolver PAU callback
+
+- Added explicit geometric-capacity planning and PAU admission for Parser.dictionaryPath, a parser-only nesting scratch slice. Replacement storage is reserved before allocation; the previous reservation is released only after installation, and the final reservation is released at parse completion.
+- Added growth-order and admission-failure tests for the nesting scratch buffer.
+- Corrected the Resolver callback adapter: ResolverOptions exposes uint64 units, while the internal lease admission uses parserAllocationUnits. The adapter now converts explicitly, avoiding a function-type mismatch at the production call sites.
+- Existing public Parser APIs remain unchanged. Returned Array/Dictionary graphs and Stream metadata are deliberately not charged as transient scratch here: their storage survives parsing and must be handed off to the retained-object/cache budget rather than released with the transient lease.
+- Validation requested: go test ./internal/syntax -run '^(TestParserDictionaryPath|TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolverReleasesTransientParserAllocationReservationsAfterDetachment)$' -count=1 and the matching -race command.
+
 ### #1183 — Verify Resolver transient parser lease release after token detachment
 
 - Added a resolver-level integration test using a literal-string indirect object and a parent PAU admission callback.
