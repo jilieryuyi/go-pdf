@@ -1801,6 +1801,12 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	}
 	streamObject, err := r.resolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, true)
 	if err != nil {
+		// The nested resolver may return a structural lookup/read error just
+		// before caller cancellation becomes observable. Recheck at this
+		// propagation boundary before wrapping the container error.
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return IndirectObject{}, ctxErr
+		}
 		return IndirectObject{}, fmt.Errorf("resolve object stream %d: %w", entry.ObjectStream, err)
 	}
 	stream, ok := streamObject.Value.(Stream)
