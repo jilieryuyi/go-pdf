@@ -138,3 +138,41 @@ func TestParserAllocationLeaseObservesCancellationBeforeAdmission(t *testing.T) 
 		t.Fatalf("admission calls = %d, want 0", calls)
 	}
 }
+
+
+func TestParserAllocationLeaseContinuesReleasingAfterPanic(t *testing.T) {
+	var got []int
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		n := len(got) + 1
+		return func() {
+			got = append(got, n)
+			if n == 2 {
+				panic("release panic")
+			}
+		}, nil
+	})
+	if err := lease.acquire(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := lease.acquire(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := lease.acquire(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "release panic" {
+				t.Fatalf("panic = %v, want release panic", recovered)
+			}
+		}()
+		lease.Release()
+	}()
+	if want := []int{1, 2, 3}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("release callbacks attempted = %v, want %v", got, want)
+	}
+	lease.Release()
+	if !reflect.DeepEqual(got, []int{1, 2, 3}) {
+		t.Fatalf("callbacks repeated after panic: %v", got)
+	}
+}
