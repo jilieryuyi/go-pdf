@@ -105,6 +105,11 @@ func parseObjectStreamHeaderContext(ctx context.Context, stream Stream, decoded 
 	if first > uint64(len(decoded)) {
 		return nil, fmt.Errorf("object stream /First exceeds decoded data")
 	}
+	// Metadata validation is deliberately allocation-free. Recheck cancellation
+	// after it and immediately before allocating the bounded header indexes.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 
 	index := &objectStreamHeader{
 		first:      first,
