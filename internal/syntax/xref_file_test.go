@@ -334,6 +334,15 @@ func TestLocateStartXRefRejectsShortReaderAt(t *testing.T) {
 	}
 }
 
+func TestParseXRefAtBoundsClassicXRefMetadataTokens(t *testing.T) {
+	oversized := strings.Repeat("1", maxXRefTokenBytes+1)
+	data := []byte("xref\n" + oversized + " 1\n")
+	_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+	if err == nil || !strings.Contains(err.Error(), "token exceeds limit") {
+		t.Fatalf("ParseXRefAt() error = %v, want lexical token-limit rejection", err)
+	}
+}
+
 func TestParseXRefAtRejectsShortReaderAt(t *testing.T) {
 	data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
 	_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)+1), 0, XRefFileOptions{})
