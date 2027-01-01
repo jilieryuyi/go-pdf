@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   49369ebf..b2700a23  main       -> origin/main
-Updating 49369ebf..b2700a23
+   d48a7016..f4c4489c  main       -> origin/main
+Updating d48a7016..f4c4489c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  |  8 +++++++
- internal/syntax/xref_stream_range_test.go | 36 +++++++++++++++++++++++++++++++
- 2 files changed, 44 insertions(+)
+ docs/DEVELOPMENT_PLAN.md     |  7 +++++++
+ internal/syntax/xref_test.go | 25 +++++++++++++++++++++++++
+ 2 files changed, 32 insertions(+)
 
 ===== exit 0 =====
 
@@ -26,16 +26,16 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.081s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.642s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefStreamRejectsInvalidType2ContainerAndMemberIndex$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.245s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefStreamRejectsShortFlateDecodedPayload$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.307s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.907s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.237s
 
 ===== exit 0 =====
