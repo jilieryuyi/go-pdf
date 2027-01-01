@@ -128,9 +128,15 @@ func compactXRefObjectContext(ctx context.Context, object Object) (Object, error
 	}
 	switch value := object.(type) {
 	case Name:
+		if value == nil {
+			return Name(nil), nil
+		}
 		copied, err := copyBytesContext(ctx, value)
 		return Name(copied), err
 	case String:
+		if value == nil {
+			return String(nil), nil
+		}
 		copied, err := copyBytesContext(ctx, value)
 		return String(copied), err
 	case Array:
@@ -702,7 +708,7 @@ func ParseXRefTableContext(ctx context.Context, data []byte, opts XRefOptions) (
 		if parseErr != nil {
 			return XRefTable{}, fmt.Errorf("expected xref subsection start or trailer at byte %d: %w", tok.Offset, parseErr)
 		}
-		countToken, err := lexer.Next()
+		countToken, err := lexer.NextContext(ctx)
 		if err != nil {
 			return XRefTable{}, err
 		}
@@ -844,8 +850,7 @@ func readXRefStreamBoundedContext(ctx context.Context, reader io.Reader, maxByte
 }
 
 // isXRefIntegerToken retains the classic xref parser's context-free token
-// validation. The public xref-table parser currently has no Context variant;
-// parser paths that accept a caller Context use isIntegerTokenContext instead.
+// validation. Context-aware table parsing uses isIntegerTokenContext instead.
 func isXRefIntegerToken(tok Token) bool {
 	if tok.Kind != TokenNumber {
 		return false
