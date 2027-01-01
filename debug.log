@@ -6,27 +6,44 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   410828b1..3e7c0eb6  main       -> origin/main
-Updating 410828b1..3e7c0eb6
+   923ed8c3..36155ea3  main       -> origin/main
+Updating 923ed8c3..36155ea3
 Fast-forward
- docs/ARCHITECTURE.md             |   5 ++
- docs/DEVELOPMENT_PLAN_NOTES.md   |  17 +++++++
- internal/syntax/resolver.go      | 106 +++++++++++++++++++++++---------------
- internal/syntax/resolver_test.go | 107 +++++++++++++++++++++++++++++++++++++++
- 4 files changed, 194 insertions(+), 41 deletions(-)
+ docs/ARCHITECTURE.md             |  5 +++
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 15 ++++++++
+ internal/syntax/resolver.go      | 12 ++++--
+ internal/syntax/resolver_test.go | 82 ++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 111 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\resolver_test.go:22401:6: panicAtErrResolverContext redeclared in this block
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.189s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:22401:6: panicAtErrResolverContext redeclared in this block
+	internal\syntax\resolver_test.go:43:6: other declaration of panicAtErrResolverContext
+internal\syntax\resolver_test.go:22408:37: method panicAtErrResolverContext.Err already declared at internal\syntax\resolver_test.go:49:37
+internal\syntax\resolver_test.go:22411:11: c.value undefined (type *panicAtErrResolverContext has no field or method value, but does have method Value)
+internal\syntax\resolver_test.go:22439:3: unknown field value in struct literal of type panicAtErrResolverContext
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestAcquireDecodedObjectStreamWaiterPanicReleasesLease$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.261s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease$' -count=1 -timeout=30s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver_test.go:22401:6: panicAtErrResolverContext redeclared in this block
+	internal\syntax\resolver_test.go:43:6: other declaration of panicAtErrResolverContext
+internal\syntax\resolver_test.go:22408:37: method panicAtErrResolverContext.Err already declared at internal\syntax\resolver_test.go:49:37
+internal\syntax\resolver_test.go:22411:11: c.value undefined (type *panicAtErrResolverContext has no field or method value, but does have method Value)
+internal\syntax\resolver_test.go:22439:3: unknown field value in struct literal of type panicAtErrResolverContext
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
