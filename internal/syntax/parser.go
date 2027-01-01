@@ -104,7 +104,11 @@ func (p *Parser) parse(depth int) (Object, error) {
 	}
 	switch tok.Kind {
 	case TokenNumber:
-		if isIntegerToken(tok) {
+			isInteger, err := isIntegerTokenContext(p.ctx, tok)
+			if err != nil {
+				return nil, err
+			}
+		if isInteger {
 			second, e := p.peek(0)
 			if e != nil {
 				return nil, e
@@ -113,7 +117,14 @@ func (p *Parser) parse(depth int) (Object, error) {
 			if e != nil {
 				return nil, e
 			}
-			if second.Kind == TokenNumber && third.Kind == TokenKeyword && string(third.Raw) == "R" && isIntegerToken(second) {
+			secondIsInteger := false
+			if second.Kind == TokenNumber {
+				secondIsInteger, e = isIntegerTokenContext(p.ctx, second)
+				if e != nil {
+					return nil, e
+				}
+			}
+			if secondIsInteger && third.Kind == TokenKeyword && string(third.Raw) == "R" {
 				if tok.Number <= 0 || tok.Number > math.MaxUint32 || second.Number < 0 || second.Number > math.MaxUint16 {
 					return nil, fmt.Errorf("indirect reference out of range at byte %d", tok.Offset)
 				}
@@ -205,7 +216,14 @@ func (p *Parser) parse(depth int) (Object, error) {
 			if e != nil {
 				return nil, e
 			}
-			if depth == 0 && isIntegerToken(valueToken) {
+			valueIsInteger := false
+			if depth == 0 {
+				valueIsInteger, e = isIntegerTokenContext(p.ctx, valueToken)
+				if e != nil {
+					return nil, e
+				}
+			}
+			if valueIsInteger {
 				if p.topLevelIntegerTokens == nil {
 					p.topLevelIntegerTokens = make(map[string]Token)
 				}
@@ -239,16 +257,29 @@ func (p *Parser) parse(depth int) (Object, error) {
 	}
 }
 
-func isIntegerToken(t Token) bool {
-	return t.Kind == TokenNumber && math.Trunc(t.Number) == t.Number && !containsByte(t.Raw, '.')
-}
-func containsByte(b []byte, c byte) bool {
-	for _, v := range b {
-		if v == c {
-			return true
+// isIntegerTokenContext classifies a numeric token without allowing a long
+// raw spelling to make parser cancellation unresponsive.
+func isIntegerTokenContext(ctx context.Context, t Token) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if t.Kind != TokenNumber || math.Trunc(t.Number) != t.Number {
+		return false, nil
+	}
+	for i, value := range t.Raw {
+		if i > 0 && i%(1<<10) == 0 {
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+		}
+		if value == '.' {
+			return false, nil
 		}
 	}
-	return false
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (p *Parser) peek(n int) (Token, error) {
@@ -340,10 +371,18 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 	if err != nil {
 		return IndirectObject{}, err
 	}
-	if !isIntegerToken(objectNumber) || objectNumber.Number <= 0 || objectNumber.Number > math.MaxUint32 {
+	objectNumberIsInteger, err := isIntegerTokenContext(ctx, objectNumber)
+	if err != nil {
+		return IndirectObject{}, err
+	}
+	if !objectNumberIsInteger || objectNumber.Number <= 0 || objectNumber.Number > math.MaxUint32 {
 		return IndirectObject{}, fmt.Errorf("invalid indirect object number at byte %d", objectNumber.Offset)
 	}
-	if !isIntegerToken(generation) || generation.Number < 0 || generation.Number > math.MaxUint16 {
+	generationIsInteger, err := isIntegerTokenContext(ctx, generation)
+	if err != nil {
+		return IndirectObject{}, err
+	}
+	if !generationIsInteger || generation.Number < 0 || generation.Number > math.MaxUint16 {
 		return IndirectObject{}, fmt.Errorf("invalid indirect object generation at byte %d", generation.Offset)
 	}
 	if objKeyword.Kind != TokenKeyword || string(objKeyword.Raw) != "obj" {
