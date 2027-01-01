@@ -1,3 +1,10 @@
+### 1021. Observe cancellation throughout compressed-object member parsing
+
+- Object-stream decompression and header indexing already observe context cancellation, but the selected compressed member was handed to the context-free ParseObject API. Large nested arrays or dictionaries could therefore continue lexing and constructing objects after the resolver caller canceled.
+- Add ParseObjectContext, route parser token reads through Lexer.NextContext, check cancellation during recursive object traversal, and use the context-aware API for compressed object members.
+- Add deterministic regressions for cancellation during a large nested array both through ParseObjectContext directly and through parseObjectStreamMemberContext.
+- Validation: implementation and regressions committed to main. Runtime validation is pending; run the focused context tests, then the syntax package tests.
+
 ### 1020. Verify exact and aggregate budgets for every stream token-metadata collection
 
 - Existing limits cover ordinary integer-token metadata, empty array-token slices, and nested-token metadata, but do not exercise exact-budget success and one-entry-over rejection for an array containing a token. They also do not combine all three collection types in one aggregate traversal.
