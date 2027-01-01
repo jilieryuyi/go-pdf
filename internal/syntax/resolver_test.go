@@ -22984,3 +22984,37 @@ func TestParserAllocationOwnerFinalReleaseRunsOutsideLock(t *testing.T) {
 		t.Fatal("final release callback was not invoked")
 	}
 }
+
+// TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics verifies
+// that a panicking final reservation callback is consumed exactly once and
+// cannot be re-entered by invoking the same caller lease again.
+func TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics(t *testing.T) {
+	calls := 0
+	owner := newParserAllocationOwner(func() {
+		calls++
+		panic("reservation release failed")
+	})
+	handle, ok := owner.lease()
+	if !ok {
+		t.Fatal("lease: retain failed")
+	}
+
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "reservation release failed" {
+				t.Fatalf("first release panic = %v, want reservation release failed", recovered)
+			}
+		}()
+		handle()
+	}()
+
+	// sync.Once must consider the release consumed even when its callback
+	// panics. A second invocation must therefore be a no-op.
+	handle()
+	if calls != 1 {
+		t.Fatalf("reservation callback calls = %d, want 1", calls)
+	}
+	if owner.retain() {
+		t.Fatal("retain succeeded after the panicking final release")
+	}
+}
