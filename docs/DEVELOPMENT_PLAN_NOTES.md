@@ -216,3 +216,12 @@ go test ./internal/syntax -run '^TestDecodedObjectStreamProducerCancellationOver
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1055 validation follow-up — Correct cancellation checkpoint assertions
+
+The first user-provided run after #1055 reported two test failures while `go vet ./...` passed. The decoded-stream producer's baseline now includes six context-error checks: the pre-lock cancellation checkpoint and the publication-lock checkpoint are both intentionally executed even when the earlier checkpoint cancels. The regression had correctly triggered cancellation at the pre-lock checkpoint (call five), but incorrectly asserted that no subsequent lock-protected check would execute. It now expects the final sixth check while retaining the exact cancellation trigger at call five; the separate lock-checkpoint case still cancels at call six.
+
+The #1051 compressed-container regression had the same off-by-one assumption in the other direction. Its measured cache-resolution baseline is four checks, and the post-resolution cancellation checkpoint is already included in that count. The test now cancels at the measured baseline count rather than baseline plus one.
+
+No production code changed in this follow-up. Re-run the focused producer/container regressions and the syntax package before considering these fixes validated.
