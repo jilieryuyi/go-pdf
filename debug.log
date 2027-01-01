@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c88d22f2..cd6c14b1  main       -> origin/main
-Updating c88d22f2..cd6c14b1
+   7bac5c9b..b0af93e3  main       -> origin/main
+Updating 7bac5c9b..b0af93e3
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   |  28 +++++++++
- internal/syntax/resolver.go      |  21 ++++---
- internal/syntax/resolver_test.go | 123 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 163 insertions(+), 9 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 14 ++++++++++++++
+ internal/syntax/resolver.go      | 12 ++++++------
+ internal/syntax/resolver_test.go | 27 +++++++++++++++++++++++++++
+ 3 files changed, 47 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,7 +20,22 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMetadataValidationPrefersCancellation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.666s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamProducerCancellationOverridesDecodeError|TestDecodedObjectStreamErrorWaiterChecksCancellationBeforePublication)$' -count=1 -timeout=60s =====
+--- FAIL: TestDecodedObjectStreamProducerCancellationOverridesDecodeError (0.00s)
+    resolver_test.go:20168: context checks = 6, want exact pre-publication checkpoint 5
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.678s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+--- FAIL: TestDecodedObjectStreamProducerCancellationOverridesDecodeError (0.00s)
+    resolver_test.go:20168: context checks = 6, want exact pre-publication checkpoint 5
+--- FAIL: TestObjectResolverCompressedContainerTypePrefersCancellation (0.00s)
+    resolver_test.go:20445: readCompressedObject error = object stream 1 is not a stream, want context.Canceled after container resolution (Err checks=4, cancelAt=5, baseline checks=4)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.785s
+FAIL
+
+===== exit 1 =====
