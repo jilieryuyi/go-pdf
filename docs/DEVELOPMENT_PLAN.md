@@ -47690,3 +47690,10 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Copy retained bytes in 16 KiB chunks and poll the caller context between chunks. Keep the destination slice unchanged unless the complete growth copy succeeds.
 - Add a deterministic regression that cancels at the second chunk checkpoint and verifies the original destination length, capacity, and contents remain unchanged.
 - The latest supplied root `debug.log` confirms the repaired numeric-grammar regression, the focused numeric cancellation tests, the uncached `internal/syntax` suite, the full `go test ./...` suite, and `go vet ./...` all exited 0 after pulling the corrective test commit.
+
+### #1140 — Make inline-image token/source comparison cancellation-aware
+
+- `ReadInlineImageDataAfterIDContext` validated the complete caller-supplied token against the source with one `bytes.Equal`. The token can be as large as the configured token limit, so this repeated full-range scan could delay cancellation even though the subsequent image-data scan and copy already poll the context.
+- Compare the token and source in 16 KiB chunks, checking the caller context between chunks and before returning a match.
+- Add a regression using a 32 KiB absorbed ID token. Cancel during the second comparison chunk, verify the lexer offset is unchanged, then retry and verify the image payload is read intact.
+- Runtime validation is pending a fresh user-provided root `debug*.log`; no test or vet success is claimed for this change.
