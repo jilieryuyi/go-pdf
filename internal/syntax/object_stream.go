@@ -370,6 +370,12 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 	if encoded.Len() != 0 {
 		return nil, fmt.Errorf("object stream contains %d trailing bytes after FlateDecode data", encoded.Len())
 	}
+	// Decoder shutdown and trailing-data validation happen after the bounded
+	// reader's final read checkpoint. Do not publish decoded bytes if the
+	// caller canceled during that finalization window.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	return decoded, nil
 }
 

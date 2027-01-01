@@ -1,3 +1,9 @@
+### 1040. Check cancellation before publishing finalized object-stream data
+
+- The Flate object-stream decoder checks cancellation while reading bounded output, but after that helper returns it closes the decompressor, validates trailing encoded bytes, and returns the decoded slice without a final context check. Cancellation becoming observable during decoder finalization could therefore still publish a successful decoded result.
+- Recheck the context after decoder close and trailing-data validation, immediately before returning decoded bytes. Add a deterministic regression that measures the successful decode's context-check count and cancels at the new final publication checkpoint; the canceled call must return no decoded slice.
+- Validation: implementation and regression committed to `main`; runtime validation pending. Run the focused finalization-cancellation test, `go test ./internal/syntax -count=1`, the full repository suite, and `go vet ./...`.
+
 ### 1039. Observe cancellation after decoded object-stream buffer growth
 
 - The bounded object-stream reader checks cancellation before allocating a larger output buffer, but did not recheck after copying the existing decoded bytes into that buffer. If cancellation became observable during the allocation/copy and the same read returned EOF, the function could append the new chunk and return decoded data without another context check.

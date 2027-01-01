@@ -1008,6 +1008,45 @@ func TestObjectStreamBudgetErrorsPreserveResourceLimit(t *testing.T) {
 	})
 }
 
+func TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedData(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("5 0 42")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	stream := Stream{
+		Dictionary: Dictionary{"Filter": Name("FlateDecode")},
+		Data:       encoded.Bytes(),
+	}
+
+	baseline := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 1 << 30}
+	decoded, err := decodeObjectStreamDataContext(baseline, stream, 64)
+	if err != nil {
+		t.Fatalf("baseline decode error = %v", err)
+	}
+	if string(decoded) != "5 0 42" {
+		t.Fatalf("baseline decoded data = %q, want %q", decoded, "5 0 42")
+	}
+
+	ctx := &cancelAtErrCheckContext{
+		Context:  context.Background(),
+		cancelAt: baseline.checks + 1,
+	}
+	decoded, err = decodeObjectStreamDataContext(ctx, stream, 64)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("decode error = %v, want context.Canceled at final publication check", err)
+	}
+	if decoded != nil {
+		t.Fatalf("decode returned %q after cancellation", decoded)
+	}
+	if ctx.checks != baseline.checks+1 {
+		t.Fatalf("context Err() checks = %d, want finalization check %d", ctx.checks, baseline.checks+1)
+	}
+}
+
 func TestDecodeObjectStreamRejectsTrailingFlateBytes(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
