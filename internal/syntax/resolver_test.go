@@ -845,6 +845,32 @@ func TestObjectResolverProgressiveWindowReaderAtPanicPreservesPanicAndReleasesLe
 	}
 }
 
+func TestObjectResolverCompressedMemberUsesAndReleasesParserAllocationLease(t *testing.T) {
+	data := []byte("10 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Length 8 >>\nstream\n5 0 /Foo\nendstream\nendobj")
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		10: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		5:  {Kind: XRefCompressed, ObjectStream: 10, ObjectStreamIndex: 0},
+	}}, ResolverOptions{
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil { t.Fatal(err) }
+	object, err := resolver.Resolve(Reference{ObjectNumber: 5})
+	if err != nil { t.Fatal(err) }
+	if object.Value != Name("Foo") {
+		t.Fatalf("compressed object value = %#v, want Name(Foo)", object.Value)
+	}
+	if admitted == 0 {
+		t.Fatal("compressed object resolution did not reserve parser allocation units")
+	}
+	if released != admitted {
+		t.Fatalf("released parser allocation units = %d, admitted = %d", released, admitted)
+	}
+}
+
 func TestObjectResolverReleasesTransientParserAllocationReservationsAfterDetachment(t *testing.T) {
 	data := []byte("7 0 obj (abcdefghijklmnopqrstuvwxyz0123456789) endobj")
 	var admitted, released uint64
