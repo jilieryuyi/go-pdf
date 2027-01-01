@@ -212,6 +212,15 @@ func TestParseXRefStreamRejectsOutOfRangeFreeListPointers(t *testing.T) {
 	}
 }
 
+func TestParseXRefTableBoundsMetadataTokens(t *testing.T) {
+	oversized := strings.Repeat("1", maxXRefTokenBytes+1)
+	data := []byte("xref\n" + oversized + " 1\n")
+	_, err := ParseXRefTable(data, XRefOptions{})
+	if err == nil || !strings.Contains(err.Error(), "token exceeds limit") {
+		t.Fatalf("ParseXRefTable() error = %v, want lexical token-limit rejection", err)
+	}
+}
+
 func TestParseXRefTableRejectsOutOfRangeFreeListPointers(t *testing.T) {
 	for _, tc := range []struct {
 		name, next, size string
