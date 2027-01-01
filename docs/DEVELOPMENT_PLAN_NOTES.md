@@ -915,3 +915,16 @@ go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesConta
 ```
 
 Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation of this correction is pending a fresh user-provided root `debug*.log` run.
+
+
+## #1097 — Prefer cancellation over reference traversal limit errors
+
+The #1096 validation log confirms that the Array and Dictionary child-node preflight cancellation regression, the uncached syntax package, the uncached seven-package repository suite, and `go vet ./...` all pass. A follow-up audit of `ReferenceResolver.walkContext` found the same error-precedence gap at the remaining traversal limits: node count at walk entry, indirect-reference depth, direct Array/Dictionary/Stream depth, and indirect-reference count. Each limit branch now performs a final context check before returning its limit diagnostic, using a small shared helper; active contexts retain the original diagnostic. Added a table-driven regression for all six paths, asserting cancellation and no partial object.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesTraversalLimitErrors$' -count=1 -timeout=30s
+```
+
+Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run.
