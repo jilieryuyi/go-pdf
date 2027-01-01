@@ -66,3 +66,17 @@ go test ./internal/syntax -run '^TestObjectResolverCacheHitChecksCancellationBef
 ```
 
 Runtime validation is pending the next user-provided root `debug*.log` results. The prior latest log did not run this test and showed cached results for several packages.
+
+## 1047 — Check cancellation before delivering an in-flight resolver result
+
+A waiter on `resolveCall.done` already checked its context immediately after waking, but then inspected the producer-cancellation flag before returning the shared object/error. Cancellation could arrive during that interval and the waiter would still receive the completed result. Add a final waiter-context check immediately before returning the shared result.
+
+The deterministic regression installs a completed in-flight call, measures the normal waiter path's context checks, and cancels on the exact delivery check. It verifies that the waiter receives `context.Canceled` and no object.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverInflightWaiterChecksCancellationBeforePublication$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided `debug*.log` results.
