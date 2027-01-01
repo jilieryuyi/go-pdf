@@ -827,3 +827,8 @@ go test ./internal/syntax -run '^TestDecodeObjectStreamDataCancellationOverrides
 ```
 
 Then run `go test ./internal/syntax -count=1 -timeout=120s`, `go test ./... -count=1 -timeout=300s`, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run.
+
+
+## #1091 validation update
+
+The latest user-provided root `debug.log` was enumerated as the only file matching `debug*.log` and read in full (2,154 bytes). It records a fast-forward update to `8691fc34`, followed by successful exit status for the focused Flate decoder-initialization cancellation regression, uncached `internal/syntax` tests, uncached `go test ./...` across all seven packages, and `go vet ./...`. This validates the #1091 implementation and regression at `8691fc34`. The later `4829565` commit adds only the supplied test log; no source or test change after the validated head was observed.
