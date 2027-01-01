@@ -974,7 +974,7 @@ func TestReferenceResolverCancellationOverridesNestedObjectErrors(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := &cancelAfterErrChecksContext{
 				Context:     context.Background(),
-				cancelAfter: 3,
+				cancelAfter: 4,
 			}
 			state := referenceWalkState{active: make(map[Reference]struct{})}
 			resolved, err := resolver.walkContext(ctx, tc.value, 0, &state)
@@ -984,8 +984,8 @@ func TestReferenceResolverCancellationOverridesNestedObjectErrors(t *testing.T) 
 			if resolved != nil {
 				t.Fatalf("walkContext() returned partial object %#v after cancellation", resolved)
 			}
-			if ctx.checks != 4 {
-				t.Fatalf("context Err() checks = %d, want cancellation check at container error boundary (4)", ctx.checks)
+			if ctx.checks != 5 {
+				t.Fatalf("context Err() checks = %d, want cancellation check at container error boundary (5)", ctx.checks)
 			}
 		})
 	}
