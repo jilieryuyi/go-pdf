@@ -549,7 +549,11 @@ func (l *Lexer) ReadInlineImageDataAfterIDContext(ctx context.Context, token Tok
 		token.End-token.Offset != len(token.Raw) || l.pos != token.End {
 		return nil, fmt.Errorf("inline image ID token does not match the current lexer position")
 	}
-	if !bytes.Equal(l.data[token.Offset:token.End], token.Raw) {
+	matches, err := equalBytesContext(ctx, l.data[token.Offset:token.End], token.Raw)
+	if err != nil {
+		return nil, err
+	}
+	if !matches {
 		return nil, fmt.Errorf("inline image ID token does not match its source bytes")
 	}
 	if len(token.Raw) > 2 {
@@ -565,6 +569,37 @@ func (l *Lexer) ReadInlineImageDataAfterIDContext(ctx context.Context, token Tok
 		l.pos = startPos
 	}
 	return data, err
+}
+
+// equalBytesContext compares potentially large token/source ranges in bounded
+// chunks so validating a caller-supplied token remains cancellation-aware.
+func equalBytesContext(ctx context.Context, a, b []byte) (bool, error) {
+	if ctx == nil {
+		return false, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if len(a) != len(b) {
+		return false, nil
+	}
+	const chunkSize = 16 << 10
+	for offset := 0; offset < len(a); {
+		if offset > 0 {
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+		}
+		end := offset + chunkSize
+		if end > len(a) {
+			end = len(a)
+		}
+		if !bytes.Equal(a[offset:end], b[offset:end]) {
+			return false, nil
+		}
+		offset = end
+	}
+	return true, ctx.Err()
 }
 
 func (l *Lexer) readInlineImageData(maxBytes int, allowMissingSeparator bool) ([]byte, error) {
