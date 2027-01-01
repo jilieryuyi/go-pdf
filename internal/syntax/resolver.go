@@ -78,11 +78,13 @@ type ResolverOptions struct {
 	// cache-budget rejection does not fail object resolution. A panic while releasing
 	// detached cache leases is propagated after all callbacks in that batch are attempted.
 	ReserveCachedBytes func(int64) (func(), error)
-	// ReserveParserAllocationUnits optionally accounts weighted temporary
-	// Parser/Lexer backing allocations. Admission must be non-blocking because
-	// it runs while a source-read or decoded-object-stream lease may be held.
-	// The release callback runs after parser token data has been detached from
-	// the returned object (or the parse has failed), without resolver locks.
+	// ReserveParserAllocationUnits optionally accounts weighted Parser/Lexer
+	// allocations, including retained parsed object graphs. Admission must be
+	// non-blocking because it runs while a source-read or decoded-object-stream
+	// lease may be held. Successful parse leases remain attached to retained
+	// resolver cache entries until eviction or Close; failed parses and objects
+	// returned uncached release their lease before Resolve returns. Release
+	// callbacks run without resolver locks.
 	ReserveParserAllocationUnits func(uint64) (func(), error)
 }
 
