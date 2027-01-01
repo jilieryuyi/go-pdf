@@ -1,6 +1,9 @@
 package syntax
 
-import "testing"
+import (
+	"bytes"
+	"testing"
+)
 
 func TestParseIndirectObject(t *testing.T) {
 	got, err := ParseIndirectObject([]byte("  12 3 obj\n<< /Type /Example /Value 7 >>\nendobj"), ParserOptions{})
@@ -16,6 +19,53 @@ func TestParseIndirectObject(t *testing.T) {
 	if _, ok := got.Value.(Dictionary); !ok {
 		t.Fatalf("value type = %T", got.Value)
 	}
+}
+
+func TestParseIndirectObjectDetachesRetainedTokenSpellings(t *testing.T) {
+	t.Run("value token", func(t *testing.T) {
+		src := []byte("1 0 obj 123456789 endobj")
+		got, err := ParseIndirectObject(src, ParserOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got.ValueToken.Raw) != "123456789" {
+			t.Fatalf("ValueToken.Raw = %q", got.ValueToken.Raw)
+		}
+		if &got.ValueToken.Raw[0] == &src[8] {
+			t.Fatal("ValueToken.Raw still aliases parser input")
+		}
+		src[8] = '9'
+		if string(got.ValueToken.Raw) != "123456789" {
+			t.Fatalf("detached ValueToken.Raw changed with input: %q", got.ValueToken.Raw)
+		}
+	})
+
+	t.Run("stream dictionary tokens", func(t *testing.T) {
+		src := []byte("1 0 obj\n<< /Length 3 >>\nstream\nabc\nendstream\nendobj")
+		got, err := ParseIndirectObject(src, ParserOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		stream, ok := got.Value.(Stream)
+		if !ok {
+			t.Fatalf("Value = %T, want Stream", got.Value)
+		}
+		lengthToken := stream.IntegerTokens["Length"]
+		if string(lengthToken.Raw) != "3" {
+			t.Fatalf("Length token = %q", lengthToken.Raw)
+		}
+		lengthOffset := bytes.Index(src, []byte("/Length 3")) + len("/Length ")
+		if &lengthToken.Raw[0] == &src[lengthOffset] {
+			t.Fatal("stream Length token still aliases parser input")
+		}
+		src[lengthOffset] = '9'
+		if string(lengthToken.Raw) != "3" {
+			t.Fatalf("detached stream Length token changed with input: %q", lengthToken.Raw)
+		}
+		if string(stream.Data) != "abc" {
+			t.Fatalf("stream Data = %q, want original encoded bytes", stream.Data)
+		}
+	})
 }
 
 func TestParseIndirectObjectRejectsMalformedWrappers(t *testing.T) {
