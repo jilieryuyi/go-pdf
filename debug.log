@@ -6,27 +6,90 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   09ebc12c..d7616294  main       -> origin/main
-Updating 09ebc12c..d7616294
+   f15e1ce4..07178d1c  main       -> origin/main
+Updating f15e1ce4..07178d1c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              | 4 ++--
- docs/DEVELOPMENT_PLAN_NOTES.md        | 5 +++++
- internal/syntax/object_stream.go      | 2 +-
- internal/syntax/object_stream_test.go | 4 ++--
- 4 files changed, 10 insertions(+), 5 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md        |  9 +++++++
+ internal/syntax/object_stream_test.go | 32 ++++++++++++-------------
+ internal/syntax/resolver.go           | 44 +++++++++++++++++++++--------------
+ 3 files changed, 51 insertions(+), 34 deletions(-)
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+--- FAIL: TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup (0.00s)
+    resolver_context_panic_mutex_test.go:234: baseline header acquisition: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 64
+--- FAIL: TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry (1.00s)
+    resolver_test.go:13603: queued budget waiters = 0, want 1
+--- FAIL: TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder (1.00s)
+    resolver_test.go:13716: queued budget waiters = 0, want 1
+--- FAIL: TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease (0.00s)
+    resolver_test.go:13809: acquire object-stream header: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 64
+--- FAIL: TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerReleases (0.00s)
+    resolver_test.go:13943: resources while builder is paused after another lease release = (refs 1, data true, decoded 64, header 0/0, building true, published reservation 0), want (1, retained, 64, 32/0, building, 0)
+--- FAIL: TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters (1.00s)
+    resolver_test.go:14013: queued budget waiters = 0, want 1
+--- FAIL: TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation (1.00s)
+    resolver_test.go:14152: queued budget waiters = 0, want 1
+--- FAIL: TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers (1.00s)
+    resolver_test.go:14271: queued budget waiters = 0, want 1
+--- FAIL: TestObjectStreamHeaderParseFailureIsCachedWithoutRetainingBudget (0.00s)
+    resolver_test.go:14387: header parse error = PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32, want invalid member offset
+--- FAIL: TestObjectStreamHeaderParseFailureBroadcastsCachedError (1.00s)
+    resolver_test.go:14468: queued budget waiters = 0, want 1
+--- FAIL: TestObjectStreamHeaderParseFailureIsScopedToDecodedLease (0.00s)
+    resolver_test.go:14603: parse corrected object-stream header after failed-call eviction: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget (1.00s)
+    resolver_test.go:14771: queued budget waiters = 0, want 1
+--- FAIL: TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak (0.00s)
+    resolver_test.go:17785: build first object-stream header: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderBuilderCancellationAfterResolverCloseReleasesWaiter (1.00s)
+    resolver_test.go:17924: queued budget waiters = 0, want 1
+--- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
+    resolver_test.go:18017: context Err checks = 5, want cancellation at check 4 plus two publication checkpoints
+--- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
+    resolver_test.go:18081: header builder error = PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32, want context.Canceled
+--- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
+    resolver_test.go:18151: header builder error = PDF parser resource limit exceeded: object-stream header index allocation 1088 exceeds aggregate byte budget 64, want context.Canceled
+--- FAIL: TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant (0.00s)
+    resolver_test.go:18221: header builder after resolver Close: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
+    resolver_test.go:18300: context Err checks = 5, want cancellation at check 4 plus two publication checkpoints
+--- FAIL: TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecovery (0.00s)
+    resolver_test.go:18541: active header waiter 0 retry error = PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry (1.00s)
+    resolver_test.go:18661: queued budget waiters = 0, want 1
+--- FAIL: TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce (0.00s)
+    resolver_test.go:18729: iteration 0: build first header: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesActiveLease (0.00s)
+    resolver_test.go:18837: iteration 0: build first header: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation (0.00s)
+    resolver_test.go:18977: build shared header: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClose (0.00s)
+    resolver_test.go:19082: build cached header before Close: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease (0.00s)
+    resolver_test.go:19239: build cached header: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement (0.00s)
+    resolver_test.go:19346: build old cached header: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 64
+--- FAIL: TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock (0.00s)
+    resolver_test.go:19492: build cached header: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+--- FAIL: TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock (0.00s)
+    resolver_test.go:19569: initial header parse error = PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32, want invalid member offset
+--- FAIL: TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock (1.00s)
+    resolver_test.go:19659: header builder did not reach the pre-publication context check
+--- FAIL: TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease (0.00s)
+    resolver_test.go:22469: retry header build after Context panic: PDF parser resource limit exceeded: object-stream header index allocation 1056 exceeds aggregate byte budget 32
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	25.131s
+FAIL
+
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectStreamHeader(BoundsIntegerTokenLength|RequiresExactIntegerTokens)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.096s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.769s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverBudgetsObjectStreamHeaderIndex|TestObjectResolverAggregateHeaderBudgetWaitsAndHonorsCancellation|TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder|TestObjectStreamHeaderBudgetRemainsLeasedAcrossResolverClose|TestObjectStreamHeaderIndexParseFailureReturnsReservation|TestObjectResolverRejectsHeaderIndexAboveBudget)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.098s
 
 ===== exit 0 =====
