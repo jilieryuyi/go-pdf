@@ -303,3 +303,20 @@ The first user run of #1059 showed all three new subtests still returning their 
 
 
 The #1059 regression table was also extended to exercise the EOF-short-read parser exit and the configured `MaxObjectBytes` parser-limit exit. These complement the zero-byte and non-EOF source-error cases, so every reachable early parser/read diagnostic branch has a cancellation-precedence check.
+
+
+## 1060 — Prefer cancellation over object-read diagnostics
+
+Review of `ObjectResolver.readObject` found that cancellation could arrive while parsing or while validating a parsed object's identity/source ranges, then lose to a parser, I/O, or structural diagnostic. The zero-byte read path also released its read-window lease and returned immediately without a final context check.
+
+The resolver now checks cancellation after releasing the read-window lease, before returning zero-byte and parser/read diagnostics, and before returning parsed-object identity/range validation errors. The existing final successful-object publication check remains in place.
+
+Added `TestObjectResolverReadErrorsPreferCancellation` for zero-byte reads with and without source errors, EOF- and object-size-limited parser diagnostics, partial parsing with a non-EOF read error, and object identity mismatch. Each case establishes its uncanceled baseline, then cancels at the measured final diagnostic checkpoint and asserts a zero object plus `context.Canceled`.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverReadErrorsPreferCancellation|TestObjectResolverStreamLengthReadErrorsPreferCancellation|TestObjectResolverStreamLengthParseErrorPrefersCancellation|TestObjectResolverStreamLengthValueValidationPrefersCancellation)$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
