@@ -47452,3 +47452,10 @@ The supplied root `debug.log` confirms the focused header-budget panic regressio
 The supplied root `debug.log` confirms the focused header-budget panic regression, uncached `internal/syntax` suite, `go vet ./...`, and full repository `go test ./... -timeout=300s` all exit successfully; all seven packages are listed as successful (cached). The cache-hit path copies the object under the resolver mutex and checks caller cancellation after unlocking, so a Context panic cannot strand the state mutex. A concurrent Close may release the parent cache-accounting lease after the object value has been copied; the returned Go value remains live through the caller's references. The parent lease therefore accounts for cache residency, not the lifetime of values already returned to callers. This distinction is added to `ARCHITECTURE.md`.
 
 The review noted a separate unproven edge case: custom Context.Err implementations that synchronously re-enter the same resolver may deadlock on `admissionMu`, which intentionally serializes admission and publication. Existing waiter-ordering and panic tests constrain any redesign. No speculative synchronization change was made; investigate this API/design contract with a deterministic regression before altering the gate. Detailed evidence is recorded in `DEVELOPMENT_PLAN_NOTES.md`.
+
+
+### #1113 — Preserve cancellation across compressed-object stage-error propagation
+
+- Added final caller-context checkpoints before wrapping decoded-stream acquisition, object-stream header-indexing, and compressed-member parsing errors.
+- Added deterministic coverage for all three stage failures. The first supplied run exposed an off-by-one in the test's injected cancellation threshold, not a missing production checkpoint: each outer propagation check is the final `Context.Err()` call on its measured baseline path.
+- Corrected the test to cancel at `baselineCtx.checks` rather than one check later. Re-run the focused regression, uncached `internal/syntax` suite, and `go vet ./...`; post-correction runtime validation is pending.
