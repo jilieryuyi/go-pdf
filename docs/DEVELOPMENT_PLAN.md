@@ -48232,6 +48232,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - This remains an infrastructure-level lifecycle test; it does not imply Parser/Lexer allocations are charged or that Resolver transfers a transient lease into retained cache ownership.
 - Validation requested: go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1 and go test -race ./internal/syntax -run '^TestParserAllocation' -count=1.
 
+### #1192 — Correct PAU regression fixtures and release-order assertions
+
+- The supplied root `debug.log` confirms the new Lexer number-conversion and inline-image tests pass in both normal and Race modes, but the syntax package run exposed three failures in older PAU tests.
+- Isolated the lookahead-capacity test from the newly budgeted numeric-token conversion path by using keyword tokens; this keeps its admissions focused on Token-slot growth rather than mixing byte-scratch reservations into the same assertion.
+- Corrected token-copy cleanup expectations to match the lease's documented reverse-order release contract.
+- Fixed the exact-capacity detachment fixture to populate the full backing array through a full-slice expression while retaining a logical length of one; the previous fixture indexed beyond its slice length and panicked before exercising detachment.
+- These are regression-test corrections, not production behavior changes. The supplied failures are from the pre-correction tree; rerun the three affected tests, then the full `internal/syntax` package and its Race variant before considering the package green.
+
 ### #1191 — Budget source-window detachment copies under the parser lease
 
 - Implemented lease-aware detachment for indirect-object `ValueToken.Raw` and `ValueToken.Bytes`, plus retained stream-token Raw/Bytes spellings. Every owned byte copy reserves its exact length before allocation.

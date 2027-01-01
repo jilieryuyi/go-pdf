@@ -205,8 +205,9 @@ func TestParserTokenDetachmentReservesRawAndBytesBeforeCopy(t *testing.T) {
 		t.Fatalf("detached token retained source bytes: Raw=%q Bytes=%q", token.Raw, token.Bytes)
 	}
 	lease.Release()
-	if !reflect.DeepEqual(released, admitted) {
-		t.Fatalf("token copy releases = %v, want %v", released, admitted)
+	wantReleases := []parserAllocationUnits{5, 3}
+	if !reflect.DeepEqual(released, wantReleases) {
+		t.Fatalf("token copy releases = %v, want reverse-order releases %v", released, wantReleases)
 	}
 }
 
@@ -217,9 +218,10 @@ func TestParserTokenSliceDetachmentChargesExactReplacementCapacity(t *testing.T)
 		return func() {}, nil
 	})
 	values := make([]Token, 1, 3)
-	values[0] = Token{Raw: []byte("12"), Bytes: []byte("12")}
-	values[1] = Token{Raw: []byte("tail-raw"), Bytes: []byte("tail-bytes")}
-	values[2] = Token{Raw: []byte("unused"), Bytes: []byte("unused")}
+	backing := values[:cap(values)]
+	backing[0] = Token{Raw: []byte("12"), Bytes: []byte("12")}
+	backing[1] = Token{Raw: []byte("tail-raw"), Bytes: []byte("tail-bytes")}
+	backing[2] = Token{Raw: []byte("unused"), Bytes: []byte("unused")}
 	tokens := map[string][]Token{"Nums": values}
 	if err := detachTokenSliceMapRawWithLeaseContext(context.Background(), tokens, lease); err != nil {
 		t.Fatalf("detach token slice map: %v", err)

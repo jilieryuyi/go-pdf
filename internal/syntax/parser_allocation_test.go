@@ -177,7 +177,7 @@ func TestParserLookaheadReservesGrowthBeforeReplacingBuffer(t *testing.T) {
 		admitted = append(admitted, units)
 		return func() { released = append(released, units) }, nil
 	})
-	p := newParserWithAllocationLease([]byte("1 2"), ParserOptions{}, lease)
+	p := newParserWithAllocationLease([]byte("true false"), ParserOptions{}, lease)
 	p.ctx = context.Background()
 
 	if _, err := p.peek(0); err != nil {
