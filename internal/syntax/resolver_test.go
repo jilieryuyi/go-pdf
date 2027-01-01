@@ -22773,7 +22773,7 @@ func TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction(t *testing.T
 
 func TestObjectResolverBudgetsStreamDataCopyWhileReadWindowIsHeld(t *testing.T) {
 	const payload = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&"
-	data := []byte("7 0 obj << /Length 70 >> stream\n" + payload + "\nendstream endobj")
+	data := []byte(fmt.Sprintf("7 0 obj << /Length %d >> stream\n%s\nendstream endobj", len(payload), payload))
 	sourceWindowHeld := false
 	sawDataCopyAdmission := false
 	var admitted, released uint64
