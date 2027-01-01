@@ -795,7 +795,7 @@ func TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph(t *tes
 
 	ctx := &cancelAfterErrChecksContext{
 		Context:     context.Background(),
-		cancelAfter: baseline.checks,
+		cancelAfter: baseline.checks - 1,
 	}
 	resolved, err = resolver.ResolveObjectContext(ctx, input)
 	if !errors.Is(err, context.Canceled) {
@@ -804,7 +804,7 @@ func TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph(t *tes
 	if resolved != nil {
 		t.Fatalf("ResolveObjectContext() returned partial graph %#v after cancellation", resolved)
 	}
-	if ctx.checks != baseline.checks+1 {
-		t.Fatalf("context Err() checks = %d, want final publication check %d", ctx.checks, baseline.checks+1)
+	if ctx.checks != baseline.checks {
+		t.Fatalf("context Err() checks = %d, want cancellation at final publication check %d", ctx.checks, baseline.checks)
 	}
 }
