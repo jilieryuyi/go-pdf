@@ -194,6 +194,10 @@ func parseObjectStreamHeaderContext(ctx context.Context, stream Stream, decoded 
 // parseObjectStreamMemberContext parses one member using a previously
 // validated immutable header index.
 func parseObjectStreamMemberContext(ctx context.Context, decoded []byte, header *objectStreamHeader, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions) (Object, error) {
+	return parseObjectStreamMemberWithAllocationLeaseContext(ctx, decoded, header, expectedNumber, expectedIndex, opts, nil)
+}
+
+func parseObjectStreamMemberWithAllocationLeaseContext(ctx context.Context, decoded []byte, header *objectStreamHeader, expectedNumber uint32, expectedIndex uint32, opts ObjectStreamOptions, lease *parserAllocationLease) (Object, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("nil context")
 	}
@@ -220,7 +224,7 @@ func parseObjectStreamMemberContext(ctx context.Context, decoded []byte, header 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	value, err := ParseObjectContext(ctx, decoded[int(start):int(end)], normalizeObjectStreamOptions(opts).Parser)
+	value, err := parseObjectContextWithAllocationLease(ctx, decoded[int(start):int(end)], normalizeObjectStreamOptions(opts).Parser, lease)
 	if err != nil {
 		return nil, fmt.Errorf("parse compressed object %d: %w", expectedNumber, err)
 	}
