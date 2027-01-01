@@ -2215,6 +2215,33 @@ func FuzzDecodeObjectStreamFlateBounds(f *testing.F) {
 	})
 }
 
+func TestDecodeObjectStreamDataChecksCancellationBeforeDecoderInitialization(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("bounded payload")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 2}
+	stream := Stream{
+		Dictionary: Dictionary{"Filter": Name("FlateDecode")},
+		Data:       encoded.Bytes(),
+	}
+	decoded, err := decodeObjectStreamDataContext(ctx, stream, 64)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("decodeObjectStreamDataContext() error = %v, want context.Canceled", err)
+	}
+	if decoded != nil {
+		t.Fatalf("decodeObjectStreamDataContext() returned %q after cancellation", decoded)
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context Err() checks = %d, want cancellation at decoder-initialization check (2)", ctx.checks)
+	}
+}
+
 func TestDecodeObjectStreamDataRejectsInvalidDecodedBudgetBeforeFilterHandling(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
