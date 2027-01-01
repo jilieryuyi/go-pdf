@@ -6,35 +6,30 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   d5381d14..c7cf795f  main       -> origin/main
-Updating d5381d14..c7cf795f
+   9355d745..8b0a1f43  main       -> origin/main
+Updating 9355d745..8b0a1f43
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md   |  7 +++
- internal/syntax/resolver_test.go | 96 ++++++++++++++++++++--------------------
- 3 files changed, 56 insertions(+), 49 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         | 2 +-
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 5 +++++
+ internal/syntax/resolver_test.go | 2 +-
+ 3 files changed, 7 insertions(+), 2 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ObjectStreamHeader|AcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup' -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.969s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.842s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\resolver_test.go:13816:28: objectStreamHeaderReservationSize(1) (value of type int64) is not constant
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ObjectStreamHeader|AcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup' -count=1 -timeout=180s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:13816:28: objectStreamHeaderReservationSize(1) (value of type int64) is not constant
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:13816:28: objectStreamHeaderReservationSize(1) (value of type int64) is not constant
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
