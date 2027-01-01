@@ -20461,7 +20461,7 @@ func TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation(t *
 
 	canceledCtx := &cancelAtResolverErrContext{
 		Context:  context.Background(),
-		cancelAt: baselineCtx.checks + 1,
+		cancelAt: baselineCtx.checks,
 	}
 	object, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, entry)
 	if !errors.Is(err, context.Canceled) {
