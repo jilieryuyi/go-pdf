@@ -698,3 +698,88 @@ func TestLexerInlineImagePayloadAdmissionFailureRestoresOffset(t *testing.T) {
 	}
 	lease.Release()
 }
+
+
+func TestIndirectStreamDetachmentReleasesParserTokenCapacity(t *testing.T) {
+	var admitted, released []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() { released = append(released, units) }, nil
+	})
+	data := []byte("1 0 obj << /Kids [1 2] /Length 3 >> stream\nabc\nendstream endobj")
+	object, err := parseIndirectObjectWithAllocationLeaseContext(context.Background(), data, ParserOptions{}, false, nil, lease)
+	if err != nil {
+		t.Fatalf("parse indirect stream: %v", err)
+	}
+	stream, ok := object.Value.(Stream)
+	if !ok {
+		t.Fatalf("object value = %T, want Stream", object.Value)
+	}
+	tokens := stream.ArrayIntegerTokens["Kids"]
+	if len(tokens) != 2 || cap(tokens) != 2 {
+		t.Fatalf("retained array token slice len/cap = %d/%d, want 2/2", len(tokens), cap(tokens))
+	}
+	countTokenSlots := func(values []parserAllocationUnits) int {
+		count := 0
+		for _, units := range values {
+			if units == 2*parserPAUTokenSlot {
+				count++
+			}
+		}
+		return count
+	}
+	// The parser lookahead and the original direct-token capture each had a
+	// two-slot reservation. Both are scratch after detachment and must already
+	// be released, while the exact two-slot retained replacement stays charged.
+	if got := countTokenSlots(released); got != 2 {
+		t.Fatalf("two-slot reservations released before lease cleanup = %d, want lookahead plus parser capture (2)", got)
+	}
+	lease.Release()
+	if got := countTokenSlots(released); got != 3 {
+		t.Fatalf("two-slot reservations released after lease cleanup = %d, want retained replacement included (3)", got)
+	}
+	var totalAdmitted, totalReleased parserAllocationUnits
+	for _, units := range admitted {
+		totalAdmitted += units
+	}
+	for _, units := range released {
+		totalReleased += units
+	}
+	if totalAdmitted != totalReleased {
+		t.Fatalf("PAU after lease cleanup: admitted=%d released=%d", totalAdmitted, totalReleased)
+	}
+}
+
+func TestNonStreamObjectReleasesParserOnlyTokenCapacity(t *testing.T) {
+	var released []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		return func() { released = append(released, units) }, nil
+	})
+	data := []byte("1 0 obj << /Kids [1 2] >> endobj")
+	object, err := parseIndirectObjectWithAllocationLeaseContext(context.Background(), data, ParserOptions{}, false, nil, lease)
+	if err != nil {
+		t.Fatalf("parse indirect object: %v", err)
+	}
+	if _, ok := object.Value.(Dictionary); !ok {
+		t.Fatalf("object value = %T, want Dictionary", object.Value)
+	}
+	count := 0
+	for _, units := range released {
+		if units == 2*parserPAUTokenSlot {
+			count++
+		}
+	}
+	if count != 2 {
+		t.Fatalf("two-slot scratch reservations released before lease cleanup = %d, want lookahead plus direct-token capture (2)", count)
+	}
+	lease.Release()
+	count = 0
+	for _, units := range released {
+		if units == 2*parserPAUTokenSlot {
+			count++
+		}
+	}
+	if count != 2 {
+		t.Fatalf("two-slot scratch releases after lease cleanup = %d, want no retained replacement (2)", count)
+	}
+}

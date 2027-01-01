@@ -99,6 +99,15 @@ func detachTokenSliceMapRawContext(ctx context.Context, tokens map[string][]Toke
 }
 
 func detachTokenSliceMapRawWithLeaseContext(ctx context.Context, tokens map[string][]Token, lease *parserAllocationLease) error {
+	return detachTokenSliceMapRawWithReservationsContext(ctx, tokens, lease, nil)
+}
+
+// detachTokenSliceMapRawWithReservationsContext replaces parser-captured token
+// slices with exact-length retained storage. The optional reservation map owns
+// the old parser-capacity handles; each is released only after its replacement
+// has been installed, preserving overlap accounting without retaining scratch
+// capacity for the lifetime of the returned object.
+func detachTokenSliceMapRawWithReservationsContext(ctx context.Context, tokens map[string][]Token, lease *parserAllocationLease, oldReservations map[string]func()) error {
 	if ctx == nil {
 		return fmt.Errorf("nil context")
 	}
@@ -109,13 +118,13 @@ func detachTokenSliceMapRawWithLeaseContext(ctx context.Context, tokens map[stri
 		if values == nil {
 			continue
 		}
-		// Detach into exact-length storage so unused parser capacity and its
-		// source-window token references are not retained by the returned map.
+		// Admit the exact replacement slots before allocation. Keep the old
+		// capacity reservation until the detached slice has been installed.
 		units, err := parserAllocationUnitsForCapacity(len(values), parserPAUTokenSlot)
 		if err != nil {
 			return err
 		}
-		if err := lease.acquire(ctx, units); err != nil {
+		if _, err := lease.acquireTemporary(ctx, units); err != nil {
 			return err
 		}
 		detached := make([]Token, len(values))
@@ -130,6 +139,12 @@ func detachTokenSliceMapRawWithLeaseContext(ctx context.Context, tokens map[stri
 			return err
 		}
 		tokens[key] = detached
+		if oldReservations != nil {
+			if release := oldReservations[key]; release != nil {
+				release()
+				delete(oldReservations, key)
+			}
+		}
 	}
 	return ctx.Err()
 }
@@ -144,24 +159,26 @@ type ParserOptions struct {
 }
 
 type Parser struct {
-	ctx                       context.Context
-	lexer                     *Lexer
-	opts                      ParserOptions
-	buf                       []Token
-	allocation                *parserAllocationLease
-	bufReservation            func()
-	bufReservedCapacity       int
-	dictionaryPathReservation func()
-	dictionaryPathCapacity    int
-	objects                   int
-	topLevelIntegerTokens     map[string]Token
-	topLevelArrayTokens       map[string][]Token
-	topLevelArrayKey          string
-	nestedIntegerTokens       map[string]Token
-	topLevelIntegerMapReserved bool
-	topLevelArrayMapReserved bool
-	nestedIntegerMapReserved bool
-	dictionaryPath            []string
+	ctx                               context.Context
+	lexer                             *Lexer
+	opts                              ParserOptions
+	buf                               []Token
+	allocation                        *parserAllocationLease
+	bufReservation                    func()
+	bufReservedCapacity               int
+	dictionaryPathReservation         func()
+	dictionaryPathCapacity            int
+	objects                           int
+	topLevelIntegerTokens             map[string]Token
+	topLevelArrayTokens               map[string][]Token
+	topLevelArrayReservations         map[string]func()
+	topLevelArrayReservationsReserved bool
+	topLevelArrayKey                  string
+	nestedIntegerTokens               map[string]Token
+	topLevelIntegerMapReserved        bool
+	topLevelArrayMapReserved          bool
+	nestedIntegerMapReserved          bool
+	dictionaryPath                    []string
 }
 
 func NewParser(data []byte, opts ParserOptions) *Parser {
@@ -340,6 +357,22 @@ func (p *Parser) parse(depth int) (Object, error) {
 						p.topLevelArrayTokens = make(map[string][]Token)
 					}
 					p.topLevelArrayTokens[captureKey] = directTokens
+					if p.topLevelArrayReservations != nil {
+						if oldReservation := p.topLevelArrayReservations[captureKey]; oldReservation != nil {
+							oldReservation()
+							delete(p.topLevelArrayReservations, captureKey)
+						}
+					}
+					if directTokenReservation != nil {
+						if err := p.reserveParserMetadataMapEntry(&p.topLevelArrayReservationsReserved); err != nil {
+							return nil, err
+						}
+						if p.topLevelArrayReservations == nil {
+							p.topLevelArrayReservations = make(map[string]func())
+						}
+						p.topLevelArrayReservations[captureKey] = directTokenReservation
+						directTokenReservation = nil
+					}
 				}
 				return out, nil
 			}
@@ -1099,13 +1132,21 @@ func parseIndirectObjectWithAllocationLeaseContext(ctx context.Context, data []b
 		if err := detachTokenMapRawWithLeaseContext(ctx, stream.IntegerTokens, lease); err != nil {
 			return IndirectObject{}, err
 		}
-		if err := detachTokenSliceMapRawWithLeaseContext(ctx, stream.ArrayIntegerTokens, lease); err != nil {
+		if err := detachTokenSliceMapRawWithReservationsContext(ctx, stream.ArrayIntegerTokens, lease, p.topLevelArrayReservations); err != nil {
 			return IndirectObject{}, err
 		}
 		if err := detachTokenMapRawWithLeaseContext(ctx, stream.NestedIntegerTokens, lease); err != nil {
 			return IndirectObject{}, err
 		}
 		value = stream
+	} else {
+		// Direct-token captures are parser scratch for non-stream objects and
+		// never escape through the returned object graph.
+		for _, release := range p.topLevelArrayReservations {
+			if release != nil {
+				release()
+			}
+		}
 	}
 	// Detachment is part of parsing, not post-publication bookkeeping. Do not
 	// return an object if cancellation arrives during the final retained-token

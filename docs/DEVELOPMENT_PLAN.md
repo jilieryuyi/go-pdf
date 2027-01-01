@@ -1,3 +1,13 @@
+### #1194 — Release parser-only token-slice capacity after retained detachment
+
+- Closed the PAU accounting precision gap identified in #1191 for stream dictionary array-token metadata. The parser now transfers each captured direct-token capacity release handle alongside its private metadata map.
+- During indirect-object detachment, the exact-length retained token slice is admitted and allocated while the parser scratch reservation is still active. Only after the replacement is populated and installed is the old parser-capacity reservation released; the new reservation remains owned by the object lease until cache eviction or resolver close.
+- Non-stream objects also release captured direct-token capacity before returning because those parser-only metadata slices are not part of the returned object graph. Replaced dictionary captures release the superseded reservation when the newer slice is installed.
+- The auxiliary reservation-handle map is itself covered by parser metadata map PAU admission. Existing standalone detachment helpers retain their compatible behavior when no old-reservation map is supplied.
+- Added a deterministic indirect-stream regression proving both the lookahead and original direct-token scratch reservations are returned before the object lease ends, while the exact-length retained token slots remain charged until final lease cleanup.
+- Required user-environment validation: `go test ./internal/syntax -run '^TestIndirectStreamDetachmentReleasesParserTokenCapacity$' -count=1`, its `-race` variant, then the complete `internal/syntax` package in normal and Race modes.
+- No local test result is claimed for this change; validation remains pending the next supplied root `debug*.log`.
+
 ### #1193 — Align Resolver cache-eviction PAU test with retained token bytes
 
 - The supplied root `debug.log` shows the focused lookahead/token-detachment tests pass in both normal and Race modes. The package-wide normal and Race runs each fail only at `TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction`, which expected 32 PAU but measured 36.
