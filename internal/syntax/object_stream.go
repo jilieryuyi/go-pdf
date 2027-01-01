@@ -18,9 +18,16 @@ type ObjectStreamOptions struct {
 
 // normalizeObjectStreamOptions applies safe defaults before any metadata
 // validation, including callers that invoke the preflight helper directly.
+const maxObjectStreamMembers = 1 << 20
+
 func normalizeObjectStreamOptions(opts ObjectStreamOptions) ObjectStreamOptions {
 	if opts.MaxObjects <= 0 {
 		opts.MaxObjects = 100000
+	}
+	// Caller configuration may lower the member limit, but must not remove
+	// the absolute ceiling on header-index and duplicate-detection memory.
+	if opts.MaxObjects > maxObjectStreamMembers {
+		opts.MaxObjects = maxObjectStreamMembers
 	}
 	if opts.MaxDecodedBytes <= 0 {
 		opts.MaxDecodedBytes = 64 << 20
