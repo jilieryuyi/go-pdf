@@ -6,40 +6,25 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   26037d81..cf915b29  main       -> origin/main
-Updating 26037d81..cf915b29
+   945f96ee..24958b51  main       -> origin/main
+Updating 945f96ee..24958b51
 Fast-forward
- docs/ARCHITECTURE.md         | 10 ++++++----
- docs/DEVELOPMENT_PLAN.md     |  8 ++++++++
- internal/syntax/xref.go      | 23 +++++++++++++++++++++++
- internal/syntax/xref_test.go |  4 +++-
- 4 files changed, 40 insertions(+), 5 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	23.161s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref.go internal/syntax/xref_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefStreamRejectsTrailingFlateBytes$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.712s
+ docs/ARCHITECTURE.md     | 13 ++++++++-----
+ docs/DEVELOPMENT_PLAN.md | 15 ++++++++++-----
+ 2 files changed, 18 insertions(+), 10 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.949s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.626s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodeObjectStreamRejectsTrailingFlateBytes|TestDecodeObjectStreamRejectsCorruptFlateChecksum|TestDecodeObjectStreamRejectsTruncatedFlateData)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.805s
 
 ===== exit 0 =====
