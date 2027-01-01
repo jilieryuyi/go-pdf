@@ -20805,7 +20805,7 @@ func TestObjectResolverStreamLengthReadErrorsPreferCancellation(t *testing.T) {
 
 			canceledCtx := &cancelAtResolverErrContext{
 				Context:  context.Background(),
-				cancelAt: baselineCtx.checks + 1,
+				cancelAt: baselineCtx.checks,
 			}
 			length, err := newResolver().resolveStreamLengthContext(canceledCtx, ref)
 			if !errors.Is(err, context.Canceled) {
