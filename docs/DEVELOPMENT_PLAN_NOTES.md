@@ -603,3 +603,10 @@ Runtime validation is pending fresh user-provided root `debug*.log` results.
 - Restore queue-before-Done() ordering. If Done() panics, remove the queued waiter and re-run FIFO grants; if a concurrent release already granted it, release the granted byte reservation before re-panicking. Also make the post-grant Context.Err() check panic-safe so a panic cannot leak a granted reservation.
 - Add a regression for the post-grant Err() panic, retaining the existing Done() panic regression as a queue-cleanup test.
 - Validation: the supplied root debug.log confirms go vet ./... passed, the #1078 focused test passed, but the full syntax package failed in six waiter-ordering tests. The #1079 correction and regressions are committed to main; runtime validation is pending fresh user-provided root debug*.log results.
+
+
+### 1080. Verify read-budget cleanup when Context.Done panics after a concurrent grant
+
+- The #1079 cleanup has two distinct ownership paths: remove a waiter that remains queued, or release its byte reservation if a concurrent release has already granted it. The existing Done-panic regression covers only the queued path.
+- Add a deterministic race regression whose custom Context.Done() blocks after the waiter is visible, lets another goroutine grant the reservation, and then panics. Require the panic to propagate while the granted reservation is returned exactly once, the queue is empty, and a subsequent acquisition succeeds.
+- Validation: regression committed to main; runtime validation is pending a fresh user-provided root `debug*.log` run. The available `debug.log` predates #1079 and #1080 and records the #1078 ordering regression.
