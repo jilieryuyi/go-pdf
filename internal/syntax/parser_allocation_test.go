@@ -9,6 +9,48 @@ import (
 	"testing"
 )
 
+func TestLexerDecodedBufferReservesInitialCapacityAndGrowth(t *testing.T) {
+	var admitted []parserAllocationUnits
+	var released []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() { released = append(released, units) }, nil
+	})
+	got, err := decodeNameWithLeaseContext(context.Background(), []byte("abcdefghijklmnopqrstuvwxyz0123456789"), 64, lease)
+	if err != nil { t.Fatal(err) }
+	if string(got) != "abcdefghijklmnopqrstuvwxyz0123456789" { t.Fatalf("decoded = %q", got) }
+	if want := []parserAllocationUnits{32, 64}; !reflect.DeepEqual(admitted, want) {
+		t.Fatalf("admitted capacities = %v, want %v", admitted, want)
+	}
+	if want := []parserAllocationUnits{32}; !reflect.DeepEqual(released, want) {
+		t.Fatalf("released after growth = %v, want %v", released, want)
+	}
+	lease.Release()
+	if want := []parserAllocationUnits{32, 64}; !reflect.DeepEqual(released, want) {
+		t.Fatalf("released after lease cleanup = %v, want %v", released, want)
+	}
+}
+
+func TestLexerDecodedBufferAdmissionFailureDoesNotAllocateGrowth(t *testing.T) {
+	wantErr := errors.New("budget exhausted")
+	calls := 0
+	var released int
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		calls++
+		if calls == 2 { return nil, wantErr }
+		return func() { released++ }, nil
+	})
+	out, reservation, err := newLexerDecodedBuffer(context.Background(), lease, 64)
+	if err != nil { t.Fatal(err) }
+	for i := 0; i < cap(out); i++ { out = append(out, 'x') }
+	if err := appendLexerByteWithLeaseContext(context.Background(), &out, &reservation, lease, 'y', 64); !errors.Is(err, wantErr) {
+		t.Fatalf("growth error = %v, want %v", err, wantErr)
+	}
+	if cap(out) != 32 { t.Fatalf("capacity after rejected growth = %d, want 32", cap(out)) }
+	lease.Release()
+	if released != 1 { t.Fatalf("released reservations = %d, want 1", released) }
+}
+
 func TestParserLookaheadReservesGrowthBeforeReplacingBuffer(t *testing.T) {
 	var admitted []parserAllocationUnits
 	var released []parserAllocationUnits
