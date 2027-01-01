@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f834793b..aa3d954d  main       -> origin/main
-Updating f834793b..aa3d954d
+   f49f88ad..beef0fcd  main       -> origin/main
+Updating f49f88ad..beef0fcd
 Fast-forward
- docs/ARCHITECTURE.md     | 13 +++++++++++++
- docs/DEVELOPMENT_PLAN.md |  9 +++++++++
- 2 files changed, 22 insertions(+)
+ docs/ARCHITECTURE.md     | 30 ++++++++++++++++++++++++++++++
+ docs/DEVELOPMENT_PLAN.md | 11 +++++++++++
+ 2 files changed, 41 insertions(+)
 
 ===== exit 0 =====
 
