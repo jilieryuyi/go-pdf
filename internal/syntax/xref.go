@@ -67,6 +67,19 @@ func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
 	return value, true
 }
 
+// detachXRefTrailerIntegerTokens gives returned trailer metadata independent
+// ownership of its bounded raw integer spellings. Parser tokens otherwise
+// retain their complete input section through a short Raw subslice.
+func detachXRefTrailerIntegerTokens(table *XRefTable) {
+	if table == nil || len(table.TrailerIntegerTokens) == 0 {
+		return
+	}
+	for key, token := range table.TrailerIntegerTokens {
+		token.Raw = append([]byte(nil), token.Raw...)
+		table.TrailerIntegerTokens[key] = token
+	}
+}
+
 // normalizeXRefParserOptions keeps XRef stream input bounded before the
 // indirect-object parser copies its declared stream payload. The extra 64 KiB
 // accommodates normal DEFLATE framing overhead at the maximum decoded budget.
@@ -83,7 +96,12 @@ func normalizeXRefParserOptions(opts ParserOptions) ParserOptions {
 // ParseXRefStream parses an indirect /Type /XRef stream object. It supports
 // direct /Length, no filter or one /FlateDecode filter, and Predictor 1.
 func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
-	return parseXRefStreamWithExisting(data, opts, nil)
+	table, err := parseXRefStreamWithExisting(data, opts, nil)
+	if err != nil {
+		return XRefTable{}, err
+	}
+	detachXRefTrailerIntegerTokens(&table)
+	return table, nil
 }
 
 // parseXRefStreamWithExisting applies MaxEntries to the combined unique
@@ -443,6 +461,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 					}
 				}
 			}
+			detachXRefTrailerIntegerTokens(&result)
 			return result, nil
 		}
 		startObject, parseErr := parseXRefUint32Token(tok)
