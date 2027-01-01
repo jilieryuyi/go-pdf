@@ -198,7 +198,7 @@ func TestParseIndirectObjectContextCancelsDuringValueTokenDetachment(t *testing.
 	if object.ValueToken.Kind != TokenNumber || string(object.ValueToken.Raw) != rawValue {
 		t.Fatalf("baseline ValueToken = %#v, want original large number spelling", object.ValueToken)
 	}
-	// The final four checks begin with the first periodic checkpoint inside
+	// The final five checks begin with the first periodic checkpoint inside
 	// the chunked ValueToken.Raw copy (after its initial copy check).
 	cancelAt := baseline.checks - 4
 	if cancelAt <= 0 {
