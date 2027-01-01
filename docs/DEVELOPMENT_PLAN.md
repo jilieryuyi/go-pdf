@@ -47856,3 +47856,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - This is important for hybrid-reference revisions: the classic trailer's detached `/XRefStm` and `/Size` spellings remain available for exact validation, while the classic section's large read buffer no longer needs to stay reachable during allocation and parsing of the supplemental stream window.
 - The supplemental stream's integer-token map is used only for same-revision validation and is not merged into the returned classic trailer metadata. Its decoded stream bytes are consumed to build entries and are not retained by the returned `XRefTable`.
 - Existing `TestDetachXRefTrailerIntegerTokens` coverage validates byte ownership; the next supplied root `debug*.log` should include the focused test and the `internal/syntax` suite after this timing change.
+
+
+### #1160 — Make public XRef parsers return independently owned trailer tokens
+
+- Extended the ownership fix to the standalone `ParseXRefTable` and `ParseXRefStream` APIs. Both now detach `TrailerIntegerTokens` before returning, so callers that retain the parsed table but release their input slice do not keep the entire source section alive.
+- Kept the internal hybrid-supplement parser path separate: its token map is used only for same-revision `/Size` validation and is not copied into the returned classic trailer. The supplemental section buffer remains local to that parse operation.
+- Added regression coverage for both public parsers. Each test checks that the returned `/Size` token has independent storage and remains unchanged after mutating the caller's source bytes.
+- Focused and package tests are pending the next supplied root `debug*.log`.
