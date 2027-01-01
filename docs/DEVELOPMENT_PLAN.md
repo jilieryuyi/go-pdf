@@ -47604,4 +47604,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - The shared lexer converts numeric token bytes to a string before parsing. Object-stream header integers are constrained to unsigned 32-bit values, but the header parser inherited the general parser's configurable token limit; a hostile token containing a very large run of leading zeroes could therefore cause a large transient allocation while the retained header-index budget remained unchanged.
 - Apply a dedicated 128-byte lexical ceiling to object-stream header tokens, while respecting any stricter caller-supplied lexer limit. The initial 32-byte ceiling was too strict: the supplied test log showed it intercepted an existing long fractional token before exact-integer validation could reject its underflow-to-zero value. The 128-byte ceiling accommodates that precision regression while still bounding transient numeric-token conversion.
 - Add a regression that configures a 1 MiB general token limit and verifies that an overlong header integer is rejected by the dedicated ceiling. Retain the existing long-fraction exact-integer regression.
-- Runtime validation is pending fresh user-provided root debug*.log results for this change. The preceding log validates the cancellation and syntax baseline before this patch; no local Go test or vet result is claimed.
+- The latest user-provided root `debug.log` confirms the 128-byte correction: the exact-integer and token-bound focused tests, uncached `internal/syntax` suite, and `go vet ./...` all exited 0.
+
+
+### #1132 — Account for fixed object-stream header-build allocations
+
+- Aggregate header-index reservations previously used only 32 bytes per declared member. This omitted fixed per-build allocations (including the duplicate-detection map's initial storage and bounded lexer/token scratch), which can dominate for small object streams and let concurrent builders exceed the intended aggregate ceiling.
+- Reserve an additional 1 KiB per header build while retaining the 32-byte per-member allowance. The reservation remains leased with the shared decoded-stream call until its final consumer releases it.
+- Update resolver lifecycle, cancellation, parse-failure, panic, and close test fixtures to use `objectStreamHeaderReservationSize` rather than stale 32/64-byte literals.
+- The first user run after this change exposed stale fixture budgets across `resolver_test.go` and `resolver_context_panic_mutex_test.go`; `go vet ./...` and the narrow six-test subset passed, but the complete `internal/syntax` suite failed before reaching several intended lifecycle paths. Fixture corrections have been committed and require a fresh full syntax run, focused header-budget run, and vet.
