@@ -6,52 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0e960947..490fc7ac  main       -> origin/main
-Updating 0e960947..490fc7ac
+   55c3a5f4..607cfae7  main       -> origin/main
+Updating 55c3a5f4..607cfae7
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++++
- internal/syntax/xref_file.go      |  9 +++++++--
- internal/syntax/xref_file_test.go | 16 ++++++++++++++++
- 3 files changed, 30 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md          | 7 +++++++
+ internal/syntax/xref.go           | 3 +++
+ internal/syntax/xref_file_test.go | 9 +++++++++
+ internal/syntax/xref_test.go      | 9 +++++++++
+ 4 files changed, 28 insertions(+)
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.719s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	17.788s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.146s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseXRefStreamObjectIdentityBoundsObjectNumberToken|TestParseXRefAtBoundsXRefStreamObjectHeaderToken)$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.560s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	14.821s
-ok  	github.com/jilieryuyi/go-pdf/display	4.813s
-ok  	github.com/jilieryuyi/go-pdf/geometry	3.959s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	4.368s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	4.352s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	4.759s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.857s
-
-===== exit 0 =====
+===== exit 1 =====
