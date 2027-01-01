@@ -864,3 +864,11 @@ Focused validation:
 ```sh
 go test ./internal/syntax -run '^TestParseIndirectObjectContextCancellationOverridesStreamLengthResolverError$' -count=1 -timeout=30s
 ```
+
+## #1094 — Verify cancellation after successful stream-length resolution
+
+The #1093 parser checkpoint checks `ctx.Err()` immediately after the caller-provided indirect `/Length` resolver returns, before either its error or resolved value is consumed. The #1093 regression covered the resolver-error case, but did not isolate the successful-value path. Add a deterministic regression where the resolver cancels the context and returns a valid length with no error; parsing must return `context.Canceled` and a zero `IndirectObject` before accepting the stream payload.
+
+Focused validation: `go test ./internal/syntax -run '^TestParseIndirectObjectContextCancellationOverridesResolvedStreamLength$' -count=1 -timeout=30s`.
+
+Runtime validation is pending the next user-provided root `debug*.log` run.
