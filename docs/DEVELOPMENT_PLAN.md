@@ -47478,3 +47478,9 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Clarify the public `ResolverOptions` contract and architecture documentation: the acquisition callback may inspect state or close the resolver but must not synchronously resolve through the same resolver. Its returned release callback runs only after the local byte reservation and read slot are returned, so it may re-enter resolver methods.
 - No runtime behavior changes; the existing read-reservation panic, error, cancellation, and release tests remain applicable. Run the focused syntax suite and vet after pulling the documentation commits.
 
+### #1116 — Specify parent reservation callback rollback semantics
+
+- Audited all three `ObjectResolver` parent-budget acquisition paths and their error/panic cleanup. Each path invokes a returned release callback when acquisition also returns an error, preventing a partially granted parent lease from leaking.
+- Clarify the intentionally different acquisition-error outcomes: read and decoded-payload reservation failures abort their operations; cache reservation failure only skips cache admission and still returns the parsed object.
+- Document release-panic behavior: resolver-owned resources are returned and shared waiters are unblocked; detached cache release batches attempt every callback before propagating the first panic. No runtime behavior changes.
+- Existing regressions cover lease-plus-error rollback, release panics, retry/publication behavior, and multi-lease cleanup. Validate the API-comment and architecture-documentation changes with the focused syntax suite and vet after pull.
