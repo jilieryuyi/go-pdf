@@ -723,3 +723,48 @@ func TestReferenceResolverBoundsEachTokenMetadataCollectionAtExactBudget(t *test
 		t.Fatalf("reserved mixed-collection metadata entries = %d, want 4", state.tokenMetadataEntries)
 	}
 }
+
+
+func TestReferenceResolverChecksCancellationBeforeCopyAllocations(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(context.Context) error
+	}{
+		{
+			name: "byte slice",
+			run: func(ctx context.Context) error {
+				_, err := cloneByteSliceContext(ctx, make([]byte, 1<<20))
+				return err
+			},
+		},
+		{
+			name: "token map",
+			run: func(ctx context.Context) error {
+				_, err := cloneTokenMapContext(ctx, map[string]Token{"Length": {Raw: []byte("1")}})
+				return err
+			},
+		},
+		{
+			name: "token slice map",
+			run: func(ctx context.Context) error {
+				_, err := cloneTokenSliceMapContext(ctx, map[string][]Token{"Values": {{Raw: []byte("1")}}})
+				return err
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := &cancelAfterErrChecksContext{
+				Context:     context.Background(),
+				cancelAfter: 1,
+			}
+			err := tc.run(ctx)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("copy error = %v, want context.Canceled", err)
+			}
+			if ctx.checks != 2 {
+				t.Fatalf("context Err() checks = %d, want cancellation at the pre-allocation check (2)", ctx.checks)
+			}
+		})
+	}
+}
