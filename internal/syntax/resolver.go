@@ -21,7 +21,11 @@ const (
 )
 
 // ResolverOptions bounds per-object reads and the number and estimated
-// retained size of parsed objects in the cache.
+// retained size of parsed objects in the cache. ReserveParserAllocationUnits
+// currently follows cache ownership, not arbitrary caller retention: Resolve
+// may return an object whose parser-allocation reservation is released after
+// cache eviction, Close, or an uncached return. Callers must not interpret this
+// callback as a lifetime tracker for values retained beyond those boundaries.
 type ResolverOptions struct {
 	Parser                      ParserOptions
 	InitialReadBytes            int64
@@ -245,10 +249,15 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 
 // ResolveContext resolves one indirect object and observes cancellation while
 // waiting for concurrent work and between bounded read/parse attempts. A
-// synchronous ReaderAt call already in progress cannot be interrupted. Context
-// Err must not synchronously call Resolve or ResolveContext on this same
-// resolver: it runs during serialized admission and publication, and such
-// re-entry can deadlock on the admission gate.
+// synchronous ReaderAt call already in progress cannot be interrupted. The
+// returned value is caller-usable, but parser-allocation accounting remains
+// tied to cache ownership: an uncached result's parser lease is released before
+// return, and a cached result's lease may be released by eviction or Close
+// while the caller still retains the value. This method does not provide a
+// caller-owned allocation lease. Context Err must not synchronously call
+// Resolve or ResolveContext on this same resolver: it runs during serialized
+// admission and publication, and such re-entry can deadlock on the admission
+// gate.
 func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (IndirectObject, error) {
 	return r.resolveContext(ctx, ref, false)
 }
