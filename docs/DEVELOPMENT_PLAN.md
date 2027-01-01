@@ -1,9 +1,9 @@
-### 1152. Enforce monotonic object generations across XRef revisions
+### 1152. Reassess cross-revision object-generation validation
 
-- XRef chain merging previously let an older revision carry a higher object generation than the effective newer entry. This could make a stale generation transition appear valid after incremental-update merging, even though PDF object generations never decrease over a document's revision history.
-- While walking revisions newest-to-oldest, compare every overlapping older entry with the already-selected newer entry and reject generation regression. This covers in-use, free, and compressed entry transitions while preserving valid free/reuse transitions at the same or a higher generation.
-- Add regressions for both an older in-use entry superseded by a lower-generation free entry and an older free entry superseded by a lower-generation in-use entry.
-- Runtime validation is pending the next user-provided root `debug*.log`; the current log predates this change and does not validate it.
+- An initial blanket comparison of generations for overlapping entries was added, but the next root `debug.log` exposed five compatibility regressions in hybrid-reference revision fixtures. Those fixtures exercise the specified precedence between a current revision's classic table, its supplemental XRef stream, and entries inherited from /Prev.
+- The blanket comparison incorrectly treated every entry-kind transition as a simple generation ordering. In particular, compressed entries have generation zero, and hybrid overlay semantics must be resolved before applying any cross-revision lifecycle policy.
+- The over-broad check and its two isolated tests were removed. Existing hybrid precedence and legal free/reuse coverage are retained. Do not reintroduce a generation-order rule without first defining and testing the PDF-spec-valid transition matrix for Free, In-use, and Compressed entries, including hybrid precedence.
+- The supplied log confirms the regression before rollback; fresh tests against the rollback are pending the next user-provided root `debug*.log`.
 
 ### 1151. Separate classic XRef decimal-width and lexical-budget regressions
 
