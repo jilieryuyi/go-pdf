@@ -3634,3 +3634,14 @@ the first panic is propagated. These rollback guarantees do not make a
 non-idempotent parent release callback safe to invoke independently more than
 once; the resolver transfers and invokes each returned lease according to its
 single-owner lifecycle.
+
+## Page-content decoded-byte lease panic safety
+
+`DecodePageContentsContext` keeps each stream's document-wide decoded-byte
+reservation until its decoded bytes have been copied into the aggregate page
+buffer. The reservation is scoped to that stream's post-decode checkpoint and
+aggregation step, so it is returned on success, cancellation, append failure,
+or panic from a caller-provided `Context.Err`. The document task slot and
+lifecycle read lock are independently released by their operation-level
+defers. A panic in a custom Context must not leave decoded-byte accounting
+charged after the operation unwinds.
