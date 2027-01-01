@@ -234,24 +234,19 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		return IndirectObject{}, err
 	}
 	r.mu.Lock()
-	if err := ctx.Err(); err != nil {
-		r.mu.Unlock()
-		return IndirectObject{}, err
-	}
 	if r.closed && !admitted {
 		r.mu.Unlock()
 		return IndirectObject{}, ErrObjectResolverClosed
 	}
 	if element, ok := r.cache[ref]; ok {
 		object := element.Value.(cachedObject).object
-		// A cache hit still publishes a resolved object to this caller. Check
-		// cancellation after retrieving the cached value and before returning it.
-		if err := ctx.Err(); err != nil {
-			r.mu.Unlock()
-			return IndirectObject{}, err
-		}
 		r.lru.MoveToFront(element)
 		r.mu.Unlock()
+		// Context is caller-provided code; invoke it only after releasing the
+		// resolver mutex so a panic cannot strand the lock.
+		if err := ctx.Err(); err != nil {
+			return IndirectObject{}, err
+		}
 		return object, nil
 	}
 	if call, ok := r.inflight[ref]; ok {
@@ -345,12 +340,16 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	}
 
 	var releases []func()
+	// Context is caller-provided code and may panic. Check it before taking
+	// the resolver mutex so panic recovery can safely reacquire the lock.
+	contextErr := ctx.Err()
 	r.mu.Lock()
-	// Check cancellation and publish the cache entry and in-flight result
-	// under one lock. External reservation callbacks run before taking it.
-	if err := ctx.Err(); err != nil {
+	// Publish the cache entry and in-flight result under one lock. The
+	// cancellation observation immediately before this lock is the publication
+	// checkpoint; no caller-provided Context method runs while the lock is held.
+	if contextErr != nil {
 		object = IndirectObject{}
-		resolveErr = err
+		resolveErr = contextErr
 		// Before cache reservation starts, a canceled producer may have
 		// abandoned the actual object read; active waiters can safely retry.
 		// Once the external cache reservation callback has started, preserve
