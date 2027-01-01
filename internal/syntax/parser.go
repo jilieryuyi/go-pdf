@@ -130,6 +130,9 @@ type Parser struct {
 	topLevelArrayTokens       map[string][]Token
 	topLevelArrayKey          string
 	nestedIntegerTokens       map[string]Token
+	topLevelIntegerMapReserved bool
+	topLevelArrayMapReserved bool
+	nestedIntegerMapReserved bool
 	dictionaryPath            []string
 }
 
@@ -295,6 +298,9 @@ func (p *Parser) parse(depth int) (Object, error) {
 			if next.Kind == TokenArrayEnd {
 				_, _ = p.next()
 				if captureKey != "" {
+					if err := p.reserveParserMetadataMapEntry(&p.topLevelArrayMapReserved); err != nil {
+						return nil, err
+					}
 					if p.topLevelArrayTokens == nil {
 						p.topLevelArrayTokens = make(map[string][]Token)
 					}
@@ -374,12 +380,18 @@ func (p *Parser) parse(depth int) (Object, error) {
 				}
 			}
 			if valueIsInteger {
+				if e = p.reserveParserMetadataMapEntry(&p.topLevelIntegerMapReserved); e != nil {
+					return nil, e
+				}
 				if p.topLevelIntegerTokens == nil {
 					p.topLevelIntegerTokens = make(map[string]Token)
 				}
 				p.topLevelIntegerTokens[name] = valueToken
 			}
 			if depth >= 1 && len(p.dictionaryPath) == 1 && valueToken.Kind == TokenNumber {
+				if e = p.reserveParserMetadataMapEntry(&p.nestedIntegerMapReserved); e != nil {
+					return nil, e
+				}
 				if p.nestedIntegerTokens == nil {
 					p.nestedIntegerTokens = make(map[string]Token)
 				}
@@ -536,6 +548,18 @@ func (p *Parser) peek(n int) (Token, error) {
 
 // appendDictionaryPath grows parser-only nesting scratch under PAU before
 // allocating a replacement backing array. The path never escapes the parser.
+// reserveParserMetadataMapEntry accounts for one parser-owned token metadata
+// map header (once) and one entry before the corresponding map allocation.
+func (p *Parser) reserveParserMetadataMapEntry(initialized *bool) error {
+	if !*initialized {
+		if err := p.allocation.acquire(p.ctx, parserPAUMapHeader); err != nil {
+			return err
+		}
+		*initialized = true
+	}
+	return p.allocation.acquire(p.ctx, parserPAUMapEntry)
+}
+
 func (p *Parser) appendDictionaryPath(name string) error {
 	nextCapacity, err := nextParserAllocationCapacity(p.dictionaryPathCapacity, len(p.dictionaryPath)+1, int(^uint(0)>>1))
 	if err != nil {
@@ -829,6 +853,9 @@ func parseIndirectObjectWithAllocationLeaseContext(ctx context.Context, data []b
 		if p.topLevelIntegerTokens == nil {
 			// A non-nil token map distinguishes parsed streams with no direct
 			// integer-valued dictionary entries from caller-constructed streams.
+			if err := p.reserveParserMetadataMapEntry(&p.topLevelIntegerMapReserved); err != nil {
+				return IndirectObject{}, err
+			}
 			p.topLevelIntegerTokens = make(map[string]Token)
 		}
 		value = Stream{Dictionary: dict, Data: data[dataStart:dataEnd], DataOffset: dataStart, IntegerTokens: p.topLevelIntegerTokens, ArrayIntegerTokens: p.topLevelArrayTokens, NestedIntegerTokens: p.nestedIntegerTokens}
