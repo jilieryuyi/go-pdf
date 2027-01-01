@@ -22637,3 +22637,36 @@ func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T)
 		})
 	}
 }
+
+
+func TestEstimateNestedStreamSizeIncludesTokenMetadata(t *testing.T) {
+	raw := make([]byte, 2, 4096)
+	decoded := make([]byte, 1, 2048)
+	arrayRaw := make([]byte, 3, 1024)
+	arrayTokens := make([]Token, 1, 8)
+	arrayTokens[0] = Token{Raw: arrayRaw}
+	stream := Stream{
+		IntegerTokens: map[string]Token{"Length": {Raw: raw, Bytes: decoded}},
+		ArrayIntegerTokens: map[string][]Token{"W": arrayTokens},
+		NestedIntegerTokens: map[string]Token{"DecodeParms.Predictor": {Raw: make([]byte, 1, 512)}},
+	}
+	metadataMinimum := int64(cap(raw) + cap(decoded) + cap(arrayRaw) + cap(arrayTokens)*int(unsafe.Sizeof(Token{})) + 512)
+	plainStream := Stream{Dictionary: Dictionary{}, Data: stream.Data}
+	plainSize := estimateObjectSize(plainStream)
+	streamSize := estimateObjectSize(stream)
+	if streamSize < plainSize+metadataMinimum {
+		t.Fatalf("nested stream estimate = %d, want at least plain stream %d + token metadata %d", streamSize, plainSize, metadataMinimum)
+	}
+
+	arraySize := estimateObjectSize(Array{stream})
+	plainArraySize := estimateObjectSize(Array{plainStream})
+	if arraySize < plainArraySize+metadataMinimum {
+		t.Fatalf("array estimate = %d, want at least plain array %d + token metadata %d", arraySize, plainArraySize, metadataMinimum)
+	}
+
+	dictionarySize := estimateObjectSize(Dictionary{"Nested": stream})
+	plainDictionarySize := estimateObjectSize(Dictionary{"Nested": plainStream})
+	if dictionarySize < plainDictionarySize+metadataMinimum {
+		t.Fatalf("dictionary estimate = %d, want at least plain dictionary %d + token metadata %d", dictionarySize, plainDictionarySize, metadataMinimum)
+	}
+}

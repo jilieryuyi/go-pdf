@@ -1,3 +1,9 @@
+### 1159. Include nested Stream token metadata in cache-size estimates
+
+- Auditing recursive object-size accounting found that `estimateIndirectObjectSize` counted token metadata for a top-level Stream, but `estimateObjectSize` omitted the same metadata when a Stream appeared inside an Array or Dictionary. Nested stream token Raw/Bytes backing arrays and metadata maps could therefore be retained by the cache without being charged to its byte budget.
+- Include `estimateStreamTokenMetadataSize` in the recursive Stream case. Add regressions proving the estimate increases by the retained token backing storage when the Stream is top-level within the object graph, nested in an Array, or nested in a Dictionary.
+- Validation is pending focused estimator tests and the syntax package tests in the user's environment.
+
 ### 1158. Preserve nil and empty container identity in reference expansion
 
 - Auditing ReferenceResolver.walkContext after the stream token-slice clone fix found that the Array and Dictionary branches always allocated new containers, converting nil containers into non-nil empty containers during detached copying. This also changed a Stream's nil Dictionary because Stream expansion delegates to the Dictionary branch.
