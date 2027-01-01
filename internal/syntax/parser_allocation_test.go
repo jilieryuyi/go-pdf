@@ -141,7 +141,6 @@ func TestParserAllocationLeaseObservesCancellationBeforeAdmission(t *testing.T) 
 	}
 }
 
-
 func TestParserAllocationLeaseContinuesReleasingAfterPanic(t *testing.T) {
 	var got []int
 	admitted := 0
@@ -180,7 +179,6 @@ func TestParserAllocationLeaseContinuesReleasingAfterPanic(t *testing.T) {
 		t.Fatalf("callbacks repeated after panic: %v", got)
 	}
 }
-
 
 func TestParserAllocationLeaseReleaseDuringAdmission(t *testing.T) {
 	entered := make(chan struct{})
@@ -223,13 +221,12 @@ func TestParserAllocationLeaseReleaseDuringAdmission(t *testing.T) {
 	}
 }
 
-
 func TestParserAllocationCapacityPlanning(t *testing.T) {
 	for _, test := range []struct {
-		name string
+		name                       string
 		current, required, maximum int
-		want int
-		wantErr bool
+		want                       int
+		wantErr                    bool
 	}{
 		{name: "initial", current: 0, required: 1, maximum: 64, want: 1},
 		{name: "geometric", current: 1, required: 17, maximum: 64, want: 32},

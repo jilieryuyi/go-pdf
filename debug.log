@@ -6,28 +6,27 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9ce03c04..5376ed3b  main       -> origin/main
-Updating 9ce03c04..5376ed3b
+   c6e0eb7b..fb0d1f6d  main       -> origin/main
+Updating c6e0eb7b..fb0d1f6d
 Fast-forward
- docs/ARCHITECTURE.md                      |  5 ++
- docs/DEVELOPMENT_PLAN.md                  | 16 ++++++
- internal/syntax/parser_allocation.go      | 28 ++++++++--
- internal/syntax/parser_allocation_test.go | 86 ++++++++++++++++++++++++++++++-
- 4 files changed, 129 insertions(+), 6 deletions(-)
+ docs/ARCHITECTURE.md                      |  7 +++++
+ docs/DEVELOPMENT_PLAN.md                  |  9 ++++++
+ internal/syntax/parser_allocation.go      | 45 ++++++++++++++++++++++++++++++
+ internal/syntax/parser_allocation_test.go | 46 +++++++++++++++++++++++++++++++
+ 4 files changed, 107 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationLeaseReleaseDuringAdmission$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.740s
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/parser_allocation.go internal/syntax/parser_allocation_test.go =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocationLease' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.407s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocation(CapacityPlanning|GrowthPeakIncludesBothBackingStores)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.667s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.384s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocation' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.446s
 
 ===== exit 0 =====
