@@ -1,3 +1,9 @@
+### 1035. Verify cancellation during nested content-object parsing
+
+- The content parser already obtains every nested array/dictionary token through the context-aware lexer, but its cancellation regression covered inline-image payload scanning only. Add a deterministic nested-array case that cancels while the recursive operand parser is consuming child tokens.
+- Require cancellation to return no partial operation slice, then retry the same input with an active context and verify the complete nested operand structure. This checks context propagation through recursive content-object construction independently of inline-image scanning.
+- Validation: regression committed to `main`; runtime validation pending. Run the focused nested-content cancellation regression, the `internal/content` package, the full repository tests, and `go vet ./...`.
+
 ### 1034. Keep an independent producer alive after every waiter cancels
 
 - Start a producer under its own background context, attach two independently cancellable waiters to the same in-flight reference, and cancel both waiters while the producer is blocked in ReaderAt.
