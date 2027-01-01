@@ -6,41 +6,79 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   370989f0..4e099f81  main       -> origin/main
-Updating 370989f0..4e099f81
+   0a045ef3..b2548dc0  main       -> origin/main
+Writing out commit graph in 5 passes:  59% (2078/3505)Writing out commit graph in 5 passes:  60% (2103/3505)Writing out commit graph in 5 passes:  61% (2139/3505)Writing out commit graph in 5 passes:  62% (2174/3505)Writing out commit graph in 5 passes:  63% (2209/3505)Writing out commit graph in 5 passes:  64% (2244/3505)Writing out commit graph in 5 passes:  65% (2279/3505)Writing out commit graph in 5 passes:  66% (2314/3505)Writing out commit graph in 5 passes:  67% (2349/3505)Writing out commit graph in 5 passes:  68% (2384/3505)Writing out commit graph in 5 passes:  69% (2419/3505)Writing out commit graph in 5 passes:  70% (2454/3505)Writing out commit graph in 5 passes:  71% (2489/3505)Writing out commit graph in 5 passes:  72% (2524/3505)Writing out commit graph in 5 passes:  73% (2559/3505)Writing out commit graph in 5 passes:  74% (2594/3505)Writing out commit graph in 5 passes:  75% (2629/3505)Writing out commit graph in 5 passes:  76% (2664/3505)Writing out commit graph in 5 passes:  77% (2699/3505)Writing out commit graph in 5 passes:  78% (2734/3505)Writing out commit graph in 5 passes:  79% (2769/3505)Writing out commit graph in 5 passes:  80% (2804/3505)Writing out commit graph in 5 passes:  80% (2804/3505), done.
+Updating 0a045ef3..b2548dc0
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 7 +++++++
- internal/syntax/resolver_test.go | 9 +++++----
- 2 files changed, 12 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                  | 10 ++++
+ internal/syntax/parser.go                 | 85 +++++++++++++++++++++++--------
+ internal/syntax/parser_allocation_test.go | 85 +++++++++++++++++++++++++++++++
+ 3 files changed, 158 insertions(+), 22 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.937s
+--- FAIL: TestIndirectStreamDetachmentReleasesParserTokenCapacity (0.00s)
+    parser_allocation_test.go:735: two-slot reservations released before lease cleanup = 5, want lookahead plus parser capture (2)
+--- FAIL: TestNonStreamObjectReleasesParserOnlyTokenCapacity (0.00s)
+    parser_allocation_test.go:773: two-slot scratch reservations released before lease cleanup = 4, want lookahead plus direct-token capture (2)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	22.208s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	24.645s
+--- FAIL: TestIndirectStreamDetachmentReleasesParserTokenCapacity (0.00s)
+    parser_allocation_test.go:735: two-slot reservations released before lease cleanup = 5, want lookahead plus parser capture (2)
+--- FAIL: TestNonStreamObjectReleasesParserOnlyTokenCapacity (0.00s)
+    parser_allocation_test.go:773: two-slot scratch reservations released before lease cleanup = 4, want lookahead plus direct-token capture (2)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	18.047s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.209s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestIndirectStreamDetachmentReleasesParserTokenCapacity|TestNonStreamObjectReleasesParserOnlyTokenCapacity)$' -count=1 -timeout=60s =====
+--- FAIL: TestIndirectStreamDetachmentReleasesParserTokenCapacity (0.00s)
+    parser_allocation_test.go:735: two-slot reservations released before lease cleanup = 5, want lookahead plus parser capture (2)
+--- FAIL: TestNonStreamObjectReleasesParserOnlyTokenCapacity (0.00s)
+    parser_allocation_test.go:773: two-slot scratch reservations released before lease cleanup = 4, want lookahead plus direct-token capture (2)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.518s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.364s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestIndirectStreamDetachmentReleasesParserTokenCapacity|TestNonStreamObjectReleasesParserOnlyTokenCapacity)$' -count=1 -timeout=120s =====
+--- FAIL: TestIndirectStreamDetachmentReleasesParserTokenCapacity (0.00s)
+    parser_allocation_test.go:735: two-slot reservations released before lease cleanup = 5, want lookahead plus parser capture (2)
+--- FAIL: TestNonStreamObjectReleasesParserOnlyTokenCapacity (0.00s)
+    parser_allocation_test.go:773: two-slot scratch reservations released before lease cleanup = 4, want lookahead plus direct-token capture (2)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.271s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.311s
+--- FAIL: TestIndirectStreamDetachmentReleasesParserTokenCapacity (0.00s)
+    parser_allocation_test.go:735: two-slot reservations released before lease cleanup = 5, want lookahead plus parser capture (2)
+--- FAIL: TestNonStreamObjectReleasesParserOnlyTokenCapacity (0.00s)
+    parser_allocation_test.go:773: two-slot scratch reservations released before lease cleanup = 4, want lookahead plus direct-token capture (2)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.140s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -count=1 -timeout=240s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.269s
+--- FAIL: TestIndirectStreamDetachmentReleasesParserTokenCapacity (0.00s)
+    parser_allocation_test.go:735: two-slot reservations released before lease cleanup = 5, want lookahead plus parser capture (2)
+--- FAIL: TestNonStreamObjectReleasesParserOnlyTokenCapacity (0.00s)
+    parser_allocation_test.go:773: two-slot scratch reservations released before lease cleanup = 4, want lookahead plus direct-token capture (2)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	19.712s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
