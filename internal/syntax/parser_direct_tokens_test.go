@@ -91,3 +91,40 @@ func TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice(t *testin
 		t.Fatalf("reservation released more than once: %d", releases)
 	}
 }
+
+func TestParserRetainsBudgetedDirectTokensForTopLevelArray(t *testing.T) {
+	var admitted []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() {}, nil
+	})
+	p := newParserWithAllocationLease([]byte("<< /Kids [1 2 3] >>"), ParserOptions{}, lease)
+
+	value, err := p.parse(0)
+	if err != nil {
+		t.Fatalf("parse top-level dictionary: %v", err)
+	}
+	if _, ok := value.(Dictionary); !ok {
+		t.Fatalf("parsed value type = %T, want Dictionary", value)
+	}
+	got := p.topLevelArrayTokens["Kids"]
+	if len(got) != 3 {
+		t.Fatalf("captured direct-token count = %d, want 3", len(got))
+	}
+	for i, want := range []string{"1", "2", "3"} {
+		if string(got[i].Raw) != want {
+			t.Errorf("captured token %d = %q, want %q", i, got[i].Raw, want)
+		}
+	}
+	if !reflect.DeepEqual(admitted[:3], []parserAllocationUnits{
+		parserPAUTokenSlot,
+		2 * parserPAUTokenSlot,
+		4 * parserPAUTokenSlot,
+	}) {
+		t.Fatalf("initial direct-token reservations = %v", admitted[:3])
+	}
+
+	p.releaseLookaheadReservation()
+	p.releaseDictionaryPathReservation()
+	lease.Release()
+}
