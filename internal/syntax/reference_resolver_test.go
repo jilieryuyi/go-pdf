@@ -957,6 +957,41 @@ func TestReferenceResolverCancellationOverridesCopyAndMetadataBudgetErrors(t *te
 	}
 }
 
+func TestReferenceResolverCancellationOverridesObjectLookupError(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	missing := Reference{ObjectNumber: 2}
+
+	// Measure the lookup-error path without cancellation so the second run
+	// cancels precisely at the new boundary after ResolveContext returns.
+	baseline := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: int(^uint(0) >> 1),
+	}
+	_, baselineErr := resolver.ResolveObjectContext(baseline, missing)
+	if baselineErr == nil || !strings.Contains(baselineErr.Error(), "absent from xref") {
+		t.Fatalf("baseline lookup error = %v, want absent-from-xref diagnostic", baselineErr)
+	}
+
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: baseline.checks,
+	}
+	resolved, err := resolver.ResolveObjectContext(ctx, missing)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ResolveObjectContext() error = %v, want context.Canceled instead of lookup error", err)
+	}
+	if resolved != nil {
+		t.Fatalf("ResolveObjectContext() returned partial object %#v after cancellation", resolved)
+	}
+	if ctx.checks != baseline.checks+1 {
+		t.Fatalf("context Err() checks = %d, want %d (cancellation at lookup-error boundary)", ctx.checks, baseline.checks+1)
+	}
+}
+
 func TestReferenceResolverCancellationOverridesCycleError(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj null endobj")
 	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
