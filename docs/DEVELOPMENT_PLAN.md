@@ -47864,3 +47864,10 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Kept the internal hybrid-supplement parser path separate: its token map is used only for same-revision `/Size` validation and is not copied into the returned classic trailer. The supplemental section buffer remains local to that parse operation.
 - Added regression coverage for both public parsers. Each test checks that the returned `/Size` token has independent storage and remains unchanged after mutating the caller's source bytes.
 - Focused and package tests are pending the next supplied root `debug*.log`.
+
+
+### #1161 — Detach retained indirect-object token spellings
+
+- `IndirectObject.ValueToken.Raw` and the integer-token metadata exposed by parsed `Stream` dictionaries are parser-token subslices into the caller's source window. Retaining an indirect object could therefore retain that complete window through short lexical metadata in addition to the stream's explicitly documented `Stream.Data` alias.
+- Added shared token-copy helpers and detach the returned value token plus stream integer-token maps/slices at the indirect-object publication boundary. Numeric spelling and source offsets remain unchanged; `Stream.Data` deliberately keeps its existing zero-copy, read-only alias contract.
+- Added regression tests that mutate the original source after parsing and verify the retained scalar token and stream `/Length` token remain stable. The focused tests and syntax package suite are pending the next supplied root `debug*.log`.
