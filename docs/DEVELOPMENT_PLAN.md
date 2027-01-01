@@ -47320,7 +47320,7 @@ the cancellation is returned and the document task count is restored.
 
 - `decodeObjectStreamDataContext` validated the FlateDecode filter and its DecodeParms, then immediately initialized a zlib reader. The function checked cancellation on entry and during bounded output reads, but a cancellation observed during the allocation-free filter validation could still be followed by decompressor-state initialization.
 - Recheck the context after filter/parameter validation and immediately before `zlib.NewReader`. Add a deterministic regression that cancels on this exact second context check and verifies no decoded output is returned.
-- Validation: the supplied root `debug.log` records exit 0 for the targeted content-parser cancellation tests, the complete `internal/content` package, `go test ./...` across all seven packages, and `go vet ./...` after pulling `12edbf5`. The existing `TestDecodeObjectStreamDataChecksCancellationBeforeDecoderInitialization` is included in the full syntax-package run. The current `0756f7a` commit changes only this log; #1027 is runtime-validated at `12edbf5`.
+- Validation: the supplied root `debug.log` records exit 0 for the targeted content-parser cancellation tests, the complete `internal/content` package, `go test ./...` across all seven packages, and `go vet ./...` after pulling `12edbf5`. The existing `TestDecodeObjectStreamDataChecksCancellationBeforeDecoderInitialization` is covered by the `internal/syntax` package within the full repository run. The current `0756f7a` commit changes only this log; #1027 is runtime-validated at `12edbf5`.
 
 ### 1028. Check cancellation before returning unfiltered object-stream data
 
