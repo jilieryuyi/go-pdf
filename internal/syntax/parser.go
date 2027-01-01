@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 )
 
 // ErrResourceLimit identifies parser budget exhaustion independently of malformed syntax.
@@ -204,7 +205,10 @@ func (p *Parser) parse(depth int) (Object, error) {
 				return nil, fmt.Errorf("%w: dictionary entry limit exceeded at byte %d", ErrResourceLimit, tok.Offset)
 			}
 			_, _ = p.next()
-			name := string(key.Bytes)
+			name, err := copyStringContext(p.ctx, key.Bytes)
+			if err != nil {
+				return nil, err
+			}
 			if _, exists := out[name]; exists {
 				return nil, fmt.Errorf("duplicate dictionary key %q at byte %d", name, key.Offset)
 			}
@@ -292,6 +296,42 @@ func copyBytesContext(ctx context.Context, source []byte) ([]byte, error) {
 		return nil, err
 	}
 	return result, nil
+}
+
+
+// copyStringContext materializes attacker-controlled dictionary keys without
+// making a large byte-to-string conversion an uninterruptible parser operation.
+func copyStringContext(ctx context.Context, source []byte) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if len(source) == 0 {
+		return "", nil
+	}
+
+	var builder strings.Builder
+	builder.Grow(len(source))
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+
+	const chunkSize = 16 << 10
+	for offset := 0; offset < len(source); offset += chunkSize {
+		if offset > 0 {
+			if err := ctx.Err(); err != nil {
+				return "", err
+			}
+		}
+		end := offset + chunkSize
+		if end > len(source) {
+			end = len(source)
+		}
+		builder.Write(source[offset:end])
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	return builder.String(), nil
 }
 
 // isIntegerTokenContext classifies a numeric token without allowing a long
