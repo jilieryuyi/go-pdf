@@ -185,6 +185,9 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		if err := r.ensureChildNodeBudget(len(value), state); err != nil {
 			return nil, err
 		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		result := make(Array, len(value))
 		for i, item := range value {
 			resolved, err := r.walkContext(ctx, item, depth+1, state)
@@ -199,6 +202,9 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 			return nil, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth)
 		}
 		if err := r.ensureChildNodeBudget(len(value), state); err != nil {
+			return nil, err
+		}
+		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 		result := make(Dictionary, len(value))
