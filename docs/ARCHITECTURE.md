@@ -530,10 +530,11 @@ can occur while source-window or decoded-object-stream leases are held.
 The cache handoff bounds parser-owned allocations only while an object is
 retained by ObjectResolver. If an object is returned uncached (including an
 object larger than MaxCachedBytes), its parser lease is released when the cache
-decision completes; caller-owned lifetime after Resolve returns is not tracked
-by the current API. Public Parser entry points without an internal lease also
-remain unbudgeted. These limitations are intentional and must not be described
-as a complete heap cap.
+decision completes. A value returned by Resolve may also be shallow-copied and
+held by the caller after cache eviction or Close; the current API has no
+caller-owned lease/Close handle to track those references. Public Parser entry
+points without an internal lease also remain unbudgeted. These limitations are
+intentional and must not be described as a complete heap cap.
 
 ### Detached-object copy peak memory
 
