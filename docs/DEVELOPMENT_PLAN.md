@@ -1,3 +1,9 @@
+### 1019. Cover cancellation while copying every stream token-metadata collection
+
+- The context-aware stream metadata clone path has separate implementations for IntegerTokens/NestedIntegerTokens maps and ArrayIntegerTokens slices. Existing cancellation coverage exercised only the ordinary token map, leaving cancellation inside the array-slice copy and nested-map copy paths untested.
+- Extend the deterministic copy-cancellation regression across all three collections, including cancellation while iterating the array token slice.
+- Validation: regression test committed to main. Run the focused stream metadata cancellation tests, then the syntax package tests. Runtime validation is pending.
+
 ### 1018. Cover cancellation in every stream token-metadata collection
 
 - The ReferenceResolver already checks cancellation while counting and sizing stream lexical metadata, but the regression tests exercised only the top-level integer-token map. The array-token and nested-token loops therefore lacked direct cancellation coverage.
