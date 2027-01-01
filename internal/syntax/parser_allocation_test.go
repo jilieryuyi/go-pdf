@@ -321,3 +321,46 @@ func TestParserAllocationTemporaryReservationRollbackAfterReleasePanic(t *testin
 		t.Fatalf("release count after repeated cleanup = %d, want 1", got)
 	}
 }
+
+func TestParserAllocationTemporaryReservationObservesCancellationDuringAdmission(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	entered := make(chan struct{})
+	resume := make(chan struct{})
+	var releases atomic.Int32
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		close(entered)
+		<-resume
+		return func() { releases.Add(1) }, nil
+	})
+
+	type result struct {
+		release func()
+		err     error
+	}
+	acquired := make(chan result, 1)
+	go func() {
+		release, err := lease.acquireTemporary(ctx, 1)
+		acquired <- result{release: release, err: err}
+	}()
+	<-entered
+	cancel()
+	close(resume)
+
+	got := <-acquired
+	if !errors.Is(got.err, context.Canceled) {
+		t.Fatalf("acquire error = %v, want context.Canceled", got.err)
+	}
+	if got.release != nil {
+		t.Fatal("canceled admission returned a release handle")
+	}
+	if count := releases.Load(); count != 1 {
+		t.Fatalf("reservation rollback count = %d, want 1", count)
+	}
+
+	lease.Release()
+	if count := releases.Load(); count != 1 {
+		t.Fatalf("release count after lease cleanup = %d, want 1", count)
+	}
+}
