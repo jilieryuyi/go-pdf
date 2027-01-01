@@ -5,31 +5,37 @@ Updated 0 paths from the index
 ===== exit 0 =====
 
 ===== git pull =====
-Already up to date.
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolver(CanceledProducerAndAllWaitersLeaveNoInflightState|CanceledWaitersDoNotCancelProducer)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.059s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.112s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.656s
-ok  	github.com/jilieryuyi/go-pdf/display	0.085s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.054s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.273s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.118s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.060s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.717s
+From https://github.com/jilieryuyi/go-pdf
+   14c8df84..5d6085ec  main       -> origin/main
+Updating 14c8df84..5d6085ec
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md        |  6 ++++++
+ internal/content/parser_test.go | 29 +++++++++++++++++++++++++++++
+ 2 files changed, 35 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestParseContextCancelsDuringNestedContentObjectAndCanBeRetried$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	8.057s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.233s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	7.987s
+ok  	github.com/jilieryuyi/go-pdf/display	0.094s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.060s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.244s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.085s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.068s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.066s
 
 ===== exit 0 =====
