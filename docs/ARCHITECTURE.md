@@ -2862,14 +2862,17 @@ slice after the same size check instead of allocating a second full-size copy.
 
 ### Cancellation-aware XRef parsing
 
-The public `ParseXRefTableContext` and `ParseXRefStreamContext` entry points accept a
-caller context. Cancellation is propagated through Lexer and indirect-object
-parsing, XRef metadata and entry traversal, bounded Flate output reads, and
-trailer token/object detachment. A canceled parse returns a zero `XRefTable`
-rather than exposing a partially materialized index. The original
-`ParseXRefTable` and `ParseXRefStream` functions remain compatibility wrappers
-using `context.Background()`. File-level `ParseXRefAt` and revision-chain APIs do not
-yet expose context variants.
+The public `ParseXRefTableContext`, `ParseXRefStreamContext`,
+`LocateStartXRefContext`, `ParseXRefAtContext`, `ParseXRefChainContext`, and
+`ParseXRefFileContext` entry points accept a caller context. Cancellation is
+propagated through Lexer and indirect-object parsing, bounded Flate output
+reads, ReaderAt operations, hybrid-section merging, revision traversal, free-list
+validation, and trailer token/object detachment. ReaderAt calls are checked
+immediately before and after each call; a generic `io.ReaderAt` cannot be
+interrupted while its own `ReadAt` implementation is blocked. A canceled parse
+returns a zero `XRefTable` rather than exposing a partially materialized index.
+The original context-free APIs remain compatibility wrappers using
+`context.Background()`.
 
 ### XRef stream decode parameters require a filter
 
