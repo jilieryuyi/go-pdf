@@ -20073,3 +20073,46 @@ func TestObjectResolverCacheHitChecksCancellationBeforePublication(t *testing.T)
 		t.Fatalf("cached object count after canceled lookup = %d, want retained cache entry 1", resolver.CachedObjects())
 	}
 }
+
+// TestObjectResolverInflightWaiterChecksCancellationBeforePublication verifies
+// that a completed shared result is not delivered after the waiter's final
+// cancellation check observes cancellation.
+func TestObjectResolverInflightWaiterChecksCancellationBeforePublication(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader(nil), 0, XRefTable{}, ResolverOptions{})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+	ref := Reference{ObjectNumber: 7, Generation: 0}
+	call := &resolveCall{
+		done:   make(chan struct{}),
+		object: IndirectObject{ObjectNumber: 7, Generation: 0, Value: Number(42)},
+	}
+	close(call.done)
+	resolver.mu.Lock()
+	resolver.inflight[ref] = call
+	resolver.mu.Unlock()
+
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	object, err := resolver.ResolveContext(baselineCtx, ref)
+	if err != nil {
+		t.Fatalf("baseline shared-result ResolveContext() error = %v", err)
+	}
+	if object.ObjectNumber != 7 || object.Value != Number(42) {
+		t.Fatalf("baseline shared result = %#v, want object 7 value 42", object)
+	}
+	if baselineCtx.checks != 4 {
+		t.Fatalf("baseline context checks = %d, want 4 (admission, locked admission, wakeup, delivery)", baselineCtx.checks)
+	}
+
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
+	object, err = resolver.ResolveContext(canceledCtx, ref)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("shared-result ResolveContext() error = %v, want context.Canceled at delivery", err)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("shared-result ResolveContext() returned object %#v after cancellation", object)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact delivery check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+}
