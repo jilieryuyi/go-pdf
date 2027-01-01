@@ -6,13 +6,58 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f15f4389..ff3dfca4  main       -> origin/main
-Updating f15f4389..ff3dfca4
+   37d4b66b..04d37c57  main       -> origin/main
+Updating 37d4b66b..04d37c57
 Fast-forward
- docs/ARCHITECTURE.md         |  22 +++-
- docs/DEVELOPMENT_PLAN.md     |  10 +-
- internal/syntax/xref.go      | 298 ++++++++++++++++++++++++++++++++++++++++---
- internal/syntax/xref_test.go |  88 +++++++++++++
- 4 files changed, 391 insertions(+), 27 deletions(-)
+ docs/ARCHITECTURE.md              |  19 ++--
+ docs/DEVELOPMENT_PLAN.md          |   7 ++
+ internal/syntax/xref_file.go      | 198 +++++++++++++++++++++++++++++++++-----
+ internal/syntax/xref_file_test.go | 114 ++++++++++++++++++++++
+ 4 files changed, 308 insertions(+), 30 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -timeout=60s =====
+PASS
+ok  	github.com/jilieryuyi/go-pdf	18.501s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/xref.go internal/syntax/xref_test.go internal/syntax/xref_file.go internal/syntax/xref_file_test.go =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseXRefContextRejectsCanceledContext|TestParseXRefContextRejectsNilContext|TestXRefContextReaderStopsAfterCancellation|TestReadXRefStreamBoundedContextObservesCancellationBetweenChunks|TestXRefFileContextAPIsRejectCanceledAndNilContexts|TestParseXRefAtContextObservesCancellationAfterSourceRead|TestLocateStartXRefContextObservesCancellationAfterSourceRead|TestParseXRefChainContextObservesCancellationAfterSectionRead|TestParseXRefFileContextObservesCancellationAfterTailRead' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\xref_test.go:1024:6: cancelAfterReadReader redeclared in this block
+	internal\syntax\object_stream_test.go:936:6: other declaration of cancelAfterReadReader
+internal\syntax\xref_test.go:1029:33: method cancelAfterReadReader.Read already declared at internal\syntax\object_stream_test.go:941:33
+internal\syntax\xref_test.go:1030:14: r.reader undefined (type *cancelAfterReadReader has no field or method reader)
+internal\syntax\xref_test.go:1042:35: unknown field reader in struct literal of type cancelAfterReadReader
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\xref_test.go:1024:6: cancelAfterReadReader redeclared in this block
+	internal\syntax\object_stream_test.go:936:6: other declaration of cancelAfterReadReader
+internal\syntax\xref_test.go:1029:33: method cancelAfterReadReader.Read already declared at internal\syntax\object_stream_test.go:941:33
+internal\syntax\xref_test.go:1030:14: r.reader undefined (type *cancelAfterReadReader has no field or method reader)
+internal\syntax\xref_test.go:1042:35: unknown field reader in struct literal of type cancelAfterReadReader
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\xref_test.go:1024:6: cancelAfterReadReader redeclared in this block
 
 ===== exit 1 =====

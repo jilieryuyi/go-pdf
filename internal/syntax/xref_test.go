@@ -800,7 +800,10 @@ func TestParseClassicXRefRejectsOffsetTokenBeyondXRefLimit(t *testing.T) {
 		fn   func([]byte) error
 	}{
 		{name: "table", fn: func(data []byte) error { _, err := ParseXRefTable(data, XRefOptions{}); return err }},
-		{name: "file", fn: func(data []byte) error { _, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{}); return err }},
+		{name: "file", fn: func(data []byte) error {
+			_, err := ParseXRefAt(bytes.NewReader(data), int64(len(data)), 0, XRefFileOptions{})
+			return err
+		}},
 	} {
 		t.Run(parse.name, func(t *testing.T) {
 			err := parse.fn(src)
@@ -966,7 +969,7 @@ func TestParseXRefContextRejectsCanceledContext(t *testing.T) {
 	stream = append(stream, []byte("\nendstream endobj")...)
 
 	for _, tc := range []struct {
-		name string
+		name  string
 		parse func() (XRefTable, error)
 	}{
 		{name: "classic table", parse: func() (XRefTable, error) {

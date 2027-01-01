@@ -2275,7 +2275,6 @@ func TestDetachXRefTrailerIntegerTokensHandlesNilAndEmpty(t *testing.T) {
 	detachXRefTrailerIntegerTokens(&XRefTable{})
 }
 
-
 type cancelAfterReadAt struct {
 	reader io.ReaderAt
 	cancel context.CancelFunc
@@ -2353,7 +2352,6 @@ func TestLocateStartXRefContextObservesCancellationAfterSourceRead(t *testing.T)
 		t.Fatalf("LocateStartXRefContext() error = %v, want context.Canceled", err)
 	}
 }
-
 
 func TestParseXRefChainContextObservesCancellationAfterSectionRead(t *testing.T) {
 	data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
