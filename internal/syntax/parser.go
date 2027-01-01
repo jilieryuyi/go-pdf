@@ -235,6 +235,9 @@ func (p *Parser) parse(depth int) (Object, error) {
 	if depth > p.opts.MaxDepth {
 		return nil, fmt.Errorf("%w: PDF object nesting exceeds limit %d", ErrResourceLimit, p.opts.MaxDepth)
 	}
+	if err := p.allocation.acquire(p.ctx, parserPAUObjectNode); err != nil {
+		return nil, err
+	}
 	tok, err := p.next()
 	if err != nil {
 		return nil, err
@@ -272,19 +275,21 @@ func (p *Parser) parse(depth int) (Object, error) {
 		}
 		return Number(tok.Number), nil
 	case TokenName:
-		decoded, err := copyBytesContext(p.ctx, tok.Bytes)
+		decoded, err := copyBytesWithLeaseContext(p.ctx, tok.Bytes, p.allocation)
 		if err != nil {
 			return nil, err
 		}
 		return Name(decoded), nil
 	case TokenLiteralString, TokenHexString:
-		decoded, err := copyBytesContext(p.ctx, tok.Bytes)
+		decoded, err := copyBytesWithLeaseContext(p.ctx, tok.Bytes, p.allocation)
 		if err != nil {
 			return nil, err
 		}
 		return String(decoded), nil
 	case TokenArrayStart:
-		out := make(Array, 0)
+		var out Array
+		arrayCapacity := 0
+		var arrayReservation func()
 		captureKey := ""
 		if depth == 1 && p.topLevelArrayKey != "" {
 			captureKey = p.topLevelArrayKey
@@ -329,9 +334,15 @@ func (p *Parser) parse(depth int) (Object, error) {
 			if e != nil {
 				return nil, e
 			}
-			out = append(out, v)
+			out, arrayCapacity, e = p.appendParserArrayValue(out, arrayCapacity, &arrayReservation, v)
+			if e != nil {
+				return nil, e
+			}
 		}
 	case TokenDictStart:
+		if err := p.allocation.acquire(p.ctx, parserPAUMapHeader); err != nil {
+			return nil, err
+		}
 		out := make(Dictionary)
 		for {
 			key, e := p.peek(0)
@@ -352,7 +363,7 @@ func (p *Parser) parse(depth int) (Object, error) {
 				return nil, fmt.Errorf("%w: dictionary entry limit exceeded at byte %d", ErrResourceLimit, tok.Offset)
 			}
 			_, _ = p.next()
-			name, err := copyStringContext(p.ctx, key.Bytes)
+			name, err := copyStringWithLeaseContext(p.ctx, key.Bytes, p.allocation)
 			if err != nil {
 				return nil, err
 			}
@@ -361,6 +372,9 @@ func (p *Parser) parse(depth int) (Object, error) {
 					return nil, fmt.Errorf("duplicate dictionary key %q... at byte %d", name[:maxParserErrorPreviewBytes], key.Offset)
 				}
 				return nil, fmt.Errorf("duplicate dictionary key %q at byte %d", name, key.Offset)
+			}
+			if err := p.allocation.acquire(p.ctx, parserPAUMapEntry); err != nil {
+				return nil, err
 			}
 			valueToken, e := p.peek(0)
 			if e != nil {
