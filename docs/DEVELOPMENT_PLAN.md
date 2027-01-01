@@ -1,3 +1,9 @@
+### 1033. Clean up a canceled object producer after every waiter has left
+
+- Hold a normal object read in ReaderAt, attach two independent waiters to the same in-flight reference, cancel both waiters, then cancel the producer before releasing the source read.
+- Verify each waiter exits with its own cancellation, the producer returns cancellation without publishing a cache entry, the in-flight map is empty, and source-read byte/slot reservations and queued waiters are all returned. This covers the no-surviving-consumer branch separately from the retrying-waiter cases in #1031 and #1032.
+- Validation: regression committed to `main`; runtime validation pending. Run the focused regression, then the syntax package, full repository tests, and vet.
+
 ### 1032. Preserve surviving waiters when a peer cancels during indirect stream-length resolution
 
 - Extend the indirect `/Length` cancellation scenario to two independent waiters: cancel one while the producer is blocked in the nested source read, then cancel the producer during nested parsing while the other waiter remains active.

@@ -19700,3 +19700,112 @@ func TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationL
 		t.Fatalf("resources after retry release = (call %p, budget %d, waiters %d), want (nil, 0, 0)", remainingCall, used, waiters)
 	}
 }
+
+
+func TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	readerStarted := make(chan struct{}, 1)
+	allowRead := make(chan struct{})
+	var readMu sync.Mutex
+	readCalls := 0
+	reader := callbackReaderAt(func(p []byte, off int64) (int, error) {
+		readMu.Lock()
+		readCalls++
+		readMu.Unlock()
+		readerStarted <- struct{}{}
+		<-allowRead
+		return bytes.NewReader(data).ReadAt(p, off)
+	})
+	resolver, err := NewObjectResolver(reader, int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		InitialReadBytes:       64,
+		MaxObjectBytes:         64,
+		MaxConcurrentReadBytes: 64,
+		MaxConcurrentReads:     1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 7}
+
+	producerCtx, cancelProducer := context.WithCancel(context.Background())
+	defer cancelProducer()
+	producerDone := make(chan error, 1)
+	go func() {
+		_, resolveErr := resolver.ResolveContext(producerCtx, ref)
+		producerDone <- resolveErr
+	}()
+	select {
+	case <-readerStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("producer did not enter ReaderAt")
+	}
+
+	type waiter struct {
+		cancel context.CancelFunc
+		done   chan error
+	}
+	waiters := make([]waiter, 2)
+	for i := range waiters {
+		waiterCtx, cancel := context.WithCancel(context.Background())
+		observed := &resolverWaiterContext{Context: waiterCtx, secondErr: make(chan struct{})}
+		done := make(chan error, 1)
+		waiters[i] = waiter{cancel: cancel, done: done}
+		go func() {
+			_, resolveErr := resolver.ResolveContext(observed, ref)
+			done <- resolveErr
+		}()
+		select {
+		case <-observed.secondErr:
+		case <-time.After(2 * time.Second):
+			t.Fatalf("waiter %d did not join the in-flight resolution", i)
+		}
+	}
+
+	for i := range waiters {
+		waiters[i].cancel()
+	}
+	for i := range waiters {
+		select {
+		case resolveErr := <-waiters[i].done:
+			if !errors.Is(resolveErr, context.Canceled) {
+				t.Fatalf("waiter %d error = %v, want context.Canceled", i, resolveErr)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("canceled waiter %d did not return", i)
+		}
+	}
+	cancelProducer()
+	close(allowRead)
+	select {
+	case resolveErr := <-producerDone:
+		if !errors.Is(resolveErr, context.Canceled) {
+			t.Fatalf("producer error = %v, want context.Canceled", resolveErr)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled producer did not finish after ReaderAt returned")
+	}
+
+	readMu.Lock()
+	gotReadCalls := readCalls
+	readMu.Unlock()
+	if gotReadCalls != 1 {
+		t.Fatalf("ReaderAt calls = %d, want only the canceled producer read", gotReadCalls)
+	}
+	if got := resolver.CachedObjects(); got != 0 {
+		t.Fatalf("cached objects = %d, want 0 after every caller canceled", got)
+	}
+	resolver.mu.Lock()
+	inflight := len(resolver.inflight)
+	resolver.mu.Unlock()
+	if inflight != 0 {
+		t.Fatalf("in-flight resolutions = %d, want 0", inflight)
+	}
+	resolver.readBudget.mu.Lock()
+	used, queued := resolver.readBudget.used, len(resolver.readBudget.waiters)
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || queued != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("read resources after all callers canceled = (bytes %d, queued %d, slots %d), want all zero", used, queued, len(resolver.readSlots))
+	}
+}
