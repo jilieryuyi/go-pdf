@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   b8d9ab71..abb95edc  main       -> origin/main
-Updating b8d9ab71..abb95edc
+   2af9ef07..636b57bd  main       -> origin/main
+Updating 2af9ef07..636b57bd
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       |  2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md | 21 +++++++++++++++++++++
- internal/syntax/resolver.go    | 40 +++++++++++++++++++++++++---------------
- 3 files changed, 47 insertions(+), 16 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 21 +++++++++++
+ internal/syntax/resolver_test.go | 79 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 100 insertions(+)
 
 ===== exit 0 =====
 
@@ -20,12 +19,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanReenterRead$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.445s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.914s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.219s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCancellationPreventsPublication$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
 
 ===== exit 0 =====
