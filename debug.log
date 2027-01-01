@@ -6,53 +6,41 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9cb91b85..d48a20ef  main       -> origin/main
-Updating 9cb91b85..d48a20ef
+   383f859f..a1291ae8  main       -> origin/main
+Updating 383f859f..a1291ae8
 Fast-forward
- docs/DEVELOPMENT_PLAN.md     |  3 ++-
- internal/syntax/xref.go      | 21 ++++++++++++++-------
- internal/syntax/xref_test.go |  9 ++++++---
- 3 files changed, 22 insertions(+), 11 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  6 ++++++
+ internal/syntax/xref.go  | 10 ++++++----
+ 2 files changed, 12 insertions(+), 4 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
---- FAIL: TestParseClassicXRefRejectsOversizedOffsetSpelling (0.02s)
-    xref_test.go:619: ParseXRefTable() error = invalid xref offset at byte 9, want oversized decimal-width rejection
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	17.656s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.883s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	18.228s
+ok  	github.com/jilieryuyi/go-pdf	19.718s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestParseClassicXRefRejectsOversizedOffsetSpelling (0.01s)
-    xref_test.go:619: ParseXRefTable() error = invalid xref offset at byte 9, want oversized decimal-width rejection
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.916s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.943s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestXRefUnsignedIntegerTokenRejectsOversizedDecimalSpellings|TestParseClassicXRefRejectsOversizedOffsetSpelling|TestParseXRefAcceptsLeadingPlusOnUnsignedIntegerTokens)$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.767s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestXRefUnsignedIntegerTokenRejectsOversizedDecimalSpellings|TestParseClassicXRefRejectsOversizedOffsetSpelling|TestXRefUnsignedIntegerTokenSignBoundaries|TestParseXRefAcceptsLeadingPlusOnUnsignedIntegerTokens)$' -count=1 -timeout=120s =====
---- FAIL: TestParseClassicXRefRejectsOversizedOffsetSpelling (0.01s)
-    xref_test.go:619: ParseXRefTable() error = invalid xref offset at byte 9, want oversized decimal-width rejection
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.634s
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.355s
 
-===== exit 1 =====
+===== exit 0 =====
