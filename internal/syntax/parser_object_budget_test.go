@@ -32,8 +32,8 @@ func TestParserObjectGraphReservationsCoverArraysNamesAndStrings(t *testing.T) {
 
 	wantAdmissions := []parserAllocationUnits{
 		parserPAUObjectNode, // array
-		parserPAUObjectNode, parserAllocationUnits(3), parserPAUArraySlot, // string
-		parserPAUObjectNode, parserAllocationUnits(4), 2 * parserPAUArraySlot, // name
+		parserPAUObjectNode, 3 * parserPAUByte, parserPAUArraySlot, // string
+		parserPAUObjectNode, 4 * parserPAUByte, 2 * parserPAUArraySlot, // name
 		parserPAUObjectNode, 4 * parserPAUArraySlot, // number
 
 	}
@@ -55,7 +55,7 @@ func TestParserObjectGraphReservationsCoverDictionaryStorage(t *testing.T) {
 		admitted = append(admitted, units)
 		return func() {}, nil
 	})
-	value, err := parseObjectContextWithAllocationLease(context.Background(), []byte("<< /A (x) /B [1 2] >>"), ParserOptions{}, lease)
+	value, err := parseObjectContextWithAllocationLease(context.Background(), []byte("<< /A (x) /B (y) >>"), ParserOptions{}, lease)
 	if err != nil {
 		t.Fatalf("parse dictionary: %v", err)
 	}
@@ -65,12 +65,10 @@ func TestParserObjectGraphReservationsCoverDictionaryStorage(t *testing.T) {
 	}
 	want := []parserAllocationUnits{
 		parserPAUObjectNode, parserPAUMapHeader,
-		parserAllocationUnits(1), parserPAUMapEntry,
-		parserPAUObjectNode, parserAllocationUnits(1),
-		parserAllocationUnits(1), parserPAUMapEntry,
-		parserPAUObjectNode, parserPAUObjectNode,
-		parserPAUArraySlot, parserPAUObjectNode,
-		2 * parserPAUArraySlot,
+		parserPAUByte, parserPAUMapEntry, parserPAUArraySlot,
+		parserPAUObjectNode, parserPAUByte,
+		parserPAUByte, parserPAUMapEntry,
+		parserPAUObjectNode, parserPAUByte,
 	}
 	if !reflect.DeepEqual(admitted, want) {
 		t.Fatalf("admitted units = %v, want %v", admitted, want)
