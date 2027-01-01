@@ -6,49 +6,51 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   789812c6..cca31653  main       -> origin/main
-Updating 789812c6..cca31653
+   81fb7562..451e559e  main       -> origin/main
+Updating 81fb7562..451e559e
 Fast-forward
- docs/ARCHITECTURE.md            |  2 +-
- docs/DEVELOPMENT_PLAN.md        |  8 ++++++++
- docs/DEVELOPMENT_PLAN_NOTES.md  | 21 +++++++++++++++++++++
- internal/content/decode.go      |  5 ++++-
- internal/content/decode_test.go | 33 +++++++++++++++++++++++++++++++++
- 5 files changed, 67 insertions(+), 2 deletions(-)
+ docs/ARCHITECTURE.md            |  22 +++++
+ docs/DEVELOPMENT_PLAN.md        |  34 +++++++
+ docs/DEVELOPMENT_PLAN_NOTES.md  | 104 +++++++++++++++++++++
+ internal/content/decode.go      |  91 +++++++++++++-----
+ internal/content/decode_test.go | 201 ++++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 427 insertions(+), 25 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.677s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeWithBudgetLeaseContext(PreservesCancellationAfterFlateClose|ReleasesFlateBufferWhenCloseCheckpointPanics|ReleasesASCIIStageLeaseWhenContextPanics)$' -count=1 -timeout=120s =====
+--- FAIL: TestDecodeWithBudgetLeaseContextPreservesCancellationAfterFlateClose (0.00s)
+    decode_test.go:990: decode error = filter 0 FlateDecode: zlib: invalid checksum, want context.Canceled to take precedence over the Flate read error
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/content	3.165s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
+--- FAIL: TestDecodeWithBudgetLeaseContextPreservesCancellationAfterFlateClose (0.00s)
+    decode_test.go:990: decode error = filter 0 FlateDecode: zlib: invalid checksum, want context.Canceled to take precedence over the Flate read error
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/content	0.300s
+FAIL
+
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	14.976s
-ok  	github.com/jilieryuyi/go-pdf/display	0.080s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.189s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	7.557s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.070s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	1.623s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.288s
+ok  	github.com/jilieryuyi/go-pdf	12.014s
+ok  	github.com/jilieryuyi/go-pdf/display	0.160s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.137s
+--- FAIL: TestDecodeWithBudgetLeaseContextPreservesCancellationAfterFlateClose (0.00s)
+    decode_test.go:990: decode error = filter 0 FlateDecode: zlib: invalid checksum, want context.Canceled to take precedence over the Flate read error
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/content	0.320s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.147s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	1.334s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.625s
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test . -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	8.184s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeWithBudgetLeaseContextReleasesUnfilteredBufferOnContextPanic$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.203s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.481s
-
-===== exit 0 =====
+===== exit 1 =====
