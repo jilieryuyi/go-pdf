@@ -6,29 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   5ec762e9..c5da8e07  main       -> origin/main
-Updating 5ec762e9..c5da8e07
+   0e572ad1..8ba0d018  main       -> origin/main
+Updating 0e572ad1..8ba0d018
 Fast-forward
  docs/DEVELOPMENT_PLAN.md              |  6 ++++++
  internal/syntax/object_stream_test.go | 11 +++++++++++
- internal/syntax/parser.go             |  2 +-
- 3 files changed, 18 insertions(+), 1 deletion(-)
+ internal/syntax/parser.go             |  3 +++
+ 3 files changed, 20 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.013s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.113s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.079s
-ok  	github.com/jilieryuyi/go-pdf/display	0.087s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.062s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.253s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.084s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.071s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.516s
+ok  	github.com/jilieryuyi/go-pdf	10.750s
+ok  	github.com/jilieryuyi/go-pdf/display	0.116s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.089s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.273s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.107s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.092s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.344s
 
 ===== exit 0 =====
 
@@ -36,7 +36,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.516s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseObjectContextCancelsDuringDirectTokenRead|TestParseObjectContextCancelsDuringNestedArrayTraversal|TestObjectStreamMemberContextCancelsDuringNestedArrayTraversal)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.068s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParseObjectContextCancelsBeforeConsumingBufferedToken|TestParseObjectContextCancelsDuringDirectTokenRead|TestParseObjectContextCancelsDuringNestedArrayTraversal|TestObjectStreamMemberContextCancelsDuringNestedArrayTraversal)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.167s
 
 ===== exit 0 =====
