@@ -20436,6 +20436,44 @@ func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing
 
 // TestObjectResolverCompressedXRefValidationPrefersCancellation verifies
 // cancellation takes precedence over early compressed-object xref diagnostics.
+func TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation(t *testing.T) {
+	compressedRef := Reference{ObjectNumber: 2, Generation: 0}
+	entry := XRefEntry{Kind: XRefCompressed, ObjectStream: 9, ObjectStreamIndex: 0}
+	newResolver := func(t *testing.T) *ObjectResolver {
+		t.Helper()
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{
+			Entries: map[uint32]XRefEntry{
+				2: entry,
+			},
+		}, ResolverOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resolver
+	}
+
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	_, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, entry)
+	if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+		t.Fatalf("baseline compressed-object error = %v, want missing object-stream lookup error", baselineErr)
+	}
+
+	canceledCtx := &cancelAtResolverErrContext{
+		Context:  context.Background(),
+		cancelAt: baselineCtx.checks + 1,
+	}
+	object, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, entry)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("readCompressedObject error = %v, want context.Canceled at nested lookup propagation (checks=%d, cancelAt=%d)", err, canceledCtx.checks, canceledCtx.cancelAt)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("readCompressedObject returned %#v after cancellation, want zero object", object)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact nested lookup propagation check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+}
+
 func TestObjectResolverCompressedXRefValidationPrefersCancellation(t *testing.T) {
 	compressedRef := Reference{ObjectNumber: 2, Generation: 0}
 	tests := []struct {
