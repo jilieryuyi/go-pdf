@@ -47700,6 +47700,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 
 
 
+### #1143 — Make dictionary-key string copies cancellation-aware
+
+- Dictionary parsing converted each decoded name token into a Go string with one `string(key.Bytes)` conversion. A hostile key can reach the configured token-byte ceiling, making this second full-payload copy uninterruptible after the lexer has completed.
+- Materialize dictionary keys through a `strings.Builder` in 16 KiB chunks, checking the parser context before allocation, after capacity growth, between chunks, and after completion. Preserve the existing string-keyed Dictionary API and exact key bytes.
+- Add a deterministic 32 KiB dictionary-key regression that cancels during the second copy chunk, verifies no partial dictionary is returned, and confirms a retry preserves the complete key/value.
+- Runtime validation is pending a fresh user-provided root `debug*.log`; no local Go test or vet success is claimed.
+
 ### #1142 — Make parsed name and string payload copies cancellation-aware
 
 - Parsing a name or literal/hex string duplicated the decoded token payload with a single `append` copy. The lexer bounds token size, but the default allowance is 16 MiB; copying such an attacker-controlled payload was an uninterruptible operation after lexing had completed.
