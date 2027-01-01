@@ -3,7 +3,6 @@ package syntax
 import (
 	"context"
 	"errors"
-	"math"
 	"reflect"
 	"testing"
 )
@@ -12,7 +11,7 @@ func TestParserAllocationUnitArithmetic(t *testing.T) {
 	if got, err := addParserAllocationUnits(7, 9); err != nil || got != 16 {
 		t.Fatalf("addParserAllocationUnits() = (%d, %v), want (16, nil)", got, err)
 	}
-	if _, err := addParserAllocationUnits(parserAllocationUnits(math.MaxUint64), 1); !errors.Is(err, ErrResourceLimit) {
+	if _, err := addParserAllocationUnits(parserAllocationUnits(^uint64(0)), 1); !errors.Is(err, ErrResourceLimit) {
 		t.Fatalf("overflowing addition error = %v, want ErrResourceLimit", err)
 	}
 	if got, err := multiplyParserAllocationUnits(7, 9); err != nil || got != 63 {
