@@ -3850,3 +3850,12 @@ These helpers do not by themselves budget any allocation site. Lexer and Parser 
 A PAU lease may return an idempotent release handle for an individual reservation while retaining that handle in its own cleanup list. This permits a buffer-growth caller to reserve replacement capacity while the old backing store remains charged, allocate and populate the replacement, install it, then release the old-capacity reservation. The lease remains the fallback owner, so cancellation/error/panic cleanup and a concurrent final Release remain safe; the handle's once-only guard prevents double release. The older `acquire` helper intentionally keeps its reservation until the whole lease is released.
 
 This primitive does not authorize releasing a parse lease at a public parse function's return if the returned object still owns allocations charged to that lease. Resolver integration must carry the transient lease through cache admission/publication or uncached ownership handoff.
+
+
+### Source-window detachment under Parser PAU
+
+Resolver-owned indirect-object parsing passes its transient parser-allocation lease through the final token-detachment phase. The retained value token's Raw and Bytes buffers, each retained stream integer-token Raw/Bytes buffer, and exact-length replacement Token slices are admitted before their allocations. Stream token maps are detached in place, so their already-budgeted map headers, entries, and shared key strings are not allocated or charged a second time.
+
+The Resolver separately copies Stream.Data under the same lease before releasing the ReaderAt source-window lease. Source-window bytes and destination Stream.Data bytes therefore overlap in the peak admission. The transient parser lease remains alive through cache admission and publication, then transfers to cache eviction/Close cleanup as before. Resolver-side duplicate copies of ValueToken and stream-token metadata were removed because the parser now owns and budgets those copies.
+
+The exact-length replacement Token-slice reservation is conservatively retained until the overall parser lease is released; the previous direct-token capacity reservation is not yet individually returned at the slice-swap boundary. This can overstate retained PAU after detachment, but it does not understate the old/new overlap peak. Public parse/clone paths without an internal lease retain their existing unbudgeted compatibility behavior. PAU remains a deterministic weighted admission model, not a hard Go heap-byte ceiling.
