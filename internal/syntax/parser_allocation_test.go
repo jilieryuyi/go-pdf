@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -176,5 +178,47 @@ func TestParserAllocationLeaseContinuesReleasingAfterPanic(t *testing.T) {
 	lease.Release()
 	if !reflect.DeepEqual(got, []int{3, 2, 1}) {
 		t.Fatalf("callbacks repeated after panic: %v", got)
+	}
+}
+
+
+func TestParserAllocationLeaseReleaseDuringAdmission(t *testing.T) {
+	entered := make(chan struct{})
+	resume := make(chan struct{})
+	var releases atomic.Int32
+
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		close(entered)
+		<-resume
+		return func() {
+			releases.Add(1)
+		}, nil
+	})
+
+	acquired := make(chan error, 1)
+	var start sync.WaitGroup
+	start.Add(1)
+	go func() {
+		start.Done()
+		acquired <- lease.acquire(context.Background(), 1)
+	}()
+	start.Wait()
+	<-entered
+
+	// Release may race an admission callback that has not returned its
+	// reservation yet. The late reservation must be returned by acquire.
+	lease.Release()
+	close(resume)
+
+	if err := <-acquired; err == nil {
+		t.Fatal("acquire unexpectedly succeeded after concurrent release")
+	}
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("late admission release count = %d, want 1", got)
+	}
+
+	lease.Release()
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("release count after repeated cleanup = %d, want 1", got)
 	}
 }
