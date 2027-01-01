@@ -21044,6 +21044,50 @@ func TestObjectResolverReadCancellationPrecedesInvalidReaderAtCount(t *testing.T
 }
 
 
+
+ // TestObjectResolverReadAtWindowCanceledContextDoesNotLeakAcquiredSlot
+ // exercises the select race where both a free read slot and ctx.Done are
+ // ready. Regardless of which case select chooses, cancellation must win and
+ // any transiently acquired slot must be returned.
+func TestObjectResolverReadAtWindowCanceledContextDoesNotLeakAcquiredSlot(t *testing.T) {
+	var readCalls int
+	resolver, err := NewObjectResolver(callbackReaderAt(func([]byte, int64) (int, error) {
+		readCalls++
+		return 4, nil
+	}), 4, XRefTable{}, ResolverOptions{
+		InitialReadBytes:       4,
+		MaxObjectBytes:         4,
+		MaxConcurrentReadBytes: 4,
+		MaxConcurrentReads:     1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for i := 0; i < 256; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		data, n, readErr, release := resolver.readAtWindowContext(ctx, 4, 0, true)
+		release()
+		if !errors.Is(readErr, context.Canceled) {
+			t.Fatalf("iteration %d: read error = %v, want context.Canceled", i, readErr)
+		}
+		if data != nil || n != 0 {
+			t.Fatalf("iteration %d: read result = (%v, %d), want (nil, 0)", i, data, n)
+		}
+		resolver.readBudget.mu.Lock()
+		used := resolver.readBudget.used
+		queued := len(resolver.readBudget.waiters)
+		resolver.readBudget.mu.Unlock()
+		if used != 0 || queued != 0 || len(resolver.readSlots) != 0 {
+			t.Fatalf("iteration %d: resources = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", i, used, queued, len(resolver.readSlots))
+		}
+	}
+	if readCalls != 0 {
+		t.Fatalf("ReaderAt calls = %d, want 0 for canceled contexts", readCalls)
+	}
+}
+
 func TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt(t *testing.T) {
 	data := []byte("data")
 	ctx := &cancelAfterErrContext{
