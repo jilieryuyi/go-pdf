@@ -1568,3 +1568,21 @@ a context that cancels after the first code is consumed.
 No test or vet command was run in this session. The latest supplied root
 debug.log validates the previous dfe1c6a8 baseline only; this LZW change
 requires a fresh user-side focused test, package suite, and vet run.
+
+
+## 2027-01-01 — Check cancellation while copying TIFF predictor buffers
+
+A cancellation audit found that TIFF predictor decoding used a single
+`append([]byte(nil), data...)` to copy the entire decoded stage before
+checking the caller context. A large row could therefore spend the full copy
+time without observing cancellation. In addition, a row with fewer than
+16,384 samples has no periodic sample-loop checkpoint.
+
+Changed the copy to bounded 16 KiB chunks with a context checkpoint before
+each chunk. Added a deterministic 32 KiB, 16-bit single-row regression: its
+sample loop never reaches the 16,384-sample checkpoint, so cancellation must
+be detected by the chunk-copy loop itself.
+
+No test or vet command was run in this session. The supplied debug.log
+validates the previous LZW cancellation commit; this TIFF change requires a
+fresh focused test, package suite, and vet run.

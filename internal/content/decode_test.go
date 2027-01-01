@@ -424,6 +424,17 @@ func TestDecodeFlateAndBudget(t *testing.T) {
 	if _, err := Decode(encoded.Bytes(), []Filter{{Name:"FlateDecode"}}, 4); err == nil { t.Fatal("expected decoded-byte budget error") }
 }
 
+func TestDecodeTIFFPredictorObservesCancellationDuringBufferCopy(t *testing.T) {
+	// One 32 KiB row has fewer than 16,384 samples, so the later sample loop
+	// has no periodic checkpoint. Cancellation must be observed between copies.
+	input := make([]byte, 16*1024*2)
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 1}
+	_, err := decodeTIFFPredictorContext(ctx, input, 1, 16*1024, 16)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("decodeTIFFPredictorContext error = %v, want context.Canceled", err)
+	}
+}
+
 func TestDecodePredictors(t *testing.T) {
 	tests := []struct {
 		name string

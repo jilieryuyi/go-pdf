@@ -47549,3 +47549,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Pass the active context into the LZW reader and check it on each nextPhrase iteration, including repeated clear codes.
 - Add a deterministic regression with a long clear-code-only prefix that cancels after the first LZW code is consumed.
 - Runtime validation is pending a fresh user-provided root debug*.log; no local Go test or vet result is claimed.
+
+
+### #1125 — Check cancellation while copying TIFF predictor buffers
+
+- TIFF predictor decoding copied the complete input into its output buffer in one append operation before its row/sample checkpoints. For a large row, cancellation could not be observed during that full-buffer copy, and rows with fewer than 16,384 samples had no inner-loop checkpoint at all.
+- Replace the monolithic copy with bounded 16 KiB chunks and check the caller context before each chunk.
+- Add a deterministic 32 KiB single-row regression whose sample count avoids the later periodic checkpoint, proving cancellation is observed during the copy phase.
+- Runtime validation is pending a fresh user-provided root debug*.log; no local test or vet result is claimed.

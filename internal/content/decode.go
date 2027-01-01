@@ -668,7 +668,18 @@ func decodeTIFFPredictorContext(ctx context.Context, data []byte, colors, column
 	if rowBytes64 <= 0 || rowBytes64 > int64(len(data)) { return nil, fmt.Errorf("invalid TIFF predictor row size") }
 	rowBytes := int(rowBytes64)
 	if len(data)%rowBytes != 0 { return nil, fmt.Errorf("TIFF predictor data length is not a whole number of rows") }
-	out := append([]byte(nil), data...)
+	out := make([]byte, len(data))
+	for offset := 0; offset < len(data); {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		end := offset + 16*1024
+		if end > len(data) {
+			end = len(data)
+		}
+		copy(out[offset:end], data[offset:end])
+		offset = end
+	}
 	mask := (1<<bits)-1
 	samplesPerRow := int(int64(colors)*int64(columns))
 	for rowStart := 0; rowStart < len(out); rowStart += rowBytes {
