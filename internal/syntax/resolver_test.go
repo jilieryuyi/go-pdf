@@ -20189,3 +20189,46 @@ func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing
 	}
 	assertReleased(t, canceledResolver, canceledKey, canceledCall)
 }
+
+
+// TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure verifies
+// that a canceled builder does not publish a validation error as a shared
+// cached result when cancellation arrives during metadata validation.
+func TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{})
+	if err != nil {
+		t.Fatalf("NewObjectResolver() error = %v", err)
+	}
+	call := &decodedObjectStreamCall{
+		done:     make(chan struct{}),
+		released: make(chan struct{}),
+		refs:     1,
+	}
+	stream := Stream{Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(0), "First": Number(0)}}
+	ctx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: 2}
+
+	header, err := resolver.acquireObjectStreamHeader(ctx, call, stream, nil, resolver.objectStreamOptions())
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("header error = %v, want context.Canceled instead of metadata validation error", err)
+	}
+	if header != nil {
+		t.Fatalf("canceled header builder returned %#v, want nil", header)
+	}
+	if ctx.checks != ctx.cancelAt {
+		t.Fatalf("context checks = %d, want cancellation check %d", ctx.checks, ctx.cancelAt)
+	}
+
+	call.headerMu.Lock()
+	cachedHeader, cachedErr := call.header, call.headerErr
+	building, reservation := call.headerBuilding, call.headerReservation
+	call.headerMu.Unlock()
+	if cachedHeader != nil || cachedErr != nil || building != nil || reservation != 0 {
+		t.Fatalf("header state after canceled validation = (header %p, error %v, building %v, reservation %d), want all empty", cachedHeader, cachedErr, building, reservation)
+	}
+	resolver.objectStreamHeaderBudget.mu.Lock()
+	used, waiters := resolver.objectStreamHeaderBudget.used, len(resolver.objectStreamHeaderBudget.waiters)
+	resolver.objectStreamHeaderBudget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("header budget after canceled validation = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+}
