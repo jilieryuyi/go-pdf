@@ -387,6 +387,12 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	func() {
 		defer r.admissionMu.Unlock()
 		contextErr := ctx.Err()
+		// Observe cancellation that arrives while waiting for the state lock.
+		// Briefly acquire/release it before the final Context call so arbitrary
+		// caller code never executes while r.mu is held.
+		r.mu.Lock()
+		r.mu.Unlock()
+		contextErr = ctx.Err()
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		// Publish the cache entry and in-flight result under one state lock.
