@@ -679,3 +679,50 @@ func TestParseContextCancelsDuringNestedContentDictionaryAndCanBeRetried(t *test
 		t.Fatalf("retry dictionary value for long key = %#v, want 3", dictionary[key])
 	}
 }
+
+
+func TestAppendContentOperandContextChecksCancellationBeforeGrowthAllocation(t *testing.T) {
+	operands := make([]syntax.Object, 1, 1)
+	operands[0] = syntax.Boolean(false)
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+	var got []syntax.Object
+	var err error
+	allocations := testing.AllocsPerRun(10, func() {
+		ctx.checks = 0
+		got, err = appendContentOperandContext(ctx, operands, syntax.Boolean(true), 8)
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("appendContentOperandContext() error = %v, want context.Canceled", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled growth returned operand slice: %#v", got)
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context checks = %d, want 2 (before replacement allocation)", ctx.checks)
+	}
+	if allocations != 0 {
+		t.Fatalf("canceled growth performed %v allocations, want 0", allocations)
+	}
+	if len(operands) != 1 || operands[0] != syntax.Boolean(false) {
+		t.Fatalf("source operands changed after canceled growth: %#v", operands)
+	}
+}
+
+func TestAppendContentOperandContextChecksCancellationAfterGrowthCopy(t *testing.T) {
+	operands := make([]syntax.Object, 1, 1)
+	operands[0] = syntax.Boolean(false)
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 3}
+	got, err := appendContentOperandContext(ctx, operands, syntax.Boolean(true), 8)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("appendContentOperandContext() error = %v, want context.Canceled", err)
+	}
+	if got != nil {
+		t.Fatalf("canceled growth returned operand slice: %#v", got)
+	}
+	if ctx.checks != 3 {
+		t.Fatalf("context checks = %d, want 3 (immediately after growth copy)", ctx.checks)
+	}
+	if len(operands) != 1 || operands[0] != syntax.Boolean(false) {
+		t.Fatalf("source operands changed after canceled growth: %#v", operands)
+	}
+}
