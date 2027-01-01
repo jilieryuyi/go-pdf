@@ -3,6 +3,7 @@ package syntax
 import (
 	"bytes"
 	"compress/zlib"
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -951,5 +952,68 @@ func TestParseXRefStreamBoundsDecodedBytesToDeclaredRecords(t *testing.T) {
 				t.Fatalf("ParseXRefStream() error = %v, want ErrResourceLimit for decoded payload above seven bytes", err)
 			}
 		})
+	}
+}
+
+
+func TestParseXRefContextRejectsCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	classic := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>")
+	stream := []byte("1 0 obj << /Type /XRef /Size 1 /W [1 4 2] /Length 7 >> stream\n")
+	stream = append(stream, []byte{0, 0, 0, 0, 0, 255, 255}...)
+	stream = append(stream, []byte("\nendstream endobj")...)
+
+	for _, tc := range []struct {
+		name string
+		parse func() (XRefTable, error)
+	}{
+		{name: "classic table", parse: func() (XRefTable, error) {
+			return ParseXRefTableContext(ctx, classic, XRefOptions{})
+		}},
+		{name: "xref stream", parse: func() (XRefTable, error) {
+			return ParseXRefStreamContext(ctx, stream, XRefOptions{})
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := tc.parse()
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("parse error = %v, want context.Canceled", err)
+			}
+			if got.Entries != nil || got.Trailer != nil || got.TrailerIntegerTokens != nil {
+				t.Fatalf("canceled parse returned partial XRefTable: %#v", got)
+			}
+		})
+	}
+}
+
+func TestParseXRefContextRejectsNilContext(t *testing.T) {
+	for _, parse := range []struct {
+		name string
+		fn   func() (XRefTable, error)
+	}{
+		{name: "classic table", fn: func() (XRefTable, error) {
+			return ParseXRefTableContext(nil, nil, XRefOptions{})
+		}},
+		{name: "xref stream", fn: func() (XRefTable, error) {
+			return ParseXRefStreamContext(nil, nil, XRefOptions{})
+		}},
+	} {
+		t.Run(parse.name, func(t *testing.T) {
+			if _, err := parse.fn(); err == nil || err.Error() != "nil context" {
+				t.Fatalf("parse error = %v, want nil context error", err)
+			}
+		})
+	}
+}
+
+func TestXRefContextReaderStopsAfterCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	reader := &contextReader{ctx: ctx, reader: bytes.NewReader([]byte("payload"))}
+	cancel()
+	buffer := make([]byte, 7)
+	if n, err := reader.Read(buffer); n != 0 || !errors.Is(err, context.Canceled) {
+		t.Fatalf("Read() = (%d, %v), want (0, context.Canceled)", n, err)
 	}
 }
