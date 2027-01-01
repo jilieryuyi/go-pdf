@@ -47699,6 +47699,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - The supplied root `debug.log` confirms the focused token-comparison cancellation regression, the inline-image regression group, the uncached `internal/syntax` suite, the full `go test ./...` suite, and `go vet ./...` all exited 0 after the user's checkout pulled the implementation and test commits.
 
 
+
+### #1142 — Make parsed name and string payload copies cancellation-aware
+
+- Parsing a name or literal/hex string duplicated the decoded token payload with a single `append` copy. The lexer bounds token size, but the default allowance is 16 MiB; copying such an attacker-controlled payload was an uninterruptible operation after lexing had completed.
+- Add `copyBytesContext`, copying in 16 KiB chunks and checking the parser context between chunks and after the copy. Use it for parsed names and both string token kinds, returning cancellation without exposing a partially constructed object.
+- Add deterministic parser regressions for name, literal-string, and hex-string payloads. Each cancels on the second copy chunk and then verifies a successful parse with a live context and byte-for-byte payload preservation.
+- Runtime validation is pending a fresh user-provided root `debug*.log`; no test or vet success is claimed for this change.
+
 ### #1141 — Observe cancellation while classifying integer token spellings
 
 - Parser integer-token classification previously called `containsByte` over the complete raw token to reject decimal spellings. A very long, externally supplied numeric token that parses to an integral float (for example, many leading zeroes) could therefore keep parsing busy in a second full-token scan without observing context cancellation.
