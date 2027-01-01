@@ -792,3 +792,22 @@ The supplied root `debug.log` was enumerated as the only `debug*.log` file and r
 The decoded object-stream panic regression injected its panic on the seventh (final post-contention) Context.Err call but incorrectly treated any recovered panic as a failure. The intended behavior is to propagate that injected panic while allowing the panic-cleanup path to reacquire `r.mu`, remove the unpublished call, and finish without deadlock. Assert the exact injected panic value, retain the timeout, and then verify the resolver state mutex remains usable and no decoded-stream call is retained.
 
 These are regression expectation corrections; no production synchronization change is justified by this log. Runtime validation of the corrected tests remains pending a fresh user-provided root `debug*.log` run.
+
+
+## #1090 — Align header cancellation assertions with observed checkpoints
+
+The latest supplied root `debug.log` is the only root `debug*.log` file and was read in full (7,329 bytes). `go vet ./...` passes. The focused resolver tests, syntax package, and full repository suite each fail only at four header-cancellation count assertions: observed `Context.Err` counts are 6, 9, 8, and 6, while the assertions still expected 7, 10, 9, and 7. The previous #1089 edit changed the explanatory text to two publication checkpoints but left the numeric expectations unchanged. Update those four expected values to 6/9/8/6. The decoded-object-stream publication panic regression no longer appears among failures, so the supplied run validates that correction. This is a test-only correction; no production code change is indicated. Runtime validation after this commit is pending a fresh user-provided root `debug*.log` run.
+
+Focused command:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation|TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose)$' -count=1 -timeout=60s
+```
+
+Then run:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+go test ./... -count=1 -timeout=300s
+go vet ./...
+```
