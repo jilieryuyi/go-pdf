@@ -155,6 +155,7 @@ func NewParser(data []byte, opts ParserOptions) *Parser {
 func newParserWithAllocationLease(data []byte, opts ParserOptions, lease *parserAllocationLease) *Parser {
 	p := NewParser(data, opts)
 	p.allocation = lease
+	p.lexer = newLexerWithAllocationLease(data, opts.Lexer, lease)
 	return p
 }
 
