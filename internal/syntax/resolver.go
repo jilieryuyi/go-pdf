@@ -394,6 +394,12 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 	if size <= 0 || size > int64(^uint(0)>>1) {
 		return nil, 0, fmt.Errorf("invalid source read window %d", size), func() {}
 	}
+	// Avoid entering a slot select when cancellation is already observable.
+	// If cancellation races after this check, the budget admission below
+	// performs its own checks and returns any slot acquired by the select.
+	if err := ctx.Err(); err != nil {
+		return nil, 0, err, func() {}
+	}
 	slotAcquired := false
 	if waitForBudget {
 		select {
