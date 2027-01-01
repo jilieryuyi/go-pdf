@@ -1,3 +1,10 @@
+### #1174 — Cover parser PAU release racing an in-flight admission
+
+- Added a deterministic concurrency regression for the lease lifecycle: an admission callback is paused after it begins, the owner releases the lease, and the callback then returns a reservation. The late reservation must be released exactly once and the in-flight acquire must report failure.
+- This closes a lifecycle-test gap in the initial PAU primitive without claiming that parser allocation sites or Resolver are budgeted.
+- The regression is committed to `main`; it has not yet been executed in this turn. Required focused validation: `go test ./internal/syntax -run '^TestParserAllocationLeaseReleaseDuringAdmission$' -count=1`, followed by `go test -race ./internal/syntax -run '^TestParserAllocationLease' -count=1`.
+- Next: continue with explicit pre-allocation capacity helpers and tests for old/new backing-store overlap, then thread a single transient lease through ordinary indirect-object detachment and compressed-member parsing before connecting Resolver admission. Keep public parser APIs unchanged and do not advertise a physical heap-byte ceiling.
+
 ### 1173. Complete Parser and Resolver allocation ownership map
 
 - Extended the allocation audit beyond `Parser.parse`: lexer decoded buffers; parser Name/String copies; dictionary-key strings; Array backing storage; top-level-array `directTokens`; top-level/nested integer-token maps; `dictionaryPath`; lookahead `Parser.buf`; Stream token maps, exact-length token slices, and detached Raw byte copies all need explicit owners and lifetimes.
