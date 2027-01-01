@@ -22620,7 +22620,7 @@ func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T)
 
 			canceledCtx := &cancelAtResolverErrContext{
 				Context: context.Background(),
-				cancelAt: baselineCtx.checks + 1,
+				cancelAt: baselineCtx.checks,
 			}
 			object, err := newResolver().readCompressedObject(canceledCtx, compressedRef, XRefEntry{
 				Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
