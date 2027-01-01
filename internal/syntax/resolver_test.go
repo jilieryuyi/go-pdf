@@ -20542,3 +20542,78 @@ func TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure(t *test
 		t.Fatalf("header budget after canceled validation = (%d bytes, %d waiters), want (0, 0)", used, waiters)
 	}
 }
+
+
+// TestObjectResolverStreamLengthXRefValidationPrefersCancellation verifies
+// cancellation takes precedence over early indirect stream-length xref errors.
+func TestObjectResolverStreamLengthXRefValidationPrefersCancellation(t *testing.T) {
+	tests := []struct {
+		name    string
+		entries map[uint32]XRefEntry
+	}{
+		{
+			name:    "missing entry",
+			entries: map[uint32]XRefEntry{},
+		},
+		{
+			name: "entry is not in use",
+			entries: map[uint32]XRefEntry{
+				7: {Kind: XRefFree, Generation: 0},
+			},
+		},
+		{
+			name: "generation mismatch",
+			entries: map[uint32]XRefEntry{
+				7: {Kind: XRefInUse, Generation: 1, Offset: 0},
+			},
+		},
+		{
+			name: "offset outside source",
+			entries: map[uint32]XRefEntry{
+				7: {Kind: XRefInUse, Generation: 0, Offset: 1},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newResolver := func() *ObjectResolver {
+				resolver, err := NewObjectResolver(bytes.NewReader([]byte{0}), 1, XRefTable{
+					Entries: tt.entries,
+				}, ResolverOptions{})
+				if err != nil {
+					t.Fatalf("NewObjectResolver() error = %v", err)
+				}
+				return resolver
+			}
+
+			ref := Reference{ObjectNumber: 7, Generation: 0}
+			baselineCtx := &cancelAtResolverErrContext{
+				Context: context.Background(),
+				cancelAt: int(^uint(0) >> 1),
+			}
+			_, baselineErr := newResolver().resolveStreamLengthContext(baselineCtx, ref)
+			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
+				t.Fatalf("baseline stream-length error = %v, want structural xref error", baselineErr)
+			}
+			if baselineCtx.checks != 1 {
+				t.Fatalf("baseline context checks = %d, want 1 admission check", baselineCtx.checks)
+			}
+
+			canceledCtx := &cancelAtResolverErrContext{
+				Context:  context.Background(),
+				cancelAt: baselineCtx.checks + 1,
+			}
+			length, err := newResolver().resolveStreamLengthContext(canceledCtx, ref)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("resolveStreamLengthContext() error = %v, want context.Canceled", err)
+			}
+			if length != 0 {
+				t.Fatalf("resolveStreamLengthContext() returned %v after cancellation, want zero", length)
+			}
+			if canceledCtx.checks != canceledCtx.cancelAt {
+				t.Fatalf("context checks = %d, want exact xref-error checkpoint %d", canceledCtx.checks, canceledCtx.cancelAt)
+			}
+		})
+	}
+}
