@@ -397,7 +397,7 @@ func isPDFNumberContext(ctx context.Context, b []byte) (bool, error) {
 	}
 	digits := 0
 	for i < len(b) && b[i] >= '0' && b[i] <= '9' {
-		if i&1023 == 0 {
+		if i > 0 && i&1023 == 0 {
 			if err := ctx.Err(); err != nil {
 				return false, err
 			}
@@ -408,7 +408,7 @@ func isPDFNumberContext(ctx context.Context, b []byte) (bool, error) {
 	if i < len(b) && b[i] == '.' {
 		i++
 		for i < len(b) && b[i] >= '0' && b[i] <= '9' {
-			if i&1023 == 0 {
+			if i > 0 && i&1023 == 0 {
 				if err := ctx.Err(); err != nil {
 					return false, err
 				}
