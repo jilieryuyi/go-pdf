@@ -6,11 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c34fce83..5e6281f6  main       -> origin/main
-Updating c34fce83..5e6281f6
+   54154141..def7565a  main       -> origin/main
+Updating 54154141..def7565a
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 8 ++++++++
- 1 file changed, 8 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          |  7 +++++++
+ internal/syntax/xref_file.go      | 18 ++++++++++++++++++
+ internal/syntax/xref_file_test.go | 29 +++++++++++++++++++++++++++++
+ 3 files changed, 54 insertions(+)
 
 ===== exit 0 =====
 
@@ -19,22 +21,22 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+ok  	github.com/jilieryuyi/go-pdf	15.158s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	20.915s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'XRefStream' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.384s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestDetachXRefTrailerIntegerTokens' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.242s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.500s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.895s
 
 ===== exit 0 =====
