@@ -22769,3 +22769,58 @@ func TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction(t *testing.T
 		t.Fatalf("PAU after Close: admitted=%d released=%d", admitted, released)
 	}
 }
+
+
+func TestObjectResolverBudgetsStreamDataCopyWhileReadWindowIsHeld(t *testing.T) {
+	const payload = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&"
+	data := []byte("7 0 obj << /Length 70 >> stream\n" + payload + "\nendstream endobj")
+	sourceWindowHeld := false
+	sawDataCopyAdmission := false
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{
+		ReserveReadBytes: func(int64) (func(), error) {
+			sourceWindowHeld = true
+			return func() { sourceWindowHeld = false }, nil
+		},
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			if units == uint64(len(payload)) {
+				sawDataCopyAdmission = sourceWindowHeld
+			}
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	object, err := resolver.Resolve(Reference{ObjectNumber: 7})
+	if err != nil {
+		t.Fatalf("resolve stream object: %v", err)
+	}
+	stream, ok := object.Value.(Stream)
+	if !ok {
+		t.Fatalf("resolved value = %T, want Stream", object.Value)
+	}
+	if !sawDataCopyAdmission {
+		t.Fatal("Stream.Data copy was not admitted while its ReaderAt source window was held")
+	}
+	start := bytes.Index(data, []byte(payload))
+	if start < 0 {
+		t.Fatal("stream payload not found in source fixture")
+	}
+	data[start] = 'X'
+	if string(stream.Data) != payload {
+		t.Fatalf("detached stream data changed with source: got %q, want %q", stream.Data, payload)
+	}
+	if sourceWindowHeld {
+		t.Fatal("ReaderAt source window remained held after Resolve returned")
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if released != admitted {
+		t.Fatalf("parser allocation releases = %d, admissions = %d", released, admitted)
+	}
+}
