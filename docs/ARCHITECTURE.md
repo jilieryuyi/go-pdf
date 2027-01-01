@@ -3551,3 +3551,8 @@ For unfiltered object streams, malformed filter metadata and decoded-byte budget
 ### Indirect-object parser final cancellation boundary
 
 The context-aware indirect-object parser checks the caller context after consuming the complete object wrapper and, when required, its trailing EOF token, immediately before returning the parsed identity, value, and source range. This applies to both strict and prefix parsing, including paths that resolve an indirect stream length. If cancellation becomes observable at that final boundary, the parser returns a zero IndirectObject and the context error rather than publishing a completed or partial result. A deterministic regression measures the normal check count and cancels exactly at the final return check.
+
+
+### Shared decoded object-stream waiter panic cleanup
+
+A waiter increments the shared decoded-stream consumer count before invoking its caller-provided Context methods. The waiter owns an idempotent lease until a successful decoded payload is returned. If `Context.Done()` or a result-delivery `Context.Err()` panics, stack unwinding returns that lease without masking the original panic. This prevents abandoned waiters from retaining decoded payload memory or parent and resolver byte-budget reservations.
