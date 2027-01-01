@@ -522,7 +522,7 @@ func TestReferenceResolverChecksCancellationDuringStreamMetadataCopy(t *testing.
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := &cancelAfterErrChecksContext{
 				Context:     context.Background(),
-				cancelAfter: 5,
+				cancelAfter: 2,
 			}
 			var err error
 			switch {
