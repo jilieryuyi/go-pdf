@@ -146,3 +146,17 @@ Full-suite validation is warranted after the focused and syntax-package tests pa
 ## 1050 test follow-up — Target the post-validation checkpoint
 
 The first user-side run showed four context checks on the baseline compressed-object path. The fourth check is already the unconditional `ctx.Err()` immediately after `validateObjectStreamMetadata`; the test had incorrectly scheduled cancellation for check five, which never occurs on the invalid-metadata early-return path. The regression now cancels on the measured baseline count (check four), targeting the intended checkpoint without changing production code. Re-run the focused test, syntax package, and full suite before recording runtime validation as complete.
+
+## 1051 — Prefer cancellation over an invalid compressed-container type error
+
+After resolving a type-2 xref entry's object-stream container, `readCompressedObject` previously returned the structural “not a stream” error immediately when the resolved value was not a `Stream`. Cancellation arriving during the cache/in-flight resolution could therefore lose to that validation error. The resolver now checks the caller context immediately after retrieving the container value and before returning the type error.
+
+The regression seeds the resolver cache with a non-stream indirect object, measures the baseline resolution checks, and cancels at the new post-resolution checkpoint. It asserts `context.Canceled` and a zero indirect object.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverCompressedContainerTypePrefersCancellation$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
