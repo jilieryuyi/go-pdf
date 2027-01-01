@@ -650,7 +650,7 @@ func TestParseClassicXRefRejectsOversizedOffsetSpelling(t *testing.T) {
 
 func TestParseClassicXRefRejectsOffsetTokenBeyondXRefLimit(t *testing.T) {
 	offset := strings.Repeat("0", maxXRefTokenBytes+1)
-	src := []byte("xref\\n1 1\\n" + offset + " 00000 n\\ntrailer << /Size 2 >>")
+	src := []byte("xref\n1 1\n" + offset + " 00000 n\ntrailer << /Size 2 >>")
 	for _, parse := range []struct {
 		name string
 		fn   func([]byte) error
