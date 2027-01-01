@@ -644,3 +644,12 @@ go test ./internal/syntax -run '^TestReadAtWindowReleasesSlotWhenBudgetContextDo
 - The first supplied debug.log run showed the new regression timing out before a budget waiter was queued. Inspection identified a test-harness mistake: readAtWindowContext itself calls Context.Done() in its read-slot select, before sourceReadBudget.acquire queues a waiter. The test context panicked on that first call, so it never reached the budget admission path under test.
 - Change the custom context to return a nil Done channel on the first call (allowing read-slot admission) and block/panic on the second call, which is invoked by sourceReadBudget.acquire only after its waiter is visible. The regression continues to verify that the resolver slot is returned and the pre-existing byte reservation and waiter state remain correct.
 - The updated regression is committed directly to main. Runtime validation remains pending a fresh root debug*.log run against the updated main head.
+
+
+### #1083. Release a source read lease when the post-read Context.Err check panics
+
+- Audit of the resolver's read-window ownership found a second panic boundary after `readAtWindowContext` successfully returns its lease. `readObject` immediately calls the caller-provided `Context.Err()` before entering the parser's existing panic-safe lease scope. If that method panics, both the resolver read slot and aggregate byte reservation remain held.
+- Add `contextErrPreservingReadLease` around this post-read check. It preserves the original Context panic while releasing the acquired read lease; ordinary cancellation and error handling retain their existing release behavior.
+- Add `TestReadObjectReleasesWindowWhenPostReadContextErrPanics`, using a ReaderAt that marks completion and a Context that panics specifically on the post-window check. The regression verifies the original panic and confirms zero remaining bytes, waiters, and read slots.
+- The prior #1082 corrected regression is now validated by the supplied `debug.log`: `go vet ./...`, the focused test, `go test ./internal/syntax -count=1 -timeout=120s`, and `go test ./... -count=1 -timeout=300s` all passed on `ce7302f`.
+- #1083 runtime validation is pending a fresh user-provided root `debug*.log` run against the new code.
