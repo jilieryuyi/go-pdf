@@ -6,54 +6,52 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   20711de7..2fafae60  main       -> origin/main
-Updating 20711de7..2fafae60
+   e43ad028..0453e8fe  main       -> origin/main
+Updating e43ad028..0453e8fe
 Fast-forward
- docs/DEVELOPMENT_PLAN.md      |   9 +++-
- internal/syntax/lexer.go      | 107 ++++++++++++++++++++++++++++++++++--------
- internal/syntax/lexer_test.go |  25 ++++++++++
- 3 files changed, 120 insertions(+), 21 deletions(-)
+ docs/DEVELOPMENT_PLAN.md      | 20 ++++++++++++++++++++
+ internal/syntax/lexer.go      | 17 ++++++++++++++++-
+ internal/syntax/lexer_test.go | 28 +++++++++++++++++++++++++++-
+ 3 files changed, 63 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	4.348s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	14.138s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.622s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	1.772s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	21.291s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\lexer_test.go:47:6: undefined: isPDFNumber
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer_test.go:47:6: undefined: isPDFNumber
-ok  	github.com/jilieryuyi/go-pdf	15.968s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.888s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.680s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.252s
 
-===== exit 1 =====
+===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestPDFNumberScansObserveCancellation' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer_test.go:47:6: undefined: isPDFNumber
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestPDFNumberScansObserveCancellation' ... -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.594s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 ... -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.869s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestLexerNumberGrammar|TestPDFNumberScansObserveCancellation|TestAppendLexerByteContextCancelsDuringGrowthCopy' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.609s
+
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\lexer_test.go:47:6: undefined: isPDFNumber
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.393s
 
-===== exit 1 =====
+===== exit 0 =====
