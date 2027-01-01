@@ -957,6 +957,40 @@ func TestReferenceResolverCancellationOverridesCopyAndMetadataBudgetErrors(t *te
 	}
 }
 
+func TestReferenceResolverCancellationOverridesNestedObjectErrors(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		value Object
+	}{
+		{name: "array element", value: Array{nil}},
+		{name: "dictionary value", value: Dictionary{"Invalid": nil}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := &cancelAfterErrChecksContext{
+				Context:     context.Background(),
+				cancelAfter: 2,
+			}
+			state := referenceWalkState{active: make(map[Reference]struct{})}
+			resolved, err := resolver.walkContext(ctx, tc.value, 0, &state)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("walkContext() error = %v, want context.Canceled instead of nested object error", err)
+			}
+			if resolved != nil {
+				t.Fatalf("walkContext() returned partial object %#v after cancellation", resolved)
+			}
+			if ctx.checks != 3 {
+				t.Fatalf("context Err() checks = %d, want cancellation check at container error boundary (3)", ctx.checks)
+			}
+		})
+	}
+}
+
 func TestReferenceResolverCancellationOverridesObjectLookupError(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj null endobj")
 	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
