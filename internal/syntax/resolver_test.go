@@ -21815,3 +21815,38 @@ func TestSourceReadBudgetAcquireContextPanicDoesNotLeakMutex(t *testing.T) {
 		t.Fatalf("budget after panic recovery = (%d bytes, %d waiters), want (0, 0)", used, waiters)
 	}
 }
+
+
+type panicDoneResolverContext struct {
+	context.Context
+}
+
+func (panicDoneResolverContext) Done() <-chan struct{} {
+	panic("object-stream header parser panic")
+}
+
+// TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter verifies that a
+// panic from Context.Done is observed before admission mutates the waiter
+// queue or reserves any bytes.
+func TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	ctx := panicDoneResolverContext{Context: context.Background()}
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_ = budget.acquire(ctx, 4)
+	}()
+	if recovered != "object-stream header parser panic" {
+		t.Fatalf("acquire panic = %v, want injected Done panic", recovered)
+	}
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("budget after Done panic = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	if err := budget.acquire(context.Background(), 4); err != nil {
+		t.Fatalf("follow-up acquire after Done panic = %v, want nil", err)
+	}
+	budget.release(4)
+}
