@@ -384,6 +384,12 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 				return IndirectObject{}, fmt.Errorf("stream /Length must be a non-negative integer or resolvable reference at byte %d", next.Offset)
 			}
 			lengthNumber, err = resolve(lengthRef)
+			// The resolver is caller-provided code and may take time while the
+			// caller is canceled. Cancellation observed when it returns takes
+			// precedence over either its diagnostic or a resolved length.
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return IndirectObject{}, ctxErr
+			}
 			if err != nil {
 				return IndirectObject{}, fmt.Errorf("resolve stream /Length reference %d %d: %w", lengthRef.ObjectNumber, lengthRef.Generation, err)
 			}
