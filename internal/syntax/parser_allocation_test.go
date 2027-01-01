@@ -226,7 +226,8 @@ func TestParserAllocationLeaseReleaseDuringAdmission(t *testing.T) {
 
 func TestParserAllocationCapacityPlanning(t *testing.T) {
 	for _, test := range []struct {
-		name, current, required, maximum int
+		name string
+		current, required, maximum int
 		want int
 		wantErr bool
 	}{
