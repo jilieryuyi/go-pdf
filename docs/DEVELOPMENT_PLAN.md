@@ -48064,3 +48064,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Added focused tests in parser_allocation_test.go. Required command: go test ./internal/syntax -run '^TestParserAllocation' -count=1.
 - Deliberately not wired into production allocation sites or Resolver. Next step is capacity-planning helpers and Lexer integration with before-allocation admission and old/new growth overlap. Resolver integration remains blocked on leased ordinary/compressed parse-result ownership.
 - No fresh test result is available in this development turn; the prior root debug.log reports cached tests and predates this implementation.
+
+
+### #1172 — Harden parser PAU release rollback
+
+- Corrected the focused PAU test's stale `math.MaxUint64` reference to the portable `^uint64(0)` expression; the current root debug.log had exposed the compile failure.
+- Hardened lease cleanup so every registered release callback is attempted in reverse order even if one callback panics. The first release panic is rethrown after cleanup; acquire's panic cleanup preserves the original admission/callback panic while still attempting rollback.
+- Added a regression test proving callbacks after a panicking release are still invoked and repeated Release does not invoke them again.
+- Required focused validation: `go test ./internal/syntax -run '^TestParserAllocation' -count=1`.
+- This remains lease-infrastructure hardening only; no lexer/parser allocation sites are charged yet.
