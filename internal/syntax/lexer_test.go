@@ -1050,3 +1050,23 @@ func TestPDFNumberScansObserveCancellation(t *testing.T) {
 		}
 	})
 }
+
+func TestAppendLexerByteContextCancelsDuringGrowthCopy(t *testing.T) {
+	original := bytes.Repeat([]byte{'x'}, 32<<10)
+	dst := original[:len(original):len(original)]
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+
+	err := appendLexerByteContext(ctx, &dst, 'y', 64<<10)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("appendLexerByteContext() error = %v, want context.Canceled", err)
+	}
+	if len(dst) != len(original) || cap(dst) != len(original) {
+		t.Fatalf("destination shape after canceled growth = len %d cap %d, want len/cap %d", len(dst), cap(dst), len(original))
+	}
+	if !bytes.Equal(dst, original) {
+		t.Fatal("destination contents changed after canceled growth")
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context checks = %d, want cancellation at second chunk checkpoint", ctx.checks)
+	}
+}
