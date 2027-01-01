@@ -189,6 +189,22 @@ func appendContentOperandContext(ctx context.Context, operands []syntax.Object, 
 
 // appendContentArrayContext grows a nested PDF array with cancellation
 // checkpoints around replacement allocation and copying.
+// contentDictionaryKeyContext checks cancellation around the byte-to-string
+// copy used for Go dictionary keys. The conversion itself is indivisible.
+func contentDictionaryKeyContext(ctx context.Context, key []byte) (string, error) {
+	if ctx == nil {
+		return "", fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	name := string(key)
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	return name, nil
+}
+
 func appendContentArrayContext(ctx context.Context, values syntax.Array, value syntax.Object, maxElements int) (syntax.Array, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("nil context")
@@ -309,7 +325,10 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 		if key.Kind != syntax.TokenName { return nil, nil, fmt.Errorf("inline image dictionary key must be a name at byte %d", key.Offset) }
 		if len(dictionary) >= p.opts.MaxOperands { return nil, nil, fmt.Errorf("inline image dictionary entry limit exceeds %d at byte %d", p.opts.MaxOperands, offset) }
 		if err := p.addObject(key.Offset); err != nil { return nil, nil, err }
-		name := string(key.Bytes)
+		name, err := contentDictionaryKeyContext(p.ctx, key.Bytes)
+		if err != nil {
+			return nil, nil, err
+		}
 		if _, exists := dictionary[name]; exists { return nil, nil, fmt.Errorf("duplicate inline image dictionary key %q at byte %d", name, key.Offset) }
 		valueToken, err := p.next()
 		if err != nil { return nil, nil, err }
@@ -397,7 +416,10 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 			if key.Kind != syntax.TokenName { return nil, fmt.Errorf("content dictionary key must be a name at byte %d", key.Offset) }
 			if len(values) >= p.opts.MaxOperands { return nil, fmt.Errorf("content dictionary entry limit exceeds %d at byte %d", p.opts.MaxOperands, token.Offset) }
 			if err := p.addObject(key.Offset); err != nil { return nil, err }
-			name := string(key.Bytes)
+			name, err := contentDictionaryKeyContext(p.ctx, key.Bytes)
+			if err != nil {
+				return nil, err
+			}
 			if _, exists := values[name]; exists { return nil, fmt.Errorf("duplicate content dictionary key %q at byte %d", name, key.Offset) }
 			raw, err := p.next()
 			if err != nil { return nil, err }
