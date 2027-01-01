@@ -1205,3 +1205,18 @@ go test ./internal/syntax -run '^TestAcquireDecodedObjectStreamWaiterPanicReleas
 ```
 
 Runtime validation is pending a fresh user-provided root `debug*.log`.
+
+
+## 1088 — Transfer header-budget ownership only after successful admission
+
+A panic-safety audit found a double-release path in `acquireObjectStreamHeader`. The builder stored the requested header reservation in its cleanup variable before calling `sourceReadBudget.acquire`. That budget helper already rolls back a newly granted reservation if the caller's post-grant `Context.Err()` panics. The builder's panic defer then attempted to release the same amount again, masking the original panic and potentially leaving `headerBuilding` uncleared so other waiters could block indefinitely.
+
+Keep the requested amount separate and transfer it into the builder-owned reservation only after `acquire` returns successfully. Add a deterministic regression that panics on the budget helper's post-grant context checkpoint, verifies the original panic is preserved, confirms the header build marker and budget are cleared, and proves a subsequent live-context caller can successfully rebuild the header.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease$' -count=1 -timeout=30s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log`.
