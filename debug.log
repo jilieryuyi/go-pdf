@@ -6,85 +6,75 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   ba99ff01..9fc9fbd9  main       -> origin/main
-Updating ba99ff01..9fc9fbd9
+   0348a51a..e9c06b75  main       -> origin/main
+Updating 0348a51a..e9c06b75
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       |  3 +++
- docs/DEVELOPMENT_PLAN_NOTES.md | 23 +++++++++++++++++++++++
- internal/syntax/resolver.go    |  6 +++---
- 3 files changed, 29 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |  2 ++
+ docs/DEVELOPMENT_PLAN_NOTES.md                     | 17 ++++++++++
+ internal/syntax/resolver.go                        | 37 ++++++++++++++++------
+ .../syntax/resolver_context_panic_mutex_test.go    |  6 ++--
+ internal/syntax/resolver_test.go                   | 16 +++++-----
+ 5 files changed, 58 insertions(+), 20 deletions(-)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestResolveContextUnlocksResolverWhenContextErrPanics(DuringAdmission|DuringCacheHit|DuringPublication)|TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex|TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.277s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock|TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation|TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose|TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock|TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationLock|TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure|TestResolveContextUnlocksResolverWhenContextErrPanics(DuringAdmission|DuringCacheHit|DuringPublication)|TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex|TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup)$' -count=1 -timeout=60s =====
+--- FAIL: TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex (0.00s)
+    resolver_context_panic_mutex_test.go:200: decoded object-stream acquisition panicked: decoded object-stream publication context panic
+--- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
+    resolver_test.go:17990: context Err checks = 6, want cancellation at check 4 plus three publication checkpoints
+--- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
+    resolver_test.go:18060: context Err checks = 9, want cancellation at check 7 plus three publication checkpoints
+--- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
+    resolver_test.go:18130: context Err checks = 8, want cancellation at check 6 plus three publication checkpoints
+--- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
+    resolver_test.go:18273: context Err checks = 6, want cancellation at check 4 plus three publication checkpoints
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.255s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock (0.00s)
-    resolver_test.go:4577: producer Resolve error = <nil>, want context.Canceled
-    resolver_test.go:4580: producer Resolve returned object syntax.IndirectObject{ObjectNumber:0x1, Generation:0x0, Value:syntax.Null{}, ValueToken:syntax.Token{Kind:0x9, Raw:[]uint8{0x6e, 0x75, 0x6c, 0x6c}, Bytes:[]uint8(nil), Number:0, Offset:8, End:12}, Offset:0, End:19} after cancellation, want zero value
-    resolver_test.go:4577: waiter Resolve error = <nil>, want context.Canceled
-    resolver_test.go:4580: waiter Resolve returned object syntax.IndirectObject{ObjectNumber:0x1, Generation:0x0, Value:syntax.Null{}, ValueToken:syntax.Token{Kind:0x9, Raw:[]uint8{0x6e, 0x75, 0x6c, 0x6c}, Bytes:[]uint8(nil), Number:0, Offset:8, End:12}, Offset:0, End:19} after cancellation, want zero value
-    resolver_test.go:4591: cache reservation releases = 0, want exactly 1
+--- FAIL: TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex (0.00s)
+    resolver_context_panic_mutex_test.go:200: decoded object-stream acquisition panicked: decoded object-stream publication context panic
 --- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17990: context Err checks = 5, want cancellation at check 4 plus two publication checks
+    resolver_test.go:17990: context Err checks = 6, want cancellation at check 4 plus three publication checkpoints
 --- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:18060: context Err checks = 8, want cancellation at check 7 plus two publication checks
+    resolver_test.go:18060: context Err checks = 9, want cancellation at check 7 plus three publication checkpoints
 --- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18130: context Err checks = 7, want cancellation at check 6 plus two publication checks
+    resolver_test.go:18130: context Err checks = 8, want cancellation at check 6 plus three publication checkpoints
 --- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18273: context Err checks = 5, want cancellation at check 4 plus two publication checks
---- FAIL: TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock (0.00s)
-    resolver_test.go:19650: header builder error = <nil>, want context.Canceled
---- FAIL: TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationLock (0.00s)
-    resolver_test.go:19735: decoded-stream builder error = <nil>, want context.Canceled
---- FAIL: TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure (0.00s)
-    resolver_test.go:20588: header error = invalid object stream /N, want context.Canceled instead of metadata validation error
+    resolver_test.go:18273: context Err checks = 6, want cancellation at check 4 plus three publication checkpoints
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.041s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.600s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.480s
-ok  	github.com/jilieryuyi/go-pdf/display	0.076s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.046s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.226s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.070s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.058s
---- FAIL: TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock (0.00s)
-    resolver_test.go:4577: waiter Resolve error = <nil>, want context.Canceled
-    resolver_test.go:4580: waiter Resolve returned object syntax.IndirectObject{ObjectNumber:0x1, Generation:0x0, Value:syntax.Null{}, ValueToken:syntax.Token{Kind:0x9, Raw:[]uint8{0x6e, 0x75, 0x6c, 0x6c}, Bytes:[]uint8(nil), Number:0, Offset:8, End:12}, Offset:0, End:19} after cancellation, want zero value
-    resolver_test.go:4577: producer Resolve error = <nil>, want context.Canceled
-    resolver_test.go:4580: producer Resolve returned object syntax.IndirectObject{ObjectNumber:0x1, Generation:0x0, Value:syntax.Null{}, ValueToken:syntax.Token{Kind:0x9, Raw:[]uint8{0x6e, 0x75, 0x6c, 0x6c}, Bytes:[]uint8(nil), Number:0, Offset:8, End:12}, Offset:0, End:19} after cancellation, want zero value
-    resolver_test.go:4591: cache reservation releases = 0, want exactly 1
+ok  	github.com/jilieryuyi/go-pdf	10.550s
+ok  	github.com/jilieryuyi/go-pdf/display	0.068s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.038s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.219s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.065s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.050s
+--- FAIL: TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex (0.00s)
+    resolver_context_panic_mutex_test.go:200: decoded object-stream acquisition panicked: decoded object-stream publication context panic
 --- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17990: context Err checks = 5, want cancellation at check 4 plus two publication checks
+    resolver_test.go:17990: context Err checks = 6, want cancellation at check 4 plus three publication checkpoints
 --- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:18060: context Err checks = 8, want cancellation at check 7 plus two publication checks
+    resolver_test.go:18060: context Err checks = 9, want cancellation at check 7 plus three publication checkpoints
 --- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18130: context Err checks = 7, want cancellation at check 6 plus two publication checks
+    resolver_test.go:18130: context Err checks = 8, want cancellation at check 6 plus three publication checkpoints
 --- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18273: context Err checks = 5, want cancellation at check 4 plus two publication checks
---- FAIL: TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock (0.00s)
-    resolver_test.go:19650: header builder error = <nil>, want context.Canceled
---- FAIL: TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationLock (0.00s)
-    resolver_test.go:19735: decoded-stream builder error = <nil>, want context.Canceled
---- FAIL: TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure (0.00s)
-    resolver_test.go:20588: header error = invalid object stream /N, want context.Canceled instead of metadata validation error
+    resolver_test.go:18273: context Err checks = 6, want cancellation at check 4 plus three publication checkpoints
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.274s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.620s
 FAIL
 
 ===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
