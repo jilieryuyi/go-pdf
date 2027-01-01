@@ -44,7 +44,7 @@ func TestParseIndirectObjectContextCancellationOverridesStreamLengthResolverErro
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	input := []byte("5 0 obj\\n<< /Length 7 0 R >>\\nstream\\nabc\\nendstream\\nendobj")
+	input := []byte("5 0 obj\n<< /Length 7 0 R >>\nstream\nabc\nendstream\nendobj")
 	resolverErr := errors.New("stream length lookup failed")
 	object, err := ParseIndirectObjectPrefixWithLengthResolverContext(ctx, input, ParserOptions{}, func(ref Reference) (Number, error) {
 		if ref != (Reference{ObjectNumber: 7, Generation: 0}) {
