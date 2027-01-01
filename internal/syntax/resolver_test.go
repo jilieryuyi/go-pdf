@@ -863,7 +863,8 @@ func TestObjectResolverCompressedMemberUsesAndReleasesParserAllocationLease(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	if object.Value != Name("Foo") {
+	name, ok := object.Value.(Name)
+	if !ok || string(name) != "Foo" {
 		t.Fatalf("compressed object value = %#v, want Name(Foo)", object.Value)
 	}
 	if admitted == 0 {
