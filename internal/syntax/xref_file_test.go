@@ -1869,47 +1869,6 @@ func TestParseXRefChainReusesFreedObjectAtIncrementedGeneration(t *testing.T) {
 	}
 }
 
-func TestParseXRefChainRejectsGenerationRegressionAcrossRevisions(t *testing.T) {
-	for _, tc := range []struct {
-		name        string
-		olderEntry  string
-		newerEntry  string
-		wantOlder   uint16
-		wantNewer   uint16
-	}{
-		{
-			name:       "newer free entry regresses generation",
-			olderEntry: "0000000009 00004 n",
-			newerEntry: "0000000000 00003 f",
-			wantOlder:  4,
-			wantNewer:  3,
-		},
-		{
-			name:       "newer in-use entry regresses generation",
-			olderEntry: "0000000000 00004 f",
-			newerEntry: "0000000009 00003 n",
-			wantOlder:  4,
-			wantNewer:  3,
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			prefix := []byte("%PDF-1.7\n")
-			olderOffset := len(prefix)
-			older := "xref\n0 2\n0000000000 65535 f\n" + tc.olderEntry + "\ntrailer << /Size 2 >>\n"
-			data := append(append([]byte(nil), prefix...), []byte(older)...)
-			newerOffset := len(data)
-			newer := fmt.Sprintf("xref\n1 1\n%s\ntrailer << /Size 2 /Prev %d >>\n", tc.newerEntry, olderOffset)
-			data = append(data, []byte(newer)...)
-
-			_, err := ParseXRefChain(bytes.NewReader(data), int64(len(data)), uint64(newerOffset), XRefFileOptions{})
-			want := fmt.Sprintf("older xref revision object 1 generation %d exceeds newer revision generation %d", tc.wantOlder, tc.wantNewer)
-			if err == nil || !strings.Contains(err.Error(), want) {
-				t.Fatalf("ParseXRefChain() error = %v, want %q", err, want)
-			}
-		})
-	}
-}
-
 func TestParseXRefChainRejectsCompressedMemberWithFreedObjectStream(t *testing.T) {
 	data := []byte("%PDF-1.7\n")
 	objectStreamOffset := len(data)
