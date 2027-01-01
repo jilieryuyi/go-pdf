@@ -1174,3 +1174,8 @@ go test ./internal/syntax -run '^(TestObjectResolverCompressedContainerLookupErr
 ```
 
 Runtime validation of #1112 is pending a fresh user-provided root debug*.log.
+
+
+### #1112 regression fixture correction
+
+The first user-provided #1112 focused run exposed a test-fixture issue, not a production failure: the test described a nested object-stream lookup/read error but omitted object 9 from the xref table. The resolver correctly rejected the missing/non-in-use container before entering the nested `resolveContext` call, so the intended outer error-wrapping checkpoint was never reached. The fixture now supplies object 9 as an in-use entry at offset 1 beyond the one-byte source, forcing the nested resolver down its actual read-error path. The cancellation threshold remains measured from the uncanceled baseline, with one additional check targeting the outer propagation boundary. The corrected regression has not yet been rerun.
