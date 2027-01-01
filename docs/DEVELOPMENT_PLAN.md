@@ -47239,4 +47239,11 @@ the cancellation is returned and the document task count is restored.
 
 - `parseObjectStreamHeaderContext` validated the bounded `/N` and `/First` metadata, then allocated two per-member index slices and a duplicate-detection map. Its entry cancellation check preceded metadata validation, leaving no final check immediately before these allocations.
 - Add a cancellation check after allocation-free metadata/range validation and immediately before allocating the header index; add a deterministic regression that cancels exactly at that check and asserts no index is returned.
-- Validation: implementation and regression are committed to `main`; runtime validation is pending. Run the focused header-allocation cancellation test, then the syntax package and full repository tests.
+- Validation: the supplied root `debug.log` pulled `2d8445c` and records exit 0 for the focused header-allocation cancellation test, the complete syntax package, `go test ./... -count=1 -timeout=300s` across all seven packages, and `go vet ./...`. The #1025 implementation and regression are runtime-validated at `2d8445c`; the later `b6eadba` commit only adds the test log.
+
+
+### 1026. Check cancellation before object-stream decoded-output allocations
+
+- `readObjectStreamBoundedContext` checked cancellation at the top of its read loop, but allocated its initial output buffer before that first check. Its geometric-growth path checked cancellation after each reader call, but did not make a final check immediately before allocating a larger retained buffer. Cancellation could therefore still trigger an avoidable allocation or a large copy up to the configured decoded-byte budget.
+- Check the context after budget validation and immediately before the initial output allocation, then check again immediately before each growth allocation. Add deterministic regressions that cancel at both allocation boundaries and verify no partial decoded output is returned; the initial-buffer case also verifies the reader is untouched.
+- Validation: implementation and regression tests are committed to `main`; runtime validation is pending. Run the focused output-allocation cancellation regression, then the syntax package and full repository tests.
