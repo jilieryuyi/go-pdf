@@ -888,3 +888,9 @@ Runtime validation is pending the next user-provided root `debug*.log` run.
 The first user-provided validation run after #1095 found that the new regression referenced `reflect.DeepEqual` without importing `reflect`, causing the syntax package to fail compilation and `go vet` to fail. Replace that assertion with a direct `Array` type/length/element check, avoiding an unnecessary import and preserving the test's intended baseline verification. The initial #1095 run is a failure, not a passing validation; rerun the focused test, syntax package, full uncached suite, and vet against this correction.
 
 Focused validation: `go test ./internal/syntax -run '^TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph$' -count=1 -timeout=30s`.
+
+## #1095 validation correction — Trigger cancellation on the final publication check
+
+The next user-provided `debug.log` confirms the missing `reflect` dependency is fixed and `go vet ./...` passes, but the focused regression still fails because it receives nil instead of `context.Canceled`. The cancellation test context returns `context.Canceled` only when its Err-call count is greater than `cancelAfter`. The baseline count already includes the final publication check, so setting `cancelAfter` to `baseline.checks` cancels one check too late. Set it to `baseline.checks - 1`, and assert the canceled run stops exactly at `baseline.checks`. This corrects the fixture to cancel on the final publication checkpoint; production behavior remains unchanged. The new run must verify the focused test and full suite.
+
+Focused validation: `go test ./internal/syntax -run '^TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph$' -count=1 -timeout=30s`.
