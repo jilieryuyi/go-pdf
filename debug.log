@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3cd898d9..f8efd2f7  main       -> origin/main
-Updating 3cd898d9..f8efd2f7
+   f3cb9807..108d5dc5  main       -> origin/main
+Updating f3cb9807..108d5dc5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  8 ++++++++
- internal/syntax/resolver_test.go | 34 ++++++++++++++++++++++++++++++++++
- 2 files changed, 42 insertions(+)
+ docs/DEVELOPMENT_PLAN.md         | 11 +++++++++++
+ internal/syntax/resolver_test.go |  3 +++
+ 2 files changed, 14 insertions(+)
 
 ===== exit 0 =====
 
@@ -26,10 +26,21 @@ ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics (0.00s)
-    resolver_test.go:23005: first release panic = <nil>, want reservation release failed
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	20.700s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.176s
 
-===== exit 1 =====
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.172s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.781s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.537s
+
+===== exit 0 =====
