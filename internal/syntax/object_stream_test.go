@@ -94,6 +94,29 @@ func TestObjectStreamHeaderRequiresExactIntegerTokens(t *testing.T) {
 	}
 }
 
+func TestObjectStreamHeaderBoundsIntegerTokenLength(t *testing.T) {
+	// A header integer needs at most ten decimal digits for uint32. Permit a
+	// small amount of harmless sign/zero padding, but never inherit a much
+	// larger general parser token limit for this allocation-sensitive path.
+	header := strings.Repeat("0", maxObjectStreamHeaderTokenBytes) + "5 0 "
+	decoded := []byte(header + "42")
+	stream := Stream{Dictionary: Dictionary{
+		"Type":  Name("ObjStm"),
+		"N":     Number(1),
+		"First": Number(len(header)),
+	}}
+
+	_, err := parseObjectStreamHeaderContext(
+		context.Background(),
+		stream,
+		decoded,
+		ObjectStreamOptions{Parser: ParserOptions{Lexer: LexerOptions{MaxTokenBytes: 1 << 20}}},
+	)
+	if err == nil || !strings.Contains(err.Error(), "token exceeds limit") {
+		t.Fatalf("parseObjectStreamHeaderContext() error = %v, want token-length limit error", err)
+	}
+}
+
 func TestObjectStreamDecodeParmsPredictorRequiresExactIntegerToken(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
