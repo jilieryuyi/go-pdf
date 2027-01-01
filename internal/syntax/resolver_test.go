@@ -21829,21 +21829,31 @@ func (panicDoneResolverContext) Done() <-chan struct{} {
 // panic from Context.Done removes a queued waiter and does not leak a grant.
 func TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter(t *testing.T) {
 	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
 	ctx := panicDoneResolverContext{Context: context.Background()}
-	var recovered any
-	func() {
-		defer func() { recovered = recover() }()
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
 		_ = budget.acquire(ctx, 4)
 	}()
-	if recovered != "object-stream header parser panic" {
-		t.Fatalf("acquire panic = %v, want injected Done panic", recovered)
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+	select {
+	case recovered := <-result:
+		if recovered != "object-stream header parser panic" {
+			t.Fatalf("acquire panic = %v, want injected Done panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("Done panic did not return")
 	}
 	budget.mu.Lock()
 	used, waiters := budget.used, len(budget.waiters)
 	budget.mu.Unlock()
-	if used != 0 || waiters != 0 {
-		t.Fatalf("budget after Done panic = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	if used != 8 || waiters != 0 {
+		t.Fatalf("budget after Done panic = (%d bytes, %d waiters), want (8, 0)", used, waiters)
 	}
+	budget.release(8)
 	if err := budget.acquire(context.Background(), 4); err != nil {
 		t.Fatalf("follow-up acquire after Done panic = %v, want nil", err)
 	}
@@ -21861,18 +21871,26 @@ func TestSourceReadBudgetAcquireGrantedContextPanicReleasesReservation(t *testin
 	}
 
 	ctx := &panicAtErrResolverContext{Context: context.Background(), panicAt: 3}
-	result := make(chan any, 1)
+	type acquireResult struct {
+		err error
+		panicValue any
+	}
+	result := make(chan acquireResult, 1)
 	go func() {
-		defer func() { result <- recover() }()
-		result <- budget.acquire(ctx, 4)
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				result <- acquireResult{panicValue: recovered}
+			}
+		}()
+		result <- acquireResult{err: budget.acquire(ctx, 4)}
 	}()
 	waitForSourceReadBudgetWaiters(t, budget, 1)
 	budget.release(8)
 
 	select {
-	case recovered := <-result:
-		if recovered != "object-stream header parser panic" {
-			t.Fatalf("post-grant acquire panic = %v, want injected context panic", recovered)
+	case outcome := <-result:
+		if outcome.panicValue != "object-stream header parser panic" || outcome.err != nil {
+			t.Fatalf("post-grant acquire result = (%v, %v), want injected context panic", outcome.err, outcome.panicValue)
 		}
 	case <-time.After(time.Second):
 		t.Fatal("post-grant context panic did not return")
