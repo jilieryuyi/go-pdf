@@ -1019,3 +1019,28 @@ func TestLexerNextContextCancelsDuringDecodedBufferGrowth(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPDFNumberScansObserveCancellation(t *testing.T) {
+	t.Run("number classification", func(t *testing.T) {
+		raw := bytes.Repeat([]byte{'7'}, 4096)
+		ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+		if valid, err := isPDFNumberContext(ctx, raw); !errors.Is(err, context.Canceled) || valid {
+			t.Fatalf("isPDFNumberContext() = (%t, %v), want (false, context.Canceled)", valid, err)
+		}
+		if ctx.checks != 2 {
+			t.Fatalf("context checks = %d, want cancellation at the second checkpoint", ctx.checks)
+		}
+	})
+	t.Run("underflow non-zero scan", func(t *testing.T) {
+		raw := bytes.Repeat([]byte{'0'}, 4096)
+		raw[len(raw)-1] = '1'
+		ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+		if nonZero, err := hasNonZeroDigitContext(ctx, raw); !errors.Is(err, context.Canceled) || nonZero {
+			t.Fatalf("hasNonZeroDigitContext() = (%t, %v), want (false, context.Canceled)", nonZero, err)
+		}
+		if ctx.checks != 2 {
+			t.Fatalf("context checks = %d, want cancellation at the second checkpoint", ctx.checks)
+		}
+	})
+}
