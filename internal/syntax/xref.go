@@ -53,6 +53,9 @@ func exactUnsignedIntegerToken(token Token, maximum uint64) (uint64, bool) {
 	if len(raw) > 0 && raw[0] == '+' {
 		raw = raw[1:]
 	}
+	if len(raw) == 0 || len(raw) > len(strconv.FormatUint(maximum, 10)) {
+		return 0, false
+	}
 	value, err := strconv.ParseUint(string(raw), 10, 64)
 	if err != nil || value > maximum {
 		return 0, false
@@ -384,7 +387,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 	if err != nil {
 		return XRefTable{}, err
 	}
-	if first.Kind != TokenKeyword || string(first.Raw) != "xref" {
+	if first.Kind != TokenKeyword || !bytes.Equal(first.Raw, []byte("xref")) {
 		return XRefTable{}, fmt.Errorf("expected xref keyword at byte %d", first.Offset)
 	}
 	result := XRefTable{Entries: make(map[uint32]XRefEntry), Offset: first.Offset}
@@ -393,7 +396,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 		if err != nil {
 			return XRefTable{}, err
 		}
-		if tok.Kind == TokenKeyword && string(tok.Raw) == "trailer" {
+		if tok.Kind == TokenKeyword && bytes.Equal(tok.Raw, []byte("trailer")) {
 			result.TrailerOffset = tok.Offset
 			parser := NewParser(data[tok.End:], opts.Parser)
 			value, parseErr := parser.parse(0)
@@ -468,11 +471,18 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			if !isXRefIntegerToken(offsetToken) || offsetToken.Number < 0 {
 				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d", offsetToken.Offset)
 			}
-			offset, e := strconv.ParseUint(string(offsetToken.Raw), 10, 64)
+			offsetRaw := offsetToken.Raw
+			if len(offsetRaw) > 0 && offsetRaw[0] == '+' {
+				offsetRaw = offsetRaw[1:]
+			}
+			if len(offsetRaw) == 0 || len(offsetRaw) > 20 {
+				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d: decimal token exceeds uint64 width", offsetToken.Offset)
+			}
+			offset, e := strconv.ParseUint(string(offsetRaw), 10, 64)
 			if e != nil {
 				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d: %w", offsetToken.Offset, e)
 			}
-			if string(statusToken.Raw) == "f" && offset > math.MaxUint32 {
+			if bytes.Equal(statusToken.Raw, []byte("f")) && offset > math.MaxUint32 {
 				return XRefTable{}, fmt.Errorf("free-list next object %d exceeds uint32 object-number range", offset)
 			}
 			if !isXRefIntegerToken(generationToken) || generationToken.Number < 0 || generationToken.Number > math.MaxUint16 {
@@ -482,10 +492,10 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			if statusToken.Kind != TokenKeyword {
 				return XRefTable{}, fmt.Errorf("invalid xref entry status at byte %d", statusToken.Offset)
 			}
-			switch string(statusToken.Raw) {
-			case "n":
+			switch {
+			case bytes.Equal(statusToken.Raw, []byte("n")):
 				entry.Kind = XRefInUse
-			case "f":
+			case bytes.Equal(statusToken.Raw, []byte("f")):
 				entry.Kind = XRefFree
 			default:
 				return XRefTable{}, fmt.Errorf("invalid xref entry status at byte %d", statusToken.Offset)
@@ -520,6 +530,9 @@ func parseXRefUint32Token(tok Token) (uint64, error) {
 	if len(raw) > 0 && raw[0] == '+' {
 		raw = raw[1:]
 	}
+	if len(raw) == 0 || len(raw) > 10 {
+		return 0, fmt.Errorf("unsigned 32-bit integer token exceeds decimal width")
+	}
 	value, err := strconv.ParseUint(string(raw), 10, 32)
 	if err != nil {
 		return 0, fmt.Errorf("unsigned 32-bit integer out of range: %w", err)
@@ -534,6 +547,9 @@ func parseXRefUint64Token(tok Token) (uint64, error) {
 	raw := tok.Raw
 	if len(raw) > 0 && raw[0] == '+' {
 		raw = raw[1:]
+	}
+	if len(raw) == 0 || len(raw) > 20 {
+		return 0, fmt.Errorf("unsigned 64-bit integer token exceeds decimal width")
 	}
 	value, err := strconv.ParseUint(string(raw), 10, 64)
 	if err != nil {
