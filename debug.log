@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9fbb4488..0c81c824  main       -> origin/main
-Updating 9fbb4488..0c81c824
+   14e6e55a..a4526b39  main       -> origin/main
+Updating 14e6e55a..a4526b39
 Fast-forward
- docs/DEVELOPMENT_PLAN.md          |  7 +++++++
- internal/syntax/xref_file.go      |  7 +++++++
- internal/syntax/xref_file_test.go | 41 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 55 insertions(+)
+ docs/DEVELOPMENT_PLAN.md          | 10 +++++-----
+ internal/syntax/xref_file.go      |  7 -------
+ internal/syntax/xref_file_test.go | 41 ---------------------------------------
+ 3 files changed, 5 insertions(+), 53 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,70 +20,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	17.263s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestParseHybridXRefSupplementOverridesOlderFreeTombstone (0.00s)
-    xref_file_test.go:1360: older xref revision object 2 generation 1 exceeds newer revision generation 0
---- FAIL: TestParseXRefFileFuzzSeeds (0.00s)
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_supplement_across_Prev_revisions (0.00s)
-        xref_fuzz_test.go:221: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 0, want success
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_classic_table_precedence (0.00s)
-        xref_fuzz_test.go:221: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 1, want success
---- FAIL: TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions (0.00s)
-    --- FAIL: TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions/supplement_overrides_previous_revision_free_entry (0.00s)
-        xref_hybrid_revision_test.go:84: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 0
-    --- FAIL: TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions/current_classic_table_overrides_its_supplement (0.00s)
-        xref_hybrid_revision_test.go:84: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	22.658s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
---- FAIL: TestParseHybridXRefSupplementOverridesOlderFreeTombstone (0.00s)
-    xref_file_test.go:1360: older xref revision object 2 generation 1 exceeds newer revision generation 0
---- FAIL: TestParseXRefFileFuzzSeeds (0.00s)
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_supplement_across_Prev_revisions (0.00s)
-        xref_fuzz_test.go:221: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 0, want success
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_classic_table_precedence (0.00s)
-        xref_fuzz_test.go:221: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 1, want success
---- FAIL: TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions (0.00s)
-    --- FAIL: TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions/supplement_overrides_previous_revision_free_entry (0.00s)
-        xref_hybrid_revision_test.go:84: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 0
-    --- FAIL: TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions/current_classic_table_overrides_its_supplement (0.00s)
-        xref_hybrid_revision_test.go:84: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.270s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseXRefChainRejectsGenerationRegressionAcrossRevisions$|^TestParseXRefChainReusesFreedObjectAtIncrementedGeneration$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.367s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestParseHybridXRefSupplementOverridesOlderFreeTombstone|TestParseXRefFileFuzzSeeds|TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions|TestParseXRefChainReusesFreedObjectAtIncrementedGeneration' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.454s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
---- FAIL: TestParseHybridXRefSupplementOverridesOlderFreeTombstone (0.00s)
-    xref_file_test.go:1360: older xref revision object 2 generation 1 exceeds newer revision generation 0
---- FAIL: TestParseXRefFileFuzzSeeds (0.00s)
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_supplement_across_Prev_revisions (0.00s)
-        xref_fuzz_test.go:221: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 0, want success
-    --- FAIL: TestParseXRefFileFuzzSeeds/hybrid_classic_table_precedence (0.00s)
-        xref_fuzz_test.go:221: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 1, want success
---- FAIL: TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions (0.00s)
-    --- FAIL: TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions/supplement_overrides_previous_revision_free_entry (0.00s)
-        xref_hybrid_revision_test.go:84: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 0
-    --- FAIL: TestParseXRefFileHybridSupplementPrecedenceAcrossRevisions/current_classic_table_overrides_its_supplement (0.00s)
-        xref_hybrid_revision_test.go:84: ParseXRefFile() error = older xref revision object 7 generation 65535 exceeds newer revision generation 1
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.458s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.022s
 
-===== exit 1 =====
+===== exit 0 =====
