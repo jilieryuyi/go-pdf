@@ -3,6 +3,7 @@ package syntax
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -219,3 +220,59 @@ func TestSourceReadBudgetDeadlineRacingWithGrantReleasesReservationOnce(t *testi
 		})
 	}
 }
+
+
+func TestSourceReadBudgetCancellationOverridesAdmissionErrors(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(*sourceReadBudget, *cancelAfterErrChecksContext) error
+	}{
+		{
+			name: "tryAcquire invalid size",
+			run: func(budget *sourceReadBudget, ctx *cancelAfterErrChecksContext) error {
+				return budget.tryAcquire(ctx, 9)
+			},
+		},
+		{
+			name: "acquire invalid size",
+			run: func(budget *sourceReadBudget, ctx *cancelAfterErrChecksContext) error {
+				return budget.acquire(ctx, 9)
+			},
+		},
+		{
+			name: "tryAcquire exhausted budget",
+			run: func(budget *sourceReadBudget, ctx *cancelAfterErrChecksContext) error {
+				if err := budget.acquire(context.Background(), 8); err != nil {
+					return err
+				}
+				ctx.cancelAfter = 2 // Initial and locked checks precede the budget error.
+				return budget.tryAcquire(ctx, 1)
+			},
+		},
+		{
+			name: "acquire full waiter queue",
+			run: func(budget *sourceReadBudget, ctx *cancelAfterErrChecksContext) error {
+				budget.mu.Lock()
+				budget.used = budget.limit
+				budget.waiters = make([]*sourceReadBudgetWaiter, maxSourceReadBudgetWaiters)
+				budget.mu.Unlock()
+				ctx.cancelAfter = 2 // Initial and locked checks precede the queue-limit error.
+				return budget.acquire(ctx, 1)
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := newSourceReadBudget(8)
+			ctx := &cancelAfterErrChecksContext{Context: context.Background(), cancelAfter: 1}
+			err := tc.run(budget, ctx)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("budget admission error = %v, want context.Canceled", err)
+			}
+			if ctx.checks != ctx.cancelAfter+1 {
+				t.Fatalf("context Err() checks = %d, want %d", ctx.checks, ctx.cancelAfter+1)
+			}
+		})
+	}
+}
+
