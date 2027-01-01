@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   fa716345..800c92a5  main       -> origin/main
-Updating fa716345..800c92a5
+   30199f42..cb91d17c  main       -> origin/main
+Updating 30199f42..cb91d17c
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 13 ++++++++++
- internal/syntax/resolver_test.go | 51 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 64 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 15 ++++++++++
+ internal/syntax/resolver_test.go | 65 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 80 insertions(+)
 
 ===== exit 0 =====
 
@@ -24,11 +24,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.178s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.798s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationWhileWaitingForSlotDoesNotReserveBudget$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.229s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationAfterSlotBeforeBudgetAdmission$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
 
 ===== exit 0 =====
