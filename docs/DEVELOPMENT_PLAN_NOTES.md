@@ -1147,3 +1147,8 @@ go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesNilOb
 ```
 
 Runtime validation of #1110 is pending a fresh user-provided root `debug*.log`.
+
+
+### Follow-up correction — nested container error checkpoint after #1110
+
+The next uncached syntax run exposed that #1110 added a cancellation check inside the nil-object branch. That check is reached before the Array/Dictionary wrapper check, so the #1108 regression's prior threshold now cancelled at the child nil-object boundary rather than at the parent wrapper boundary. Move cancellation injection one check later and assert the fifth check. This preserves the intended test: the child nil-object diagnostic is produced while active, then cancellation wins specifically when the parent wraps that diagnostic. The supplied log also confirms the new #1110 nil-object regression passes; the syntax/full suite failures were solely this stale #1108 checkpoint assertion, and vet passed.
