@@ -20179,6 +20179,71 @@ func TestDecodedObjectStreamProducerCancellationOverridesDecodeError(t *testing.
 	}
 }
 
+func TestDecodedObjectStreamErrorWaiterChecksCancellationBeforePublication(t *testing.T) {
+	newSharedErrorCall := func(t *testing.T) (*ObjectResolver, Reference, *decodedObjectStreamCall) {
+		t.Helper()
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		key := Reference{ObjectNumber: 94}
+		call := &decodedObjectStreamCall{
+			done:     make(chan struct{}),
+			released: make(chan struct{}),
+			err:      errors.New("shared decode failed"),
+			refs:     0,
+		}
+		close(call.done)
+		resolver.mu.Lock()
+		resolver.decodedObjectStreams[key] = call
+		resolver.mu.Unlock()
+		return resolver, key, call
+	}
+	assertReleased := func(t *testing.T, resolver *ObjectResolver, key Reference, call *decodedObjectStreamCall) {
+		t.Helper()
+		resolver.mu.Lock()
+		remaining := resolver.decodedObjectStreams[key]
+		refs := call.refs
+		resolver.mu.Unlock()
+		if remaining != nil || refs != 0 {
+			t.Fatalf("shared error call after waiter release = (map %p, refs %d), want (nil, 0)", remaining, refs)
+		}
+		select {
+		case <-call.released:
+		default:
+			t.Fatal("shared error call did not close released")
+		}
+	}
+
+	baselineResolver, baselineKey, baselineCall := newSharedErrorCall(t)
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	_, _, _, err := baselineResolver.acquireDecodedObjectStream(baselineCtx, baselineKey, Stream{})
+	if err == nil || err.Error() != baselineCall.err.Error() {
+		t.Fatalf("baseline shared decode error = %v, want %v", err, baselineCall.err)
+	}
+	if baselineCtx.checks != 3 {
+		t.Fatalf("baseline context checks = %d, want 3 (admission, wakeup, error delivery)", baselineCtx.checks)
+	}
+	assertReleased(t, baselineResolver, baselineKey, baselineCall)
+
+	canceledResolver, canceledKey, canceledCall := newSharedErrorCall(t)
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
+	data, gotCall, release, err := canceledResolver.acquireDecodedObjectStream(canceledCtx, canceledKey, Stream{})
+	if release != nil {
+		release()
+	}
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("shared decode error waiter = %v, want context.Canceled at delivery", err)
+	}
+	if data != nil || gotCall != nil {
+		t.Fatalf("canceled error waiter returned data %p and call %p, want neither", data, gotCall)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact error-delivery check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+	assertReleased(t, canceledResolver, canceledKey, canceledCall)
+}
+
 func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing.T) {
 	newSharedCall := func(t *testing.T) (*ObjectResolver, Reference, *decodedObjectStreamCall) {
 		t.Helper()
