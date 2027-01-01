@@ -585,24 +585,36 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 	if size <= 0 || size > b.limit {
 		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
 	}
-	b.mu.Lock()
-	if err := ctx.Err(); err != nil {
-		b.mu.Unlock()
-		return err
+	var waiter *sourceReadBudgetWaiter
+	immediate := false
+	admissionErr := func() error {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		// Context implementations are external code. Keep the budget mutex
+		// panic-safe while checking cancellation inside the admission
+		// critical section.
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if len(b.waiters) == 0 && b.used <= b.limit-size {
+			b.used += size
+			immediate = true
+			return nil
+		}
+		if len(b.waiters) >= maxSourceReadBudgetWaiters {
+			return fmt.Errorf("%s waiter queue exceeds hard limit %d", b.label, maxSourceReadBudgetWaiters)
+		}
+		waiter = &sourceReadBudgetWaiter{size: size, ready: make(chan struct{})}
+		b.waiters = append(b.waiters, waiter)
+		b.grantWaitersLocked()
+		return nil
+	}()
+	if admissionErr != nil {
+		return admissionErr
 	}
-	if len(b.waiters) == 0 && b.used <= b.limit-size {
-		b.used += size
-		b.mu.Unlock()
+	if immediate {
 		return nil
 	}
-	if len(b.waiters) >= maxSourceReadBudgetWaiters {
-		b.mu.Unlock()
-		return fmt.Errorf("%s waiter queue exceeds hard limit %d", b.label, maxSourceReadBudgetWaiters)
-	}
-	waiter := &sourceReadBudgetWaiter{size: size, ready: make(chan struct{})}
-	b.waiters = append(b.waiters, waiter)
-	b.grantWaitersLocked()
-	b.mu.Unlock()
 
 	select {
 	case <-waiter.ready:
