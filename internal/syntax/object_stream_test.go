@@ -2331,3 +2331,48 @@ func TestObjectStreamHeaderContextCancelsDuringLongComment(t *testing.T) {
 		t.Fatalf("parseObjectStreamHeaderContext() = (%#v, %v), want context.Canceled", index, err)
 	}
 }
+
+type cancelAtErrCheckContext struct {
+	context.Context
+	checks int
+	cancelAt int
+}
+
+func (c *cancelAtErrCheckContext) Err() error {
+	c.checks++
+	if c.checks >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestParseObjectContextCancelsDuringNestedArrayTraversal(t *testing.T) {
+	member := []byte("[" + strings.Repeat("1 ", 1<<14) + "]")
+	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 12}
+	value, err := ParseObjectContext(ctx, member, ParserOptions{})
+	if value != nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseObjectContext() = (%#v, %v), want nil and context.Canceled", value, err)
+	}
+	if ctx.checks < ctx.cancelAt {
+		t.Fatalf("context checks = %d, want cancellation at %d", ctx.checks, ctx.cancelAt)
+	}
+}
+
+func TestObjectStreamMemberContextCancelsDuringNestedArrayTraversal(t *testing.T) {
+	member := []byte("[" + strings.Repeat("1 ", 1<<14) + "]")
+	decoded := append([]byte("5 0 "), member...)
+	header := &objectStreamHeader{
+		first:      4,
+		dataLength: uint64(len(decoded) - 4),
+		numbers:    []uint32{5},
+		offsets:    []uint32{0},
+	}
+	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 12}
+	value, err := parseObjectStreamMemberContext(ctx, decoded, header, 5, 0, ObjectStreamOptions{})
+	if value != nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("parseObjectStreamMemberContext() = (%#v, %v), want nil and context.Canceled", value, err)
+	}
+	if ctx.checks < ctx.cancelAt {
+		t.Fatalf("context checks = %d, want cancellation at %d", ctx.checks, ctx.cancelAt)
+	}
+}
