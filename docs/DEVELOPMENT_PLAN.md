@@ -47700,6 +47700,13 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 
 
 
+### #1144 — Avoid allocating strings for untrusted parser keyword comparisons
+
+- Several parser branches converted complete keyword token payloads to strings only to compare them with fixed PDF keywords (`R`, `null`, `true`, `false`, `obj`, `stream`, and `endobj`). A malformed keyword token can be as large as the configured lexer token ceiling, so these comparisons could allocate a second attacker-sized copy unnecessarily.
+- Compare the raw token bytes directly against the short keyword spelling, rejecting length mismatches before scanning. Preserve keyword classification and parser error behavior without allocating a temporary string.
+- Add a regression using a 16 MiB token to verify exact matching, suffix rejection, and zero allocations on the oversized-token path.
+- Runtime validation is pending the next fresh user-provided root `debug*.log`; this change has not yet been exercised by Go tests or vet.
+
 ### #1143 — Make dictionary-key string copies cancellation-aware
 
 - Dictionary parsing converted each decoded name token into a Go string with one `string(key.Bytes)` conversion. A hostile key can reach the configured token-byte ceiling, making this second full-payload copy uninterruptible after the lexer has completed.
