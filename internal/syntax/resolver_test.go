@@ -22478,3 +22478,74 @@ func TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease(t *testing.T) 
 		t.Fatalf("header budget after successful retry = (%d bytes, %d waiters), want (32, 0)", used, waiters)
 	}
 }
+
+
+func TestObjectResolverReadLeaseReleaseCallbackCanReenterDifferentReference(t *testing.T) {
+	data := []byte("1 0 obj null endobj\\n2 0 obj null endobj")
+	secondOffset := strings.Index(string(data), "2 0 obj")
+	var resolver *ObjectResolver
+	reserveCalls := 0
+	releaseCalls := 0
+	var nestedObject IndirectObject
+	var nestedErr error
+
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0},
+		2: {Kind: XRefInUse, Offset: uint64(secondOffset)},
+	}}, ResolverOptions{
+		InitialReadBytes:       32,
+		MaxObjectBytes:         32,
+		MaxConcurrentReads:     1,
+		MaxConcurrentReadBytes: 32,
+		ReserveReadBytes: func(int64) (func(), error) {
+			reserveCalls++
+			call := reserveCalls
+			return func() {
+				releaseCalls++
+				if call == 1 {
+					// The resolver must return its local read slot and byte
+					// reservation before invoking a parent release callback.
+					nestedObject, nestedErr = resolver.Resolve(Reference{ObjectNumber: 2})
+				}
+			}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	type resolveResult struct {
+		object IndirectObject
+		err    error
+	}
+	done := make(chan resolveResult, 1)
+	go func() {
+		object, err := resolver.Resolve(Reference{ObjectNumber: 1})
+		done <- resolveResult{object: object, err: err}
+	}()
+	select {
+	case got := <-done:
+		if got.err != nil || got.object.ObjectNumber != 1 {
+			t.Fatalf("outer Resolve result = (object %d, %v), want object 1", got.object.ObjectNumber, got.err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("read lease release callback deadlocked while resolving another reference")
+	}
+
+	if nestedErr != nil || nestedObject.ObjectNumber != 2 {
+		t.Fatalf("re-entrant Resolve result = (object %d, %v), want object 2", nestedObject.ObjectNumber, nestedErr)
+	}
+	if reserveCalls != 2 || releaseCalls != 2 {
+		t.Fatalf("parent read leases reserved/released = %d/%d, want 2/2", reserveCalls, releaseCalls)
+	}
+	if got := resolver.CachedObjects(); got != 2 {
+		t.Fatalf("cached objects after re-entrant read release = %d, want 2", got)
+	}
+	resolver.readBudget.mu.Lock()
+	used := resolver.readBudget.used
+	queued := len(resolver.readBudget.waiters)
+	resolver.readBudget.mu.Unlock()
+	if used != 0 || queued != 0 || len(resolver.readSlots) != 0 {
+		t.Fatalf("read resources after re-entrant release = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, queued, len(resolver.readSlots))
+	}
+}
