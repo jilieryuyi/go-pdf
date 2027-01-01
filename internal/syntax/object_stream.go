@@ -361,6 +361,15 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 	}
 	encoded := bytes.NewReader(stream.Data)
 	reader, err := zlib.NewReader(encoded)
+	// Decoder initialization can fail while the caller is being canceled.
+	// Cancellation observed after that call takes precedence over its format
+	// error, just as it does after decoder reads and finalization.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		if reader != nil {
+			_ = reader.Close()
+		}
+		return nil, ctxErr
+	}
 	if err != nil {
 		return nil, fmt.Errorf("open object stream FlateDecode: %w", err)
 	}
