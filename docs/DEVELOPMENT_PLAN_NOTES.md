@@ -610,3 +610,16 @@ Runtime validation is pending fresh user-provided root `debug*.log` results.
 - The #1079 cleanup has two distinct ownership paths: remove a waiter that remains queued, or release its byte reservation if a concurrent release has already granted it. The existing Done-panic regression covers only the queued path.
 - Add a deterministic race regression whose custom Context.Done() blocks after the waiter is visible, lets another goroutine grant the reservation, and then panics. Require the panic to propagate while the granted reservation is returned exactly once, the queue is empty, and a subsequent acquisition succeeds.
 - Validation: regression committed to main; runtime validation is pending a fresh user-provided root `debug*.log` run. The available `debug.log` predates #1079 and #1080 and records the #1078 ordering regression.
+
+
+### 1081. Make the queued Done-panic regression deterministic
+
+- The #1079 queue-before-callback behavior was correct, but the existing `TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter` used an immediately panicking `Done()`. Its waiter-polling helper could therefore observe the queue only if the test goroutine happened to be scheduled first; the fresh debug.log showed the test consistently losing that race and timing out with zero waiters.
+- Give the test context an explicit entry signal and panic gate. The test now observes the waiter in the queue, confirms `Done()` has been entered, and only then releases the injected panic. This verifies the intended ordering and cleanup without relying on scheduler timing.
+- Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter$' -count=1 -timeout=60s
+```
+
+- Then run `go test ./internal/syntax -count=1 -timeout=120s` and `go test ./... -count=1 -timeout=300s`. Runtime validation is pending a fresh user-provided root `debug*.log` run against this commit.
