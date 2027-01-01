@@ -1,8 +1,15 @@
+### 1085. Never invoke caller Context methods while holding the resolver mutex
+
+- `resolveContextAttempt` invoked `ctx.Err()` while holding `r.mu` during operation admission, cache-hit delivery, and final cache/in-flight publication. Context is caller-provided code and may panic; admission/cache-hit panics could strand the resolver mutex, while a publication panic could deadlock the existing panic-recovery path when it attempted to reacquire that mutex.
+- Move the admission check out of the critical section, perform cache-hit cancellation checking after unlocking, and observe publication cancellation immediately before taking the mutex. No caller-provided Context method now runs while `r.mu` is held.
+- Add regressions for a panic at the former admission check and at the former publication check. Each verifies the panic is preserved and subsequent resolver operations or `Close` can acquire the mutex.
+- Validation: new regressions and production change are committed to `main`; runtime validation is pending fresh user-provided root `debug*.log` results.
+
 ### 1084. Release indirect stream-length read leases when Context.Err panics
 
 - Audit found that `resolveStreamLengthContext` called the caller-provided `Context.Err()` immediately after `readAtWindowContext` returned a successful read lease, before entering its parser's panic-safe release scope. A panic at this boundary leaked the read slot and aggregate byte reservation.
 - Reuse `contextErrPreservingReadLease` at this post-read check, preserving the original panic while releasing the lease. Add `TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics` to inject the panic after ReaderAt completion and assert exactly-once external lease release and zero bytes, waiters, and slots remain.
-- Validation: the #1083 regression and full suite passed in the supplied log at `a66bd19`. This #1084 regression and fix are newly committed; runtime validation is pending fresh user-provided root `debug*.log` results.
+- Validation: the supplied root `debug.log` pulled `08bbda93` and records exit 0 for the focused #1084 regression, `go vet ./...`, uncached `go test ./internal/syntax -count=1 -timeout=120s`, and uncached `go test ./... -count=1 -timeout=300s` across all seven packages. #1084 is runtime-validated at `08bbda93539c67e3096056e16acf339514fc0ff9`.
 
 ### 1042. Check cancellation before publishing completed content operations
 
