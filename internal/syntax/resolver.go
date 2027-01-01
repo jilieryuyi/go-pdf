@@ -1207,16 +1207,19 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 		if err == nil {
 			header, err = parseObjectStreamHeaderContext(ctx, stream, decoded, opts)
 		}
-		if err == nil {
-			err = ctx.Err()
+		// Cancellation takes precedence over both successful parsing and a
+		// validation/parse error observed while the caller was active. Check
+		// before publishing either a header or a cached header error.
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			err = ctxErr
 		}
 
 		call.headerMu.Lock()
-		// Cancellation may occur after parsing but while this builder waits
-		// to publish under headerMu. Recheck while holding the publication lock
-		// so a canceled builder cannot populate the shared header cache.
-		if err == nil {
-			err = ctx.Err()
+		// Cancellation may occur after the preceding check while this builder
+		// waits to publish under headerMu. Recheck while holding the publication
+		// lock so neither a header nor a stale non-context error is published.
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			err = ctxErr
 		}
 		if err == nil {
 			call.header = header
