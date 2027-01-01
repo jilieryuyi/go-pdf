@@ -20,7 +20,7 @@ type ObjectStreamOptions struct {
 // validation, including callers that invoke the preflight helper directly.
 const (
 	maxObjectStreamMembers                 = 1 << 20
-	maxObjectStreamHeaderTokenBytes         = 32
+	maxObjectStreamHeaderTokenBytes         = 128
 )
 
 func normalizeObjectStreamOptions(opts ObjectStreamOptions) ObjectStreamOptions {
