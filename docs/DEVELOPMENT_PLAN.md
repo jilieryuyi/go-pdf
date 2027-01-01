@@ -47410,3 +47410,7 @@ The #1085 follow-up regression fixtures now target the distinct admission (secon
 
 
 #1090 fixes the four remaining object-stream-header cancellation test expectations to match the observed two publication checkpoints (6, 9, 8, and 6 total Context.Err calls). The supplied run shows `go vet ./...` passes and the decoded-stream panic regression no longer fails; syntax and full suites are blocked only by these stale numeric assertions. Test-only correction committed to `main`; fresh runtime validation is pending.
+
+### #1090 — Validate object-stream header cancellation assertion correction
+
+The supplied root `debug.log` confirms that the four corrected Context.Err expectations (6, 9, 8, and 6) now pass. The focused header-cancellation regressions, uncached `internal/syntax` suite, uncached full repository suite across all seven packages, and `go vet ./...` all exit successfully after pulling `b9f2ac1`. The current `917130f` head only adds the test log. Detailed evidence is recorded in `DEVELOPMENT_PLAN_NOTES.md`.
