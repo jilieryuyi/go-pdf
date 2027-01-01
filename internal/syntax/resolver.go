@@ -642,7 +642,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		}
 		data = data[:n]
 
-		object, parseErr := ParseIndirectObjectPrefixWithLengthResolver(data, r.opts.Parser, func(ref Reference) (Number, error) {
+		object, parseErr := ParseIndirectObjectPrefixWithLengthResolverContext(ctx, data, r.opts.Parser, func(ref Reference) (Number, error) {
 			return r.resolveStreamLengthContext(ctx, ref)
 		})
 		if parseErr == nil {
@@ -767,7 +767,7 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			}
 			return 0, io.ErrUnexpectedEOF
 		}
-		object, parseErr := ParseIndirectObjectPrefix(data[:n], r.opts.Parser)
+		object, parseErr := ParseIndirectObjectPrefixContext(ctx, data[:n], r.opts.Parser)
 		releaseRead()
 		if parseErr == nil {
 			// A complete scalar object is valid even if ReaderAt also reports an

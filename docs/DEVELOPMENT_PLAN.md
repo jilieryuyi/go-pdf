@@ -1,3 +1,10 @@
+### 1028. Propagate cancellation through indirect-object parsing
+
+- The object resolver checked cancellation around bounded ReaderAt windows, but both ordinary object parsing and indirect stream-length parsing used context-free indirect-object parser entry points. A large nested array or dictionary could therefore continue tokenization and object construction after ResolveContext was canceled.
+- Add context-aware public entry points for complete and prefix indirect objects, including the indirect stream-length resolver path. Keep existing APIs as context.Background compatibility wrappers, attach the caller context to the parser, and route ObjectResolver read paths through the context-aware variants.
+- Add deterministic cancellation coverage during nested indirect-object parsing and for a pre-canceled prefix parse. The resolver now propagates its request context through both ordinary object bodies and indirect /Length objects.
+- Validation: implementation and regressions are committed to main. Runtime validation is pending; run the focused indirect-object context tests, then the syntax package and full repository tests. The available root debug.log predates current main and does not validate this change.
+
 ### 1023. Observe cancellation before consuming buffered parser tokens
 
 - Parser lookahead can prefetch tokens into its local buffer. The unbuffered Parser.next path now uses Lexer.NextContext, but the buffered path returned a token without checking the parser context. Cancellation occurring after lookahead could therefore be missed while consuming a buffered token and even while accepting the final EOF token.

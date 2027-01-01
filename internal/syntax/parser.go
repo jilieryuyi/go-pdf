@@ -270,30 +270,58 @@ func (p *Parser) next() (Token, error) {
 // StreamLengthResolver resolves an indirect /Length reference to a direct integer.
 type StreamLengthResolver func(Reference) (Number, error)
 
-// ParseIndirectObject parses a numbered object wrapper. Stream data is read
-// by its declared direct /Length and is never passed through the token lexer.
+// ParseIndirectObject parses a numbered object wrapper.
 func ParseIndirectObject(data []byte, opts ParserOptions) (IndirectObject, error) {
-	return parseIndirectObject(data, opts, true)
+	return ParseIndirectObjectContext(context.Background(), data, opts)
+}
+
+// ParseIndirectObjectContext parses one numbered object wrapper and observes
+// cancellation while lexing and traversing nested arrays and dictionaries.
+func ParseIndirectObjectContext(ctx context.Context, data []byte, opts ParserOptions) (IndirectObject, error) {
+	return parseIndirectObjectWithLengthResolverContext(ctx, data, opts, true, nil)
 }
 
 // ParseIndirectObjectPrefixWithLengthResolver parses one indirect object and
 // permits /Length to be an indirect reference.
 func ParseIndirectObjectPrefixWithLengthResolver(data []byte, opts ParserOptions, resolve StreamLengthResolver) (IndirectObject, error) {
-	return parseIndirectObjectWithLengthResolver(data, opts, false, resolve)
+	return ParseIndirectObjectPrefixWithLengthResolverContext(context.Background(), data, opts, resolve)
+}
+
+// ParseIndirectObjectPrefixWithLengthResolverContext parses one indirect object,
+// permits an indirect /Length reference, and observes caller cancellation.
+func ParseIndirectObjectPrefixWithLengthResolverContext(ctx context.Context, data []byte, opts ParserOptions, resolve StreamLengthResolver) (IndirectObject, error) {
+	return parseIndirectObjectWithLengthResolverContext(ctx, data, opts, false, resolve)
 }
 
 // ParseIndirectObjectPrefix parses one indirect object and returns its source
 // range while allowing following bytes in the supplied window.
 func ParseIndirectObjectPrefix(data []byte, opts ParserOptions) (IndirectObject, error) {
-	return parseIndirectObject(data, opts, false)
+	return ParseIndirectObjectPrefixContext(context.Background(), data, opts)
+}
+
+// ParseIndirectObjectPrefixContext parses one indirect object prefix while
+// observing cancellation during object parsing.
+func ParseIndirectObjectPrefixContext(ctx context.Context, data []byte, opts ParserOptions) (IndirectObject, error) {
+	return parseIndirectObjectWithLengthResolverContext(ctx, data, opts, false, nil)
 }
 
 func parseIndirectObject(data []byte, opts ParserOptions, requireEOF bool) (IndirectObject, error) {
-	return parseIndirectObjectWithLengthResolver(data, opts, requireEOF, nil)
+	return parseIndirectObjectWithLengthResolverContext(context.Background(), data, opts, requireEOF, nil)
 }
 
 func parseIndirectObjectWithLengthResolver(data []byte, opts ParserOptions, requireEOF bool, resolve StreamLengthResolver) (IndirectObject, error) {
+	return parseIndirectObjectWithLengthResolverContext(context.Background(), data, opts, requireEOF, resolve)
+}
+
+func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []byte, opts ParserOptions, requireEOF bool, resolve StreamLengthResolver) (IndirectObject, error) {
+	if ctx == nil {
+		return IndirectObject{}, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return IndirectObject{}, err
+	}
 	p := NewParser(data, opts)
+	p.ctx = ctx
 	objectNumber, err := p.next()
 	if err != nil {
 		return IndirectObject{}, err
