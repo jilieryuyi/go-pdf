@@ -142,8 +142,10 @@ func TestParserAllocationLeaseObservesCancellationBeforeAdmission(t *testing.T) 
 
 func TestParserAllocationLeaseContinuesReleasingAfterPanic(t *testing.T) {
 	var got []int
+	admitted := 0
 	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
-		n := len(got) + 1
+		admitted++
+		n := admitted
 		return func() {
 			got = append(got, n)
 			if n == 2 {
