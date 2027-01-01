@@ -47516,3 +47516,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Add deterministic RunLength and Flate regressions that inject a panic at the first context checkpoint after reservation and assert decoded-byte usage returns to zero.
 - Detach the bounded reader's release function before invoking it, so a panicking release callback is not invoked a second time by the deferred cleanup guard.
 - Runtime validation is pending a fresh user-provided root `debug*.log`; no local Go test or vet result is claimed.
+
+
+### #1121 — Preserve cancellation and lease ownership across Flate finalization
+
+- The content filter decoder previously closed its Flate reader and returned a read/close diagnostic without a context checkpoint after finalization. Cancellation observed during finalization could therefore be hidden by a checksum/read or close error.
+- Add a post-close context checkpoint and make cancellation take precedence over read/close diagnostics.
+- Keep the just-decoded stage lease under a local cleanup guard until both reader close and the context checkpoint succeed. A panic from a caller-provided Context.Err now releases the untransferred stage lease exactly once.
+- Add deterministic regressions for cancellation taking precedence over a corrupted Flate checksum and for panic-safe lease release at the post-close checkpoint.
+- Runtime validation is pending a fresh user-provided root debug*.log run. The currently committed debug.log validates an older source baseline and does not cover this change. No local Go test or vet result is claimed.

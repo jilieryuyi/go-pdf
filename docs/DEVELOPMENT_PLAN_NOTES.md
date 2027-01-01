@@ -1459,3 +1459,33 @@ calling the external release callback. If that callback itself panics during
 an explicit error cleanup, the deferred guard must not invoke the same
 callback again while unwinding. This preserves single-invocation ownership
 while still ensuring the lease is detached before external code runs.
+
+
+## 2027-01-01 — Preserve cancellation and decoded-buffer ownership across content Flate finalization
+
+A finalization-boundary audit of `internal/content.DecodeWithBudgetLeaseContext`
+found that the Flate branch closed its zlib reader and then propagated an
+existing read error or close error without another caller-context checkpoint.
+If cancellation became observable during finalization, a checksum/read
+diagnostic could mask the cancellation. The outer final-return check did not
+cover this case because the filter-stage error returned before reaching it.
+
+Added a context check immediately after `reader.Close()`, with cancellation
+taking precedence over read/close diagnostics. The Flate stage lease is now
+kept under a local cleanup guard until close and the context checkpoint both
+succeed. This also handles a panic from a custom `Context.Err` at that new
+boundary: the decoded-stage lease is detached and released exactly once before
+the panic propagates.
+
+Added deterministic regressions that corrupt a zlib checksum and cancel at
+the post-close checkpoint, and that inject a Context.Err panic at the same
+boundary while asserting exactly-once lease release and zero remaining
+decoded-byte usage.
+
+The remote root `debug.log` currently contains successful results from an
+older source baseline (`cca31653`), not the current `main` baseline or this
+change. The new focused tests, `internal/content` suite, `go vet ./...`, and
+full uncached suite remain unverified pending fresh user-provided logs. The
+available local shell has Go 1.23.2 while the module requires Go 1.26, and
+network name resolution prevents cloning the repository for a local checkout;
+no test command is claimed as executed.

@@ -28,6 +28,16 @@ func (ctx *panicErrContext) Err() error {
 	return ctx.Context.Err()
 }
 
+type countErrContext struct {
+	context.Context
+	calls int
+}
+
+func (ctx *countErrContext) Err() error {
+	ctx.calls++
+	return ctx.Context.Err()
+}
+
 func TestDecodeWithBudgetLeaseReleasesPredictorBufferWhenContextPanics(t *testing.T) {
 	var encoded bytes.Buffer
 	writer := zlib.NewWriter(&encoded)
@@ -954,3 +964,74 @@ func TestDecodeWithBudgetLeaseReleasesBothBuffersOnPredictorFailure(t *testing.T
 	}
 }
 
+
+
+func TestDecodeWithBudgetLeaseContextPreservesCancellationAfterFlateClose(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte("flate checksum cancellation")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	corrupted := append([]byte(nil), encoded.Bytes()...)
+	corrupted[len(corrupted)-1] ^= 0xff
+
+	baseline := &countErrContext{Context: context.Background()}
+	_, _, baselineErr := DecodeWithBudgetLeaseContext(baseline, corrupted, []Filter{{Name: "FlateDecode"}}, 128, nil)
+	if baselineErr == nil {
+		t.Fatal("expected corrupted Flate checksum to fail")
+	}
+
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: baseline.calls}
+	_, _, err := DecodeWithBudgetLeaseContext(ctx, corrupted, []Filter{{Name: "FlateDecode"}}, 128, nil)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("decode error = %v, want context.Canceled to take precedence over the Flate read error", err)
+	}
+}
+
+func TestDecodeWithBudgetLeaseContextReleasesFlateBufferWhenCloseCheckpointPanics(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write(bytes.Repeat([]byte("flate-close-panic"), 128)); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	baseline := &countErrContext{Context: context.Background()}
+	_, _, err := DecodeWithBudgetLeaseContext(baseline, encoded.Bytes(), []Filter{{Name: "FlateDecode"}}, 16*1024, nil)
+	if err != nil {
+		t.Fatalf("baseline decode error = %v", err)
+	}
+	if baseline.calls < 3 {
+		t.Fatalf("baseline Context.Err calls = %d, want at least 3", baseline.calls)
+	}
+
+	ctx := &panicErrContext{Context: context.Background(), panicAt: baseline.calls}
+	var used int64
+	releases := 0
+	reserve := func(size int64) (func(), error) {
+		used += size
+		return func() {
+			releases++
+			used -= size
+		}, nil
+	}
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _, _ = DecodeWithBudgetLeaseContext(ctx, encoded.Bytes(), []Filter{{Name: "FlateDecode"}}, 16*1024, reserve)
+	}()
+	if recovered != "content Context.Err panic" {
+		t.Fatalf("panic = %v, want injected Context.Err panic", recovered)
+	}
+	if used != 0 {
+		t.Fatalf("decoded-byte usage after close-check panic = %d, want 0", used)
+	}
+	if releases != 1 {
+		t.Fatalf("decoded-buffer release calls = %d, want exactly 1", releases)
+	}
+}

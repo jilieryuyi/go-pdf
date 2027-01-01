@@ -89,8 +89,23 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 			reader, openErr := zlib.NewReader(bytes.NewReader(current))
 			if openErr != nil { return nil, nil, fmt.Errorf("filter %d FlateDecode: %w", index, openErr) }
 			decoded, stageRelease, err = readBoundedWithBudgetContext(ctx, reader, maxOutputBytes, reserve)
-			closeErr := reader.Close()
-			if err == nil { err = closeErr }
+			func() {
+				keepStageLease := false
+				defer func() {
+					if !keepStageLease && stageRelease != nil {
+						release := stageRelease
+						stageRelease = nil
+						release()
+					}
+				}()
+				closeErr := reader.Close()
+				if contextErr := ctx.Err(); contextErr != nil {
+					err = contextErr
+				} else if err == nil {
+					err = closeErr
+				}
+				keepStageLease = err == nil
+			}()
 		case "ASCIIHexDecode", "AHx":
 			var reservation int64
 			reservation, err = filterOutputReservationContext(ctx, filter, current, maxOutputBytes)
