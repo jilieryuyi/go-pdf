@@ -48106,3 +48106,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - This closes a distinct handoff window from pre-admission cancellation and concurrent lease Release: cancellation can occur after admission starts but before its reservation becomes lease-owned.
 - This remains lease-infrastructure coverage only. Lexer decoded buffers, parser object allocations, and ordinary/compressed Resolver result ownership are not yet charged to PAU; those require a safe lifetime transfer before production integration.
 - Required focused validation: `go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1` and `go test -race ./internal/syntax -run '^TestParserAllocation' -count=1`.
+
+### #1178 — Verify concurrent early and lease-wide PAU release
+
+- Added a deterministic concurrency regression where a temporary reservation's early-release callback is already running while the owning lease begins final cleanup.
+- Both paths share the same idempotent release handle. The test verifies lease cleanup waits for the in-progress callback, no second callback invocation occurs, and repeated early/final cleanup remains harmless.
+- This covers a distinct ownership race from cancellation during admission: reservation ownership has already transferred to the lease, and two independent cleanup paths now compete to release it.
+- This remains infrastructure-level validation. Parser/Lexer production allocations are not yet charged; Resolver integration still requires an explicit transient parse-result lifetime boundary.
+- Required focused validation: `go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1` and `go test -race ./internal/syntax -run '^TestParserAllocation' -count=1`.
