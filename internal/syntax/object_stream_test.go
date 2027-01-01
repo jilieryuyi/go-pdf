@@ -2257,6 +2257,38 @@ func (objectStreamNoProgressReader) Read([]byte) (int, error) {
 	return 0, nil
 }
 
+func TestReadObjectStreamBoundedChecksCancellationBeforeOutputAllocations(t *testing.T) {
+	t.Run("initial buffer", func(t *testing.T) {
+		reader := bytes.NewReader([]byte("payload"))
+		ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 1}
+		got, err := readObjectStreamBoundedContext(ctx, reader, 64)
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("bounded read error = %v, want context.Canceled", err)
+		}
+		if got != nil {
+			t.Fatalf("bounded read returned partial output %q after cancellation", got)
+		}
+		if reader.Len() != len("payload") {
+			t.Fatalf("reader remaining bytes = %d, want %d (no read before initial allocation)", reader.Len(), len("payload"))
+		}
+	})
+
+	t.Run("growth buffer", func(t *testing.T) {
+		reader := bytes.NewReader(bytes.Repeat([]byte{'x'}, (32<<10)+(8<<10)))
+		ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 6}
+		got, err := readObjectStreamBoundedContext(ctx, reader, 64<<10)
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("bounded read error = %v, want context.Canceled", err)
+		}
+		if got != nil {
+			t.Fatalf("bounded read returned partial output of %d bytes after cancellation", len(got))
+		}
+		if ctx.checks != 6 {
+			t.Fatalf("context Err() checks = %d, want cancellation at growth-allocation check (6)", ctx.checks)
+		}
+	})
+}
+
 func TestReadObjectStreamBoundedAcceptsDataWithEOF(t *testing.T) {
 	payload := []byte("complete payload")
 	got, err := readObjectStreamBounded(objectStreamTerminalReadResultReader{data: payload, err: io.EOF}, int64(len(payload)))
