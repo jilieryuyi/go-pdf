@@ -6,25 +6,32 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1e63ea7f..92fa04f2  main       -> origin/main
-Updating 1e63ea7f..92fa04f2
+   c237ea5a..f9b4f6dc  main       -> origin/main
+Updating c237ea5a..f9b4f6dc
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       | 2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md | 5 +++++
- 2 files changed, 6 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ObjectStream.*(Cancel|Cancellation)' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.481s
+ docs/DEVELOPMENT_PLAN.md              |  8 ++++++++
+ docs/DEVELOPMENT_PLAN_NOTES.md        |  7 +++++++
+ internal/syntax/object_stream.go      | 16 ++++++++++++++--
+ internal/syntax/object_stream_test.go | 23 +++++++++++++++++++++++
+ 4 files changed, 52 insertions(+), 2 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.670s
+--- FAIL: TestObjectStreamHeaderRequiresExactIntegerTokens (0.00s)
+    --- FAIL: TestObjectStreamHeaderRequiresExactIntegerTokens/member_offset_fraction_rounds_to_zero (0.00s)
+        object_stream_test.go:91: parse object-stream header error = object stream header offset 0: token exceeds limit at byte 2, want "invalid object stream member offset"
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	15.653s
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBoundsIntegerTokenLength$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.601s
 
 ===== exit 0 =====
