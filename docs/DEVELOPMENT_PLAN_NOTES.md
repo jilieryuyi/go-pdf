@@ -882,3 +882,9 @@ Add a deterministic regression that measures the successful traversal's context-
 Focused validation: `go test ./internal/syntax -run '^TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph$' -count=1 -timeout=30s`.
 
 Runtime validation is pending the next user-provided root `debug*.log` run.
+
+## #1095 validation correction — Remove undeclared test helper dependency
+
+The first user-provided validation run after #1095 found that the new regression referenced `reflect.DeepEqual` without importing `reflect`, causing the syntax package to fail compilation and `go vet` to fail. Replace that assertion with a direct `Array` type/length/element check, avoiding an unnecessary import and preserving the test's intended baseline verification. The initial #1095 run is a failure, not a passing validation; rerun the focused test, syntax package, full uncached suite, and vet against this correction.
+
+Focused validation: `go test ./internal/syntax -run '^TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph$' -count=1 -timeout=30s`.
