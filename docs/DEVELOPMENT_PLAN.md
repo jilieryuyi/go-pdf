@@ -2,13 +2,13 @@
 
 - The selected-member parser delegates to ParseObjectContext, which checks cancellation before returning its value, but the object-stream wrapper then returns that value without its own final checkpoint. Cancellation becoming observable between the nested parser's return and the wrapper's return could therefore publish a completed compressed member.
 - Recheck the context immediately after successful member parsing and before returning the value. The regression cancels on the exact final check measured by a successful baseline (the baseline count already includes that checkpoint) and asserts that no member value is returned.
-- Validation: the first regression threshold was one check too high because the successful baseline already includes the wrapper's final publication checkpoint. The threshold is corrected; runtime validation pending. Run the focused member-publication test and go test ./internal/syntax -count=1.
+- Validation: the supplied root `debug.log` pulled `aaee32d` and records exit 0 for the focused publication-cancellation tests, uncached `go test ./internal/syntax -count=1`, uncached `go test ./... -count=1` across all seven packages, and `go vet ./...`. The corrected exact-checkpoint regression is runtime-validated.
 
 ### 1040. Check cancellation before publishing finalized object-stream data
 
 - The Flate object-stream decoder checks cancellation while reading bounded output, but after that helper returns it closes the decompressor, validates trailing encoded bytes, and returns the decoded slice without a final context check. Cancellation becoming observable during decoder finalization could therefore still publish a successful decoded result.
 - Recheck the context after decoder close and trailing-data validation, immediately before returning decoded bytes. Add a deterministic regression that measures the successful decode's total context-check count (including the final publication checkpoint) and cancels on that exact check; the canceled call must return no decoded slice.
-- Validation: implementation and regression committed to `main`; runtime validation pending. Run the focused finalization-cancellation test, `go test ./internal/syntax -count=1`, the full repository suite, and `go vet ./...`.
+- Validation: the supplied root `debug.log` pulled `aaee32d` and records exit 0 for the focused publication-cancellation tests, uncached `go test ./internal/syntax -count=1`, uncached `go test ./... -count=1` across all seven packages, and `go vet ./...`. The finalization-cancellation regression is runtime-validated.
 
 ### 1039. Observe cancellation after decoded object-stream buffer growth
 
