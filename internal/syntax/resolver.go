@@ -437,7 +437,8 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 	// The parser lease then follows the same eviction/Close lifecycle as the
 	// retained-object cache reservation.
 	if objectLease != nil {
-		parserRelease := func() { objectLease.Release() }
+		leaseToRelease := objectLease
+		parserRelease := func() { leaseToRelease.Release() }
 		if cacheRelease == nil {
 			cacheRelease = parserRelease
 		} else {
