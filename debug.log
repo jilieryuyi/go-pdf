@@ -1,0 +1,44 @@
+
+===== git checkout . =====
+Updated 0 paths from the index
+
+===== exit 0 =====
+
+===== git pull =====
+From https://github.com/jilieryuyi/go-pdf
+   3533e054..864a37b7  main       -> origin/main
+Updating 3533e054..864a37b7
+Fast-forward
+ docs/DEVELOPMENT_PLAN.md                |  14 ++++
+ internal/syntax/indirect_object_test.go |  91 +++++++++++++++++++++++++-
+ internal/syntax/parser.go               | 110 ++++++++++++++++++++++++++++++++
+ internal/syntax/parser_budget_test.go   |  46 +++++++++++++
+ internal/syntax/xref.go                 |   5 +-
+ 5 files changed, 261 insertions(+), 5 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestDetachTokenRawContextObservesCancellationDuringCopy|TestDetachTokenSliceMapRawContextObservesCancellation' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.622s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.489s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	15.144s
+ok  	github.com/jilieryuyi/go-pdf/display	0.244s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.218s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.432s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.235s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.222s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.762s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
