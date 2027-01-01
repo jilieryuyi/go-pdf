@@ -1345,3 +1345,24 @@ This is a documentation-only clarification. The latest supplied root
 `debug.log` validates `270d7cfc`, while current `main` is at the log-only
 commit `68aef912`; these documentation updates still require user-side
 validation after pull.
+
+## 1116 — Specify parent reservation callback rollback semantics
+
+Audited the three parent-budget acquisition paths in `ObjectResolver`. When an
+acquisition callback returns both a release function and an error, each path
+returns the partial parent lease rather than dropping it. Their error outcomes
+are deliberately different: read-window and decoded-object-stream acquisition
+errors fail the operation, while a cache-budget acquisition error only skips
+cache retention and still returns the parsed object.
+
+Release callbacks execute after the corresponding resolver-owned resources
+have been returned or detached. A read/decoded release panic propagates after
+local capacity cleanup; decoded shared-call waiters are unblocked. Cache
+release batches attempt every detached callback before propagating the first
+panic. Existing regression tests exercise lease-plus-error rollback, panic
+cleanup, retries, and multi-lease release.
+
+This is a contract/documentation clarification only; runtime behavior and tests
+were not changed. The supplied root `debug.log` validates `ea151549`; the
+current log-only main commit is `3f57cc16`. These documentation changes require
+the focused syntax suite and vet after pull.
