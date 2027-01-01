@@ -17,7 +17,7 @@ func TestParserAllocationUnitArithmetic(t *testing.T) {
 	if got, err := multiplyParserAllocationUnits(7, 9); err != nil || got != 63 {
 		t.Fatalf("multiplyParserAllocationUnits() = (%d, %v), want (63, nil)", got, err)
 	}
-	if _, err := multiplyParserAllocationUnits(parserAllocationUnits(math.MaxUint64), 2); !errors.Is(err, ErrResourceLimit) {
+	if _, err := multiplyParserAllocationUnits(parserAllocationUnits(^uint64(0)), 2); !errors.Is(err, ErrResourceLimit) {
 		t.Fatalf("overflowing multiplication error = %v, want ErrResourceLimit", err)
 	}
 	if got, err := parserAllocationUnitsForCapacity(12, parserPAUTokenSlot); err != nil || got != 12*parserPAUTokenSlot {
