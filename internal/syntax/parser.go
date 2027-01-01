@@ -289,7 +289,9 @@ func (p *Parser) parse(depth int) (Object, error) {
 		if depth == 1 && p.topLevelArrayKey != "" {
 			captureKey = p.topLevelArrayKey
 		}
-		directTokens := make([]Token, 0)
+		var directTokens []Token
+		directTokenCapacity := 0
+		var directTokenReservation func()
 		for {
 			next, e := p.peek(0)
 			if e != nil {
@@ -315,7 +317,13 @@ func (p *Parser) parse(depth int) (Object, error) {
 				return nil, fmt.Errorf("%w: array element limit exceeded at byte %d", ErrResourceLimit, tok.Offset)
 			}
 			if captureKey != "" {
-				directTokens = append(directTokens, next)
+				var appendErr error
+				directTokens, directTokenCapacity, appendErr = p.appendParserDirectToken(
+					directTokens, directTokenCapacity, &directTokenReservation, next,
+				)
+				if appendErr != nil {
+					return nil, appendErr
+				}
 			}
 			v, e := p.parse(depth + 1)
 			if e != nil {
@@ -559,6 +567,50 @@ func (p *Parser) reserveParserMetadataMapEntry(initialized *bool) error {
 	}
 	return p.allocation.acquire(p.ctx, parserPAUMapEntry)
 }
+
+// appendParserDirectToken grows the retained top-level-array token capture
+// under the parse lease. The lease remains live through Resolver detachment;
+// old backing capacity is released only after the replacement is installed.
+func (p *Parser) appendParserDirectToken(tokens []Token, reservedCapacity int, reservation *func(), token Token) ([]Token, int, error) {
+	if reservation == nil {
+		return nil, reservedCapacity, fmt.Errorf("nil direct-token reservation")
+	}
+	nextCapacity, err := nextParserAllocationCapacity(reservedCapacity, len(tokens)+1, p.opts.MaxArrayElements)
+	if err != nil {
+		return nil, reservedCapacity, err
+	}
+	if nextCapacity != reservedCapacity {
+		units, err := parserAllocationUnitsForCapacity(nextCapacity, parserPAUTokenSlot)
+		if err != nil {
+			return nil, reservedCapacity, err
+		}
+		reserve, err := p.allocation.acquireTemporary(p.ctx, units)
+		if err != nil {
+			return nil, reservedCapacity, err
+		}
+		installed := false
+		defer func() {
+			if !installed {
+				reserve()
+			}
+		}()
+		grown := make([]Token, len(tokens), nextCapacity)
+		copy(grown, tokens)
+		if err := p.ctx.Err(); err != nil {
+			return nil, reservedCapacity, err
+		}
+		oldReservation := *reservation
+		*reservation = reserve
+		reservedCapacity = nextCapacity
+		tokens = grown
+		installed = true
+		if oldReservation != nil {
+			oldReservation()
+		}
+	}
+	return append(tokens, token), reservedCapacity, nil
+}
+
 
 func (p *Parser) appendDictionaryPath(name string) error {
 	nextCapacity, err := nextParserAllocationCapacity(p.dictionaryPathCapacity, len(p.dictionaryPath)+1, int(^uint(0)>>1))
