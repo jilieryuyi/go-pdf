@@ -6,25 +6,19 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   945f96ee..24958b51  main       -> origin/main
-Updating 945f96ee..24958b51
+   65630828..8e8e81b6  main       -> origin/main
+Updating 65630828..8e8e81b6
 Fast-forward
- docs/ARCHITECTURE.md     | 13 ++++++++-----
- docs/DEVELOPMENT_PLAN.md | 15 ++++++++++-----
- 2 files changed, 18 insertions(+), 10 deletions(-)
+ docs/DEVELOPMENT_PLAN.md | 7 +++++++
+ 1 file changed, 7 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	16.626s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.064s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodeObjectStreamRejectsTrailingFlateBytes|TestDecodeObjectStreamRejectsCorruptFlateChecksum|TestDecodeObjectStreamRejectsTruncatedFlateData)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.805s
 
 ===== exit 0 =====
