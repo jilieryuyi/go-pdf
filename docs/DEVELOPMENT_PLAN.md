@@ -1,8 +1,14 @@
+### 1031. Verify canceled indirect-length producers do not poison active waiters
+
+- The #1030 integration test proves cancellation inside nested indirect `/Length` parsing returns no partial object and publishes no cache entry, but it does not exercise a concurrent caller already waiting on that same outer reference.
+- Block the nested `/Length` ReaderAt call, attach an active waiter to the in-flight outer-object resolution, then let the producer context cancel during nested parsing. Verify the producer receives `context.Canceled`, the waiter retries under its own context and receives the complete stream, exactly four source reads occur across the canceled attempt and retry, and only the successful result is cached.
+- Validation: regression committed to `main`; run the focused waiter test, the syntax package, full repository tests, and vet. Runtime validation is pending.
+
 ### 1030. Verify cancellation inside indirect stream-length resolution
 
 - The prior cancellation tests cover the parser API and ordinary object reads, but the resolver's nested indirect /Length path performs a second ReaderAt operation and invokes a separate context-aware parser. Add an integration regression that lets the outer stream read complete, then deterministically cancels during parsing of the indirect numeric length object.
 - Assert that cancellation propagates through the wrapped stream parse error, no partial outer object is returned or cached, and exactly the outer and nested length reads occur. This specifically exercises the resolver callback wiring rather than only calling the parser API directly.
-- Validation: regression committed to main; run the focused resolver test and syntax package suite before full repository tests. No post-change runtime result is claimed.
+- Validation: the supplied root `debug.log` pulled `9831417` and records exit 0 for the focused regression, uncached `go test ./internal/syntax -count=1 -timeout=120s`, uncached `go test ./... -count=1 -timeout=300s` across all seven packages, and `go vet ./...`. The #1030 regression is runtime-validated at `9831417`; the later `f0ebd26` commit only adds the log.
 
 ### 1029. Fix indirect-object cancellation regression zero-value assertions
 
