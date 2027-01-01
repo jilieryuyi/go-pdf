@@ -6,36 +6,32 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   48295651..b8663a88  main       -> origin/main
-Updating 48295651..b8663a88
+   850f8b9c..01c0fc2c  main       -> origin/main
+Updating 850f8b9c..01c0fc2c
 Fast-forward
- docs/DEVELOPMENT_PLAN.md       | 5 +++++
- docs/DEVELOPMENT_PLAN_NOTES.md | 5 +++++
- 2 files changed, 10 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestDecodeObjectStreamDataCancellationOverridesDecoderInitializationError$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.331s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.842s
-ok  	github.com/jilieryuyi/go-pdf/display	0.070s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.044s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.223s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.053s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.806s
+ docs/DEVELOPMENT_PLAN.md              |  5 +++++
+ docs/DEVELOPMENT_PLAN_NOTES.md        | 11 +++++++++
+ internal/syntax/object_stream.go      |  6 +++++
+ internal/syntax/object_stream_test.go | 42 +++++++++++++++++++++++++++++++++++
+ 4 files changed, 64 insertions(+)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	10.263s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+--- FAIL: TestDecodeObjectStreamCancellationOverridesReadErrorDuringDecoderClose (0.00s)
+    object_stream_test.go:1115: decode error = decode object stream: zlib: invalid checksum, want context.Canceled at post-close checkpoint
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	15.997s
+FAIL
+
+===== exit 1 =====
