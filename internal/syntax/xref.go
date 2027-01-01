@@ -303,6 +303,9 @@ func parseXRefStreamWithLimitsContext(ctx context.Context, data []byte, opts XRe
 	totalWidth := 0
 	widthTokens := stream.ArrayIntegerTokens["W"]
 	for i, value := range widths {
+		if err := ctx.Err(); err != nil {
+			return XRefTable{}, err
+		}
 		number, ok := value.(Number)
 		exact, tokenOK := uint64(0), false
 		if i < len(widthTokens) {
@@ -332,6 +335,9 @@ func parseXRefStreamWithLimitsContext(ctx context.Context, data []byte, opts XRe
 		index = make([]uint64, len(values))
 		indexTokens := stream.ArrayIntegerTokens["Index"]
 		for i, value := range values {
+			if err := ctx.Err(); err != nil {
+				return XRefTable{}, err
+			}
 			number, ok := value.(Number)
 			exact, tokenOK := uint64(0), false
 			if i < len(indexTokens) {
@@ -664,12 +670,18 @@ func ParseXRefTableContext(ctx context.Context, data []byte, opts XRefOptions) (
 				if !ok || !tokenOK || !exactOK || size < 0 || math.Trunc(float64(size)) != float64(size) || size > math.MaxUint32 || uint64(size) != exactSize {
 					return XRefTable{}, fmt.Errorf("invalid trailer /Size")
 				}
-				for objectNumber := range result.Entries {
+						for objectNumber := range result.Entries {
+						if err := ctx.Err(); err != nil {
+							return XRefTable{}, err
+						}
 					if uint64(objectNumber) >= uint64(size) {
 						return XRefTable{}, fmt.Errorf("xref object number %d exceeds trailer /Size %d", objectNumber, uint64(size))
 					}
 				}
 				for objectNumber, entry := range result.Entries {
+					if err := ctx.Err(); err != nil {
+						return XRefTable{}, err
+					}
 					if entry.Kind == XRefFree && entry.Offset >= uint64(size) {
 						return XRefTable{}, fmt.Errorf("xref free-list next object %d for object %d exceeds trailer /Size %d", entry.Offset, objectNumber, uint64(size))
 					}
