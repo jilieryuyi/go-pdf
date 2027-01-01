@@ -20225,7 +20225,7 @@ func TestObjectResolverCompressedMetadataValidationPrefersCancellation(t *testin
 		t.Fatalf("baseline metadata error = %v, want malformed object-stream metadata error", baselineErr)
 	}
 
-	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks + 1}
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
 	object, err := newResolver(t).readCompressedObject(canceledCtx, compressedRef, XRefEntry{
 		Kind: XRefCompressed, ObjectStream: 1, ObjectStreamIndex: 0,
 	})
