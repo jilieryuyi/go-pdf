@@ -97,17 +97,6 @@ func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringPublication(t *t
 		t.Fatal("resolver deadlocked while recovering publication Context.Err panic")
 	}
 
-	closeDone := make(chan struct{})
-	go func() {
-		_ = resolver.Close()
-		close(closeDone)
-	}()
-	select {
-	case <-closeDone:
-	case <-time.After(2 * time.Second):
-		t.Fatal("resolver mutex remained locked after publication Context.Err panic")
-	}
-
 	resolveDone := make(chan error, 1)
 	go func() {
 		_, err := resolver.Resolve(Reference{ObjectNumber: 7})
@@ -120,6 +109,17 @@ func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringPublication(t *t
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("resolver admission mutex remained locked after publication Context.Err panic")
+	}
+
+	closeDone := make(chan struct{})
+	go func() {
+		_ = resolver.Close()
+		close(closeDone)
+	}()
+	select {
+	case <-closeDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolver mutex remained locked after publication Context.Err panic")
 	}
 }
 
