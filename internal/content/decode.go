@@ -205,6 +205,8 @@ func readBoundedWithBudgetContext(ctx context.Context, reader io.Reader, limit i
 	var data []byte
 	var release func()
 	cleanup := func() { if release != nil { release(); release = nil } }
+	keepLease := false
+	defer func() { if !keepLease { cleanup() } }()
 	var chunk [32 * 1024]byte
 	for int64(len(data)) < maxBytes {
 		if err := ctx.Err(); err != nil { cleanup(); return nil, nil, err }
@@ -233,7 +235,7 @@ func readBoundedWithBudgetContext(ctx context.Context, reader io.Reader, limit i
 			if int64(len(data)) > limit { cleanup(); return nil, nil, fmt.Errorf("decoded data exceeds byte budget %d", limit) }
 		}
 		if readErr != nil {
-			if readErr == io.EOF { return data, release, nil }
+			if readErr == io.EOF { keepLease = true; return data, release, nil }
 			cleanup()
 			return nil, nil, readErr
 		}
@@ -328,13 +330,16 @@ func decodeRunLengthWithBudgetContext(ctx context.Context, data []byte, limit in
 	}
 	release, err := reserveDecodedBuffer(reserve, outputSize)
 	if err != nil { return nil, nil, err }
+	keepLease := false
+	defer func() { if !keepLease && release != nil { release() } }()
 	out := make([]byte, 0, int(outputSize))
 	for offset := 0; offset < len(data); {
-		if err := ctx.Err(); err != nil { if release != nil { release() }; return nil, nil, err }
+		if err := ctx.Err(); err != nil { return nil, nil, err }
 		control := data[offset]
 		offset++
 		switch {
 		case control == 128:
+			keepLease = true
 			return out, release, nil
 		case control <= 127:
 			count := int(control) + 1
@@ -347,7 +352,6 @@ func decodeRunLengthWithBudgetContext(ctx context.Context, data []byte, limit in
 			for i := 0; i < count; i++ { out = append(out, value) }
 		}
 	}
-	if release != nil { release() }
 	return nil, nil, fmt.Errorf("RunLength stream is missing EOD marker")
 }
 
