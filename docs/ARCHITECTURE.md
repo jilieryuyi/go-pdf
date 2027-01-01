@@ -3527,3 +3527,8 @@ unchanged.
 ### Context-aware Form inline-image payload copying
 
 Form parsing detaches inline-image payload bytes from parser-owned operation storage into one exact-capacity destination. The copy checks the caller's context before allocation, between bounded chunks, and before returning; its overflow-safe chunk progression avoids append-growth reallocations and discards the partial destination on cancellation. A successful result remains an independent caller-owned byte slice.
+
+
+### Content parser cancellation before retained-container growth
+
+After a nested content value has been parsed, the parser checks the operation context immediately before retaining it in an array, dictionary, inline-image dictionary, or top-level operand slice. Primitive boolean and null operands use the same boundary. This complements the pre-initial-allocation checks: cancellation observed between child parsing and container growth now aborts without returning a partial parse result. The operation-list append path retains its separate cancellation-aware growth/copy checks.

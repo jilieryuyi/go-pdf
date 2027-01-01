@@ -105,14 +105,17 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 			case "true":
 				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
+				if err := p.checkContext(); err != nil { return nil, err }
 				operands = append(operands, syntax.Boolean(true))
 			case "false":
 				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
+				if err := p.checkContext(); err != nil { return nil, err }
 				operands = append(operands, syntax.Boolean(false))
 			case "null":
 				if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 				if err := p.addObject(token.Offset); err != nil { return nil, err }
+				if err := p.checkContext(); err != nil { return nil, err }
 				operands = append(operands, syntax.Null{})
 			case "BI":
 				if len(operations) >= opts.MaxOperations { return nil, fmt.Errorf("content operation limit exceeds %d: %w", opts.MaxOperations, ErrOperationLimit) }
@@ -139,6 +142,7 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 			if len(operands) >= opts.MaxOperands { return nil, fmt.Errorf("content operand limit exceeds %d at byte %d", opts.MaxOperands, token.Offset) }
 			value, err := p.value(token, 0)
 			if err != nil { return nil, err }
+			if err := p.checkContext(); err != nil { return nil, err }
 			operands = append(operands, value)
 		}
 	}
@@ -224,6 +228,7 @@ func (p *parser) inlineImage(offset int) (syntax.Dictionary, []byte, error) {
 		// values begin one level below it, just like ordinary dictionaries.
 		value, err := p.value(valueToken, 1)
 		if err != nil { return nil, nil, fmt.Errorf("inline image dictionary key %q: %w", name, err) }
+		if err := p.checkContext(); err != nil { return nil, nil, err }
 		dictionary[name] = value
 	}
 }
@@ -285,6 +290,7 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 			if len(values) >= p.opts.MaxOperands { return nil, fmt.Errorf("content array element limit exceeds %d at byte %d", p.opts.MaxOperands, token.Offset) }
 			value, err := p.value(next, depth+1)
 			if err != nil { return nil, err }
+			if err := p.checkContext(); err != nil { return nil, err }
 			values = append(values, value)
 		}
 	case syntax.TokenDictStart:
@@ -305,6 +311,7 @@ func (p *parser) value(token syntax.Token, depth int) (syntax.Object, error) {
 			if raw.Kind == syntax.TokenEOF || raw.Kind == syntax.TokenDictEnd { return nil, fmt.Errorf("missing value for content dictionary key %q at byte %d", name, key.Offset) }
 			value, err := p.value(raw, depth+1)
 			if err != nil { return nil, err }
+			if err := p.checkContext(); err != nil { return nil, err }
 			values[name] = value
 		}
 	default:

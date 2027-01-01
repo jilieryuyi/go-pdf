@@ -522,6 +522,56 @@ func TestParserChecksCancellationBeforeContainerAllocations(t *testing.T) {
 	})
 }
 
+
+func TestParserChecksCancellationBeforeContainerGrowth(t *testing.T) {
+	t.Run("array element", func(t *testing.T) {
+		ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 5}
+		p := parser{lexer: syntax.NewLexer([]byte("1]"), syntax.LexerOptions{}), ctx: ctx, opts: normalizeOptions(Options{})}
+		value, err := p.value(syntax.Token{Kind: syntax.TokenArrayStart}, 0)
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("value() = (%#v, %v), want cancellation before array growth", value, err)
+		}
+		if value != nil || ctx.checks != 5 {
+			t.Fatalf("value() = %#v, context checks = %d; want nil and five checks", value, ctx.checks)
+		}
+	})
+
+	t.Run("dictionary entry", func(t *testing.T) {
+		ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 9}
+		p := parser{lexer: syntax.NewLexer([]byte("/K 1 >>"), syntax.LexerOptions{}), ctx: ctx, opts: normalizeOptions(Options{})}
+		value, err := p.value(syntax.Token{Kind: syntax.TokenDictStart}, 0)
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("value() = (%#v, %v), want cancellation before dictionary growth", value, err)
+		}
+		if value != nil || ctx.checks != 9 {
+			t.Fatalf("value() = %#v, context checks = %d; want nil and nine checks", value, ctx.checks)
+		}
+	})
+}
+
+func TestParseContextChecksCancellationBeforeOperandGrowth(t *testing.T) {
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 5}
+	operations, err := ParseContext(ctx, []byte("1 Tj"), Options{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseContext() = (%#v, %v), want cancellation before operand growth", operations, err)
+	}
+	if operations != nil || ctx.checks != 5 {
+		t.Fatalf("ParseContext() = %#v, context checks = %d; want nil and five checks", operations, ctx.checks)
+	}
+}
+
+func TestInlineImageChecksCancellationBeforeDictionaryGrowth(t *testing.T) {
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 10}
+	p := parser{lexer: syntax.NewLexer([]byte("/W 1 IDx EI"), syntax.LexerOptions{}), ctx: ctx, opts: normalizeOptions(Options{})}
+	dictionary, data, err := p.inlineImage(0)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("inlineImage() = (%#v, %q, %v), want cancellation before dictionary growth", dictionary, data, err)
+	}
+	if dictionary != nil || data != nil || ctx.checks != 10 {
+		t.Fatalf("inlineImage() = (%#v, %q), context checks = %d; want nil results and ten checks", dictionary, data, ctx.checks)
+	}
+}
+
 func TestAppendContentOperationContextChecksCancellationAfterGrowthCopy(t *testing.T) {
 	operations := make([]Operation, 1, 1)
 	operations[0] = Operation{Name: "existing", Offset: 7}

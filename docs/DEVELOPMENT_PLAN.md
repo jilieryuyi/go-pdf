@@ -1,3 +1,9 @@
+### 1038. Check cancellation before content-container growth and operand retention
+
+- The #1037 change protects initial array, dictionary, and inline-image dictionary allocation, but recursive parsing can still observe cancellation only after appending a completed child or inserting it into a growing map. Top-level operand retention has the same gap, including primitive boolean/null operands.
+- Recheck the parse context immediately before every parser-owned append or dictionary insertion that retains a completed operand. Add deterministic regressions for array growth, dictionary growth, top-level operand growth, and inline-image dictionary growth; canceled parses must return no partial result.
+- Validation: implementation and regressions committed to `main`; runtime validation pending. Run the focused growth-cancellation tests, `go test ./internal/content -count=1`, the full repository suite, and `go vet ./...`.
+
 ### 1037. Check cancellation immediately before content-container allocations
 
 - Recursive array and dictionary parsing, plus inline-image dictionary setup, allocated their initial containers immediately after object-budget accounting. Cancellation could become observable after the preceding lexer checkpoint but still allow those allocations to occur.
