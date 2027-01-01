@@ -116,7 +116,7 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 			earlyChange := 1
 			if filter.EarlyChange != nil { earlyChange = *filter.EarlyChange }
 			var reader *lzwReader
-			reader, err = newLZWReader(current, earlyChange)
+			reader, err = newLZWReader(ctx, current, earlyChange)
 			if err == nil { decoded, stageRelease, err = readBoundedWithBudgetContext(ctx, reader, maxOutputBytes, reserve) }
 		default:
 			return nil, nil, fmt.Errorf("unsupported PDF stream filter %q", filter.Name)

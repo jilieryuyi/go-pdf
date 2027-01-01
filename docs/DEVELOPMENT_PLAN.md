@@ -47541,3 +47541,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Detach the final lease from `currentRelease` before invoking external release code. This preserves exactly-once semantics even if the release callback panics while cancellation is being returned.
 - Add a deterministic ASCIIHex regression that measures the successful baseline Context.Err count, injects cancellation at the final checkpoint, and verifies the decoded-byte reservation is returned exactly once.
 - Validation is pending a fresh root `debug*.log` run for this commit.
+
+
+### #1124 — Observe cancellation while scanning LZW control codes
+
+- The bounded-output reader checks the caller context before each read, but one LZW Read can internally consume an arbitrary run of clear-table codes without producing output. A large control-only prefix could therefore delay cancellation until the entire prefix was scanned.
+- Pass the active context into the LZW reader and check it on each nextPhrase iteration, including repeated clear codes.
+- Add a deterministic regression with a long clear-code-only prefix that cancels after the first LZW code is consumed.
+- Runtime validation is pending a fresh user-provided root debug*.log; no local Go test or vet result is claimed.

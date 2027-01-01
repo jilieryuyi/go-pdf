@@ -1,6 +1,7 @@
 package content
 
 import (
+	"context"
 	"fmt"
 	"io"
 )
@@ -9,6 +10,7 @@ import (
 // links and suffix bytes rather than allocating one slice per dictionary entry.
 // Only the current phrase is materialized, in a fixed 4096-byte scratch buffer.
 type lzwReader struct {
+	ctx         context.Context
 	data        []byte
 	bitOffset   int
 	earlyChange int
@@ -24,11 +26,15 @@ type lzwReader struct {
 	sawClear    bool
 }
 
-func newLZWReader(data []byte, earlyChange int) (*lzwReader, error) {
+func newLZWReader(ctx context.Context, data []byte, earlyChange int) (*lzwReader, error) {
 	if earlyChange != 0 && earlyChange != 1 {
 		return nil, fmt.Errorf("LZW EarlyChange must be 0 or 1, got %d", earlyChange)
 	}
+	if ctx == nil {
+		return nil, fmt.Errorf("nil LZW context")
+	}
 	return &lzwReader{
+		ctx:         ctx,
 		data:        data,
 		earlyChange: earlyChange,
 		codeWidth:   9,
@@ -84,6 +90,9 @@ func (r *lzwReader) expand(code int) (int, error) {
 
 func (r *lzwReader) nextPhrase() error {
 	for {
+		if err := r.ctx.Err(); err != nil {
+			return err
+		}
 		code, err := r.readCode()
 		if err != nil {
 			if err == io.EOF {

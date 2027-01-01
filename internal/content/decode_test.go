@@ -517,6 +517,24 @@ func packPDFLZWCodes(codes []int, earlyChange int) []byte {
 	return output
 }
 
+func TestDecodeLZWObservesCancellationWhileSkippingClearCodes(t *testing.T) {
+	// Repeated clear codes produce no output, so the bounded output reader
+	// cannot reach its next read checkpoint until the LZW reader returns.
+	codes := make([]int, 20_000)
+	for i := range codes {
+		codes[i] = 256
+	}
+	codes = append(codes, 257)
+	input := packPDFLZWCodes(codes, 1)
+
+	// Permit one LZW code, then cancel inside nextPhrase.
+	ctx := &cancelAfterChecksContext{Context: context.Background(), remaining: 4}
+	_, _, err := DecodeWithBudgetLeaseContext(ctx, input, []Filter{{Name: "LZWDecode"}}, 64, nil)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("LZW decode error = %v, want context.Canceled", err)
+	}
+}
+
 func TestDecodeLZWMatchesStandardLibraryForEarlyChangeZero(t *testing.T) {
 	want := bytes.Repeat([]byte("independent LZW oracle "), 300)
 	var encoded bytes.Buffer

@@ -1550,3 +1550,21 @@ The supplied root `debug.log` validates commit `a9fddecb` for the focused
 Flate/ASCII regressions, the uncached `internal/content` suite, and
 `go vet ./...`. It does not include this new final-lease regression or the
 current `f0b18283` main tip. No local Go test is claimed for this change.
+
+
+## 2027-01-01 — Observe cancellation while scanning LZW control codes
+
+A cancellation audit of the LZW streaming path found a gap that the outer
+bounded reader could not cover. Its context checkpoint runs before calling
+Read, but lzwReader.nextPhrase can consume arbitrarily many clear-table codes
+internally without producing output. A stream containing a large control-code
+prefix could therefore keep the decoder busy without observing cancellation.
+
+The LZW reader now receives the active context and checks it on each phrase
+iteration, so repeated clear codes and other non-output control flow remain
+interruptible. Added a deterministic regression with 20,000 clear codes and
+a context that cancels after the first code is consumed.
+
+No test or vet command was run in this session. The latest supplied root
+debug.log validates the previous dfe1c6a8 baseline only; this LZW change
+requires a fresh user-side focused test, package suite, and vet run.
