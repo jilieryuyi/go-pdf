@@ -1704,3 +1704,12 @@ The supplied root debug.log validates the previous baseline only: the object-str
 ## 2027-01-01 — Refine object-stream header token ceiling
 
 The user-provided root debug.log showed that the initial 32-byte header-token ceiling rejected an existing long fractional spelling before the exact-integer validation could detect its non-zero fractional value that underflows when converted to float64. The focused oversized-token regression passed, the full internal/syntax suite failed on that pre-existing exact-integer regression, and go vet ./... passed. Increased the dedicated ceiling to 128 bytes, retaining a bounded transient conversion size while allowing the precision regression to reach exact-integer validation. The oversized-token test now exceeds the new ceiling and retains the 1 MiB general lexer setting. The correction awaits fresh user-run validation; no local Go test or vet was executed.
+
+
+## 2027-01-01 — Include fixed header-build allocations in aggregate object-stream budget
+
+A resource-accounting audit found that the aggregate header budget reserved only 32 bytes per declared member. That allowance covered a conservative per-member share of the two retained uint32 indexes and duplicate-detection map entries, but omitted fixed allocations: the Go map's initial bucket/header and the lexer/token scratch used while validating each header pair. For small /ObjStm values, the omitted fixed cost could exceed the entire reservation, allowing concurrent builders to exceed the configured aggregate header-memory ceiling even though every reservation succeeded.
+
+Added a 1 KiB fixed per-header-build allowance to the existing 32-byte per-member reservation. The lease remains attached to the shared decoded-stream call until its final consumer releases it, so the scratch allowance is conservative for the full lifetime of the retained index. Updated aggregate-budget, cancellation-waiter, close, parse-failure, and below-budget regressions to assert the complete reservation size. The per-resolver default remains 64 MiB; callers configuring very small header budgets must now account for the fixed build overhead.
+
+The preceding user-provided `debug.log` confirms the 128-byte token-limit correction: focused exact-integer/token-bound tests, the uncached `internal/syntax` suite (11.769s), and `go vet ./...` all exited 0. This new accounting change has not yet been run by the user; focused header-budget tests, the syntax suite, and vet are pending. No local Go test or vet command was executed.
