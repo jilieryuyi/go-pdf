@@ -1,3 +1,9 @@
+### 1020. Verify exact and aggregate budgets for every stream token-metadata collection
+
+- Existing limits cover ordinary integer-token metadata, empty array-token slices, and nested-token metadata, but do not exercise exact-budget success and one-entry-over rejection for an array containing a token. They also do not combine all three collection types in one aggregate traversal.
+- Add table-driven exact-budget and under-budget regressions for IntegerTokens, ArrayIntegerTokens, and NestedIntegerTokens, then verify a mixed three-stream graph is rejected at the aggregate boundary after the first two collections reserve four entries.
+- Validation: regression test committed to main. Run the focused test, then the syntax package tests. Runtime validation is pending.
+
 ### 1019. Cover cancellation while copying every stream token-metadata collection
 
 - The context-aware stream metadata clone path has separate implementations for IntegerTokens/NestedIntegerTokens maps and ArrayIntegerTokens slices. Existing cancellation coverage exercised only the ordinary token map, leaving cancellation inside the array-slice copy and nested-map copy paths untested.
