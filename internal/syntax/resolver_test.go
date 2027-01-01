@@ -13563,7 +13563,7 @@ func TestObjectStreamHeaderCanceledBuilderWakesWaiterToRetry(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -13674,7 +13674,7 @@ func TestObjectStreamHeaderWaiterCancellationDoesNotInterruptBuilder(t *testing.
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -13772,7 +13772,7 @@ func TestObjectStreamHeaderBudgetRetainedUntilFinalDecodedLease(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  64,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -13865,7 +13865,7 @@ func TestObjectStreamHeaderBuilderRetainsDecodedLeaseWhileAnotherConsumerRelease
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -13977,7 +13977,7 @@ func TestObjectStreamHeaderCanceledBuilderWakesMultipleWaiters(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14096,7 +14096,7 @@ func TestObjectStreamHeaderRetryChainSurvivesSuccessiveBuilderCancellation(t *te
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14233,7 +14233,7 @@ func TestObjectStreamHeaderWaiterCancellationPreservesOtherConsumers(t *testing.
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14361,7 +14361,7 @@ func TestObjectStreamHeaderParseFailureIsCachedWithoutRetainingBudget(t *testing
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14430,7 +14430,7 @@ func TestObjectStreamHeaderParseFailureBroadcastsCachedError(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14540,7 +14540,7 @@ func TestObjectStreamHeaderParseFailureIsScopedToDecodedLease(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14614,7 +14614,7 @@ func TestObjectStreamHeaderParseFailureRetainedUntilFinalDecodedLease(t *testing
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -14732,7 +14732,7 @@ func TestObjectStreamHeaderBuilderSurvivesResolverCloseWhileWaitingForBudget(t *
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -17766,7 +17766,7 @@ func TestObjectStreamHeaderBudgetCancellationAcrossKeysDoesNotLeak(t *testing.T)
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -17883,7 +17883,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterResolverCloseReleasesWaiter(t
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -17991,7 +17991,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservatio
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18061,7 +18061,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationRelease
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18131,7 +18131,7 @@ func TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservatio
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  64,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(2),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18196,7 +18196,7 @@ func TestObjectStreamHeaderBuilderSurvivesResolverCloseAfterBudgetGrant(t *testi
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18268,7 +18268,7 @@ func TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose(t
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18344,7 +18344,7 @@ func TestObjectStreamHeaderBuilderPanicReleasesReservation(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18415,7 +18415,7 @@ func TestObjectStreamHeaderBuilderWaiterCancellationAndCloseDoNotBlockPanicRecov
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18592,7 +18592,7 @@ func TestObjectStreamHeaderPanicReleaseHandsReservationToQueuedKeyBeforeRetry(t 
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -18714,7 +18714,7 @@ func TestObjectStreamHeaderBudgetCancellationRacingWithGrantReleasesExactlyOnce(
 		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 			MaxDecodedObjectStreamBytes:           64,
 			MaxConcurrentDecodedObjectStreamBytes: 128,
-			MaxConcurrentObjectStreamHeaderBytes:  32,
+			MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 		})
 		if err != nil {
 			t.Fatalf("iteration %d: create resolver: %v", iteration, err)
@@ -18822,7 +18822,7 @@ func TestObjectStreamHeaderBudgetGrantCancellationAndResolverCloseRacePreservesA
 		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 			MaxDecodedObjectStreamBytes:           64,
 			MaxConcurrentDecodedObjectStreamBytes: 128,
-			MaxConcurrentObjectStreamHeaderBytes:  32,
+			MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 		})
 		if err != nil {
 			t.Fatalf("iteration %d: create resolver: %v", iteration, err)
@@ -18946,7 +18946,7 @@ func TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation(t *testin
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19051,7 +19051,7 @@ func TestObjectStreamHeaderCachedResultRemainsAvailableToAdmittedLeasesAfterClos
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19210,7 +19210,7 @@ func TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease(t *testing
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19326,7 +19326,7 @@ func TestObjectStreamHeaderCleanupCannotDamageSameKeyReplacement(t *testing.T) {
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 128,
-		MaxConcurrentObjectStreamHeaderBytes:  64,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19472,7 +19472,7 @@ func TestObjectStreamHeaderCachedResultHonorsCancellationWhileWaitingForLock(t *
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19549,7 +19549,7 @@ func TestObjectStreamHeaderCachedErrorHonorsCancellationWhileWaitingForLock(t *t
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -19622,7 +19622,7 @@ func TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLo
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:           64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -22417,7 +22417,7 @@ func TestObjectStreamHeaderBudgetContextPanicDoesNotDoubleRelease(t *testing.T) 
 	resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
 		MaxDecodedObjectStreamBytes:          64,
 		MaxConcurrentDecodedObjectStreamBytes: 64,
-		MaxConcurrentObjectStreamHeaderBytes:  32,
+		MaxConcurrentObjectStreamHeaderBytes: objectStreamHeaderReservationSize(1),
 	})
 	if err != nil {
 		t.Fatal(err)
