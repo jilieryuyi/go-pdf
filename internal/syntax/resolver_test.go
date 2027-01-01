@@ -20444,6 +20444,7 @@ func TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation(t *
 		resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{
 			Entries: map[uint32]XRefEntry{
 				2: entry,
+				9: {Kind: XRefInUse, Offset: 1, Generation: 0},
 			},
 		}, ResolverOptions{})
 		if err != nil {
@@ -20455,7 +20456,7 @@ func TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation(t *
 	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
 	_, baselineErr := newResolver(t).readCompressedObject(baselineCtx, compressedRef, entry)
 	if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
-		t.Fatalf("baseline compressed-object error = %v, want missing object-stream lookup error", baselineErr)
+		t.Fatalf("baseline compressed-object error = %v, want nested object-stream read error", baselineErr)
 	}
 
 	canceledCtx := &cancelAtResolverErrContext{
