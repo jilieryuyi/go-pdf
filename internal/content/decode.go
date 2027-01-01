@@ -204,7 +204,7 @@ func readBoundedWithBudgetContext(ctx context.Context, reader io.Reader, limit i
 	maxBytes := limit + 1
 	var data []byte
 	var release func()
-	cleanup := func() { if release != nil { release(); release = nil } }
+	cleanup := func() { if release != nil { current := release; release = nil; current() } }
 	keepLease := false
 	defer func() { if !keepLease { cleanup() } }()
 	var chunk [32 * 1024]byte
