@@ -6,14 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   0381addc..eb53cca8  main       -> origin/main
-Updating 0381addc..eb53cca8
+   282d9b46..df5ea079  main       -> origin/main
+Updating 282d9b46..df5ea079
 Fast-forward
  docs/DEVELOPMENT_PLAN.md        |  8 ++++++++
- docs/DEVELOPMENT_PLAN_NOTES.md  | 18 ++++++++++++++++++
- internal/content/decode.go      | 13 ++++++++++++-
- internal/content/decode_test.go | 11 +++++++++++
- 4 files changed, 49 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md  | 24 ++++++++++++++++++++++++
+ internal/content/decode.go      |  9 ++++++++-
+ internal/content/decode_test.go | 38 ++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 78 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
@@ -22,22 +22,22 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	14.406s
+ok  	github.com/jilieryuyi/go-pdf	14.940s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	7.307s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	7.858s
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	4.099s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	4.436s
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeLZWObservesCancellationWhileSkippingClearCodes$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.192s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.238s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.231s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestReserveDecodedBufferReleasesLeaseReturnedWithError$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.052s
 
 ===== exit 0 =====
