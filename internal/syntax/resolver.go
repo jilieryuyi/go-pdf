@@ -42,11 +42,14 @@ type ResolverOptions struct {
 	// MaxConcurrentObjectStreamHeaderBytes bounds aggregate /ObjStm header-index memory.
 	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
 	MaxConcurrentObjectStreamHeaderBytes int64
-	// ReserveReadBytes and ReserveDecodedBytes optionally connect resolver-owned
-	// transient allocations to a parent document budget. Reservation callbacks
-	// run without the resolver mutex held. Their returned release callbacks run
-	// when the corresponding allocation is no longer retained and also run
-	// without the resolver mutex held.
+	// ReserveReadBytes optionally connects resolver-owned source-read windows
+	// to a parent document budget. Its acquisition callback runs after this
+	// resolver has acquired a read slot and local aggregate read-byte capacity.
+	// It must not synchronously call Resolve or ResolveContext on this resolver:
+	// a nested read can wait for the slot or local capacity held by the outer
+	// operation. The returned release callback runs after both local resources
+	// have been returned, without the resolver mutex held, and may re-enter
+	// resolver methods.
 	ReserveReadBytes func(int64) (func(), error)
 	// ReserveDecodedBytes runs before the shared decoded-object-stream call is
 	// published. It must not synchronously call Resolve or ResolveContext on
