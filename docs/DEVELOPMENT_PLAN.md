@@ -1,10 +1,15 @@
+### 1166. Verify Object Stream FlateDecode input-boundary handling
+
+- Audited `decodeObjectStreamDataContext` after the XRef read-ahead fix. Unlike the XRef path, Object Stream decoding passes the original `*bytes.Reader` directly to `zlib.NewReader`; `bytes.Reader` implements both `io.Reader` and `io.ByteReader`, so zlib/flate does not need a read-ahead wrapper and the existing underlying-reader trailing-byte check remains effective.
+- Confirmed existing regressions reject trailing payload/concatenated Flate data, corrupt checksums, and truncated members. No production-code change was warranted.
+- Clarified this input-boundary distinction in `docs/ARCHITECTURE.md`. The supplied `debug.log` validates the XRef fix, not a fresh Object Stream test run; run the focused Object Stream boundary tests and syntax suite in the next validation cycle.
+
 ### 1165. Preserve strict XRef FlateDecode trailing-byte detection
 
-- The supplied `debug.log` shows focused XRef cancellation tests and the root package test passing, but the full `internal/syntax` suite fails in `TestParseXRefStreamRejectsTrailingFlateBytes`.
-- Root cause: the context-aware reader passed to `zlib.NewReader` implemented `io.Reader` but not `io.ByteReader`. The zlib/flate stack therefore buffered input and could consume bytes beyond the compressed member, leaving the underlying `bytes.Reader` empty and defeating the trailing-byte check.
-- Implement `ReadByte` on the context reader with cancellation checks before and after the byte read, allowing zlib/flate to preserve the exact compressed-member boundary.
-- Correct the regression fixture to encode a valid object-zero free entry, ensuring it reaches the trailing-data validation instead of failing earlier XRef semantic validation.
-- Validation is pending the focused trailing-Flate test, full `internal/syntax` tests, and `go vet ./internal/syntax` in the user's Bash environment.
+- The supplied `debug.log` initially showed `TestParseXRefStreamRejectsTrailingFlateBytes` failing because the context-aware reader passed to `zlib.NewReader` implemented `io.Reader` but not `io.ByteReader`. The zlib/flate stack could therefore buffer input beyond the compressed member and defeat the underlying `bytes.Reader` trailing-byte check.
+- Implemented `ReadByte` on the context reader with cancellation checks before and after the byte read, preserving the exact compressed-member boundary.
+- Corrected the regression fixture to encode a valid object-zero free entry so it reaches trailing-data validation instead of failing earlier XRef semantic validation.
+- The subsequent supplied `debug.log` confirms `gofmt`, the focused trailing-Flate regression, the uncached `internal/syntax` suite (`15.949s`), and `go vet ./internal/syntax` all exited 0.
 
 ### 1164. Fix duplicate XRef cancellation-test helper declaration
 
