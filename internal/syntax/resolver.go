@@ -796,6 +796,12 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 		}
 		object, parseErr := ParseIndirectObjectPrefixContext(ctx, data[:n], r.opts.Parser)
 		releaseRead()
+		// Parsing can fail with a structural diagnostic at the same time that
+		// the caller is canceled. Treat the parser's result as unpublished
+		// until cancellation has been checked after releasing the read lease.
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
 		if parseErr == nil {
 			// A complete scalar object is valid even if ReaderAt also reports an
 			// error for the unused remainder of the requested window.
