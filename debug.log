@@ -6,31 +6,41 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   33371789..4bd6ce67  main       -> origin/main
-Updating 33371789..4bd6ce67
+   901235d7..5e05a785  main       -> origin/main
+Updating 901235d7..5e05a785
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md                  |  8 ++++++++
- internal/syntax/indirect_object_context_test.go | 20 ++++++++++++++++++++
- 2 files changed, 28 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md             | 10 ++++++++
+ internal/syntax/reference_resolver.go      | 12 ++++++++-
+ internal/syntax/reference_resolver_test.go | 39 ++++++++++++++++++++++++++++++
+ 3 files changed, 60 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	(cached)
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\reference_resolver_test.go:788:6: undefined: reflect
+ok  	github.com/jilieryuyi/go-pdf	10.238s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.557s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\reference_resolver_test.go:788:6: undefined: reflect
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseIndirectObjectContextCancellationOverridesResolvedStreamLength$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.056s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph$' -count=1 -timeout=30s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\reference_resolver_test.go:788:6: undefined: reflect
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
