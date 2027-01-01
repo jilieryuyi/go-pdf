@@ -47459,3 +47459,8 @@ The review noted a separate unproven edge case: custom Context.Err implementatio
 - Added final caller-context checkpoints before wrapping decoded-stream acquisition, object-stream header-indexing, and compressed-member parsing errors.
 - Added deterministic coverage for all three stage failures. The first supplied run exposed an off-by-one in the test's injected cancellation threshold, not a missing production checkpoint: each outer propagation check is the final `Context.Err()` call on its measured baseline path.
 - Corrected the test to cancel at `baselineCtx.checks` rather than one check later. The subsequent root `debug.log` confirms exit 0 for the focused regression, uncached `internal/syntax` suite, `go vet ./...`, and uncached `go test ./... -count=1 -timeout=300s`; all seven repository packages pass. #1113 is runtime-validated on `6d10e8c`.
+
+
+### #1096–#1097 — Validate the ObjectResolver Context reentrancy contract
+
+The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e39d` confirms the documentation/API-comment clarification is present on the pulled `563f767` source: the synchronous same-resolver reentrancy restriction is scoped specifically to caller-provided `Context.Err` callbacks at serialized admission/publication checkpoints. The uncached `internal/syntax` suite, `go vet ./...`, and uncached full repository suite all exit successfully; all seven packages pass. No runtime synchronization behavior changed in #1096–#1097.
