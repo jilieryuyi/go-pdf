@@ -6,22 +6,47 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   e114e827..31bf9aa9  main       -> origin/main
-Updating e114e827..31bf9aa9
+   5aaf097d..a4461960  main       -> origin/main
+Updating 5aaf097d..a4461960
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                     |  8 +++++
- internal/syntax/parser.go                    |  4 +--
- internal/syntax/parser_direct_tokens_test.go | 48 ++++++++++++++++++++++++++++
- 3 files changed, 58 insertions(+), 2 deletions(-)
+ docs/ARCHITECTURE.md                         |  83 ++++++------
+ docs/DEVELOPMENT_PLAN.md                     |   9 ++
+ internal/syntax/parser.go                    |  84 +++++++++++-
+ internal/syntax/parser_allocation.go         |   4 +-
+ internal/syntax/parser_object_budget_test.go | 184 +++++++++++++++++++++++++++
+ internal/syntax/resolver.go                  | 169 +++++++++++++++---------
+ internal/syntax/resolver_test.go             |  93 +++++++++++---
+ 7 files changed, 498 insertions(+), 128 deletions(-)
+ create mode 100644 internal/syntax/parser_object_budget_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParserDirectTokenCaptureReservesGrowthBeforeReplacement|TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice|TestParserRetainsBudgetedDirectTokensForTopLevelArray|TestParserDirectTokenCaptureRetainsSliceWhenGrowthIsCanceled)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	7.917s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParser(ArrayGrowth|RetainedNameAndString|ObjectGraph|ScalarObject|DictionaryEntry)|TestObjectResolver(CompressedMemberRetainsParserAllocationLeaseUntilClose|RetainsParserAllocationLeaseUntilClose|ReleasesParserAllocationLeaseOnCacheEviction))' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\read_object_post_read_panic_test.go:61:10: assignment mismatch: 2 variables but resolver.readObject returns 3 values
+internal\syntax\xref_object_stream_revision_test.go:1093:17: assignment mismatch: 2 variables but baselineResolver.readCompressedObject returns 3 values
+internal\syntax\xref_object_stream_revision_test.go:1109:16: assignment mismatch: 2 variables but canceledResolver.readCompressedObject returns 3 values
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParserDirectTokenCaptureReservesGrowthBeforeReplacement|TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice|TestParserRetainsBudgetedDirectTokensForTopLevelArray|TestParserDirectTokenCaptureRetainsSliceWhenGrowthIsCanceled)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.280s
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParser(ArrayGrowth|RetainedNameAndString|ObjectGraph|ScalarObject|DictionaryEntry)|TestObjectResolver(CompressedMemberRetainsParserAllocationLeaseUntilClose|RetainsParserAllocationLeaseUntilClose|ReleasesParserAllocationLeaseOnCacheEviction))' -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\read_object_post_read_panic_test.go:61:10: assignment mismatch: 2 variables but resolver.readObject returns 3 values
+internal\syntax\xref_object_stream_revision_test.go:1093:17: assignment mismatch: 2 variables but baselineResolver.readCompressedObject returns 3 values
+internal\syntax\xref_object_stream_revision_test.go:1109:16: assignment mismatch: 2 variables but canceledResolver.readCompressedObject returns 3 values
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\read_object_post_read_panic_test.go:61:10: assignment mismatch: 2 variables but resolver.readObject returns 3 values
+internal\syntax\xref_object_stream_revision_test.go:1093:17: assignment mismatch: 2 variables but baselineResolver.readCompressedObject returns 3 values
+internal\syntax\xref_object_stream_revision_test.go:1109:16: assignment mismatch: 2 variables but canceledResolver.readCompressedObject returns 3 values
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
