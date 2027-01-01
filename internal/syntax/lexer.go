@@ -366,7 +366,7 @@ func hasNonZeroDigitContext(ctx context.Context, b []byte) (bool, error) {
 		return false, err
 	}
 	for i, c := range b {
-		if i&1023 == 0 {
+		if i > 0 && i&1023 == 0 {
 			if err := ctx.Err(); err != nil {
 				return false, err
 			}
