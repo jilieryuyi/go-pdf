@@ -6,29 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   1e75e138..2d8445cd  main       -> origin/main
-Updating 1e75e138..2d8445cd
+   b6eadba6..0170a9fb  main       -> origin/main
+Updating b6eadba6..0170a9fb
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  7 ++++++
- internal/syntax/object_stream.go      |  5 ++++
- internal/syntax/object_stream_test.go | 43 +++++++++++++++++++++++++++++++++++
- 3 files changed, 55 insertions(+)
+ docs/DEVELOPMENT_PLAN.md              |  9 ++++++++-
+ internal/syntax/object_stream.go      | 12 ++++++++++++
+ internal/syntax/object_stream_test.go | 32 ++++++++++++++++++++++++++++++++
+ 3 files changed, 52 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.645s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.308s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	10.442s
-ok  	github.com/jilieryuyi/go-pdf/display	0.080s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.053s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.247s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.078s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.069s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.293s
+ok  	github.com/jilieryuyi/go-pdf	10.499s
+ok  	github.com/jilieryuyi/go-pdf/display	0.124s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.089s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.282s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.111s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.102s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.975s
 
 ===== exit 0 =====
 
@@ -36,7 +36,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.293s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseObjectStreamHeaderContextChecksCancellationBeforeAllocation$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadObjectStreamBoundedChecksCancellationBeforeOutputAllocations$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.072s
 
 ===== exit 0 =====
