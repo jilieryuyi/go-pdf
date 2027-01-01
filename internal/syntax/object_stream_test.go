@@ -2445,7 +2445,7 @@ func TestParseObjectContextChecksCancellationBeforeReturningObject(t *testing.T)
 		t.Fatalf("ParseObjectContext() baseline value = %#v, want Null", value)
 	}
 
-	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: baseline.checks + 1}
+	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: baseline.checks}
 	value, err = ParseObjectContext(ctx, []byte("null"), ParserOptions{})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("ParseObjectContext() error = %v, want context.Canceled", err)
@@ -2453,8 +2453,8 @@ func TestParseObjectContextChecksCancellationBeforeReturningObject(t *testing.T)
 	if value != nil {
 		t.Fatalf("ParseObjectContext() returned %#v after final cancellation", value)
 	}
-	if ctx.checks != baseline.checks+1 {
-		t.Fatalf("context Err() checks = %d, want final return check %d", ctx.checks, baseline.checks+1)
+	if ctx.checks != baseline.checks {
+		t.Fatalf("context Err() checks = %d, want final return check %d", ctx.checks, baseline.checks)
 	}
 }
 
