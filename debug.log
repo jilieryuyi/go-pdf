@@ -6,255 +6,57 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f9cba4dc..e7460b6c  main       -> origin/main
-Updating f9cba4dc..e7460b6c
+   79cff0a2..663ad8fe  main       -> origin/main
+Updating 79cff0a2..663ad8fe
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                           |   9 +-
- docs/DEVELOPMENT_PLAN_NOTES.md                     |  39 ++++++
- internal/syntax/resolver.go                        |  25 ++--
- .../syntax/resolver_context_panic_mutex_test.go    | 144 +++++++++++++++++++++
- 4 files changed, 203 insertions(+), 14 deletions(-)
- create mode 100644 internal/syntax/resolver_context_panic_mutex_test.go
+ docs/DEVELOPMENT_PLAN.md                           |   7 +
+ docs/DEVELOPMENT_PLAN_NOTES.md                     |  23 +++
+ internal/syntax/resolver.go                        | 173 +++++++++++++--------
+ .../syntax/resolver_context_panic_mutex_test.go    | 156 +++++++++++++++++--
+ internal/syntax/resolver_test.go                   |  17 +-
+ 5 files changed, 288 insertions(+), 88 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverCanceledIndirectLengthProducerDoesNotPoisonActiveWaiter (2.00s)
-    resolver_test.go:530: waiter did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCanceledIndirectLengthProducerPreservesIndependentWaiters (2.00s)
-    resolver_test.go:642: canceled waiter did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCancellationDuringCacheReservationReleasesLease (1.00s)
-    resolver_test.go:4461: second Resolve did not join the in-flight lookup
---- FAIL: TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock (1.00s)
-    resolver_test.go:4557: second Resolve did not join the in-flight lookup
---- FAIL: TestObjectResolverCacheReservationPanicReleasesInflightWaiters (1.00s)
-    resolver_test.go:4660: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease (1.00s)
-    resolver_test.go:4812: second Resolve did not join the in-flight cache reservation
---- FAIL: TestObjectResolverCacheReservationErrorReleasesReturnedLease (1.00s)
-    resolver_test.go:5103: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults (1.00s)
-    resolver_test.go:5201: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel (1.00s)
-    resolver_test.go:5313: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter (1.00s)
-    resolver_test.go:5569: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement (1.00s)
-    resolver_test.go:5772: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter (2.00s)
-    resolver_test.go:7492: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverRepeatedProducerCancellationRetriesIteratively (2.00s)
-    resolver_test.go:7591: second caller did not join the first in-flight resolution
---- FAIL: TestObjectResolverAdmittedWaiterRetriesAfterClose (2.00s)
-    resolver_test.go:7736: waiter did not complete its admission checks
---- FAIL: TestObjectResolverAdmittedWaiterCancellationAfterClose (2.00s)
-    resolver_test.go:10972: waiter did not complete its admission checks
---- FAIL: TestObjectResolverIndependentAdmittedWaitersAcrossClose (2.00s)
-    resolver_test.go:11110: waiter 0 did not complete admission checks
---- FAIL: TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters (1.00s)
-    resolver_test.go:11761: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverConcurrentCloseDuringCacheReservationPanic (1.00s)
-    resolver_test.go:11849: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic (1.00s)
-    resolver_test.go:11961: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationPanicPreservesSurvivingWaiterAfterCancellation (1.00s)
-    resolver_test.go:12073: canceled waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState (2.00s)
-    resolver_test.go:19831: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverCanceledWaitersDoNotCancelProducer (2.00s)
-    resolver_test.go:19941: waiter 0 did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCacheHitChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20127: baseline context checks = 2, want 3 (admission, locked admission, cache publication)
---- FAIL: TestObjectResolverInflightWaiterChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20173: baseline context checks = 3, want 4 (admission, locked admission, wakeup, delivery)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	45.696s
-FAIL
+# github.com/jilieryuyi/go-pdf/internal/syntax
+internal\syntax\resolver.go:270:34: cachedObject (local variable) is not a type
+internal\syntax\resolver.go:405:29: cachedObject (local variable) is not a type
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\resolver.go:270:34: cachedObject (local variable) is not a type
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.257s
-ok  	github.com/jilieryuyi/go-pdf/display	0.071s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.235s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.196s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.052s
---- FAIL: TestObjectResolverCanceledIndirectLengthProducerDoesNotPoisonActiveWaiter (2.00s)
-    resolver_test.go:530: waiter did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCanceledIndirectLengthProducerPreservesIndependentWaiters (2.00s)
-    resolver_test.go:642: canceled waiter did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCancellationDuringCacheReservationReleasesLease (1.00s)
-    resolver_test.go:4461: second Resolve did not join the in-flight lookup
---- FAIL: TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock (1.00s)
-    resolver_test.go:4557: second Resolve did not join the in-flight lookup
---- FAIL: TestObjectResolverCacheReservationPanicReleasesInflightWaiters (1.00s)
-    resolver_test.go:4660: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease (1.00s)
-    resolver_test.go:4812: second Resolve did not join the in-flight cache reservation
---- FAIL: TestObjectResolverCacheReservationErrorReleasesReturnedLease (1.00s)
-    resolver_test.go:5103: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults (1.00s)
-    resolver_test.go:5201: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel (1.00s)
-    resolver_test.go:5313: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter (1.00s)
-    resolver_test.go:5569: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement (1.00s)
-    resolver_test.go:5772: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter (2.00s)
-    resolver_test.go:7492: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverRepeatedProducerCancellationRetriesIteratively (2.00s)
-    resolver_test.go:7591: second caller did not join the first in-flight resolution
---- FAIL: TestObjectResolverAdmittedWaiterRetriesAfterClose (2.00s)
-    resolver_test.go:7736: waiter did not complete its admission checks
---- FAIL: TestObjectResolverAdmittedWaiterCancellationAfterClose (2.00s)
-    resolver_test.go:10972: waiter did not complete its admission checks
---- FAIL: TestObjectResolverIndependentAdmittedWaitersAcrossClose (2.00s)
-    resolver_test.go:11110: waiter 0 did not complete admission checks
---- FAIL: TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters (1.00s)
-    resolver_test.go:11761: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverConcurrentCloseDuringCacheReservationPanic (1.00s)
-    resolver_test.go:11849: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic (1.00s)
-    resolver_test.go:11961: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationPanicPreservesSurvivingWaiterAfterCancellation (1.00s)
-    resolver_test.go:12073: canceled waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState (2.00s)
-    resolver_test.go:19831: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverCanceledWaitersDoNotCancelProducer (2.00s)
-    resolver_test.go:19941: waiter 0 did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCacheHitChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20127: baseline context checks = 2, want 3 (admission, locked admission, cache publication)
---- FAIL: TestObjectResolverInflightWaiterChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20173: baseline context checks = 3, want 4 (admission, locked admission, wakeup, delivery)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	43.187s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestResolveContextUnlocksResolverWhenContextErrPanics(DuringAdmission|DuringCacheHit|DuringPublication)|TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex|TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup)$' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver.go:270:34: cachedObject (local variable) is not a type
+internal\syntax\resolver.go:405:29: cachedObject (local variable) is not a type
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverCanceledIndirectLengthProducerDoesNotPoisonActiveWaiter (2.00s)
-    resolver_test.go:530: waiter did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCanceledIndirectLengthProducerPreservesIndependentWaiters (2.00s)
-    resolver_test.go:642: canceled waiter did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCancellationDuringCacheReservationReleasesLease (1.00s)
-    resolver_test.go:4461: second Resolve did not join the in-flight lookup
---- FAIL: TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock (1.00s)
-    resolver_test.go:4557: second Resolve did not join the in-flight lookup
---- FAIL: TestObjectResolverCacheReservationPanicReleasesInflightWaiters (1.00s)
-    resolver_test.go:4660: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease (1.00s)
-    resolver_test.go:4812: second Resolve did not join the in-flight cache reservation
---- FAIL: TestObjectResolverCacheReservationErrorReleasesReturnedLease (1.00s)
-    resolver_test.go:5103: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults (1.00s)
-    resolver_test.go:5201: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel (1.00s)
-    resolver_test.go:5313: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter (1.00s)
-    resolver_test.go:5569: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement (1.00s)
-    resolver_test.go:5772: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter (2.00s)
-    resolver_test.go:7492: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverRepeatedProducerCancellationRetriesIteratively (2.00s)
-    resolver_test.go:7591: second caller did not join the first in-flight resolution
---- FAIL: TestObjectResolverAdmittedWaiterRetriesAfterClose (2.00s)
-    resolver_test.go:7736: waiter did not complete its admission checks
---- FAIL: TestObjectResolverAdmittedWaiterCancellationAfterClose (2.00s)
-    resolver_test.go:10972: waiter did not complete its admission checks
---- FAIL: TestObjectResolverIndependentAdmittedWaitersAcrossClose (2.00s)
-    resolver_test.go:11110: waiter 0 did not complete admission checks
---- FAIL: TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters (1.00s)
-    resolver_test.go:11761: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverConcurrentCloseDuringCacheReservationPanic (1.00s)
-    resolver_test.go:11849: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic (1.00s)
-    resolver_test.go:11961: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationPanicPreservesSurvivingWaiterAfterCancellation (1.00s)
-    resolver_test.go:12073: canceled waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState (2.00s)
-    resolver_test.go:19831: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverCanceledWaitersDoNotCancelProducer (2.00s)
-    resolver_test.go:19941: waiter 0 did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCacheHitChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20127: baseline context checks = 2, want 3 (admission, locked admission, cache publication)
---- FAIL: TestObjectResolverInflightWaiterChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20173: baseline context checks = 3, want 4 (admission, locked admission, wakeup, delivery)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	42.843s
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\resolver.go:270:34: cachedObject (local variable) is not a type
+internal\syntax\resolver.go:405:29: cachedObject (local variable) is not a type
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.523s
-ok  	github.com/jilieryuyi/go-pdf/display	0.085s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.051s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.222s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.072s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.063s
---- FAIL: TestObjectResolverCanceledIndirectLengthProducerDoesNotPoisonActiveWaiter (2.00s)
-    resolver_test.go:530: waiter did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCanceledIndirectLengthProducerPreservesIndependentWaiters (2.00s)
-    resolver_test.go:642: canceled waiter did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCancellationDuringCacheReservationReleasesLease (1.00s)
-    resolver_test.go:4461: second Resolve did not join the in-flight lookup
---- FAIL: TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock (1.00s)
-    resolver_test.go:4557: second Resolve did not join the in-flight lookup
---- FAIL: TestObjectResolverCacheReservationPanicReleasesInflightWaiters (1.00s)
-    resolver_test.go:4660: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCloseDuringCacheReservationReleasesUncachedLease (1.00s)
-    resolver_test.go:4812: second Resolve did not join the in-flight cache reservation
---- FAIL: TestObjectResolverCacheReservationErrorReleasesReturnedLease (1.00s)
-    resolver_test.go:5103: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicPreservesWaiterResults (1.00s)
-    resolver_test.go:5201: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationErrorReleasePanicAfterAllWaitersCancel (1.00s)
-    resolver_test.go:5313: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverEvictionReleasePanicDoesNotPoisonInflightWaiter (1.00s)
-    resolver_test.go:5569: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCloseDuringEvictionReleasePanicReleasesReplacement (1.00s)
-    resolver_test.go:5772: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverCanceledProducerDoesNotPoisonActiveWaiter (2.00s)
-    resolver_test.go:7492: waiter did not reach the in-flight lookup
---- FAIL: TestObjectResolverRepeatedProducerCancellationRetriesIteratively (2.00s)
-    resolver_test.go:7591: second caller did not join the first in-flight resolution
---- FAIL: TestObjectResolverAdmittedWaiterRetriesAfterClose (2.00s)
-    resolver_test.go:7736: waiter did not complete its admission checks
---- FAIL: TestObjectResolverAdmittedWaiterCancellationAfterClose (2.00s)
-    resolver_test.go:10972: waiter did not complete its admission checks
---- FAIL: TestObjectResolverIndependentAdmittedWaitersAcrossClose (2.00s)
-    resolver_test.go:11110: waiter 0 did not complete admission checks
---- FAIL: TestObjectResolverCloseDuringCacheReservationPanicReleasesInflightWaiters (1.00s)
-    resolver_test.go:11761: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverConcurrentCloseDuringCacheReservationPanic (1.00s)
-    resolver_test.go:11849: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverConcurrentCloseDuringCacheReservationLeaseReleasePanic (1.00s)
-    resolver_test.go:11961: waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCacheReservationPanicPreservesSurvivingWaiterAfterCancellation (1.00s)
-    resolver_test.go:12073: canceled waiter did not join the in-flight resolution
---- FAIL: TestObjectResolverCanceledProducerAndAllWaitersLeaveNoInflightState (2.00s)
-    resolver_test.go:19831: waiter 0 did not join the in-flight resolution
---- FAIL: TestObjectResolverCanceledWaitersDoNotCancelProducer (2.00s)
-    resolver_test.go:19941: waiter 0 did not join the producer's in-flight resolution
---- FAIL: TestObjectResolverCacheHitChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20127: baseline context checks = 2, want 3 (admission, locked admission, cache publication)
---- FAIL: TestObjectResolverInflightWaiterChecksCancellationBeforePublication (0.00s)
-    resolver_test.go:20173: baseline context checks = 3, want 4 (admission, locked admission, wakeup, delivery)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	43.782s
+# github.com/jilieryuyi/go-pdf/internal/syntax
+internal\syntax\resolver.go:270:34: cachedObject (local variable) is not a type
+internal\syntax\resolver.go:405:29: cachedObject (local variable) is not a type
+FAIL	github.com/jilieryuyi/go-pdf [build failed]
+ok  	github.com/jilieryuyi/go-pdf/display	0.070s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
+FAIL	github.com/jilieryuyi/go-pdf/internal/content [build failed]
+FAIL	github.com/jilieryuyi/go-pdf/internal/font [build failed]
+FAIL	github.com/jilieryuyi/go-pdf/internal/image [build failed]
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
 FAIL
 
 ===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestResolveContextUnlocksResolverWhenContextErrPanics(DuringAdmission|DuringCacheHit|DuringPublication)$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.058s
-
-===== exit 0 =====
