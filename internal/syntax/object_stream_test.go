@@ -1108,7 +1108,7 @@ func TestDecodeObjectStreamCancellationOverridesReadErrorDuringDecoderClose(t *t
 
 	ctx := &cancelAtErrCheckContext{
 		Context:  context.Background(),
-		cancelAt: baseline.checks + 1,
+		cancelAt: baseline.checks,
 	}
 	decoded, err := decodeObjectStreamDataContext(ctx, stream, 64)
 	if !errors.Is(err, context.Canceled) {

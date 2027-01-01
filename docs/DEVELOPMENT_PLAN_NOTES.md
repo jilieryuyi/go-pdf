@@ -843,3 +843,14 @@ Focused validation:
 ```sh
 go test ./internal/syntax -run '^TestDecodeObjectStreamCancellationOverridesReadErrorDuringDecoderClose$' -count=1 -timeout=30s
 ```
+
+
+## #1092 — Correct the post-close cancellation regression checkpoint
+
+The supplied root `debug.log` shows that the corrupted-checksum regression still returns the zlib checksum error instead of `context.Canceled`. Inspection found an off-by-one in the test fixture: the baseline context count already includes the post-close `Err()` checkpoint, so setting `cancelAt` to `baseline.checks + 1` cancels after that checkpoint rather than at it. Set `cancelAt` to `baseline.checks` and assert the same exact count. This is a test-only correction; the production post-close cancellation check is present. Runtime validation is pending a fresh user-provided root `debug*.log` run.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestDecodeObjectStreamCancellationOverridesReadErrorDuringDecoderClose$' -count=1 -timeout=30s
+```
