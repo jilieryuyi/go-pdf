@@ -282,10 +282,6 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 	if err != nil {
 		return XRefTable{}, 0, fmt.Errorf("xref at offset %d: %w", offset, err)
 	}
-	// Detach trailer integer spellings as soon as parsing has finished. In a
-	// hybrid revision this lets the classic section buffer become unreachable
-	// before the supplemental stream buffer is allocated and parsed.
-	detachXRefTrailerIntegerTokens(&table)
 	parsedEntryCount := uint64(len(table.Entries))
 	// File-level offsets (startxref and /Prev) must identify the first byte
 	// of the XRef section, not merely whitespace or comments preceding it.
@@ -425,19 +421,6 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 		table.TrailerOffset += base
 	}
 	return table, parsedEntryCount, nil
-}
-
-// detachXRefTrailerIntegerTokens gives returned trailer metadata independent
-// ownership of its bounded raw integer spellings. Parser tokens otherwise
-// retain their complete input section through a short Raw subslice.
-func detachXRefTrailerIntegerTokens(table *XRefTable) {
-	if table == nil || len(table.TrailerIntegerTokens) == 0 {
-		return
-	}
-	for key, token := range table.TrailerIntegerTokens {
-		token.Raw = append([]byte(nil), token.Raw...)
-		table.TrailerIntegerTokens[key] = token
-	}
 }
 
 // ParseXRefChain follows classic trailer /Prev links from newest to oldest.
