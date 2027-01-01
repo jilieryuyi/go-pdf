@@ -28,6 +28,39 @@ func (ctx *panicErrContext) Err() error {
 	return ctx.Context.Err()
 }
 
+func TestDecodeWithBudgetLeaseReleasesPredictorBufferWhenContextPanics(t *testing.T) {
+	var encoded bytes.Buffer
+	writer := zlib.NewWriter(&encoded)
+	if _, err := writer.Write([]byte{10, 10, 10}); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+
+	ctx := &panicErrContext{Context: context.Background()}
+	var used int64
+	reservations := 0
+	reserve := func(size int64) (func(), error) {
+		reservations++
+		used += size
+		if reservations == 2 {
+			// The next Context.Err call occurs after the predictor lease is acquired.
+			ctx.panicAt = ctx.calls + 1
+		}
+		return func() { used -= size }, nil
+	}
+
+	func() {
+		defer func() {
+			if got := recover(); got != "content Context.Err panic" {
+				t.Fatalf("panic = %v, want content Context.Err panic", got)
+			}
+		}()
+		_, _, _ = DecodeWithBudgetLeaseContext(ctx, encoded.Bytes(), []Filter{{
+			Name: "FlateDecode", Predictor: 11, Colors: 1, Columns: 3, BitsPerComponent: 8,
+		}}, 64, reserve)
+	}()
+	if reservations != 2 { t.Fatalf("reservations = %d, want filter and predictor buffers", reservations) }
+	if used != 0 { t.Fatalf("decoded-byte usage after Context.Err panic = %d, want 0", used) }
+}
+
 func TestDecodeWithBudgetLeaseContextReleasesUnfilteredBufferOnContextPanic(t *testing.T) {
 	used := int64(0)
 	reserve := func(size int64) (func(), error) {
