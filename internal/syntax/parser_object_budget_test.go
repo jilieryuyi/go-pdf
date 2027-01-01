@@ -32,11 +32,10 @@ func TestParserObjectGraphReservationsCoverArraysNamesAndStrings(t *testing.T) {
 
 	wantAdmissions := []parserAllocationUnits{
 		parserPAUObjectNode, // array
-		parserPAUObjectNode, parserAllocationUnits(3), // string node and bytes
-		parserPAUObjectNode, parserAllocationUnits(4), // name node and bytes
-		parserPAUArraySlot, parserPAUObjectNode,
-		2 * parserPAUArraySlot, parserPAUObjectNode,
-		4 * parserPAUArraySlot,
+		parserPAUObjectNode, parserAllocationUnits(3), parserPAUArraySlot, // string
+		parserPAUObjectNode, parserAllocationUnits(4), 2 * parserPAUArraySlot, // name
+		parserPAUObjectNode, 4 * parserPAUArraySlot, // number
+
 	}
 	if !reflect.DeepEqual(admitted, wantAdmissions) {
 		t.Fatalf("admitted units = %v, want %v", admitted, wantAdmissions)
@@ -71,7 +70,7 @@ func TestParserObjectGraphReservationsCoverDictionaryStorage(t *testing.T) {
 		parserAllocationUnits(1), parserPAUMapEntry,
 		parserPAUObjectNode, parserPAUObjectNode,
 		parserPAUArraySlot, parserPAUObjectNode,
-		2 * parserPAUArraySlot, parserPAUObjectNode,
+		2 * parserPAUArraySlot,
 	}
 	if !reflect.DeepEqual(admitted, want) {
 		t.Fatalf("admitted units = %v, want %v", admitted, want)
@@ -112,7 +111,7 @@ func TestParserDictionaryEntryAdmissionFailureRollsBack(t *testing.T) {
 	var releases int
 	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
 		calls++
-		if calls == 5 {
+		if calls == 4 {
 			return nil, wantErr
 		}
 		return func() { releases++ }, nil
@@ -121,11 +120,11 @@ func TestParserDictionaryEntryAdmissionFailureRollsBack(t *testing.T) {
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("parse error = %v, want %v", err, wantErr)
 	}
-	if calls != 5 || releases != 4 {
-		t.Fatalf("admissions/releases = %d/%d, want 5/4", calls, releases)
+	if calls != 4 || releases != 3 {
+		t.Fatalf("admissions/releases = %d/%d, want 4/3", calls, releases)
 	}
 	lease.Release()
-	if releases != 4 {
+	if releases != 3 {
 		t.Fatalf("reservations released more than once: %d", releases)
 	}
 }
