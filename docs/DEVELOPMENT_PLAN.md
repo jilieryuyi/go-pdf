@@ -48354,3 +48354,14 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - The current `resolveCall.waiters` integer supports cancellation accounting but does not identify individual leased waiters. The current producer publication only shares the object/error pair and does not transfer owner references. The direct cache-owner test still bypasses the public API.
 - No production code or tests were changed in this reconciliation. Do not implement a partial wrapper or publish an API until producer, cache-hit, waiter, uncached, cancellation, panic, eviction, and Close ownership transitions are implemented together and covered by deterministic tests.
 - Evidence source: current public main tree and user-provided root `debug.log`. No local Go test execution was performed in this round.
+
+
+### #1204 — Reconcile current root debug log with main
+
+- Re-enumerated the complete root tree at main commit `480adbbad380a7b296275bd9b265a67d19e816a1`. The only path matching `debug*.log` is `debug.log`; no numbered or additional shards exist.
+- The log records `git checkout .` with no paths changed, `git pull` reporting already up to date, `go vet ./...` exiting 0, and `go test ./... -timeout=300s` exiting 0. All seven package results are marked `(cached)`, so the evidence is a successful cached test command, not a fresh execution.
+- The log contains no `-count=1` run and no Race run. It does not independently identify the exact tested commit, so it is not treated as fresh validation of current main.
+- Compared current main with its previous commit `35d185d8c3b6f99222e63cf181ed41132c91dd1b`: the only change is `debug.log` (one addition, six deletions). Resolver production code and tests are unchanged.
+- Reconfirmed that the resolver still exposes only the non-leased `ResolveContext` path. Cache hits return the cached object without retaining an owner lease; in-flight waiters are represented only by an integer count; publication does not provision independent owner references for producer and waiters. The direct owner-lease test continues to exercise internals rather than a public caller-owned lease API.
+- No production code or tests were changed in this log-reconciliation round. The leased-resolution change remains a cross-path ownership task and must be implemented atomically across cache hits, producer publication, waiter claims, uncached results, cancellation, panic, eviction, and Close. Required focused tests must run with `-count=1`, followed by targeted `-race` coverage.
+- Evidence source: current public main tree and the root `debug.log` supplied in this round. No local Go test execution was performed.
