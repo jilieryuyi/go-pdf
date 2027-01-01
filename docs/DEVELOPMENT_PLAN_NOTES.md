@@ -174,3 +174,17 @@ go test ./internal/syntax -run '^TestObjectResolverCompressedXRefValidationPrefe
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+## 1053 — Decoded object-stream producer cancellation overrides decode errors
+
+The decoded-object-stream producer previously preserved an already-recorded structural/decode error when `ctx.Err()` became non-nil at the producer's pre-publication checkpoint. That allowed an unsupported filter or another decode failure to win over caller cancellation. The producer now unconditionally replaces the result with the observed context error and marks the shared call as producer-canceled, allowing live waiters to retry instead of inheriting a stale decode failure.
+
+Added `TestDecodedObjectStreamProducerCancellationOverridesDecodeError`. It establishes the context-check baseline for an unsupported filter, cancels exactly at the first producer publication checkpoint after the decode error is produced, and asserts cancellation, no returned payload/call, and no retained call or budget reservation.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestDecodedObjectStreamProducerCancellationOverridesDecodeError$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
