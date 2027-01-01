@@ -376,6 +376,12 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 
 	decoded, readErr := readObjectStreamBoundedContext(ctx, reader, maxBytes)
 	closeErr := reader.Close()
+	// Closing the decoder is part of finalization. Cancellation may arrive
+	// while Close runs, including when decoding already produced an error.
+	// Observe it before publishing either the read or close diagnostic.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
 	if readErr != nil {
 		return nil, fmt.Errorf("decode object stream: %w", readErr)
 	}
