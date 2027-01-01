@@ -1,3 +1,9 @@
+### 1042. Check cancellation before publishing completed content operations
+
+- ParseContext checks cancellation throughout tokenization, recursive operand construction, and operation retention, but after consuming the final EOF token it returned the completed operation slice without a distinct public return-boundary check. Cancellation becoming observable after the lexer's EOF checkpoint could therefore still publish a successful content parse.
+- Recheck the parse context after confirming EOF and validating that no operands remain, immediately before returning the operation slice. Add a deterministic regression that measures the successful parse's context-check count and cancels on the exact final publication check; the canceled call must return no operations.
+- Validation: implementation and regression committed to main; runtime validation pending. Run the focused final-publication test, go test ./internal/content -count=1, the full repository suite, and go vet ./....
+
 ### 1041. Check cancellation before publishing parsed object-stream members
 
 - The selected-member parser delegates to ParseObjectContext, which checks cancellation before returning its value, but the object-stream wrapper then returns that value without its own final checkpoint. Cancellation becoming observable between the nested parser's return and the wrapper's return could therefore publish a completed compressed member.
@@ -14,49 +20,49 @@
 
 - The bounded object-stream reader checks cancellation before allocating a larger output buffer, but did not recheck after copying the existing decoded bytes into that buffer. If cancellation became observable during the allocation/copy and the same read returned EOF, the function could append the new chunk and return decoded data without another context check.
 - Recheck cancellation immediately after the growth copy and after appending each decoded chunk. Add a deterministic reader/context regression that fills the initial chunk, forces a growth copy on the final read, and cancels at the post-copy boundary; canceled decoding must return no partial byte slice.
-- Validation: implementation and regression committed to `main`; runtime validation pending. Run the focused regression, `go test ./internal/syntax -count=1`, the full repository suite, and `go vet ./...`.
+- Validation: the supplied root debug.log pulled 64d29ec and records exit 0 for uncached go test ./internal/syntax -count=1 -timeout=60s, uncached go test ./... -count=1 -timeout=60s across all seven packages, and go vet ./.... The #1039 growth-copy cancellation regression is included in the uncached syntax-package run and is runtime-validated.
 
 ### 1038. Check cancellation before content-container growth and operand retention
 
 - The #1037 change protects initial array, dictionary, and inline-image dictionary allocation, but recursive parsing can still observe cancellation only after appending a completed child or inserting it into a growing map. Top-level operand retention has the same gap, including primitive boolean/null operands.
 - Recheck the parse context immediately before every parser-owned append or dictionary insertion that retains a completed operand. Add deterministic regressions for array growth, dictionary growth, top-level operand growth, and inline-image dictionary growth; canceled parses must return no partial result.
-- Validation: the supplied root `debug.log` records exit 0 for `go test ./...` and `go vet ./...` after commit `3d467b8`; the syntax package was run uncached and passed. The full-suite output reports `internal/content` as cached, so an explicit uncached `go test ./internal/content -count=1` remains pending.
+- Validation: the supplied root debug.log pulled 64d29ec and records exit 0 for uncached go test ./... -count=1 -timeout=60s across all seven packages and go vet ./.... This uncached run includes internal/content, so the #1038 array, dictionary, top-level operand, and inline-image dictionary retention regressions are runtime-validated.
 
 ### 1037. Check cancellation immediately before content-container allocations
 
 - Recursive array and dictionary parsing, plus inline-image dictionary setup, allocated their initial containers immediately after object-budget accounting. Cancellation could become observable after the preceding lexer checkpoint but still allow those allocations to occur.
 - Add context checks immediately before each container allocation and deterministic regressions for arrays, dictionaries, and inline-image dictionaries. The tests assert cancellation is returned before a container is produced.
-- Validation: implementation and regression tests committed to `main`; runtime validation pending. Run the focused allocation-cancellation regression, `internal/content`, the full repository suite, and `go vet ./...`.
+- Validation: the supplied root debug.log pulled 64d29ec and records exit 0 for uncached go test ./... -count=1 -timeout=60s across all seven packages and go vet ./.... The full uncached run includes internal/content, covering the #1037 pre-allocation cancellation regressions.
 
 ### 1036. Verify cancellation during nested content-dictionary parsing
 
 - The #1035 regression exercises cancellation while recursively building nested arrays, but dictionary operands use a separate key/value traversal path with duplicate-key checks and map insertion. Add a deterministic cancellation case during scanning of a long nested dictionary key after an earlier nested value has been built.
 - Require cancellation to return no partial operations, then retry and verify both dictionary entries and the nested array. This covers the dictionary branch independently of array traversal.
-- Validation: regression committed to `main`; runtime validation pending. Run the focused dictionary-cancellation regression, the `internal/content` package, the full repository tests, and `go vet ./...`.
+- Validation: the supplied root debug.log pulled 64d29ec and records exit 0 for uncached go test ./... -count=1 -timeout=60s across all seven packages and go vet ./.... The #1036 nested-dictionary cancellation regression is included in the uncached internal/content run.
 
 ### 1035. Verify cancellation during nested content-object parsing
 
 - The content parser already obtains every nested array/dictionary token through the context-aware lexer, but its cancellation regression covered inline-image payload scanning only. Add a deterministic nested-array case that cancels while the recursive operand parser is consuming child tokens.
 - Require cancellation to return no partial operation slice, then retry the same input with an active context and verify the complete nested operand structure. This checks context propagation through recursive content-object construction independently of inline-image scanning.
-- Validation: regression committed to `main`; runtime validation pending. Run the focused nested-content cancellation regression, the `internal/content` package, the full repository tests, and `go vet ./...`.
+- Validation: the supplied root debug.log pulled 64d29ec and records exit 0 for uncached go test ./... -count=1 -timeout=60s across all seven packages and go vet ./.... The #1035 nested-content-object cancellation regression is included in the uncached internal/content run.
 
 ### 1034. Keep an independent producer alive after every waiter cancels
 
 - Start a producer under its own background context, attach two independently cancellable waiters to the same in-flight reference, and cancel both waiters while the producer is blocked in ReaderAt.
 - Verify both waiters return their own cancellation while the producer continues, publishes the successfully parsed object, and serves a later cache lookup without another source read. This complements #1033, where the producer itself is canceled after all waiters leave.
-- Validation: regression committed to `main`; runtime validation pending. Run the focused regression, syntax package, full repository tests, and vet.
+- Validation: the supplied root debug.log pulled 64d29ec and records exit 0 for uncached go test ./internal/syntax -count=1 -timeout=60s, uncached go test ./... -count=1 -timeout=60s across all seven packages, and go vet ./.... The #1034 independent-waiter cancellation regression is included in the uncached syntax-package run.
 
 ### 1033. Clean up a canceled object producer after every waiter has left
 
 - Hold a normal object read in ReaderAt, attach two independent waiters to the same in-flight reference, cancel both waiters, then cancel the producer before releasing the source read.
 - Verify each waiter exits with its own cancellation, the producer returns cancellation without publishing a cache entry, the in-flight map is empty, and source-read byte/slot reservations and queued waiters are all returned. This covers the no-surviving-consumer branch separately from the retrying-waiter cases in #1031 and #1032.
-- Validation: regression committed to `main`; runtime validation pending. Run the focused regression, then the syntax package, full repository tests, and vet.
+- Validation: the supplied root debug.log pulled 64d29ec and records exit 0 for uncached go test ./internal/syntax -count=1 -timeout=60s, uncached go test ./... -count=1 -timeout=60s across all seven packages, and go vet ./.... The #1033 producer cleanup regression is included in the uncached syntax-package run.
 
 ### 1032. Preserve surviving waiters when a peer cancels during indirect stream-length resolution
 
 - Extend the indirect `/Length` cancellation scenario to two independent waiters: cancel one while the producer is blocked in the nested source read, then cancel the producer during nested parsing while the other waiter remains active.
 - Verify the canceled waiter exits independently, the surviving waiter retries under its own context and obtains the complete stream, no producer cancellation leaks across callers, and read/cache/in-flight accounting remains balanced.
-- Validation: regression committed to `main`; run its focused test, the syntax package, full repository tests, and vet. Runtime validation is pending.
+- Validation: the supplied root debug.log pulled 64d29ec and records exit 0 for uncached go test ./internal/syntax -count=1 -timeout=60s, uncached go test ./... -count=1 -timeout=60s across all seven packages, and go vet ./.... The #1032 surviving-waiter regression is included in the uncached syntax-package run.
 
 ### 1031. Verify canceled indirect-length producers do not poison active waiters
 

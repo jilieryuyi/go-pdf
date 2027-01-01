@@ -427,6 +427,33 @@ func TestParseEnforcesExactContainerNestingDepth(t *testing.T) {
 }
 
 
+func TestParseContextChecksCancellationBeforeReturningOperations(t *testing.T) {
+	input := []byte("q")
+	baseline := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: 1 << 30}
+	operations, err := ParseContext(baseline, input, Options{})
+	if err != nil {
+		t.Fatalf("baseline ParseContext() error = %v", err)
+	}
+	if len(operations) != 1 || operations[0].Name != "q" {
+		t.Fatalf("baseline operations = %#v, want one q operation", operations)
+	}
+	if baseline.checks == 0 {
+		t.Fatal("baseline performed no context checks")
+	}
+
+	ctx := &parseCancelAfterChecksContext{Context: context.Background(), cancelAfter: baseline.checks}
+	operations, err = ParseContext(ctx, input, Options{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseContext() = (%#v, %v), want nil operations and context.Canceled", operations, err)
+	}
+	if operations != nil {
+		t.Fatalf("canceled ParseContext() returned completed operations: %#v", operations)
+	}
+	if ctx.checks != baseline.checks {
+		t.Fatalf("context checks = %d, want final publication check %d", ctx.checks, baseline.checks)
+	}
+}
+
 func TestParseContextCancelsDuringInlineImageDataAndCanBeRetried(t *testing.T) {
 	input := append([]byte("BI /F /AHx ID"), bytes.Repeat([]byte{'A'}, 1<<20)...)
 	input = append(input, ' ', 'E', 'I')

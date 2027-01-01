@@ -98,6 +98,10 @@ func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, 
 		switch token.Kind {
 		case syntax.TokenEOF:
 			if len(operands) != 0 { return nil, fmt.Errorf("content stream ends with %d unconsumed operands at byte %d", len(operands), token.Offset) }
+			// The lexer checks cancellation while producing EOF. Check once more
+			// at the public return boundary so a completed operation list is not
+			// published if cancellation becomes observable during finalization.
+			if err := p.checkContext(); err != nil { return nil, err }
 			return operations, nil
 		case syntax.TokenKeyword:
 			word := string(token.Raw)
