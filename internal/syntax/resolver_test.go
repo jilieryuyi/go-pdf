@@ -20133,7 +20133,9 @@ func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing
 			done:     make(chan struct{}),
 			released: make(chan struct{}),
 			data:     []byte("decoded payload"),
-			refs:     1,
+			// The producer has completed and released its lease; the waiter
+			// below acquires the only remaining reference.
+			refs: 0,
 		}
 		close(call.done)
 		resolver.mu.Lock()
