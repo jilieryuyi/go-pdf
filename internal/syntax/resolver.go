@@ -585,6 +585,9 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 	if size <= 0 || size > b.limit {
 		return fmt.Errorf("%s %d exceeds aggregate byte budget %d", b.label, size, b.limit)
 	}
+	// Capture Done before queueing a waiter: Context implementations are
+	// external code, and a panic here must not leave a reservation queued.
+	done := ctx.Done()
 	var waiter *sourceReadBudgetWaiter
 	immediate := false
 	admissionErr := func() error {
@@ -623,7 +626,7 @@ func (b *sourceReadBudget) acquire(ctx context.Context, size int64) error {
 			return err
 		}
 		return nil
-	case <-ctx.Done():
+	case <-done:
 		b.mu.Lock()
 		granted := waiter.granted
 		if !granted {
