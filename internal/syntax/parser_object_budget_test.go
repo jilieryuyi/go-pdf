@@ -122,7 +122,7 @@ func TestParserObjectGraphParseChargesNodesAndDictionaryEntries(t *testing.T) {
 		counts[units]++
 	}
 	if counts[parserPAUObjectNode] != 4 {
-		t.Fatalf("object-node reservations = %d, want 4", counts[parserPAUObjectNode])
+		t.Fatalf("object-node/path reservations = %d, want 4", counts[parserPAUObjectNode])
 	}
 	if counts[parserPAUMapEntry] != 2 {
 		t.Fatalf("dictionary-entry reservations = %d, want 2", counts[parserPAUMapEntry])
