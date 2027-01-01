@@ -523,3 +523,24 @@ go test ./internal/syntax -count=1 -timeout=120s
 ```
 
 Runtime validation is pending fresh user-provided root debug*.log results for commit c75abdc.
+
+
+## 1075 — Observe cancellation triggered while releasing a read-window lease
+
+Added `TestObjectResolverReadLeaseReleaseCancellationPreventsPublication` with separate indirect-object and indirect-stream-length cases. Each external `ReserveReadBytes` release callback cancels the active context while the per-attempt cleanup runs. Both resolver paths must then return `context.Canceled` with a zero result, release the external lease exactly once, and leave local byte accounting, waiter queues, and read slots empty.
+
+This covers the cancellation boundary immediately after the #1074 per-attempt lease cleanup and before publishing parsed object/length results. It does not depend on timing or sleeps.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCancellationPreventsPublication$' -count=1 -timeout=60s
+```
+
+Then run:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
