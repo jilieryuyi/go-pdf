@@ -22289,3 +22289,110 @@ func TestSourceReadBudgetAcquirePostAdmissionPanicAfterConcurrentGrantReleasesRe
 	}
 	budget.release(8)
 }
+
+
+// panicDoneDecodedWaiterContext panics when a shared decode waiter asks for Done.
+type panicDoneDecodedWaiterContext struct{ context.Context }
+
+func (panicDoneDecodedWaiterContext) Done() <-chan struct{} {
+	panic("decoded-stream waiter Done panic")
+}
+
+type panicErrDecodedWaiterContext struct {
+	context.Context
+	checks int
+}
+
+func (c *panicErrDecodedWaiterContext) Err() error {
+	c.checks++
+	if c.checks == 2 {
+		panic("decoded-stream waiter Err panic")
+	}
+	return c.Context.Err()
+}
+
+func TestAcquireDecodedObjectStreamWaiterPanicReleasesLease(t *testing.T) {
+	stream := Stream{
+		Dictionary: Dictionary{"Type": Name("ObjStm"), "N": Number(1), "First": Number(4)},
+		Data:       []byte("5 0 42"),
+	}
+	for _, tt := range []struct {
+		name string
+		ctx  func() context.Context
+		want any
+	}{
+		{
+			name: "Done panic before shared result selection",
+			ctx: func() context.Context {
+				return panicDoneDecodedWaiterContext{Context: context.Background()}
+			},
+			want: "decoded-stream waiter Done panic",
+		},
+		{
+			name: "Err panic while delivering completed shared result",
+			ctx: func() context.Context {
+				return &panicErrDecodedWaiterContext{Context: context.Background()}
+			},
+			want: "decoded-stream waiter Err panic",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			externalReleases := 0
+			resolver, err := NewObjectResolver(bytes.NewReader([]byte("x")), 1, XRefTable{}, ResolverOptions{
+				MaxDecodedObjectStreamBytes:          64,
+				MaxConcurrentDecodedObjectStreamBytes: 64,
+				ReserveDecodedBytes: func(int64) (func(), error) {
+					return func() { externalReleases++ }, nil
+				},
+			})
+			if err != nil {
+				t.Fatalf("NewObjectResolver: %v", err)
+			}
+			key := Reference{ObjectNumber: 42}
+			decoded, call, releaseFirst, err := resolver.acquireDecodedObjectStream(context.Background(), key, stream)
+			if err != nil {
+				t.Fatalf("acquire producer lease: %v", err)
+			}
+			if !bytes.Equal(decoded, stream.Data) || call == nil || call.refs != 1 {
+				releaseFirst()
+				t.Fatalf("initial shared state = (payload %q, call %p, refs %d), want payload and one reference", decoded, call, call.refs)
+			}
+
+			var recovered any
+			func() {
+				defer func() { recovered = recover() }()
+				_, _, _, _ = resolver.acquireDecodedObjectStream(tt.ctx(), key, stream)
+			}()
+			if recovered != tt.want {
+				releaseFirst()
+				t.Fatalf("waiter panic = %v, want %v", recovered, tt.want)
+			}
+
+			resolver.mu.Lock()
+			refs := call.refs
+			payloadRetained := call.data != nil
+			mapped := resolver.decodedObjectStreams[key] == call
+			resolver.mu.Unlock()
+			resolver.decodedObjectStreamBudget.mu.Lock()
+			used, waiters := resolver.decodedObjectStreamBudget.used, len(resolver.decodedObjectStreamBudget.waiters)
+			resolver.decodedObjectStreamBudget.mu.Unlock()
+			if refs != 1 || !payloadRetained || !mapped || used != 64 || waiters != 0 || externalReleases != 0 {
+				releaseFirst()
+				t.Fatalf("state after waiter panic = (refs %d, payload %t, mapped %t, budget %d/%d, external releases %d), want (1, true, true, 64/0, 0)",
+					refs, payloadRetained, mapped, used, waiters, externalReleases)
+			}
+
+			releaseFirst()
+			resolver.mu.Lock()
+			remainingCalls := len(resolver.decodedObjectStreams)
+			resolver.mu.Unlock()
+			resolver.decodedObjectStreamBudget.mu.Lock()
+			used, waiters = resolver.decodedObjectStreamBudget.used, len(resolver.decodedObjectStreamBudget.waiters)
+			resolver.decodedObjectStreamBudget.mu.Unlock()
+			if remainingCalls != 0 || used != 0 || waiters != 0 || externalReleases != 1 {
+				t.Fatalf("resources after final producer release = (calls %d, budget %d/%d, external releases %d), want (0, 0/0, 1)",
+					remainingCalls, used, waiters, externalReleases)
+			}
+		})
+	}
+}
