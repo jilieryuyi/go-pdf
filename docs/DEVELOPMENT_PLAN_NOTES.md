@@ -693,7 +693,7 @@ A further audit of `resolveContextAttempt` found three calls to caller-provided 
 
 Changed the admission path to rely on its initial cancellation check before taking `r.mu`. Cache-hit handling now moves the LRU entry and unlocks before checking the caller context. Final publication observes the context immediately before taking `r.mu`, then performs only internal state changes while locked. This removes all caller-provided Context method calls from the resolver mutex critical sections.
 
-Added `TestResolveContextUnlocksResolverWhenContextErrPanicsDuringAdmission` to inject a panic at the former second admission check and prove a later resolve can proceed. Added `TestResolveContextUnlocksResolverWhenContextErrPanicsDuringPublication` to inject a panic after cache reservation, verify the original panic propagates through producer cleanup, and prove `Close` can acquire the resolver mutex afterward.
+Added `TestResolveContextUnlocksResolverWhenContextErrPanicsDuringAdmission` to inject a panic at the former second admission check and prove a later resolve can proceed. Added `TestResolveContextUnlocksResolverWhenContextErrPanicsDuringCacheHit` to prime the cache, inject a panic at the former cache-hit check, and prove `Close` can acquire the mutex. Added `TestResolveContextUnlocksResolverWhenContextErrPanicsDuringPublication` to inject a panic after cache reservation, verify the original panic propagates through producer cleanup, and prove `Close` can acquire the resolver mutex afterward.
 
 Focused validation:
 
