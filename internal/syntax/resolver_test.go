@@ -4275,6 +4275,33 @@ func TestObjectResolverRejectsNewResolveAfterClose(t *testing.T) {
 	}
 }
 
+func TestObjectResolverClosedAdmissionPrefersLateCancellation(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 1,
+	}
+	if _, err := resolver.ResolveContext(ctx, Reference{ObjectNumber: 7}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ResolveContext after Close error = %v, want context.Canceled", err)
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context Err() checks = %d, want final closed-boundary check (2)", ctx.checks)
+	}
+	if resolver.CachedObjects() != 0 {
+		t.Fatalf("closed resolver cached %d objects", resolver.CachedObjects())
+	}
+}
+
 func TestObjectResolverAdmittedCompressedResolveContinuesAfterClose(t *testing.T) {
 	data, xref := makeObjectStreamPDF(t, false)
 	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), xref, ResolverOptions{})
