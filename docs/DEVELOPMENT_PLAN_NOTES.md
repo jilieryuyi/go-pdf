@@ -1043,3 +1043,6 @@ The first #1104 validation run failed in `internal/syntax` and consequently in `
 
 
 The follow-up also adds `TestSourceReadBudgetAcquirePostAdmissionContextPanicRemovesWaiter`, which injects a panic at the post-admission queued-waiter checkpoint and verifies the queue is cleared, the pre-existing reservation is preserved, and later admission still works. The focused validation command now includes this regression.
+
+
+Budget rejection checkpoints retain any cancellation error observed at the first post-lock check while performing the final boundary recheck, so even a non-sticky custom Context cannot have an observed cancellation discarded.
