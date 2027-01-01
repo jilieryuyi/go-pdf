@@ -20177,6 +20177,33 @@ func TestDecodedObjectStreamProducerCancellationOverridesDecodeError(t *testing.
 	if remainingCall != nil || used != 0 || waiters != 0 {
 		t.Fatalf("state after canceled decode = (call %p, budget %d, waiters %d), want (nil, 0, 0)", remainingCall, used, waiters)
 	}
+
+	// Also cancel at the second of the final two checks, after the producer
+	// has passed its pre-lock check and is checking again under r.mu.
+	lockCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
+	lockResolver := newResolver(t)
+	lockData, lockCall, lockRelease, lockErr := lockResolver.acquireDecodedObjectStream(lockCtx, key, stream)
+	if lockRelease != nil {
+		lockRelease()
+	}
+	if !errors.Is(lockErr, context.Canceled) {
+		t.Fatalf("publication-lock decode error = %v, want context.Canceled (checks=%d, cancelAt=%d)", lockErr, lockCtx.checks, lockCtx.cancelAt)
+	}
+	if lockData != nil || lockCall != nil {
+		t.Fatalf("publication-lock cancellation returned data %p and call %p, want neither", lockData, lockCall)
+	}
+	if lockCtx.checks != lockCtx.cancelAt {
+		t.Fatalf("publication-lock context checks = %d, want exact lock checkpoint %d", lockCtx.checks, lockCtx.cancelAt)
+	}
+	lockResolver.mu.Lock()
+	lockRemainingCall := lockResolver.decodedObjectStreams[key]
+	lockResolver.mu.Unlock()
+	lockResolver.decodedObjectStreamBudget.mu.Lock()
+	lockUsed, lockWaiters := lockResolver.decodedObjectStreamBudget.used, len(lockResolver.decodedObjectStreamBudget.waiters)
+	lockResolver.decodedObjectStreamBudget.mu.Unlock()
+	if lockRemainingCall != nil || lockUsed != 0 || lockWaiters != 0 {
+		t.Fatalf("state after publication-lock cancellation = (call %p, budget %d, waiters %d), want (nil, 0, 0)", lockRemainingCall, lockUsed, lockWaiters)
+	}
 }
 
 func TestDecodedObjectStreamErrorWaiterChecksCancellationBeforePublication(t *testing.T) {
