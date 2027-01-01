@@ -22998,6 +22998,9 @@ func TestParserAllocationOwnerLeaseRemainsIdempotentWhenReleasePanics(t *testing
 	if !ok {
 		t.Fatal("lease: retain failed")
 	}
+	// Drop the producer's initial reference so releasing the caller lease
+	// exercises the final callback (and its panic) on this invocation.
+	owner.releaseReference()
 
 	func() {
 		defer func() {
