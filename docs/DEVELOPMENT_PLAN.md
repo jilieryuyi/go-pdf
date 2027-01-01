@@ -47841,3 +47841,10 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Audited revision-chain lifetime and limits: revision count, merged unique entries, cumulative raw revision records, section bytes, and decoded XRef stream bytes are independently bounded. Per-revision tables are merged into the result and are not retained as a revision list.
 - No concrete correctness or unbounded-retention defect was found in these paths; no speculative production change was made. The supplied root `debug.log` contains successful `go vet ./...`, full `go test ./...`, focused `XRefStream`, and uncached `internal/syntax` runs after pulling commit `f6f1a0a`. The full-repository run reports several packages as cached.
 - Follow-up memory optimization candidate: hybrid XRef parsing can hold the classic-section read window and supplemental-section read window at the same time (each bounded by `MaxSectionBytes`, default 16 MiB). Any attempt to reduce that overlap must preserve token raw-byte ownership, trailer metadata, and hybrid precedence; do not discard or reuse the classic buffer until those dependencies are safely detached.
+
+### #1158 — Release XRef section buffers after token metadata extraction
+
+- Found a concrete revision-chain retention issue: `TrailerIntegerTokens` stored `Token.Raw` slices into each parsed section buffer. `ParseXRefChain` merges those token maps into its returned table, so a few short trailer integers could keep an entire section buffer (up to the configured `MaxSectionBytes`, default 16 MiB) alive for every revision.
+- Added a file-level detachment step after classic/hybrid validation and before returning each parsed revision. It copies only the bounded raw integer spellings, preserving exact-token validation while allowing the large section read buffer to become unreachable.
+- Added a regression test proving detached token bytes no longer alias a 16 MiB backing section and remain unchanged when the original buffer is mutated. Added nil/empty handling coverage.
+- The production change and focused regression are committed to main; execution awaits the next supplied root `debug*.log`.
