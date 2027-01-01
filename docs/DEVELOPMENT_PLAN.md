@@ -47683,3 +47683,10 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Check cancellation immediately before and after `strconv.ParseFloat`; the standard-library conversion itself remains indivisible.
 - Add deterministic regressions that cancel during both repeated scans.
 - The latest supplied root `debug.log` showed that the new cancellation tests did not compile because the existing numeric-grammar test still referenced the removed `isPDFNumber` helper. Updated that test to call `isPDFNumberContext` and handle its error. The log also recorded a passing `internal/content` suite (4.348s); the focused syntax tests, full suite, and vet failed at compilation before this correction. Runtime validation of the correction remains pending a fresh user run.
+
+### #1139 — Make decoded lexer-buffer growth copies cancellation-aware
+
+- Decoded literal strings, hex strings, and names grow retained byte buffers through `appendLexerByteContext`. The previous growth path checked cancellation immediately before and after a single `copy`, leaving a potentially large copy indivisible.
+- Copy retained bytes in 16 KiB chunks and poll the caller context between chunks. Keep the destination slice unchanged unless the complete growth copy succeeds.
+- Add a deterministic regression that cancels at the second chunk checkpoint and verifies the original destination length, capacity, and contents remain unchanged.
+- Runtime validation is pending a fresh user-provided root `debug*.log`; no test or vet success is claimed for this change.
