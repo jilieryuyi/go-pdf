@@ -768,3 +768,42 @@ func TestReferenceResolverChecksCancellationBeforeCopyAllocations(t *testing.T) 
 		})
 	}
 }
+
+func TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	input := Array{Number(1)}
+	baseline := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 1 << 30,
+	}
+	resolved, err := resolver.ResolveObjectContext(baseline, input)
+	if err != nil {
+		t.Fatalf("baseline ResolveObjectContext() error = %v", err)
+	}
+	if !reflect.DeepEqual(resolved, input) {
+		t.Fatalf("baseline resolved object = %#v, want %#v", resolved, input)
+	}
+	if baseline.checks == 0 {
+		t.Fatal("baseline did not check context")
+	}
+
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: baseline.checks,
+	}
+	resolved, err = resolver.ResolveObjectContext(ctx, input)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ResolveObjectContext() error = %v, want context.Canceled", err)
+	}
+	if resolved != nil {
+		t.Fatalf("ResolveObjectContext() returned partial graph %#v after cancellation", resolved)
+	}
+	if ctx.checks != baseline.checks+1 {
+		t.Fatalf("context Err() checks = %d, want final publication check %d", ctx.checks, baseline.checks+1)
+	}
+}
