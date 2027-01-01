@@ -3,6 +3,7 @@ package syntax
 import (
 	"context"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -18,7 +19,7 @@ func TestParseIndirectObjectContextCancelsDuringNestedArrayTraversal(t *testing.
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("ParseIndirectObjectContext() error = %v, want context.Canceled", err)
 	}
-	if object != (IndirectObject{}) {
+	if !reflect.ValueOf(object).IsZero() {
 		t.Fatalf("ParseIndirectObjectContext() returned partial object %#v after cancellation", object)
 	}
 	if ctx.checks < ctx.cancelAt {
@@ -34,7 +35,7 @@ func TestParseIndirectObjectPrefixContextRejectsPreCanceledContext(t *testing.T)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("ParseIndirectObjectPrefixContext() error = %v, want context.Canceled", err)
 	}
-	if object != (IndirectObject{}) {
+	if !reflect.ValueOf(object).IsZero() {
 		t.Fatalf("ParseIndirectObjectPrefixContext() returned %#v for pre-canceled context", object)
 	}
 }

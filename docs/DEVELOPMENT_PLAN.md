@@ -1,3 +1,9 @@
+### 1029. Fix indirect-object cancellation regression zero-value assertions
+
+- The supplied root debug.log shows the focused parser-context tests, syntax package, full suite, and vet all fail at compile time because IndirectObject contains Token (which is not comparable), while the new cancellation tests compare it directly with an empty struct.
+- Replace both invalid struct comparisons with reflect.ValueOf(object).IsZero(), retaining the intended assertion that cancellation returns no partially populated indirect object. No production parser behavior is changed.
+- Validation: source-level correction committed to main. Rerun the focused context tests, syntax package tests, full repository suite, and go vet; the supplied log predates this correction and therefore does not establish that they pass.
+
 ### 1028. Propagate cancellation through indirect-object parsing
 
 - The object resolver checked cancellation around bounded ReaderAt windows, but both ordinary object parsing and indirect stream-length parsing used context-free indirect-object parser entry points. A large nested array or dictionary could therefore continue tokenization and object construction after ResolveContext was canceled.
