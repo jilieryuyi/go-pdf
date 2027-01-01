@@ -1104,3 +1104,22 @@ func TestReadInlineImageAfterIDTokenComparisonObservesCancellation(t *testing.T)
 		t.Fatalf("retry image data = %q, want x", data)
 	}
 }
+
+
+func TestParseFloatContextObservesCancellationDuringCopy(t *testing.T) {
+	raw := bytes.Repeat([]byte{'0'}, 64<<10)
+	raw[len(raw)-1] = '1'
+
+	ctx := &cancelAfterChecksContext{Context: context.Background(), cancelAfter: 2}
+	if _, err := parseFloatContext(ctx, raw); !errors.Is(err, context.Canceled) {
+		t.Fatalf("parseFloatContext() error = %v, want context.Canceled", err)
+	}
+	if ctx.checks != 2 {
+		t.Fatalf("context checks = %d, want cancellation during byte-to-string copy", ctx.checks)
+	}
+
+	value, err := parseFloatContext(context.Background(), []byte("123.5"))
+	if err != nil || value != 123.5 {
+		t.Fatalf("parseFloatContext() = (%v, %v), want (123.5, nil)", value, err)
+	}
+}
