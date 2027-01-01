@@ -1,3 +1,9 @@
+### 1154. Verify indirect-object publication is canceled during retained-token detachment
+
+- The #1153 helper regressions prove chunked token copies and token-slice-map copies observe cancellation, but they do not exercise the complete indirect-object parser return path. Add end-to-end cancellation tests that first measure a successful parse's context checkpoints, then cancel specifically during the final large ValueToken.Raw copy and during Stream integer-token metadata map iteration.
+- Assert both strict parsing paths return context.Canceled and a zero IndirectObject rather than publishing partially detached state. The stream case uses multiple retained integer entries so cancellation is exercised after metadata detachment has begun.
+- Validation pending focused indirect-object context tests, the uncached syntax package, and repository tests in the user's environment.
+
 ### 1153. Make retained indirect-object token detachment cancellation-aware
 
 - The #1152 parser ownership fix detached ValueToken.Raw and Stream integer-token metadata before returning, but those final copies used context-free helpers. A caller could cancel during a large retained-token copy and still receive a successful indirect object; cancellation was also not polled between metadata map entries.

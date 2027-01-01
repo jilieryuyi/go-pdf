@@ -3,6 +3,7 @@ package syntax
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -161,5 +162,110 @@ func TestParseIndirectObjectContextCancellationOverridesResolvedStreamLength(t *
 	}
 	if !reflect.ValueOf(object).IsZero() {
 		t.Fatalf("parse returned partial object %#v after cancellation", object)
+	}
+}
+
+
+type cancelAtRetainedTokenDetachContext struct {
+	context.Context
+	checks   int
+	cancelAt int
+}
+
+func (c *cancelAtRetainedTokenDetachContext) Err() error {
+	c.checks++
+	if c.checks >= c.cancelAt {
+		return context.Canceled
+	}
+	return nil
+}
+
+func TestParseIndirectObjectContextCancelsDuringValueTokenDetachment(t *testing.T) {
+	rawValue := strings.Repeat("0", 64<<10) + "1"
+	input := []byte("5 0 obj " + rawValue + " endobj")
+	parse := func(ctx context.Context) (IndirectObject, error) {
+		return ParseIndirectObjectContext(ctx, input, ParserOptions{})
+	}
+
+	baseline := &cancelAtRetainedTokenDetachContext{
+		Context:  context.Background(),
+		cancelAt: 1 << 30,
+	}
+	object, err := parse(baseline)
+	if err != nil {
+		t.Fatalf("baseline parse error = %v", err)
+	}
+	if object.ValueToken.Kind != TokenNumber || string(object.ValueToken.Raw) != rawValue {
+		t.Fatalf("baseline ValueToken = %#v, want original large number spelling", object.ValueToken)
+	}
+	// The final four checks begin with the first periodic checkpoint inside
+	// the chunked ValueToken.Raw copy (after its initial copy check).
+	cancelAt := baseline.checks - 4
+	if cancelAt <= 0 {
+		t.Fatalf("baseline context checks = %d, cannot target token detachment", baseline.checks)
+	}
+
+	ctx := &cancelAtRetainedTokenDetachContext{
+		Context:  context.Background(),
+		cancelAt: cancelAt,
+	}
+	object, err = parse(ctx)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseIndirectObjectContext() error = %v, want context.Canceled", err)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("ParseIndirectObjectContext() returned partial object %#v after detachment cancellation", object)
+	}
+	if ctx.checks != cancelAt {
+		t.Fatalf("context Err() checks = %d, want cancellation during ValueToken.Raw copy at check %d", ctx.checks, cancelAt)
+	}
+}
+
+func TestParseIndirectObjectContextCancelsDuringStreamTokenMetadataDetachment(t *testing.T) {
+	var source strings.Builder
+	source.WriteString("5 0 obj\n<< /Length 1")
+	for i := 0; i < 64; i++ {
+		fmt.Fprintf(&source, " /Entry%02d 1", i)
+	}
+	source.WriteString(" >>\nstream\nx\nendstream\nendobj")
+	input := []byte(source.String())
+	parse := func(ctx context.Context) (IndirectObject, error) {
+		return ParseIndirectObjectContext(ctx, input, ParserOptions{})
+	}
+
+	baseline := &cancelAtRetainedTokenDetachContext{
+		Context:  context.Background(),
+		cancelAt: 1 << 30,
+	}
+	object, err := parse(baseline)
+	if err != nil {
+		t.Fatalf("baseline parse error = %v", err)
+	}
+	stream, ok := object.Value.(Stream)
+	if !ok || len(stream.IntegerTokens) != 65 {
+		t.Fatalf("baseline stream metadata = (%T, %d tokens), want Stream with 65 integer tokens", object.Value, len(stream.IntegerTokens))
+	}
+	// The final seven checks cover the final map entry copy, map completion,
+	// the two empty metadata maps, and the final publication check. Cancel at
+	// the copy start for the final map entry, after earlier entries were
+	// detached, to exercise cancellation during metadata iteration.
+	cancelAt := baseline.checks - 5
+	if cancelAt <= 0 {
+		t.Fatalf("baseline context checks = %d, cannot target stream metadata detachment", baseline.checks)
+	}
+
+	ctx := &cancelAtRetainedTokenDetachContext{
+		Context:  context.Background(),
+		cancelAt: cancelAt,
+	}
+	object, err = parse(ctx)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseIndirectObjectContext() error = %v, want context.Canceled", err)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("ParseIndirectObjectContext() returned partial object %#v after metadata cancellation", object)
+	}
+	if ctx.checks != cancelAt {
+		t.Fatalf("context Err() checks = %d, want cancellation during stream metadata detachment at check %d", ctx.checks, cancelAt)
 	}
 }
