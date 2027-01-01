@@ -259,3 +259,22 @@ go test ./internal/syntax -run '^(TestObjectResolverStreamLengthXRefValidationPr
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1056 validation follow-up — Trigger cancellation at the measured xref error checkpoint
+
+The latest user log showed the four #1056 cases still returned their structural xref errors. The baseline count is two (entry admission plus the xref-error checkpoint), but the cancellation test had scheduled cancellation at count three, which is never reached on these early-return paths. The test now cancels at the measured second check. This is a test-only correction.
+
+## 1058 — Prefer cancellation over stream-length value validation errors
+
+After a stream-length indirect object parses successfully, `resolveStreamLengthContext` validates object identity, numeric type, exact integer representation, and the configured byte budget. Those validation-error branches previously returned structural diagnostics without rechecking cancellation, allowing cancellation that arrived during the validation work to lose. Each identity, scalar-integrality, and byte-budget error exit now checks `ctx.Err()` before returning its diagnostic.
+
+Added `TestObjectResolverStreamLengthValueValidationPrefersCancellation` for identity mismatch, non-number values, and non-integer numbers. Each case first confirms its normal structural error, then cancels at the measured final validation checkpoint and expects `context.Canceled` with a zero length. Existing large-integer budget tests remain in place for the integer-boundary behavior.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverStreamLengthXRefValidationPrefersCancellation|TestObjectResolverStreamLengthParseErrorPrefersCancellation|TestObjectResolverStreamLengthValueValidationPrefersCancellation|TestObjectResolverStreamLengthChecksCancellationBeforePublication)$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
