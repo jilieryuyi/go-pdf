@@ -6,19 +6,25 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   65630828..8e8e81b6  main       -> origin/main
-Updating 65630828..8e8e81b6
+   d7763a29..926f0937  main       -> origin/main
+Updating d7763a29..926f0937
 Fast-forward
- docs/DEVELOPMENT_PLAN.md | 7 +++++++
- 1 file changed, 7 insertions(+)
+ docs/DEVELOPMENT_PLAN.md | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.064s
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./internal/syntax =====
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	16.935s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.367s
 
 ===== exit 0 =====
