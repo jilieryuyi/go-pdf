@@ -471,6 +471,9 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		case <-ctx.Done():
 			return nil, 0, ctx.Err(), func() {}
 		default:
+			if err := ctx.Err(); err != nil {
+				return nil, 0, err, func() {}
+			}
 			return nil, 0, fmt.Errorf("nested source read cannot acquire a concurrent read slot"), func() {}
 		}
 	}
