@@ -155,25 +155,32 @@ func streamTokenMetadataEntriesContext(ctx context.Context, stream Stream) (int6
 	return total, nil
 }
 
+func referenceWalkLimitError(ctx context.Context, limitErr error) error {
+	if contextErr := ctx.Err(); contextErr != nil {
+		return contextErr
+	}
+	return limitErr
+}
+
 func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth int, state *referenceWalkState) (Object, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	state.nodes++
 	if state.nodes > r.opts.MaxNodes {
-		return nil, fmt.Errorf("object graph node count exceeds limit %d", r.opts.MaxNodes)
+		return nil, referenceWalkLimitError(ctx, fmt.Errorf("object graph node count exceeds limit %d", r.opts.MaxNodes))
 	}
 	switch value := obj.(type) {
 	case Reference:
 		if depth >= r.opts.MaxDepth {
-			return nil, fmt.Errorf("indirect reference depth exceeds limit %d at object %d", r.opts.MaxDepth, value.ObjectNumber)
+			return nil, referenceWalkLimitError(ctx, fmt.Errorf("indirect reference depth exceeds limit %d at object %d", r.opts.MaxDepth, value.ObjectNumber))
 		}
 		if _, exists := state.active[value]; exists {
 			return nil, fmt.Errorf("cyclic indirect reference at object %d generation %d", value.ObjectNumber, value.Generation)
 		}
 		state.visited++
 		if state.visited > r.opts.MaxObjects {
-			return nil, fmt.Errorf("indirect reference count exceeds limit %d", r.opts.MaxObjects)
+			return nil, referenceWalkLimitError(ctx, fmt.Errorf("indirect reference count exceeds limit %d", r.opts.MaxObjects))
 		}
 		state.active[value] = struct{}{}
 		resolved, err := r.objects.ResolveContext(ctx, value)
@@ -190,7 +197,7 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		return result, err
 	case Array:
 		if depth >= r.opts.MaxDepth {
-			return nil, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth)
+			return nil, referenceWalkLimitError(ctx, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth))
 		}
 		if err := r.ensureChildNodeBudget(len(value), state); err != nil {
 			if contextErr := ctx.Err(); contextErr != nil {
@@ -212,7 +219,7 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		return result, nil
 	case Dictionary:
 		if depth >= r.opts.MaxDepth {
-			return nil, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth)
+			return nil, referenceWalkLimitError(ctx, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth))
 		}
 		if err := r.ensureChildNodeBudget(len(value), state); err != nil {
 			if contextErr := ctx.Err(); contextErr != nil {
@@ -234,7 +241,7 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		return result, nil
 	case Stream:
 		if depth >= r.opts.MaxDepth {
-			return nil, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth)
+			return nil, referenceWalkLimitError(ctx, fmt.Errorf("object graph depth exceeds limit %d", r.opts.MaxDepth))
 		}
 		dictionary, err := r.walkContext(ctx, value.Dictionary, depth+1, state)
 		if err != nil {
