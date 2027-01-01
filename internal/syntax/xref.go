@@ -676,7 +676,7 @@ func ParseXRefTableContext(ctx context.Context, data []byte, opts XRefOptions) (
 				if !ok || !tokenOK || !exactOK || size < 0 || math.Trunc(float64(size)) != float64(size) || size > math.MaxUint32 || uint64(size) != exactSize {
 					return XRefTable{}, fmt.Errorf("invalid trailer /Size")
 				}
-					for objectNumber := range result.Entries {
+				for objectNumber := range result.Entries {
 					if err := ctx.Err(); err != nil {
 						return XRefTable{}, err
 					}
