@@ -965,9 +965,9 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		var object IndirectObject
 		var parseErr error
 		var cloneErr error
-		// Scope panic-safe lease cleanup to this window attempt. Deferring at
-		// the loop level retains every prior attempt's release closure until
-		// the object is finally resolved.
+		// The parser lease survives this source-window scope on success and
+		// is transferred to the resolver cache. Failure and retry paths release
+		// it through the outer cleanup before another window is attempted.
 		func() {
 			defer releaseReadPreservingPanic(releaseRead)
 			activeLease = newParserAllocationLease(resolverParserAllocationAdmission(r.opts.ReserveParserAllocationUnits))
