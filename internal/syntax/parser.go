@@ -11,6 +11,32 @@ import (
 // ErrResourceLimit identifies parser budget exhaustion independently of malformed syntax.
 var ErrResourceLimit = errors.New("PDF parser resource limit exceeded")
 
+// detachTokenRaw gives a retained token independent ownership of its
+// original spelling. Token.Raw otherwise aliases the complete parser input.
+func detachTokenRaw(token Token) Token {
+	if len(token.Raw) != 0 {
+		token.Raw = append([]byte(nil), token.Raw...)
+	}
+	return token
+}
+
+// detachTokenMapRaw detaches the original spellings in a token map.
+func detachTokenMapRaw(tokens map[string]Token) {
+	for key, token := range tokens {
+		tokens[key] = detachTokenRaw(token)
+	}
+}
+
+// detachTokenSliceMapRaw detaches original spellings in token slices.
+func detachTokenSliceMapRaw(tokens map[string][]Token) {
+	for key, values := range tokens {
+		for i := range values {
+			values[i] = detachTokenRaw(values[i])
+		}
+		tokens[key] = values
+	}
+}
+
 type ParserOptions struct {
 	Lexer            LexerOptions
 	MaxDepth         int
@@ -621,6 +647,16 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 	// after the final token was consumed (including prefix parsing).
 	if err := ctx.Err(); err != nil {
 		return IndirectObject{}, err
+	}
+	// Tokens expose their original spelling for exact numeric validation.
+	// Copy those short spellings before returning so a retained object does
+	// not keep the complete parser input alive through Token.Raw subslices.
+	valueToken = detachTokenRaw(valueToken)
+	if stream, ok := value.(Stream); ok {
+		detachTokenMapRaw(stream.IntegerTokens)
+		detachTokenSliceMapRaw(stream.ArrayIntegerTokens)
+		detachTokenMapRaw(stream.NestedIntegerTokens)
+		value = stream
 	}
 	return IndirectObject{
 		ObjectNumber: uint32(objectNumber.Number),
