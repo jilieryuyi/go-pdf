@@ -31,10 +31,14 @@ func TestParseIndirectObjectDetachesRetainedTokenSpellings(t *testing.T) {
 		if string(got.ValueToken.Raw) != "123456789" {
 			t.Fatalf("ValueToken.Raw = %q", got.ValueToken.Raw)
 		}
-		if &got.ValueToken.Raw[0] == &src[8] {
+		valueOffset := bytes.Index(src, []byte("123456789"))
+		if valueOffset < 0 {
+			t.Fatal("test value token not found in source")
+		}
+		if &got.ValueToken.Raw[0] == &src[valueOffset] {
 			t.Fatal("ValueToken.Raw still aliases parser input")
 		}
-		src[8] = '9'
+		src[valueOffset] = '9'
 		if string(got.ValueToken.Raw) != "123456789" {
 			t.Fatalf("detached ValueToken.Raw changed with input: %q", got.ValueToken.Raw)
 		}
