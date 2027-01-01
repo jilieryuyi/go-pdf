@@ -9,6 +9,31 @@ import (
 	"testing"
 )
 
+func TestLexerTokenDecodedBuffersUseAllocationLease(t *testing.T) {
+	for _, input := range []string{
+		"/abcdefghijklmnopqrstuvwxyz0123456789",
+		"(abcdefghijklmnopqrstuvwxyz0123456789)",
+		"<6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637>",
+	} {
+		t.Run(input[:1], func(t *testing.T) {
+			var admitted []parserAllocationUnits
+			var released int
+			lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+				admitted = append(admitted, units)
+				return func() { released++ }, nil
+			})
+			lexer := newLexerWithAllocationLease([]byte(input), LexerOptions{}, lease)
+			token, err := lexer.NextContext(context.Background())
+			if err != nil { t.Fatal(err) }
+			if len(token.Bytes) == 0 { t.Fatal("decoded token bytes are empty") }
+			if len(admitted) == 0 { t.Fatal("decoded buffer was not admitted") }
+			if released != len(admitted)-1 { t.Fatalf("early releases = %d, admissions = %d", released, len(admitted)) }
+			lease.Release()
+			if released != len(admitted) { t.Fatalf("final releases = %d, admissions = %d", released, len(admitted)) }
+		})
+	}
+}
+
 func TestLexerDecodedBufferReservesInitialCapacityAndGrowth(t *testing.T) {
 	var admitted []parserAllocationUnits
 	var released []parserAllocationUnits
