@@ -508,49 +508,53 @@ from pinning the entire progressive read-window backing array and keeps cache
 byte accounting aligned with the retained payload length.
 
 
+### Parser object-graph allocation lease
+
+Resolver-backed parsing now admits weighted parser allocation units (PAU) before
+retained object-graph allocations. Each parsed object node is charged; Name and
+String payload copies and dictionary-key strings reserve their byte lengths;
+Dictionary maps reserve a header and each inserted entry; Array backing stores
+reserve geometric capacity before allocating replacements. During Array growth,
+both old and new capacities remain charged until the replacement is installed.
+These are deterministic weighted units, not exact Go heap-byte measurements.
+
+Normal indirect-object parsing and compressed object-stream member parsing
+transfer the parser lease to ObjectResolver after successful parsing and
+source-window token detachment. The lease is held while the resolver performs
+retained-cache admission and publication, then follows the cached object's
+eviction and Close lifecycle. Parse failures, cancellation, progressive-window
+retries, cache rejection, oversized uncached objects, and publication cleanup
+release reservations. The PAU callback must remain non-blocking because parsing
+can occur while source-window or decoded-object-stream leases are held.
+
+The cache handoff bounds parser-owned allocations only while an object is
+retained by ObjectResolver. If an object is returned uncached (including an
+object larger than MaxCachedBytes), its parser lease is released when the cache
+decision completes; caller-owned lifetime after Resolve returns is not tracked
+by the current API. Public Parser entry points without an internal lease also
+remain unbudgeted. These limitations are intentional and must not be described
+as a complete heap cap.
+
 ### Detached-object copy peak memory
 
 The source-read lease remains held while `readObject` copies `ValueToken.Raw`,
 `Stream.Data`, and retained Stream token metadata into independent storage.
-These copies correctly prevent returned objects from retaining the entire
-ReaderAt window, but their allocations are not currently included in
-`MaxConcurrentReadBytes` or the parent `ReserveReadBytes` reservation.
-The cache-size estimate and optional `ReserveCachedBytes` callback run only
-after `readObject` has finished detaching and released the source window, so
-they do not bound the transient overlap or concurrent in-flight detached
-objects. In particular, a Stream payload copy can coexist with its complete
-source window during detachment. Treat the source-read budget as a bound on
-ReaderAt windows, not as a complete peak-memory bound for object resolution,
-until an in-flight detached-object reservation is implemented. Cache rejection
-also deliberately returns an uncached caller-owned object; that memory is
-outside the resolver's retained-cache accounting.
+These copies prevent returned objects from retaining the entire ReaderAt
+window, but their copy allocations are not yet separately charged to the
+parser PAU or source-read budget. The parser object-graph lease is kept alive
+through cache reservation/publication, but its current allocation-site charges
+do not include these detachment copies. Thus a Stream payload copy can coexist
+with its complete source window during detachment without a corresponding
+incremental copy reservation.
 
-The source-window budget gap is not closed by the cache estimator: cache
-admission occurs after detachment. A future fix must carry a transient
-detached-object lease from the read/parse path through cache reservation and
-publication. The lease must be acquired while the source-window lease is still
-held, use non-blocking admission to avoid self-deadlock, and cover the parent
-document budget as well as the resolver-local aggregate. Compressed objects
-must be audited separately because their token storage can share the decoded
-object-stream payload's lease. The compressed-member audit confirms that the
-returned Name/String/Array/Dictionary values are independently allocated, while
-the shared decoded payload lease covers only the decoded source bytes. Parser
-allocations are incremental: decoded Name/String token buffers are copied again
-into retained values, dictionary keys are materialized as strings, and arrays,
-dictionaries, token buffers, and retained stream-token metadata allocate
-additional storage. Existing `MaxObjects`, `MaxArrayElements`, and
-`MaxDictEntries` are structural count limits, not byte reservations; in
-particular, per-container limits do not establish an aggregate byte bound for
-all maps, slices, and strings. A post-parse cache reservation cannot bound these
-allocations retroactively, and member source length alone is not a proven
-conservative estimate of Go heap capacity and container overhead. A complete
-fix therefore requires parser-level allocation admission (or an equivalently
-proven pre-parse bound) while the decoded-payload lease remains active, followed
-by a transient-object lease handoff through cache reservation/publication.
-Do not release or repurpose the shared decoded-payload lease to make room for
-per-member allocations. Until this handoff exists, the limits described here
-are not a complete peak-memory bound for object resolution.
-
+The cache-size estimate and optional `ReserveCachedBytes` callback run after
+`readObject` has finished detaching and released the source window. They cover
+retained cache accounting, not the transient overlap of source-window and
+detachment-copy allocations. Treat the source-read budget as a bound on
+ReaderAt windows, not as a complete peak-memory bound for object resolution.
+A future fix must reserve detachment-copy capacity before copying, keep the
+source-window and copy reservations overlapping until ownership is transferred,
+and preserve non-blocking admission to avoid self-deadlock.
 
 
 Indirect stream-length lookups occur while the containing object's read-window
