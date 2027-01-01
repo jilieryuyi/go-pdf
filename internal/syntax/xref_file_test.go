@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -2272,4 +2273,83 @@ func TestDetachXRefTrailerIntegerTokensCopiesRawBytes(t *testing.T) {
 func TestDetachXRefTrailerIntegerTokensHandlesNilAndEmpty(t *testing.T) {
 	detachXRefTrailerIntegerTokens(nil)
 	detachXRefTrailerIntegerTokens(&XRefTable{})
+}
+
+
+type cancelAfterReadAt struct {
+	reader io.ReaderAt
+	cancel context.CancelFunc
+}
+
+func (r *cancelAfterReadAt) ReadAt(p []byte, off int64) (int, error) {
+	n, err := r.reader.ReadAt(p, off)
+	if r.cancel != nil {
+		r.cancel()
+		r.cancel = nil
+	}
+	return n, err
+}
+
+func TestXRefFileContextAPIsRejectCanceledAndNilContexts(t *testing.T) {
+	data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+	reader := bytes.NewReader(data)
+	for _, tc := range []struct {
+		name string
+		call func(context.Context) (XRefTable, error)
+	}{
+		{name: "ParseXRefAt", call: func(ctx context.Context) (XRefTable, error) {
+			return ParseXRefAtContext(ctx, reader, int64(len(data)), 0, XRefFileOptions{})
+		}},
+		{name: "ParseXRefChain", call: func(ctx context.Context) (XRefTable, error) {
+			return ParseXRefChainContext(ctx, reader, int64(len(data)), 0, XRefFileOptions{})
+		}},
+		{name: "ParseXRefFile", call: func(ctx context.Context) (XRefTable, error) {
+			return ParseXRefFileContext(ctx, reader, int64(len(data)), XRefFileOptions{})
+		}},
+		{name: "LocateStartXRef", call: func(ctx context.Context) (XRefTable, error) {
+			_, err := LocateStartXRefContext(ctx, reader, int64(len(data)), 1<<20)
+			return XRefTable{}, err
+		}},
+	} {
+		t.Run(tc.name+"/canceled", func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			got, err := tc.call(ctx)
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("call error = %v, want context.Canceled", err)
+			}
+			if got.Entries != nil || got.Trailer != nil || got.TrailerIntegerTokens != nil {
+				t.Fatalf("canceled call returned partial table: %#v", got)
+			}
+		})
+		t.Run(tc.name+"/nil", func(t *testing.T) {
+			if _, err := tc.call(nil); err == nil || err.Error() != "nil context" {
+				t.Fatalf("call error = %v, want nil context error", err)
+			}
+		})
+	}
+}
+
+func TestParseXRefAtContextObservesCancellationAfterSourceRead(t *testing.T) {
+	data := []byte("xref\n0 1\n0000000000 65535 f\ntrailer << /Size 1 >>\n")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	src := &cancelAfterReadAt{reader: bytes.NewReader(data), cancel: cancel}
+	got, err := ParseXRefAtContext(ctx, src, int64(len(data)), 0, XRefFileOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("ParseXRefAtContext() error = %v, want context.Canceled", err)
+	}
+	if got.Entries != nil || got.Trailer != nil {
+		t.Fatalf("canceled read returned partial table: %#v", got)
+	}
+}
+
+func TestLocateStartXRefContextObservesCancellationAfterSourceRead(t *testing.T) {
+	data := []byte("%PDF-1.7\nstartxref\n0\n%%EOF\n")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	src := &cancelAfterReadAt{reader: bytes.NewReader(data), cancel: cancel}
+	if _, err := LocateStartXRefContext(ctx, src, int64(len(data)), 1<<20); !errors.Is(err, context.Canceled) {
+		t.Fatalf("LocateStartXRefContext() error = %v, want context.Canceled", err)
+	}
 }
