@@ -83,6 +83,9 @@ func hasWhitespaceLinePrefixContext(ctx context.Context, src io.ReaderAt, start,
 		cursor -= chunkLen
 		remaining -= chunkLen
 	}
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	return cursor == 0, nil
 }
 
@@ -141,6 +144,9 @@ func LocateStartXRefContext(ctx context.Context, src io.ReaderAt, size int64, ma
 		lineStart := bytes.LastIndexAny(buf[:idx], "\r\n") + 1
 		linePrefixValid := true
 		for _, b := range buf[lineStart:idx] {
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
 			if !isPDFWhitespace(b) {
 				linePrefixValid = false
 				break
@@ -170,6 +176,9 @@ func LocateStartXRefContext(ctx context.Context, src io.ReaderAt, size int64, ma
 			continue
 		}
 		for pos < len(buf) && isPDFWhitespace(buf[pos]) {
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
 			pos++
 		}
 		numStart := pos
@@ -178,6 +187,9 @@ func LocateStartXRefContext(ctx context.Context, src io.ReaderAt, size int64, ma
 		}
 		digitStart := pos
 		for pos < len(buf) && buf[pos] >= '0' && buf[pos] <= '9' {
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
 			pos++
 		}
 		if digitStart == pos {
@@ -213,6 +225,9 @@ func LocateStartXRefContext(ctx context.Context, src io.ReaderAt, size int64, ma
 		if offset >= uint64(size) {
 			candidateErr = fmt.Errorf("startxref offset %d is outside file size %d", offset, size)
 			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return 0, err
 		}
 		return offset, nil
 	}
@@ -262,6 +277,9 @@ func parseXRefStreamObjectIdentityContext(ctx context.Context, data []byte, opts
 	}
 	if keyword.Kind != TokenKeyword || string(keyword.Raw) != "obj" {
 		return 0, 0, fmt.Errorf("expected obj keyword after XRef stream object header")
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, 0, err
 	}
 	return uint32(objectNumber), uint16(generation), nil
 }
