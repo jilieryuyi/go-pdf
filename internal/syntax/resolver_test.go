@@ -21182,3 +21182,54 @@ func TestObjectResolverReadAtWindowPrechecksCancellationBeforeSlotSelect(t *test
 		t.Fatalf("read budget after precheck cancellation = (%d bytes, %d waiters), want (0, 0)", used, waiters)
 	}
 }
+
+
+func TestObjectResolverReadAtWindowCancellationWhileWaitingForSlotDoesNotReserveBudget(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{} // Hold the only slot so admission must wait for cancellation.
+	resolver := &ObjectResolver{readSlots: slots, readBudget: budget}
+	base, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ctx := &observedDoneContext{Context: base, observed: make(chan struct{})}
+	type result struct {
+		data []byte
+		n    int
+		err  error
+	}
+	done := make(chan result, 1)
+	go func() {
+		data, n, err, release := resolver.readAtWindowContext(ctx, 4, 0, true)
+		release()
+		done <- result{data: data, n: n, err: err}
+	}()
+
+	select {
+	case <-ctx.observed:
+	case <-time.After(time.Second):
+		t.Fatal("read-window admission did not begin waiting on the occupied slot")
+	}
+	cancel()
+	select {
+	case got := <-done:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("read-window error = %v, want context.Canceled", got.err)
+		}
+		if got.data != nil || got.n != 0 {
+			t.Fatalf("read-window result = (%v, %d), want (nil, 0)", got.data, got.n)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("read-window admission did not return after cancellation")
+	}
+
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("read budget after slot-wait cancellation = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	if slots := len(resolver.readSlots); slots != 1 {
+		t.Fatalf("occupied slot count after cancellation = %d, want original 1", slots)
+	}
+	<-resolver.readSlots
+}
