@@ -386,6 +386,9 @@ func decodeXRefStreamData(stream Stream, maxDecodedBytes int64) ([]byte, error) 
 // ParseXRefTable parses a traditional xref table beginning at data's first
 // non-whitespace token. XRef streams and /Prev chaining are handled separately.
 func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
+	// Classic XRef subsections and their trailer contain untrusted metadata
+	// too. Apply the same token ceiling used by XRef stream dictionaries.
+	opts.Parser = normalizeXRefParserOptions(opts.Parser)
 	if opts.MaxEntries <= 0 {
 		opts.MaxEntries = 2_000_000
 	}
