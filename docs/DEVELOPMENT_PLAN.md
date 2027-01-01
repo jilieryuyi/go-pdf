@@ -48315,3 +48315,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - This is the first production integration of the shared owner, but it deliberately does not claim caller-owned leases yet: cache hits still return ordinary values, and in-flight waiter/producer handoff remains the next coordinated change. Do not expose a leased public API until those paths retain and release references atomically with admission/publication.
 - The latest user-provided root `debug.log` is the only root `debug*.log` file. It reports `go vet ./...`, `go test ./... -timeout=300s`, and the focused `TestParserAllocationOwner` normal and Race commands all exiting successfully. These results verify the previous owner-primitive commit, not this cache integration.
 - Required focused regression coverage after this change: the existing cache eviction, Close, cache-reservation panic, and parser-allocation release tests in `internal/syntax`, followed by the full syntax package Race run.
+
+
+### #1200 — Verify cache allocation ownership survives eviction and Close
+
+- Added a deterministic Resolver integration regression that retains an independent reference directly from a cached entry, then forces LRU eviction and calls Close.
+- The test checks the exact ownership transitions: eviction drops only the cache reference; Close drops the remaining cached entry's reference; the first object's parser-allocation reservation remains active until the independently retained caller reference is released. Repeated caller release must not double-release the parent reservation.
+- This verifies the shared owner/cache integration boundary, not a public leased-resolution API. Cache-hit admission, in-flight waiter accounting, producer handoff, uncached-result transfer, and cancellation still need coordinated implementation before that API can be exposed.
+- Required validation: `go test ./internal/syntax -run '^TestObjectResolverCacheOwnerLeaseSurvivesEvictionAndClose$' -count=1` and the corresponding `-race` command.

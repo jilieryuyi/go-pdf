@@ -22772,6 +22772,70 @@ func TestObjectResolverReleasesParserAllocationLeaseOnCacheEviction(t *testing.T
 }
 
 
+
+
+// TestObjectResolverCacheOwnerLeaseSurvivesEvictionAndClose verifies that a
+// caller reference retained from a cache entry outlives both LRU eviction and
+// resolver shutdown, and that the parser reservation is released only after
+// the caller relinquishes its final reference.
+func TestObjectResolverCacheOwnerLeaseSurvivesEvictionAndClose(t *testing.T) {
+	first := []byte("1 0 obj null endobj\n")
+	second := []byte("2 0 obj null endobj")
+	data := append(append([]byte(nil), first...), second...)
+	var admitted, released uint64
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		1: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		2: {Kind: XRefInUse, Offset: uint64(len(first)), Generation: 0},
+	}}, ResolverOptions{
+		MaxCachedObjects: 1,
+		ReserveParserAllocationUnits: func(units uint64) (func(), error) {
+			admitted += units
+			return func() { released += units }, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 1}); err != nil {
+		t.Fatalf("resolve first object: %v", err)
+	}
+
+	resolver.mu.Lock()
+	element := resolver.cache[Reference{ObjectNumber: 1}]
+	if element == nil {
+		resolver.mu.Unlock()
+		t.Fatal("first object is not cached")
+	}
+	owner := element.Value.(cachedObject).owner
+	callerRelease, ok := owner.lease()
+	resolver.mu.Unlock()
+	if !ok {
+		t.Fatal("could not retain caller lease from cache entry")
+	}
+
+	if _, err := resolver.Resolve(Reference{ObjectNumber: 2}); err != nil {
+		callerRelease()
+		t.Fatalf("resolve second object and evict first: %v", err)
+	}
+	wantObjectPAU := uint64(parserPAUObjectNode + parserPAUByte*parserAllocationUnits(len("null")))
+	if active := admitted - released; active != 2*wantObjectPAU {
+		t.Fatalf("active PAU after eviction = %d, want both caller-held first and cached second objects (%d)", active, 2*wantObjectPAU)
+	}
+
+	if err := resolver.Close(); err != nil {
+		callerRelease()
+		t.Fatalf("close resolver: %v", err)
+	}
+	if active := admitted - released; active != wantObjectPAU {
+		t.Fatalf("active PAU after Close = %d, want only caller-held first object (%d)", active, wantObjectPAU)
+	}
+	callerRelease()
+	callerRelease()
+	if admitted != released {
+		t.Fatalf("PAU after caller release: admitted=%d released=%d", admitted, released)
+	}
+}
+
 func TestObjectResolverBudgetsStreamDataCopyWhileReadWindowIsHeld(t *testing.T) {
 	const payload = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&"
 	data := []byte(fmt.Sprintf("7 0 obj << /Length %d >> stream\n%s\nendstream endobj", len(payload), payload))
