@@ -2,7 +2,7 @@
 
 - `resolveContextAttempt` invoked `ctx.Err()` while holding `r.mu` during operation admission, cache-hit delivery, and final cache/in-flight publication. Context is caller-provided code and may panic; admission/cache-hit panics could strand the resolver mutex, while a publication panic could deadlock the existing panic-recovery path when it attempted to reacquire that mutex.
 - Move the admission check out of the critical section, perform cache-hit cancellation checking after unlocking, and observe publication cancellation immediately before taking the mutex. No caller-provided Context method now runs while `r.mu` is held.
-- Add regressions for a panic at the former admission check and at the former publication check. Each verifies the panic is preserved and subsequent resolver operations or `Close` can acquire the mutex.
+- Add regressions for a panic at the former admission check, cache-hit check, and final publication check. Each verifies the panic is preserved and subsequent resolver operations or `Close` can acquire the mutex.
 - Validation: new regressions and production change are committed to `main`; runtime validation is pending fresh user-provided root `debug*.log` results.
 
 ### 1084. Release indirect stream-length read leases when Context.Err panics
