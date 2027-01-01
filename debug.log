@@ -6,22 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   8e1a836c..4b01c201  main       -> origin/main
-Updating 8e1a836c..4b01c201
+   f03a7ffa..e14d4767  main       -> origin/main
+Updating f03a7ffa..e14d4767
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                   |  6 ++++++
- internal/syntax/reference_resolver.go      | 10 ++++++++--
- internal/syntax/reference_resolver_test.go | 32 ++++++++++++++++++++++++++++++
- 3 files changed, 46 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md         |  6 ++++++
+ internal/syntax/resolver.go      |  3 ++-
+ internal/syntax/resolver_test.go | 33 +++++++++++++++++++++++++++++++++
+ 3 files changed, 41 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestReferenceResolverPreservesNilAndEmptyContainers|TestCloneTokenSliceMapContextPreservesNilAndEmptySlices' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	18.048s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.346s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	28.833s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.850s
 
 ===== exit 0 =====
