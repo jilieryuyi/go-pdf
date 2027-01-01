@@ -23,8 +23,8 @@ const (
 // invokes it while source-window or decoded-payload leases may be held.
 type parserAllocationAdmission func(parserAllocationUnits) (release func(), err error)
 
-// parserAllocationLease owns all incremental reservations for one parse and
-// its resolver-side detachment/cache-admission handoff.
+// parserAllocationLease owns all incremental reservations for one parse
+// and, after a successful Resolver parse, the retained object's cache lifetime.
 type parserAllocationLease struct {
 	admit parserAllocationAdmission
 
