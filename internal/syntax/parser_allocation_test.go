@@ -265,3 +265,60 @@ func TestParserAllocationGrowthPeakIncludesBothBackingStores(t *testing.T) {
 		t.Fatalf("overflowing growth peak error = %v, want ErrResourceLimit", err)
 	}
 }
+
+
+func TestParserAllocationTemporaryReservationCanReleaseEarly(t *testing.T) {
+	var releases atomic.Int32
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		return func() { releases.Add(1) }, nil
+	})
+	first, err := lease.acquireTemporary(context.Background(), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := lease.acquireTemporary(context.Background(), 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first()
+	first()
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("early release count = %d, want 1", got)
+	}
+	lease.Release()
+	second()
+	if got := releases.Load(); got != 2 {
+		t.Fatalf("final release count = %d, want 2", got)
+	}
+}
+
+func TestParserAllocationTemporaryReservationRollbackAfterReleasePanic(t *testing.T) {
+	var releases atomic.Int32
+	calls := 0
+	wantErr := errors.New("admission failed after reservation")
+	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		calls++
+		if calls == 1 {
+			return func() { releases.Add(1) }, nil
+		}
+		return func() { panic("partial reservation release panic") }, wantErr
+	})
+	if _, err := lease.acquireTemporary(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != "partial reservation release panic" {
+				t.Fatalf("panic = %v, want partial reservation release panic", recovered)
+			}
+		}()
+		_, _ = lease.acquireTemporary(context.Background(), 2)
+	}()
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("earlier reservation rollback count = %d, want 1", got)
+	}
+	lease.Release()
+	if got := releases.Load(); got != 1 {
+		t.Fatalf("release count after repeated cleanup = %d, want 1", got)
+	}
+}
