@@ -6,78 +6,47 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a6afcb47..f4c32dd0  main       -> origin/main
-Updating a6afcb47..f4c32dd0
+   0b58274d..ab7f048f  main       -> origin/main
+Updating 0b58274d..ab7f048f
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 15 ++++++++++++++
- internal/syntax/resolver.go      | 17 +++++++++-------
- internal/syntax/resolver_test.go | 43 ++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 68 insertions(+), 7 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   |  7 +++++++
+ internal/syntax/resolver_test.go | 16 ++++++++--------
+ 2 files changed, 15 insertions(+), 8 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	12.587s
-ok  	github.com/jilieryuyi/go-pdf/display	0.076s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.046s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.219s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.061s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.052s
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17924: context Err checks = 6, want cancellation at check 4
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:17994: context Err checks = 9, want cancellation at publication check 7
---- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18064: context Err checks = 8, want cancellation before second header pair at check 6
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18207: context Err checks = 6, want cancellation at parser entry after budget grant
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	16.734s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	8.066s
+ok  	github.com/jilieryuyi/go-pdf/display	0.088s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.052s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.255s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.072s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.056s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.600s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.221s
+ok  	github.com/jilieryuyi/go-pdf	(cached)
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17924: context Err checks = 6, want cancellation at check 4
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:17994: context Err checks = 9, want cancellation at publication check 7
---- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18064: context Err checks = 8, want cancellation before second header pair at check 6
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18207: context Err checks = 6, want cancellation at parser entry after budget grant
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.402s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.295s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.065s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation (0.00s)
-    resolver_test.go:17924: context Err checks = 6, want cancellation at check 4
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation (0.00s)
-    resolver_test.go:17994: context Err checks = 9, want cancellation at publication check 7
---- FAIL: TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation (0.00s)
-    resolver_test.go:18064: context Err checks = 8, want cancellation before second header pair at check 6
---- FAIL: TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose (0.00s)
-    resolver_test.go:18207: context Err checks = 6, want cancellation at parser entry after budget grant
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.569s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.691s
 
-===== exit 1 =====
+===== exit 0 =====
