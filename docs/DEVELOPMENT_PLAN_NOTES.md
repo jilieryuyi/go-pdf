@@ -80,3 +80,18 @@ go test ./internal/syntax -run '^TestObjectResolverInflightWaiterChecksCancellat
 ```
 
 Runtime validation is pending user-provided `debug*.log` results.
+
+
+## 1048 — Check cancellation before delivering a shared decoded object stream
+
+A waiter that finds an in-flight decoded object-stream call increments its lease count and waits for completion. The successful completion path checked cancellation after waking, but then returned the shared payload and lease without a final delivery check. Cancellation in that interval could still hand decoded bytes to the waiter. The successful waiter path now creates its lease, checks the waiter's context immediately before delivery, and releases that lease if cancellation wins.
+
+The deterministic regression installs a completed shared call, measures the successful path's context checks, and cancels on the exact final delivery check. It verifies that no payload or call is returned and that the final lease removes the call, clears the payload, and closes the release signal.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestDecodedObjectStreamWaiterChecksCancellationBeforePublication$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending the next user-provided root `debug*.log` results.
