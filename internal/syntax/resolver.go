@@ -488,6 +488,12 @@ func (r *ObjectResolver) readAtWindowContext(ctx context.Context, size int64, of
 		if slotAcquired {
 			<-r.readSlots
 		}
+		// Cancellation can race with the budget helper's final admission
+		// check and become observable after it returns. Recheck at this
+		// ownership boundary so a budget diagnostic cannot mask cancellation.
+		if err := ctx.Err(); err != nil {
+			return nil, 0, err, func() {}
+		}
 		return nil, 0, budgetErr, func() {}
 	}
 	var releaseExternal func()
