@@ -47464,3 +47464,10 @@ The review noted a separate unproven edge case: custom Context.Err implementatio
 ### #1096–#1097 — Validate the ObjectResolver Context reentrancy contract
 
 The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e39d` confirms the documentation/API-comment clarification is present on the pulled `563f767` source: the synchronous same-resolver reentrancy restriction is scoped specifically to caller-provided `Context.Err` callbacks at serialized admission/publication checkpoints. The uncached `internal/syntax` suite, `go vet ./...`, and uncached full repository suite all exit successfully; all seven packages pass. No runtime synchronization behavior changed in #1096–#1097.
+
+
+### #1114 — Define decoded-byte reservation callback reentrancy
+
+- Audited the `ReserveDecodedBytes` acquisition callback separately from its release callback. Acquisition runs after the shared in-flight call and local aggregate reservation are established but before decode publication; synchronous same-resolver resolution from that callback can wait on the outer operation (same key) or its held aggregate budget (different key), creating a deadlock.
+- Clarified the public `ResolverOptions` contract and `docs/ARCHITECTURE.md`: acquisition callbacks must not synchronously call `Resolve` or `ResolveContext` on the same resolver; their release callbacks run after final lease detachment and local-budget release and may re-enter, including same-key reacquisition. Closing the resolver from the reservation callback remains permitted for already-admitted work.
+- No runtime behavior changed. The current root `debug.log` validates the preceding `4f7fab58` baseline, not these documentation changes. Run the focused syntax suite and vet after pulling the documentation commits.
