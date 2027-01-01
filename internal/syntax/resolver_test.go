@@ -21044,11 +21044,10 @@ func TestObjectResolverReadCancellationPrecedesInvalidReaderAtCount(t *testing.T
 }
 
 
-
- // TestObjectResolverReadAtWindowCanceledContextDoesNotLeakAcquiredSlot
- // exercises the select race where both a free read slot and ctx.Done are
- // ready. Regardless of which case select chooses, cancellation must win and
- // any transiently acquired slot must be returned.
+// TestObjectResolverReadAtWindowCanceledContextDoesNotLeakAcquiredSlot
+// exercises the select race where both a free read slot and ctx.Done are
+// ready. Regardless of which case select chooses, cancellation must win and
+// any transiently acquired slot must be returned.
 func TestObjectResolverReadAtWindowCanceledContextDoesNotLeakAcquiredSlot(t *testing.T) {
 	var readCalls int
 	resolver, err := NewObjectResolver(callbackReaderAt(func([]byte, int64) (int, error) {
