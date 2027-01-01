@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   7bac5c9b..b0af93e3  main       -> origin/main
-Updating 7bac5c9b..b0af93e3
+   c0d26110..fa262408  main       -> origin/main
+Updating c0d26110..fa262408
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 14 ++++++++++++++
- internal/syntax/resolver.go      | 12 ++++++------
- internal/syntax/resolver_test.go | 27 +++++++++++++++++++++++++++
- 3 files changed, 47 insertions(+), 6 deletions(-)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 24 ++++++++++++
+ internal/syntax/resolver.go      |  9 +++++
+ internal/syntax/resolver_test.go | 81 ++++++++++++++++++++++++++++++++++++++--
+ 3 files changed, 111 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
@@ -20,22 +20,34 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamProducerCancellationOverridesDecodeError|TestDecodedObjectStreamErrorWaiterChecksCancellationBeforePublication)$' -count=1 -timeout=60s =====
---- FAIL: TestDecodedObjectStreamProducerCancellationOverridesDecodeError (0.00s)
-    resolver_test.go:20168: context checks = 6, want exact pre-publication checkpoint 5
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodedObjectStreamProducerCancellationOverridesDecodeError|TestObjectResolverCompressedContainerTypePrefersCancellation|TestObjectResolverStreamLengthXRefValidationPrefersCancellation)$' -count=1 -timeout=60s =====
+--- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation (0.00s)
+    --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/missing_entry (0.00s)
+        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+    --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/entry_is_not_in_use (0.00s)
+        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+    --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/generation_mismatch (0.00s)
+        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+    --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/offset_outside_source (0.00s)
+        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.678s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.650s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestDecodedObjectStreamProducerCancellationOverridesDecodeError (0.00s)
-    resolver_test.go:20168: context checks = 6, want exact pre-publication checkpoint 5
---- FAIL: TestObjectResolverCompressedContainerTypePrefersCancellation (0.00s)
-    resolver_test.go:20445: readCompressedObject error = object stream 1 is not a stream, want context.Canceled after container resolution (Err checks=4, cancelAt=5, baseline checks=4)
+--- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation (0.00s)
+    --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/missing_entry (0.00s)
+        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+    --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/entry_is_not_in_use (0.00s)
+        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+    --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/generation_mismatch (0.00s)
+        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
+    --- FAIL: TestObjectResolverStreamLengthXRefValidationPrefersCancellation/offset_outside_source (0.00s)
+        resolver_test.go:20600: baseline context checks = 2, want 1 admission check
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.785s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.632s
 FAIL
 
 ===== exit 1 =====
