@@ -1,3 +1,12 @@
+### #1180 — Reserve Lexer decoded-token backing buffers through PAU
+
+- Added an internal leased Lexer constructor and connected the internal leased Parser constructor to it. Public Lexer/Parser constructors and signatures remain unchanged.
+- Literal strings, hex strings, and decoded names now reserve their initial decoded-byte capacity before allocation when an internal PAU lease is supplied. Growth reserves the replacement capacity before allocation, keeps old and new capacities charged during copy, then releases the old capacity only after installing the replacement.
+- Decoded-buffer reservations remain owned by the parse lease after the Lexer returns a Token. This is intentionally conservative: Token.Bytes can be retained by the indirect-object ValueToken, so releasing the final capacity at tokenization return would under-account reachable memory. The lease owner must remain alive through the returned token/object lifetime.
+- Added tests for decoded-name initial/growth accounting, admission rejection before growth allocation, and real Lexer name/literal/hex token paths.
+- This adds a working internal allocation-site hook, but no Resolver production caller yet supplies the lease. Public parsing remains unbudgeted until the resolver's transient parse-result ownership transfer is implemented.
+- Validation requested: go test ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers)' -count=1 and go test -race ./internal/syntax -run '^(TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers)' -count=1.
+
 ### #1179 — Charge Parser lookahead backing storage through PAU
 
 - Replaced implicit slice growth of Parser.buf with a bounded, explicit capacity-growth path. The two-token maximum matches the parser's current peek(0)/peek(1) lookahead requirement and rejects out-of-range internal requests as ErrResourceLimit.
