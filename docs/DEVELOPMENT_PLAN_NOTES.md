@@ -1692,3 +1692,10 @@ This validates #1130 on the pulled `8a89d83d` source. It does not validate the e
 ## 2027-01-01 — Validate object-stream growth-copy cancellation
 
 The latest root `debug.log` records a successful pull of the preceding documentation commits, then `go vet ./...`, the uncached `internal/syntax` suite (12.240s), and the focused `ObjectStream.*(Cancel|Cancellation)` suite (1.693s), all with exit code 0. The focused suite includes `TestReadObjectStreamBoundedChecksCancellationDuringGrowthCopy` and `TestReadObjectStreamBoundedChecksCancellationAfterGrowthCopy`, validating cancellation during the chunked growth copy and at its post-copy checkpoint. The root listing contains only `debug.log`; no additional matching shards were present. These are user-recorded test results; no local Go test or vet command was run in this session.
+
+
+## 2027-01-01 — Bound object-stream header integer token allocations
+
+The header parser inherited the general lexer token limit even though its numeric fields must fit unsigned 32-bit values. The lexer converts numeric token bytes to a string before parsing; a hostile header integer with a large run of leading zeroes could therefore allocate a large transient string that was not represented by the retained header-index reservation. Added a dedicated 32-byte token ceiling for object-stream headers, respecting stricter caller settings, and a regression that raises the general token limit to 1 MiB but verifies that the header-specific ceiling still rejects an overlong integer.
+
+The supplied root debug.log validates the previous baseline only: the object-stream cancellation tests, uncached syntax suite, and vet passed before this change. The focused new regression, syntax package suite, and vet require a fresh user-provided run. No local Go test or vet command was executed.
