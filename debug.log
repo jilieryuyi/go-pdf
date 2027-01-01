@@ -6,21 +6,21 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   442cf003..d017b84b  main       -> origin/main
-Updating 442cf003..d017b84b
+   410c593c..a45f479d  main       -> origin/main
+Updating 410c593c..a45f479d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md        | 10 +++++-
- internal/content/parser.go      | 61 ++++++++++++++++++++++++++++++----
- internal/content/parser_test.go | 72 +++++++++++++++++++++++++++++++++++++++++
- 3 files changed, 136 insertions(+), 7 deletions(-)
+ docs/DEVELOPMENT_PLAN.md        | 11 ++++++++++-
+ internal/content/parser.go      | 26 ++++++++++++++++++++++++--
+ internal/content/parser_test.go | 39 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 73 insertions(+), 3 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	13.466s
+ok  	github.com/jilieryuyi/go-pdf	13.615s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.792s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.964s
 ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
 ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
@@ -31,11 +31,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestAppendContentArrayContext|TestSetContentDictionaryEntryContext|TestParserChecksCancellationBeforeContainerGrowth|TestInlineImageChecksCancellationBeforeDictionaryGrowth' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.686s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestContentDictionaryKeyContextChecksCancellation' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.088s
 
 ===== exit 0 =====
