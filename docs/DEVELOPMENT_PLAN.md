@@ -1,3 +1,10 @@
+### 1152. Enforce monotonic object generations across XRef revisions
+
+- XRef chain merging previously let an older revision carry a higher object generation than the effective newer entry. This could make a stale generation transition appear valid after incremental-update merging, even though PDF object generations never decrease over a document's revision history.
+- While walking revisions newest-to-oldest, compare every overlapping older entry with the already-selected newer entry and reject generation regression. This covers in-use, free, and compressed entry transitions while preserving valid free/reuse transitions at the same or a higher generation.
+- Add regressions for both an older in-use entry superseded by a lower-generation free entry and an older free entry superseded by a lower-generation in-use entry.
+- Runtime validation is pending the next user-provided root `debug*.log`; the current log predates this change and does not validate it.
+
 ### 1151. Separate classic XRef decimal-width and lexical-budget regressions
 
 - The #1150 XRef metadata token ceiling intentionally rejects a token larger than 1 KiB before the classic offset parser can classify its decimal width. The existing 1 MiB offset regression still expected the later uint64-width diagnostic, so the root `debug.log` showed a stale assertion rather than a failure to reject the hostile input.
