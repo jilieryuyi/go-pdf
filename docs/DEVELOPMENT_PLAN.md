@@ -47428,3 +47428,10 @@ The supplied root `debug.log` confirms that the focused decoder-initialization c
 ### #1092 — Preserve cancellation across Flate decoder close
 
 The Flate decoder's read/close error paths did not recheck the caller context after `reader.Close()`. Cancellation during finalization could be masked by a checksum/read or close diagnostic. A post-close cancellation checkpoint and deterministic corrupted-checksum regression are committed; runtime validation is pending a fresh root `debug*.log` run.
+
+
+### 1088. Correct the header-budget panic test helper collision
+
+- The first validation run failed during compilation because the new regression test redeclared the existing package-level `panicAtErrResolverContext` type and its `Err` method.
+- Rename the new test-only helper to `headerBudgetPanicAtErrResolverContext`; no production behavior changes.
+- The previous run did not execute the regression. Re-run the focused test, syntax package, and vet after the rename.
