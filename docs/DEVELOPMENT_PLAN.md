@@ -47557,3 +47557,11 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Replace the monolithic copy with bounded 16 KiB chunks and check the caller context before each chunk.
 - Add a deterministic 32 KiB single-row regression whose sample count avoids the later periodic checkpoint, proving cancellation is observed during the copy phase.
 - Runtime validation is pending a fresh user-provided root debug*.log; no local test or vet result is claimed.
+
+
+### #1126 — Roll back decoded-buffer reservations returned with errors
+
+- The decoded-buffer reservation adapter discarded a non-nil release callback when the reserve callback returned both a lease and an error. This leaked partially acquired budget in filter and predictor stages.
+- Detach and invoke any returned release callback before propagating the reservation error.
+- Add regressions for partial acquisition failure in both an ASCII filter stage and a Flate predictor stage, checking that all prior and partial reservations return to zero.
+- Validation is pending a fresh user-provided root debug*.log run; no local Go test or vet result is claimed.

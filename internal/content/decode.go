@@ -295,7 +295,14 @@ func filterOutputReservationContext(ctx context.Context, filter Filter, input []
 func reserveDecodedBuffer(reserve func(int64) (func(), error), size int64) (func(), error) {
 	if reserve == nil || size == 0 { return nil, nil }
 	release, err := reserve(size)
-	if err != nil { return nil, err }
+	if err != nil {
+		if release != nil {
+			current := release
+			release = nil
+			current()
+		}
+		return nil, err
+	}
 	if release == nil { return nil, fmt.Errorf("decoded buffer reservation returned nil release function") }
 	return release, nil
 }

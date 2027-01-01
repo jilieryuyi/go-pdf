@@ -1586,3 +1586,27 @@ be detected by the chunk-copy loop itself.
 No test or vet command was run in this session. The supplied debug.log
 validates the previous LZW cancellation commit; this TIFF change requires a
 fresh focused test, package suite, and vet run.
+
+
+## 2027-01-01 — Roll back decoded-buffer reservations returned with errors
+
+A filter-chain lease audit found that `reserveDecodedBuffer` treated a
+reservation callback's error as proof that no lease had been acquired. The
+callback can legally return both a release function and an error; discarding
+that function leaked the partially acquired decoded-byte budget. The issue
+affected every path using the shared reservation adapter, including ordinary
+filter output and the overlapping predictor buffer.
+
+The adapter now detaches and invokes a non-nil release callback before
+propagating the reservation error. Added regressions for an ASCII filter-stage
+partial acquisition and a Flate predictor-stage partial acquisition. Both
+assert that the callback error is preserved, no final lease escapes, and all
+accounted bytes return to zero.
+
+The supplied root `debug.log` records a successful pull to `eb53cca8`,
+followed by `go vet ./...`, the uncached `internal/content` suite, and
+`go test ./... -timeout=300s`, all with exit 0. That test baseline includes
+the TIFF predictor cancellation fix. It does not include this new partial
+reservation rollback change; its focused regression, content package suite,
+and vet remain pending a fresh user-provided log. No local Go test or vet
+command was executed.

@@ -1135,3 +1135,41 @@ func TestDecodeWithBudgetLeaseContextReleasesFinalFilterLeaseOnceOnCancellation(
 	if used != 0 { t.Fatalf("decoded-byte usage after final cancellation = %d, want 0", used) }
 	if releases != 1 { t.Fatalf("final filter lease release calls = %d, want exactly 1", releases) }
 }
+
+
+func TestReserveDecodedBufferReleasesLeaseReturnedWithError(t *testing.T) {
+	wantErr := errors.New("reservation failed after partial acquisition")
+	t.Run("filter stage", func(t *testing.T) {
+		used, calls := int64(0), 0
+		reserve := func(size int64) (func(), error) {
+			calls++
+			used += size
+			return func() { used -= size }, wantErr
+		}
+		_, release, err := DecodeWithBudgetLeaseContext(context.Background(), []byte("4142>"), []Filter{{Name: "ASCIIHexDecode"}}, 16, reserve)
+		if !errors.Is(err, wantErr) { t.Fatalf("decode error = %v, want reservation error", err) }
+		if release != nil { t.Fatal("unexpected final-buffer release") }
+		if calls != 1 { t.Fatalf("reservation calls = %d, want 1", calls) }
+		if used != 0 { t.Fatalf("reserved bytes after partial acquisition failure = %d, want 0", used) }
+	})
+	t.Run("predictor stage", func(t *testing.T) {
+		var encoded bytes.Buffer
+		writer := zlib.NewWriter(&encoded)
+		if _, err := writer.Write([]byte{10, 10, 10}); err != nil { t.Fatal(err) }
+		if err := writer.Close(); err != nil { t.Fatal(err) }
+		used, calls := int64(0), 0
+		reserve := func(size int64) (func(), error) {
+			calls++
+			used += size
+			if calls == 2 { return func() { used -= size }, wantErr }
+			return func() { used -= size }, nil
+		}
+		_, release, err := DecodeWithBudgetLeaseContext(context.Background(), encoded.Bytes(), []Filter{{
+			Name: "FlateDecode", Predictor: 11, Colors: 1, Columns: 3, BitsPerComponent: 8,
+		}}, 64, reserve)
+		if !errors.Is(err, wantErr) { t.Fatalf("decode error = %v, want predictor reservation error", err) }
+		if release != nil { t.Fatal("unexpected final-buffer release") }
+		if calls != 2 { t.Fatalf("reservation calls = %d, want filter and predictor reservations", calls) }
+		if used != 0 { t.Fatalf("reserved bytes after partial predictor acquisition failure = %d, want 0", used) }
+	})
+}
