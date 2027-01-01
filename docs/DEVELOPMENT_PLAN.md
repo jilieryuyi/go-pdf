@@ -1,3 +1,11 @@
+### 1148. Bound XRef stream metadata token sizes before numeric conversion
+
+- Review of the object-stream path confirmed its header lexer already applies a small token ceiling before numeric classification. The XRef stream path, however, normalized only the encoded stream-byte budget and inherited the general 16 MiB lexer token limit.
+- A malicious /Size, /W, /Index, /Length, or other XRef dictionary scalar could therefore cause the general lexer to scan and convert a very large numeric token before the exact-integer validators rejected it.
+- Cap XRef-stream parser tokens at 1 KiB while preserving caller limits that are smaller. This bounds numeric string conversion and token scans without changing the general-purpose parser defaults.
+- Add option-normalization boundary coverage and a 1 MiB /Size regression that requires rejection at the lexical token limit.
+- Validation pending the focused XRef stream tests and uncached syntax package tests in the user's environment.
+
 ### 1147. Reject oversized classic XRef offsets before token classification
 
 - The user-supplied root `debug.log` pulled `d48a20e`. The focused oversized-offset regression failed because `isXRefIntegerToken` rejected the 1 MiB spelling before the classic XRef path reached its dedicated decimal-width diagnostic; the syntax package and full repository test commands consequently failed. `go vet ./...` exited 0.
