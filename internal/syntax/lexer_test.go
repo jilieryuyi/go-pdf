@@ -44,7 +44,13 @@ func TestLexerRejectsMalformedStrings(t *testing.T) {
 
 func TestLexerNumberGrammar(t *testing.T) {
 	for _,tc:=range []struct{s string;ok bool}{{"+1",true},{"-.5",true},{".",false},{"1.",true},{"1e3",false},{"--1",false}} {
-		if isPDFNumber([]byte(tc.s))!=tc.ok {t.Errorf("isPDFNumber(%q)",tc.s)}
+		valid, err := isPDFNumberContext(context.Background(), []byte(tc.s))
+		if err != nil {
+			t.Fatalf("isPDFNumberContext(%q) returned error: %v", tc.s, err)
+		}
+		if valid != tc.ok {
+			t.Errorf("isPDFNumberContext(%q) = %t, want %t", tc.s, valid, tc.ok)
+		}
 	}
 }
 
