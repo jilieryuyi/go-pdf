@@ -577,7 +577,7 @@ func (p *Parser) appendParserDirectToken(tokens []Token, reservedCapacity int, r
 	}
 	nextCapacity, err := nextParserAllocationCapacity(reservedCapacity, len(tokens)+1, p.opts.MaxArrayElements)
 	if err != nil {
-		return nil, reservedCapacity, err
+		return tokens, reservedCapacity, err
 	}
 	if nextCapacity != reservedCapacity {
 		units, err := parserAllocationUnitsForCapacity(nextCapacity, parserPAUTokenSlot)
