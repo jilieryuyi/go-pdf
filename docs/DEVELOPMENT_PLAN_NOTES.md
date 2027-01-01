@@ -320,3 +320,20 @@ go test ./internal/syntax -run '^(TestObjectResolverReadErrorsPreferCancellation
 ```
 
 Runtime validation is pending user-provided root `debug*.log` results.
+
+
+## 1061 — Read-window cancellation precedence
+
+The latest user test log exposed a compile-time issue in the #1060 regression test: `IndirectObject` contains a non-comparable `Token`. The zero-value assertion now uses `reflect.DeepEqual`, which is already imported in the test file.
+
+A follow-up review of `readAtWindowContext` found two cancellation-precedence gaps. First, an external `ReserveReadBytes` callback could cancel the context and return an ordinary error; the callback error was returned without checking cancellation. The resolver now checks the context immediately after the callback and releases any external lease returned alongside its error. Second, cancellation during `ReaderAt` could be hidden by an invalid byte-count diagnostic because the count was validated before checking the context. The context is now checked immediately after `ReadAt` and before interpreting the returned count.
+
+Added regression coverage for both callback-error/cancellation precedence (including exactly-once external release) and cancellation during `ReaderAt` with an invalid count (including deferred lease release).
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverReadErrorsPreferCancellation|TestObjectResolverReadReservationErrorPrefersCancellation|TestObjectResolverReadCancellationPrecedesInvalidReaderAtCount|TestObjectResolverRejectsInvalidReaderAtByteCount)$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
