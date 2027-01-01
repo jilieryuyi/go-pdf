@@ -663,7 +663,6 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			return IndirectObject{}, err
 		}
 		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(offset), true)
-		defer releaseReadPreservingPanic(releaseRead)
 		if err := ctx.Err(); err != nil {
 			releaseRead()
 			return IndirectObject{}, err
@@ -680,30 +679,38 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		}
 		data = data[:n]
 
-		object, parseErr := ParseIndirectObjectPrefixWithLengthResolverContext(ctx, data, r.opts.Parser, func(ref Reference) (Number, error) {
-			return r.resolveStreamLengthContext(ctx, ref)
-		})
-		if parseErr == nil {
+		var object IndirectObject
+		var parseErr error
+		var cloneErr error
+		// Scope panic-safe lease cleanup to this window attempt. Deferring at
+		// the loop level retains every prior attempt's release closure until
+		// the object is finally resolved.
+		func() {
+			defer releaseReadPreservingPanic(releaseRead)
+			object, parseErr = ParseIndirectObjectPrefixWithLengthResolverContext(ctx, data, r.opts.Parser, func(ref Reference) (Number, error) {
+				return r.resolveStreamLengthContext(ctx, ref)
+			})
+			if parseErr != nil {
+				return
+			}
 			// ValueToken.Raw points into the source read window just like the
 			// stream metadata tokens. Detach it before releasing the read lease.
-			var cloneErr error
 			object.ValueToken, cloneErr = cloneTokenContext(ctx, object.ValueToken)
 			if cloneErr == nil {
 				if stream, ok := object.Value.(Stream); ok {
 					// Parser token Raw slices otherwise keep the entire source read
 					// window alive after its read lease is released.
-					stream, cloneErr = cloneStreamForReadWindowContext(ctx, stream)
+					stream, streamErr := cloneStreamForReadWindowContext(ctx, stream)
+					cloneErr = streamErr
 					if cloneErr == nil {
 						object.Value = stream
 					}
 				}
 			}
-			if cloneErr != nil {
-				releaseRead()
-				return IndirectObject{}, cloneErr
-			}
+		}()
+		if cloneErr != nil {
+			return IndirectObject{}, cloneErr
 		}
-		releaseRead()
 		// Parsing and releasing the source window form a publication boundary
 		// for both successful objects and parser diagnostics. Cancellation that
 		// arrives during parsing must not be hidden by a structural error.
@@ -838,7 +845,6 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			return 0, err
 		}
 		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(entry.Offset), false)
-		defer releaseReadPreservingPanic(releaseRead)
 		if err := ctx.Err(); err != nil {
 			releaseRead()
 			return 0, err
@@ -855,8 +861,12 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			}
 			return 0, io.ErrUnexpectedEOF
 		}
-		object, parseErr := ParseIndirectObjectPrefixContext(ctx, data[:n], r.opts.Parser)
-		releaseRead()
+		var object IndirectObject
+		var parseErr error
+		func() {
+			defer releaseReadPreservingPanic(releaseRead)
+			object, parseErr = ParseIndirectObjectPrefixContext(ctx, data[:n], r.opts.Parser)
+		}()
 		// Parsing can fail with a structural diagnostic at the same time that
 		// the caller is canceled. Treat the parser's result as unpublished
 		// until cancellation has been checked after releasing the read lease.
