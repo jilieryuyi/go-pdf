@@ -580,3 +580,18 @@ go test ./internal/syntax -run '^TestSourceReadBudgetAcquireContextPanicDoesNotL
 ```
 
 Runtime validation is pending fresh user-provided root `debug*.log` results.
+
+
+## 1078 — Evaluate Context.Done before mutating the read-budget queue
+
+The blocking read-budget path previously evaluated the caller-provided `Context.Done()` in its wait select after inserting a waiter. A custom context whose `Done()` panicked could therefore leave an unreachable waiter in the FIFO queue and block later reservations.
+
+Capture the Done channel before entering admission, while no budget state has been mutated, then select on that captured channel. Added `TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter` to inject the panic and assert zero reserved bytes, zero queued waiters, and a successful subsequent reservation/release.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending fresh user-provided root `debug*.log` results.
