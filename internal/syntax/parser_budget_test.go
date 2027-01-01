@@ -261,3 +261,29 @@ func TestDetachTokenSliceMapRawContextDropsUnusedBackingCapacity(t *testing.T) {
 		t.Fatal("detaching a nil token slice changed its nil value")
 	}
 }
+
+func TestCloneTokenSliceMapContextPreservesNilAndEmptySlices(t *testing.T) {
+	emptyWithCapacity := make([]Token, 0, 4)
+	source := map[string][]Token{
+		"Nil":   nil,
+		"Empty": emptyWithCapacity,
+		"Value": {{Kind: TokenNumber, Raw: []byte("7")}},
+	}
+
+	cloned, err := cloneTokenSliceMapContext(context.Background(), source)
+	if err != nil {
+		t.Fatalf("cloneTokenSliceMapContext() error = %v", err)
+	}
+	if cloned["Nil"] != nil {
+		t.Fatal("cloning a nil token slice changed its nil value")
+	}
+	if empty := cloned["Empty"]; empty == nil || len(empty) != 0 || cap(empty) != 0 {
+		t.Fatalf("cloned Empty slice = %#v (len=%d cap=%d), want non-nil empty exact-capacity slice", empty, len(empty), cap(empty))
+	}
+	if value := cloned["Value"]; len(value) != 1 || cap(value) != 1 || string(value[0].Raw) != "7" {
+		t.Fatalf("cloned Value slice = %#v, want one independently-owned token", value)
+	}
+	if &cloned["Value"][0].Raw[0] == &source["Value"][0].Raw[0] {
+		t.Fatal("cloned token Raw still aliases the source")
+	}
+}

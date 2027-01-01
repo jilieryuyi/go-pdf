@@ -432,7 +432,10 @@ func cloneTokenSliceMapContext(ctx context.Context, source map[string][]Token) (
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		copied := make([]Token, len(tokens))
+		var copied []Token
+		if tokens != nil {
+			copied = make([]Token, len(tokens))
+		}
 		for i, token := range tokens {
 			if err := ctx.Err(); err != nil {
 				return nil, err

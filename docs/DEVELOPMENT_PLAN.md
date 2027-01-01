@@ -1,3 +1,9 @@
+### 1157. Preserve nil token-slice metadata when cloning streams
+
+- Continued auditing the resolver's stream-metadata ownership path and found `cloneTokenSliceMapContext` unconditionally used `make([]Token, len(tokens))`. A map entry whose source slice was nil therefore became a non-nil empty slice in the detached Stream, unlike the parser detachment helper and ordinary Go clone semantics.
+- Preserve nil entries while still allocating exact-length storage for non-nil slices. Add regression coverage for nil, non-nil empty-with-capacity, and populated slices, including independent ownership of token Raw bytes.
+- Fresh focused and package-wide validation is pending the next user-provided root `debug*.log`.
+
 ### 1156. Fix the unused-capacity detachment regression fixture
 
 - The supplied root `debug.log` confirms that the #1155 regression test panicked before exercising the detachment helper: it indexed elements beyond the slice length while only reserving capacity. The focused syntax test and both syntax/full-repository test commands consequently failed; `go vet ./...` exited 0.
