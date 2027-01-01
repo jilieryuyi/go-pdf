@@ -442,11 +442,17 @@ func parseXRefAtWithBudgetsContext(ctx context.Context, src io.ReaderAt, size in
 				if err := ctx.Err(); err != nil {
 					return XRefTable{}, 0, err
 				}
+				if err := ctx.Err(); err != nil {
+					return XRefTable{}, 0, err
+				}
 				if uint64(objectNumber) >= classicSize {
 					return XRefTable{}, 0, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, classicSize)
 				}
 			}
 			for objectNumber, entry := range supplement.Entries {
+				if err := ctx.Err(); err != nil {
+					return XRefTable{}, 0, err
+				}
 				if err := ctx.Err(); err != nil {
 					return XRefTable{}, 0, err
 				}
@@ -462,7 +468,7 @@ func parseXRefAtWithBudgetsContext(ctx context.Context, src io.ReaderAt, size in
 			// supplemental stream's self-entry. This preserves a precise
 			// out-of-file offset error for a malformed effective entry, while
 			// classic-table precedence still masks overridden supplement data.
-			if err := validateXRefEntryFileOffsets(table.Entries, size); err != nil {
+			if err := validateXRefEntryFileOffsetsContext(ctx, table.Entries, size); err != nil {
 				return XRefTable{}, 0, err
 			}
 			// A cross-reference stream is itself an indirect object. Its
@@ -595,6 +601,9 @@ func ParseXRefChainContext(ctx context.Context, src io.ReaderAt, size int64, sta
 			if err := ctx.Err(); err != nil {
 				return XRefTable{}, err
 			}
+			if err := ctx.Err(); err != nil {
+				return XRefTable{}, err
+			}
 			if _, exists := merged.Entries[objectNumber]; !exists {
 				if len(merged.Entries) >= opts.MaxTotalEntries {
 					return XRefTable{}, fmt.Errorf("%w: merged xref entry budget exceeds %d", ErrResourceLimit, opts.MaxTotalEntries)
@@ -606,6 +615,9 @@ func ParseXRefChainContext(ctx context.Context, src io.ReaderAt, size int64, sta
 			if err := ctx.Err(); err != nil {
 				return XRefTable{}, err
 			}
+			if err := ctx.Err(); err != nil {
+				return XRefTable{}, err
+			}
 			if _, exists := merged.Trailer[key]; !exists {
 				merged.Trailer[key] = value
 			}
@@ -614,6 +626,9 @@ func ParseXRefChainContext(ctx context.Context, src io.ReaderAt, size int64, sta
 			merged.TrailerIntegerTokens = make(map[string]Token)
 		}
 		for key, token := range table.TrailerIntegerTokens {
+			if err := ctx.Err(); err != nil {
+				return XRefTable{}, err
+			}
 			if err := ctx.Err(); err != nil {
 				return XRefTable{}, err
 			}
@@ -715,6 +730,9 @@ func validateXRefEntryFileOffsets(entries map[uint32]XRefEntry, size int64) erro
 func validateXRefEntryFileOffsetsContext(ctx context.Context, entries map[uint32]XRefEntry, size int64) error {
 	if ctx == nil {
 		return fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	for objectNumber, entry := range entries {
 		if err := ctx.Err(); err != nil {
