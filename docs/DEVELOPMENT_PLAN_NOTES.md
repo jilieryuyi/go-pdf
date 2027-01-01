@@ -663,7 +663,7 @@ The supplied root `debug.log` was read in full. It records a pull from `29737dfa
 
 An audit of the nested indirect `/Length` read path found the same ownership gap previously fixed in `readObject`: `resolveStreamLengthContext` called the caller-provided `Context.Err()` immediately after `readAtWindowContext` returned its lease. A panic there occurred before the parser's existing panic-safe release scope, permanently retaining the read slot and aggregate byte reservation.
 
-Added `TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics`. It uses the existing completed-ReaderAt and post-read panic context fixtures, exercises the indirect stream-length resolver directly, and asserts that the original panic propagates while byte accounting, waiter count, and read slots all return to zero.
+Added `TestResolveStreamLengthReleasesWindowWhenPostReadContextErrPanics`. It uses the existing completed-ReaderAt and post-read panic context fixtures, exercises the indirect stream-length resolver directly, and asserts that the original panic propagates, the external read lease is released exactly once, and byte accounting, waiter count, and read slots all return to zero.
 
 Wrapped the post-read context check with `contextErrPreservingReadLease`, matching the ordinary-object path: normal cancellation still releases the lease and returns the context error; a panic releases the lease and re-panics the original value.
 
