@@ -107,44 +107,44 @@
 - The object resolver checked cancellation around bounded ReaderAt windows, but both ordinary object parsing and indirect stream-length parsing used context-free indirect-object parser entry points. A large nested array or dictionary could therefore continue tokenization and object construction after ResolveContext was canceled.
 - Add context-aware public entry points for complete and prefix indirect objects, including the indirect stream-length resolver path. Keep existing APIs as context.Background compatibility wrappers, attach the caller context to the parser, and route ObjectResolver read paths through the context-aware variants.
 - Add deterministic cancellation coverage during nested indirect-object parsing and for a pre-canceled prefix parse. The resolver now propagates its request context through both ordinary object bodies and indirect /Length objects.
-- Validation: implementation and regressions are committed to main. Runtime validation is pending; run the focused indirect-object context tests, then the syntax package and full repository tests. The available root debug.log predates current main and does not validate this change.
+- Validation: the supplied root `debug.log` pulled `8b0a1f4` and records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=180s` and `go vet ./...`. The direct and nested indirect-object context regressions are included in the full syntax-package run and are runtime-validated; no full-repository test run appears in the supplied log.
 
 ### 1023. Observe cancellation before consuming buffered parser tokens
 
 - Parser lookahead can prefetch tokens into its local buffer. The unbuffered Parser.next path now uses Lexer.NextContext, but the buffered path returned a token without checking the parser context. Cancellation occurring after lookahead could therefore be missed while consuming a buffered token and even while accepting the final EOF token.
 - Check the parser context at the start of every Parser.next call, before either returning a buffered token or requesting a new lexer token. Add a deterministic regression using a one-number object: number/reference lookahead fills the token buffer, then cancellation is triggered immediately before the final buffered EOF is consumed.
-- Validation: implementation and regression are committed to main. Runtime validation is pending; run the focused buffered/direct-token cancellation tests, then the syntax package and full repository tests.
+- Validation: the supplied root `debug.log` pulled `8b0a1f4` and records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=180s` and `go vet ./...`. The buffered-token cancellation regression is included in the full syntax-package run and is runtime-validated; no full-repository test run appears in the supplied log.
 
 ### 1022. Propagate cancellation through direct parser token reads
 
 - The context-aware parser routed lookahead through Lexer.NextContext, but Parser.next still used the legacy Lexer.Next path whenever its token buffer was empty. That allowed direct token reads (including the first token of a simple object) to bypass cancellation checks.
 - Route the unbuffered next path through Lexer.NextContext using the parser's context. Add a deterministic regression that cancels on the lexer entry check while parsing a one-token `null` object, proving cancellation is observed without relying on lookahead or nested traversal.
-- Validation: implementation and regression are committed to main. Runtime validation is pending; run the focused direct-token and nested-array cancellation tests, then the syntax package tests and full repository suite.
+- Validation: the supplied root `debug.log` pulled `8b0a1f4` and records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=180s` and `go vet ./...`. The direct-token cancellation regression is included in the full syntax-package run and is runtime-validated; no full-repository test run appears in the supplied log.
 
 ### 1021. Observe cancellation throughout compressed-object member parsing
 
 - Object-stream decompression and header indexing already observe context cancellation, but the selected compressed member was handed to the context-free ParseObject API. Large nested arrays or dictionaries could therefore continue lexing and constructing objects after the resolver caller canceled.
 - Add ParseObjectContext, route parser token reads through Lexer.NextContext, check cancellation during recursive object traversal, and use the context-aware API for compressed object members.
 - Add deterministic regressions for cancellation during a large nested array both through ParseObjectContext directly and through parseObjectStreamMemberContext.
-- Validation: implementation and regressions committed to main. Runtime validation is pending; run the focused context tests, then the syntax package tests.
+- Validation: the supplied root `debug.log` pulled `8b0a1f4` and records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=180s` and `go vet ./...`. The compressed-member cancellation regressions are included in the full syntax-package run and are runtime-validated; no full-repository test run appears in the supplied log.
 
 ### 1020. Verify exact and aggregate budgets for every stream token-metadata collection
 
 - Existing limits cover ordinary integer-token metadata, empty array-token slices, and nested-token metadata, but do not exercise exact-budget success and one-entry-over rejection for an array containing a token. They also do not combine all three collection types in one aggregate traversal.
 - Add table-driven exact-budget and under-budget regressions for IntegerTokens, ArrayIntegerTokens, and NestedIntegerTokens, then verify a mixed three-stream graph is rejected at the aggregate boundary after the first two collections reserve four entries.
-- Validation: regression test committed to main. Run the focused test, then the syntax package tests. Runtime validation is pending.
+- Validation: the supplied root `debug.log` pulled `8b0a1f4` and records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=180s` and `go vet ./...`. The exact/aggregate stream token-metadata budget regressions are included in the full syntax-package run and are runtime-validated; no full-repository test run appears in the supplied log.
 
 ### 1019. Cover cancellation while copying every stream token-metadata collection
 
 - The context-aware stream metadata clone path has separate implementations for IntegerTokens/NestedIntegerTokens maps and ArrayIntegerTokens slices. Existing cancellation coverage exercised only the ordinary token map, leaving cancellation inside the array-slice copy and nested-map copy paths untested.
 - Extend the deterministic copy-cancellation regression across all three collections, including cancellation while iterating the array token slice.
-- Validation: regression test committed to main. Run the focused stream metadata cancellation tests, then the syntax package tests. Runtime validation is pending.
+- Validation: the supplied root `debug.log` pulled `8b0a1f4` and records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=180s` and `go vet ./...`. The cancellation-during-copy regressions for stream token-metadata collections are included in the full syntax-package run and are runtime-validated; no full-repository test run appears in the supplied log.
 
 ### 1018. Cover cancellation in every stream token-metadata collection
 
 - The ReferenceResolver already checks cancellation while counting and sizing stream lexical metadata, but the regression tests exercised only the top-level integer-token map. The array-token and nested-token loops therefore lacked direct cancellation coverage.
 - Extend both metadata-entry counting and copied-byte sizing tests across IntegerTokens, ArrayIntegerTokens, and NestedIntegerTokens. Keep deterministic cancellation thresholds and assert context.Canceled for each collection.
-- Validation: regression tests committed to main. Run the focused metadata cancellation tests, then the syntax package tests. Runtime validation is pending.
+- Validation: the supplied root `debug.log` pulled `8b0a1f4` and records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=180s` and `go vet ./...`. The cancellation traversal regressions for all three stream token-metadata collections are included in the full syntax-package run and are runtime-validated; no full-repository test run appears in the supplied log.
 
 ### 1017. Require a real separator after inline-image ID unless explicitly allowed
 
