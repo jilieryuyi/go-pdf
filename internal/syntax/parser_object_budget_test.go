@@ -182,3 +182,80 @@ func TestParserDictionaryEntryAdmissionFailureRollsBack(t *testing.T) {
 		t.Fatalf("reservations released more than once: calls=%d releases=%d", calls, releases)
 	}
 }
+
+
+func TestParserTokenDetachmentReservesRawAndBytesBeforeCopy(t *testing.T) {
+	var admitted, released []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() { released = append(released, units) }, nil
+	})
+	raw := []byte("raw")
+	decoded := []byte("value")
+	token, err := detachTokenRawWithLeaseContext(context.Background(), Token{Raw: raw, Bytes: decoded}, lease)
+	if err != nil {
+		t.Fatalf("detach token: %v", err)
+	}
+	if !reflect.DeepEqual(admitted, []parserAllocationUnits{3, 5}) {
+		t.Fatalf("token copy admissions = %v, want [3 5]", admitted)
+	}
+	raw[0] = 'X'
+	decoded[0] = 'X'
+	if string(token.Raw) != "raw" || string(token.Bytes) != "value" {
+		t.Fatalf("detached token retained source bytes: Raw=%q Bytes=%q", token.Raw, token.Bytes)
+	}
+	lease.Release()
+	if !reflect.DeepEqual(released, admitted) {
+		t.Fatalf("token copy releases = %v, want %v", released, admitted)
+	}
+}
+
+func TestParserTokenSliceDetachmentChargesExactReplacementCapacity(t *testing.T) {
+	var admitted []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() {}, nil
+	})
+	values := make([]Token, 1, 3)
+	values[0] = Token{Raw: []byte("12"), Bytes: []byte("12")}
+	values[1] = Token{Raw: []byte("tail-raw"), Bytes: []byte("tail-bytes")}
+	values[2] = Token{Raw: []byte("unused"), Bytes: []byte("unused")}
+	tokens := map[string][]Token{"Nums": values}
+	if err := detachTokenSliceMapRawWithLeaseContext(context.Background(), tokens, lease); err != nil {
+		t.Fatalf("detach token slice map: %v", err)
+	}
+	detached := tokens["Nums"]
+	if len(detached) != 1 || cap(detached) != 1 {
+		t.Fatalf("detached token slice len/cap = %d/%d, want 1/1", len(detached), cap(detached))
+	}
+	want := []parserAllocationUnits{parserPAUTokenSlot, 2, 2}
+	if !reflect.DeepEqual(admitted, want) {
+		t.Fatalf("slice detachment admissions = %v, want %v", admitted, want)
+	}
+	lease.Release()
+}
+
+func TestParserTokenDetachmentAdmissionFailureRollsBack(t *testing.T) {
+	wantErr := errors.New("token byte reservation rejected")
+	var admitted, released []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		if len(admitted) == 2 {
+			return nil, wantErr
+		}
+		return func() { released = append(released, units) }, nil
+	})
+	_, err := detachTokenRawWithLeaseContext(context.Background(), Token{
+		Raw: []byte("raw"), Bytes: []byte("value"),
+	}, lease)
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("detachment error = %v, want %v", err, wantErr)
+	}
+	lease.Release()
+	if !reflect.DeepEqual(admitted, []parserAllocationUnits{3, 5}) {
+		t.Fatalf("token detachment admissions = %v, want [3 5]", admitted)
+	}
+	if !reflect.DeepEqual(released, []parserAllocationUnits{3}) {
+		t.Fatalf("rolled-back reservations = %v, want [3]", released)
+	}
+}
