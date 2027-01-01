@@ -766,3 +766,20 @@ go vet ./...
 ```
 
 The source correction is committed to `main`; runtime validation remains pending a fresh user-provided root `debug*.log` run against the corrected commit.
+
+
+## #1088 — Preserve cancellation across publication-lock contention without calling Context under lock
+
+The supplied root `debug.log` was enumerated as the only root-level `debug*.log` file and read in full. The focused panic regressions and `go vet ./...` passed after #1087, but the syntax and full suites exposed cancellation regressions: resolver publication and object-stream header builders could pass their final Context checkpoint, block waiting for the publication mutex, then publish success after cancellation. Several header cancellation-count assertions also exposed the missing post-contention checkpoint.
+
+For both decoded object-stream publication (`r.mu`) and parsed header publication (`call.headerMu`), retain the pre-contention cancellation check, briefly acquire and release the publication mutex, then perform a second Context.Err check before reacquiring the mutex for the actual state publication. This observes cancellation that occurs while waiting for the mutex while ensuring caller Context code never executes with the state mutex held; a Context panic can still unwind into cleanup safely.
+
+Update deterministic tests for cancellation while waiting on the resolver and header publication locks, and update the expected header checkpoint counts. The decoded-stream panic regression now asserts that the additional final Context checkpoint remains outside the resolver mutex. The validation-failure precedence regression also exercises the post-contention checkpoint.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^(TestObjectResolverHonorsCancellationWhileWaitingForPublicationLock|TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterParseBeforePublicationReleasesReservation|TestObjectStreamHeaderBuilderCancellationDuringHeaderScanReleasesReservation|TestObjectStreamHeaderBuilderCancellationAfterBudgetGrantAndResolverClose|TestObjectStreamHeaderBuilderHonorsCancellationWhileWaitingForPublicationLock|TestDecodedObjectStreamBuilderHonorsCancellationWhileWaitingForPublicationLock|TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure|TestAcquireDecodedObjectStreamDoesNotCallContextUnderResolverMutex|TestAcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup)$' -count=1 -timeout=60s
+```
+
+Then run the complete syntax package, full repository suite, and `go vet ./...`. Runtime validation of #1088 is pending a fresh root `debug*.log` run against the current main head.
