@@ -1732,3 +1732,12 @@ Updated the retained-reservation assertions and diagnostics to use `objectStream
 ## 2027-01-01 — Fix header reservation test compilation
 
 The latest root listing again contains only `debug.log`, with no numbered shards. The user's checkout pulled the previous assertion fixes. The log shows that `go vet ./...`, the focused header-lifecycle tests, and the full `internal/syntax` suite all failed at compile time on the same test declaration: `const headerReservation = objectStreamHeaderReservationSize(1)`. A function call is not a Go constant expression. Changed the declaration to a local variable assignment; no production code changed. The focused tests, uncached syntax suite, and vet need to be rerun from this commit. No local Go test or vet command was executed.
+
+
+## 2027-01-01 — Validate resolver panic-safety and source-object publication cancellation
+
+- Reviewed every root `debug*.log` match on `main`; only `debug.log` exists (no numbered fragments in this run).
+- The log shows `git pull` fast-forwarded `main` to `8b0a1f4`, then the focused object-stream-header panic/lifecycle tests passed (2.969s), the uncached full `internal/syntax` package passed (11.842s), and `go vet ./...` exited 0.
+- This validates the #1085 admission/cache-hit/final-publication Context panic protections and, because its deterministic regression is part of the syntax package, #1043's final source-resolved-object publication cancellation check.
+- No full-repository `go test ./...` command appears in this log; validation is limited to the recorded focused test, syntax package, and vet runs. No local test execution is claimed.
+- Next: continue auditing bounded object-stream header accounting and resolver cancellation/panic cleanup at ownership-transfer boundaries; add a narrowly targeted regression before changing production behavior.
