@@ -6,74 +6,36 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   56377e39..bcf56b0b  main       -> origin/main
-Updating 56377e39..bcf56b0b
+   b24eae40..d658415f  main       -> origin/main
+Updating b24eae40..d658415f
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  8 +++++
- internal/syntax/parser.go             | 65 ++++++++++++++++++++++++++++-------
- internal/syntax/parser_budget_test.go | 32 ++++++++++++++++-
- 3 files changed, 91 insertions(+), 14 deletions(-)
+ docs/DEVELOPMENT_PLAN.md |  4 +++-
+ internal/syntax/xref.go  | 15 +++++++++++----
+ 2 files changed, 14 insertions(+), 5 deletions(-)
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestIntegerTokenClassificationObservesCancellation|TestParseClassicXRefTable|TestParseClassicXRefPreservesUint64OffsetPrecision' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	3.138s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\xref.go:468:8: undefined: isIntegerToken
-internal\syntax\xref.go:478:8: undefined: isIntegerToken
-internal\syntax\xref.go:509:32: undefined: containsByte
-internal\syntax\xref.go:524:32: undefined: containsByte
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.854s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\xref.go:468:8: undefined: isIntegerToken
-internal\syntax\xref.go:478:8: undefined: isIntegerToken
-internal\syntax\xref.go:509:32: undefined: containsByte
-internal\syntax\xref.go:524:32: undefined: containsByte
-FAIL	github.com/jilieryuyi/go-pdf [build failed]
+ok  	github.com/jilieryuyi/go-pdf	11.631s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-FAIL	github.com/jilieryuyi/go-pdf/internal/content [build failed]
-FAIL	github.com/jilieryuyi/go-pdf/internal/font [build failed]
-FAIL	github.com/jilieryuyi/go-pdf/internal/image [build failed]
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.450s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\xref.go:468:8: undefined: isIntegerToken
-internal\syntax\xref.go:478:8: undefined: isIntegerToken
-internal\syntax\xref.go:509:32: undefined: containsByte
-internal\syntax\xref.go:524:32: undefined: containsByte
-# github.com/jilieryuyi/go-pdf/internal/syntax
-# [github.com/jilieryuyi/go-pdf/internal/syntax]
-vet.exe: internal\syntax\xref.go:468:8: undefined: isIntegerToken
 
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=180s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax
-internal\syntax\xref.go:468:8: undefined: isIntegerToken
-internal\syntax\xref.go:478:8: undefined: isIntegerToken
-internal\syntax\xref.go:509:32: undefined: containsByte
-internal\syntax\xref.go:524:32: undefined: containsByte
-FAIL	github.com/jilieryuyi/go-pdf/internal/content [build failed]
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestIntegerTokenClassificationObservesCancellation' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\xref.go:468:8: undefined: isIntegerToken
-internal\syntax\xref.go:478:8: undefined: isIntegerToken
-internal\syntax\xref.go:509:32: undefined: containsByte
-internal\syntax\xref.go:524:32: undefined: containsByte
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
-FAIL
-
-===== exit 1 =====
+===== exit 0 =====
