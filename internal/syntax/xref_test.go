@@ -1021,12 +1021,12 @@ func TestXRefContextReaderStopsAfterCancellation(t *testing.T) {
 	}
 }
 
-type cancelAfterReadReader struct {
+type cancelAfterReadXRefReader struct {
 	reader io.Reader
 	cancel context.CancelFunc
 }
 
-func (r *cancelAfterReadReader) Read(p []byte) (int, error) {
+func (r *cancelAfterReadXRefReader) Read(p []byte) (int, error) {
 	n, err := r.reader.Read(p)
 	if n > 0 && r.cancel != nil {
 		r.cancel()
@@ -1039,7 +1039,7 @@ func TestReadXRefStreamBoundedContextObservesCancellationBetweenChunks(t *testin
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	payload := bytes.Repeat([]byte{0x41}, 2*(32<<10))
-	reader := &cancelAfterReadReader{reader: bytes.NewReader(payload), cancel: cancel}
+	reader := &cancelAfterReadXRefReader{reader: bytes.NewReader(payload), cancel: cancel}
 	if _, err := readXRefStreamBoundedContext(ctx, reader, maxXRefStreamDecodedBytes); !errors.Is(err, context.Canceled) {
 		t.Fatalf("bounded read error = %v, want context.Canceled", err)
 	}
