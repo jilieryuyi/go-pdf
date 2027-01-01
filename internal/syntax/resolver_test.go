@@ -21343,7 +21343,7 @@ func TestObjectResolverReadAtWindowNonblockingBudgetRejectionReleasesSlot(t *tes
 }
 
 
-type observedErrContext struct {
+type countedErrContext struct {
 	context.Context
 	mu      sync.Mutex
 	count   int
@@ -21353,7 +21353,7 @@ type observedErrContext struct {
 	release chan struct{}
 }
 
-func (c *observedErrContext) Err() error {
+func (c *countedErrContext) Err() error {
 	c.mu.Lock()
 	c.count++
 	call := c.count
@@ -21385,7 +21385,7 @@ func TestObjectResolverReadAtWindowNonblockingCancellationAfterBudgetLock(t *tes
 	}
 	base, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	ctx := &observedErrContext{
+	ctx := &countedErrContext{
 		Context: base,
 		calls:    make(chan int, 8),
 		blockAt:  3, // read-window check, tryAcquire pre-lock, tryAcquire under-lock.
