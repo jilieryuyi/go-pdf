@@ -106,3 +106,39 @@ func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringPublication(t *t
 		t.Fatal("resolver mutex remained locked after publication Context.Err panic")
 	}
 }
+
+
+func TestResolveContextUnlocksResolverWhenContextErrPanicsDuringCacheHit(t *testing.T) {
+	data := []byte("7 0 obj null endobj")
+	resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+		7: {Kind: XRefInUse, Offset: 0},
+	}}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := Reference{ObjectNumber: 7}
+	if _, err := resolver.Resolve(ref); err != nil {
+		t.Fatal(err)
+	}
+	ctx := &panicOnSecondResolverErrContext{Context: context.Background()}
+
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _ = resolver.ResolveContext(ctx, ref)
+	}()
+	if recovered != "resolver context panic under mutex" {
+		t.Fatalf("ResolveContext cache-hit panic = %v, want injected cache-hit panic", recovered)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		_ = resolver.Close()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("resolver mutex remained locked after cache-hit Context.Err panic")
+	}
+}
