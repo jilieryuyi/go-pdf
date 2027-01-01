@@ -908,26 +908,33 @@ func contextErrPreservingReadLease(ctx context.Context, release func()) (err err
 	return ctx.Err()
 }
 
-func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset uint64) (IndirectObject, error) {
+func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset uint64) (IndirectObject, *parserAllocationLease, error) {
+	var activeLease *parserAllocationLease
+	transferred := false
+	defer func() {
+		if activeLease != nil && !transferred {
+			activeLease.Release()
+		}
+	}()
 	window := r.opts.InitialReadBytes
 	for {
 		if err := ctx.Err(); err != nil {
-			return IndirectObject{}, err
+			return IndirectObject{}, nil, err
 		}
 		data, n, readErr, releaseRead := r.readAtWindowContext(ctx, window, int64(offset), true)
 		if err := contextErrPreservingReadLease(ctx, releaseRead); err != nil {
 			releaseRead()
-			return IndirectObject{}, err
+			return IndirectObject{}, nil, err
 		}
 		if n == 0 {
 			releaseRead()
 			if err := ctx.Err(); err != nil {
-				return IndirectObject{}, err
+				return IndirectObject{}, nil, err
 			}
 			if readErr != nil {
-				return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
+				return IndirectObject{}, nil, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
 			}
-			return IndirectObject{}, io.ErrUnexpectedEOF
+			return IndirectObject{}, nil, io.ErrUnexpectedEOF
 		}
 		data = data[:n]
 
@@ -939,11 +946,10 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		// the object is finally resolved.
 		func() {
 			defer releaseReadPreservingPanic(releaseRead)
-			parseLease := newParserAllocationLease(resolverParserAllocationAdmission(r.opts.ReserveParserAllocationUnits))
-			defer parseLease.Release()
+			activeLease = newParserAllocationLease(resolverParserAllocationAdmission(r.opts.ReserveParserAllocationUnits))
 			object, parseErr = parseIndirectObjectWithAllocationLeaseContext(ctx, data, r.opts.Parser, false, func(ref Reference) (Number, error) {
 				return r.resolveStreamLengthContext(ctx, ref)
-			}, parseLease)
+			}, activeLease)
 			if parseErr != nil {
 				return
 			}
@@ -963,13 +969,13 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			}
 		}()
 		if cloneErr != nil {
-			return IndirectObject{}, cloneErr
+			return IndirectObject{}, nil, cloneErr
 		}
 		// Parsing and releasing the source window form a publication boundary
 		// for both successful objects and parser diagnostics. Cancellation that
 		// arrives during parsing must not be hidden by a structural error.
 		if err := ctx.Err(); err != nil {
-			return IndirectObject{}, err
+			return IndirectObject{}, nil, err
 		}
 		if parseErr == nil {
 			// ReaderAt may legally return all bytes needed by this object together
@@ -977,30 +983,30 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			// A complete object is usable; the unused tail is irrelevant.
 			if object.ObjectNumber != ref.ObjectNumber || object.Generation != ref.Generation {
 				if err := ctx.Err(); err != nil {
-					return IndirectObject{}, err
+					return IndirectObject{}, nil, err
 				}
-				return IndirectObject{}, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
+				return IndirectObject{}, nil, fmt.Errorf("object identity mismatch at offset %d: xref=%d %d, body=%d %d", offset, ref.ObjectNumber, ref.Generation, object.ObjectNumber, object.Generation)
 			}
 			if uint64(object.End) > uint64(n) {
 				if err := ctx.Err(); err != nil {
-					return IndirectObject{}, err
+					return IndirectObject{}, nil, err
 				}
-				return IndirectObject{}, fmt.Errorf("object %d parsed range exceeds read window", ref.ObjectNumber)
+				return IndirectObject{}, nil, fmt.Errorf("object %d parsed range exceeds read window", ref.ObjectNumber)
 			}
 			base := int(offset)
 			maxInt := int(^uint(0) >> 1)
 			if object.Offset > maxInt-base || object.End > maxInt-base {
 				if err := ctx.Err(); err != nil {
-					return IndirectObject{}, err
+					return IndirectObject{}, nil, err
 				}
-				return IndirectObject{}, fmt.Errorf("object %d source range exceeds platform integer range", ref.ObjectNumber)
+				return IndirectObject{}, nil, fmt.Errorf("object %d source range exceeds platform integer range", ref.ObjectNumber)
 			}
 			if stream, ok := object.Value.(Stream); ok {
 				if stream.DataOffset < 0 || stream.DataOffset > n || stream.DataOffset > maxInt-base {
 					if err := ctx.Err(); err != nil {
-						return IndirectObject{}, err
+						return IndirectObject{}, nil, err
 					}
-					return IndirectObject{}, fmt.Errorf("object %d stream data offset exceeds source range", ref.ObjectNumber)
+					return IndirectObject{}, nil, fmt.Errorf("object %d stream data offset exceeds source range", ref.ObjectNumber)
 				}
 				stream.DataOffset += base
 				object.Value = stream
@@ -1011,16 +1017,17 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			// Check once more at this boundary so cancellation during final
 			// offset adjustment cannot publish a resolved object.
 			if err := ctx.Err(); err != nil {
-				return IndirectObject{}, err
+				return IndirectObject{}, nil, err
 			}
-			return object, nil
+			transferred = true
+			return object, activeLease, nil
 		}
 
 		if readErr != nil && readErr != io.EOF {
 			if err := ctx.Err(); err != nil {
-				return IndirectObject{}, err
+				return IndirectObject{}, nil, err
 			}
-			return IndirectObject{}, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
+			return IndirectObject{}, nil, fmt.Errorf("read object %d: %w", ref.ObjectNumber, readErr)
 		}
 
 		// A short ReaderAt read accompanied by EOF means the backing source
@@ -1028,15 +1035,15 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		// recover the missing bytes.
 		if n < int(window) && readErr == io.EOF {
 			if err := ctx.Err(); err != nil {
-				return IndirectObject{}, err
+				return IndirectObject{}, nil, err
 			}
-			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
+			return IndirectObject{}, nil, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
 		}
 		if window >= r.opts.MaxObjectBytes {
 			if err := ctx.Err(); err != nil {
-				return IndirectObject{}, err
+				return IndirectObject{}, nil, err
 			}
-			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d within %d-byte limit: %w", ref.ObjectNumber, offset, window, parseErr)
+			return IndirectObject{}, nil, fmt.Errorf("parse object %d at offset %d within %d-byte limit: %w", ref.ObjectNumber, offset, window, parseErr)
 		}
 
 		next := window * 2
@@ -1045,10 +1052,12 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		}
 		if next <= window {
 			if err := ctx.Err(); err != nil {
-				return IndirectObject{}, err
+				return IndirectObject{}, nil, err
 			}
-			return IndirectObject{}, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
+			return IndirectObject{}, nil, fmt.Errorf("parse object %d at offset %d: %w", ref.ObjectNumber, offset, parseErr)
 		}
+		activeLease.Release()
+		activeLease = nil
 		window = next
 	}
 }
@@ -1858,30 +1867,37 @@ func (r *ObjectResolver) releaseDecodedObjectStream(key Reference, call *decoded
 	}
 }
 
-func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference, entry XRefEntry) (IndirectObject, error) {
+func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference, entry XRefEntry) (IndirectObject, *parserAllocationLease, error) {
+	var activeLease *parserAllocationLease
+	transferred := false
+	defer func() {
+		if activeLease != nil && !transferred {
+			activeLease.Release()
+		}
+	}()
 	// Give a self-reference an explicit diagnostic before the general
 	// in-use-container check below. A compressed object cannot also be its
 	// own in-use object-stream container.
 	if entry.ObjectStream == ref.ObjectNumber {
 		if err := ctx.Err(); err != nil {
-			return IndirectObject{}, err
+			return IndirectObject{}, nil, err
 		}
-		return IndirectObject{}, fmt.Errorf("compressed object %d cannot contain itself", ref.ObjectNumber)
+		return IndirectObject{}, nil, fmt.Errorf("compressed object %d cannot contain itself", ref.ObjectNumber)
 	}
 	streamEntry, ok := r.xref.Entries[entry.ObjectStream]
 	if !ok || streamEntry.Kind != XRefInUse {
 		if err := ctx.Err(); err != nil {
-			return IndirectObject{}, err
+			return IndirectObject{}, nil, err
 		}
-		return IndirectObject{}, fmt.Errorf("object stream %d is not a normal in-use object", entry.ObjectStream)
+		return IndirectObject{}, nil, fmt.Errorf("object stream %d is not a normal in-use object", entry.ObjectStream)
 	}
 	// A type-2 xref entry identifies an object stream by object number only;
 	// PDF object-stream containers must have generation zero.
 	if streamEntry.Generation != 0 {
 		if err := ctx.Err(); err != nil {
-			return IndirectObject{}, err
+			return IndirectObject{}, nil, err
 		}
-		return IndirectObject{}, fmt.Errorf("object stream %d must have generation zero, got %d", entry.ObjectStream, streamEntry.Generation)
+		return IndirectObject{}, nil, fmt.Errorf("object stream %d must have generation zero, got %d", entry.ObjectStream, streamEntry.Generation)
 	}
 	streamObject, err := r.resolveContext(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, true)
 	if err != nil {
@@ -1889,62 +1905,62 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		// before caller cancellation becomes observable. Recheck at this
 		// propagation boundary before wrapping the container error.
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return IndirectObject{}, ctxErr
+			return IndirectObject{}, nil, ctxErr
 		}
-		return IndirectObject{}, fmt.Errorf("resolve object stream %d: %w", entry.ObjectStream, err)
+		return IndirectObject{}, nil, fmt.Errorf("resolve object stream %d: %w", entry.ObjectStream, err)
 	}
 	stream, ok := streamObject.Value.(Stream)
 	// Resolving the container is a publication boundary even when its value
 	// has the wrong type. Prefer cancellation observed during resolution over
 	// returning a structural error to the caller.
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return IndirectObject{}, ctxErr
+		return IndirectObject{}, nil, ctxErr
 	}
 	if !ok {
-		return IndirectObject{}, fmt.Errorf("object stream %d is not a stream", entry.ObjectStream)
+		return IndirectObject{}, nil, fmt.Errorf("object stream %d is not a stream", entry.ObjectStream)
 	}
 	_, _, metadataErr := validateObjectStreamMetadata(stream, entry.ObjectStreamIndex, r.objectStreamOptions())
 	// Metadata validation is allocation-free, but cancellation can still arrive
 	// while resolving the container or inspecting its declaration. Prefer the
 	// caller's cancellation over a validation error observed at this boundary.
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return IndirectObject{}, ctxErr
+		return IndirectObject{}, nil, ctxErr
 	}
 	if metadataErr != nil {
-		return IndirectObject{}, fmt.Errorf("validate object stream %d metadata: %w", entry.ObjectStream, metadataErr)
+		return IndirectObject{}, nil, fmt.Errorf("validate object stream %d metadata: %w", entry.ObjectStream, metadataErr)
 	}
 	decoded, decodedCall, release, err := r.acquireDecodedObjectStream(ctx, Reference{ObjectNumber: entry.ObjectStream, Generation: streamEntry.Generation}, stream)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return IndirectObject{}, ctxErr
+			return IndirectObject{}, nil, ctxErr
 		}
-		return IndirectObject{}, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err)
+		return IndirectObject{}, nil, fmt.Errorf("decode object stream %d: %w", entry.ObjectStream, err)
 	}
 	defer release()
 	opts := r.objectStreamOptions()
 	header, err := r.acquireObjectStreamHeader(ctx, decodedCall, stream, decoded, opts)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return IndirectObject{}, ctxErr
+			return IndirectObject{}, nil, ctxErr
 		}
-		return IndirectObject{}, fmt.Errorf("index object stream %d header: %w", entry.ObjectStream, err)
+		return IndirectObject{}, nil, fmt.Errorf("index object stream %d header: %w", entry.ObjectStream, err)
 	}
-	parseLease := newParserAllocationLease(resolverParserAllocationAdmission(r.opts.ReserveParserAllocationUnits))
-	defer parseLease.Release()
-	value, err := parseObjectStreamMemberWithAllocationLeaseContext(ctx, decoded, header, ref.ObjectNumber, entry.ObjectStreamIndex, opts, parseLease)
+	activeLease = newParserAllocationLease(resolverParserAllocationAdmission(r.opts.ReserveParserAllocationUnits))
+	value, err := parseObjectStreamMemberWithAllocationLeaseContext(ctx, decoded, header, ref.ObjectNumber, entry.ObjectStreamIndex, opts, activeLease)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return IndirectObject{}, ctxErr
+			return IndirectObject{}, nil, ctxErr
 		}
-		return IndirectObject{}, fmt.Errorf("read compressed object %d from object stream %d: %w", ref.ObjectNumber, entry.ObjectStream, err)
+		return IndirectObject{}, nil, fmt.Errorf("read compressed object %d from object stream %d: %w", ref.ObjectNumber, entry.ObjectStream, err)
 	}
 	// The member parser checks cancellation before returning its value, but
 	// resolving the container, sharing the decoded payload, and wrapping the
 	// value into an indirect object are separate resolver work. Do not publish
 	// the completed compressed object if cancellation arrived at this boundary.
 	if err := ctx.Err(); err != nil {
-		return IndirectObject{}, err
+		return IndirectObject{}, nil, err
 	}
 	// Compressed members have no independent byte range in the source file.
-	return IndirectObject{ObjectNumber: ref.ObjectNumber, Generation: 0, Value: value, Offset: -1, End: -1}, nil
+	transferred = true
+	return IndirectObject{ObjectNumber: ref.ObjectNumber, Generation: 0, Value: value, Offset: -1, End: -1}, activeLease, nil
 }
