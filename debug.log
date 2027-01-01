@@ -6,13 +6,15 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   a9bdfcdb..0ef56caa  main       -> origin/main
-Updating a9bdfcdb..0ef56caa
+   eda5a17b..4bad12b5  main       -> origin/main
+Updating eda5a17b..4bad12b5
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |  2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md   | 13 +++++++++++++
- internal/syntax/resolver_test.go | 18 ++++++++++++++++--
- 3 files changed, 30 insertions(+), 3 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                           |  2 +-
+ docs/DEVELOPMENT_PLAN_NOTES.md                     | 14 ++++
+ .../syntax/read_at_window_budget_panic_test.go     | 93 ++++++++++++++++++++++
+ internal/syntax/resolver.go                        | 10 +++
+ 4 files changed, 118 insertions(+), 1 deletion(-)
+ create mode 100644 internal/syntax/read_at_window_budget_panic_test.go
 
 ===== exit 0 =====
 
@@ -20,39 +22,59 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.648s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+--- FAIL: TestReadAtWindowReleasesSlotWhenBudgetContextDonePanics (1.00s)
+    read_at_window_budget_panic_test.go:53: queued budget waiters = 0, want 1
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	15.462s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.159s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.311s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf	9.789s
+ok  	github.com/jilieryuyi/go-pdf/display	0.076s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.043s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.246s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.069s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.051s
+--- FAIL: TestReadAtWindowReleasesSlotWhenBudgetContextDonePanics (1.00s)
+    read_at_window_budget_panic_test.go:53: queued budget waiters = 0, want 1
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.281s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.070s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReadAtWindowReleasesSlotWhenBudgetContextDonePanics$' -count=1 -timeout=60s =====
+--- FAIL: TestReadAtWindowReleasesSlotWhenBudgetContextDonePanics (1.00s)
+    read_at_window_budget_panic_test.go:53: queued budget waiters = 0, want 1
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.062s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.840s
+--- FAIL: TestReadAtWindowReleasesSlotWhenBudgetContextDonePanics (1.00s)
+    read_at_window_budget_panic_test.go:53: queued budget waiters = 0, want 1
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.464s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.344s
-ok  	github.com/jilieryuyi/go-pdf/display	0.114s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.090s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.286s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.107s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.090s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.273s
+ok  	github.com/jilieryuyi/go-pdf	8.090s
+ok  	github.com/jilieryuyi/go-pdf/display	0.082s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.051s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.227s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.071s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.052s
+--- FAIL: TestReadAtWindowReleasesSlotWhenBudgetContextDonePanics (1.00s)
+    read_at_window_budget_panic_test.go:53: queued budget waiters = 0, want 1
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	13.171s
+FAIL
 
-===== exit 0 =====
+===== exit 1 =====
