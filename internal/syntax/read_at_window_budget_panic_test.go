@@ -9,11 +9,19 @@ import (
 
 type panicDoneReadWindowContext struct {
 	context.Context
+	doneCalls     int
 	doneRequested chan struct{}
 	allowPanic    chan struct{}
 }
 
 func (c *panicDoneReadWindowContext) Done() <-chan struct{} {
+	c.doneCalls++
+	if c.doneCalls == 1 {
+		// readAtWindowContext first consults Done while acquiring its read
+		// slot. Let that select proceed; the second call is made by the
+		// budget admission after its waiter has been queued.
+		return nil
+	}
 	close(c.doneRequested)
 	<-c.allowPanic
 	panic("object-stream header parser panic")
@@ -54,7 +62,7 @@ func TestReadAtWindowReleasesSlotWhenBudgetContextDonePanics(t *testing.T) {
 	select {
 	case <-ctx.doneRequested:
 	case <-time.After(time.Second):
-		t.Fatal("read-window admission did not enter Context.Done")
+		t.Fatal("read-window budget admission did not enter Context.Done")
 	}
 	close(ctx.allowPanic)
 
