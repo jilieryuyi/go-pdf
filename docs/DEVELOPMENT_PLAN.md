@@ -1,3 +1,12 @@
+### 1168. Audit peak memory across source-window detachment and cache admission
+
+- Confirmed `readAtWindowContext` reserves the requested ReaderAt window in the resolver's aggregate `readBudget` and optional parent `ReserveReadBytes` callback before allocating the source buffer. The lease remains active through parsing and detachment.
+- `readObject` then allocates independent copies of `ValueToken.Raw`, `Stream.Data`, and retained Stream token metadata while that source-window lease is still held. Those detached allocations are not separately reserved by `readBudget` or the parent read-byte callback.
+- `ResolveContext` calls `estimateIndirectObjectSize` and `ReserveCachedBytes` only after `readObject` has completed and released the source-window lease. Consequently, cache accounting starts too late to bound the transient overlap, and concurrent in-flight detached objects are not covered by `MaxCachedBytes`. Cache rejection intentionally returns the object uncached, so retained caller-owned memory is outside the resolver cache budget as well.
+- This establishes a peak-memory accounting gap: while detaching a Stream, the source window and an independent payload copy coexist, so participating memory can exceed `MaxConcurrentReadBytes` and the parent's `read_bytes` reservation by at least the copied payload size. Token metadata copies add further transient allocations; this audit does not claim to bound general parser/runtime scratch.
+- No production change was made in this audit. Follow-up: design an explicit in-flight detached-object reservation acquired before copies begin, keep its lease through cache-reservation/publication handoff, and ensure cancellation, panic, cache rejection, Close, nested indirect `/Length`, and parent callback re-entry cannot leak capacity or deadlock. Add concurrent peak-budget and rollback regressions before changing the documented guarantee.
+- The supplied `debug.log` reports `go vet ./...` and `go test ./... -timeout=300s` exiting 0, but every package test is marked `(cached)`; this is not fresh runtime validation of this audit or any proposed fix.
+
 ### 1167. Audit object-stream header scratch and aggregate-budget lifecycle
 
 - Reviewed object-stream header construction and resolver admission together. The duplicate-detection map and lexer scratch are included in the per-member/fixed reservation computed by `objectStreamHeaderReservationSize`; the resolver acquires that reservation before allocating the header index and retains it for the shared header's lease lifetime.
