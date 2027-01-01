@@ -100,6 +100,23 @@ func TestLexerDecodedBufferAdmissionFailureDoesNotAllocateGrowth(t *testing.T) {
 	}
 }
 
+func TestParserMetadataMapEntriesReserveHeaderAndEntryUnits(t *testing.T) {
+	var admitted []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() {}, nil
+	})
+	p := newParserWithAllocationLease(nil, ParserOptions{}, lease)
+	if err := p.reserveParserMetadataMapEntry(&p.topLevelIntegerMapReserved); err != nil { t.Fatal(err) }
+	if err := p.reserveParserMetadataMapEntry(&p.topLevelIntegerMapReserved); err != nil { t.Fatal(err) }
+	if err := p.reserveParserMetadataMapEntry(&p.nestedIntegerMapReserved); err != nil { t.Fatal(err) }
+	want := []parserAllocationUnits{parserPAUMapHeader, parserPAUMapEntry, parserPAUMapEntry, parserPAUMapHeader, parserPAUMapEntry}
+	if !reflect.DeepEqual(admitted, want) {
+		t.Fatalf("metadata map reservations = %v, want %v", admitted, want)
+	}
+	lease.Release()
+}
+
 func TestParserDictionaryPathReservesGrowthBeforeReplacingBuffer(t *testing.T) {
 	var admitted []uint64
 	var released []uint64
