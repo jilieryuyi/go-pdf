@@ -167,6 +167,12 @@ func appendContentOperationContext(ctx context.Context, operations []Operation, 
 		if nextCapacity > maxOperations {
 			nextCapacity = maxOperations
 		}
+		// Operation records can retain large operand graphs. Check again at
+		// the allocation boundary so cancellation after admission avoids the
+		// potentially large replacement backing array.
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		grown := make([]Operation, len(operations), nextCapacity)
 		copy(grown, operations)
 		if err := ctx.Err(); err != nil {
