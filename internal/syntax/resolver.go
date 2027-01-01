@@ -1466,6 +1466,13 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 	if err != nil {
 		return IndirectObject{}, fmt.Errorf("read compressed object %d from object stream %d: %w", ref.ObjectNumber, entry.ObjectStream, err)
 	}
+	// The member parser checks cancellation before returning its value, but
+	// resolving the container, sharing the decoded payload, and wrapping the
+	// value into an indirect object are separate resolver work. Do not publish
+	// the completed compressed object if cancellation arrived at this boundary.
+	if err := ctx.Err(); err != nil {
+		return IndirectObject{}, err
+	}
 	// Compressed members have no independent byte range in the source file.
 	return IndirectObject{ObjectNumber: ref.ObjectNumber, Generation: 0, Value: value, Offset: -1, End: -1}, nil
 }
