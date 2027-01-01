@@ -6,6 +6,7 @@
 - Added parser accounting tests for arrays, Name/String payloads, dictionary headers/entries, admission rollback, plus resolver tests for normal/compressed cache lifetime and eviction.
 - PAU remains deterministic weighted accounting, not an exact Go heap measurement. Public Parser APIs without an internal lease remain unbudgeted. Objects returned uncached (for example, larger than MaxCachedBytes) release the resolver lease at the cache decision. Even cached values can be shallow-copied to callers and outlive cache eviction/Close; the current API has no caller-owned lease/Close handle to track those references. Source-window detachment copies (ValueToken.Raw, Stream.Data, and retained Stream token metadata) also remain outside this parser object-graph charge.
 - Validation is pending the user's next root `debug*.log` results. Focused normal and Race tests should cover `TestParserObjectGraph`, `TestParserDictionaryEntryAdmissionFailureRollsBack`, and resolver parser-lease lifetime/eviction cases.
+- The supplied `debug.log` for this revision found three test-only call sites that still expected the old two-result `readObject` / `readCompressedObject` signatures. Updated `read_object_post_read_panic_test.go` and both compressed-read call sites in `xref_object_stream_revision_test.go` to accept the returned parser lease; the panic-only test intentionally ignores both object and lease values. The three focused commands in the supplied log therefore validate neither #1190 nor this compatibility fix; rerun them against the current `main` before treating the parser lease work as green.
 
 ### #1189 — Preserve direct-token capture on rejected or canceled growth
 
@@ -48216,3 +48217,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - This remains an infrastructure-level lifecycle test; it does not imply Parser/Lexer allocations are charged or that Resolver transfers a transient lease into retained cache ownership.
 - Validation requested: go test ./internal/syntax -run '^TestParserAllocationTemporaryReservation' -count=1 and go test -race ./internal/syntax -run '^TestParserAllocation' -count=1.
 
+### #1191 — Budget source-window detachment copies under the parser lease
+
+- Reserve PAU before copying `IndirectObject.ValueToken.Raw`, `Stream.Data`, and every retained stream-token `Raw` / `Bytes` slice that must detach from the ReaderAt source window.
+- Charge replacement storage while the source window and destination copy overlap; do not release the source-window lease until all detachment copies complete.
+- Account detached token-map headers, entries, key strings, and token-slice backing capacity before allocating replacement maps/slices. Include retained tail slots because their Raw/Bytes slices remain reachable.
+- Thread the existing parser allocation lease through normal indirect-object detachment and preserve the current cache ownership handoff. Public clone helpers without an internal lease keep their existing API and unbudgeted behavior.
+- On cancellation, admission rejection, copy failure, or panic, release all newly admitted destination reservations while allowing the outer parse lease to clean up parser-owned reservations exactly once.
+- Add tests for pre-copy admission ordering, source/destination overlap peak, map and slice capacity accounting, retained tail buffers, and rollback on cancellation/admission failure for both stream and non-stream objects.
+- Validation is pending the user's rerun of #1190 after the three missed test call sites were updated; do not proceed to claim #1191 complete until the focused #1190 normal and Race commands compile and pass.
