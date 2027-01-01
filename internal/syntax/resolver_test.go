@@ -20596,8 +20596,8 @@ func TestObjectResolverStreamLengthXRefValidationPrefersCancellation(t *testing.
 			if baselineErr == nil || errors.Is(baselineErr, context.Canceled) {
 				t.Fatalf("baseline stream-length error = %v, want structural xref error", baselineErr)
 			}
-			if baselineCtx.checks != 1 {
-				t.Fatalf("baseline context checks = %d, want 1 admission check", baselineCtx.checks)
+			if baselineCtx.checks != 2 {
+				t.Fatalf("baseline context checks = %d, want admission and xref-error checks", baselineCtx.checks)
 			}
 
 			canceledCtx := &cancelAtResolverErrContext{
