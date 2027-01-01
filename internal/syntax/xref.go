@@ -816,6 +816,29 @@ func (r *contextReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// ReadByte makes contextReader an io.ByteReader so zlib/flate can consume
+ // exactly the compressed member without a bufio.Reader reading ahead into
+ // trailing bytes. That preserves the decoder's ability to reject bytes
+ // after the zlib checksum.
+func (r *contextReader) ReadByte() (byte, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	var value byte
+	var err error
+	if reader, ok := r.reader.(io.ByteReader); ok {
+		value, err = reader.ReadByte()
+	} else {
+		var buffer [1]byte
+		_, err = io.ReadFull(r.reader, buffer[:])
+		value = buffer[0]
+	}
+	if ctxErr := r.ctx.Err(); ctxErr != nil {
+		return 0, ctxErr
+	}
+	return value, err
+}
+
 func readXRefStreamBoundedContext(ctx context.Context, reader io.Reader, maxBytes int64) ([]byte, error) {
 	if maxBytes < 0 || maxBytes > maxXRefStreamDecodedBytes {
 		return nil, fmt.Errorf("%w: invalid xref stream decoded data budget %d", ErrResourceLimit, maxBytes)
