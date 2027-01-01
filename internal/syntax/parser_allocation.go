@@ -153,6 +153,51 @@ func multiplyParserAllocationUnits(count, weight parserAllocationUnits) (parserA
 	return count * weight, nil
 }
 
+// nextParserAllocationCapacity plans a bounded geometric slice growth without
+// allocating. The caller must reserve the returned capacity before make/copy
+// and keep the old capacity charged until the replacement is installed.
+func nextParserAllocationCapacity(current, required, maximum int) (int, error) {
+	if current < 0 || required < 0 || maximum < 0 || current > maximum || required > maximum {
+		return 0, ErrResourceLimit
+	}
+	if required <= current {
+		return current, nil
+	}
+	next := current
+	if next == 0 {
+		next = 1
+	}
+	for next < required {
+		if next > maximum/2 {
+			next = maximum
+		} else {
+			next *= 2
+		}
+		if next == 0 {
+			return 0, ErrResourceLimit
+		}
+	}
+	return next, nil
+}
+
+// parserAllocationGrowthPeakUnits charges both backing stores while a
+// replacement is allocated and populated. The old charge can be released only
+// after the caller has installed the replacement and dropped the old slice.
+func parserAllocationGrowthPeakUnits(oldCapacity, newCapacity int, weight parserAllocationUnits) (parserAllocationUnits, error) {
+	if oldCapacity < 0 || newCapacity < oldCapacity {
+		return 0, ErrResourceLimit
+	}
+	oldUnits, err := parserAllocationUnitsForCapacity(oldCapacity, weight)
+	if err != nil {
+		return 0, err
+	}
+	newUnits, err := parserAllocationUnitsForCapacity(newCapacity, weight)
+	if err != nil {
+		return 0, err
+	}
+	return addParserAllocationUnits(oldUnits, newUnits)
+}
+
 func parserAllocationUnitsForCapacity(capacity int, weight parserAllocationUnits) (parserAllocationUnits, error) {
 	if capacity < 0 {
 		return 0, ErrResourceLimit
