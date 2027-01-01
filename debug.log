@@ -6,12 +6,14 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   29c65aac..75f98163  main       -> origin/main
-Updating 29c65aac..75f98163
+   410828b1..3e7c0eb6  main       -> origin/main
+Updating 410828b1..3e7c0eb6
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   | 9 +++++++++
- internal/syntax/resolver_test.go | 2 +-
- 2 files changed, 10 insertions(+), 1 deletion(-)
+ docs/ARCHITECTURE.md             |   5 ++
+ docs/DEVELOPMENT_PLAN_NOTES.md   |  17 +++++++
+ internal/syntax/resolver.go      | 106 +++++++++++++++++++++++---------------
+ internal/syntax/resolver_test.go | 107 +++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 194 insertions(+), 41 deletions(-)
 
 ===== exit 0 =====
 
@@ -19,12 +21,12 @@ Fast-forward
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation|TestObjectResolverCompressedXRefValidationPrefersCancellation|TestObjectResolverCompressedContainerTypePrefersCancellation|TestObjectResolverCompressedMetadataValidationPrefersCancellation)$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.704s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.189s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.943s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestAcquireDecodedObjectStreamWaiterPanicReleasesLease$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.261s
 
 ===== exit 0 =====
