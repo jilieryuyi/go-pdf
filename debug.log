@@ -25,11 +25,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.413s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.261s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run '^TestDecodeTIFFPredictorRejectsRowsWithUnrepresentableBitOffsets$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.162s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.053s
 
 ===== exit 0 =====
