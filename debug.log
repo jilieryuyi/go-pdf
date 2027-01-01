@@ -6,42 +6,54 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   931f1278..77dba27e  main       -> origin/main
-Updating 931f1278..77dba27e
+   20711de7..2fafae60  main       -> origin/main
+Updating 20711de7..2fafae60
 Fast-forward
- docs/DEVELOPMENT_PLAN.md        |  9 +++++++-
- internal/content/parser.go      | 49 +++++++++++++++++++++++++----------------
- internal/content/parser_test.go | 40 +++++++++++++++++++++++++++++++++
- 3 files changed, 78 insertions(+), 20 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestContentDictionaryKeyContextChecksCancellation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	4.571s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	13.127s
-ok  	github.com/jilieryuyi/go-pdf/display	(cached)
-ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.847s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.680s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	(cached)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -run 'TestContentTokenStringContextChecksCancellation' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.859s
+ docs/DEVELOPMENT_PLAN.md      |   9 +++-
+ internal/syntax/lexer.go      | 107 ++++++++++++++++++++++++++++++++++--------
+ internal/syntax/lexer_test.go |  25 ++++++++++
+ 3 files changed, 120 insertions(+), 21 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/content -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.859s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	4.348s
 
 ===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+# github.com/jilieryuyi/go-pdf/internal/syntax
+# [github.com/jilieryuyi/go-pdf/internal/syntax]
+vet.exe: internal\syntax\lexer_test.go:47:6: undefined: isPDFNumber
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\lexer_test.go:47:6: undefined: isPDFNumber
+ok  	github.com/jilieryuyi/go-pdf	15.968s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.888s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.680s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestPDFNumberScansObserveCancellation' -count=1 -timeout=60s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\lexer_test.go:47:6: undefined: isPDFNumber
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
+# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
+internal\syntax\lexer_test.go:47:6: undefined: isPDFNumber
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+FAIL
+
+===== exit 1 =====
