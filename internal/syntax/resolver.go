@@ -86,6 +86,15 @@ type ResolverOptions struct {
 	ReserveParserAllocationUnits func(uint64) (func(), error)
 }
 
+func resolverParserAllocationAdmission(admit func(uint64) (func(), error)) parserAllocationAdmission {
+	if admit == nil {
+		return nil
+	}
+	return func(units parserAllocationUnits) (func(), error) {
+		return admit(uint64(units))
+	}
+}
+
 type cachedObject struct {
 	ref     Reference
 	object  IndirectObject
@@ -930,7 +939,7 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 		// the object is finally resolved.
 		func() {
 			defer releaseReadPreservingPanic(releaseRead)
-			parseLease := newParserAllocationLease(r.opts.ReserveParserAllocationUnits)
+			parseLease := newParserAllocationLease(resolverParserAllocationAdmission(r.opts.ReserveParserAllocationUnits))
 			defer parseLease.Release()
 			object, parseErr = parseIndirectObjectWithAllocationLeaseContext(ctx, data, r.opts.Parser, false, func(ref Reference) (Number, error) {
 				return r.resolveStreamLengthContext(ctx, ref)
@@ -1920,7 +1929,7 @@ func (r *ObjectResolver) readCompressedObject(ctx context.Context, ref Reference
 		}
 		return IndirectObject{}, fmt.Errorf("index object stream %d header: %w", entry.ObjectStream, err)
 	}
-	parseLease := newParserAllocationLease(r.opts.ReserveParserAllocationUnits)
+	parseLease := newParserAllocationLease(resolverParserAllocationAdmission(r.opts.ReserveParserAllocationUnits))
 	defer parseLease.Release()
 	value, err := parseObjectStreamMemberWithAllocationLeaseContext(ctx, decoded, header, ref.ObjectNumber, entry.ObjectStreamIndex, opts, parseLease)
 	if err != nil {
