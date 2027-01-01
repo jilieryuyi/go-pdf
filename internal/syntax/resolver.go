@@ -1511,14 +1511,20 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 			if n > uint64(math.MaxInt64/32) {
 				err = fmt.Errorf("%w: object-stream header index size overflows", ErrResourceLimit)
 			} else {
-				reservation = int64(n) * 32
-				err = r.objectStreamHeaderBudget.acquire(ctx, reservation)
+				requestedReservation := int64(n) * 32
+				err = r.objectStreamHeaderBudget.acquire(ctx, requestedReservation)
 				if err != nil {
-					// A failed or canceled acquire never owns this reservation.
+					// A failed, canceled, or panicking acquire owns no reservation;
+					// the budget helper rolls back a grant before propagating panic.
 					reservation = 0
 					if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 						err = fmt.Errorf("%w: %v", ErrResourceLimit, err)
 					}
+				} else {
+					// Transfer ownership only after acquire returns successfully.
+					// If a Context method panics inside acquire, its own cleanup
+					// returns the grant and this builder must not release it again.
+					reservation = requestedReservation
 				}
 			}
 		}
