@@ -127,11 +127,22 @@ func TestParserRetainsBudgetedDirectTokensForTopLevelArray(t *testing.T) {
 }
 
 func TestParserDirectTokenCaptureRetainsSliceWhenGrowthIsCanceled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	calls := 0
 	var releases int
 	lease := newParserAllocationLease(func(parserAllocationUnits) (func(), error) {
+		calls++
+		if calls == 2 {
+			// Cancel after the replacement reservation is granted. The lease
+			// must roll back both the new reservation and prior owned capacity.
+			cancel()
+		}
 		return func() { releases++ }, nil
 	})
 	p := newParserWithAllocationLease(nil, ParserOptions{}, lease)
+	p.ctx = ctx
 
 	var tokens []Token
 	capacity := 0
@@ -143,10 +154,6 @@ func TestParserDirectTokenCaptureRetainsSliceWhenGrowthIsCanceled(t *testing.T) 
 	}
 	oldBacking := &tokens[0]
 
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	p.ctx = ctx
-
 	gotTokens, gotCapacity, err := p.appendParserDirectToken(tokens, capacity, &reservation, Token{Offset: 12})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled growth error = %v, want %v", err, context.Canceled)
@@ -154,8 +161,14 @@ func TestParserDirectTokenCaptureRetainsSliceWhenGrowthIsCanceled(t *testing.T) 
 	if len(gotTokens) != 1 || gotCapacity != 1 || &gotTokens[0] != oldBacking || gotTokens[0].Offset != 11 {
 		t.Fatalf("canceled growth changed capture: len=%d cap=%d tokens=%#v", len(gotTokens), cap(gotTokens), gotTokens)
 	}
+	if calls != 2 {
+		t.Fatalf("admission calls = %d, want 2", calls)
+	}
+	if releases != 2 {
+		t.Fatalf("rolled-back and prior reservations released = %d, want 2", releases)
+	}
 	lease.Release()
-	if releases != 1 {
-		t.Fatalf("released reservations = %d, want 1", releases)
+	if releases != 2 {
+		t.Fatalf("reservations released more than once: %d", releases)
 	}
 }
