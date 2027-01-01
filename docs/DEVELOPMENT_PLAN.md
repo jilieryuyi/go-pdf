@@ -48055,3 +48055,12 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Kept object-stream header-index, decoded-payload, source-window, and retained-cache budgets independent of parser PAU. The per-member PAU lease must overlap the shared decoded payload lease.
 - No production code changed. Next implementation gate: build checked reservation primitives and a no-op/default internal admission interface, then convert lexer growth and parser copy sites one category at a time with deterministic charge/rollback tests. Do not wire Resolver until indirect-object detachment and compressed-member return types can transfer one transient lease to the caller.
 - The current test log is still cached and predates the two most recent documentation commits; it does not establish fresh validation of current main.
+
+
+### #1171 — Add the initial parser PAU lease primitive
+
+- Added internal PAU constants, checked unsigned addition/multiplication/capacity weighting, and an incremental lease with reverse-order exactly-once release.
+- Admission is explicitly a non-blocking callback contract. Callback error plus release, cancellation after admission, and callback panic all roll back acquired reservations; tests cover arithmetic overflow, release ordering, repeated cleanup, partial acquisition failure, panic rollback, and pre-admission cancellation.
+- Added focused tests in parser_allocation_test.go. Required command: go test ./internal/syntax -run '^TestParserAllocation' -count=1.
+- Deliberately not wired into production allocation sites or Resolver. Next step is capacity-planning helpers and Lexer integration with before-allocation admission and old/new growth overlap. Resolver integration remains blocked on leased ordinary/compressed parse-result ownership.
+- No fresh test result is available in this development turn; the prior root debug.log reports cached tests and predates this implementation.
