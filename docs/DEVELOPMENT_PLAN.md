@@ -1,10 +1,19 @@
+### 1136. Check cancellation before copying dictionary key strings
+
+- Ordinary and inline-image dictionary parsing converted lexer-owned key bytes into Go strings before the existing context check that followed value parsing. A large name token could therefore trigger a large transient string allocation after cancellation had become observable.
+- Route both dictionary key conversions through contentDictionaryKeyContext, checking immediately before and after the byte-to-string copy. The conversion is indivisible, so the pre-copy check prevents allocation when cancellation is already pending; the post-copy check observes cancellation during the copy.
+- Add regressions for zero allocations when canceled before conversion and cancellation immediately after conversion.
+- Validation pending focused dictionary-key tests, uncached internal/content tests, and go vet with the project Go 1.26 toolchain.
+
 ### 1135. Guard nested content-container growth against cancellation
 
 - Nested PDF arrays use a slice backing array. Their previous direct append was preceded by a context check, but cancellation becoming observable during growth could still allow the replacement allocation and full copy before the next lexer checkpoint.
 - Route array element retention through appendContentArrayContext, which checks cancellation before replacement allocation, after copying retained elements, and before append. Preserve the MaxOperands ceiling.
 - Route ordinary and inline-image dictionary insertions through a helper that checks immediately before and after each insertion. Go map bucket growth is an indivisible runtime operation and cannot be polled internally; the parser discards the entire containing object if cancellation is observed after insertion.
 - Add deterministic array-growth allocation/copy cancellation tests and dictionary pre/post-insertion cancellation tests.
-- Validation pending focused container-growth tests, uncached internal/content tests, and go vet with the project's Go 1.26 toolchain.
+- Validation: the supplied root debug.log records a successful pull through d017b84b, followed by the focused container-growth tests (0.686s), go test ./... -timeout=300s (exit 0; internal/content 0.792s) and go vet ./... (exit 0).
+
+
 
 ### 1134. Check cancellation before top-level operand backing-array growth
 
