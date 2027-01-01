@@ -6,22 +6,22 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   f03a7ffa..e14d4767  main       -> origin/main
-Updating f03a7ffa..e14d4767
+   65105614..714bbe98  main       -> origin/main
+Updating 65105614..714bbe98
 Fast-forward
  docs/DEVELOPMENT_PLAN.md         |  6 ++++++
- internal/syntax/resolver.go      |  3 ++-
- internal/syntax/resolver_test.go | 33 +++++++++++++++++++++++++++++++++
- 3 files changed, 41 insertions(+), 1 deletion(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestReferenceResolverPreservesNilAndEmptyContainers|TestCloneTokenSliceMapContextPreservesNilAndEmptySlices' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	8.346s
+ internal/syntax/resolver.go      |  4 +++-
+ internal/syntax/resolver_test.go | 18 ++++++++++++++++++
+ 3 files changed, 27 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.850s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.061s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestEstimateStreamTokenMetadataIncludesUnusedArraySliceCapacity|TestEstimateNestedStreamSizeIncludesTokenMetadata|TestEstimateStreamSizeIncludesTokenMetadata' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.188s
 
 ===== exit 0 =====
