@@ -143,3 +143,23 @@ func TestParseIndirectObjectContextChecksCancellationBeforeReturningObject(t *te
 		})
 	}
 }
+
+func TestParseIndirectObjectContextCancellationOverridesResolvedStreamLength(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	input := []byte("5 0 obj\n<< /Length 7 0 R >>\nstream\nabc\nendstream\nendobj")
+	object, err := ParseIndirectObjectPrefixWithLengthResolverContext(ctx, input, ParserOptions{}, func(ref Reference) (Number, error) {
+		if ref != (Reference{ObjectNumber: 7, Generation: 0}) {
+			t.Fatalf("resolved reference = %#v, want 7 0 R", ref)
+		}
+		cancel()
+		return Number(3), nil
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("parse error = %v, want context.Canceled", err)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("parse returned partial object %#v after cancellation", object)
+	}
+}
