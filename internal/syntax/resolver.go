@@ -752,12 +752,21 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 	}
 	entry, ok := r.xref.Entries[ref.ObjectNumber]
 	if !ok || entry.Kind != XRefInUse {
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
 		return 0, fmt.Errorf("stream length object %d is not in use", ref.ObjectNumber)
 	}
 	if entry.Generation != ref.Generation {
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
 		return 0, fmt.Errorf("stream length object %d generation mismatch", ref.ObjectNumber)
 	}
 	if entry.Offset >= uint64(r.size) || entry.Offset > math.MaxInt64 {
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
 		return 0, fmt.Errorf("stream length object %d offset is outside file", ref.ObjectNumber)
 	}
 	remaining := r.size - int64(entry.Offset)
