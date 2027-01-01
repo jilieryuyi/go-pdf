@@ -47418,3 +47418,8 @@ The supplied root `debug.log` confirms that the four corrected Context.Err expec
 ### #1091 — Preserve cancellation across Flate decoder initialization
 
 Add a post-`zlib.NewReader` cancellation checkpoint so cancellation observed during decoder initialization takes precedence over a Flate format error. Close any returned reader when cancellation wins. Add a deterministic invalid-zlib-header regression. Runtime validation is pending a fresh root `debug*.log` run.
+
+
+### #1091 — Validation complete
+
+The supplied root `debug.log` confirms that the focused decoder-initialization cancellation regression, uncached `internal/syntax` suite, uncached full repository suite across all seven packages, and `go vet ./...` all pass after pulling `8691fc34`. The later `4829565` commit adds only the test log. Detailed evidence is recorded in `DEVELOPMENT_PLAN_NOTES.md`.
