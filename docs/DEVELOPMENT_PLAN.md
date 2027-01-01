@@ -1,3 +1,11 @@
+### 1165. Preserve strict XRef FlateDecode trailing-byte detection
+
+- The supplied `debug.log` shows focused XRef cancellation tests and the root package test passing, but the full `internal/syntax` suite fails in `TestParseXRefStreamRejectsTrailingFlateBytes`.
+- Root cause: the context-aware reader passed to `zlib.NewReader` implemented `io.Reader` but not `io.ByteReader`. The zlib/flate stack therefore buffered input and could consume bytes beyond the compressed member, leaving the underlying `bytes.Reader` empty and defeating the trailing-byte check.
+- Implement `ReadByte` on the context reader with cancellation checks before and after the byte read, allowing zlib/flate to preserve the exact compressed-member boundary.
+- Correct the regression fixture to encode a valid object-zero free entry, ensuring it reaches the trailing-data validation instead of failing earlier XRef semantic validation.
+- Validation is pending the focused trailing-Flate test, full `internal/syntax` tests, and `go vet ./internal/syntax` in the user's Bash environment.
+
 ### 1164. Fix duplicate XRef cancellation-test helper declaration
 
 - The supplied root `debug.log` shows that the focused XRef cancellation tests and the full `internal/syntax` package could not compile: `xref_test.go` declared `cancelAfterReadReader`, which already exists in `object_stream_test.go`, in the same package.
