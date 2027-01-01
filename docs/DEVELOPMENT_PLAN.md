@@ -3,6 +3,7 @@
 - Add `ParseXRefTableContext` and `ParseXRefStreamContext` while retaining the existing APIs as `context.Background()` compatibility wrappers.
 - Propagate the caller context through lexer and indirect-object parsing, XRef metadata and entry traversal, Flate stream decoding, and trailer token/object detachment. Check cancellation during bounded decode reads and large entry/container loops; return a zero `XRefTable` when cancellation is observed.
 - Add regressions for canceled and nil contexts, no partial result publication, cancellation between decoded chunks, and compatibility through the existing APIs.
+- File-level `ParseXRefAt`, `ParseXRefChain`, and `ParseXRefFile` context variants remain follow-up work; this change covers the public in-memory classic-table and XRef-stream parsers.
 - Validation is pending focused XRef tests and `go test ./internal/syntax -count=1` in the user's Bash environment.
 
 ### 1161. Compact nested xref trailer storage
