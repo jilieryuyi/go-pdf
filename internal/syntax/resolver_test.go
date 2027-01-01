@@ -20116,3 +20116,74 @@ func TestObjectResolverInflightWaiterChecksCancellationBeforePublication(t *test
 		t.Fatalf("context checks = %d, want exact delivery check %d", canceledCtx.checks, canceledCtx.cancelAt)
 	}
 }
+
+
+// TestDecodedObjectStreamWaiterChecksCancellationBeforePublication verifies
+// that a completed shared decode is not handed to a waiter after its final
+// delivery check observes cancellation, and that the acquired lease is freed.
+func TestDecodedObjectStreamWaiterChecksCancellationBeforePublication(t *testing.T) {
+	newSharedCall := func(t *testing.T) (*ObjectResolver, Reference, *decodedObjectStreamCall) {
+		t.Helper()
+		resolver, err := NewObjectResolver(bytes.NewReader([]byte{0}), 1, XRefTable{}, ResolverOptions{})
+		if err != nil {
+			t.Fatalf("NewObjectResolver() error = %v", err)
+		}
+		key := Reference{ObjectNumber: 9}
+		call := &decodedObjectStreamCall{
+			done:     make(chan struct{}),
+			released: make(chan struct{}),
+			data:     []byte("decoded payload"),
+			refs:     1,
+		}
+		close(call.done)
+		resolver.mu.Lock()
+		resolver.decodedObjectStreams[key] = call
+		resolver.mu.Unlock()
+		return resolver, key, call
+	}
+	assertReleased := func(t *testing.T, resolver *ObjectResolver, key Reference, call *decodedObjectStreamCall) {
+		t.Helper()
+		resolver.mu.Lock()
+		remaining := resolver.decodedObjectStreams[key]
+		refs, data := call.refs, call.data
+		resolver.mu.Unlock()
+		if remaining != nil || refs != 0 || data != nil {
+			t.Fatalf("shared decoded call after lease release = (map %p, refs %d, data %q), want (nil, 0, nil)", remaining, refs, data)
+		}
+		select {
+		case <-call.released:
+		default:
+			t.Fatal("final decoded-stream lease did not close released")
+		}
+	}
+
+	baselineResolver, baselineKey, baselineCall := newSharedCall(t)
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	data, gotCall, release, err := baselineResolver.acquireDecodedObjectStream(baselineCtx, baselineKey, Stream{})
+	if err != nil {
+		t.Fatalf("baseline shared decode acquisition: %v", err)
+	}
+	if gotCall != baselineCall || string(data) != "decoded payload" {
+		t.Fatalf("baseline shared result = (%p, %q), want (%p, decoded payload)", gotCall, data, baselineCall)
+	}
+	if baselineCtx.checks != 3 {
+		t.Fatalf("baseline context checks = %d, want 3 (admission, wakeup, delivery)", baselineCtx.checks)
+	}
+	release()
+	assertReleased(t, baselineResolver, baselineKey, baselineCall)
+
+	canceledResolver, canceledKey, canceledCall := newSharedCall(t)
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
+	data, gotCall, release, err = canceledResolver.acquireDecodedObjectStream(canceledCtx, canceledKey, Stream{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("shared decode acquisition error = %v, want context.Canceled at delivery", err)
+	}
+	if data != nil || gotCall != nil {
+		t.Fatalf("canceled shared decode returned (%p, %p), want (nil, nil)", data, gotCall)
+	}
+	release()
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact delivery check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+	assertReleased(t, canceledResolver, canceledKey, canceledCall)
+}
