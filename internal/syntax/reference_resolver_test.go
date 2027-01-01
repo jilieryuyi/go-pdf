@@ -991,6 +991,30 @@ func TestReferenceResolverCancellationOverridesNestedObjectErrors(t *testing.T) 
 	}
 }
 
+
+func TestReferenceResolverCancellationOverridesStreamDictionaryError(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{MaxDepth: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := &cancelAfterErrChecksContext{
+		Context:     context.Background(),
+		cancelAfter: 3,
+	}
+	state := referenceWalkState{active: make(map[Reference]struct{})}
+	resolved, err := resolver.walkContext(ctx, Stream{Dictionary: Dictionary{}}, 0, &state)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("walkContext() error = %v, want context.Canceled instead of nested dictionary depth error", err)
+	}
+	if resolved != nil {
+		t.Fatalf("walkContext() returned partial object %#v after cancellation", resolved)
+	}
+	if ctx.checks != 4 {
+		t.Fatalf("context Err() checks = %d, want cancellation check at stream dictionary error boundary (4)", ctx.checks)
+	}
+}
+
 func TestReferenceResolverCancellationOverridesObjectLookupError(t *testing.T) {
 	objects := resolverForObjects(t, "1 0 obj null endobj")
 	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
