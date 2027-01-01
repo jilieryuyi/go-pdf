@@ -66,10 +66,12 @@ func (l *parserAllocationLease) acquire(ctx context.Context, units parserAllocat
 	var release func()
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			if release != nil {
-				release()
-			}
-			l.Release()
+			// Preserve the original failure while still attempting every
+			// previously acquired release callback.
+			func() {
+				defer func() { _ = recover() }()
+				l.Release()
+			}()
 			panic(recovered)
 		}
 	}()
@@ -115,10 +117,27 @@ func (l *parserAllocationLease) Release() {
 		releases := l.releases
 		l.releases = nil
 		l.mu.Unlock()
+		var firstPanic any
 		for i := len(releases) - 1; i >= 0; i-- {
-			releases[i]()
+			if recovered := invokeParserAllocationRelease(releases[i]); recovered != nil && firstPanic == nil {
+				firstPanic = recovered
+			}
+		}
+		if firstPanic != nil {
+			panic(firstPanic)
 		}
 	})
+}
+
+// invokeParserAllocationRelease isolates one callback so a panic cannot
+// prevent the remaining reservations from being returned.
+func invokeParserAllocationRelease(release func()) (recovered any) {
+	defer func() {
+		recovered = recover()
+	}()
+	release()
+	return nil
+}
 }
 
 func addParserAllocationUnits(a, b parserAllocationUnits) (parserAllocationUnits, error) {
