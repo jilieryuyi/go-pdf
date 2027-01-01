@@ -221,6 +221,9 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		for i, item := range value {
 			resolved, err := r.walkContext(ctx, item, depth+1, state)
 			if err != nil {
+				if contextErr := ctx.Err(); contextErr != nil {
+					return nil, contextErr
+				}
 				return nil, fmt.Errorf("resolve array element %d: %w", i, err)
 			}
 			result[i] = resolved
@@ -243,6 +246,9 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 		for key, item := range value {
 			resolved, err := r.walkContext(ctx, item, depth+1, state)
 			if err != nil {
+				if contextErr := ctx.Err(); contextErr != nil {
+					return nil, contextErr
+				}
 				return nil, fmt.Errorf("resolve dictionary key %q: %w", key, err)
 			}
 			result[key] = resolved
