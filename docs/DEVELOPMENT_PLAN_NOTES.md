@@ -637,3 +637,10 @@ go test ./internal/syntax -run '^TestReadAtWindowReleasesSlotWhenBudgetContextDo
 ```
 
 - Then run `go test ./internal/syntax -count=1 -timeout=120s` and `go test ./... -count=1 -timeout=300s`. Runtime validation is pending a fresh user-provided root `debug*.log` run against this commit.
+
+
+### #1082 follow-up. Exercise the budget callback rather than the slot callback
+
+- The first supplied debug.log run showed the new regression timing out before a budget waiter was queued. Inspection identified a test-harness mistake: readAtWindowContext itself calls Context.Done() in its read-slot select, before sourceReadBudget.acquire queues a waiter. The test context panicked on that first call, so it never reached the budget admission path under test.
+- Change the custom context to return a nil Done channel on the first call (allowing read-slot admission) and block/panic on the second call, which is invoked by sourceReadBudget.acquire only after its waiter is visible. The regression continues to verify that the resolver slot is returned and the pre-existing byte reservation and waiter state remain correct.
+- The updated regression is committed directly to main. Runtime validation remains pending a fresh root debug*.log run against the updated main head.
