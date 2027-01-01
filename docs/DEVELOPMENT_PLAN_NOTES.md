@@ -1687,3 +1687,8 @@ behavior changed in this correction.
 The repository-root `debug.log` was read from the latest `main` snapshot. Its `git pull` completed successfully and advanced the user's checkout from `48f9f1b2` to `8a89d83d`, which contains the member-ceiling implementation and regression. The focused `TestObjectStreamMemberCountHasAbsoluteCeiling` test passed uncached (2.767s), the uncached `internal/syntax` package suite passed (12.271s), and `go vet ./...` exited 0. The root directory listing contains exactly one matching log, `debug.log`; no additional `debug*.log` shards were present.
 
 This validates #1130 on the pulled `8a89d83d` source. It does not validate the earlier #1129 cancellation-copy change, because this log did not run its targeted cancellation regressions. The local session did not execute Go tests or vet; the results above are from the user's recorded Bash run.
+
+
+## 2027-01-01 — Validate object-stream growth-copy cancellation
+
+The latest root `debug.log` records a successful pull of the preceding documentation commits, then `go vet ./...`, the uncached `internal/syntax` suite (12.240s), and the focused `ObjectStream.*(Cancel|Cancellation)` suite (1.693s), all with exit code 0. The focused suite includes `TestReadObjectStreamBoundedChecksCancellationDuringGrowthCopy` and `TestReadObjectStreamBoundedChecksCancellationAfterGrowthCopy`, validating cancellation during the chunked growth copy and at its post-copy checkpoint. The root listing contains only `debug.log`; no additional matching shards were present. These are user-recorded test results; no local Go test or vet command was run in this session.
