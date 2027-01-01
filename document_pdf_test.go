@@ -1003,6 +1003,91 @@ func TestDecodePageContentsReleasesDecodedStreamLeaseAfterAggregation(t *testing
 }
 
 
+
+type pageContentsPanicErrContext struct {
+	context.Context
+	calls   int
+	panicAt int
+}
+
+func (c *pageContentsPanicErrContext) Err() error {
+	c.calls++
+	if c.panicAt > 0 && c.calls == c.panicAt {
+		panic("page contents Context.Err panic")
+	}
+	return c.Context.Err()
+}
+
+func pageContentsLeaseTestPDF() []byte {
+	objects := []string{
+		"1 0 obj\\n<< /Type /Catalog /Pages 2 0 R >>\\nendobj\\n",
+		"2 0 obj\\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\\nendobj\\n",
+		"3 0 obj\\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\\nendobj\\n",
+		"4 0 obj\\n<< /Length 3 >>\\nstream\\nabc\\nendstream\\nendobj\\n",
+	}
+	var data bytes.Buffer
+	data.WriteString("%PDF-1.7\\n")
+	offsets := make([]int, len(objects)+1)
+	for i, object := range objects {
+		offsets[i+1] = data.Len()
+		data.WriteString(object)
+	}
+	xrefOffset := data.Len()
+	data.WriteString(fmt.Sprintf("xref\\n0 %d\\n", len(offsets)))
+	data.WriteString("0000000000 65535 f \\n")
+	for i := 1; i < len(offsets); i++ {
+		data.WriteString(fmt.Sprintf("%010d 00000 n \\n", offsets[i]))
+	}
+	data.WriteString(fmt.Sprintf("trailer\\n<< /Size %d /Root 1 0 R >>\\n", len(offsets)))
+	data.WriteString(fmt.Sprintf("startxref\\n%d\\n%%%%EOF\\n", xrefOffset))
+	return data.Bytes()
+}
+
+func TestDecodePageContentsReleasesDecodedLeaseWhenContextErrPanics(t *testing.T) {
+	data := pageContentsLeaseTestPDF()
+	baselineDoc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	baselineContext := &pageContentsPanicErrContext{Context: context.Background()}
+	if _, err := baselineDoc.DecodePageContentsContext(baselineContext, 0, 16); err != nil {
+		t.Fatalf("baseline DecodePageContentsContext: %v", err)
+	}
+	panicAt := baselineContext.calls
+	if panicAt == 0 {
+		t.Fatal("baseline did not check Context.Err")
+	}
+	if used := baselineDoc.Budget().Used("decoded_bytes"); used != 0 {
+		t.Fatalf("baseline decoded-byte budget = %d, want 0", used)
+	}
+	if err := baselineDoc.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	doc, err := OpenPDF(bytes.NewReader(data), int64(len(data)), OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	panicContext := &pageContentsPanicErrContext{Context: context.Background(), panicAt: panicAt}
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _ = doc.DecodePageContentsContext(panicContext, 0, 16)
+	}()
+	if recovered != "page contents Context.Err panic" {
+		t.Fatalf("DecodePageContentsContext panic = %v, want injected Context.Err panic", recovered)
+	}
+	if used := doc.Budget().Used("decoded_bytes"); used != 0 {
+		t.Fatalf("decoded-byte budget after Context.Err panic = %d, want 0", used)
+	}
+	if active := doc.Budget().ActiveTasks(); active != 0 {
+		t.Fatalf("active task slots after Context.Err panic = %d, want 0", active)
+	}
+	if err := doc.Close(); err != nil {
+		t.Fatalf("Document.Close after Context.Err panic: %v", err)
+	}
+}
+
 type gatedReaderAt struct {
 	data    []byte
 	block   bool
