@@ -290,3 +290,37 @@ func TestIndirectObjectTokenDetachmentRejectsBeforeCopyAndRollsBack(t *testing.T
 		t.Fatalf("released prior reservations = %d, admissions = %v releases = %v", len(released), admitted, released)
 	}
 }
+
+
+func TestParserNestedIntegerMetadataKeyReservesOwnedBytes(t *testing.T) {
+	var admitted []parserAllocationUnits
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, units)
+		return func() {}, nil
+	})
+	value, err := parseObjectContextWithAllocationLease(
+		context.Background(),
+		[]byte("<< /Outer << /Inner 12 >> >>"),
+		ParserOptions{},
+		lease,
+	)
+	if err != nil {
+		t.Fatalf("parse nested dictionary: %v", err)
+	}
+	dict, ok := value.(Dictionary)
+	if !ok {
+		t.Fatalf("parsed value = %T, want Dictionary", value)
+	}
+	_ = dict
+	found := false
+	for _, units := range admitted {
+		if units == parserAllocationUnits(len("Outer.Inner")) {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("nested metadata key bytes were not reserved; admissions=%v", admitted)
+	}
+	lease.Release()
+}
