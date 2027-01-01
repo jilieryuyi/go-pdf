@@ -256,6 +256,9 @@ func (p *Parser) peek(n int) (Token, error) {
 	return p.buf[n], nil
 }
 func (p *Parser) next() (Token, error) {
+	if err := p.ctx.Err(); err != nil {
+		return Token{}, err
+	}
 	if len(p.buf) > 0 {
 		t := p.buf[0]
 		p.buf = p.buf[1:]
