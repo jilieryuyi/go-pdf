@@ -21721,3 +21721,65 @@ func TestObjectResolverReadLeaseReleaseCancellationPreventsPublication(t *testin
 		}
 	})
 }
+
+
+// TestObjectResolverReadAtWindowContextPanicAfterReaderAtReleasesLease verifies
+// that a panic from the post-I/O cancellation check cannot strand read
+// reservations before ownership of the lease is returned to the caller.
+func TestObjectResolverReadAtWindowContextPanicAfterReaderAtReleasesLease(t *testing.T) {
+	data := []byte("data")
+	newResolver := func(t *testing.T, releases *int) *ObjectResolver {
+		t.Helper()
+		resolver, err := NewObjectResolver(callbackReaderAt(func(p []byte, _ int64) (int, error) {
+			return copy(p, data), nil
+		}), int64(len(data)), XRefTable{}, ResolverOptions{
+			InitialReadBytes:       int64(len(data)),
+			MaxObjectBytes:         int64(len(data)),
+			MaxConcurrentReadBytes: int64(len(data)),
+			MaxConcurrentReads:     1,
+			ReserveReadBytes: func(int64) (func(), error) {
+				return func() { *releases++ }, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resolver
+	}
+
+	var baselineReleases int
+	baselineResolver := newResolver(t, &baselineReleases)
+	baselineCtx := &panicAtErrResolverContext{Context: context.Background(), panicAt: int(^uint(0) >> 1)}
+	_, n, readErr, release := baselineResolver.readAtWindowContext(baselineCtx, int64(len(data)), 0, true)
+	if readErr != nil || n != len(data) {
+		t.Fatalf("baseline read result = (%d, %v), want (%d, nil)", n, readErr, len(data))
+	}
+	release()
+	if baselineReleases != 1 {
+		t.Fatalf("baseline external lease releases = %d, want 1", baselineReleases)
+	}
+
+	var panicReleases int
+	panicResolver := newResolver(t, &panicReleases)
+	panicCtx := &panicAtErrResolverContext{Context: context.Background(), panicAt: baselineCtx.checks}
+	var recovered any
+	func() {
+		defer func() { recovered = recover() }()
+		_, _, _, _ = panicResolver.readAtWindowContext(panicCtx, int64(len(data)), 0, true)
+	}()
+	if recovered != "object-stream header parser panic" {
+		t.Fatalf("post-ReaderAt context panic = %v, want injected panic", recovered)
+	}
+	if panicCtx.checks != panicCtx.panicAt {
+		t.Fatalf("context Err checks = %d, want panic at check %d", panicCtx.checks, panicCtx.panicAt)
+	}
+	if panicReleases != 1 {
+		t.Fatalf("external lease releases after panic = %d, want 1", panicReleases)
+	}
+	panicResolver.readBudget.mu.Lock()
+	used, waiters := panicResolver.readBudget.used, len(panicResolver.readBudget.waiters)
+	panicResolver.readBudget.mu.Unlock()
+	if used != 0 || waiters != 0 || len(panicResolver.readSlots) != 0 {
+		t.Fatalf("read resources after context panic = (%d bytes, %d waiters, %d slots), want (0, 0, 0)", used, waiters, len(panicResolver.readSlots))
+	}
+}
