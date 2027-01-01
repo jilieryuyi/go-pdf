@@ -239,7 +239,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		admissionErr error
 		closed       bool
 		cached       bool
-		cachedObject IndirectObject
+		cachedValue IndirectObject
 		waitCall     *resolveCall
 		call         *resolveCall
 	)
@@ -267,7 +267,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 			return
 		}
 		if element, ok := r.cache[ref]; ok {
-			cachedObject = element.Value.(cachedObject).object
+			cachedValue = element.Value.(cachedObject).object
 			r.lru.MoveToFront(element)
 			cached = true
 			return
@@ -291,7 +291,7 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 		if err := ctx.Err(); err != nil {
 			return IndirectObject{}, err
 		}
-		return cachedObject, nil
+		return cachedValue, nil
 	}
 	if waitCall != nil {
 		select {
