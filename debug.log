@@ -6,28 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   75f8735e..a00afbc8  main       -> origin/main
-Updating 75f8735e..a00afbc8
+   3dc741c8..23ecaa12  main       -> origin/main
+Updating 3dc741c8..23ecaa12
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md                     | 14 +++++
- internal/syntax/source_read_budget_context_test.go | 59 ++++++++++++++++++++++
- 2 files changed, 73 insertions(+)
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 14 ++++++++++++++
+ internal/syntax/resolver.go      | 11 +++++------
+ internal/syntax/resolver_test.go | 31 +++++++++++++++++++++++++++++++
+ 3 files changed, 50 insertions(+), 6 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.481s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.252s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	7.996s
-ok  	github.com/jilieryuyi/go-pdf/display	0.074s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.221s
+ok  	github.com/jilieryuyi/go-pdf	10.752s
+ok  	github.com/jilieryuyi/go-pdf/display	0.072s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.040s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.220s
 ok  	github.com/jilieryuyi/go-pdf/internal/font	0.069s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.052s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.309s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.058s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.843s
 
 ===== exit 0 =====
 
@@ -35,23 +36,23 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.309s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestSourceReadBudgetCanceledHeadWaiterUnblocksFollowingWaiter$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.177s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationOverridesInvalidSize$' -count=1 -timeout=30s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.057s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.051s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.979s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	8.688s
-ok  	github.com/jilieryuyi/go-pdf/display	0.068s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.223s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.083s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.051s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.984s
+ok  	github.com/jilieryuyi/go-pdf	7.800s
+ok  	github.com/jilieryuyi/go-pdf/display	0.073s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.042s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.219s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.063s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.054s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.745s
 
 ===== exit 0 =====
