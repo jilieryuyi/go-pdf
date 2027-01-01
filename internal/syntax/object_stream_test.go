@@ -673,7 +673,7 @@ func TestObjectResolverCancelsWaiterForAggregateDecodedBudget(t *testing.T) {
 	resolver.decodedObjectStreamBudget.mu.Lock()
 	usedBudget := resolver.decodedObjectStreamBudget.used
 	resolver.decodedObjectStreamBudget.mu.Unlock()
-	if usedBudget != objectStreamHeaderReservationSize(2) {
+	if usedBudget != 64 {
 		cancelWaiter()
 		close(allowReserve)
 		<-firstDone
@@ -2021,7 +2021,7 @@ func TestObjectResolverCanceledHeaderIndexWaiterDoesNotDisturbBuilder(t *testing
 	used := resolver.objectStreamHeaderBudget.used
 	resolver.objectStreamHeaderBudget.mu.Unlock()
 	if used != objectStreamHeaderReservationSize(2) {
-		t.Fatalf("header-index budget while decoded lease is held = %d, want 64", used)
+		t.Fatalf("header-index budget while decoded lease is held = %d, want %d", used, objectStreamHeaderReservationSize(2))
 	}
 	release()
 	resolver.objectStreamHeaderBudget.mu.Lock()
@@ -2148,7 +2148,7 @@ func TestObjectStreamHeaderIndexParseFailureReturnsReservation(t *testing.T) {
 	if used != objectStreamHeaderReservationSize(2) {
 		releaseGood()
 		releaseBad()
-		t.Fatalf("header-index budget after successful retry = %d, want 64", used)
+		t.Fatalf("header-index budget after successful retry = %d, want %d", used, objectStreamHeaderReservationSize(2))
 	}
 
 	releaseGood()
