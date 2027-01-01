@@ -40,6 +40,29 @@ func TestParseIndirectObjectPrefixContextRejectsPreCanceledContext(t *testing.T)
 	}
 }
 
+func TestParseIndirectObjectContextCancellationOverridesStreamLengthResolverError(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	input := []byte("5 0 obj\\n<< /Length 7 0 R >>\\nstream\\nabc\\nendstream\\nendobj")
+	resolverErr := errors.New("stream length lookup failed")
+	object, err := ParseIndirectObjectPrefixWithLengthResolverContext(ctx, input, ParserOptions{}, func(ref Reference) (Number, error) {
+		if ref != (Reference{ObjectNumber: 7, Generation: 0}) {
+			t.Fatalf("resolved reference = %#v, want 7 0 R", ref)
+		}
+		cancel()
+		return 0, resolverErr
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("parse error = %v, want context.Canceled", err)
+	}
+	if errors.Is(err, resolverErr) {
+		t.Fatalf("parse error = %v, want cancellation to take precedence over resolver error", err)
+	}
+	if !reflect.ValueOf(object).IsZero() {
+		t.Fatalf("parse returned partial object %#v after cancellation", object)
+	}
+}
 func TestParseIndirectObjectContextChecksCancellationBeforeReturningObject(t *testing.T) {
 	tests := []struct {
 		name  string
