@@ -205,9 +205,9 @@ func (r *ObjectResolver) Resolve(ref Reference) (IndirectObject, error) {
 // ResolveContext resolves one indirect object and observes cancellation while
 // waiting for concurrent work and between bounded read/parse attempts. A
 // synchronous ReaderAt call already in progress cannot be interrupted. Context
-// methods must not synchronously call Resolve or ResolveContext on this same
-// resolver: Err is invoked during serialized admission and such re-entry can
-// deadlock on the admission gate.
+// Err must not synchronously call Resolve or ResolveContext on this same
+// resolver: it runs during serialized admission and publication, and such
+// re-entry can deadlock on the admission gate.
 func (r *ObjectResolver) ResolveContext(ctx context.Context, ref Reference) (IndirectObject, error) {
 	return r.resolveContext(ctx, ref, false)
 }
