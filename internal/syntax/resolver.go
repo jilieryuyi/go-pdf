@@ -1368,7 +1368,9 @@ func estimateStreamTokenMetadataSize(stream Stream) int64 {
 	for key, tokens := range stream.ArrayIntegerTokens {
 		size = addSaturated(size, int64(len(key)))
 		size = addSaturated(size, saturatedMul(int64(cap(tokens)), int64(unsafe.Sizeof(Token{}))))
-		for _, token := range tokens {
+		// Unused backing-array slots can still retain Raw/Bytes buffers.
+		// Count every slot up to capacity, not only the visible slice length.
+		for _, token := range tokens[:cap(tokens)] {
 			// Token structs are included in the backing-slice capacity above.
 			size = addSaturated(size, int64(cap(token.Raw)))
 			size = addSaturated(size, int64(cap(token.Bytes)))

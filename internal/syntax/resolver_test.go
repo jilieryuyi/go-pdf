@@ -22639,6 +22639,24 @@ func TestObjectResolverCompressedStageErrorsPreferLateCancellation(t *testing.T)
 }
 
 
+func TestEstimateStreamTokenMetadataIncludesUnusedArraySliceCapacity(t *testing.T) {
+	visibleOnly := make([]Token, 1, 4)
+	withRetainedTail := make([]Token, 1, 4)
+	tail := withRetainedTail[:cap(withRetainedTail)]
+	tailRaw := make([]byte, 1, 4096)
+	tailBytes := make([]byte, 1, 2048)
+	tail[1] = Token{Raw: tailRaw, Bytes: tailBytes}
+
+	withoutTail := Stream{ArrayIntegerTokens: map[string][]Token{"W": visibleOnly}}
+	withTail := Stream{ArrayIntegerTokens: map[string][]Token{"W": withRetainedTail}}
+	base := estimateStreamTokenMetadataSize(withoutTail)
+	got := estimateStreamTokenMetadataSize(withTail)
+	minimum := int64(cap(tailRaw) + cap(tailBytes))
+	if got < base+minimum {
+		t.Fatalf("stream token metadata estimate = %d, want at least %d + retained tail buffers %d", got, base, minimum)
+	}
+}
+
 func TestEstimateNestedStreamSizeIncludesTokenMetadata(t *testing.T) {
 	raw := make([]byte, 2, 4096)
 	decoded := make([]byte, 1, 2048)

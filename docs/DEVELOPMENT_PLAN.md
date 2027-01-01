@@ -1,3 +1,9 @@
+### 1160. Account for unused-capacity Stream token metadata
+
+- Continued auditing the cache estimator after #1159 and found that ArrayIntegerTokens accounting included the full Token backing-array capacity but inspected Raw/Bytes capacities only for visible slice elements. A shortened token slice can therefore retain large byte buffers in unused backing slots without those buffers being charged to the cache estimate.
+- Count Raw/Bytes backing capacities for every Token slot through the slice capacity, and add a regression with hidden tail tokens retaining large buffers.
+- Validation is pending focused estimator tests and the syntax package tests in the user's environment.
+
 ### 1159. Include nested Stream token metadata in cache-size estimates
 
 - Auditing recursive object-size accounting found that `estimateIndirectObjectSize` counted token metadata for a top-level Stream, but `estimateObjectSize` omitted the same metadata when a Stream appeared inside an Array or Dictionary. Nested stream token Raw/Bytes backing arrays and metadata maps could therefore be retained by the cache without being charged to its byte budget.
