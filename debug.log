@@ -6,32 +6,27 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   c237ea5a..f9b4f6dc  main       -> origin/main
-Updating c237ea5a..f9b4f6dc
+   09ebc12c..d7616294  main       -> origin/main
+Updating 09ebc12c..d7616294
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  8 ++++++++
- docs/DEVELOPMENT_PLAN_NOTES.md        |  7 +++++++
- internal/syntax/object_stream.go      | 16 ++++++++++++++--
- internal/syntax/object_stream_test.go | 23 +++++++++++++++++++++++
- 4 files changed, 52 insertions(+), 2 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              | 4 ++--
+ docs/DEVELOPMENT_PLAN_NOTES.md        | 5 +++++
+ internal/syntax/object_stream.go      | 2 +-
+ internal/syntax/object_stream_test.go | 4 ++--
+ 4 files changed, 10 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectStreamHeaderRequiresExactIntegerTokens (0.00s)
-    --- FAIL: TestObjectStreamHeaderRequiresExactIntegerTokens/member_offset_fraction_rounds_to_zero (0.00s)
-        object_stream_test.go:91: parse object-stream header error = object stream header offset 0: token exceeds limit at byte 2, want "invalid object stream member offset"
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	15.653s
-FAIL
-
-===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectStreamHeaderBoundsIntegerTokenLength$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.601s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'TestObjectStreamHeader(BoundsIntegerTokenLength|RequiresExactIntegerTokens)$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.096s
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.769s
 
 ===== exit 0 =====
