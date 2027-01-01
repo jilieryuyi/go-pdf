@@ -2,7 +2,7 @@
 
 - The PNG and TIFF predictor paths allocate a second output buffer that can be as large as the decoded filter stage. Both paths previously entered their row/copy loops before checking the context, so cancellation that became observable after filter decoding and predictor-budget admission still allowed the full output allocation.
 - Check the context immediately before each predictor output allocation. Add a regression for both PNG and TIFF paths using a canceled context and `testing.AllocsPerRun` to verify that cancellation returns no output and performs zero allocations in the predictor call.
-- Focused validation is pending: `go test ./internal/content -run '^TestPredictorsObserveCancellationBeforeOutputAllocation$' -count=1 -timeout=30s`, followed by the uncached content package suite and `go vet ./...`. The current supplied root `debug.log` predates this change and cannot validate it.
+- Validation: the latest root `debug.log` records a successful pull through `6c97f94`, followed by `go test ./... -timeout=300s` with exit 0; the uncached `internal/content` package result is `ok ... 8.611s`. This full-suite run includes `TestPredictorsObserveCancellationBeforeOutputAllocation`, so both PNG and TIFF zero-allocation cancellation regressions passed. `go vet ./...` also exited 0. The log contains no separate focused `-run` command, but the test is included in the successful uncached package run.
 
 ### 1112. Preserve cancellation priority when object-stream container resolution fails
 
