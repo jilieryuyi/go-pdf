@@ -113,3 +113,23 @@ func TestParserDictionaryKeyCopyObservesCancellation(t *testing.T) {
 		t.Fatalf("dictionary value for long key = (%#v, %t), want (1, true)", got, ok)
 	}
 }
+
+
+func TestRawKeywordEqualsRejectsOversizedTokenWithoutConversion(t *testing.T) {
+	if !rawKeywordEquals([]byte("stream"), "stream") {
+		t.Fatal("rawKeywordEquals() rejected an exact keyword")
+	}
+	if rawKeywordEquals([]byte("streamx"), "stream") {
+		t.Fatal("rawKeywordEquals() accepted a keyword with a suffix")
+	}
+
+	oversized := bytes.Repeat([]byte{'x'}, 16<<20)
+	if rawKeywordEquals(oversized, "stream") {
+		t.Fatal("rawKeywordEquals() accepted an oversized token")
+	}
+	if allocations := testing.AllocsPerRun(100, func() {
+		_ = rawKeywordEquals(oversized, "stream")
+	}); allocations != 0 {
+		t.Fatalf("oversized keyword comparison allocated %v times, want 0", allocations)
+	}
+}
