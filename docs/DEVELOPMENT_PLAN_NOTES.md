@@ -341,3 +341,18 @@ Runtime validation is pending user-provided root `debug*.log` results.
 ### Read-window cancellation after buffer allocation
 
 `readAtWindowContext` rechecks the context after allocating its bounded read buffer and before calling `ReaderAt`. This prevents cancellation that occurs during a potentially large allocation from starting unnecessary external I/O. `TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt` verifies that the reader is not called and that the read-byte budget and concurrency slot are returned.
+
+
+## 1063 — Canceled read-slot admission must not leak capacity
+
+The read-slot semaphore and the caller's cancellation channel can become ready simultaneously. Go's `select` may choose either case; if it chooses the free slot, the subsequent read-budget admission must still observe cancellation and return that slot before any reservation or I/O begins.
+
+Added `TestObjectResolverReadAtWindowCanceledContextDoesNotLeakAcquiredSlot`. It repeatedly invokes read-window admission with an already-canceled context while a slot is available, asserting cancellation, no ReaderAt call, and zero retained read bytes, budget waiters, or slots on every iteration. This exercises both select outcomes without depending on which outcome a particular iteration takes.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCanceledContextDoesNotLeakAcquiredSlot$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending user-provided root `debug*.log` results.
