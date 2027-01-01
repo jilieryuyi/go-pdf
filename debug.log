@@ -6,13 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   467abb81..1b841e52  main       -> origin/main
-Updating 467abb81..1b841e52
+   fe77823d..aaee32de  main       -> origin/main
+Updating fe77823d..aaee32de
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  8 ++++++-
- internal/syntax/object_stream.go      |  6 ++++++
- internal/syntax/object_stream_test.go | 39 ++++++++++++++++++++++++++++++++---
- 3 files changed, 49 insertions(+), 4 deletions(-)
+ docs/DEVELOPMENT_PLAN.md              | 4 ++--
+ internal/syntax/object_stream_test.go | 6 +++---
+ 2 files changed, 5 insertions(+), 5 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,34 +20,22 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
---- FAIL: TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue (0.00s)
-    object_stream_test.go:327: member parse error = <nil>, want context.Canceled at member publication check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.363s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.443s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.276s
-ok  	github.com/jilieryuyi/go-pdf/display	0.081s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.050s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.225s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.073s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.055s
---- FAIL: TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue (0.00s)
-    object_stream_test.go:327: member parse error = <nil>, want context.Canceled at member publication check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.935s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf	7.992s
+ok  	github.com/jilieryuyi/go-pdf/display	0.090s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.061s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.245s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.080s
+ok  	github.com/jilieryuyi/go-pdf/internal/image	0.062s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.052s
 
-===== exit 1 =====
+===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestDecodeObjectStreamDataContextChecksCancellationBeforeReturningDecodedData|TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue)$' -count=1 -timeout=60s =====
---- FAIL: TestParseObjectStreamMemberContextChecksCancellationBeforeReturningValue (0.00s)
-    object_stream_test.go:327: member parse error = <nil>, want context.Canceled at member publication check
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.065s
-FAIL
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.065s
 
-===== exit 1 =====
+===== exit 0 =====
