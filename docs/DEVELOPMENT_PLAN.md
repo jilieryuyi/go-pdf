@@ -47435,3 +47435,8 @@ The Flate decoder's read/close error paths did not recheck the caller context af
 - The first validation run failed during compilation because the new regression test redeclared the existing package-level `panicAtErrResolverContext` type and its `Err` method.
 - Rename the new test-only helper to `headerBudgetPanicAtErrResolverContext`; no production behavior changes.
 - The previous run did not execute the regression. Re-run the focused test, syntax package, and vet after the rename.
+
+
+### #1093 — Validate header-budget panic ownership
+
+The supplied root `debug.log` confirms the focused header-budget panic regression, uncached `internal/syntax` suite, and `go vet ./...` all exit successfully after pulling `89cb759`. The focused test verifies original panic preservation, zero leaked reservation/waiters, cleared builder state, and successful retry. The full repository test suite was not part of this run. Detailed evidence is recorded in `DEVELOPMENT_PLAN_NOTES.md`.
