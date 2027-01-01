@@ -20078,7 +20078,7 @@ func TestObjectResolverCacheHitChecksCancellationBeforePublication(t *testing.T)
 // that a completed shared result is not delivered after the waiter's final
 // cancellation check observes cancellation.
 func TestObjectResolverInflightWaiterChecksCancellationBeforePublication(t *testing.T) {
-	resolver, err := NewObjectResolver(bytes.NewReader(nil), 0, XRefTable{}, ResolverOptions{})
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte{0}), 1, XRefTable{}, ResolverOptions{})
 	if err != nil {
 		t.Fatalf("NewObjectResolver() error = %v", err)
 	}
