@@ -1,3 +1,10 @@
+### 1162. Add cancellation-aware public XRef parsers
+
+- Add `ParseXRefTableContext` and `ParseXRefStreamContext` while retaining the existing APIs as `context.Background()` compatibility wrappers.
+- Propagate the caller context through lexer and indirect-object parsing, XRef metadata and entry traversal, Flate stream decoding, and trailer token/object detachment. Check cancellation during bounded decode reads and large entry/container loops; return a zero `XRefTable` when cancellation is observed.
+- Add regressions for canceled and nil contexts, no partial result publication, cancellation between decoded chunks, and compatibility through the existing APIs.
+- Validation is pending focused XRef tests and `go test ./internal/syntax -count=1` in the user's Bash environment.
+
 ### 1161. Compact nested xref trailer storage
 
 - Auditing retained xref trailer objects found that decoded Name and String slices can keep geometrically grown backing capacity, while parser-built Arrays and Dictionaries can retain excess slice/map storage. Although decoded Name/String bytes are independent of the source input, their spare capacity and oversized containers can remain reachable for the lifetime of the returned XRefTable.
