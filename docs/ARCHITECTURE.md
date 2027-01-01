@@ -3732,3 +3732,16 @@ Thus cancellation, read/decode errors, and panics from caller-provided context
 checkpoints cannot strand an intermediate decoded-byte reservation. The
 bounded reader's cleanup clears its release slot, so its existing explicit
 error cleanup remains safe alongside the deferred guard.
+
+
+### Parser allocation admission and transient-object lease
+
+Parser structural limits (`MaxObjects`, `MaxArrayElements`, `MaxDictEntries`, and `MaxTokenBytes`) are independent input-shape limits; they are not an aggregate allocation budget. Resolver-backed parsing must account for parser-owned allocation growth while the corresponding source-window or decoded-object-stream lease is still held. Admission after parsing is too late to bound the transient peak.
+
+The parser allocation accounting contract must be explicit about what it measures. Slice and byte-buffer capacities that the parser chooses can be charged using their requested capacities, including the temporary overlap between old and replacement buffers during growth. Name/String payload copies, dictionary-key materialization, lookahead tokens, retained stream-token maps/slices, and detached token spellings must be included. Arrays should grow through controlled capacity changes so both old and new live backing arrays are charged during a copy. Lexer decoded-token growth follows the same rule.
+
+Go map bucket allocation and allocator size-class rounding are runtime implementation details that the current public `Dictionary` map representation does not expose. Therefore a parser budget must not claim exact physical heap-byte accounting from map length or a nominal per-entry size. Either use a documented conservative weighted admission model for map entries and other opaque runtime allocations, or change the representation before claiming a hard byte bound. The configured unit and its conservative charge formula must be stable, overflow-checked, and tested independently from runtime heap measurements.
+
+A successful resolver parse must return an internal transient-allocation lease alongside the object. The lease remains active through retained-cache admission and publication; only after a cache lease has been installed may the transient lease be released. Cache rejection, uncached caller handoff, cancellation, parse failure, callback error/panic, and resolver Close must each have one explicit owner and release path. The public `ParseObject` and `ParseObjectContext` signatures remain compatible; an internal leased parse entry point can serve Resolver callers.
+
+The parser lease is separate from the source-window and shared decoded-object-stream leases: all applicable leases coexist during parsing, so concurrent peak accounting includes the source bytes plus parser allocations. Parser admission while holding either source lease must be non-blocking (or otherwise prove that it cannot wait for capacity held by the same operation), with deterministic resource-limit rejection and full rollback. Do not release or repurpose a shared decoded-payload lease to admit member allocations. This weighted accounting guarantee must not be described as an exact process-heap ceiling.
