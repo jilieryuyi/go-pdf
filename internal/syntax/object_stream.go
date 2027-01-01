@@ -268,16 +268,16 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 	filter, exists := stream.Dictionary["Filter"]
 	params, hasParams := stream.Dictionary["DecodeParms"]
 	if !exists {
-		// Unfiltered streams are returned directly, but still observe cancellation
-		// after the budget preflight and before exposing the payload.
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
 		if hasParams {
 			return nil, fmt.Errorf("object stream /DecodeParms requires a /Filter")
 		}
 		if int64(len(stream.Data)) > maxBytes {
 			return nil, fmt.Errorf("%w: object stream exceeds decoded byte budget %d", ErrResourceLimit, maxBytes)
+		}
+		// Unfiltered streams are returned directly. Observe cancellation after
+		// all filter and byte-budget validation, immediately before exposing data.
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
 		return stream.Data, nil
 	}

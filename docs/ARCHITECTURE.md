@@ -3537,3 +3537,8 @@ After a nested content value has been parsed, the parser checks the operation co
 ### Unfiltered object-stream cancellation boundary
 
 The unfiltered object-stream path observes request cancellation after validating the decoded-byte budget and before returning the original stream payload. It follows the same cancellation contract as the FlateDecode path without copying or allocating the payload.
+
+
+### Object-stream unfiltered return ordering
+
+For unfiltered object streams, malformed filter metadata and decoded-byte budget violations are reported before the final cancellation check. The final check occurs immediately before returning the original payload, preserving resource-limit error precedence while preventing a successful return after cancellation.

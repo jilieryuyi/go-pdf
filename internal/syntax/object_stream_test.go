@@ -2257,6 +2257,21 @@ func TestDecodeObjectStreamDataChecksCancellationBeforeReturningUnfilteredData(t
 	}
 }
 
+func TestDecodeObjectStreamDataValidatesUnfilteredBudgetBeforeLateCancellation(t *testing.T) {
+	ctx := &cancelAtErrCheckContext{Context: context.Background(), cancelAt: 2}
+	stream := Stream{Data: []byte("payload")}
+	decoded, err := decodeObjectStreamDataContext(ctx, stream, 3)
+	if !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("decodeObjectStreamDataContext() error = %v, want ErrResourceLimit", err)
+	}
+	if decoded != nil {
+		t.Fatalf("decodeObjectStreamDataContext() returned %q for an over-budget stream", decoded)
+	}
+	if ctx.checks != 1 {
+		t.Fatalf("context Err() checks = %d, want no late cancellation check after budget rejection (1)", ctx.checks)
+	}
+}
+
 func TestDecodeObjectStreamDataRejectsInvalidDecodedBudgetBeforeFilterHandling(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
