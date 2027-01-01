@@ -6,29 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   903463c4..53d5eb25  main       -> origin/main
-Updating 903463c4..53d5eb25
+   496113f4..aa10094b  main       -> origin/main
+Updating 496113f4..aa10094b
 Fast-forward
- docs/DEVELOPMENT_PLAN_NOTES.md   |  7 +++++++
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 15 +++++++++++++++
  internal/syntax/resolver.go      |  6 ++++++
- internal/syntax/resolver_test.go | 27 +++++++++++++++++++++++++++
- 3 files changed, 40 insertions(+)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	14.661s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.732s
-ok  	github.com/jilieryuyi/go-pdf/display	0.071s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.044s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.233s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.069s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.058s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.688s
+ internal/syntax/resolver_test.go | 38 ++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 59 insertions(+)
 
 ===== exit 0 =====
 
@@ -36,23 +20,11 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.688s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverClosedAdmissionPrefersLateCancellation|TestObjectResolverRejectsNewResolveAfterClose|TestObjectResolverAdmittedCompressedResolveContinuesAfterClose)$' -count=1 -timeout=30s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation|TestObjectResolverCompressedXRefValidationPrefersCancellation|TestObjectResolverCompressedContainerTypePrefersCancellation|TestObjectResolverCompressedMetadataValidationPrefersCancellation)$' -count=1 -timeout=30s =====
+--- FAIL: TestObjectResolverCompressedContainerLookupErrorPrefersLateCancellation (0.00s)
+    resolver_test.go:20467: readCompressedObject error = object stream 9 is not a normal in-use object, want context.Canceled at nested lookup propagation (checks=1, cancelAt=2)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	2.438s
+FAIL
 
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.836s
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf	8.384s
-ok  	github.com/jilieryuyi/go-pdf/display	0.081s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.045s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.227s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.072s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.057s
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.673s
-
-===== exit 0 =====
+===== exit 1 =====
