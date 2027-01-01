@@ -495,6 +495,18 @@ func parseXRefAtWithBudgetsContext(ctx context.Context, src io.ReaderAt, size in
 // ParseXRefChain follows classic trailer /Prev links from newest to oldest.
 // Newer entries and trailer keys take precedence over older revisions.
 func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFileOptions) (XRefTable, error) {
+	return ParseXRefChainContext(context.Background(), src, size, startOffset, opts)
+}
+
+// ParseXRefChainContext follows /Prev links and observes cancellation while
+// reading sections, merging revisions, and validating the effective free list.
+func ParseXRefChainContext(ctx context.Context, src io.ReaderAt, size int64, startOffset uint64, opts XRefFileOptions) (XRefTable, error) {
+	if ctx == nil {
+		return XRefTable{}, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, err
+	}
 	if opts.MaxRevisions <= 0 {
 		opts.MaxRevisions = 64
 	}
@@ -517,6 +529,9 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 	hasNewerRevisionSize := false
 	var totalRevisionEntries uint64
 	for revision := 0; ; revision++ {
+		if err := ctx.Err(); err != nil {
+			return XRefTable{}, err
+		}
 		if revision >= opts.MaxRevisions {
 			return XRefTable{}, fmt.Errorf("%w: xref revision chain exceeds limit %d", ErrResourceLimit, opts.MaxRevisions)
 		}
@@ -540,7 +555,7 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 			}
 		}
 		revisionBudgetConstrained := remainingRevisionEntries < uint64(opts.Table.MaxEntries)
-		table, parsedEntryCount, err := parseXRefAtWithBudgets(src, size, current, revisionOpts, remainingRevisionEntries)
+		table, parsedEntryCount, err := parseXRefAtWithBudgetsContext(ctx, src, size, current, revisionOpts, remainingRevisionEntries)
 		if err != nil {
 			if revisionBudgetConstrained && errors.Is(err, ErrResourceLimit) &&
 				(strings.Contains(err.Error(), "entry budget") || strings.Contains(err.Error(), "record budget") || strings.Contains(err.Error(), "combined xref")) {
@@ -577,6 +592,9 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 			merged.TrailerOffset = table.TrailerOffset
 		}
 		for objectNumber, entry := range table.Entries {
+			if err := ctx.Err(); err != nil {
+				return XRefTable{}, err
+			}
 			if _, exists := merged.Entries[objectNumber]; !exists {
 				if len(merged.Entries) >= opts.MaxTotalEntries {
 					return XRefTable{}, fmt.Errorf("%w: merged xref entry budget exceeds %d", ErrResourceLimit, opts.MaxTotalEntries)
@@ -585,6 +603,9 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 			}
 		}
 		for key, value := range table.Trailer {
+			if err := ctx.Err(); err != nil {
+				return XRefTable{}, err
+			}
 			if _, exists := merged.Trailer[key]; !exists {
 				merged.Trailer[key] = value
 			}
@@ -593,6 +614,9 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 			merged.TrailerIntegerTokens = make(map[string]Token)
 		}
 		for key, token := range table.TrailerIntegerTokens {
+			if err := ctx.Err(); err != nil {
+				return XRefTable{}, err
+			}
 			if _, exists := merged.TrailerIntegerTokens[key]; !exists {
 				merged.TrailerIntegerTokens[key] = token
 			}
@@ -617,7 +641,10 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 		// established error precedence for self-referential /Prev chains.
 		current = previousOffset
 	}
-	if err := validateXRefFreeList(merged.Entries); err != nil {
+	if err := validateXRefFreeListContext(ctx, merged.Entries); err != nil {
+		return XRefTable{}, err
+	}
+	if err := ctx.Err(); err != nil {
 		return XRefTable{}, err
 	}
 	return merged, nil
@@ -629,6 +656,16 @@ func ParseXRefChain(src io.ReaderAt, size int64, startOffset uint64, opts XRefFi
 // links, so requiring every free entry to be reachable would reject valid
 // revision overlays handled by this parser.
 func validateXRefFreeList(entries map[uint32]XRefEntry) error {
+	return validateXRefFreeListContext(context.Background(), entries)
+}
+
+func validateXRefFreeListContext(ctx context.Context, entries map[uint32]XRefEntry) error {
+	if ctx == nil {
+		return fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	head, exists := entries[0]
 	if !exists {
 		return fmt.Errorf("xref free-list head object 0 is missing")
@@ -644,6 +681,9 @@ func validateXRefFreeList(entries map[uint32]XRefEntry) error {
 	current := head.Offset
 	var traversed uint64
 	for current != 0 {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if traversed >= uint64(len(entries)) {
 			return fmt.Errorf("xref free-list cycle detected after %d links", traversed)
 		}
@@ -669,7 +709,17 @@ func validateXRefFreeList(entries map[uint32]XRefEntry) error {
 // and compressed-entry fields identify object-stream members, so neither is a
 // byte offset and neither is checked here.
 func validateXRefEntryFileOffsets(entries map[uint32]XRefEntry, size int64) error {
+	return validateXRefEntryFileOffsetsContext(context.Background(), entries, size)
+}
+
+func validateXRefEntryFileOffsetsContext(ctx context.Context, entries map[uint32]XRefEntry, size int64) error {
+	if ctx == nil {
+		return fmt.Errorf("nil context")
+	}
 	for objectNumber, entry := range entries {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if entry.Kind == XRefInUse && entry.Offset >= uint64(size) {
 			return fmt.Errorf("xref object %d offset %d is outside file size %d", objectNumber, entry.Offset, size)
 		}
@@ -698,9 +748,21 @@ func isPDFDelimiter(b byte) bool {
 // ParseXRefFile locates startxref and parses the complete classic XRef revision
 // chain using bounded ReaderAt windows.
 func ParseXRefFile(src io.ReaderAt, size int64, opts XRefFileOptions) (XRefTable, error) {
-	start, err := LocateStartXRef(src, size, opts.MaxTailBytes)
+	return ParseXRefFileContext(context.Background(), src, size, opts)
+}
+
+// ParseXRefFileContext locates startxref and parses the revision chain while
+// observing cancellation throughout the file-level workflow.
+func ParseXRefFileContext(ctx context.Context, src io.ReaderAt, size int64, opts XRefFileOptions) (XRefTable, error) {
+	if ctx == nil {
+		return XRefTable{}, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, err
+	}
+	start, err := LocateStartXRefContext(ctx, src, size, opts.MaxTailBytes)
 	if err != nil {
 		return XRefTable{}, err
 	}
-	return ParseXRefChain(src, size, start, opts)
+	return ParseXRefChainContext(ctx, src, size, start, opts)
 }
