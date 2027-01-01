@@ -1,3 +1,10 @@
+### 1134. Check cancellation before top-level operand backing-array growth
+
+- ParseContext retains top-level operands in a slice whose entries may reference nested arrays and dictionaries. Its previous cancellation check occurred before a direct append, so cancellation becoming observable during a backing-array growth could still incur the replacement allocation before the next lexer checkpoint.
+- Route all top-level operand retention (including boolean and null operands) through appendContentOperandContext. The helper checks cancellation before growth allocation, after copying existing operands, and immediately before append; the configured operand ceiling remains authoritative.
+- Add deterministic regressions for cancellation immediately before growth allocation (including a zero-allocation assertion) and immediately after the growth copy.
+- Validation pending: run the focused operand-growth tests, the uncached internal/content package suite, and go vet ./... using the project's Go 1.26 toolchain.
+
 ### 1131. Check cancellation before allocating predictor output buffers
 
 - The PNG and TIFF predictor paths allocate a second output buffer that can be as large as the decoded filter stage. Both paths previously entered their row/copy loops before checking the context, so cancellation that became observable after filter decoding and predictor-budget admission still allowed the full output allocation.
@@ -9,7 +16,7 @@
 - `appendContentOperationContext` previously checked the caller context before deciding to grow, then allocated and copied the replacement `[]Operation` backing array before checking cancellation again. With up to 1,048,576 retained operations, cancellation in that interval could still trigger a large replacement allocation.
 - Add a second context checkpoint immediately before the growth allocation. Keep the existing post-copy checkpoint so cancellation during copying remains observable.
 - Add an allocation-count regression that cancels at the pre-allocation checkpoint and requires zero allocations; retain a separate regression for cancellation after the copy.
-- Validation pending: run the focused operation-growth tests, then the uncached `internal/content` suite and `go vet ./...`. The latest supplied `debug.log` predates this change.
+- Validation: the latest root `debug.log` records exit 0 for `go vet ./...` and `go test ./... -timeout=300s`; the uncached `internal/content` package passed in 1.126s. This full package run includes both operation-growth cancellation regressions. The log does not show a separate focused `-run` invocation.
 
 ### 1112. Preserve cancellation priority when object-stream container resolution fails
 
