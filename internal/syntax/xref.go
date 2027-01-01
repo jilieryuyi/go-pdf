@@ -3,7 +3,9 @@ package syntax
 import (
 	"bytes"
 	"compress/zlib"
+	"context"
 	"fmt"
+	"io"
 	"math"
 	"sort"
 	"strconv"
@@ -145,12 +147,31 @@ func normalizeXRefParserOptions(opts ParserOptions) ParserOptions {
 // ParseXRefStream parses an indirect /Type /XRef stream object. It supports
 // direct /Length, no filter or one /FlateDecode filter, and Predictor 1.
 func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
-	table, err := parseXRefStreamWithExisting(data, opts, nil)
+	return ParseXRefStreamContext(context.Background(), data, opts)
+}
+
+// ParseXRefStreamContext parses an XRef stream and observes cancellation
+// during object parsing, decompression, entry materialization, and detachment.
+func ParseXRefStreamContext(ctx context.Context, data []byte, opts XRefOptions) (XRefTable, error) {
+	if ctx == nil {
+		return XRefTable{}, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, err
+	}
+	table, err := parseXRefStreamWithExistingContext(ctx, data, opts, nil)
 	if err != nil {
 		return XRefTable{}, err
 	}
-	detachXRefTrailerIntegerTokens(&table)
-	compactXRefTrailerObjects(&table)
+	if err := detachXRefTrailerIntegerTokensContext(ctx, &table); err != nil {
+		return XRefTable{}, err
+	}
+	if err := compactXRefTrailerObjectsContext(ctx, &table); err != nil {
+		return XRefTable{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, err
+	}
 	return table, nil
 }
 
@@ -158,19 +179,33 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 // object-number set. Existing classic-table entries do not consume the budget
 // a second time, but the full supplemental record count remains bounded.
 func parseXRefStreamWithExisting(data []byte, opts XRefOptions, existing map[uint32]XRefEntry) (XRefTable, error) {
-	return parseXRefStreamWithLimits(data, opts, existing, math.MaxUint64)
+	return parseXRefStreamWithExistingContext(context.Background(), data, opts, existing)
+}
+
+func parseXRefStreamWithExistingContext(ctx context.Context, data []byte, opts XRefOptions, existing map[uint32]XRefEntry) (XRefTable, error) {
+	return parseXRefStreamWithLimitsContext(ctx, data, opts, existing, math.MaxUint64)
 }
 
 // parseXRefStreamWithLimits separates the unique merged-entry ceiling from the
 // maximum number of records this stream may contribute to its revision.
 func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint32]XRefEntry, maxRecordEntries uint64) (XRefTable, error) {
+	return parseXRefStreamWithLimitsContext(context.Background(), data, opts, existing, maxRecordEntries)
+}
+
+func parseXRefStreamWithLimitsContext(ctx context.Context, data []byte, opts XRefOptions, existing map[uint32]XRefEntry, maxRecordEntries uint64) (XRefTable, error) {
+	if ctx == nil {
+		return XRefTable{}, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, err
+	}
 	if opts.MaxEntries <= 0 {
 		opts.MaxEntries = 2_000_000
 	}
 	if maxRecordEntries == math.MaxUint64 {
 		maxRecordEntries = uint64(opts.MaxEntries)
 	}
-	obj, err := ParseIndirectObjectPrefix(data, normalizeXRefParserOptions(opts.Parser))
+	obj, err := ParseIndirectObjectPrefixContext(ctx, data, normalizeXRefParserOptions(opts.Parser))
 	if err != nil {
 		return XRefTable{}, fmt.Errorf("parse xref stream: %w", err)
 	}
@@ -240,6 +275,9 @@ func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint3
 	ranges := make([]indexRange, 0, len(index)/2)
 	entryCount := uint64(0)
 	for i := 0; i < len(index); i += 2 {
+		if err := ctx.Err(); err != nil {
+			return XRefTable{}, err
+		}
 		rangeEnd := index[i] + index[i+1]
 		if rangeEnd > uint64(math.MaxUint32)+1 {
 			return XRefTable{}, fmt.Errorf("xref stream Index range overflow")
@@ -266,6 +304,9 @@ func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint3
 			return XRefTable{}, fmt.Errorf("overlapping xref stream /Index ranges [%d,%d) and [%d,%d)", ranges[i-1].start, ranges[i-1].end, ranges[i].start, ranges[i].end)
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, err
+	}
 	remainingUniqueBudget := opts.MaxEntries - len(existing)
 	if remainingUniqueBudget < 0 {
 		return XRefTable{}, fmt.Errorf("%w: combined xref entry budget exceeds %d", ErrResourceLimit, opts.MaxEntries)
@@ -273,6 +314,11 @@ func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint3
 	var newEntryCount uint64
 	for _, indexRange := range ranges {
 		for objectNumber := indexRange.start; objectNumber < indexRange.end; objectNumber++ {
+			if objectNumber&1023 == 0 {
+				if err := ctx.Err(); err != nil {
+					return XRefTable{}, err
+				}
+			}
 			if _, alreadyPresent := existing[uint32(objectNumber)]; alreadyPresent {
 				continue
 			}
@@ -286,7 +332,7 @@ func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint3
 		return XRefTable{}, fmt.Errorf("%w: xref stream decoded data budget exceeds %d bytes", ErrResourceLimit, maxXRefStreamDecodedBytes)
 	}
 	expectedDecodedBytes := int64(entryCount * uint64(totalWidth))
-	decoded, err := decodeXRefStreamData(stream, expectedDecodedBytes)
+	decoded, err := decodeXRefStreamDataContext(ctx, stream, expectedDecodedBytes)
 	if err != nil {
 		return XRefTable{}, err
 	}
@@ -308,7 +354,15 @@ func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint3
 	}
 	position := 0
 	for pair := 0; pair < len(index); pair += 2 {
+		if err := ctx.Err(); err != nil {
+			return XRefTable{}, err
+		}
 		for item := uint64(0); item < index[pair+1]; item++ {
+			if item&1023 == 0 {
+				if err := ctx.Err(); err != nil {
+					return XRefTable{}, err
+				}
+			}
 			fields := [3]uint64{}
 			for field := 0; field < 3; field++ {
 				if w[field] == 0 {
@@ -361,10 +415,23 @@ func parseXRefStreamWithLimits(data []byte, opts XRefOptions, existing map[uint3
 			result.Entries[objectNumber] = entry
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, err
+	}
 	return result, nil
 }
 
 func decodeXRefStreamData(stream Stream, maxDecodedBytes int64) ([]byte, error) {
+	return decodeXRefStreamDataContext(context.Background(), stream, maxDecodedBytes)
+}
+
+func decodeXRefStreamDataContext(ctx context.Context, stream Stream, maxDecodedBytes int64) ([]byte, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if maxDecodedBytes < 0 || maxDecodedBytes > maxXRefStreamDecodedBytes {
 		return nil, fmt.Errorf("%w: invalid xref stream decoded data budget %d", ErrResourceLimit, maxDecodedBytes)
 	}
@@ -379,6 +446,9 @@ func decodeXRefStreamData(stream Stream, maxDecodedBytes int64) ([]byte, error) 
 		// The parsed stream already owns an immutable byte slice for this
 		// decode operation. Reuse it rather than duplicating up to the full
 		// decoded-data allowance in memory.
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		return stream.Data, nil
 	}
 	var filterName Name
@@ -434,7 +504,7 @@ func decodeXRefStreamData(stream Stream, maxDecodedBytes int64) ([]byte, error) 
 		}
 	}
 	encoded := bytes.NewReader(stream.Data)
-	reader, err := zlib.NewReader(encoded)
+	reader, err := zlib.NewReader(&contextReader{ctx: ctx, reader: encoded})
 	if err != nil {
 		return nil, fmt.Errorf("open FlateDecode xref stream: %w", err)
 	}
@@ -455,6 +525,18 @@ func decodeXRefStreamData(stream Stream, maxDecodedBytes int64) ([]byte, error) 
 // ParseXRefTable parses a traditional xref table beginning at data's first
 // non-whitespace token. XRef streams and /Prev chaining are handled separately.
 func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
+	return ParseXRefTableContext(context.Background(), data, opts)
+}
+
+// ParseXRefTableContext parses a classic XRef table while observing cancellation
+// during tokenization, entry traversal, trailer parsing, and detachment.
+func ParseXRefTableContext(ctx context.Context, data []byte, opts XRefOptions) (XRefTable, error) {
+	if ctx == nil {
+		return XRefTable{}, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, err
+	}
 	// Classic XRef subsections and their trailer contain untrusted metadata
 	// too. Apply the same token ceiling used by XRef stream dictionaries.
 	opts.Parser = normalizeXRefParserOptions(opts.Parser)
@@ -462,7 +544,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 		opts.MaxEntries = 2_000_000
 	}
 	lexer := NewLexer(data, opts.Parser.Lexer)
-	first, err := lexer.Next()
+	first, err := lexer.NextContext(ctx)
 	if err != nil {
 		return XRefTable{}, err
 	}
@@ -471,13 +553,14 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 	}
 	result := XRefTable{Entries: make(map[uint32]XRefEntry), Offset: first.Offset}
 	for {
-		tok, err := lexer.Next()
+		tok, err := lexer.NextContext(ctx)
 		if err != nil {
 			return XRefTable{}, err
 		}
 		if tok.Kind == TokenKeyword && bytes.Equal(tok.Raw, []byte("trailer")) {
 			result.TrailerOffset = tok.Offset
 			parser := NewParser(data[tok.End:], opts.Parser)
+			parser.ctx = ctx
 			value, parseErr := parser.parse(0)
 			if parseErr != nil {
 				return XRefTable{}, fmt.Errorf("trailer at byte %d: %w", tok.Offset, parseErr)
@@ -511,8 +594,15 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 					}
 				}
 			}
-			detachXRefTrailerIntegerTokens(&result)
-			compactXRefTrailerObjects(&result)
+			if err := detachXRefTrailerIntegerTokensContext(ctx, &result); err != nil {
+				return XRefTable{}, err
+			}
+			if err := compactXRefTrailerObjectsContext(ctx, &result); err != nil {
+				return XRefTable{}, err
+			}
+			if err := ctx.Err(); err != nil {
+				return XRefTable{}, err
+			}
 			return result, nil
 		}
 		startObject, parseErr := parseXRefUint32Token(tok)
@@ -537,15 +627,20 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			return XRefTable{}, fmt.Errorf("%w: xref entry budget exceeds %d", ErrResourceLimit, opts.MaxEntries)
 		}
 		for i := uint64(0); i < count; i++ {
-			offsetToken, e := lexer.Next()
+			if i&1023 == 0 {
+				if err := ctx.Err(); err != nil {
+					return XRefTable{}, err
+				}
+			}
+			offsetToken, e := lexer.NextContext(ctx)
 			if e != nil {
 				return XRefTable{}, e
 			}
-			generationToken, e := lexer.Next()
+			generationToken, e := lexer.NextContext(ctx)
 			if e != nil {
 				return XRefTable{}, e
 			}
-			statusToken, e := lexer.Next()
+			statusToken, e := lexer.NextContext(ctx)
 			if e != nil {
 				return XRefTable{}, e
 			}
@@ -558,7 +653,11 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			if offsetToken.Kind != TokenNumber || len(offsetRaw) == 0 || len(offsetRaw) > 20 {
 				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d: decimal token exceeds uint64 width", offsetToken.Offset)
 			}
-			if !isXRefIntegerToken(offsetToken) || offsetToken.Number < 0 {
+			offsetInteger, integerErr := isIntegerTokenContext(ctx, offsetToken)
+			if integerErr != nil {
+				return XRefTable{}, integerErr
+			}
+			if !offsetInteger || offsetToken.Number < 0 {
 				return XRefTable{}, fmt.Errorf("invalid xref offset at byte %d", offsetToken.Offset)
 			}
 			offset, e := strconv.ParseUint(string(offsetRaw), 10, 64)
@@ -568,7 +667,11 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			if bytes.Equal(statusToken.Raw, []byte("f")) && offset > math.MaxUint32 {
 				return XRefTable{}, fmt.Errorf("free-list next object %d exceeds uint32 object-number range", offset)
 			}
-			if !isXRefIntegerToken(generationToken) || generationToken.Number < 0 || generationToken.Number > math.MaxUint16 {
+			generationInteger, integerErr := isIntegerTokenContext(ctx, generationToken)
+			if integerErr != nil {
+				return XRefTable{}, integerErr
+			}
+			if !generationInteger || generationToken.Number < 0 || generationToken.Number > math.MaxUint16 {
 				return XRefTable{}, fmt.Errorf("invalid xref generation at byte %d", generationToken.Offset)
 			}
 			entry := XRefEntry{Offset: offset, Generation: uint16(generationToken.Number)}
@@ -593,6 +696,25 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 			result.Entries[objectNumber] = entry
 		}
 	}
+}
+
+// contextReader checks cancellation between bounded reads performed by the
+// stream decoder. The underlying PDF stream is already resident in memory, but
+// decompression must still stop promptly when the caller cancels.
+type contextReader struct {
+	ctx context.Context
+	reader io.Reader
+}
+
+func (r *contextReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	n, err := r.reader.Read(p)
+	if ctxErr := r.ctx.Err(); ctxErr != nil {
+		return n, ctxErr
+	}
+	return n, err
 }
 
 // isXRefIntegerToken retains the classic xref parser's context-free token
