@@ -186,7 +186,7 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 			if err := ctx.Err(); err != nil {
 				return Token{}, err
 			}
-			n, parseErr := parseFloatContext(ctx, raw)
+			n, parseErr := parseFloatWithAllocationLeaseContext(ctx, raw, l.allocation)
 			if err := ctx.Err(); err != nil {
 				return Token{}, err
 			}
@@ -224,12 +224,29 @@ func (l *Lexer) nextContext(ctx context.Context) (Token, error) {
 // itself remains an indivisible standard-library operation, so cancellation
 // is checked immediately before and after it.
 func parseFloatContext(ctx context.Context, raw []byte) (float64, error) {
+	return parseFloatWithAllocationLeaseContext(ctx, raw, nil)
+}
+
+// parseFloatWithAllocationLeaseContext accounts for the temporary string
+// backing storage required by strconv.ParseFloat. The reservation is returned
+// immediately after ParseFloat because the converted spelling does not escape.
+func parseFloatWithAllocationLeaseContext(ctx context.Context, raw []byte, lease *parserAllocationLease) (float64, error) {
 	if ctx == nil {
 		return 0, fmt.Errorf("nil context")
 	}
 	if err := ctx.Err(); err != nil {
 		return 0, err
 	}
+	units, err := parserAllocationUnitsForCapacity(len(raw), parserPAUByte)
+	if err != nil {
+		return 0, err
+	}
+	release, err := lease.acquireTemporary(ctx, units)
+	if err != nil {
+		return 0, err
+	}
+	defer release()
+
 	var value strings.Builder
 	value.Grow(len(raw))
 	for offset := 0; offset < len(raw); {
@@ -990,18 +1007,9 @@ func (l *Lexer) readInlineImageDataContext(ctx context.Context, maxBytes int, al
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		data := make([]byte, end-start)
-		const copyChunkSize = 32 << 10
-		for copied := 0; copied < len(data); {
-			if err := ctx.Err(); err != nil {
-				return nil, err
-			}
-			n := len(data) - copied
-			if n > copyChunkSize {
-				n = copyChunkSize
-			}
-			copy(data[copied:copied+n], l.data[start+copied:start+copied+n])
-			copied += n
+		data, err := copyBytesWithLeaseContext(ctx, l.data[start:end], l.allocation)
+		if err != nil {
+			return nil, err
 		}
 		if err := ctx.Err(); err != nil {
 			return nil, err

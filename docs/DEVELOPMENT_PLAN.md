@@ -1,3 +1,16 @@
+### #1191 — Account numeric conversion scratch and inline-image payload copies
+
+- Numeric token conversion now reserves PAU for the temporary byte-to-string backing storage before `strings.Builder.Grow`, and releases that reservation immediately after `strconv.ParseFloat` returns. Public lexer behavior remains unchanged when no internal lease is supplied.
+- Inline-image payload copies now reserve their exact retained byte length before allocation and remain owned by the parse lease, because the returned payload can outlive the copy routine.
+- Added tests for exact numeric scratch admission, immediate/exactly-once release, admission rejection with lexer-offset rollback, inline-image payload accounting, and inline-image admission rejection.
+- Validation status: implementation and tests committed, but no local Bash/Go execution was available in this run. Run the focused normal and Race commands below, followed by the syntax package regression test.
+
+  ```bash
+  go test ./internal/syntax -run '^(TestLexerNumberConversionScratchUsesTemporaryAllocationLease|TestLexerNumberConversionScratchAdmissionFailureRestoresOffset|TestLexerInlineImagePayloadUsesAllocationLease|TestLexerInlineImagePayloadAdmissionFailureRestoresOffset)$' -count=1
+  go test -race ./internal/syntax -run '^(TestLexerNumberConversionScratchUsesTemporaryAllocationLease|TestLexerNumberConversionScratchAdmissionFailureRestoresOffset|TestLexerInlineImagePayloadUsesAllocationLease|TestLexerInlineImagePayloadAdmissionFailureRestoresOffset)$' -count=1
+  go test ./internal/syntax -count=1
+  ```
+
 ### #1190 — Budget parser object graphs and transfer PAU ownership to Resolver cache
 
 - Every parsed PDF object node now reserves weighted PAU before parsing its value. Name and String payload copies reserve byte units before allocation; dictionary keys reserve their retained string bytes, and Dictionary reserves a header plus one entry before each insertion.
