@@ -83,8 +83,9 @@ type ResolverOptions struct {
 	// non-blocking because it runs while a source-read or decoded-object-stream
 	// lease may be held. Successful parse leases remain attached to retained
 	// resolver cache entries until eviction or Close; failed parses and objects
-	// returned uncached release their lease before Resolve returns. Release
-	// callbacks run without resolver locks.
+	// returned uncached release their lease before Resolve returns. Resolve
+	// results may outlive cache ownership, which this callback cannot track.
+	// Release callbacks run without resolver locks.
 	ReserveParserAllocationUnits func(uint64) (func(), error)
 }
 
