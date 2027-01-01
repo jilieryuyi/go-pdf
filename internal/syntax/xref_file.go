@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -22,7 +23,17 @@ type XRefFileOptions struct {
 
 // readXRefAt validates the ReaderAt count before callers use it for slicing or bounds checks.
 func readXRefAt(src io.ReaderAt, buf []byte, offset int64) (int, error) {
+	return readXRefAtContext(context.Background(), src, buf, offset)
+}
+
+func readXRefAtContext(ctx context.Context, src io.ReaderAt, buf []byte, offset int64) (int, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
 	n, err := src.ReadAt(buf, offset)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return n, ctxErr
+	}
 	if n < 0 || n > len(buf) {
 		return 0, fmt.Errorf("invalid PDF ReaderAt read count %d for buffer length %d", n, len(buf))
 	}
@@ -34,10 +45,17 @@ func readXRefAt(src io.ReaderAt, buf []byte, offset int64) (int, error) {
 // backward scan is capped so a maliciously long line cannot cause unbounded
 // I/O when the startxref marker lies at the beginning of the tail window.
 func hasWhitespaceLinePrefix(src io.ReaderAt, start, maxScan int64) (bool, error) {
+	return hasWhitespaceLinePrefixContext(context.Background(), src, start, maxScan)
+}
+
+func hasWhitespaceLinePrefixContext(ctx context.Context, src io.ReaderAt, start, maxScan int64) (bool, error) {
 	const chunkSize = int64(4096)
 	cursor := start
 	remaining := maxScan
 	for cursor > 0 && remaining > 0 {
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
 		chunkLen := cursor
 		if chunkLen > remaining {
 			chunkLen = remaining
@@ -46,7 +64,7 @@ func hasWhitespaceLinePrefix(src io.ReaderAt, start, maxScan int64) (bool, error
 			chunkLen = chunkSize
 		}
 		chunk := make([]byte, int(chunkLen))
-		readN, err := readXRefAt(src, chunk, cursor-chunkLen)
+		readN, err := readXRefAtContext(ctx, src, chunk, cursor-chunkLen)
 		if readN != len(chunk) {
 			if err != nil && err != io.EOF {
 				return false, err
@@ -71,6 +89,16 @@ func hasWhitespaceLinePrefix(src io.ReaderAt, start, maxScan int64) (bool, error
 // LocateStartXRef finds the last startxref pointer in a bounded file tail.
 // The returned offset is absolute from the beginning of the PDF file.
 func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, error) {
+	return LocateStartXRefContext(context.Background(), src, size, maxTailBytes)
+}
+
+func LocateStartXRefContext(ctx context.Context, src io.ReaderAt, size int64, maxTailBytes int64) (uint64, error) {
+	if ctx == nil {
+		return 0, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
 	if src == nil || size <= 0 {
 		return 0, fmt.Errorf("invalid PDF source or size")
 	}
@@ -85,7 +113,7 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	}
 	start := size - maxTailBytes
 	buf := make([]byte, int(maxTailBytes))
-	n, err := readXRefAt(src, buf, start)
+	n, err := readXRefAtContext(ctx, src, buf, start)
 	if n < len(buf) {
 		if err != nil && err != io.EOF {
 			return 0, fmt.Errorf("read PDF tail: %w", err)
@@ -97,6 +125,9 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 	searchEnd := len(buf)
 	var candidateErr error
 	for {
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
 		idx := bytes.LastIndex(buf[:searchEnd], marker)
 		if idx < 0 {
 			if candidateErr != nil {
@@ -125,7 +156,7 @@ func LocateStartXRef(src io.ReaderAt, size int64, maxTailBytes int64) (uint64, e
 			// The candidate's line begins before the bounded tail window. Verify
 			// the complete preceding line prefix, even when whitespace from the
 			// beginning of the window already precedes the marker.
-			valid, prefixErr := hasWhitespaceLinePrefix(src, start, maxTailBytes)
+			valid, prefixErr := hasWhitespaceLinePrefixContext(ctx, src, start, maxTailBytes)
 			if prefixErr != nil {
 				return 0, fmt.Errorf("read line prefix before PDF tail: %w", prefixErr)
 			}
@@ -196,10 +227,20 @@ func xrefStreamHasMatchingSelfEntry(entries map[uint32]XRefEntry, objectNumber u
 }
 
 func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uint16, error) {
+	return parseXRefStreamObjectIdentityContext(context.Background(), data, opts)
+}
+
+func parseXRefStreamObjectIdentityContext(ctx context.Context, data []byte, opts ParserOptions) (uint32, uint16, error) {
+	if ctx == nil {
+		return 0, 0, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, 0, err
+	}
 	// The object header is part of the XRef stream's untrusted metadata too;
 	// do not let this preliminary identity read use the general parser token cap.
 	lexer := NewLexer(data, normalizeXRefParserOptions(opts).Lexer)
-	objectToken, err := lexer.Next()
+	objectToken, err := lexer.NextContext(ctx)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -207,7 +248,7 @@ func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uin
 	if err != nil {
 		return 0, 0, fmt.Errorf("invalid XRef stream object number: %w", err)
 	}
-	generationToken, err := lexer.Next()
+	generationToken, err := lexer.NextContext(ctx)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -215,7 +256,7 @@ func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uin
 	if err != nil || generation > math.MaxUint16 {
 		return 0, 0, fmt.Errorf("invalid XRef stream object generation")
 	}
-	keyword, err := lexer.Next()
+	keyword, err := lexer.NextContext(ctx)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -228,17 +269,36 @@ func parseXRefStreamObjectIdentity(data []byte, opts ParserOptions) (uint32, uin
 // ParseXRefAt reads one bounded classic xref section at an absolute file
 // offset. It never reads the entire remainder of a potentially huge PDF.
 func ParseXRefAt(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, error) {
-	table, _, err := parseXRefAtWithEntryCount(src, size, offset, opts)
+	return ParseXRefAtContext(context.Background(), src, size, offset, opts)
+}
+
+// ParseXRefAtContext reads one bounded XRef section while observing cancellation.
+func ParseXRefAtContext(ctx context.Context, src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, error) {
+	table, _, err := parseXRefAtWithEntryCountContext(ctx, src, size, offset, opts)
 	return table, err
 }
 
 func parseXRefAtWithEntryCount(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, uint64, error) {
-	return parseXRefAtWithBudgets(src, size, offset, opts, math.MaxUint64)
+	return parseXRefAtWithEntryCountContext(context.Background(), src, size, offset, opts)
+}
+
+func parseXRefAtWithEntryCountContext(ctx context.Context, src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions) (XRefTable, uint64, error) {
+	return parseXRefAtWithBudgetsContext(ctx, src, size, offset, opts, math.MaxUint64)
 }
 
 // parseXRefAtWithBudgets keeps the public single-revision unique-entry budget
 // independent from the optional cumulative raw-record budget used by chains.
 func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions, maxRevisionRecords uint64) (XRefTable, uint64, error) {
+	return parseXRefAtWithBudgetsContext(context.Background(), src, size, offset, opts, maxRevisionRecords)
+}
+
+func parseXRefAtWithBudgetsContext(ctx context.Context, src io.ReaderAt, size int64, offset uint64, opts XRefFileOptions, maxRevisionRecords uint64) (XRefTable, uint64, error) {
+	if ctx == nil {
+		return XRefTable{}, 0, fmt.Errorf("nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, 0, err
+	}
 	if src == nil || size <= 0 || offset >= uint64(size) || offset > math.MaxInt64 {
 		return XRefTable{}, 0, fmt.Errorf("invalid xref source offset")
 	}
@@ -257,7 +317,7 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 		readSize = remaining
 	}
 	buf := make([]byte, int(readSize))
-	n, err := readXRefAt(src, buf, int64(offset))
+	n, err := readXRefAtContext(ctx, src, buf, int64(offset))
 	if n < len(buf) {
 		if err != nil && err != io.EOF {
 			return XRefTable{}, 0, fmt.Errorf("read xref section: %w", err)
@@ -269,15 +329,15 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 	// XRef stream parser; otherwise an oversized object-number token is scanned
 	// before ParseXRefStream gets a chance to normalize its parser options.
 	lexer := NewLexer(buf, normalizeXRefParserOptions(opts.Table.Parser).Lexer)
-	first, firstErr := lexer.Next()
+	first, firstErr := lexer.NextContext(ctx)
 	if firstErr != nil {
 		return XRefTable{}, 0, fmt.Errorf("xref at offset %d: %w", offset, firstErr)
 	}
 	var table XRefTable
 	if first.Kind == TokenKeyword && string(first.Raw) == "xref" {
-		table, err = ParseXRefTable(buf, opts.Table)
+		table, err = ParseXRefTableContext(ctx, buf, opts.Table)
 	} else {
-		table, err = ParseXRefStream(buf, opts.Table)
+		table, err = ParseXRefStreamContext(ctx, buf, opts.Table)
 	}
 	if err != nil {
 		return XRefTable{}, 0, fmt.Errorf("xref at offset %d: %w", offset, err)
@@ -292,11 +352,11 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 	// Validate active-object offsets before cross-checking an XRef stream's
 	// self-entry. This preserves the more specific out-of-file diagnostic
 	// when the stream's own entry is already outside the source file.
-	if err := validateXRefEntryFileOffsets(table.Entries, size); err != nil {
+	if err := validateXRefEntryFileOffsetsContext(ctx, table.Entries, size); err != nil {
 		return XRefTable{}, 0, err
 	}
 	if first.Kind != TokenKeyword || string(first.Raw) != "xref" {
-		streamObjectNumber, streamGeneration, identityErr := parseXRefStreamObjectIdentity(buf, opts.Table.Parser)
+		streamObjectNumber, streamGeneration, identityErr := parseXRefStreamObjectIdentityContext(ctx, buf, opts.Table.Parser)
 		if identityErr != nil {
 			return XRefTable{}, 0, fmt.Errorf("read XRef stream object identity at %d: %w", offset, identityErr)
 		}
@@ -329,7 +389,7 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 				readSize = remaining
 			}
 			supplementData := make([]byte, int(readSize))
-			n, readErr := readXRefAt(src, supplementData, int64(supplementOffset))
+			n, readErr := readXRefAtContext(ctx, src, supplementData, int64(supplementOffset))
 			if n < len(supplementData) {
 				if readErr != nil && readErr != io.EOF {
 					return XRefTable{}, 0, fmt.Errorf("read hybrid /XRefStm at %d: %w", supplementOffset, readErr)
@@ -355,12 +415,12 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 				}
 				maxSupplementRecordEntries = maxRevisionRecords - parsedEntryCount
 			}
-			supplement, err := parseXRefStreamWithLimits(supplementData[:n], supplementOpts, table.Entries, maxSupplementRecordEntries)
+			supplement, err := parseXRefStreamWithLimitsContext(ctx, supplementData[:n], supplementOpts, table.Entries, maxSupplementRecordEntries)
 			if err != nil {
 				return XRefTable{}, 0, fmt.Errorf("parse hybrid /XRefStm at %d: %w", supplementOffset, err)
 			}
 			parsedEntryCount += uint64(len(supplement.Entries))
-			streamObjectNumber, streamGeneration, identityErr := parseXRefStreamObjectIdentity(supplementData[:n], opts.Table.Parser)
+			streamObjectNumber, streamGeneration, identityErr := parseXRefStreamObjectIdentityContext(ctx, supplementData[:n], opts.Table.Parser)
 			if identityErr != nil {
 				return XRefTable{}, 0, fmt.Errorf("read hybrid /XRefStm object identity at %d: %w", supplementOffset, identityErr)
 			}
@@ -379,11 +439,17 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 				return XRefTable{}, 0, fmt.Errorf("hybrid /XRefStm /Size does not match classic trailer /Size")
 			}
 			for objectNumber := range supplement.Entries {
+				if err := ctx.Err(); err != nil {
+					return XRefTable{}, 0, err
+				}
 				if uint64(objectNumber) >= classicSize {
 					return XRefTable{}, 0, fmt.Errorf("hybrid /XRefStm object number %d exceeds classic trailer /Size %d", objectNumber, classicSize)
 				}
 			}
 			for objectNumber, entry := range supplement.Entries {
+				if err := ctx.Err(); err != nil {
+					return XRefTable{}, 0, err
+				}
 				if _, exists := table.Entries[objectNumber]; exists {
 					continue
 				}
@@ -419,6 +485,9 @@ func parseXRefAtWithBudgets(src io.ReaderAt, size int64, offset uint64, opts XRe
 	// trailer keyword offset to translate.
 	if table.TrailerOffset != 0 {
 		table.TrailerOffset += base
+	}
+	if err := ctx.Err(); err != nil {
+		return XRefTable{}, 0, err
 	}
 	return table, parsedEntryCount, nil
 }
