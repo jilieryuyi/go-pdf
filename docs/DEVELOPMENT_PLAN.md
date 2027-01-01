@@ -47326,5 +47326,4 @@ the cancellation is returned and the document task count is restored.
 
 - The unfiltered branch of `decodeObjectStreamDataContext` returned `stream.Data` after only the function-entry cancellation check. Unlike the Flate path, it had no final context check after filter/budget preflight, so a cancellation observed during that work could still produce a successful return.
 - Recheck cancellation in the unfiltered branch before exposing the original payload. Add a deterministic regression that cancels on the second `Err()` check and asserts a nil result with `context.Canceled`.
-- Validation: implementation and regression are committed to `main`; runtime validation is pending. Run `go test ./internal/syntax -run '^TestDecodeObjectStreamDataChecksCancellationBeforeReturningUnfilteredData
- -count=1`, then `go test ./internal/syntax -count=1`.
+- Validation: implementation and regression are committed to `main`; runtime validation is pending. Run `go test ./internal/syntax -run '^TestDecodeObjectStreamDataChecksCancellationBeforeReturningUnfilteredData$' -count=1`, then `go test ./internal/syntax -count=1`.
