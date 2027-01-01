@@ -698,7 +698,18 @@ Added `TestResolveContextUnlocksResolverWhenContextErrPanicsDuringAdmission` to 
 Focused validation:
 
 ```sh
-go test ./internal/syntax -run '^TestResolveContextUnlocksResolverWhenContextErrPanics(DuringAdmission|DuringPublication)$' -count=1 -timeout=60s
+go test ./internal/syntax -run '^TestResolveContextUnlocksResolverWhenContextErrPanics(DuringAdmission|DuringCacheHit|DuringPublication)
+```
+
+Then run:
+
+```sh
+go test ./internal/syntax -count=1 -timeout=120s
+go test ./... -count=1 -timeout=300s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
+ -count=1 -timeout=60s
 ```
 
 Then run:
