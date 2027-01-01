@@ -115,3 +115,10 @@ go test ./internal/syntax -run '^TestObjectStreamHeaderBuilderCancellationOverri
 ```
 
 Runtime validation is pending the next user-provided root debug*.log results.
+
+
+## 1049 follow-up — Align existing cancellation checkpoint assertions
+
+The first user-side run confirmed the new regression passes, but four pre-existing header cancellation tests still asserted the old `ctx.Err()` call counts. The unconditional post-work cancellation check now also runs when metadata/header parsing fails, and the publication-lock check runs once more before publishing; these are intentional checks required to prevent stale validation errors from being cached after cancellation. Updated the four exact-count assertions to include the two final publication checks. No production behavior changed in this follow-up.
+
+Focused validation remains pending the next root debug*.log report.
