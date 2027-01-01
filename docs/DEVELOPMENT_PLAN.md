@@ -2,7 +2,14 @@
 
 - ParseContext checks cancellation throughout tokenization, recursive operand construction, and operation retention, but after consuming the final EOF token it returned the completed operation slice without a distinct public return-boundary check. Cancellation becoming observable after the lexer's EOF checkpoint could therefore still publish a successful content parse.
 - Recheck the parse context after confirming EOF and validating that no operands remain, immediately before returning the operation slice. Add a deterministic regression that measures the successful parse's context-check count and cancels on the exact final publication check; the canceled call must return no operations.
-- Validation: implementation and regression committed to main; runtime validation pending. Run the focused final-publication test, go test ./internal/content -count=1, the full repository suite, and go vet ./....
+- Validation: the supplied root `debug.log` pulled `ea61782` and records exit 0 for uncached `go test ./internal/syntax -count=1 -timeout=60s`, uncached `go test ./... -count=1 -timeout=60s` across all seven packages (including `internal/content`), and `go vet ./...`. The #1042 regression is included in the full content-package run; the log does not show a separate focused invocation.
+
+### 1043. Check cancellation before publishing source-resolved indirect objects
+
+- `ObjectResolver.readObject` parses a complete indirect object with a context-aware parser, then detaches its token and stream metadata from the temporary ReaderAt window and adjusts the source offsets before returning it. Those post-parse clone and range-validation steps can run after the parser's own final return check; cancellation becoming observable during that final resolver work currently has no explicit publication checkpoint.
+- Add a final context check after all cloning and source-range adjustments, immediately before returning the resolved object. Add a deterministic regression that cancels at this resolver publication boundary and asserts that no object is returned and the read-window lease is released.
+- Validation: implementation and regression pending.
+
 
 ### 1041. Check cancellation before publishing parsed object-stream members
 
