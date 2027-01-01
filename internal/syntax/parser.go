@@ -120,6 +120,9 @@ type Parser struct {
 	lexer                 *Lexer
 	opts                  ParserOptions
 	buf                   []Token
+	allocation            *parserAllocationLease
+	bufReservation        func()
+	bufReservedCapacity   int
 	objects               int
 	topLevelIntegerTokens map[string]Token
 	topLevelArrayTokens   map[string][]Token
@@ -147,6 +150,30 @@ func NewParser(data []byte, opts ParserOptions) *Parser {
 	return &Parser{ctx: context.Background(), lexer: NewLexer(data, opts.Lexer), opts: opts}
 }
 
+// newParserWithAllocationLease is the internal entry point for callers that
+// own a transient PAU lease. Public constructors retain their existing API.
+func newParserWithAllocationLease(data []byte, opts ParserOptions, lease *parserAllocationLease) *Parser {
+	p := NewParser(data, opts)
+	p.allocation = lease
+	return p
+}
+
+const maxParserLookaheadTokens = 2
+
+// releaseLookaheadReservation ends the lifetime of Parser.buf. Lookahead
+// tokens never escape a completed parse, unlike the returned Object graph.
+func (p *Parser) releaseLookaheadReservation() {
+	if p == nil {
+		return
+	}
+	if p.bufReservation != nil {
+		p.bufReservation()
+		p.bufReservation = nil
+	}
+	p.buf = nil
+	p.bufReservedCapacity = 0
+}
+
 // ParseObject parses exactly one PDF object and rejects trailing non-comment data.
 func ParseObject(data []byte, opts ParserOptions) (Object, error) {
 	return ParseObjectContext(context.Background(), data, opts)
@@ -163,6 +190,7 @@ func ParseObjectContext(ctx context.Context, data []byte, opts ParserOptions) (O
 	}
 	p := NewParser(data, opts)
 	p.ctx = ctx
+	defer p.releaseLookaheadReservation()
 	obj, err := p.parse(0)
 	if err != nil {
 		return nil, err
@@ -478,14 +506,57 @@ func isIntegerTokenContext(ctx context.Context, t Token) (bool, error) {
 }
 
 func (p *Parser) peek(n int) (Token, error) {
+	if n < 0 || n >= maxParserLookaheadTokens {
+		return Token{}, fmt.Errorf("%w: parser lookahead exceeds limit %d", ErrResourceLimit, maxParserLookaheadTokens)
+	}
 	for len(p.buf) <= n {
 		t, err := p.lexer.NextContext(p.ctx)
 		if err != nil {
 			return Token{}, err
 		}
+		if len(p.buf) == cap(p.buf) {
+			if err := p.growLookaheadBuffer(); err != nil {
+				return Token{}, err
+			}
+		}
 		p.buf = append(p.buf, t)
 	}
 	return p.buf[n], nil
+}
+
+func (p *Parser) growLookaheadBuffer() error {
+	nextCapacity, err := nextParserAllocationCapacity(p.bufReservedCapacity, len(p.buf)+1, maxParserLookaheadTokens)
+	if err != nil {
+		return err
+	}
+	units, err := parserAllocationUnitsForCapacity(nextCapacity, parserPAUTokenSlot)
+	if err != nil {
+		return err
+	}
+	reserve, err := p.allocation.acquireTemporary(p.ctx, units)
+	if err != nil {
+		return err
+	}
+	installed := false
+	defer func() {
+		if !installed {
+			reserve()
+		}
+	}()
+	grown := make([]Token, len(p.buf), nextCapacity)
+	copy(grown, p.buf)
+	if err := p.ctx.Err(); err != nil {
+		return err
+	}
+	oldReservation := p.bufReservation
+	p.buf = grown
+	p.bufReservation = reserve
+	p.bufReservedCapacity = nextCapacity
+	installed = true
+	if oldReservation != nil {
+		oldReservation()
+	}
+	return nil
 }
 func (p *Parser) next() (Token, error) {
 	if err := p.ctx.Err(); err != nil {
@@ -554,6 +625,7 @@ func parseIndirectObjectWithLengthResolverContext(ctx context.Context, data []by
 	}
 	p := NewParser(data, opts)
 	p.ctx = ctx
+	defer p.releaseLookaheadReservation()
 	objectNumber, err := p.next()
 	if err != nil {
 		return IndirectObject{}, err
