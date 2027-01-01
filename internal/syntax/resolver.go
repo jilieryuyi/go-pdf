@@ -269,6 +269,12 @@ func (r *ObjectResolver) resolveContextAttempt(ctx context.Context, ref Referenc
 				// cache entry, so retry resolution under the waiter's context.
 				return IndirectObject{}, errRetryObjectResolution
 			}
+			// The shared call may have completed while this waiter was being
+			// scheduled. Recheck immediately before handing its result to the
+			// caller so cancellation observed at delivery takes precedence.
+			if err := ctx.Err(); err != nil {
+				return IndirectObject{}, err
+			}
 			return call.object, call.err
 		}
 	}
