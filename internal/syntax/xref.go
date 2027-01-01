@@ -92,6 +92,84 @@ func compactXRefTrailerObjects(table *XRefTable) {
 	}
 }
 
+func detachXRefTrailerIntegerTokensContext(ctx context.Context, table *XRefTable) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if table == nil || len(table.TrailerIntegerTokens) == 0 {
+		return nil
+	}
+	return detachTokenMapRawContext(ctx, table.TrailerIntegerTokens)
+}
+
+func compactXRefTrailerObjectsContext(ctx context.Context, table *XRefTable) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if table == nil || table.Trailer == nil {
+		return nil
+	}
+	for key, value := range table.Trailer {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		compacted, err := compactXRefObjectContext(ctx, value)
+		if err != nil {
+			return err
+		}
+		table.Trailer[key] = compacted
+	}
+	return ctx.Err()
+}
+
+func compactXRefObjectContext(ctx context.Context, object Object) (Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	switch value := object.(type) {
+	case Name:
+		copied, err := copyBytesContext(ctx, value)
+		return Name(copied), err
+	case String:
+		copied, err := copyBytesContext(ctx, value)
+		return String(copied), err
+	case Array:
+		if value == nil {
+			return Array(nil), nil
+		}
+		copied := make(Array, len(value))
+		for i, item := range value {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			compacted, err := compactXRefObjectContext(ctx, item)
+			if err != nil {
+				return nil, err
+			}
+			copied[i] = compacted
+		}
+		return copied, ctx.Err()
+	case Dictionary:
+		if value == nil {
+			return Dictionary(nil), nil
+		}
+		copied := make(Dictionary, len(value))
+		for key, item := range value {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			compacted, err := compactXRefObjectContext(ctx, item)
+			if err != nil {
+				return nil, err
+			}
+			copied[key] = compacted
+		}
+		return copied, ctx.Err()
+	default:
+		return object, nil
+	}
+}
+
 func compactXRefObject(object Object) Object {
 	switch value := object.(type) {
 	case Name:
