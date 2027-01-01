@@ -285,8 +285,9 @@ func TestParseXRefPublicParsersDetachTrailerIntegerTokens(t *testing.T) {
 	})
 }
 
-func TestParseXRefPublicParsersDetachTrailerObjectBytes(t *testing.T) {
-	assertDetached := func(t *testing.T, object Object) {
+func TestParseXRefPublicParsersCompactTrailerObjectStorage(t *testing.T) {
+	var assertCompacted func(*testing.T, Object)
+	assertCompacted = func(t *testing.T, object Object) {
 		t.Helper()
 		switch value := object.(type) {
 		case Name:
@@ -302,11 +303,11 @@ func TestParseXRefPublicParsersDetachTrailerObjectBytes(t *testing.T) {
 				t.Fatalf("trailer Array capacity = %d, want exact length %d", cap(value), len(value))
 			}
 			for _, item := range value {
-				assertDetached(t, item)
+				assertCompacted(t, item)
 			}
 		case Dictionary:
 			for _, item := range value {
-				assertDetached(t, item)
+				assertCompacted(t, item)
 			}
 		}
 	}
@@ -318,8 +319,8 @@ func TestParseXRefPublicParsersDetachTrailerObjectBytes(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ParseXRefTable() error = %v", err)
 		}
-		assertDetached(t, table.Trailer["CustomName"])
-		assertDetached(t, table.Trailer["ID"])
+		assertCompacted(t, table.Trailer["CustomName"])
+		assertCompacted(t, table.Trailer["ID"])
 		id := table.Trailer["ID"].(Array)
 		nested := id[1].(Dictionary)
 		name := nested["NestedName"].(Name)
@@ -344,8 +345,8 @@ func TestParseXRefPublicParsersDetachTrailerObjectBytes(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ParseXRefStream() error = %v", err)
 		}
-		assertDetached(t, table.Trailer["CustomName"])
-		assertDetached(t, table.Trailer["ID"])
+		assertCompacted(t, table.Trailer["CustomName"])
+		assertCompacted(t, table.Trailer["ID"])
 		id := table.Trailer["ID"].(Array)
 		nested := id[1].(Dictionary)
 		name := nested["NestedName"].(Name)

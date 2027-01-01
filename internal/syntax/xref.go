@@ -77,19 +77,20 @@ func detachXRefTrailerIntegerTokens(table *XRefTable) {
 	detachTokenMapRaw(table.TrailerIntegerTokens)
 }
 
-// detachXRefTrailerObjectBytes gives returned trailer values independent
-// ownership of parser input windows. Name and String byte slices can otherwise
-// keep an entire bounded xref section alive through a small trailer value.
-func detachXRefTrailerObjectBytes(table *XRefTable) {
+// compactXRefTrailerObjects removes excess retained capacity from parsed
+// trailer values. The lexer grows decoded Name/String buffers geometrically,
+// and parser-built Arrays and Dictionaries can retain storage beyond their
+// visible contents; rebuild them so retained metadata tracks useful content.
+func compactXRefTrailerObjects(table *XRefTable) {
 	if table == nil || table.Trailer == nil {
 		return
 	}
 	for key, value := range table.Trailer {
-		table.Trailer[key] = detachXRefObjectBytes(value)
+		table.Trailer[key] = compactXRefObject(value)
 	}
 }
 
-func detachXRefObjectBytes(object Object) Object {
+func compactXRefObject(object Object) Object {
 	switch value := object.(type) {
 	case Name:
 		if value == nil {
@@ -111,7 +112,7 @@ func detachXRefObjectBytes(object Object) Object {
 		}
 		copied := make(Array, len(value))
 		for i, item := range value {
-			copied[i] = detachXRefObjectBytes(item)
+			copied[i] = compactXRefObject(item)
 		}
 		return copied
 	case Dictionary:
@@ -120,7 +121,7 @@ func detachXRefObjectBytes(object Object) Object {
 		}
 		copied := make(Dictionary, len(value))
 		for key, item := range value {
-			copied[key] = detachXRefObjectBytes(item)
+			copied[key] = compactXRefObject(item)
 		}
 		return copied
 	default:
@@ -149,7 +150,7 @@ func ParseXRefStream(data []byte, opts XRefOptions) (XRefTable, error) {
 		return XRefTable{}, err
 	}
 	detachXRefTrailerIntegerTokens(&table)
-	detachXRefTrailerObjectBytes(&table)
+	compactXRefTrailerObjects(&table)
 	return table, nil
 }
 
@@ -511,7 +512,7 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 				}
 			}
 			detachXRefTrailerIntegerTokens(&result)
-			detachXRefTrailerObjectBytes(&result)
+			compactXRefTrailerObjects(&result)
 			return result, nil
 		}
 		startObject, parseErr := parseXRefUint32Token(tok)
