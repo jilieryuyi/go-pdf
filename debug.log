@@ -6,36 +6,33 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   6eee93b6..f13aef60  main       -> origin/main
-Updating 6eee93b6..f13aef60
+   78ae5da1..f2b4cfc1  main       -> origin/main
+Updating 78ae5da1..f2b4cfc1
 Fast-forward
- docs/DEVELOPMENT_PLAN.md                  | 38 +++++++++++++++
- internal/syntax/lexer.go                  |  4 +-
- internal/syntax/object_stream.go          |  6 ++-
- internal/syntax/parser.go                 | 78 +++++++++++++++++++++++++++++--
- internal/syntax/parser_allocation_test.go | 45 ++++++++++++++++++
- internal/syntax/resolver.go               | 25 ++++++++--
- internal/syntax/resolver_test.go          | 49 +++++++++++++++++++
- 7 files changed, 236 insertions(+), 9 deletions(-)
+ docs/DEVELOPMENT_PLAN.md                     |  23 +++++
+ internal/syntax/parser.go                    |  83 +++++++++++++++++-
+ internal/syntax/parser_allocation_test.go    |  17 ++++
+ internal/syntax/parser_direct_tokens_test.go | 126 +++++++++++++++++++++++++++
+ internal/syntax/resolver_test.go             |   3 +-
+ 5 files changed, 249 insertions(+), 3 deletions(-)
+ create mode 100644 internal/syntax/parser_direct_tokens_test.go
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c gofmt -w internal/syntax/parser.go internal/syntax/resolver.go internal/syntax/parser_allocation_test.go internal/syntax/resolver_test.go =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParserDictionaryPath|TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolver(CompressedMemberUsesAndReleasesParserAllocationLease|ReleasesTransientParserAllocationReservationsAfterDetachment))$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:866:21: invalid operation: object.Value != Name("Foo") (slice can only be compared to nil)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^(TestParserDirectTokenCaptureReservesGrowthBeforeReplacement|TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice|TestParserRetainsBudgetedDirectTokensForTopLevelArray)$' -count=1 -timeout=60s =====
+--- FAIL: TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice (0.00s)
+    parser_direct_tokens_test.go:84: failed growth changed capture: len=0 cap=1 tokens=[]syntax.Token(nil)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	7.593s
 FAIL
 
 ===== exit 1 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParserDictionaryPath|TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolver(CompressedMemberUsesAndReleasesParserAllocationLease|ReleasesTransientParserAllocationReservationsAfterDetachment))$' -count=1 -timeout=60s =====
-# github.com/jilieryuyi/go-pdf/internal/syntax [github.com/jilieryuyi/go-pdf/internal/syntax.test]
-internal\syntax\resolver_test.go:866:21: invalid operation: object.Value != Name("Foo") (slice can only be compared to nil)
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax [build failed]
+===== C:\Program Files\Git\bin\bash.exe -c go test -race ./internal/syntax -run '^(TestParserDirectTokenCaptureReservesGrowthBeforeReplacement|TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice|TestParserRetainsBudgetedDirectTokensForTopLevelArray)$' -count=1 -timeout=60s =====
+--- FAIL: TestParserDirectTokenCaptureRejectsGrowthWithoutReplacingOldSlice (0.00s)
+    parser_direct_tokens_test.go:84: failed growth changed capture: len=0 cap=1 tokens=[]syntax.Token(nil)
+FAIL
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	1.385s
 FAIL
 
 ===== exit 1 =====
