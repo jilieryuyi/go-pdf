@@ -383,6 +383,12 @@ func readObjectStreamBoundedContext(ctx context.Context, reader io.Reader, maxBy
 	if capacity > chunkSize {
 		capacity = chunkSize
 	}
+	// The initial output buffer is allocated before the first reader call.
+	// Observe cancellation after validating the budget and immediately before
+	// reserving that bounded capacity.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	decoded := make([]byte, 0, int(capacity))
 	var chunk [chunkSize]byte
 	for {
@@ -410,6 +416,12 @@ func readObjectStreamBoundedContext(ctx context.Context, reader io.Reader, maxBy
 			}
 			required := len(decoded) + n
 			if required > cap(decoded) {
+				// A successful read can make the retained output exceed its
+				// current capacity. Recheck immediately before the growth
+				// allocation because this copy may be as large as the byte budget.
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
 				next := cap(decoded) * 2
 				if next < required {
 					next = required
