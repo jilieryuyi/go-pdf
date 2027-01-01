@@ -6,51 +6,20 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   3364cf5c..666db761  main       -> origin/main
-Updating 3364cf5c..666db761
+   736413b5..40e707fc  main       -> origin/main
+Updating 736413b5..40e707fc
 Fast-forward
+ docs/DEVELOPMENT_PLAN_NOTES.md   | 4 ++++
  internal/syntax/resolver_test.go | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ 2 files changed, 5 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	7.939s
-ok  	github.com/jilieryuyi/go-pdf/display	0.078s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.048s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.225s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.070s
-ok  	github.com/jilieryuyi/go-pdf/internal/image	0.059s
---- FAIL: TestObjectResolverCompressedMetadataValidationPrefersCancellation (0.00s)
-    resolver_test.go:20233: readCompressedObject error = validate object stream 1 metadata: object stream must have /Type /ObjStm, want context.Canceled after metadata validation (Err checks=4, cancelAt=5, baseline checks=4)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.379s
-FAIL
-
-===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
---- FAIL: TestObjectResolverCompressedMetadataValidationPrefersCancellation (0.00s)
-    resolver_test.go:20233: readCompressedObject error = validate object stream 1 metadata: object stream must have /Type /ObjStm, want context.Canceled after metadata validation (Err checks=4, cancelAt=5, baseline checks=4)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	12.480s
-FAIL
-
-===== exit 1 =====
-
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverCompressedMetadataValidationPrefersCancellation$' -count=1 -timeout=60s =====
---- FAIL: TestObjectResolverCompressedMetadataValidationPrefersCancellation (0.00s)
-    resolver_test.go:20233: readCompressedObject error = validate object stream 1 metadata: object stream must have /Type /ObjStm, want context.Canceled after metadata validation (Err checks=4, cancelAt=5, baseline checks=4)
-FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.064s
-FAIL
-
-===== exit 1 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.542s
 
 ===== exit 0 =====
