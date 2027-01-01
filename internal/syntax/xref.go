@@ -516,21 +516,21 @@ func ParseXRefTable(data []byte, opts XRefOptions) (XRefTable, error) {
 // validation. The public xref-table parser currently has no Context variant;
 // parser paths that accept a caller Context use isIntegerTokenContext instead.
 func isXRefIntegerToken(tok Token) bool {
-	return tok.Kind == TokenNumber && math.Trunc(tok.Number) == tok.Number && bytes.IndexByte(tok.Raw, '.') < 0
+	return tok.Kind == TokenNumber && len(tok.Raw) <= 20 && math.Trunc(tok.Number) == tok.Number && bytes.IndexByte(tok.Raw, '.') < 0
 }
 
 // parseXRefUint32Token parses an unsigned integer from its original decimal
 // token bytes. The float64 value is deliberately not used for conversion:
 // large integer tokens may already have lost precision by that point.
 func parseXRefUint32Token(tok Token) (uint64, error) {
-	if tok.Kind != TokenNumber || bytes.IndexByte(tok.Raw, '.') >= 0 {
+	if tok.Kind != TokenNumber || len(tok.Raw) == 0 || len(tok.Raw) > 11 {
 		return 0, fmt.Errorf("expected an unsigned integer token")
 	}
 	raw := tok.Raw
-	if len(raw) > 0 && raw[0] == '+' {
+	if raw[0] == '+' {
 		raw = raw[1:]
 	}
-	if len(raw) == 0 || len(raw) > 10 {
+	if len(raw) == 0 || len(raw) > 10 || bytes.IndexByte(raw, '.') >= 0 {
 		return 0, fmt.Errorf("unsigned 32-bit integer token exceeds decimal width")
 	}
 	value, err := strconv.ParseUint(string(raw), 10, 32)
@@ -541,14 +541,14 @@ func parseXRefUint32Token(tok Token) (uint64, error) {
 }
 
 func parseXRefUint64Token(tok Token) (uint64, error) {
-	if tok.Kind != TokenNumber || bytes.IndexByte(tok.Raw, '.') >= 0 || len(tok.Raw) == 0 || tok.Raw[0] == '-' {
+	if tok.Kind != TokenNumber || len(tok.Raw) == 0 || len(tok.Raw) > 21 || tok.Raw[0] == '-' {
 		return 0, fmt.Errorf("expected an unsigned integer token")
 	}
 	raw := tok.Raw
-	if len(raw) > 0 && raw[0] == '+' {
+	if raw[0] == '+' {
 		raw = raw[1:]
 	}
-	if len(raw) == 0 || len(raw) > 20 {
+	if len(raw) == 0 || len(raw) > 20 || bytes.IndexByte(raw, '.') >= 0 {
 		return 0, fmt.Errorf("unsigned 64-bit integer token exceeds decimal width")
 	}
 	value, err := strconv.ParseUint(string(raw), 10, 64)
