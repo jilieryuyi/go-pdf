@@ -19007,7 +19007,7 @@ func TestObjectStreamHeaderCachedResultStillHonorsConsumerCancellation(t *testin
 	if cached != header || reservation != objectStreamHeaderReservationSize(1) || headerUsed != objectStreamHeaderReservationSize(1) || headerWaiters != 0 {
 		releaseSecond()
 		releaseFirst()
-		t.Fatalf("shared header after canceled lookup = (cached %p, reservation %d, budget %d, waiters %d), want (%p, %d, %d, 0)", cached, objectStreamHeaderReservationSize(1), objectStreamHeaderReservationSize(1), headerWaiters, header)
+		t.Fatalf("shared header after canceled lookup = (cached %p, reservation %d, budget %d, waiters %d), want (%p, %d, %d, 0)", cached, reservation, headerUsed, headerWaiters, header, objectStreamHeaderReservationSize(1), objectStreamHeaderReservationSize(1))
 	}
 
 	releaseFirst()
@@ -19285,7 +19285,7 @@ func TestObjectStreamHeaderCachedHitSurvivesOtherConsumerLeaseRelease(t *testing
 	resolver.decodedObjectStreamBudget.mu.Unlock()
 	if refs != 1 || retainedData == nil || stillCached != cached || reservation != objectStreamHeaderReservationSize(1) || headerUsed != objectStreamHeaderReservationSize(1) || headerWaiters != 0 || decodedUsed != 64 || decodedWaiters != 0 {
 		t.Fatalf("resources while cached lookup waits = (refs %d, data %v, header %p/%d budget %d/%d, decoded %d/%d), want (1, retained, %p/%d budget %d/0, 64/0)",
-			refs, retainedData != nil, stillCached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters, cached)
+			refs, retainedData != nil, stillCached, reservation, headerUsed, headerWaiters, decodedUsed, decodedWaiters, cached, objectStreamHeaderReservationSize(1), objectStreamHeaderReservationSize(1))
 	}
 
 	call.headerMu.Unlock()
