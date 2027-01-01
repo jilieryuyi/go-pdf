@@ -980,18 +980,13 @@ func (r *ObjectResolver) readObject(ctx context.Context, ref Reference, offset u
 			if parseErr != nil {
 				return
 			}
-			// ValueToken.Raw points into the source read window just like the
-			// stream metadata tokens. Detach it before releasing the read lease.
-			object.ValueToken, cloneErr = cloneTokenContext(ctx, object.ValueToken)
-			if cloneErr == nil {
-				if stream, ok := object.Value.(Stream); ok {
-					// Parser token Raw slices otherwise keep the entire source read
-					// window alive after its read lease is released.
-					stream, streamErr := cloneStreamForReadWindowContext(ctx, stream)
-					cloneErr = streamErr
-					if cloneErr == nil {
-						object.Value = stream
-					}
+			// parseIndirectObjectWithAllocationLeaseContext already detached
+			// ValueToken and Stream token metadata under this lease. Only
+			// Stream.Data still aliases the ReaderAt window at this boundary.
+			if stream, ok := object.Value.(Stream); ok && stream.Data != nil {
+				stream.Data, cloneErr = copyBytesWithLeaseContext(ctx, stream.Data, activeLease)
+				if cloneErr == nil {
+					object.Value = stream
 				}
 			}
 		}()
