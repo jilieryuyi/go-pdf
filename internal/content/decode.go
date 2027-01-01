@@ -627,6 +627,9 @@ func applyPredictorContext(ctx context.Context, data []byte, filter Filter) ([]b
 	if rowBytes > int(^uint(0)>>1)-prefix { return nil, fmt.Errorf("PNG predictor row size overflows platform int") }
 	if (rowBytes+prefix) == 0 || len(data)%(rowBytes+prefix) != 0 { return nil, fmt.Errorf("PNG predictor data length is not a whole number of rows") }
 	rows := len(data)/(rowBytes+prefix)
+	// The output can be as large as the decoded input. Observe cancellation
+	// immediately before reserving that second, simultaneously-live buffer.
+	if err := ctx.Err(); err != nil { return nil, err }
 	out := make([]byte, rows*rowBytes)
 	for row := 0; row < rows; row++ {
 		if err := ctx.Err(); err != nil { return nil, err }
@@ -699,6 +702,9 @@ func decodeTIFFPredictorContext(ctx context.Context, data []byte, colors, column
 	if rowBytes64 > int64(len(data)) { return nil, fmt.Errorf("invalid TIFF predictor row size") }
 	rowBytes := int(rowBytes64)
 	if len(data)%rowBytes != 0 { return nil, fmt.Errorf("TIFF predictor data length is not a whole number of rows") }
+	// The predictor output duplicates the full decoded stage; cancellation
+	// must be observed before allocating this potentially large buffer.
+	if err := ctx.Err(); err != nil { return nil, err }
 	out := make([]byte, len(data))
 	for offset := 0; offset < len(data); {
 		if err := ctx.Err(); err != nil {
