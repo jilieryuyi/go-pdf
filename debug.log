@@ -6,36 +6,46 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   bd81833a..345864d0  main       -> origin/main
-Updating bd81833a..345864d0
+   c068e6ac..25fe8617  main       -> origin/main
+Updating c068e6ac..25fe8617
 Fast-forward
  docs/DEVELOPMENT_PLAN_NOTES.md             | 15 +++++++++++++
  internal/syntax/reference_resolver.go      |  6 +++++
- internal/syntax/reference_resolver_test.go | 35 ++++++++++++++++++++++++++++++
- 3 files changed, 56 insertions(+)
+ internal/syntax/reference_resolver_test.go | 36 +++++++++++++++++++++++++++++-
+ 3 files changed, 56 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=60s =====
+--- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors (0.00s)
+    --- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors/array_element (0.00s)
+        reference_resolver_test.go:988: context Err() checks = 4, want cancellation check at container error boundary (3)
+    --- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors/dictionary_value (0.00s)
+        reference_resolver_test.go:988: context Err() checks = 4, want cancellation check at container error boundary (3)
 --- FAIL: TestReferenceResolverCancellationOverridesObjectLookupError (0.00s)
-    reference_resolver_test.go:985: ResolveObjectContext() error = resolve object 2 generation 0: object 2 is absent from xref, want context.Canceled instead of lookup error
+    reference_resolver_test.go:1025: context Err() checks = 7, want 8 (cancellation at lookup-error boundary)
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	15.165s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	14.953s
 FAIL
 
 ===== exit 1 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf	10.103s
-ok  	github.com/jilieryuyi/go-pdf/display	0.197s
-ok  	github.com/jilieryuyi/go-pdf/geometry	0.166s
-ok  	github.com/jilieryuyi/go-pdf/internal/content	0.357s
-ok  	github.com/jilieryuyi/go-pdf/internal/font	0.190s
+ok  	github.com/jilieryuyi/go-pdf	10.099s
+ok  	github.com/jilieryuyi/go-pdf/display	0.205s
+ok  	github.com/jilieryuyi/go-pdf/geometry	0.167s
+ok  	github.com/jilieryuyi/go-pdf/internal/content	0.370s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	0.194s
 ok  	github.com/jilieryuyi/go-pdf/internal/image	0.179s
+--- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors (0.00s)
+    --- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors/array_element (0.00s)
+        reference_resolver_test.go:988: context Err() checks = 4, want cancellation check at container error boundary (3)
+    --- FAIL: TestReferenceResolverCancellationOverridesNestedObjectErrors/dictionary_value (0.00s)
+        reference_resolver_test.go:988: context Err() checks = 4, want cancellation check at container error boundary (3)
 --- FAIL: TestReferenceResolverCancellationOverridesObjectLookupError (0.00s)
-    reference_resolver_test.go:985: ResolveObjectContext() error = resolve object 2 generation 0: object 2 is absent from xref, want context.Canceled instead of lookup error
+    reference_resolver_test.go:1025: context Err() checks = 7, want 8 (cancellation at lookup-error boundary)
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.701s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	11.662s
 FAIL
 
 ===== exit 1 =====
@@ -46,9 +56,9 @@ FAIL
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesObjectLookupError$' -count=1 -timeout=30s =====
 --- FAIL: TestReferenceResolverCancellationOverridesObjectLookupError (0.00s)
-    reference_resolver_test.go:985: ResolveObjectContext() error = resolve object 2 generation 0: object 2 is absent from xref, want context.Canceled instead of lookup error
+    reference_resolver_test.go:1025: context Err() checks = 7, want 8 (cancellation at lookup-error boundary)
 FAIL
-FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.061s
+FAIL	github.com/jilieryuyi/go-pdf/internal/syntax	0.623s
 FAIL
 
 ===== exit 1 =====
