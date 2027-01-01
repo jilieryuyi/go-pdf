@@ -47179,6 +47179,12 @@ the cancellation is returned and the document task count is restored.
 - The #1010 implementation added a context check immediately before allocating the accepted payload buffer, but the existing cancellation regressions primarily exercised periodic scanning and chunked copying. They did not isolate that exact check.
 - Add a short-input regression whose context is canceled on the second Err call: the first is the scanner entry check and the second is the pre-allocation check, with no periodic scan check in between. Assert nil partial data, offset rollback, and a successful uncanceled retry.
 - Validation: the supplied root debug.log confirms the focused TestLexerReadInlineImageDataContextCancelsBeforePayloadAllocation regression passed, the complete internal/syntax package passed, all seven packages passed under go test ./... -count=1 -timeout=300s, and go vet ./... passed after pulling 829f6ed. The later 12e08b5 commit only updates debug.log.
+### 1014. Check cancellation before resolver container allocation
+
+- ReferenceResolver checks cancellation at each object visit and enforces the child-node budget before allocating copied arrays and dictionaries. Add a second cancellation check after the budget check and immediately before each container allocation, so a cancellation observed during pre-allocation validation does not proceed into a potentially large allocation.
+- Add deterministic array and dictionary regressions using a context that cancels on the pre-allocation check; assert that cancellation is returned before child traversal begins.
+- Validation: implementation and regression tests are committed to `main`. Runtime validation is pending. Run `go test ./internal/syntax -run '^TestReferenceResolverChecksCancellationBeforeContainerAllocation$' -count=1`, then `go test ./internal/syntax -count=1`.
+
 ### 1013. Verify cancellation after inline-image ID recognition
 
 - `NextInlineImageIDContext` performs a final context check after recognizing `ID` and validating its token length, immediately before returning the token. Existing cancellation coverage exercises long whitespace/comment scanning, but does not isolate cancellation at this final check.
