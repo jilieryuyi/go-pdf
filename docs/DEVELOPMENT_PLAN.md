@@ -1,3 +1,14 @@
+### #1211 — Reconcile fresh Resolver lease and syntax Race validation
+
+- Enumerated the complete repository tree at main `cf166b6565f15bbd84e9f9ccfa9902c4f8a1bb45`. The only root file matching `debug*.log` is `debug.log` (1,672 bytes); no numbered shards or other matches exist.
+- The supplied log fast-forwards from `d72e8698` to `84317d6a`, then records `go vet ./...` exit 0 and `go test ./... -timeout=300s` exit 0 for all seven packages. Every package result is marked `(cached)`; this is cached all-package evidence, not a fresh uncached run.
+- Fresh syntax-package evidence in the same log: `go test ./internal/syntax -count=1 -timeout=120s` passes in 13.229s, and `go test -race ./internal/syntax -count=1 -timeout=180s` passes in 17.994s.
+- Fresh focused Resolver lease evidence: `go test ./internal/syntax -run 'TestObjectResolver.*Lease' -count=1 -timeout=60s` passes in 0.453s, and its `-race` variant passes in 1.329s. These commands exercise existing lease-named tests; they do not establish that a public caller-owned Resolve lease API exists.
+- The log commit `cf166b65` changes only `debug.log` relative to `84317d6a`; no production or test source changed between the tested source revision and current main. The current source therefore has fresh syntax normal/Race and focused lease normal/Race evidence from the supplied log.
+- Re-audited the ownership boundary: `parserAllocationOwner` supports independent idempotent references and has unit coverage, but its lease primitive is not wired into public Resolve results. Cache hits do not retain a caller reference, in-flight waiters still use an aggregate count, and producer publication does not provision per-waiter caller handles. The existing cache reservation callback is also combined with parser-allocation release before cache insertion, so the implementation must separate cache-byte reservation ownership from parser-object ownership before introducing a leased API.
+- No production code changed in this validation reconciliation. The additive caller-owned resolution lease remains the next production task. It must integrate cache hits, producer publication, individual waiter claims, uncached returns, cancellation, panic cleanup, eviction, and Close atomically; a post-return cache lookup is not safe. Use a single Git Database commit on current main with an expected-head update, and request focused normal/Race validation from the next supplied root `debug*.log` before declaring the API complete.
+- The all-package command is recorded as cached evidence only. No GitHub Actions/CI state was consulted.
+
 ### #1195 — Make parser token-capacity lifecycle tests allocation-identity agnostic
 
 - The supplied root `debug.log` reports both #1194 lifecycle regressions failing in normal and Race modes. The production code paths were not shown to fail; the assertions counted every release of exactly two token slots.
