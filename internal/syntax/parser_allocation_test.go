@@ -100,6 +100,51 @@ func TestLexerDecodedBufferAdmissionFailureDoesNotAllocateGrowth(t *testing.T) {
 	}
 }
 
+func TestParserDictionaryPathReservesGrowthBeforeReplacingBuffer(t *testing.T) {
+	var admitted []uint64
+	var released []uint64
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		admitted = append(admitted, uint64(units))
+		return func() { released = append(released, uint64(units)) }, nil
+	})
+	p := newParserWithAllocationLease(nil, ParserOptions{}, lease)
+	if err := p.appendDictionaryPath("Root"); err != nil { t.Fatal(err) }
+	if len(admitted) != 1 || admitted[0] != uint64(parserPAUArraySlot) {
+		t.Fatalf("initial admission = %v, want [%d]", admitted, parserPAUArraySlot)
+	}
+	if err := p.appendDictionaryPath("Child"); err != nil { t.Fatal(err) }
+	if len(admitted) != 2 || admitted[1] != uint64(2*parserPAUArraySlot) {
+		t.Fatalf("growth admission = %v, want second reservation %d", admitted, 2*parserPAUArraySlot)
+	}
+	if len(released) != 1 || released[0] != uint64(parserPAUArraySlot) {
+		t.Fatalf("old path reservation releases = %v, want old capacity released after replacement", released)
+	}
+	p.releaseDictionaryPathReservation()
+	if len(released) != 2 || released[1] != uint64(2*parserPAUArraySlot) {
+		t.Fatalf("final path reservation releases = %v", released)
+	}
+	lease.Release()
+}
+
+func TestParserDictionaryPathAdmissionFailureDoesNotGrow(t *testing.T) {
+	calls := 0
+	lease := newParserAllocationLease(func(units parserAllocationUnits) (func(), error) {
+		calls++
+		if calls == 2 { return nil, ErrResourceLimit }
+		return func() {}, nil
+	})
+	p := newParserWithAllocationLease(nil, ParserOptions{}, lease)
+	if err := p.appendDictionaryPath("Root"); err != nil { t.Fatal(err) }
+	if err := p.appendDictionaryPath("Child"); !errors.Is(err, ErrResourceLimit) {
+		t.Fatalf("second append error = %v, want ErrResourceLimit", err)
+	}
+	if len(p.dictionaryPath) != 1 || p.dictionaryPathCapacity != 1 {
+		t.Fatalf("path after rejected growth = %v capacity %d", p.dictionaryPath, p.dictionaryPathCapacity)
+	}
+	p.releaseDictionaryPathReservation()
+	lease.Release()
+}
+
 func TestParserLookaheadReservesGrowthBeforeReplacingBuffer(t *testing.T) {
 	var admitted []parserAllocationUnits
 	var released []parserAllocationUnits
