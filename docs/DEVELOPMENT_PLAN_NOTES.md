@@ -928,3 +928,17 @@ go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesTrave
 ```
 
 Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run.
+
+## #1098 — Preserve cancellation precedence on copy and token-metadata budget failures
+
+A follow-up audit of `ReferenceResolver.walkContext` found that copy-budget and token-metadata-entry-budget failures could still mask cancellation. This affected Stream data copies, Stream token metadata byte copies, token metadata entry reservations, and Name/String byte copies. Each failed reservation now checks the caller context before returning its budget diagnostic, reusing the traversal-limit precedence helper. Existing error wrapping is preserved for the two copy paths that add operation context.
+
+Added a deterministic regression covering all five failure paths. Each case cancels exactly at the post-reservation-failure checkpoint and asserts `context.Canceled`, a nil partial result, and the exact context-check count.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestReferenceResolverCancellationOverridesCopyAndMetadataBudgetErrors$' -count=1 -timeout=30s
+```
+
+Then run the uncached syntax package, the uncached full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commit.
