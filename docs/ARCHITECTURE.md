@@ -3561,3 +3561,8 @@ A waiter increments the shared decoded-stream consumer count before invoking its
 ### Object-stream header budget admission ownership
 
 The header builder owns an aggregate header reservation only after the budget admission call returns successfully. The budget helper is responsible for rolling back a grant if a caller Context method panics during its post-grant checkpoint; the builder must not treat a requested-but-unreturned reservation as owned or release it twice. Panic cleanup must also clear the shared build marker so waiting consumers can retry.
+
+
+### Parent cache-budget lease lifetime
+
+A `ReserveCachedBytes` lease accounts for an object's residency in the resolver's parsed-object cache. A cache hit copies the `IndirectObject` value before returning it; callers may continue to hold that value after eviction or `ObjectResolver.Close` releases the cache lease. This is safe because the returned Go value retains references to its own slices and maps, but those caller-held values are outside the cache-residency budget after detachment. The callback must therefore not treat lease release as a signal that every previously returned value has become unreachable or that its backing memory may be manually invalidated.
