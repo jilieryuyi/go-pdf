@@ -138,7 +138,6 @@ func invokeParserAllocationRelease(release func()) (recovered any) {
 	release()
 	return nil
 }
-}
 
 func addParserAllocationUnits(a, b parserAllocationUnits) (parserAllocationUnits, error) {
 	if uint64(a) > ^uint64(0)-uint64(b) {
