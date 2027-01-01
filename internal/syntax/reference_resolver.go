@@ -327,6 +327,9 @@ func (r *ReferenceResolver) walkContext(ctx context.Context, obj Object, depth i
 	case Null, Boolean, Number:
 		return value, nil
 	case nil:
+		if contextErr := ctx.Err(); contextErr != nil {
+			return nil, contextErr
+		}
 		return nil, fmt.Errorf("nil PDF object")
 	default:
 		return nil, fmt.Errorf("unsupported PDF object type %T", obj)
