@@ -1,3 +1,10 @@
+### 1163. Add cancellation-aware file-level XRef APIs
+
+- Add context variants for `LocateStartXRef`, `ParseXRefAt`, `ParseXRefChain`, and `ParseXRefFile` while preserving existing APIs as `context.Background()` wrappers.
+- Propagate cancellation through bounded `ReaderAt` reads, XRef stream identity parsing, hybrid `/XRefStm` parsing and merging, `/Prev` revision traversal, cumulative entry accounting, and free-list/file-offset validation.
+- Check cancellation before and after each `ReaderAt.ReadAt` call. A generic `io.ReaderAt` cannot be interrupted while its own call is blocked; this limitation is documented.
+- Add canceled/nil-context and cancellation-during-source-read regressions for file-level entry points. Validation is pending focused XRef file tests and syntax package tests in the user's Bash environment.
+
 ### 1162. Add cancellation-aware public XRef parsers
 
 - Add `ParseXRefTableContext` and `ParseXRefStreamContext` while retaining the existing APIs as `context.Background()` compatibility wrappers.
