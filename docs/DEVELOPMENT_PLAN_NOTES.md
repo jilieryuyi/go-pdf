@@ -100,3 +100,18 @@ Runtime validation is pending the next user-provided root `debug*.log` results.
 ### #1048 test follow-up — completed-call lease fixture
 
 The first user-run validation exposed a regression-test fixture error, not a production-path failure: the manually installed completed call started with `refs=1`, incorrectly retaining a producer lease that had already completed. The waiter then released its own lease and correctly left one reference, contradicting the test's expected final cleanup. The fixture now starts at zero references so the acquiring waiter owns the only lease. Re-run the focused test and syntax package before treating #1048 as validated.
+
+
+## 1049 — Prefer cancellation over object-stream header validation errors at publication
+
+The header builder previously checked ctx.Err() only when metadata validation or parsing had succeeded. If the caller was canceled while a validation error was being produced, the builder could return and cache that non-context error even though cancellation had arrived before result publication. The builder now checks cancellation unconditionally after the work and again under headerMu, so neither a parsed header nor a cached validation error is published to a canceled caller.
+
+The regression uses a deterministic context that becomes canceled at the post-validation checkpoint while the stream metadata is invalid. It verifies context.Canceled, no cached header/error, no active builder, and no retained header-budget reservation.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectStreamHeaderBuilderCancellationOverridesValidationFailure$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending the next user-provided root debug*.log results.
