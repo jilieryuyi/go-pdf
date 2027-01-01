@@ -21826,8 +21826,7 @@ func (panicDoneResolverContext) Done() <-chan struct{} {
 }
 
 // TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter verifies that a
-// panic from Context.Done is observed before admission mutates the waiter
-// queue or reserves any bytes.
+// panic from Context.Done removes a queued waiter and does not leak a grant.
 func TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter(t *testing.T) {
 	budget := newSourceReadBudget(8)
 	ctx := panicDoneResolverContext{Context: context.Background()}
@@ -21847,6 +21846,49 @@ func TestSourceReadBudgetAcquireDonePanicDoesNotQueueWaiter(t *testing.T) {
 	}
 	if err := budget.acquire(context.Background(), 4); err != nil {
 		t.Fatalf("follow-up acquire after Done panic = %v, want nil", err)
+	}
+	budget.release(4)
+}
+
+ 
+// TestSourceReadBudgetAcquireGrantedContextPanicReleasesReservation verifies
+// that a panic from Context.Err after a queued waiter is granted returns the
+// reservation before propagating the panic.
+func TestSourceReadBudgetAcquireGrantedContextPanicReleasesReservation(t *testing.T) {
+	budget := newSourceReadBudget(8)
+	if err := budget.acquire(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := &panicAtErrResolverContext{Context: context.Background(), panicAt: 3}
+	result := make(chan any, 1)
+	go func() {
+		defer func() { result <- recover() }()
+		result <- budget.acquire(ctx, 4)
+	}()
+	waitForSourceReadBudgetWaiters(t, budget, 1)
+	budget.release(8)
+
+	select {
+	case recovered := <-result:
+		if recovered != "object-stream header parser panic" {
+			t.Fatalf("post-grant acquire panic = %v, want injected context panic", recovered)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("post-grant context panic did not return")
+	}
+	if ctx.checks != ctx.panicAt {
+		t.Fatalf("context Err checks = %d, want panic at check %d", ctx.checks, ctx.panicAt)
+	}
+
+	budget.mu.Lock()
+	used, waiters := budget.used, len(budget.waiters)
+	budget.mu.Unlock()
+	if used != 0 || waiters != 0 {
+		t.Fatalf("budget after post-grant panic = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+	}
+	if err := budget.acquire(context.Background(), 4); err != nil {
+		t.Fatalf("follow-up acquire after post-grant panic = %v, want nil", err)
 	}
 	budget.release(4)
 }
