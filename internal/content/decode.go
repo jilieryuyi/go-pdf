@@ -122,17 +122,20 @@ func DecodeWithBudgetLeaseContext(ctx context.Context, data []byte, filters []Fi
 		if filter.Predictor > 1 {
 			// PNG and TIFF predictor output cannot exceed the input byte count.
 			// Reserve before allocating the second, simultaneously-live buffer.
-			predictorRelease, reserveErr := reserveDecodedBuffer(reserve, int64(len(current)))
-			if reserveErr != nil { return nil, nil, fmt.Errorf("filter %d predictor buffer: %w", index, reserveErr) }
-			predicted, predictorErr := applyPredictorContext(ctx, current, filter)
-			if predictorErr != nil {
-				if predictorRelease != nil { predictorRelease() }
-				return nil, nil, fmt.Errorf("filter %d predictor: %w", index, predictorErr)
-			}
-			if int64(len(predicted)) > maxOutputBytes {
-				if predictorRelease != nil { predictorRelease() }
-				return nil, nil, fmt.Errorf("predicted data exceeds decoded-byte budget %d", maxOutputBytes)
-			}
+			predicted, predictorRelease, predictorErr := func() ([]byte, func(), error) {
+				predictorRelease, reserveErr := reserveDecodedBuffer(reserve, int64(len(current)))
+				if reserveErr != nil { return nil, nil, reserveErr }
+				keepLease := false
+				defer func() { if !keepLease && predictorRelease != nil { predictorRelease() } }()
+				predicted, predictorErr := applyPredictorContext(ctx, current, filter)
+				if predictorErr != nil { return nil, nil, predictorErr }
+				if int64(len(predicted)) > maxOutputBytes {
+					return nil, nil, fmt.Errorf("predicted data exceeds decoded-byte budget %d", maxOutputBytes)
+				}
+				keepLease = true
+				return predicted, predictorRelease, nil
+			}()
+			if predictorErr != nil { return nil, nil, fmt.Errorf("filter %d predictor: %w", index, predictorErr) }
 			previousRelease := currentRelease
 			current, currentRelease = predicted, predictorRelease
 			if previousRelease != nil { previousRelease() }
