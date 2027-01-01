@@ -986,3 +986,18 @@ go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationOverr
 ```
 
 Then run the uncached syntax package, full repository suite, and go vet ./.... Runtime validation is pending a fresh user-provided root debug*.log run against the resulting main commit.
+
+
+## #1102 — Preserve cancellation precedence when a nonblocking read slot is unavailable
+
+A follow-up audit of `readAtWindowContext` found that nested/non-waiting reads returned the concurrent-read-slot admission diagnostic immediately when the slot channel was full. Cancellation arriving after the initial context checkpoint but before that rejection could therefore be masked. Recheck `ctx.Err()` at the nonblocking slot-rejection boundary and preserve the existing slot diagnostic when the context remains active.
+
+Add a deterministic regression that occupies the only slot, cancels at the rejection-boundary context check, and verifies that the request returns `context.Canceled`, does not call `ReaderAt`, and leaves the pre-existing slot untouched with no byte-budget reservation or waiter leak.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverReadAtWindowNonblockingSlotRejectionPrefersCancellation$' -count=1 -timeout=30s
+```
+
+Then run the uncached syntax package, full repository suite, and `go vet ./...`. Runtime validation is pending a fresh user-provided root `debug*.log` run against the resulting main commit.
