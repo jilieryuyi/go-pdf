@@ -47712,7 +47712,7 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Dictionary parsing converted each decoded name token into a Go string with one `string(key.Bytes)` conversion. A hostile key can reach the configured token-byte ceiling, making this second full-payload copy uninterruptible after the lexer has completed.
 - Materialize dictionary keys through a `strings.Builder` in 16 KiB chunks, checking the parser context before allocation, after capacity growth, between chunks, and after completion. Preserve the existing string-keyed Dictionary API and exact key bytes.
 - Add a deterministic 32 KiB dictionary-key regression that cancels during the second copy chunk, verifies no partial dictionary is returned, and confirms a retry preserves the complete key/value.
-- Runtime validation is pending a fresh user-provided root `debug*.log`; no local Go test or vet success is claimed.
+- The supplied root `debug.log` records successful uncached `internal/syntax`, full `go test ./...`, and `go vet ./...` runs after pulling the dictionary-key copy implementation and its regression.
 
 ### #1142 — Make parsed name and string payload copies cancellation-aware
 
@@ -47745,6 +47745,7 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Build the required string with a pre-sized `strings.Builder` in 16 KiB chunks, polling cancellation between chunks and immediately before/after the indivisible standard-library parse.
 - Add a deterministic 64 KiB numeric-token regression that cancels during the conversion copy and verifies ordinary decimal parsing remains unchanged.
 - The supplied root `debug.log` records successful uncached `internal/syntax`, full `go test ./...`, and `go vet ./...` runs after pulling the numeric-token conversion implementation and regression.
+
 ### #1147 — Bound cross-reference integer token conversions
 
 - Classic and stream XRef parsing converted untrusted integer token bytes to strings before `strconv.ParseUint`. Oversized tokens (including long leading-zero spellings) could therefore trigger a second allocation up to the general lexer token limit even though the destination integer width is at most 64 bits.
