@@ -42,28 +42,35 @@ func newParserAllocationLease(admit parserAllocationAdmission) *parserAllocation
 // fails or panics, all earlier reservations owned by this lease are rolled
 // back. A callback returning both a release function and an error is rolled
 // back immediately.
-func (l *parserAllocationLease) acquire(ctx context.Context, units parserAllocationUnits) (err error) {
+func (l *parserAllocationLease) acquire(ctx context.Context, units parserAllocationUnits) error {
+	_, err := l.acquireTemporary(ctx, units)
+	return err
+}
+
+// acquireTemporary admits one reservation and returns an idempotent release
+// handle. The lease also owns that handle, so Release remains a safe fallback;
+// callers may release temporary capacity early after replacing its allocation.
+func (l *parserAllocationLease) acquireTemporary(ctx context.Context, units parserAllocationUnits) (release func(), err error) {
 	if ctx == nil {
-		return fmt.Errorf("nil context")
+		return nil, fmt.Errorf("nil context")
 	}
 	if units == 0 {
-		return ctx.Err()
+		return func() {}, ctx.Err()
 	}
 	if err := ctx.Err(); err != nil {
-		return err
+		return nil, err
 	}
 	if l == nil || l.admit == nil {
-		return nil
+		return func() {}, nil
 	}
 
 	l.mu.Lock()
 	if l.released {
 		l.mu.Unlock()
-		return fmt.Errorf("parser allocation lease already released")
+		return nil, fmt.Errorf("parser allocation lease already released")
 	}
 	l.mu.Unlock()
 
-	var release func()
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			// Preserve the original failure while still attempting every
@@ -76,33 +83,38 @@ func (l *parserAllocationLease) acquire(ctx context.Context, units parserAllocat
 		}
 	}()
 
-	release, err = l.admit(units)
+	admittedRelease, err := l.admit(units)
 	if err != nil {
-		if release != nil {
-			release()
+		defer l.Release()
+		if admittedRelease != nil {
+			admittedRelease()
 		}
-		l.Release()
-		return err
+		return nil, err
 	}
-	if release == nil {
+	if admittedRelease == nil {
 		l.Release()
-		return fmt.Errorf("parser allocation admission returned no release function")
+		return nil, fmt.Errorf("parser allocation admission returned no release function")
+	}
+
+	var once sync.Once
+	release = func() {
+		once.Do(admittedRelease)
 	}
 	if err := ctx.Err(); err != nil {
+		defer l.Release()
 		release()
-		l.Release()
-		return err
+		return nil, err
 	}
 
 	l.mu.Lock()
 	if l.released {
 		l.mu.Unlock()
 		release()
-		return fmt.Errorf("parser allocation lease released during admission")
+		return nil, fmt.Errorf("parser allocation lease released during admission")
 	}
 	l.releases = append(l.releases, release)
 	l.mu.Unlock()
-	return nil
+	return release, nil
 }
 
 // Release returns all acquired reservations exactly once. It is safe to call
