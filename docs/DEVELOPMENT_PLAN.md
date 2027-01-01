@@ -1,3 +1,9 @@
+### 1158. Preserve nil and empty container identity in reference expansion
+
+- Auditing ReferenceResolver.walkContext after the stream token-slice clone fix found that the Array and Dictionary branches always allocated new containers, converting nil containers into non-nil empty containers during detached copying. This also changed a Stream's nil Dictionary because Stream expansion delegates to the Dictionary branch.
+- Preserve nil Array and Dictionary values while continuing to allocate independent non-nil empty containers for non-nil empty inputs. Add regression coverage for both container types and a Stream carrying a nil dictionary.
+- Validation is pending focused reference-resolver tests and syntax-package tests in the user's environment.
+
 ### 1157. Preserve nil token-slice metadata when cloning streams
 
 - Continued auditing the resolver's stream-metadata ownership path and found `cloneTokenSliceMapContext` unconditionally used `make([]Token, len(tokens))`. A map entry whose source slice was nil therefore became a non-nil empty slice in the detached Stream, unlike the parser detachment helper and ordinary Go clone semantics.

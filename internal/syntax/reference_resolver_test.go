@@ -1099,3 +1099,35 @@ func TestReferenceResolverCancellationOverridesCycleError(t *testing.T) {
 		t.Fatalf("context Err() checks = %d, want cancellation check at cycle-error boundary (2)", ctx.checks)
 	}
 }
+
+
+func TestReferenceResolverPreservesNilAndEmptyContainers(t *testing.T) {
+	objects := resolverForObjects(t, "1 0 obj null endobj")
+	resolver, err := NewReferenceResolver(objects, ReferenceResolverOptions{})
+	if err != nil { t.Fatal(err) }
+
+	resolved, err := resolver.ResolveObject(Array(nil))
+	if err != nil { t.Fatalf("resolve nil array: %v", err) }
+	array, ok := resolved.(Array)
+	if !ok || array != nil { t.Fatalf("resolved nil array = %#v (%T), want nil Array", resolved, resolved) }
+
+	resolved, err = resolver.ResolveObject(Array{})
+	if err != nil { t.Fatalf("resolve empty array: %v", err) }
+	array, ok = resolved.(Array)
+	if !ok || array == nil || len(array) != 0 { t.Fatalf("resolved empty array = %#v (%T), want non-nil empty Array", resolved, resolved) }
+
+	resolved, err = resolver.ResolveObject(Dictionary(nil))
+	if err != nil { t.Fatalf("resolve nil dictionary: %v", err) }
+	dictionary, ok := resolved.(Dictionary)
+	if !ok || dictionary != nil { t.Fatalf("resolved nil dictionary = %#v (%T), want nil Dictionary", resolved, resolved) }
+
+	resolved, err = resolver.ResolveObject(Dictionary{})
+	if err != nil { t.Fatalf("resolve empty dictionary: %v", err) }
+	dictionary, ok = resolved.(Dictionary)
+	if !ok || dictionary == nil || len(dictionary) != 0 { t.Fatalf("resolved empty dictionary = %#v (%T), want non-nil empty Dictionary", resolved, resolved) }
+
+	resolved, err = resolver.ResolveObject(Stream{Dictionary: nil})
+	if err != nil { t.Fatalf("resolve stream with nil dictionary: %v", err) }
+	stream, ok := resolved.(Stream)
+	if !ok || stream.Dictionary != nil { t.Fatalf("resolved stream dictionary = %#v, want nil", stream.Dictionary) }
+}
