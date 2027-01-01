@@ -1220,3 +1220,8 @@ go test ./internal/syntax -run '^TestObjectStreamHeaderBudgetContextPanicDoesNot
 ```
 
 Runtime validation is pending a fresh user-provided root `debug*.log`.
+
+
+## 1088 — Fix regression-test helper name collision
+
+The user's root `debug.log` records compile-time redeclaration errors in `go vet ./...`, the focused header-budget regression, and the syntax package test. The new regression reused the existing package-level `panicAtErrResolverContext` helper name and redeclared its `Err` method. Rename only the newly appended helper and its test references to `headerBudgetPanicAtErrResolverContext`; preserve the existing helper and production implementation. The prior run did not execute the regression body because compilation failed. Re-run the focused regression, syntax package, and vet after this correction.
