@@ -6,29 +6,29 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   08e4e857..006b492b  main       -> origin/main
-Updating 08e4e857..006b492b
+   a4092233..56609e0d  main       -> origin/main
+Updating a4092233..56609e0d
 Fast-forward
- docs/DEVELOPMENT_PLAN.md              |  8 ++++++
- internal/syntax/parser.go             | 11 ++++++++
- internal/syntax/parser_budget_test.go | 47 +++++++++++++++++++++++++++++++++++
- 3 files changed, 66 insertions(+)
+ docs/DEVELOPMENT_PLAN.md      |  8 ++++++++
+ internal/syntax/lexer.go      | 39 ++++++++++++++++++++++++++++++++++++++-
+ internal/syntax/lexer_test.go | 19 +++++++++++++++++++
+ 3 files changed, 65 insertions(+), 1 deletion(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	17.894s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	21.106s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
-ok  	github.com/jilieryuyi/go-pdf	13.967s
+ok  	github.com/jilieryuyi/go-pdf	26.172s
 ok  	github.com/jilieryuyi/go-pdf/display	(cached)
 ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	1.690s
+ok  	github.com/jilieryuyi/go-pdf/internal/font	2.915s
 ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.518s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	19.202s
 
 ===== exit 0 =====
 
@@ -36,11 +36,7 @@ ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.518s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParserErrorMessagesBoundUntrustedTokenPreviews$' -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.706s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestParseFloatContextObservesCancellationDuringCopy$' -count=1 -timeout=120s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	1.278s
 
 ===== exit 0 =====
