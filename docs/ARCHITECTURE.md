@@ -2933,11 +2933,14 @@ Decode/read errors take precedence over close and trailing-data diagnostics.
 ### Strict Object Stream Flate termination
 
 Compressed `/ObjStm` payloads are read through EOF using the existing bounded,
-context-aware decoder. The implementation explicitly closes the zlib reader
-and checks the underlying byte reader for unconsumed bytes, rejecting trailing
-payload and concatenated Flate streams. Read/checksum failures take precedence
-over close and trailing-data diagnostics. This mirrors the strict termination
-policy used for XRef streams while retaining Object Stream cancellation and
+context-aware decoder. The decoder receives the original `bytes.Reader`
+directly; that type implements both `io.Reader` and `io.ByteReader`, allowing
+zlib/flate to preserve the compressed-member boundary without a read-ahead
+wrapper. The implementation explicitly closes the zlib reader and checks the
+underlying byte reader for unconsumed bytes, rejecting trailing payload and
+concatenated Flate streams. Read/checksum failures take precedence over close
+and trailing-data diagnostics. This mirrors the strict termination policy
+used for XRef streams while retaining Object Stream cancellation and
 output-budget enforcement.
 
 
