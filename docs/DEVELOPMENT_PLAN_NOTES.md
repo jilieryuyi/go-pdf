@@ -1,28 +1,28 @@
 # Development Plan Addendum — 2027-01-01
 
-## 1043 validation correction
+## 1043 — Check cancellation before publishing source-resolved indirect objects
 
-The first uncached run of `TestObjectResolverReadObjectChecksCancellationBeforePublication` failed because the test targeted `baselineCtx.checks + 1`. The successful baseline count already includes the final `readObject` publication check, so the extra increment placed cancellation after the function had returned.
+`ObjectResolver.readObject` parses a complete indirect object with a context-aware parser, detaches token and stream metadata from the temporary ReaderAt window, adjusts source offsets, and performs source-range validation before returning. A final context check now protects this publication boundary. The deterministic regression verifies that cancellation returns a zero object and releases the read-window lease exactly once.
 
-The regression now targets `baselineCtx.checks`, canceling on the final measured check. The subsequent uncached debug log pulled commit `387fbc46eab454364c3666df41cf8c4b297b7e4e` and confirmed the focused regression, `go test ./internal/syntax -count=1 -timeout=60s`, `go test ./... -count=1 -timeout=60s`, and `go vet ./...` all exited successfully.
+The initial regression targeted `baselineCtx.checks + 1`, which was after the function's last check. It was corrected to target `baselineCtx.checks`. The user's root `debug.log`, committed at `a92c80d5fc38fbac4b881f6ca98ee4509c0b7aea`, records the focused 1043/1044 tests, the full syntax package, all seven packages via `go test ./... -count=1 -timeout=120s`, and `go vet ./...` all exiting successfully.
 
-Run the focused test first:
+## 1044 — Check cancellation before publishing indirect stream lengths
 
-```sh
-go test ./internal/syntax -run '^TestObjectResolverReadObjectChecksCancellationBeforePublication$' -count=1
-```
+`resolveStreamLengthContext` checks cancellation after indirect scalar identity, exact-integer, and byte-budget validation, immediately before returning the usable stream length. Its deterministic regression measures the successful context-check count and cancels on that final check, asserting that no nonzero length is returned.
 
-Then run the syntax package and full suite.
-## 1044 — Indirect stream-length publication cancellation
+The initial regression also targeted `baselineCtx.checks + 1`; it was corrected to target `baselineCtx.checks`. The same uncached root `debug.log` records both focused publication-cancellation tests and the syntax/full-suite/vet commands passing with exit code 0.
 
-`resolveStreamLengthContext` now checks cancellation after indirect scalar identity, exact-integer, and byte-budget validation, immediately before returning the usable stream length. A deterministic regression measures the successful context-check count and cancels on the final check; it asserts that no nonzero length is returned. The first uncached run showed the test used `baselineCtx.checks + 1`, which placed cancellation after the function's last context check. The successful baseline already includes that final check, so the test now targets `baselineCtx.checks` exactly.
+## Validation record
 
-Runtime validation of this corrected checkpoint remains pending. Run:
+The user-provided root `debug.log` at `a92c80d5fc38fbac4b881f6ca98ee4509c0b7aea` records:
 
 ```sh
-go test ./internal/syntax -run '^TestObjectResolverStreamLengthChecksCancellationBeforePublication$' -count=1
+go test ./internal/syntax -run '^(TestObjectResolverStreamLengthChecksCancellationBeforePublication|TestObjectResolverReadObjectChecksCancellationBeforePublication)$' -count=1 -timeout=60s
+go test ./internal/syntax -count=1 -timeout=60s
+go test ./... -count=1 -timeout=120s
+go vet ./...
 ```
 
-Then run the syntax package and the full suite.
+All four commands exited 0. The full suite reported success for all seven packages. This is validation from the user's supplied log; it was not rerun in this session.
 
-The canonical `docs/DEVELOPMENT_PLAN.md` is a 2.75 MB file. Attempts to update its blob through the GitHub file interface failed at the transport layer; this addendum records the new work item without replacing or truncating the existing plan.
+The canonical `docs/DEVELOPMENT_PLAN.md` is a 2.75 MB file. Its existing task entries are retained; this addendum records the latest validation without replacing or truncating the canonical plan.
