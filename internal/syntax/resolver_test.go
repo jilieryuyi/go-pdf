@@ -19986,3 +19986,40 @@ func TestObjectResolverReadObjectChecksCancellationBeforePublication(t *testing.
 		t.Fatalf("read resources after canceled publication = (%d bytes, %d slots), want (0, 0)", used, len(canceledResolver.readSlots))
 	}
 }
+
+// TestObjectResolverStreamLengthChecksCancellationBeforePublication measures
+// the successful path, then cancels on the additional final resolver check.
+func TestObjectResolverStreamLengthChecksCancellationBeforePublication(t *testing.T) {
+	data := []byte("8 0 obj 4 endobj")
+	newResolver := func(t *testing.T) *ObjectResolver {
+		t.Helper()
+		resolver, err := NewObjectResolver(bytes.NewReader(data), int64(len(data)), XRefTable{Entries: map[uint32]XRefEntry{
+			8: {Kind: XRefInUse, Offset: 0, Generation: 0},
+		}}, ResolverOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resolver
+	}
+
+	baselineCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: int(^uint(0) >> 1)}
+	number, err := newResolver(t).resolveStreamLengthContext(baselineCtx, Reference{ObjectNumber: 8})
+	if err != nil {
+		t.Fatalf("baseline resolveStreamLengthContext: %v", err)
+	}
+	if number != 4 {
+		t.Fatalf("baseline stream length = %v, want 4", number)
+	}
+
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks + 1}
+	number, err = newResolver(t).resolveStreamLengthContext(canceledCtx, Reference{ObjectNumber: 8})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("resolveStreamLengthContext error = %v, want context.Canceled at final publication check", err)
+	}
+	if number != 0 {
+		t.Fatalf("resolveStreamLengthContext returned %v after final publication cancellation, want zero", number)
+	}
+	if canceledCtx.checks != canceledCtx.cancelAt {
+		t.Fatalf("context checks = %d, want exact final check %d", canceledCtx.checks, canceledCtx.cancelAt)
+	}
+}

@@ -792,6 +792,11 @@ func (r *ObjectResolver) resolveStreamLengthContext(ctx context.Context, ref Ref
 			if int64(number) > r.opts.MaxObjectBytes {
 				return 0, fmt.Errorf("stream length reference must resolve to an integer within %d bytes", r.opts.MaxObjectBytes)
 			}
+			// Parsing and scalar validation are complete; do not publish a
+			// stream length if cancellation arrived during the validation work.
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
 			return number, nil
 		}
 		if readErr != nil && readErr != io.EOF {
