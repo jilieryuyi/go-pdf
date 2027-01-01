@@ -6,30 +6,31 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   9355d745..8b0a1f43  main       -> origin/main
-Updating 9355d745..8b0a1f43
+   163bb8ba..62e912e2  main       -> origin/main
+Updating 163bb8ba..62e912e2
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         | 2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md   | 5 +++++
- internal/syntax/resolver_test.go | 2 +-
- 3 files changed, 7 insertions(+), 2 deletions(-)
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go vet =====
-
-===== exit 0 =====
-
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run 'ObjectStreamHeader|AcquireObjectStreamHeaderContextPanicDoesNotDeadlockPublicationCleanup' -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.969s
+ docs/DEVELOPMENT_PLAN.md       | 18 +++++++++---------
+ docs/DEVELOPMENT_PLAN_NOTES.md |  9 +++++++++
+ 2 files changed, 18 insertions(+), 9 deletions(-)
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=180s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.842s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.763s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go vet ./... =====
+
+===== exit 0 =====
+
+===== C:\Program Files\Git\bin\bash.exe -c go test ./... -timeout=300s =====
+ok  	github.com/jilieryuyi/go-pdf	12.911s
+ok  	github.com/jilieryuyi/go-pdf/display	(cached)
+ok  	github.com/jilieryuyi/go-pdf/geometry	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/content	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/font	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/image	(cached)
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	13.803s
 
 ===== exit 0 =====
