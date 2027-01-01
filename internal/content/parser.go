@@ -78,8 +78,9 @@ func Parse(data []byte, opts Options) ([]Operation, error) {
 }
 
 // ParseContext parses a content stream while observing cancellation during
-// tokenization and inline-image data scanning. Cancellation is returned to the
-// caller without leaving the lexer in a partially advanced state.
+// tokenization, recursive object construction, and inline-image data scanning.
+// Cancellation is returned to the caller without leaving the lexer in a
+// partially advanced state.
 func ParseContext(ctx context.Context, data []byte, opts Options) ([]Operation, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("nil context")
