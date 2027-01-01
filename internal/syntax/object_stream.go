@@ -343,6 +343,11 @@ func decodeObjectStreamDataContext(ctx context.Context, stream Stream, maxBytes 
 			}
 		}
 	}
+	// Filter and parameter validation above is allocation-free. Recheck
+	// cancellation immediately before initializing the decompressor state.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	encoded := bytes.NewReader(stream.Data)
 	reader, err := zlib.NewReader(encoded)
 	if err != nil {
