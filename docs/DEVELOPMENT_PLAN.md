@@ -47795,3 +47795,19 @@ The supplied root `debug.log` from commit `4fa2aaacc21ec46e593bbaa50d8b063a9b71e
 - Add 1 MiB leading-zero regressions for the shared conversion helpers and classic XRef offset parsing.
 - The supplied root `debug.log` records the focused oversized-token regressions, uncached `internal/syntax`, full `go test ./...`, and `go vet ./...` all exiting successfully after pulling the initial bounds implementation. A follow-up optimization now rejects oversized raw spellings before decimal-point scans and covers the shared classic-XRef integer classifier; that follow-up still needs a fresh user run.
 - Follow-up hardening: reject over-width raw tokens before `bytes.IndexByte` scans in the XRef uint32/uint64 helpers, and bound the classic-XRef integer classifier before scanning. Preserve optional leading-plus width semantics. Added the classifier to the 1 MiB regression. Tightened the classic-offset regression to use actual newline-delimited XRef syntax and assert the specific decimal-width rejection rather than accepting an unrelated parse failure.
+
+
+### #1152 — Verify the hybrid XRef generation-validation rollback
+
+- The blanket cross-revision Generation comparison and its two invalid regression tests were removed because hybrid-reference overlays must preserve the current revision's classic-table/supplement precedence and may legally replace an older free or compressed entry with a generation-zero entry.
+- The latest root `debug.log` was produced after the user's checkout fast-forwarded from `14e6e55a` to `a4526b39`, which contains that rollback. The targeted hybrid precedence / freed-object reuse command and the uncached `internal/syntax` suite both exited 0; `go vet ./...` also exited 0.
+- The subsequent `f64889e` commit changes only this root test log, not Go source or tests. Thus the supplied successful results validate the code tree currently at HEAD for the rollback and syntax package. They do not establish a fresh full-repository `go test ./...` result.
+
+### #1153 — Audit Object Stream container identity and compressed-member references
+
+- Audited XRef stream type-2 decoding, resolver lookup, object-stream metadata/header validation, shared decoded-payload caching, and incremental-revision transition tests.
+- Type-2 records reject container object zero, container numbers outside /Size or uint32, and member indexes outside uint32. Compressed entries are resolved only with generation zero; the referenced container must be the effective XRef entry, be in-use at generation zero, resolve to a stream, and declare /Type /ObjStm with an in-range /N and /First.
+- The immutable parsed header rejects duplicate member object numbers and non-increasing/out-of-range member offsets. Resolution also checks that the selected header index names the exact requested object number, so a stale or mismatched index cannot silently return another member.
+- Decoded payloads and parsed headers are shared under a cache key containing the exact container Reference (object number and generation), with reference-counted leases and release of retained payload/header state after the final consumer. Existing multi-member tests verify shared decoding and cleanup.
+- Incremental-revision tests cover inherited compressed members when the container is updated in place, replaced by an ordinary object, freed, or reused at nonzero generation. Resolution rejects unavailable/reused containers and reads from the latest valid generation-zero object stream while rechecking member identity.
+- No concrete identity/lifecycle defect was found in the audited paths; no speculative production-code change was made. The audit is closed on the current source. The supplied log validates the syntax suite after the preceding rollback, but a dedicated fresh run of the Object Stream revision tests against current HEAD remains the next verification step.
