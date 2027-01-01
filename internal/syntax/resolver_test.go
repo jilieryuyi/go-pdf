@@ -19965,7 +19965,7 @@ func TestObjectResolverReadObjectChecksCancellationBeforePublication(t *testing.
 
 	var canceledReleases int
 	canceledResolver := newResolver(t, &canceledReleases)
-	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks + 1}
+	canceledCtx := &cancelAtResolverErrContext{Context: context.Background(), cancelAt: baselineCtx.checks}
 	object, err = canceledResolver.readObject(canceledCtx, Reference{ObjectNumber: 7}, 0)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("readObject error = %v, want context.Canceled at final publication check", err)
