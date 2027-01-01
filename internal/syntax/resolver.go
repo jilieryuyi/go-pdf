@@ -39,7 +39,7 @@ type ResolverOptions struct {
 	// MaxConcurrentDecodedObjectStreamBytes bounds aggregate decoded /ObjStm payload memory.
 	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
 	MaxConcurrentDecodedObjectStreamBytes int64
-	// MaxConcurrentObjectStreamHeaderBytes bounds aggregate /ObjStm header-index memory.
+	// MaxConcurrentObjectStreamHeaderBytes bounds aggregate /ObjStm header-index and bounded header-build scratch memory.
 	// Values <= 0 use 64 MiB; values above 1 GiB are rejected.
 	MaxConcurrentObjectStreamHeaderBytes int64
 	// ReserveReadBytes optionally connects resolver-owned source-read windows
@@ -1446,6 +1446,18 @@ func saturatedMul(a, b int64) int64 {
 	return a * b
 }
 
+const (
+	objectStreamHeaderFixedOverhead   int64 = 1024
+	objectStreamHeaderBytesPerMember int64 = 32
+)
+
+// objectStreamHeaderReservationSize includes fixed map/lexer scratch overhead
+// as well as retained per-member indexes and duplicate-detection map capacity.
+// The member count has already passed validateObjectStreamMetadata's hard cap.
+func objectStreamHeaderReservationSize(memberCount uint64) int64 {
+	return objectStreamHeaderFixedOverhead + int64(memberCount)*objectStreamHeaderBytesPerMember
+}
+
 // objectStreamOptions returns normalized limits for every object-stream
 // validation and parse path, including resolvers assembled inside this package.
 func (r *ObjectResolver) objectStreamOptions() ObjectStreamOptions {
@@ -1534,24 +1546,21 @@ func (r *ObjectResolver) acquireObjectStreamHeader(ctx context.Context, call *de
 
 		n, _, err := validateObjectStreamMetadata(stream, 0, opts)
 		if err == nil {
-			if n > uint64(math.MaxInt64/32) {
-				err = fmt.Errorf("%w: object-stream header index size overflows", ErrResourceLimit)
-			} else {
-				requestedReservation := int64(n) * 32
-				err = r.objectStreamHeaderBudget.acquire(ctx, requestedReservation)
-				if err != nil {
-					// A failed, canceled, or panicking acquire owns no reservation;
-					// the budget helper rolls back a grant before propagating panic.
-					reservation = 0
-					if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
-						err = fmt.Errorf("%w: %v", ErrResourceLimit, err)
-					}
-				} else {
-					// Transfer ownership only after acquire returns successfully.
-					// If a Context method panics inside acquire, its own cleanup
-					// returns the grant and this builder must not release it again.
-					reservation = requestedReservation
+			requestedReservation := objectStreamHeaderReservationSize(n)
+			err = r.objectStreamHeaderBudget.acquire(ctx, requestedReservation)
+			if err != nil {
+				// A failed, canceled, or panicking acquire owns no reservation;
+				// the budget helper rolls back a grant before propagating panic.
+				reservation = 0
+				if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+					err = fmt.Errorf("%w: %v", ErrResourceLimit, err)
 				}
+			} else {
+				// Transfer ownership only after acquire returns successfully.
+				// If a Context method panics inside acquire, its own cleanup
+				// returns the grant and this builder must not release it again.
+				reservation = requestedReservation
+			}
 			}
 		}
 		if err == nil {
