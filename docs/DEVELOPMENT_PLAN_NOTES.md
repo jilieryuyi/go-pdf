@@ -720,3 +720,12 @@ go test ./... -count=1 -timeout=300s
 ```
 
 Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
+
+
+## #1085 validation review and admission-ordering correction
+
+The supplied root `debug.log` was enumerated as the only `debug*.log` file and read in full. It records a pull to `e7460b6c7cec6e2efcff6e6b247fd6f01729a3c0`, which is the code baseline for the run; the current main later advanced with a log-only commit. On that baseline, `go vet ./...` and the three focused resolver Context.Err panic/mutex regressions passed. However, `go test ./internal/syntax` and `go test ./...` failed with a broad set of waiter-admission/in-flight synchronization failures, plus two tests whose expected Context.Err call counts still included the second admission checkpoint. All six other packages passed in the full repository run.
+
+The failure analysis showed that removing the second admission Context.Err checkpoint changed more than the panic boundary: it removed an observable ordering point between a waiter entering resolver admission and a producer publishing its in-flight result. Restore that checkpoint without invoking caller code under the resolver state mutex by introducing a separate `admissionMu`. Admission holds this gate while it performs the second Context.Err check and inspects/joins or creates the in-flight state; publication takes the same gate before its final Context.Err check and state publication. Both paths release the gate with deferred cleanup, and `r.mu` remains limited to internal state access. This preserves waiter-before-publication ordering while allowing a Context panic to unwind without stranding either mutex.
+
+The correction is committed directly to `main` as `7dfe012b062657e9cb73d45e567ae7d99a05d49c`. The two call-count assertions in `resolver_test.go` were clarified to describe the serialized admission checkpoint rather than a locked admission check. Runtime validation of this correction is pending a fresh user-provided root `debug*.log` run; the previous failing log does not validate this new commit.
