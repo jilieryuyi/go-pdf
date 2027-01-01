@@ -3815,3 +3815,14 @@ This inventory maps the current internal/syntax allocation sites to the PAU sche
 Important sharing rules: the same Token value copied into multiple maps does not create a second Token backing allocation unless a distinct slice/array is allocated; the map entry itself is still charged. A Go string reused as a key in multiple maps does not create a second key byte backing allocation. directTokens transferred into the top-level array-token map remains one live backing allocation until detached; do not charge both source and destination merely because the slice header is assigned. Conversely, exact-length detachment creates a second Token array and must be charged concurrently with the old array until the map entry is replaced. Stream.Data is an alias, while Stream metadata maps/slices and each detached Raw spelling are owned copies.
 
 The inventory also identifies work not covered by parser PAU: object-stream header-index accounting, decoded-payload accounting, source-window accounting, and retained cache accounting already have separate owners. Fixed-size Go object headers, map bucket layout, allocator rounding, GC metadata, stack frames, runtime internals, and arbitrary error formatting remain outside any exact byte guarantee. Any future implementation must state these exclusions and bound attacker-controlled temporary conversions by existing token/input limits plus the PAU temporary charge.
+
+
+### Parser PAU lease primitive: initial implementation boundary
+
+internal/syntax/parser_allocation.go now provides the first internal accounting primitive: unsigned checked addition/multiplication and capacity weighting, the documented PAU schedule constants, a non-blocking admission callback contract, and an incremental lease that rolls back earlier reservations on callback error or panic and releases in reverse acquisition order exactly once. A callback that returns both a release function and an error is rolled back immediately. Cancellation is checked before admission and after callback return.
+
+This primitive is intentionally not wired into Lexer, Parser, indirect-object detachment, ObjectStream member parsing, or Resolver yet. It does not itself enforce non-blocking behavior; the callback implementation must honor that contract. The current primitive also does not account for allocations until each allocation site explicitly requests a charge. Production integration must add capacity-planning helpers that reserve before allocation and preserve old/new overlap. Its tests are in internal/syntax/parser_allocation_test.go; run the focused package test below before any integration:
+
+    go test ./internal/syntax -run '^TestParserAllocation' -count=1
+
+Do not interpret this primitive as a complete parser budget or a hard heap ceiling. In particular, do not wire a resolver callback until transient lease ownership is threaded through ordinary and compressed parse results and retained-cache admission.
