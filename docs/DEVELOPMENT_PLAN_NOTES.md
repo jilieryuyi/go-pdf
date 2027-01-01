@@ -472,3 +472,18 @@ go test ./internal/syntax -run '^(TestObjectResolverReadAtWindowNonblockingCance
 ```
 
 Runtime validation is pending a fresh user-provided root `debug*.log` run against the repaired `main`.
+
+
+## 1072 — Release a partial external read reservation when admission returns an error
+
+Added an integration regression for the `ReserveReadBytes` callback contract. A parent callback may return both a release function and an error; the resolver must not discard the returned lease merely because admission failed. The test verifies the callback's release function is invoked exactly once, ReaderAt is never called, the original callback error is preserved, and local byte-budget/read-slot accounting returns to zero.
+
+No production change was required: `readAtWindowContext` already stores the returned release callback before evaluating the callback error, then runs the common cleanup path. The new test locks down that behavior against future regressions.
+
+Focused validation:
+
+```sh
+go test ./internal/syntax -run '^TestObjectResolverExternalReadReservationErrorReleasesReturnedLease$' -count=1 -timeout=60s
+```
+
+Runtime validation is pending a fresh user-provided root `debug*.log` run against the updated `main`.
