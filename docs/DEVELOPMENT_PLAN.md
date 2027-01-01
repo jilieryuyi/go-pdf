@@ -1,3 +1,9 @@
+### 1023. Observe cancellation before consuming buffered parser tokens
+
+- Parser lookahead can prefetch tokens into its local buffer. The unbuffered Parser.next path now uses Lexer.NextContext, but the buffered path returned a token without checking the parser context. Cancellation occurring after lookahead could therefore be missed while consuming a buffered token and even while accepting the final EOF token.
+- Check the parser context at the start of every Parser.next call, before either returning a buffered token or requesting a new lexer token. Add a deterministic regression using a one-number object: number/reference lookahead fills the token buffer, then cancellation is triggered immediately before the final buffered EOF is consumed.
+- Validation: implementation and regression are committed to main. Runtime validation is pending; run the focused buffered/direct-token cancellation tests, then the syntax package and full repository tests.
+
 ### 1022. Propagate cancellation through direct parser token reads
 
 - The context-aware parser routed lookahead through Lexer.NextContext, but Parser.next still used the legacy Lexer.Next path whenever its token buffer was empty. That allowed direct token reads (including the first token of a simple object) to bypass cancellation checks.
