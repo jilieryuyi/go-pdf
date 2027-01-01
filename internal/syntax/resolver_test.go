@@ -21921,3 +21921,34 @@ func TestSourceReadBudgetAcquireGrantedContextPanicReleasesReservation(t *testin
 	}
 	budget.release(4)
 }
+
+func TestObjectResolverReadAtWindowCancellationOverridesInvalidSize(t *testing.T) {
+	resolver, err := NewObjectResolver(bytes.NewReader([]byte("data")), 4, XRefTable{}, ResolverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, size := range []int64{0, -1} {
+		t.Run(fmt.Sprintf("size_%d", size), func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			data, n, readErr, release := resolver.readAtWindowContext(ctx, size, 0, true)
+			release()
+			if !errors.Is(readErr, context.Canceled) {
+				t.Fatalf("readAtWindowContext error = %v, want context.Canceled", readErr)
+			}
+			if data != nil || n != 0 {
+				t.Fatalf("readAtWindowContext result = (%v, %d), want (nil, 0)", data, n)
+			}
+			if slots := len(resolver.readSlots); slots != 0 {
+				t.Fatalf("retained read slots = %d, want 0", slots)
+			}
+			resolver.readBudget.mu.Lock()
+			used, waiters := resolver.readBudget.used, len(resolver.readBudget.waiters)
+			resolver.readBudget.mu.Unlock()
+			if used != 0 || waiters != 0 {
+				t.Fatalf("read budget after canceled invalid request = (%d bytes, %d waiters), want (0, 0)", used, waiters)
+			}
+		})
+	}
+}
