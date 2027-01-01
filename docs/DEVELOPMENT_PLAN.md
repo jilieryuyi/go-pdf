@@ -1,3 +1,10 @@
+### #1185 — Verify compressed-member Resolver PAU lease lifecycle
+
+- Added an end-to-end compressed-object fixture whose object-stream member is a decoded Name, ensuring the compressed-member parser exercises the Lexer decoded-buffer admission path.
+- The test verifies the resolved Name survives parser lease cleanup and all PAU reservations made while resolving both the object-stream container and compressed member are released.
+- This specifically covers the compressed-member path in addition to the normal indirect-object integration test.
+- Validation requested: go test ./internal/syntax -run '^(TestParserDictionaryPath|TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolver(CompressedMemberUsesAndReleasesParserAllocationLease|ReleasesTransientParserAllocationReservationsAfterDetachment))$' -count=1 and the matching -race command.
+
 ### #1184 — Account parser dictionary-path scratch and adapt Resolver PAU callback
 
 - Added explicit geometric-capacity planning and PAU admission for Parser.dictionaryPath, a parser-only nesting scratch slice. Replacement storage is reserved before allocation; the previous reservation is released only after installation, and the final reservation is released at parse completion.
