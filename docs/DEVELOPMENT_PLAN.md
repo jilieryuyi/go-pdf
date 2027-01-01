@@ -1,3 +1,9 @@
+### 1147. Reject oversized classic XRef offsets before token classification
+
+- The user-supplied root `debug.log` pulled `d48a20e`. The focused oversized-offset regression failed because `isXRefIntegerToken` rejected the 1 MiB spelling before the classic XRef path reached its dedicated decimal-width diagnostic; the syntax package and full repository test commands consequently failed. `go vet ./...` exited 0.
+- Move the classic offset's raw decimal-width check ahead of `isXRefIntegerToken`, so oversized input is rejected before numeric classification or any token scan. Preserve the regression's assertion for the specific width error.
+- Validation of this correction is pending a fresh user test log; the preceding failed run does not validate this change.
+
 ### 1138. Make numeric-token validation cancellation-aware
 
 - Numeric token scanning already checked cancellation periodically while finding token boundaries, but the subsequent PDF-number classification and underflow validation rescanned the complete token without context checkpoints. A near-limit numeric token could therefore keep the parser busy after cancellation became observable.
