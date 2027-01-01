@@ -6,12 +6,12 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   af8fa778..318a8e16  main       -> origin/main
-Updating af8fa778..318a8e16
+   fa716345..800c92a5  main       -> origin/main
+Updating fa716345..800c92a5
 Fast-forward
  docs/DEVELOPMENT_PLAN_NOTES.md   | 13 ++++++++++
- internal/syntax/resolver_test.go | 52 ++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 65 insertions(+)
+ internal/syntax/resolver_test.go | 51 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 64 insertions(+)
 
 ===== exit 0 =====
 
@@ -24,11 +24,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.238s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	15.178s
 
 ===== exit 0 =====
 
-===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationAfterAllocationSkipsReaderAt$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.095s
+===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadAtWindowCancellationWhileWaitingForSlotDoesNotReserveBudget$' -count=1 -timeout=60s =====
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	0.229s
 
 ===== exit 0 =====
