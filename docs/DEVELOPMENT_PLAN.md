@@ -47423,3 +47423,8 @@ Add a post-`zlib.NewReader` cancellation checkpoint so cancellation observed dur
 ### #1091 — Validation complete
 
 The supplied root `debug.log` confirms that the focused decoder-initialization cancellation regression, uncached `internal/syntax` suite, uncached full repository suite across all seven packages, and `go vet ./...` all pass after pulling `8691fc34`. The later `4829565` commit adds only the test log. Detailed evidence is recorded in `DEVELOPMENT_PLAN_NOTES.md`.
+
+
+### #1092 — Preserve cancellation across Flate decoder close
+
+The Flate decoder's read/close error paths did not recheck the caller context after `reader.Close()`. Cancellation during finalization could be masked by a checksum/read or close diagnostic. A post-close cancellation checkpoint and deterministic corrupted-checksum regression are committed; runtime validation is pending a fresh root `debug*.log` run.
