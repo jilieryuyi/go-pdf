@@ -586,7 +586,7 @@ func (p *Parser) appendParserDirectToken(tokens []Token, reservedCapacity int, r
 		}
 		reserve, err := p.allocation.acquireTemporary(p.ctx, units)
 		if err != nil {
-			return nil, reservedCapacity, err
+			return tokens, reservedCapacity, err
 		}
 		installed := false
 		defer func() {
@@ -597,7 +597,7 @@ func (p *Parser) appendParserDirectToken(tokens []Token, reservedCapacity int, r
 		grown := make([]Token, len(tokens), nextCapacity)
 		copy(grown, tokens)
 		if err := p.ctx.Err(); err != nil {
-			return nil, reservedCapacity, err
+			return tokens, reservedCapacity, err
 		}
 		oldReservation := *reservation
 		*reservation = reserve
