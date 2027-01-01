@@ -1,3 +1,10 @@
+### #1186 — Fix compressed Resolver test's non-comparable Name assertion
+
+- The supplied debug.log shows both focused normal and race test commands fail at compile time because Name is a byte-slice type and cannot be compared with !=.
+- Replaced the invalid direct comparison with a type assertion and string-content comparison. This keeps the test checking both the dynamic type and decoded Name bytes.
+- The current debug.log is from before this fix; the focused tests must be rerun before claiming validation.
+- Validation requested: go test ./internal/syntax -run '^(TestParserDictionaryPath|TestLexerDecodedBuffer|TestLexerTokenDecodedBuffers|TestParserLookahead|TestObjectResolver(CompressedMemberUsesAndReleasesParserAllocationLease|ReleasesTransientParserAllocationReservationsAfterDetachment))$' -count=1 and the matching -race command.
+
 ### #1185 — Verify compressed-member Resolver PAU lease lifecycle
 
 - Added an end-to-end compressed-object fixture whose object-stream member is a decoded Name, ensuring the compressed-member parser exercises the Lexer decoded-buffer admission path.
