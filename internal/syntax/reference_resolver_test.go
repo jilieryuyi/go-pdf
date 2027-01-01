@@ -785,7 +785,8 @@ func TestReferenceResolverChecksCancellationBeforePublishingResolvedGraph(t *tes
 	if err != nil {
 		t.Fatalf("baseline ResolveObjectContext() error = %v", err)
 	}
-	if !reflect.DeepEqual(resolved, input) {
+	baselineArray, ok := resolved.(Array)
+	if !ok || len(baselineArray) != 1 || baselineArray[0] != Number(1) {
 		t.Fatalf("baseline resolved object = %#v, want %#v", resolved, input)
 	}
 	if baseline.checks == 0 {
