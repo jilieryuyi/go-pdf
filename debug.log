@@ -6,13 +6,13 @@ Updated 0 paths from the index
 
 ===== git pull =====
 From https://github.com/jilieryuyi/go-pdf
-   663b1817..639d67a1  main       -> origin/main
-Updating 663b1817..639d67a1
+   b8d9ab71..abb95edc  main       -> origin/main
+Updating b8d9ab71..abb95edc
 Fast-forward
- docs/DEVELOPMENT_PLAN.md         |   2 +-
- docs/DEVELOPMENT_PLAN_NOTES.md   |  30 +++++++++++
- internal/syntax/resolver_test.go | 104 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 135 insertions(+), 1 deletion(-)
+ docs/DEVELOPMENT_PLAN.md       |  2 +-
+ docs/DEVELOPMENT_PLAN_NOTES.md | 21 +++++++++++++++++++++
+ internal/syntax/resolver.go    | 40 +++++++++++++++++++++++++---------------
+ 3 files changed, 47 insertions(+), 16 deletions(-)
 
 ===== exit 0 =====
 
@@ -21,11 +21,11 @@ Fast-forward
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -run '^TestObjectResolverReadLeaseReleaseCallbackCanReenterRead$' -count=1 -timeout=60s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.637s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	2.445s
 
 ===== exit 0 =====
 
 ===== C:\Program Files\Git\bin\bash.exe -c go test ./internal/syntax -count=1 -timeout=120s =====
-ok  	github.com/jilieryuyi/go-pdf/internal/syntax	11.327s
+ok  	github.com/jilieryuyi/go-pdf/internal/syntax	12.219s
 
 ===== exit 0 =====
